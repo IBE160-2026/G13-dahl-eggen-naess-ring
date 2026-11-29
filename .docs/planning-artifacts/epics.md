@@ -185,7 +185,7 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #69, #108 |
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #108 |
 | [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
 | [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | — |
 | [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
@@ -403,7 +403,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #123 | Settled on 2026-11-29, so no story is blocked by it any more. The 44 edge cases in Rule Set v1 and the PRD are decided in the PRD addendum's «Edge-case decisions (#123, 2026-11-29)», with the rules in Rule Set v1 (worked example 29 for one-off shifts and the missing parameter rows included) and the PRD's FRs. 35 are now acceptance criteria in the stories listed, and 7 were already settled in the stories (6.7, 2.2, 2.5, 7.7). | 1.3, 1.4, 1.5, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
-| #69, #108 | The written-explanations rubric and the quiz review, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82). | 10.1 |
+| #108 | The quiz review by a teacher, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
 | #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
 | #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
@@ -539,7 +539,7 @@ A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier cho
 ### Epic 10: Playtesten
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 **FRs covered:** FR-50 (playtest records)
-**Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82); the rubric (#69) and the quiz review (#108) come before these stories.
+**Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82), and the rubric (`playtest/rubric-written-explanations.md`, #69) is ready for the team's approval; the quiz review (#108) comes before these stories.
 
 ## Epic 1: Konto og innlogging
 
@@ -2588,7 +2588,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #69 and #108 (the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
+**Blocked by:** #108 (the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
