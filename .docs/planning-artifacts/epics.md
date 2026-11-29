@@ -345,7 +345,7 @@ One row per NFR. The requirement itself is in the [PRD](prds/prd-IBE160-G13-2026
 |---|---|---|
 | [NFR-1](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-1-platform-and-every-screen-size) | Platform and every screen size | 10.4 |
 | [NFR-2](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-2-accessibility) | Accessibility | 8.1, 10.4 |
-| [NFR-3](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-3-privacy-and-data-minimization) | Privacy and data minimization | 1.2, 1.3, 1.7, 1.8, 2.10, 10.2, 10.6 |
+| [NFR-3](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-3-privacy-and-data-minimization) | Privacy and data minimization | 1.2, 1.3, 1.7, 1.8, 2.10, 10.1, 10.2, 10.6 |
 | [NFR-4](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-4-correct-explainable-figures) | Correct, explainable figures | 2.1, 10.3 |
 | [NFR-5](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-5-low-cost) | Low cost | 10.6 |
 | [NFR-6](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-6-runs-from-the-readme) | Runs from the README | 1.1, 2.9, 7.1, 7.7, 10.5 |
@@ -396,12 +396,11 @@ One row per decision. The decision, its rules and its reasons are in [ARCHITECTU
 
 **Open issues that shape stories**
 
-From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A story with a **Blocked by** line doesn't start until that issue is settled, and the decided rule then goes into its criteria; the other stories listed cite the issue for one part. What was fixed after the readiness review is in commit 7cc1145 and PRs #127 and #128.
+From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A story with a **Blocked by** line doesn't start until that issue is settled, and the decided rule then goes into its criteria; the other stories listed cite the issue for one part. What was fixed after the readiness review is in commit 7cc1145 and PRs #127 and #128. The playtest decisions for #82, #125 and #126 (2026-11-29) are in the PRD addendum's last section and written into the stories they shape (1.5, 1.8, 8.11, 10.1, 10.2, 10.3).
 
 | Issue | What must be settled | Stories |
 |---|---|---|
 | #123 | Settled on 2026-11-29, so no story is blocked by it any more. The 44 edge cases in Rule Set v1 and the PRD are decided in the PRD addendum's «Edge-case decisions (#123, 2026-11-29)», with the rules in Rule Set v1 (worked example 29 for one-off shifts and the missing parameter rows included) and the PRD's FRs. 35 are now acceptance criteria in the stories listed, and 7 were already settled in the stories (6.7, 2.2, 2.5, 7.7). | 1.3, 1.4, 1.5, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
-| #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
 | #69, #108 | The written-explanations rubric and the quiz review, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82). | 10.1 |
@@ -463,11 +462,12 @@ Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md =
 
 | UX-DR | Requirement | Cited in stories |
 |---|---|---|
-| UX-DR36 | Account surfaces (01-04, 26 and the reset page) | 1.3 |
+| UX-DR36 | Account surfaces (01-04, 26 and 29) | 1.3 |
 | UX-DR37 | Start surfaces (05-07) | 2.2, 2.3, 2.4 |
 | UX-DR38 | Hub (surface 08) | 2.6 |
 | UX-DR39 | «Om tallene» (surface 27) | 9.3 |
 | UX-DR40 | Unread and "something new" marks | 5.1, 6.1, 6.6 |
+| UX-DR45 | «Nytt passord» (surface 29) and the playtest reset copy (02, 04) | 1.5 |
 
 **Accessibility floor (EXPERIENCE Accessibility Floor, Interaction Primitives)**
 
@@ -477,17 +477,15 @@ Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md =
 | UX-DR42 | Live region and announcements | 1.2 |
 | UX-DR43 | Interaction primitives | 1.2 |
 
-**UX gaps flagged by the readiness review (still open, #125)**
+**UX gap flagged by the readiness review (still open)**
 
 | UX-DR | Requirement | Cited in stories |
 |---|---|---|
 | UX-DR44 | Amount entry for money actions | 3.1 |
-| UX-DR45 | «Nytt passord» surface | 1.5 |
 
-UX-DR44 and UX-DR45 are not in the UX documents yet (#125), so their full text stays here:
+UX-DR44 is not in the UX documents yet, so its full text stays here. UX-DR45 is in EXPERIENCE since 2026-11-29 (#125) and is listed under Surfaces and flows.
 
 - UX-DR44: An amount-entry pattern for money actions that take an amount (transfer from NOK 1, BSU deposit with the remaining cap, extra card payment, early payoff, loan amount) with states for NFR-7's "not whole kroner / zero or below / outside range" refusals. The view now carries each amount action's `min`, `max` and `step` (AD-13); the visual pattern is still open.
-- UX-DR45: A «Nytt passord» surface for `/nytt-passord#token=…` (reads the token, removes it from the address bar, posts token and new password) with used, expired and replaced-link states, and playtest copy «Ta kontakt med teamet for ny lenke» on surface 04 and the expired-link state when no email is sent. How the frontend knows that email is off in the playtest is not yet decided (#125).
 
 ## Epic List
 
@@ -541,7 +539,7 @@ A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier cho
 ### Epic 10: Playtesten
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 **FRs covered:** FR-50 (playtest records)
-**Notes:** Also NFR-10 (measured), and the playtest-safety items in #125. NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82); the rubric (#69) and the quiz review (#108) come before these stories.
+**Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82); the rubric (#69) and the quiz review (#108) come before these stories.
 
 ## Epic 1: Konto og innlogging
 
@@ -626,7 +624,7 @@ So that my game is saved and only I can reach it (FR-1).
 
 **Given** I am on `/ny-bruker`
 **When** the page loads
-**Then** I see email, password, a nickname field with a live preview («Hva skal vi kalle deg?»), «Forbli innlogget» unticked, and the short player information above the submit button, and `/personvern` holds the full text (NFR-3's list, the processors and log notes from AD-14, and FR-5's browser note), reachable before any account exists
+**Then** I see email, password, a nickname field with a live preview («Hva skal vi kalle deg?»), «Forbli innlogget» unticked, and the short player information above the submit button, and `/personvern` holds the full text (NFR-3's player information list, the one source for its contents, #125), reachable before any account exists
 **And** the fields use `autocomplete` values that let paste and password managers work (UX-DR36)
 
 **Given** I have filled in the form
@@ -726,9 +724,13 @@ So that I can get back to my game (FR-3).
 
 **Given** a used, expired or replaced link
 **When** I submit
-**Then** I get `410 reset_link_invalid` and the page offers a new link (UX-DR45)
-**And** when no email is sent (the playtest), surface 04 and the expired-link state say «Ta kontakt med teamet for ny lenke», by the mechanism #125 decides
-**And** `/nytt-passord` opened without a token shows the invalid-link state, a new password outside the FR-1 lengths gets `422 invalid_input` on that field, and a completed reset clears the game store (`reset()`) before the first `GET /api/game`
+**Then** I get `410 reset_link_invalid` with `reset_by`, and surface 29 shows the used-or-expired state from EXPERIENCE (UX-DR45): with `email`, «Lenken virker ikke lenger. Den er brukt, for gammel eller byttet ut med en nyere lenke.» and a link to a new one; with `team`, «Lenken virker ikke lenger. Ta kontakt med teamet for ny lenke.» and no link to `/glemt-passord`
+
+**Given** the playtest, where the null sender is active (AD-11)
+**When** I submit any address on `/glemt-passord`
+**Then** the `200` response carries `reset_by: "team"` for every address, and surface 04 shows «Ta kontakt med teamet» and «I testperioden sender vi ikke e-post. Ta kontakt med teamet, så får du en ny lenke på samme måte som du fikk invitasjonen.» (EXPERIENCE State Patterns, #125)
+**And** with an email sender active, `reset_by` is `email` and surface 04 shows the mocked «Sjekk e-posten din» text, with a test for each sender
+**And** `/nytt-passord` opened without a token shows «Lenken er ikke hel. Åpne lenken på nytt fra meldingen du fikk.», a new password outside the FR-1 lengths gets `422 invalid_input` on that field, and a completed reset clears the game store (`reset()`) before the first `GET /api/game`
 
 ### Story 1.6: Change my nickname
 
@@ -799,7 +801,7 @@ So that the playtest stays within the 18-20-year-olds the privacy assessment cov
 
 **Given** `PLAYTEST_RECORDS` is on
 **When** someone signs up with an address that isn't in `tester_codes`
-**Then** the sign-up is refused with a neutral Norwegian message, and with the switch off (local, the examiner's run) sign-up is open, with a test for each state
+**Then** the sign-up is refused with the neutral message «Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt til, eller ta kontakt med teamet.» (EXPERIENCE State Patterns, Sign-up closed), and with the switch off (local, the examiner's run) sign-up is open, with a test for each state
 **And** the guard runs before the email-in-use check, so an address that isn't in `tester_codes` gets the same refusal whether or not a user with that address exists, and never `409 email_in_use`, with a test
 
 **Given** the team's own and check accounts, whose addresses are on the list too
@@ -2636,7 +2638,8 @@ So that the analysis never sees an email address (FR-50, NFR-3).
 
 **Given** the database has to move to the Railway Postgres fallback during the playtest
 **When** the team switches
-**Then** the switch starts with `pg_dump` and a restore and is recorded as a deviation from the course requirement (AD-14)
+**Then** the backend is stopped, a `pg_dump` of Supabase is restored into Railway Postgres, the row counts of `users`, `playthroughs`, `action_log` and `playtest_records` match, and only then `DATABASE_URL` changes and the backend starts (AD-14, #125)
+**And** there is no switch without a dump (a paused Supabase project is restored from its dashboard first), the dump file is deleted with the other playtest data (Story 10.6), the steps are written as a runbook in the repo before the playtest, and the switch is recorded as a deviation from the course requirement
 
 ### Story 10.3: Freeze and tune the content before the playtest
 
@@ -2732,4 +2735,4 @@ So that no data outlives the project and nothing keeps costing (NFR-3, NFR-5).
 **Given** the analysis is done
 **When** the team cleans up, no later than the December delivery
 **Then** the tester codes, the records and the playtest accounts are deleted, and the Railway and Vercel projects are deleted and the Railway plan cancelled, so nothing keeps costing (NFR-5)
-**And** the Supabase project is deleted, the email-to-code list and every local export (Story 10.2) are deleted, `daily-check.yml` is disabled and its secrets revoked, and the deletion date is written in the repo (NFR-3)
+**And** the Supabase project is deleted, the email-to-code list, every local export (Story 10.2), any database dump from a fallback switch, and the form answers (quiz, written explanations, survey) are deleted, `daily-check.yml` is disabled and its secrets revoked, and the deletion date is written in the repo (NFR-3)

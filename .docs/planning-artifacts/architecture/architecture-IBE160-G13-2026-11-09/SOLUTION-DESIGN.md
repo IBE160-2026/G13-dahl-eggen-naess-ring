@@ -170,7 +170,7 @@ Login is built in the backend, as the team's reference setup prescribes. Supabas
 
 **Where data is:** player data is in the EU. Railway keeps its own platform logs, including client IP addresses, in the US for 90 days. The team has accepted this for the playtest, and the player information says so. Our own logs hold no email address or IP address (NFR-3, NFR-11).
 
-**Fallback:** if Supabase pauses or fails, the database moves to Railway Postgres by changing one setting. That would be recorded as a departure from the course requirement.
+**Fallback:** if Supabase pauses or fails, the database moves to Railway Postgres: a `pg_dump` and restore first, then one setting changes (AD-14, #125). That would be recorded as a departure from the course requirement.
 
 ## 9. The frontend
 

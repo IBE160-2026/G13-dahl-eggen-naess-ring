@@ -66,7 +66,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 01 | First screen | `#landing` | App open, logged out | Lag bruker / Logg inn (UJ-1) | yes |
 | 02 | Create user | `#opprett` | 01 | Email once (shown back for checking), password, **nickname** with a live preview, stay logged in (FR-1, NFR-3) | yes |
 | 03 | Log in | `#logginn` | 01 | Email, password, stay logged in (unticked), forgot password (FR-2, FR-5) | yes |
-| 04 | Forgot password | `#glemt` | 03 | The same answer whether or not the email exists (FR-3) | yes |
+| 04 | Forgot password | `#glemt` | 03 | The same answer whether or not the email exists; in the playtest, where no email is sent, it points to the team (FR-3, NFR-11) | yes |
 | 05 | Life goal | `#start` | 02 | One of three goals (FR-9) | yes |
 | 06 | Avatar | `#start` | 05 | Six preset looks; the choice recolours the mirror figure (FR-10) | yes |
 | 07 | Pengegave and first choice | `#gave` | 06 | Random gift, first real choice (FR-11) | yes |
@@ -91,6 +91,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 26 | Menu | `#meny` | Avatar in the timeline (below 768 px), rail avatar | Nickname, password, information, new life, log out, delete user (FR-4, FR-5, FR-43, FR-44) | yes |
 | 27 | About the numbers | `#tallene` | 26 | All 26 disclosed simplifications, grouped by theme (FR-40) | yes |
 | 28 | Offline | `#offline` (state) | Any | Readable, options locked (FR-8) | yes |
+| 29 | New password | — (`/nytt-passord`) | The reset link, by email or from the team | Set a new password from a one-time link; used, expired, replaced and incomplete links (FR-3, #125) | no |
 
 → Composition reference: `mockups/index.html` (open `#hjem`, `#plan`, `#aar`, `#penger`, `#jobb`). `mockups/oversikt.html` shows every surface and its states on one page. The spine wins on conflict.
 
@@ -147,7 +148,8 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Ending | The outcome as a heading, one sentence, three facts (saved against the livsmål, average wellbeing against the trivselsmål with a status, debt), and up to three choices ranked by size in kroner (FR-42). Each opens to the «hvis du hadde valgt annerledes» line and a tip (FR-39). A hollow win includes the choice that hurt wellbeing most. Wages have a system cause and are never ranked (FR-36). One button: «Spill på nytt». After the ending, login lands here (FR-43). |
 | Toast | Below 1100 px, a card at the top of Hjem, first in reading order, when the month opens with a new message. It opens the conversation and closes with × or Esc; focus then goes to «Denne måneden». It never closes by itself and never takes focus. Its arrival is announced once («Ny melding fra Emma.»). The message stays in the inbox. On desktop the pane shows the inbox instead. |
 | Menu | Nickname and password in sheets. Log out on all devices, start a new life and delete user ask for confirmation; delete asks for the password (FR-44). |
-| Info box (player information) | On sign-up before the user is created, and in the menu (NFR-3): what is stored, why, how long, how to delete it, and which services handle it. The same text in both. |
+| Info box (player information) | On sign-up before the user is created, and in the menu (NFR-3). Its contents are PRD NFR-3's player information list, the one source (#125): who the game is for, who to contact, what is stored, why, how long, how to delete it, which services handle it, what isn't done, and the browser note. The short version and the full page `/personvern` come from the same source. |
+| New password (29) | `/nytt-passord` reads the token from the link's fragment and removes it from the address bar before anything else (AD-12). One field, «Nytt passord» (`autocomplete="new-password"`, paste allowed), under the heading «Lag nytt passord», and one button, «Lagre passordet», single-flight. The link is checked when the button is pressed, never on load. On success the player lands on `/hjem`, logged in, and «Passordet er endret.» is announced; every other device is logged out (FR-3). The page never fetches the game before that. States are in State Patterns. |
 | Money chip | Read-only, except an interest chip, which is a button that opens the interest sheet. |
 | Info button | A 24 px (i) next to a word or amount that needs a sentence: interest, the trivselsmål, «det minste», BSU. It opens a sheet. The interest sheet shows what interest is, then balance × yearly rate ÷ 12 = this month («23 500 kr × 2,87 % ÷ 12 = 56 kr»), a pointer to earning more (more hours, a summer job) and the BSU rate. The texts come from the engine. |
 | Same as last month | «Samme kvelder som i oktober» in the plan places last month's activities on free evenings, each checked as a normal placement (FR-52). Hidden when there is nothing to place. |
@@ -174,7 +176,11 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Updated on another device | Any | The screen reloads with «Spillet ble oppdatert på en annen enhet.» (FR-8) |
 | Server waking | First load | A loading message within 1 s, usable within 10 s (NFR-10). |
 | Login failed | 03 | «Feil e-post eller passord.» for either, focus on the email. After repeated failures: «Prøv igjen om en stund, eller lag nytt passord.» (FR-2) |
-| Reset link used or expired | 04 | Says so and offers a new one (FR-3). |
+| Reset requested | 04 | After «Send lenke», the same text for every address, picked by the response's `reset_by` (AD-11). `email`, as mocked: the heading «Sjekk e-posten din» and «Har du bruker med denne e-posten, har vi sendt deg en lenke. Den virker én gang, i 60 minutter.» `team` (the playtest, no email is sent): the heading «Ta kontakt med teamet» and «I testperioden sender vi ikke e-post. Ta kontakt med teamet, så får du en ny lenke på samme måte som du fikk invitasjonen.» Both end with «Til innlogging» (FR-3, NFR-11, #125). |
+| Reset link used or expired | 29 | On `410 reset_link_invalid`, by `reset_by`. `email`: «Lenken virker ikke lenger. Den er brukt, for gammel eller byttet ut med en nyere lenke.» with the link «Få en ny lenke» to 04. `team`: «Lenken virker ikke lenger. Ta kontakt med teamet for ny lenke.», with no link to 04. Focus on the message (FR-3, #125). |
+| Reset link incomplete | 29 | Opened without a token: «Lenken er ikke hel. Åpne lenken på nytt fra meldingen du fikk.» The field and button aren't shown. |
+| New password too short | 29 | «Passordet må ha minst 8 tegn.» on the field, focus there, `aria-invalid`, as on 02 (FR-1). |
+| Sign-up closed | 02 | Playtest only, on `403 sign_up_closed`, for an address not on the tester list: «Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt til, eller ta kontakt med teamet.» on the email field, focus there. It never says whether the address has a user (FR-50, #125). |
 | Confirm before continuing | 08, 17 | If a crisis trigger is true, the crisis check shows on the hub and in the bank, and the CTA asks first (FR-49). Month 59: «Krise i desember hvis du fortsetter nå … Desember er siste sjanse før slutten.» Month 60: «Spillet slutter med gjeld hvis du fortsetter nå», and «Fortsett likevel» leads to the loss ending. |
 | Months 59–60 | 17 | The consumer loan is locked with the reason (rule 6). In month 60 next month's previews are empty (FR-49). |
 | After the ending | 25 | The ending is read-only until a new life starts (FR-43). |
@@ -361,5 +367,6 @@ Edge: hollow win (goal reached, average under 50), goal not reached (never frame
 - **Decided 2026-11-23:** the wellbeing bands as built (#111), unread marks as built (#112), one-off shift pay with next month's wage (#114), and FR-35 left out (#115).
 - **Done in the PRD and architecture on 2026-11-23:** the PRD texts for #111, #114 and #115 (FR-33, FR-47, FR-35), and the start year, monthly totals and wellbeing band in the player view (#116, AD-13). The driving minigame is V2 (#51), so surface 22 isn't built in the MVP.
 - **For the rule set (doesn't change the screens):** D12, D25 and D26 still say the player sets hours, «forbruksnivå» and «plasser» (#117). The prototype shows the proposed wording on «Om tallene» and in the first-plan disclosure.
-- **Player information:** the wording follows the architecture (AD-14). The group writes the final text, and the 12-month deletion is named only if that job is built (NFR-3).
+- **Player information:** the contents are PRD NFR-3's list (#125), with the processors from the architecture (AD-14). The group writes the final text, and the 12-month deletion is named only if that job is built (NFR-3).
+- **Decided 2026-11-29 (#125):** surface 29 «Nytt passord» and the playtest copy on 02, 04 and 29. Surface 29 isn't mocked; it follows the account surfaces' layout.
 - **Unverified:** whether the stickers on the mirror read well at 320 px; test with players.

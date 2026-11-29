@@ -448,7 +448,7 @@ A player who has forgotten their password can reset it by email from the login s
 - Reset emails are limited per address (default 1 a minute and 5 a day) and, once an email relay is switched on, in total per day below the relay's daily quota (OQ-4). The screen shows the same message whether an email was sent, held back by a limit, or the address has no user.
 - After a reset, every device that was logged in is logged out.
 - The player's game is unchanged after a reset.
-- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11).
+- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11). The forgotten-password screen and a used or expired link then tell the tester to contact the team instead of waiting for an email (#125).
 
 #### FR-4: Change password
 
@@ -1338,6 +1338,7 @@ In the playtest environment only, the game keeps a small record for each account
 - The records survive when a playthrough is deleted (FR-43).
 - **Deleting an account:** when a tester deletes their account (FR-44), the record goes with it, and only a count of testers who left is kept, with no link to anyone. A tester who creates a user again with the same email address keeps the same tester code, and counts as the same tester. The count of testers who left counts deletions, because nothing links it to an address: a tester who comes back stays in it, and shows in the export as the same code with a new record.
 - **Linking the code:** the team loads the list of email addresses and tester codes into the playtest environment with a command, in its own table apart from the records. The code is looked up from the user's email address when the records are exported, so it's stored in one place only. The tester never types the code. The list is deleted with the records after the analysis (NFR-3).
+- **Sign-up only for testers (#125):** while the setting is on, creating a user (FR-1) accepts only an address on the loaded list. Any other address gets the same neutral refusal, before the check for an address in use, so it never learns whether the address has a user. With the setting off, sign-up is open.
 - **Switched off elsewhere:** the setting is off by default and on only in the playtest environment. It's off in the examiner's local run, and a test covers both states.
 - **Test users:** accounts used for checks (NFR-11) are marked and left out of the records and the export.
 - **Tester code:** records are exported with the tester code, not the email address (NFR-3).
@@ -1380,12 +1381,23 @@ The email address, the password, and the nickname (FR-1) are the only things the
 - The nickname is shown only to the player, never to anyone else, and is deleted with the account (FR-44).
 - A player can reach only their own data.
 - A player can delete their account and game data (FR-44).
-- Before creating a user, the player sees short information in plain Norwegian: what is stored, what for, how long, how to delete it, and which services handle the data (the hosts for the frontend and its proxy, the backend and the database, and any email relay). The full text can also be opened from inside the game.
+- Before creating a user, the player sees short information in plain Norwegian, the player information below. The full text can also be opened from inside the game.
 - An account and its game data are deleted after 12 months without play (configuration). The player information says so, and no email is sent about it. If the deletion job is cut (cut list: login hardening), the player information doesn't promise it, and the job goes on the "before go-live" list.
 - The game uses no analytics, advertising, or tracking cookies or scripts, and loads nothing from third parties.
 - Only the current playthrough, or the last finished or ended one, is kept (FR-43). In the playtest environment, the records in FR-50 are the one exception, and the playtesters' information describes them.
 
-**Playtests:** only 18-20-year-olds take part, and they see the player information before they start. The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
+**Player information (#125):** this list is the one source for what the player information contains. The short version on the create-user screen and the full page (`/personvern`) both cover every item, in plain Norwegian:
+1. **Who the game is for:** players aged 15-20. In the playtest, only the invited testers, aged 18-20.
+2. **Who to contact:** in the playtest, the playtest data holder, by name and email address (below). Before go-live, the contact is settled with the privacy review (#24).
+3. **What is stored:** the email address, the password as a hash, the nickname, and the game data. Network addresses are processed briefly for the attempt limits. In the playtest also the records (FR-50) and the link between the email address and the tester code.
+4. **What for:** login, password recovery, and saving the game. In the playtest also measuring the success metrics (§7.1) by tester code.
+5. **How long:** until the player deletes the account, or after 12 months without play (only if the deletion job is built). In the playtest, everything is deleted when the analysis is done, no later than the December delivery.
+6. **How to delete it:** «Slett bruker» in the menu deletes the account and the game data at once, with no way back (FR-44).
+7. **Which services handle the data:** Vercel (the frontend and the `/api` proxy), Railway (the backend, in the EU), Supabase (the database, in the EU), and any email relay (none in the playtest). Railway keeps its platform logs, with IP addresses, in the US for 90 days, and Vercel keeps runtime logs for 1 hour (NFR-11).
+8. **What isn't done:** no marketing, no sharing with others, no AI, and no analytics, advertising, or tracking.
+9. **Staying logged in:** some browsers keep a session through a restart (FR-5).
+
+**Playtests:** only 18-20-year-olds take part, and they see the player information before they start. While the playtest records are switched on (FR-50), only the addresses on the team's tester list can create a user. Anyone else gets a neutral refusal, which doesn't say whether the address has a user (#125). The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
 
 **Who holds the playtest data (#82):** the team. One team member is the playtest data holder. They are named with an email address in the player information as the contact point, keep the email-to-code list and every export on their own machine, and delete them with the rest. The quiz, the written explanations and the survey are collected outside the game, in a form that asks only for the tester code and the answers, and the data holder keeps them on the same terms. The game itself stores none of them.
 
