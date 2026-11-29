@@ -37,6 +37,7 @@ Planleggingen ligger i `.docs/` og øktene i `.logs/`. Begge mappene starter med
 
 - Vi planlegger og bygger med [BMAD](https://docs.bmad-method.org/) og Claude Code.
 - Endringer går inn i `main` via pull requests. Fra første story merges ingenting på rød CI eller uten review: enten i GitHub (kommentarer eller godkjenning fra en annen i gruppa) eller live med gruppa, og etter en live-gjennomgang kan forfatteren merge selv (#132).
+- Hver story bygges på sin egen gren. Commits og PR-tittel starter med `Story X.Y:`, og PR-en lister kravene storyen bygger (FR, NFR, AD, UX-DR) etter [PR-malen](.github/pull_request_template.md). Slik kan man følge et krav i [epics.md](.docs/planning-artifacts/epics.md) til storyen og videre til koden. Avviker koden fra planen, oppdateres planen i samme PR.
 - Hver KI-økt avsluttes med en sesjonslogg i `.logs/<bruker>/`. Det som gjenstår blir GitHub-issues med label `sesjonslogg`.
 
 ## Vurdering
