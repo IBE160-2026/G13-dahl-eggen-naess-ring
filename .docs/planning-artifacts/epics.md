@@ -18,7 +18,7 @@ referenceDocuments:
 
 This document provides the complete epic and story breakdown for IBE160-G13 (LifeMode), decomposing the requirements from the PRD, UX Design if it exists, and Architecture requirements into implementable stories.
 
-**How to read the inventory.** Requirement IDs keep the PRD's numbering (FR-1 to FR-58, NFR-1 to NFR-11), because the architecture, UX, worked examples and issues all refer to them. Each line is a summary for planning. The PRD's "Consequences (testable)" lists hold the full acceptance detail, and stories cite them. The tier (§4.4) is given in brackets. "Rule N" is Rule Set v1 in the brief addendum. "WE N" is worked example N there.
+**How to read the inventory.** Requirement IDs keep the PRD's numbering (FR-1 to FR-58, NFR-1 to NFR-11), because the architecture, UX, worked examples and issues all refer to them. Functional requirements are one table: ID, title, tier (§4.4), epic and the stories that cite them, with the rule itself in the PRD. The NFR, architecture and UX-DR lines are summaries for planning; the PRD, the spine and the UX documents hold the full detail, and stories cite them. "Rule N" is Rule Set v1 in the brief addendum. "WE N" is worked example N there.
 
 **Not in this breakdown:** FR-35 (visible future opportunities) is left out of the MVP (#115). FR-51 (minigames, the driving game) is V2 (#51); the licences are payment-only (no driving game). F5 (AI fallback) is V2 (A-26).
 
@@ -192,112 +192,146 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 ### Functional Requirements
 
+One row per FR. The rule itself is in the PRD (§5, each FR's "Consequences (testable)" list) and in the stories' acceptance criteria; this table is the lookup from an FR to its tier, epic and stories. **Stories** are the stories in the FR's epic that cite it, **Also cited in** the stories in other epics that use the rule.
+
 **Account and login (PRD 5.1)**
 
-- FR-1: Create user [Core; per-network sign-up limit can be cut]. Sign-up asks only for email, password (≥ 8 characters, configuration), nickname (2-16 characters: letters incl. æ/ø/å, digits, spaces, hyphens; trimmed) and "stay logged in". No real age. The email is typed once and shown back for checking before the user is created (WCAG 3.3.7). The player information (NFR-3) is shown before creation. An address already in use is refused with pointers to Log in and the reset link; this is the only place that reveals an address has a user. Emails match case-insensitively with outer spaces trimmed; dots and +tags are kept. Sign-ups per network are limited (default 60/h). No email is sent and no confirmation step blocks play; the player goes straight to the life goal. The nickname can be changed in settings; the server fills it into game text, and no one else sees it.
-- FR-2: Log in [Core]. A failed login never reveals whether email or password was wrong. 10 failed logins for one address from one network in 15 minutes pause that address on that network for 15 minutes; other networks and the reset link are unaffected, and a school class on one network isn't blocked. A player reaches only their own game.
-- FR-3: Forgotten password [Core; the daily total cap can be cut]. One-use reset link, 60 minutes (configuration); a new link cancels older ones; a used or expired link says so and offers a new one. Limits per address (1/min, 5/day) and a daily total below the relay quota; the screen always shows the same message. A reset logs out every device and leaves the game unchanged. Works locally (local inbox or log) and in the playtest, where no email is sent and the team hands out links (NFR-11).
-- FR-4: Change password [Extension]. Requires the current password and the FR-1 minimum length. The old password stops working at once; other devices are logged out, this one stays; the game is unchanged.
-- FR-5: Log out and staying logged in [Core; "stay logged in" and Log out on all devices can be cut]. Log out; Log out on all devices. A device logged out elsewhere can't act; its next action shows login and the game is unchanged. "Stay logged in" is unticked by default: unticked ends when the browser ends its session or after 30 minutes idle (some browsers keep the session through a restart, so the 30 minutes is the promise); ticked lasts until logout or 30 days without play (configuration).
-- FR-44: Delete account [Core]. Requires the current password, after confirming; irreversible. The email address and game data are deleted, every device is logged out, an open device can't save, and the same address can sign up again.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-1 | Create user | Core; per-network sign-up limit can be cut | 1 | 1.3, 1.5, 1.6, 1.8, 1.10 | — |
+| FR-2 | Log in | Core | 1 | 1.4, 1.5 | 2.10 |
+| FR-3 | Forgotten password | Core; the daily total cap can be cut | 1 | 1.5 | — |
+| FR-4 | Change password | Extension | 1 | 1.10 | — |
+| FR-5 | Log out and staying logged in | Core; "stay logged in" and Log out on all devices can be cut | 1 | 1.3, 1.4 | — |
+| FR-44 | Delete account | Core | 1 | 1.7 | — |
 
 **Saving and devices (PRD 5.2)**
 
-- FR-6: Save every choice [Core]. A choice counts only when the server confirms it; until then the game shows it is saving, locks the other options and shows no result. After 5 s (configuration) it says it is still trying and retries on reconnect, never applying a choice twice. After a reconnect the game shows the saved choice's result, or the same event if the server never got it.
-- FR-7: Nothing waits on the device [Core]. The server decides and saves every change when it happens; any device shows the same progress straight away.
-- FR-8: Check for updates on opening or returning [Core]. Before accepting the next choice, the game fetches the latest progress on open, reload, login, tab return, reconnect and after idle (default 5 min). The first confirmed choice wins; the other device is refused, reloads and says the game was updated on another device. Offline: readable, options locked, nothing queued.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-6 | Save every choice | Core | 2 | 2.8 | — |
+| FR-7 | Nothing waits on the device | Core | 2 | 2.8 | — |
+| FR-8 | Check for updates on opening or returning | Core | 2 | 2.8 | — |
 
 **Starting a life (PRD 5.3)**
 
-- FR-9a: The goals and how they are checked [Core]. Three goals, chosen before the avatar and fixed for the playthrough: save for something big (net savings ≥ NOK 100,000), debt-free with a buffer (available money ≥ NOK 30,000 at the end of each of months 49-60 and no debt at 20, family loans and payment plans included; BSU isn't a buffer), afford a big experience (bought by the end of month 56, available money ≥ 0 at 20). Checked once after month 60 under rule 13; reaching the target exactly counts. The experience (NOK 60,000, offered in month 44, open until the end of month 56) can't be paid on credit. Borrowing never helps.
-- FR-9b: Goals are reachable and earlier play matters [Core]. Targets and the experience price are configuration. Every careless run in WE 21 misses all three goals. The reference run (WE 20) reaches all three; a second reference run with free basic activities plus the cheapest paid one monthly must reach goals 1 and 2 (content check fails otherwise). Seeded runs repeat the checks with real costs under the careless and careful policies.
-- FR-9c: Progress during play [Core]. Progress towards the goal, worked out the same way, including the lowest available money at a month-end from month 49 for the buffer goal; before continuing it's shown after the planned activities' payments, marked as such.
-- FR-10: Create an avatar [Extension]. Picked from a small set of preset looks; nothing typed. Shown with money and wellbeing and on the ending.
-- FR-11: Pengegave and first choice [Core]. NOK 10,000-30,000 drawn once when the life goal is confirmed and stored. If play stops before the first real choice, the next login resumes at the first step not done. Engine tests can fix the amount. A new player reaches the first real choice within about 2 minutes (playtest).
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-9a | The goals and how they are checked | Core | 2 (choosing the goal) and 4 (checking it after month 60) | 2.2, 4.4 | 5.4 |
+| FR-9b | Goals are reachable and earlier play matters | Core | 8 | 8.11 | — |
+| FR-9c | Progress during play | Core | 3 | 3.6 | 6.1 |
+| FR-10 | Create an avatar | Extension | 2 | 2.4 | 4.4 |
+| FR-11 | Pengegave and first choice | Core | 2 | 2.2, 2.3, 2.4 | 4.3 |
 
 **Months, sessions and events (PRD 5.4)**
 
-- FR-12: Process each month in a fixed, repeatable way [Core]. Rule 1 order (income, tax, fixed costs, everyday costs and spending, unexpected expense, instalments, card bill and debt interest, savings interest, event and choices ending with planned activities, wellbeing, December BSU deduction; rule 8 check at month end), whole kroner (rule 2). A cost started by a choice in month M is first charged in M+1. Same start state, draws and choices give the same result. Worked examples pass as unit tests (F1-F3, F7, F8). Calendar per rule 11 (start year 2026, configuration), shown as «November · 16 år · 2027». Every random result is drawn once and stored before the player sees it; a playthrough can be replayed from its stored start values, choices, applied activities and pins. Each processed month is saved at once.
-- FR-49: Moving to the next month [Core]. A month opens (rule 1 up to savings interest, message draw, highlight event or quiet summary) and closes on continue (planned activities, wellbeing, rule 8 check, next month opens). Continue needs the real choice made, and in a crisis month the crisis ended; empty slots and unread messages never block. Money actions, open options and plan changes are allowed until continue. Before continuing, trigger status and goal progress after the plan's payments are shown, and a trigger asks for confirmation (special texts in months 59 and 60). Every game request names its month and stale ones are refused; continue carries the plan version. In month 60 next-month actions and previews are hidden or marked as no effect. After month 60 the ending follows, and the playthrough counts as completed once its ending is calculated.
-- FR-13: Play an active month [Core]. The event with current account, savings, debt and fixed costs, and a few options; a copy in the phone if it has a sender. The result shows the change in kroner and wellbeing and why. Each option's wellbeing effect is stored and hidden until picked (#79). Unaffordable options follow FR-45. A double tap applies once.
-- FR-14: Summarize a quiet month [Core]. A short summary and new messages; same money rules; money actions, offers and planning allowed; one tap to continue.
-- FR-15: End a session after one in-game year [Core]. A teaser naming the next age unlock, else an open boomerang pair; from month 55 the ending at 20. Nothing locks the player out in real time.
-- FR-16: Recap on return [Extension]. After login or ≥ 1 h away (configuration), the same however long the break: where they are, a teaser (FR-15 rule), messages this month, the plan. Nothing runs during a break. After the ending FR-43 applies.
-- FR-17: Content library [Core; invitation activities and info messages can be cut to their minimum]. ≥ 40 regular events (target 50-60) plus about 10 crisis events; ≥ 8 eligible non-follow-up, no-flag events per in-game year; about 55 % before 18. ≥ 5 basic and 12-20 invitation activities; an offer message for every FR-18 row that has one; ≥ 6 invitations per in-game year. Fixed schemas (PRD addendum) checked automatically, including LK20 codes valid from 1 Aug 2026 and an LK20 coverage report. ≥ 8 boomerang pairs and ≥ 3 follow-ups per seeded playthrough on average; every mechanism has events before and after 18 where its rules allow. Every regular event has a free option; every crisis event offers asking family and ignoring. ≥ half of pre-18 events have two free options (reported from a NOK 0 run). Playable end to end with zero AI calls (F6).
-- FR-58: Content check [Core]. Runs in CI on every PR. Hard gates: schema and fixed-list names; library minimums; boomerang and mechanism coverage; open options identical across message, money view and job view; ≤ 1 active month per seeded run with no eligible event; ≤ 2 months a year with no eligible invitation; replay variety (FR-43); no hollow-win run at ≥ 50 (FR-33); second reference run reaches goals 1 and 2. Reports: free-option share at NOK 0, LK20 coverage, drawn events left per year, dropped follow-ups, ending wellbeing at 1-4 slots, invitations per year, WE 17b boundary runs and careless run 21c. Until tuning is frozen only the schema gate and the open-option gate fail; the rest warn.
-- FR-46a: Active months and pace [Core]. The same active months every year (default 4: Jan, Apr, Jul, Oct; configuration); months 59-60 quiet unless a crisis, card warning or pushed-out follow-up takes them. Month 1 is always the pengegave choice. A card warning makes a quiet month active. A session fits 10-15 minutes on a phone.
-- FR-46b: Which event an active month gets [Core; events can be cut to 40]. Eligible events: age in range, required flags set, no blocking flags, not seen this playthrough. Drawn uniformly and stored. No regular event repeats; crisis events and the card warning can. No eligible event makes the month quiet (CI fails if it happens more than once per seeded run). The car-licence draw runs in month 37 and arrives as a message.
-- FR-46c: Follow-ups and collisions [Core]. A boomerang follow-up is due after a delay drawn from its pair's range and takes the first active month at or after that; an opener is drawable only if its longest delay lands by the last active month; a follow-up whose flag was cleared is dropped. Collision order: crisis, card warning, follow-ups in due order, drawn event. A pushed-out follow-up takes the next active month or makes month 59 or 60 active; if none is left it's dropped and reported.
-- FR-18: Unlock options by age [Core]. The FR-18 table (savings and BSU from month 1; part-time job month 3; moped licence month 13; owning a moped with a licence; part-time up to 40 h from 19; summer jobs offered 18/30/42, paid 19/31/43; car licence draw and paid licence 37; credit card 37, offered 39; consumer loan 37, offered 49; the experience 44-56, for goal-3 players only; full-time job offered 54, starts 55). No offer before its month; the engine refuses options not yet open. Teasers and recaps use the table. Only age unlocks.
-- FR-48: Options that stay open [Core]. Moped licence, buying a moped, the paid car licence, credit card, consumer loan, part- or full-time job and the experience (for goal-3 players only) stay open until taken, from the offer message, the money view or the job view, as the same option everywhere (content check). Can't pay yet: the missing amount shows and the option stays open (test: NOK 8,000 saved in month 13, bought after the summer job in month 19). Blocked for another reason: shows what's missing and is refused. Declining or quitting a job allows another later. Dated offers (summer job until that July's income step; the experience until the end of month 56) then show as expired. Taking one is a choice (cause links) but not the month's real choice. Gifts and family help aren't open options. One-at-a-time table (#83): licences and the experience once per playthrough (paid car licence never after the gift); one moped at a time; one credit card per playthrough; one consumer loan at a time; one job at a time. Family loans and payment plans are also one at a time.
-- FR-19: Tips in events and offers [Extension]. General, pre-written, ignorable, no game effect, never personal advice. Credit card and consumer loan offer messages always carry a tip, a teaching point and the engine's cost in kroner.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-12 | Process each month in a fixed, repeatable way | Core | 2 (rule 1) | 2.6 | — |
+| FR-49 | Moving to the next month | Core | 2 | 2.6 | 7.5 |
+| FR-13 | Play an active month | Core | 2 | 2.5 | — |
+| FR-14 | Summarize a quiet month | Core | 2 | 2.6 | — |
+| FR-15 | End a session after one in-game year | Core | 4 | 4.1, 4.3 | 5.3, 5.5 |
+| FR-16 | Recap on return | Extension | 4 | 4.3 | 5.2, 5.3, 6.1 |
+| FR-17 | Content library | Core; invitation activities and info messages can be cut to their minimum | 8 | 8.6, 8.7, 8.8, 8.9, 8.10 | — |
+| FR-58 | Content check | Core | 8 (the schema gate starts in Epic 2) | 2.1, 8.11 | 5.5, 10.3 |
+| FR-46a | Active months and pace | Core | 2 | 2.3, 2.5 | 7.6 |
+| FR-46b | Which event an active month gets | Core; events can be cut to 40 | 2 | 2.6 | — |
+| FR-46c | Follow-ups and collisions | Core | 5 | 5.5 | — |
+| FR-18 | Unlock options by age | Core | 5 | 5.3, 5.4 | 4.1, 4.2, 6.3, 9.5 |
+| FR-48 | Options that stay open | Core | 5 | 5.4 | 8.2, 8.11 |
+| FR-19 | Tips in events and offers | Extension | 8 (the card offer's tip in Epic 7) | 7.1, 8.6, 8.7, 8.8, 8.9, 8.10 | — |
 
 **Month plan and activities (PRD 5.5)**
 
-- FR-52: Month plan and activity slots [Core]. Slots = month's free time ÷ 20, rounded down, 1-4 (divisor and maximum are configuration), fixed when the month opens. Empty slots have no effect and never block continue. A one-off shift takes a slot. School and work show as fixed blocks; plans don't carry over; "same as last month" re-places last month's activities with normal checks. No days or times (D26). The plan's total is the engine's and covers activity costs only. The content check reports ending wellbeing at 1-4 slots.
-- FR-53: Activities [Core with the basic activities; invitation activities can be cut to their minimum]. One slot each, a cost ≥ 0, card-payable flag, stress and social effects within ±10, age range, flags, mechanism, kind and a price source. ≥ 2 free basic activities for ages 15-20. Invitation activities only in their invitation's month. At most once a month. Planning moves no money; an unaffordable activity shows the missing amount and can't be placed; removal is free. On continue, activities apply in slot order at the end of the choice step, rechecked for eligibility and payment (FR-45); failures drop with a note (WE 25). A card blocked by a payment plan can't pay. Costs come on top of spending. Effects count for that month's score only, ≤ ±15 per part per month (configuration). An applied activity is a choice with a cause link, not the real choice. Plannable in crisis months. No earnings.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-52 | Month plan and activity slots | Core | 6 | 6.1 | — |
+| FR-53 | Activities | Core with the basic activities; invitation activities can be cut to their minimum | 6 | 6.1, 6.2 | — |
 
 **Phone and messages (PRD 5.6)**
 
-- FR-54: Phone and messages [Core]. An inbox of pre-written Norwegian messages from friends, family, employer and bank: info, invitation (makes an activity available this month) or offer (open option, extra shifts, hours answer, one-time gift; may carry a tip). The highlight event's copy goes in the phone when it has a sender, needs no answer and isn't counted. No quiz answers: an invitation is accepted by placing its activity, an offer by taking it. Drawn offers expire after their month, dated offers after their last day. The nickname is filled in by the server; figures are the engine's. This month's messages are marked new; earlier ones stay readable; no unread badges across months. Reading changes nothing and isn't stored.
-- FR-55: Which messages arrive [Core]. Decided at month open in the same selection step as the event, and stored. Drawn (invitations, info, drawn offers) vs triggered (bank messages, other offers). Eligibility by age range and flags; an invitation only if its activity is eligible; payment isn't checked; one-off messages never repeat. Bank messages at 25/50/75/100 % of the savings target or goal 1, once per threshold per target, only the highest per month; one savings-interest message the first month interest passes NOK 50. Every FR-18 offer and the car-licence result always arrive in their month (not if already taken, closed, or blocked by one-at-a-time). Drawn offers (extra shifts, gift moped) have flags and a yearly chance and can be taken only that month. Hours answers arrive next month and don't count. At most 3 new messages a month; offers and the event copy always arrive and don't count; fill order bank, invitations, info; a bank message that doesn't fit comes next month. 0-2 invitations a month, each at most once per in-game year.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-54 | Phone and messages | Core | 5 | 5.1 | — |
+| FR-55 | Which messages arrive | Core | 5 | 5.2, 5.3 | 6.2, 8.4, 9.5 |
 
 **Job view (PRD 5.7)**
 
-- FR-56: Job view [Core]. Workplace and role (flavour), hourly rate for the age (Virke/HK), weekly hours and this month's hours with extra and one-off shifts, the rule 10 limit, expected monthly pay, current offers. Actions: answer an hours offer, ask for more or fewer hours, quit, take a job offer, take or end extra shifts; one-off shifts listed here and placed from the plan. Each action previews kroner left after spending and next month's slots. With no job: open job offers or when the next unlocks.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-56 | Job view | Core | 6 | 6.3 | — |
 
 **Money view (PRD 5.8)**
 
-- FR-57: Savings target, upcoming costs and activity spend [Core for upcoming costs; the savings target and activity spend can be cut]. Pin one priced option (even unopened; one of two prices); pinning moves no money and isn't a choice. Progress = current account + savings against the price, at most 100 %, engine-calculated, shown after the plan's payments before continuing. Cleared with a note when taken, given or closed. Upcoming costs: next month's known fixed and everyday costs and instalments; the card as its current balance; empty in month 60. Activity spend: this year's applied activities by kind.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-57 | Savings target, upcoming costs and activity spend | Core for upcoming costs; the savings target and activity spend can be cut | 9 | 9.4, 9.5 | — |
 
 **Money (PRD 5.9)**
 
-- FR-45: Accounts and paying for choices [Core]. Current account, savings and an optional BSU. Savings cover what the current account can't, BSU never; each transfer appears in the month summary. Options are pickable only if payable from current account + savings, or the card when card use is on and it fits under the limit; otherwise the missing amount shows. Tax, fixed and everyday costs, consumer-loan and payment-plan instalments and unexpected expenses are always charged, even below NOK 0; card payments, family-loan instalments and spending never take the account below 0, and spending never draws on savings. A negative balance has no interest, can't pay for choices and is paid first by the next income. Money actions (any month, money view): transfers, BSU deposit and full withdrawal, card use on/off, card payment mode, extra card payment, early payoff of loans and payment plans, spending level, stopping an everyday cost without a binding period, hours actions, selling the moped. The FR-45 payment-order table is the one rule for how each payment kind is paid. Activities are paid like event options, at continue, never split between card and accounts (WE 27).
-- FR-20: Wages [Core]. Hourly wages at the Virke/HK rate for the age from part-time and summer jobs, and a full-time job from month 55. A summer job at 16, 120 h at NOK 139.40, pays NOK 16,728 with no tax (WE 1, F7).
-- FR-47: Working hours [Core]. At most one part- or full-time job plus a July summer job; quit any month; every change applies from the next month. Pay = weekly hours × 52/12 × rate, whole kroner, ≤ 173 h a month. Weekly limit 12 h (months 1-18) and 40 h (from 19), checked against the month a change applies from. A summer job shares the 173 h cap and is cut at July's income step (WE: 30 h part-time cuts 120 h to 43 h); it can't be taken at 0 h left; the player is warned before a change would cut it; cut to 0 it's cancelled with a note. Full-time is 37.5 h, raisable to 40. Hours requests: one at a time, answered next month with ±2 h (configuration; floor 4 h) or a no with the reason; the offer lapses at month end. One-off shifts: listed in the job view and the plan's picker; each takes a slot; pay = hours × the rate at the age in the month worked, rounded once when placed, paid and taxed with next month's wage (#114); none in month 60; within rule 10 and 173 h; no wellbeing effect of its own. Extra shifts: +4 h for 3 months by default, from the next month, offered only to a player with a job, below the limit, with none running and a later income step left; endable from the job view; quitting ends them. Weekly hours and extra shifts never take a slot. Every hours offer previews slots and warns below 50 free time.
-- FR-21: Tax [Core]. On the calendar year's wage income at 2026 rates (rule 3); each in-game year is a tax year. NOK 110,000 at 18 pays NOK 2,588, all trygdeavgift (WE 5, F8). Trygdeavgift 5.1 % in years 1-2 and 7.6 % from year 3. The December summary shows the year's tax and the expected BSU deduction, paid on continue.
-- FR-22: Saving and BSU [Core]. Savings 2.87 %, BSU 5.61 %, interest under rule 2. NOK 10,000 for 12 months gives NOK 10,289 (WE 2, F2). With no tax, the BSU deduction is plainly NOK 0, and BSU still pays through interest (WE 6). Small interest is shown as it is. BSU deposits are capped at NOK 27,500 per calendar year; a larger deposit is cut to fit and the remaining cap shown. BSU can't pay for anything. A full withdrawal closes the BSU for the playthrough and claws back deductions received.
-- FR-23: Fixed and everyday costs [Core; car fuel can be cut with the car licence]. From 18 the player pays mobile and transport. Spending level low 60 %, normal 75 % (default), high 95 % of wage after tax, on top of costs, never more than the current account holds, never from savings, nothing with no wage; changes apply next month. Low −2 and high +2 social in a month with spending; high gives nothing in a month with debt interest. The month summary shows total spending with pre-written example purchases that have no amounts and never name an activity kind. Transport is the ticket, or moped insurance and fuel while a moped is owned, never both; with a car licence the player can start or stop borrowing the car (fuel). A player with no job who keeps NOK 10,000 saved never goes below 0 before 18 (WE 15). Event options can start, change or stop everyday costs, some with binding periods. With card use on, card-payable costs go on the card first. A payment plan turns card use off.
-- FR-24: Unexpected expenses [Core]. One per in-game year by default, in a drawn month, of a kind that fits; tied to an owned item only while owned; stored with a system cause; a deduction, not an event; may start a crisis via rule 8.
-- FR-25: Consumer loans [Extension]. From 18 with a steady wage; not in months 59-60. Annuity at 15 % (rule 4); NOK 20,000 over 12 months: NOK 1,805 monthly, final NOK 1,808, NOK 21,663 total (WE 3, F1). Amount NOK 5,000 to 3× the 3-month average wage minus other debt (family loans excluded), rounded down to NOK 1,000, picked in steps of NOK 1,000 (amounts outside the range or the step are NFR-7 refusals); terms 12/24/36 (configuration) with the engine's quote for each before taking. One at a time; early payoff free; may run past 20 and then counts as debt.
-- FR-26: Credit card [Core]. From 18 with a steady wage; stays open if the wage stops. Limit fixed per playthrough (default NOK 10,000). Payment mode chosen when taking the card: whole balance, minimum, or a fixed amount ≥ the minimum in steps of NOK 100; changes apply from the next bill. The bill is paid at the debt step, never below 0; paying less than the minimum is a missed minimum and leaves an overdue amount paid first later. Extra payments lower the balance at once. NOK 3,200 at minimum-only is paid off after 13 months, NOK 3,606 in total (WE 4, F3). With card use on, purchases and card-payable costs go on the card if they fit; an event purchase that doesn't fit is paid from the accounts and the game says the card was declined. Card use can be turned off any time. Above the limit (from interest) no purchases. Shows this month's interest and the minimum-only total cost in kroner.
-- FR-27: Help from family [Core]. Whether family can help, and how much, is drawn once per event or crisis month and stored; asking again shows the same answer, moves no money and uses no crisis step. Family loans are 0 %, equal instalments with the last one making the total exact (NOK 5,000 / 6 = 833 × 5 + 835, WE 8). An instalment the accounts can't cover moves to the end and raises stress (≤ 50); never below 0; what's left at 20 is debt. One family loan at a time, from 15. Family loans don't count in the debt trigger.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-45 | Accounts and paying for choices | Core | 2 (current account and paying for choices) and 3 (savings cover, payment order, money actions) | 2.5, 3.1, 3.4 | 6.1, 6.2, 7.2, 7.4 |
+| FR-20 | Wages | Core | 6 | 6.3, 6.4 | — |
+| FR-47 | Working hours | Core | 6 | 6.3, 6.4, 6.6, 6.7 | — |
+| FR-21 | Tax | Core | 6 | 6.5 | — |
+| FR-22 | Saving and BSU | Core | 3 | 3.1, 3.2 | — |
+| FR-23 | Fixed and everyday costs | Core; car fuel can be cut with the car licence | 3 (moped transport and car fuel completed in Epic 8) | 3.3, 8.3, 8.5 | — |
+| FR-24 | Unexpected expenses | Core | 3 | 3.5 | 8.3 |
+| FR-25 | Consumer loans | Extension | 7 | 7.3 | — |
+| FR-26 | Credit card | Core | 7 | 7.1, 7.2 | — |
+| FR-27 | Help from family | Core | 7 | 7.4 | — |
 
 **Moped and licences (PRD 5.10)**
 
-- FR-28: Moped licence [Core, payment only]. From 16, paid at real, sourced and dated prices (lessons, mandatory course, licence); the player has it once paid. The recap teaser names its cost.
-- FR-29: Own a moped [Core for buying; gift mopeds and the parents' insurance share can be cut]. One moped, only with the licence. A gift offer (used moped) comes as a drawn offer only to a licence holder with no moped, at most once per playthrough. Resale value starts at the price paid (or the used price), falls 15 % of it a year, monthly, floor 20 % (rule 14; WE 19: NOK 8,152 after two years). Insurance (flat NOK 3,000/year in the MVP) and fuel only while owned; moped repairs and events only while owned; the parents' share of insurance drawn once and stored. Sell any month at the current value; public transport returns next month; the moped leaves the room.
-- FR-30: Car licence [Can be cut]. In month 37 the engine draws once whether the parents give it, and one family message says so. The gift applies at once and costs nothing; otherwise the player can pay a real, sourced price (payment only), and is never offered the paid licence after a gift. With a licence the player can borrow the parents' car, which costs fuel while borrowing and opens car events. Gift frequency is configuration.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-28 | Moped licence | Core, payment only | 8 | 8.2 | — |
+| FR-29 | Own a moped | Core for buying; gift mopeds and the parents' insurance share can be cut | 8 | 8.3, 8.4 | — |
+| FR-30 | Car licence | Can be cut | 8 | 8.5 | — |
 
 **Warnings and crises (PRD 5.11)**
 
-- FR-31: Card warning [Core]. Each time a bill isn't paid in full after a month with a bill paid in full or no balance: an event in that month, before the next interest charge, showing this month's interest, the balance, and minimum-only time and total cost, and whether the player couldn't pay or chose to pay less. It doesn't start a crisis. If chosen, one option switches to paying the whole balance; other options only when possible. In a crisis month the crisis shows its figures first and the warning counts as shown. Test: WE 7 (NOK 6,000 bill, NOK 4,000 available, NOK 113 interest).
-- FR-32a: Crisis triggers and start [Core]. Rule 8 checked at the end of every month: current account < 0; card minimum missed two months in a row; net debt (excluding family loans, minus savings and a positive current account) above the larger of 3× the 3-month average wage and NOK 5,000. A true trigger with no cooldown makes the next month a crisis month (F4: one test per trigger). Rechecked when the crisis month opens: if none is true it's skipped with a note, no stress, no cooldown, and the month's event is re-chosen (WE 10). One crisis however many triggers; its event follows the most urgent (below zero, missed minimum, debt) and names all. Two-month cooldown (configuration), except month 60; triggers during a cooldown are still shown.
-- FR-32b: Crisis events, steps and options [Core]. About 10 crisis events, each for one trigger and age range, covering every trigger possible at each age (before 18 only below-zero). Drawn among those that fit, preferring the one seen longest ago, stored. Up to three steps; each offers only options possible then (selling needs something to sell, extra shifts need a job and hours left, etc.); asking family and ignoring always offered; options landing after month 60 hidden; each says when it lands. Payment plan: card balance to a 12-month annuity at the card's rate, card blocked until paid (rule 15, WE 12), instalment shown against what's left monthly. Money actions and open options stay available and use no step; triggers rechecked after them. Money arriving goes first to a negative current account, then overdue minimums. Activities plannable and use no step.
-- FR-32c: How a crisis month ends [Core]. Triggers rechecked after each step; ends when none is true, when the player ignores it, or after the third step. A crisis never ends the game before 20; ignored debt keeps growing and starts new crises after each cooldown.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-31 | Card warning | Core | 7 | 7.6, 7.7 | — |
+| FR-32a | Crisis triggers and start | Core | 7 | 7.5 | — |
+| FR-32b | Crisis events, steps and options | Core | 7 | 7.7, 7.8 | 8.3 |
+| FR-32c | How a crisis month ends | Core | 7 | 7.7 | — |
 
 **Wellbeing and the room (PRD 5.12)**
 
-- FR-33: Wellbeing [Core]. One score 0-100 from stress, free time and social life, weighted by the life goal (rule 12). Activities change stress and social life for that month only. Each part and the score stay 0-100. Status bands (#111): below the threshold bad, threshold to +9 ok, +10 and up good; stress mirrored (100 − stress); offset is configuration. Every event choice has a stored effect, hidden until picked. Hollow win holds: the 26c money chaser ends at 42/46/37 (goals 1/2/3), and CI fails if any reaches ≥ 50. Usual vs this-month values shown for stress and social life. Ending wellbeing = average of months 19-60, rounded. Shows score, parts, threshold and, from month 19, the average so far. Weights, start values, monthly changes and threshold are configuration.
-- FR-34: Room layers [Core with 3 layers; more can be cut]. One room that changes right after a choice; ≤ 6 layers, one per belonging, each with a few states, always showing the current state of every belonging; driven by flags so it's identical after reload and on every device; each state has a short text alternative.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-33 | Wellbeing | Core | 2 (activity effects added in Epic 6) | 2.7, 6.2 | 8.11 |
+| FR-34 | Room layers | Core with 3 layers; more can be cut | 8 | 8.1 | — |
 
 **Explaining consequences (PRD 5.13)**
 
-- FR-36: Cause links [Core]. Every effect stores its cause: a choice in the playthrough or a system cause (F10). Shared causes are stored with whole-kroner shares that sum to the effect (interest split in proportion to balance parts). Continuing effects link to the original choice (moped costs, subscriptions, card interest on a purchase). Wages, tax, mobile, unexpected expenses and spending have system causes. Wellbeing changes link to the option or rule behind them; an activity's cost and effects link to the activity.
-- FR-37: Echo badges [Extension]. Shown only on effects with a cause link to an earlier choice; carries text naming that choice for screen readers.
-- FR-38: "Hvorfor?" [Core; the BSU comparison can be cut with the in-play lines]. Explains a change from its cause links; system causes from the rules; shared causes list up to the three largest shares and sum the rest.
-- FR-39: "If you had chosen differently" [Core on the ending screen; in-play lines can be cut]. Compares the chosen option with the option in the same event whose direct kroner effect differs most (ties to the first listed). Debt: the interest linked to the choice. Otherwise: the difference grown with savings interest to the 20th birthday. Otherwise: a pre-written text plus the stored wellbeing difference. Activity groups on the ending: their cost grown with interest plus linked card interest, and their summed wellbeing effect (WE 28). Never re-runs months; never AI.
-- FR-40: Disclosed simplifications [Extension, aimed to build: A-23 and SM-2 need it]. Each disclosure (D1-D26) is shown the first time its mechanism or feature appears, then lives behind an info icon or "Hvorfor?"; all collected on «Om tallene». Seen once per account, across devices and playthroughs.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-36 | Cause links | Core | 2 (in the ledger from the first money change) | 2.3, 2.5 | 4.5, 9.1 |
+| FR-37 | Echo badges | Extension | 9 | 9.2 | — |
+| FR-38 | "Hvorfor?" | Core; the BSU comparison can be cut with the in-play lines | 9 | 9.1 | — |
+| FR-39 | "If you had chosen differently" | Core on the ending screen; in-play lines can be cut | 4 | 4.5 | — |
+| FR-40 | Disclosed simplifications | Extension, aimed to build: A-23 and SM-2 need it | 9 | 9.3 | — |
 
 **Ending and replay (PRD 5.14)**
 
-- FR-41: Four endings [Core]. Checked after month 60 in order: loss (a trigger true at the end of month 59 is still true at the end of month 60), real win (goal reached and ending wellbeing ≥ threshold), hollow win (goal reached, below threshold), goal not reached (never framed as failure, with general advice). Exactly one valid ending screen per end state (F9: one test per combination plus both boundaries). Calculated from measurable state, no AI. Exact threshold and exact target count as reached (WE 18). A trigger true at the end of 59 makes month 60 a crisis month even in a cooldown; a trigger first true at the end of 60 isn't a loss and is named. WE 11: minimum missed in 58 and 59 and paid in 60 is not a loss.
-- FR-42: Ending summary [Core; grouped activities can be cut]. How the life went and the three choices with the largest kroner effect (sum of linked money effects; internal transfers, loans and repayments count zero, interest counts; belongings unvalued, sales count when made). Ties: earliest by month, then confirmation order. Activities of the same kind rank as one group (never one activity alone). Fewer than three if fewer have an effect. Each opens to the FR-39 line and a pre-written tip or explanation. A hollow win includes the choice that hurt wellbeing most (taking third place if needed), or the largest system cause if no choice lowered it. Only shown choices open.
-- FR-43: Play again [Core]. A new life from 15 with a new goal and pengegave; nothing carries over except seen disclosures. No crossroads replay. Different choices give different stories: random-choice pairs share ≤ 2/3 of regular events on average, and same-seed pairs with different choices differ in at least one follow-up (content check). One life in progress per account. Starting over before 20 from the menu, after confirming; the ended life can't be resumed and is deleted when the new one starts or the account is deleted. A finished life is kept read-only until then; a returning player sees its ending summary with Play again instead of a recap.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-41 | Four endings | Core | 4 (the loss ending is exercised once crises exist, Epic 7) | 4.4 | 10.5 |
+| FR-42 | Ending summary | Core; grouped activities can be cut | 4 | 4.5 | 8.3 |
+| FR-43 | Play again | Core | 4 | 4.6 | 8.11, 9.3, 10.1 |
 
 **Playtest support (PRD 5.16)**
 
-- FR-50: Playtest records [Core]. In the playtest environment only (off by default and in the examiner's run; a test covers both), a small per-account record for §7.1: time to first choice, session lengths, play days, highest month per playthrough, completed playthroughs with ending, goal and net savings, playing again, starting over, months with applied activities, months whose activities differ from the previous month, plan time, and invitations whose activity was applied. No choices or game content. Time is measured on the server (gaps > 10 min don't count). Records survive playthrough deletion, are deleted with the account (only an anonymous "testers left" count remains), are exported with tester codes (loaded by a command into a separate table and resolved at export) and never hold email or nickname. Test accounts are excluded.
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-50 | Playtest records | Core | 1 (tester codes and the sign-up limit) and 10 (playtest records) | 1.8, 10.1, 10.2 | — |
+
+Not mapped: FR-35 (left out of the MVP, #115) and FR-51 (V2, #51). NFR-1, NFR-2, NFR-4 and NFR-7 apply to every epic and are tested in each story; NFR-3, NFR-5, NFR-6 and NFR-9 start in Epic 1; NFR-8 is checked with the content in Epic 8; NFR-11 (the environment and the daily check) is set up in Story 1.9; NFR-10 is measured in Epic 10.
 
 ### NonFunctional Requirements
 
@@ -451,73 +485,6 @@ Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md =
 
 - UX-DR44: An amount-entry pattern for money actions that take an amount (transfer from NOK 1, BSU deposit with the remaining cap, extra card payment, early payoff, loan amount) with states for NFR-7's "not whole kroner / zero or below / outside range" refusals. The view now carries each amount action's `min`, `max` and `step` (AD-13); the visual pattern is still open.
 - UX-DR45: A «Nytt passord» surface for `/nytt-passord#token=…` (reads the token, removes it from the address bar, posts token and new password) with used, expired and replaced-link states, and playtest copy «Ta kontakt med teamet for ny lenke» on surface 04 and the expired-link state when no email is sent. How the frontend knows that email is off in the playtest is not yet decided (#125).
-
-### FR Coverage Map
-
-FR-1: Epic 1 - Create user
-FR-2: Epic 1 - Log in
-FR-3: Epic 1 - Forgotten password
-FR-4: Epic 1 - Change password
-FR-5: Epic 1 - Log out and staying logged in
-FR-44: Epic 1 - Delete account
-FR-6: Epic 2 - Save every choice
-FR-7: Epic 2 - Nothing waits on the device
-FR-8: Epic 2 - Check for updates on opening or returning
-FR-9a: Epic 2 (choosing the goal) and Epic 4 (checking it after month 60)
-FR-9b: Epic 8 - Goals reachable, reference and seeded runs
-FR-9c: Epic 3 - Progress towards the goal during play
-FR-10: Epic 2 - Avatar
-FR-11: Epic 2 - Pengegave and first choice
-FR-12: Epic 2 - Month processing (rule 1)
-FR-13: Epic 2 - Active month with an event
-FR-14: Epic 2 - Quiet month summary
-FR-15: Epic 4 - Year end and teaser
-FR-16: Epic 4 - Recap on return
-FR-17: Epic 8 - Content library
-FR-18: Epic 5 - Age unlocks
-FR-19: Epic 8 - Tips in events and offers (the card offer's tip in Epic 7)
-FR-20: Epic 6 - Wages
-FR-21: Epic 6 - Tax
-FR-22: Epic 3 - Saving and BSU
-FR-23: Epic 3 - Fixed and everyday costs, spending level (moped transport and car fuel completed in Epic 8)
-FR-24: Epic 3 - Unexpected expenses
-FR-25: Epic 7 - Consumer loans
-FR-26: Epic 7 - Credit card
-FR-27: Epic 7 - Help from family
-FR-28: Epic 8 - Moped licence
-FR-29: Epic 8 - Own a moped
-FR-30: Epic 8 - Car licence
-FR-31: Epic 7 - Card warning
-FR-32a: Epic 7 - Crisis triggers and start
-FR-32b: Epic 7 - Crisis steps and options
-FR-32c: Epic 7 - How a crisis month ends
-FR-33: Epic 2 - Wellbeing (activity effects added in Epic 6)
-FR-34: Epic 8 - Room layers
-FR-36: Epic 2 - Cause links (in the ledger from the first money change)
-FR-37: Epic 9 - Echo badges («Tidligere valg»)
-FR-38: Epic 9 - «Hvorfor?»
-FR-39: Epic 4 - "If you had chosen differently"
-FR-40: Epic 9 - Disclosed simplifications and «Om tallene»
-FR-41: Epic 4 - Four endings (the loss ending is exercised once crises exist, Epic 7)
-FR-42: Epic 4 - Ending summary
-FR-43: Epic 4 - Play again
-FR-45: Epic 2 (current account and paying for choices) and Epic 3 (savings cover, payment order, money actions)
-FR-46a: Epic 2 - Active months and pace
-FR-46b: Epic 2 - Which event an active month gets
-FR-46c: Epic 5 - Follow-ups and collisions
-FR-47: Epic 6 - Working hours
-FR-48: Epic 5 - Options that stay open
-FR-49: Epic 2 - Moving to the next month
-FR-50: Epic 1 (tester codes and the sign-up limit) and Epic 10 (playtest records)
-FR-52: Epic 6 - Month plan and activity slots
-FR-53: Epic 6 - Activities
-FR-54: Epic 5 - Phone and messages
-FR-55: Epic 5 - Which messages arrive
-FR-56: Epic 6 - Job view
-FR-57: Epic 9 - Savings target, upcoming costs and activity spend
-FR-58: Epic 8 - Content check (the schema gate starts in Epic 2)
-
-Not mapped: FR-35 (left out of the MVP, #115) and FR-51 (V2, #51). NFR-1, NFR-2, NFR-4 and NFR-7 apply to every epic and are tested in each story; NFR-3, NFR-5, NFR-6 and NFR-9 start in Epic 1; NFR-8 is checked with the content in Epic 8; NFR-11 (the environment and the daily check) is set up in Story 1.9; NFR-10 is measured in Epic 10.
 
 ## Epic List
 
@@ -802,7 +769,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 
 As the team,
 I want only the testers we invited to be able to sign up in the playtest,
-So that the playtest stays within the 18-20-year-olds the privacy assessment covers (NFR-3, #125).
+So that the playtest stays within the 18-20-year-olds the privacy assessment covers (FR-50, NFR-3, #125).
 
 **Acceptance Criteria:**
 
