@@ -999,12 +999,12 @@ From the 18th birthday, the player pays for mobile and transport every month. Be
 
 #### FR-24: Unexpected expenses
 
-Unexpected expenses come up at random, such as a broken phone screen or a moped repair. Realizes UJ-4.
+Unexpected expenses come up at random, such as a broken phone screen, a moped service or a moped repair. Realizes UJ-4.
 
 **Consequences (testable):**
 - An unexpected expense is stored with a system cause, so "Hvorfor?" explains it from the rules.
 - **How often:** one unexpected expense per in-game year by default, in a drawn month, of a kind that fits the player then. The number, amounts, and conditions are configuration. Month 1 is never drawn, so the pengegave always comes before any expense (FR-11).
-- An expense tied to something the player owns, such as a moped repair, is drawn only while they own it.
+- An expense tied to something the player owns, such as a moped service or repair, is drawn only while they own it.
 - An unexpected expense is a deduction, not an event, so it doesn't use an active month. If it pushes the current account below NOK 0, rule 8 starts a crisis month where the player can respond.
 
 #### FR-25: Consumer loans
