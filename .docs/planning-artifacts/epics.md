@@ -394,20 +394,30 @@ One row per decision. The decision, its rules and its reasons are in [ARCHITECTU
 | [AD-20](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-20--frontend-tests-run-against-the-real-backend-with-the-accessibility-gate-in-ci) | Frontend tests against the real backend | 1.2, 2.9, 10.5 |
 | [AD-21](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-21--vertical-slices-with-a-shared-kernel) | Vertical slices with a shared kernel | 1.1, 1.2, 2.5, 2.6, 8.11 |
 
-**Open issues that shape stories**
+**Issues that shape stories**
 
 From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A story with a **Blocked by** line doesn't start until that issue is settled, and the decided rule then goes into its criteria; the other stories listed cite the issue for one part. What was fixed after the readiness review is in commit 7cc1145 and PRs #127 and #128. The playtest decisions for #82, #125 and #126 (2026-11-29) are in the PRD addendum's last section and written into the stories they shape (1.5, 1.8, 8.11, 10.1, 10.2, 10.3).
 
-| Issue | What must be settled | Stories |
+**Still open**
+
+| Issue | What is left | Stories |
+|---|---|---|
+| #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
+| #81 | A team member signs off the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace) in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`: live formulas, 166 checks against the documents. An independent recalculation on 2026-11-29 matched every figure. No story cites the figures yet. | — |
+| #108 | The quiz review by a teacher, before the playtest records fix their fields. The note to send is ready (`playtest/quiz-for-teacher-review.md`); the review is still pending. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
+| #48 | Partly settled: car fuel and what the car licence gives are decided (PRD addendum «Content and figure decisions»). The seeded-run check that the careless run still misses and the careful run still reaches the goals needs the written events. | 8.11, 10.3 |
+| #43 | Settled except the amounts for moped repairs other than the service, which still need a source. They block only those repair expenses. | 3.5, 8.3 |
+| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
+
+**Settled on 2026-11-29**
+
+| Issue | Decision | Stories |
 |---|---|---|
 | #123 | Settled on 2026-11-29, so no story is blocked by it any more. The 44 edge cases in Rule Set v1 and the PRD are decided in the PRD addendum's «Edge-case decisions (#123, 2026-11-29)», with the rules in Rule Set v1 (worked example 29 for one-off shifts and the missing parameter rows included) and the PRD's FRs. 35 are now acceptance criteria in the stories listed, and 7 were already settled in the stories (6.7, 2.2, 2.5, 7.7). | 1.3, 1.4, 1.5, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
-| #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
-| #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
-| #108 | The quiz review by a teacher, before the playtest records fix their fields. The note to send is ready (`playtest/quiz-for-teacher-review.md`); the review is still pending. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
-| #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
-| #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
+| #82, #125, #126 | Settled: the playtest metrics, playtest safety and the freeze rule, in the PRD addendum's «Playtest decisions» and the stories listed. | 1.5, 1.8, 8.11, 10.1, 10.2, 10.3 |
+| #69 | Settled: the rubric for the written explanations is ready for the team's approval (`playtest/rubric-written-explanations.md`). | 10.1 |
+| #57 | Settled: the activity catalogue with dated, sourced prices (`briefs/brief-Ibe160-prosjektmappe-2026-09-17/activity-catalogue.md`, 7 basic and 15 invitation activities). «Skolearbeid» is left out, and four fixed friends send the friend messages as decoration only (OQ-18). | 6.1, 6.2 |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
-| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
 
 ### UX Design Requirements
 
