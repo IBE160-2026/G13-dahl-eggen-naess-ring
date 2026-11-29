@@ -70,127 +70,127 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 **Epic 1: Konto og innlogging**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [1.1](#story-11-run-the-app-from-the-readme-with-one-command) | Run the app from the README with one command | Core | `shared` |
-| [1.2](#story-12-open-the-first-screen-on-any-device) | Open the first screen on any device | Core | `shared` |
-| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` |
-| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` |
-| [1.5](#story-15-get-a-new-password-with-a-reset-link) | Get a new password with a reset link | Core | `account` |
-| [1.6](#story-16-change-my-nickname) | Change my nickname | Core | `account` |
-| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` |
-| [1.8](#story-18-let-only-invited-testers-sign-up-in-the-playtest) | Let only invited testers sign up in the playtest | Core | `shared` + `playtest` |
-| [1.9](#story-19-reach-the-app-in-the-playtest-environment) | Reach the app in the playtest environment | Core | `— (infra)` |
-| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [1.1](#story-11-run-the-app-from-the-readme-with-one-command) | Run the app from the README with one command | Core | `shared` | — |
+| [1.2](#story-12-open-the-first-screen-on-any-device) | Open the first screen on any device | Core | `shared` | — |
+| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` | #123 |
+| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` | #123 |
+| [1.5](#story-15-get-a-new-password-with-a-reset-link) | Get a new password with a reset link | Core | `account` | — |
+| [1.6](#story-16-change-my-nickname) | Change my nickname | Core | `account` | — |
+| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` | #123 |
+| [1.8](#story-18-let-only-invited-testers-sign-up-in-the-playtest) | Let only invited testers sign up in the playtest | Core | `shared` + `playtest` | — |
+| [1.9](#story-19-reach-the-app-in-the-playtest-environment) | Reach the app in the playtest environment | Core | `— (infra)` | — |
+| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` | #123 |
 
 **Epic 2: Start et liv og spill måned for måned**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` |
-| [2.2](#story-22-choose-my-life-goal-and-start-a-life) | Choose my life goal and start a life | Core | `shared` + `life` |
-| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` |
-| [2.4](#story-24-pick-my-avatar) | Pick my avatar | Extension | `life` |
-| [2.5](#story-25-make-a-choice-in-an-event-and-see-what-happened) | Make a choice in an event and see what happened | Core | `shared` + `life` |
-| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` |
-| [2.7](#story-27-see-how-im-doing) | See how I'm doing | Core | `shared` + `life` |
-| [2.8](#story-28-keep-playing-on-a-bad-connection-and-on-another-device) | Keep playing on a bad connection and on another device | Core | `shared` |
-| [2.9](#story-29-log-in-as-a-seeded-test-player) | Log in as a seeded test player | Core | `shared` |
-| [2.10](#story-210-see-only-my-own-game) | See only my own game | Core | `shared` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` | #123 |
+| [2.2](#story-22-choose-my-life-goal-and-start-a-life) | Choose my life goal and start a life | Core | `shared` + `life` | — |
+| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` | #123 |
+| [2.4](#story-24-pick-my-avatar) | Pick my avatar | Extension | `life` | — |
+| [2.5](#story-25-make-a-choice-in-an-event-and-see-what-happened) | Make a choice in an event and see what happened | Core | `shared` + `life` | — |
+| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` | #123 |
+| [2.7](#story-27-see-how-im-doing) | See how I'm doing | Core | `shared` + `life` | — |
+| [2.8](#story-28-keep-playing-on-a-bad-connection-and-on-another-device) | Keep playing on a bad connection and on another device | Core | `shared` | — |
+| [2.9](#story-29-log-in-as-a-seeded-test-player) | Log in as a seeded test player | Core | `shared` | — |
+| [2.10](#story-210-see-only-my-own-game) | See only my own game | Core | `shared` | — |
 
 **Epic 3: Pengene i hverdagen**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [3.1](#story-31-move-money-to-savings-and-earn-interest) | Move money to savings and earn interest | Core | `money` |
-| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` |
-| [3.3](#story-33-pay-my-costs-and-choose-how-much-i-spend) | Pay my costs and choose how much I spend | Core | `money` |
-| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` |
-| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` |
-| [3.6](#story-36-see-how-close-i-am-to-my-life-goal) | See how close I am to my life goal | Core | `shared` + `money` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [3.1](#story-31-move-money-to-savings-and-earn-interest) | Move money to savings and earn interest | Core | `money` | — |
+| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` | #123 |
+| [3.3](#story-33-pay-my-costs-and-choose-how-much-i-spend) | Pay my costs and choose how much I spend | Core | `money` | — |
+| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` | #123 |
+| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` | #123 |
+| [3.6](#story-36-see-how-close-i-am-to-my-life-goal) | See how close I am to my life goal | Core | `shared` + `money` | — |
 
 **Epic 4: Året, slutten og et nytt liv**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [4.1](#story-41-close-the-year-in-december) | Close the year in December | Core | `shared` + `year` |
-| [4.2](#story-42-see-my-year) | See my year | Extension | `year` |
-| [4.3](#story-43-get-a-recap-when-i-come-back) | Get a recap when I come back | Extension | `year` |
-| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` |
-| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` |
-| [4.6](#story-46-start-a-new-life) | Start a new life | Core | `shared` + `year` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [4.1](#story-41-close-the-year-in-december) | Close the year in December | Core | `shared` + `year` | — |
+| [4.2](#story-42-see-my-year) | See my year | Extension | `year` | #123 |
+| [4.3](#story-43-get-a-recap-when-i-come-back) | Get a recap when I come back | Extension | `year` | — |
+| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` | #123 |
+| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` | #123 |
+| [4.6](#story-46-start-a-new-life) | Start a new life | Core | `shared` + `year` | — |
 
 **Epic 5: Mobilen og valgene som står åpne**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` |
-| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` |
-| [5.3](#story-53-unlock-options-as-i-grow-up) | Unlock options as I grow up | Core | `phone` |
-| [5.4](#story-54-take-options-that-stay-open-including-the-big-experience) | Take options that stay open, including the big experience | Core | `phone` |
-| [5.5](#story-55-meet-follow-ups-to-my-earlier-choices) | Meet follow-ups to my earlier choices | Core | `phone` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` | #123 |
+| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` | #123 |
+| [5.3](#story-53-unlock-options-as-i-grow-up) | Unlock options as I grow up | Core | `phone` | — |
+| [5.4](#story-54-take-options-that-stay-open-including-the-big-experience) | Take options that stay open, including the big experience | Core | `phone` | — |
+| [5.5](#story-55-meet-follow-ups-to-my-earlier-choices) | Meet follow-ups to my earlier choices | Core | `phone` | — |
 
 **Epic 6: Jobb, fritid og månedsplan**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` |
-| [6.2](#story-62-live-my-planned-activities-when-the-month-ends) | Live my planned activities when the month ends | Core | `work` |
-| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` |
-| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` |
-| [6.5](#story-65-pay-tax-on-my-wages) | Pay tax on my wages | Core | `work` |
-| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` |
-| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` | #123 |
+| [6.2](#story-62-live-my-planned-activities-when-the-month-ends) | Live my planned activities when the month ends | Core | `work` | — |
+| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` | #123 |
+| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` | #123 |
+| [6.5](#story-65-pay-tax-on-my-wages) | Pay tax on my wages | Core | `work` | — |
+| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` | #123 |
+| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` | #123 |
 
 **Epic 7: Kort, lån og kriser**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` |
-| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` |
-| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` |
-| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` |
-| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` |
-| [7.6](#story-76-get-a-card-warning) | Get a card warning | Core | `credit` |
-| [7.7](#story-77-get-through-a-crisis-month) | Get through a crisis month | Core | `credit` |
-| [7.8](#story-78-split-my-card-debt-into-a-payment-plan) | Split my card debt into a payment plan | Core | `credit` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` | #123 |
+| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` | #123 |
+| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` | #123 |
+| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` | #123 |
+| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` | #123 |
+| [7.6](#story-76-get-a-card-warning) | Get a card warning | Core | `credit` | — |
+| [7.7](#story-77-get-through-a-crisis-month) | Get through a crisis month | Core | `credit` | — |
+| [7.8](#story-78-split-my-card-debt-into-a-payment-plan) | Split my card debt into a payment plan | Core | `credit` | — |
 
 **Epic 8: Moped, lappene, rommet og hele innholdet**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [8.1](#story-81-see-my-belongings-in-the-room) | See my belongings in the room | Core | `belongings` |
-| [8.2](#story-82-take-the-moped-licence) | Take the moped licence | Core | `belongings` |
-| [8.3](#story-83-buy-own-and-sell-a-moped) | Buy, own and sell a moped | Core | `belongings` |
-| [8.4](#story-84-get-a-moped-as-a-gift) | Get a moped as a gift | Can be cut | `belongings` |
-| [8.5](#story-85-get-the-car-licence-and-borrow-the-car) | Get the car licence and borrow the car | Can be cut | `belongings` |
-| [8.6](#story-86-play-the-events-of-year-1-age-15) | Play the events of year 1 (age 15) | Core | `— (content)` |
-| [8.7](#story-87-play-the-events-of-year-2-age-16) | Play the events of year 2 (age 16) | Core | `— (content)` |
-| [8.8](#story-88-play-the-events-of-year-3-age-17) | Play the events of year 3 (age 17) | Core | `— (content)` |
-| [8.9](#story-89-play-the-events-of-year-4-age-18) | Play the events of year 4 (age 18) | Core | `— (content)` |
-| [8.10](#story-810-play-the-events-of-year-5-age-19) | Play the events of year 5 (age 19) | Core | `— (content)` |
-| [8.11](#story-811-check-the-content-on-every-pull-request) | Check the content on every pull request | Core | `shared` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [8.1](#story-81-see-my-belongings-in-the-room) | See my belongings in the room | Core | `belongings` | — |
+| [8.2](#story-82-take-the-moped-licence) | Take the moped licence | Core | `belongings` | — |
+| [8.3](#story-83-buy-own-and-sell-a-moped) | Buy, own and sell a moped | Core | `belongings` | — |
+| [8.4](#story-84-get-a-moped-as-a-gift) | Get a moped as a gift | Can be cut | `belongings` | — |
+| [8.5](#story-85-get-the-car-licence-and-borrow-the-car) | Get the car licence and borrow the car | Can be cut | `belongings` | — |
+| [8.6](#story-86-play-the-events-of-year-1-age-15) | Play the events of year 1 (age 15) | Core | `— (content)` | — |
+| [8.7](#story-87-play-the-events-of-year-2-age-16) | Play the events of year 2 (age 16) | Core | `— (content)` | — |
+| [8.8](#story-88-play-the-events-of-year-3-age-17) | Play the events of year 3 (age 17) | Core | `— (content)` | — |
+| [8.9](#story-89-play-the-events-of-year-4-age-18) | Play the events of year 4 (age 18) | Core | `— (content)` | — |
+| [8.10](#story-810-play-the-events-of-year-5-age-19) | Play the events of year 5 (age 19) | Core | `— (content)` | — |
+| [8.11](#story-811-check-the-content-on-every-pull-request) | Check the content on every pull request | Core | `shared` | — |
 
 **Epic 9: Forstå tallene**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [9.1](#story-91-ask-why-something-changed) | Ask why something changed | Core | `shared` + `explain` |
-| [9.2](#story-92-see-when-an-earlier-choice-comes-back) | See when an earlier choice comes back | Extension | `shared` + `explain` |
-| [9.3](#story-93-read-what-the-game-simplifies) | Read what the game simplifies | Extension | `shared` + `explain` |
-| [9.4](#story-94-see-whats-coming-next-month) | See what's coming next month | Core | `explain` |
-| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [9.1](#story-91-ask-why-something-changed) | Ask why something changed | Core | `shared` + `explain` | — |
+| [9.2](#story-92-see-when-an-earlier-choice-comes-back) | See when an earlier choice comes back | Extension | `shared` + `explain` | — |
+| [9.3](#story-93-read-what-the-game-simplifies) | Read what the game simplifies | Extension | `shared` + `explain` | — |
+| [9.4](#story-94-see-whats-coming-next-month) | See what's coming next month | Core | `explain` | — |
+| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` | #123 |
 
 **Epic 10: Playtesten**
 
-| Story | Title | Tier | Slice |
-|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` |
-| [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` |
-| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` |
-| [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` |
-| [10.5](#story-105-log-in-as-a-test-player-close-to-each-ending) | Log in as a test player close to each ending | Core | `year` |
-| [10.6](#story-106-clean-up-after-the-playtest) | Clean up after the playtest | Core | `playtest` |
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #123, #82, #69, #108 |
+| [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
+| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | #123 |
+| [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
+| [10.5](#story-105-log-in-as-a-test-player-close-to-each-ending) | Log in as a test player close to each ending | Core | `year` | — |
+| [10.6](#story-106-clean-up-after-the-playtest) | Clean up after the playtest | Core | `playtest` | — |
 
 ## Requirements Inventory
 
@@ -394,21 +394,22 @@ One row per decision. The decision, its rules and its reasons are in [ARCHITECTU
 | [AD-20](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-20--frontend-tests-run-against-the-real-backend-with-the-accessibility-gate-in-ci) | Frontend tests against the real backend | 1.2, 2.9, 10.5 |
 | [AD-21](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-21--vertical-slices-with-a-shared-kernel) | Vertical slices with a shared kernel | 1.1, 1.2, 2.5, 2.6, 8.11 |
 
-**Readiness review 2026-11-23: findings still open that shape stories**
+**Open issues that shape stories**
 
-Fixed since the review (commit 7cc1145, PR #127, PR #128): the §4.4 dates (moved; still to be checked against the real deadline), the answer key marked as set test states (#117, answer-key part), the missing content schemas (#121), minigames to V2 (#51), the one-at-a-time table (#83), FR-35 and OQ-9 cleanup, stale UX references and Flows 1 and 4, the brief note and the changes table, and loan terms only from config. Still open:
+From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A story with a **Blocked by** line doesn't start until that issue is settled, and the decided rule then goes into its criteria; the other stories listed cite the issue for one part. What was fixed after the readiness review is in commit 7cc1145 and PRs #127 and #128.
 
-- #122 Frontend architecture: done in the spine on 2026-11-23 (AD-17 to AD-20, reviewed); closes when this branch is merged. The UX files were aligned the same day: DESIGN.md has the six avatar looks as `scene-look-1-*` to `scene-look-6-*` (colours from the round 3 mockup; `lists.yaml` ids `look-1` to `look-6`) and is marked final; EXPERIENCE points to AD-17 for routes, keeps the hash anchors as mockup-only, and makes the menu the `/meny` route.
-- #123 Edge cases in Rule Set v1 and the PRD before the engine stories: one-off shift hours excluded from rule 12 free time, plus a worked example 29 (pay rounding, rate at the month worked, a December shift paid and taxed in January, the 173 h check, none in month 60); BSU deduction for a BSU closed in the same year; rule 9 rounding point; a fixed card payment below a later minimum; extra card payment above the balance; affordability with a negative current account and money in savings; progress clamped at 0; exact-threshold bank messages; the loss rule when month 60's crisis is skipped at open; cooldown vs "Krise i <måned>"; quitting with placed one-off shifts or a pending hours request; ±2 h steps across the limit or floor; summer job re-evaluation in June; the Decimal form of × 52/12; first instalment month for mid-month loans; partially covered family-loan instalments; quotes when no loan is possible; the steady-wage window; the AD-9 money-in wording; missing parameter rows; month-1 setup order (pengegave before any month-1 draw); start while a life is active; regular options whose typed effect conflicts with state; `plan_version` (or item id) on place and remove; "same as last month" with fewer evenings; frozen templates gaining placeholders; unknown content ids in unfrozen versions; month totals after a mid-year schema upgrade; `too_long` field codes; wrong-password attempt limits; reset links cancelled on password change and log-out-everywhere; log out on all devices including the current device; returning testers and `testers_left`; long nicknames in the marker; nickname genitive; the sign of the FR-39 line; card-payable activities when the accounts are short; double-submitted account forms.
-- #125 Playtest safety: sign-up limited to addresses in `tester_codes` while `PLAYTEST_RECORDS` is on; «Ta kontakt med teamet» copy on forgotten-password and expired-link screens when no email is sent; a «Nytt passord» surface; one list of player information contents (NFR-3 as the source, including contact point and audience); pg_dump/restore before any switch to the Railway Postgres fallback.
-- #126 Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen; tuning deadline before the freeze; event authoring starts with the content epic, with tuning running on the drafts and OQ-3 blocking only moped and car events; an owner and an events-per-week target.
-- #92 The sprint-1 hosting spike, with AD-14's full checklist.
-- #81 A team member reproduces the recalculated answer-key figures (17a, 22, 23, the UJ-4 trace) before engine stories cite them.
-- #82, #69, #108 Metric definitions (SM-2 minimum gain, SM-6 window vs test length, SM-10 vs FR-11 start point), the written-explanations rubric and the quiz review, before the FR-50 story fixes its fields.
-- #117 D12, D25 and D26 still describe the player setting hours, «forbruksnivå» and «plasser» (text only).
-- #57 / OQ-17 The activity catalogue and its sourced prices, before activity content.
-- #48 / OQ-8 Tuning with real event costs (goal 1 passes by only NOK 488 with expenses).
-- #73 / #46 / OQ-13 The real delivery date, before sprint planning.
+| Issue | What must be settled | Stories |
+|---|---|---|
+| #123 | 44 edge cases in Rule Set v1 and the PRD that two developers would solve differently, plus worked example 29 for one-off shifts. 33 change a story's criteria and are named on its **Blocked by** line; 8 are already settled in the stories; 3 belong in the Rule Set only. The epic 1 ones come first, before 1.3. | 1.3, 1.4, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
+| #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
+| #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
+| #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
+| #82, #69, #108 | Metric definitions (SM-2 minimum gain, SM-6 window vs test length, SM-10 vs FR-11 start point), the written-explanations rubric and the quiz review, before the playtest records fix their fields. | 10.1 |
+| #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
+| #126 | Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen, a tuning deadline before the freeze, and an owner and events-per-week target for event authoring. Before 8.6-8.11. | 10.3 |
+| #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
+| #117 | D12, D25 and D26 and rule 10 still describe the player setting hours, «forbruksnivå» and «plasser» (Rule Set wording only). | — |
+| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
 
 ### UX Design Requirements
 
@@ -617,6 +618,7 @@ So that I can choose to create a user or log in.
 **Tier:** Core; the per-network sign-up limit can be cut
 
 **Slice:** `shared` (the `users` model) + `account`
+**Blocked by:** #123 (`too_long` field codes). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to create a user with my email, a password and a nickname,
@@ -656,6 +658,7 @@ So that my game is saved and only I can reach it (FR-1).
 **Tier:** Core; «Forbli innlogget» and «Logg ut på alle enheter» can be cut
 
 **Slice:** `shared` (the `sessions` model and the session check in `shared/api/auth.py`) + `account`
+**Blocked by:** #123 (reset links cancelled on log-out-everywhere; where the current device lands after «Logg ut på alle enheter»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to log in on any device, choose whether to stay logged in, and log out when I'm done,
@@ -747,6 +750,7 @@ So that I can be called what I like (FR-1).
 
 **Slice:** `account`
 **Extension points:** shell hooks (on-account-deleted: `delete_account` calls each registered hook as `hook(session, deleted)`; Story 10.1 registers `playtest`'s); jobs (the daily cleanup and inactivity jobs, run by `main.py`'s job runner)
+**Blocked by:** #123 (wrong-password attempt limits; double-submitted delete form). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to delete my user and everything stored about me,
@@ -825,6 +829,7 @@ So that testers can reach it at one address and we know the hosting assumptions 
 **Tier:** Extension (FR-4); it can be cut without cutting the nickname change (Story 1.6)
 
 **Slice:** `account`
+**Blocked by:** #123 (`too_long` field codes; wrong-password attempt limits; reset links cancelled on password change). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to change my password from the menu,
@@ -847,6 +852,7 @@ A player picks a life goal and an avatar, gets the pengegave and makes the first
 **Tier:** Core
 
 **Slice:** `shared`
+**Blocked by:** #123 (unknown content ids in unfrozen versions). Settle these first and add the decided rule to the criteria.
 
 As a content author,
 I want to write the game's figures and events as versioned YAML files that are checked on every pull request,
@@ -913,6 +919,7 @@ So that my life starts with a goal I chose (FR-9a, FR-11).
 **Tier:** Core
 
 **Slice:** `shared` (ledger, draws, scene, timeline) + `life`
+**Blocked by:** #123 (long nicknames in the marker). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to get my pengegave and choose what to do with it,
@@ -1003,6 +1010,7 @@ So that my choices change my money and my life (FR-13, FR-45, FR-36).
 
 **Slice:** `shared` (month loop with its slots, kernel actions, selection step, facts) + `life`
 **Extension points:** selection proposers (`life` registers the drawn-event proposer); continue guards (`life`: the real choice not yet made)
+**Blocked by:** #123 (`plan_version` on place and remove). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to finish a month and move on to the next one,
@@ -1186,6 +1194,7 @@ So that I learn how saving grows over time (FR-22, FR-45).
 
 **Slice:** `money`
 **Extension points:** facts (provides `has_bsu`, `bsu_closed`, `bsu_deposited_this_year`); month-step slots (savings interest; December BSU, which records the deductions received in `money`'s section)
+**Blocked by:** #123 (a BSU closed in the same year; the rule 9 rounding point). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to open and save in a BSU,
@@ -1252,6 +1261,7 @@ So that I learn what everyday life costs (FR-23).
 **Tier:** Core
 
 **Slice:** `shared` (`ledger.pay()` with the FR-45 payment order and savings cover) + `money`
+**Blocked by:** #123 (affordability with a negative current account and money in savings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want savings to cover a payment my current account can't,
@@ -1279,6 +1289,7 @@ So that I can afford a choice with the money I actually have (FR-45).
 
 **Slice:** `money`
 **Extension points:** month-step slot (unexpected expense); facts (reads `owns_moped` and the other ownership facts)
+**Blocked by:** #123 (month-1 setup order (pengegave before any month-1 draw)). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want unexpected expenses to happen now and then,
@@ -1359,6 +1370,7 @@ So that I see what the year gave me and what comes next, and can stop for now (F
 **Tier:** Extension. No FR requires this screen (UX surface 19), so the group set the tier (#133). If it isn't built, the year end in 4.1 still shows the year's money, «Året ›» isn't shown, and the timeline doesn't link to `/aaret` (the rule on links above)
 
 **Slice:** `year`
+**Blocked by:** #123 (month totals after a mid-year schema upgrade). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see how my money went month by month this year,
@@ -1414,6 +1426,7 @@ So that I can pick up the game after a break (FR-16).
 
 **Slice:** `shared` (`triggers.py` for the triggers that exist; the rule 13 step after month 60) + `year`
 **Extension points:** month-step slot after month 60 (the ending handler, after the kernel's rule 13 check); reads `state.goal_result` (`GoalResult`, Story 3.6)
+**Blocked by:** #123 (the loss rule when month 60's crisis is skipped at open). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want my life to end at 20 with an ending that reflects my money and my wellbeing,
@@ -1444,6 +1457,7 @@ So that I see what my choices added up to (FR-41, FR-9a).
 **Tier:** Core; grouped activities can be cut
 
 **Slice:** `year`
+**Blocked by:** #123 (the sign of the FR-39 line). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see which of my choices mattered most and what another choice would have given,
@@ -1505,6 +1519,7 @@ A player gets messages, invitations and offers on the phone, sees options unlock
 **Tier:** Core
 
 **Slice:** `phone`
+**Blocked by:** #123 (nickname genitive). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want an inbox on my phone with messages from friends, family, my employer and the bank,
@@ -1534,6 +1549,7 @@ So that the game world talks to me like real life does (FR-54).
 
 **Slice:** `phone`
 **Extension points:** selection proposers (drawn and triggered messages); facts (reads `life_goal`); view parts (the recap's message-count row)
+**Blocked by:** #123 (exact-threshold bank messages). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want messages that fit my age and my situation,
@@ -1646,6 +1662,7 @@ A player takes a part-time, summer or full-time job, asks for more or fewer hour
 
 **Slice:** `work`
 **Extension points:** actions (the month-plan actions; `plan_version` is kernel state); view parts (the recap's planned row)
+**Blocked by:** #123 (`plan_version` on place and remove; «same as last month» with fewer evenings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to place activities on my free evenings,
@@ -1705,6 +1722,7 @@ So that they change my wellbeing and my money (FR-53, FR-55).
 
 **Slice:** `work`
 **Extension points:** selection proposers (job offers); message actions (taking a job); month-step slot (income); facts (provides `has_job`, `steady_monthly_wage`, `average_wage_3m` and the month's wage after tax; reads `spending_level` for the previews)
+**Blocked by:** #123 (quitting with placed one-off shifts or a pending hours request; the Decimal form of × 52/12; the steady-wage window). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a part-time job and later a full-time job,
@@ -1734,6 +1752,7 @@ So that I earn my own money (FR-20, FR-47, FR-56).
 
 **Slice:** `work`
 **Extension points:** selection proposers (summer-job offers); message actions (taking the summer job); month-step slot (income)
+**Blocked by:** #123 (summer job re-evaluation in June). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a summer job in July,
@@ -1784,6 +1803,7 @@ So that I learn how tax and trygdeavgift work (FR-21).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the answer to an hours request and the employer's extra-shift messages); effect handlers (extra-shift offers from events); facts (reads `spending_level`)
+**Blocked by:** #123 (±2 h steps across the limit or floor). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to ask my employer for more or fewer hours and take extra shifts,
@@ -1814,6 +1834,7 @@ So that I can balance money and free time (FR-47).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the month's one-off shifts)
+**Blocked by:** #123 (one-off shift hours and rule 12 free time; the tax year of a December shift (WE 29); quitting with placed shifts). Settle these first and add the decided rule to the criteria.
 
 As a player with a job,
 I want to take a single shift on a free evening,
@@ -1840,6 +1861,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 
 **Slice:** `credit`
 **Extension points:** selection proposers (the card offer); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
+**Blocked by:** #123 (a fixed card payment below a later minimum; an extra card payment above the balance). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to get a credit card and decide how the bill is paid,
@@ -1868,6 +1890,7 @@ So that I learn what a card really costs (FR-26, FR-19).
 
 **Slice:** `shared` (the card as a payment source in `ledger.pay()`) + `credit`
 **Extension points:** facts (provides `card_use_on` and `card_room_left`, read by `ledger.pay()`)
+**Blocked by:** #123 (card-payable activities when the accounts are short). Settle these first and add the decided rule to the criteria.
 
 As a player with a card,
 I want to choose whether purchases go on the card,
@@ -1895,6 +1918,7 @@ So that I control when I borrow (FR-26).
 
 **Slice:** `credit`
 **Extension points:** facts (reads `steady_monthly_wage` for eligibility and `average_wage_3m` for the cap; provides `has_consumer_loan`); month-step slot (instalments); the quote route in `features/credit/api.py`
+**Blocked by:** #123 (first instalment month for mid-month loans; quotes when no loan is possible). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to see what a loan costs before I take it,
@@ -1919,6 +1943,7 @@ So that I understand borrowing before I do it (FR-25).
 
 **Slice:** `credit`
 **Extension points:** effect handlers (family help from events and messages); month-step slot (instalments); facts (provides `has_family_loan`); calls `wellbeing.add()` (a kernel call, not an extension point) for the stress of a postponed instalment
+**Blocked by:** #123 (first instalment month; a partly covered family-loan instalment). Settle these first and add the decided rule to the criteria.
 
 As a player in trouble,
 I want to ask my family for help,
@@ -1945,6 +1970,7 @@ So that I learn what family can and can't do (FR-27).
 
 **Slice:** `shared` (card and loan triggers in `triggers.py`) + `credit`
 **Extension points:** facts (provides `card_minimum_missed_months` and `net_debt_excl_family`; reads `average_wage_3m`; `triggers.py` reads them); after-action hooks (the crisis recheck and rule 8's money-in order); continue guards; view parts (the bank's crisis band; `continue_warning` through the kernel's precedence table)
+**Blocked by:** #123 (the loss rule when month 60's crisis is skipped; cooldown vs «Krise i <måned>»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see whether continuing would start a crisis,
@@ -2401,6 +2427,7 @@ So that I can see a cost coming before it hits and plan my money (FR-57).
 
 **Slice:** `explain`
 **Extension points:** after-action hooks (reacting when an option is taken, given or closed); selection proposers (the savings target's bank messages); facts (open-option status from `phone`; activity spend by kind from `work`)
+**Blocked by:** #123 (progress clamped at 0). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to save towards something I choose and see what activities have cost this year,
@@ -2432,6 +2459,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
+**Blocked by:** #123 (returning testers and `testers_left`); #82, #69 and #108 (metric definitions, the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
@@ -2478,6 +2506,7 @@ So that the analysis never sees an email address (FR-50, NFR-3).
 **Tier:** Core
 
 **Slice:** `— (content)`
+**Blocked by:** #123 (frozen templates gaining placeholders). Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want the figures tuned and the library frozen before testers start,
