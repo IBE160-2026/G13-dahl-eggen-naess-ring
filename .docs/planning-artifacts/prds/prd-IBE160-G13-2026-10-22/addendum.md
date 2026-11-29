@@ -295,7 +295,7 @@ The team wants AI to act as the game engine where possible in V2, and not in the
 
 **No age statement.** "I am 15 or older" stores and proves nothing. The brief addendum advises against consent as the legal basis, so the consent age doesn't apply, and the statement would turn away 14-year-olds in 10th grade or teach them to tick it falsely. Revisit if the privacy review (#24) is reopened and chooses consent (PRD §4.3).
 
-**Playtest data.** Game metrics are counted per account in the playtest environment. NFR-3 sets the export and the code key (the list that links each tester's email address to their tester code). No email addresses leave the system, and one team member keeps the key if game data is linked to survey answers. Until the key is deleted the results are pseudonymous, and after that anonymous.
+**Playtest data.** Game metrics are counted per account in the playtest environment. NFR-3 sets the export and the code key (the list that links each tester's email address to their tester code). No email addresses leave the system, and the playtest data holder named in NFR-3 keeps the key (#82). Until the key is deleted the results are pseudonymous, and after that anonymous.
 
 ## Changes from the proposal
 
@@ -749,3 +749,17 @@ The readiness review on 2026-11-23 found 44 edge cases in Rule Set v1 and the PR
 | 42. The sign of the FR-39 line | «mer» or «mindre» by the sign. A difference of 0 gives the pre-written text | The line must never say «mer» when the other choice would have left less | FR-39; Story 4.5 |
 | 43. A card-payable activity when the accounts are short | The check pays the planned activities in slot order the way continuing would, and shows «Mangler» only when neither the card nor the accounts work | One function answers for the plan and the engine | FR-53; Story 7.2 |
 | 44. A double-submitted account form | The delete form is single-flight and never retried. After a lost response it says «Prøv igjen», and a `401` on the retry means the account is deleted | Account requests aren't retried automatically (AD-2). Story 1.10's sheet was already single-flight | Story 1.7 |
+
+### Playtest decisions (#82, #125, #126, 2026-11-29)
+
+Proposed on 2026-11-29 for the open points the validation (2026-11-13) and the readiness review (2026-11-23) left to the team. Each is the simplest choice the PRD and the spine allow that keeps the playtest small, safe and measurable. The team approves or changes them in the pull request's review.
+
+| Issue | Decision | Why | Written into |
+|---|---|---|---|
+| #82 | SM-2's target is a mean gain of at least 1 point of 5, over the testers who took both quizzes | "Higher after" could not fail. One more right answer per tester is the smallest gain that reads as learning in a group of 10-20 | PRD §7.1 |
+| #82 | SM-6: the invitation asks only for the first sitting, on the first day of the test period. Play on a later day within the test period, with no reminder, counts as coming back. A tester who starts on the last day is reported separately | Separates the asked-for play from the voluntary return, and fits the window inside a 3-day test (F14) without lengthening it | PRD §7.1, NFR-11 unchanged |
+| #82 | The 2-minute target runs from creating the user to the first confirmed real choice, in server time, in both SM-10 and FR-11 | The server can measure it with no tracking in the browser (NFR-3), and FR-50 already measures from there | PRD FR-11, §7.1 |
+| #82 | The after-quiz, written explanations and survey go to every tester when the test period ends. SM-3 counts testers with an ending, SM-8 testers with a second playthrough | "After the last sitting" is then one moment, and a tester who never reached an ending isn't scored wrong on it | PRD §7.1, rubric |
+| #82 | The team holds the playtest data. One team member, the playtest data holder, is the contact point and keeps the code list, the exports and the form answers | One named person to ask and one to delete, as the validation asked (F9) | PRD NFR-3, addendum "Playtest data" |
+| #82 | "Needs no approval" rests on the playtest being a course user test with adult testers, minimal and pseudonymous data, and deletion by the delivery. The course lecturer confirms it before the playtest, and the team records the confirmation | The team can't grant itself an exemption, and the lecturer is the one who can say the course's rules are met | PRD NFR-3 |
+| #82 | Story 10.1's record fields are the ones §7.1 needs, each mapped to a metric | The records are built once, before a one-shot playtest | `epics.md` Story 10.1 |

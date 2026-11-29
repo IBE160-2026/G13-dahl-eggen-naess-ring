@@ -185,7 +185,7 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #82, #69, #108 |
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #69, #108 |
 | [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
 | [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | — |
 | [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
@@ -404,7 +404,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
-| #82, #69, #108 | Metric definitions (SM-2 minimum gain, SM-6 window vs test length, SM-10 vs FR-11 start point), the written-explanations rubric and the quiz review, before the playtest records fix their fields. | 10.1 |
+| #69, #108 | The written-explanations rubric and the quiz review, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82). | 10.1 |
 | #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
 | #126 | Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen, a tuning deadline before the freeze, and an owner and events-per-week target for event authoring. Before 8.6-8.11. | 10.3 |
 | #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
@@ -542,7 +542,7 @@ A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier cho
 ### Epic 10: Playtesten
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 **FRs covered:** FR-50 (playtest records)
-**Notes:** Also NFR-10 (measured), and the playtest-safety items in #125. NFR-11's environment and daily check are set up in Story 1.9. The metric definitions and rubrics (#82, #69, #108) come before these stories.
+**Notes:** Also NFR-10 (measured), and the playtest-safety items in #125. NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82); the rubric (#69) and the quiz review (#108) come before these stories.
 
 ## Epic 1: Konto og innlogging
 
@@ -2587,7 +2587,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #82, #69 and #108 (metric definitions, the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
+**Blocked by:** #69 and #108 (the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
@@ -2599,6 +2599,11 @@ So that we can measure the success metrics in §7.1 (FR-50).
 **When** the pipeline confirms an action
 **Then** one `records.on_action(session, user, before, after, action, now)` updates the account's record in the same transaction: time to the first real choice (from sign-up), session lengths (time between confirmed actions within an in-game year, not counting gaps above the configured 10 minutes), play days in Europe/Oslo, the highest month per playthrough, completed playthroughs with ending, goal and net savings at 20, playing again, starting over, months with applied activities, months whose activities differ from the month before, plan time, and invitations whose activity was applied
 **And** all times come from the server's `now`, records are never rebuilt from `action_log`, and they hold no choices, game content, email address or nickname
+
+**Given** the metric definitions in PRD §7.1 (#82)
+**When** the record's fields are fixed
+**Then** each field serves a metric, and nothing else is recorded: time to the first real choice runs from `users.created_at` to the first confirmed real choice (SM-10, FR-11); play days are stored as Europe/Oslo dates, so the export shows play on a later day than the first sitting (SM-6); session lengths serve SM-11 and CM-5; the highest month and completed playthroughs with their ending serve SM-5 and tell the scorers which testers SM-3 counts; playing again and starting a second playthrough serve SM-6 and SM-8; starting over is counted apart from playing again (§7.1); the month-plan and invitation counts serve CM-4
+**And** the quiz, the written explanations and the survey are never stored in the game; they are collected by tester code outside it (NFR-3)
 
 **Given** a playthrough is deleted by a new life (FR-43)
 **When** the new life starts

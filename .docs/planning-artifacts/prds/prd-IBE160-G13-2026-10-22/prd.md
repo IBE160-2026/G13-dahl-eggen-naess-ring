@@ -570,7 +570,7 @@ The game starts at age 15 with a pengegave drawn at random between NOK 10,000 an
 - The amount is drawn once per playthrough and stored, so it stays the same when the player resumes. Starting again draws a new amount.
 - **Resuming the start:** the playthrough starts when the player confirms a life goal, and the pengegave is drawn then. If play stops before the first real choice, the next login continues at the first step not done yet, and steps already done aren't asked again.
 - Engine tests can set a fixed amount.
-- A new player reaches the first real choice within about 2 minutes of opening the game. This is checked in playtests.
+- A new player reaches the first real choice within about 2 minutes of creating the user. This is checked in playtests, on the server, as SM-10 (FR-50). The time before the user is created isn't measured, because the game measures nothing in the browser (NFR-3).
 
 ### 5.4 Months, sessions, and events
 
@@ -1384,7 +1384,9 @@ The email address, the password, and the nickname (FR-1) are the only things the
 
 **Playtests:** only 18-20-year-olds take part, and they see the player information before they start. The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
 
-**Scope of the privacy work:** LifeMode is a school project. The team runs the playtest within the measures above and needs no approval for it. Who is responsible for the data, the legal basis, and what applies to players as young as 15 are settled only if the game is developed further (§4.3, #24).
+**Who holds the playtest data (#82):** the team. One team member is the playtest data holder. They are named with an email address in the player information as the contact point, keep the email-to-code list and every export on their own machine, and delete them with the rest. The quiz, the written explanations and the survey are collected outside the game, in a form that asks only for the tester code and the answers, and the data holder keeps them on the same terms. The game itself stores none of them.
+
+**Scope of the privacy work:** LifeMode is a school project. The playtest is a user test of a course product, not research: the results are used only in the course delivery, the testers are adults who take part after reading the player information, no special categories of data are collected, the analysis sees tester codes only, and everything is deleted by the delivery. On that basis the team applies for no approval and sends no notification (for example to Sikt). The team doesn't claim a legal exemption of its own: the course lecturer confirms this before the playtest, and the team records the confirmation in the repo. If the lecturer asks for an approval, the team follows that. Who is responsible for the data, the legal basis, and what applies to players as young as 15 are settled only if the game is developed further (§4.3, #24).
 
 ### NFR-4: Correct, explainable figures
 
@@ -1504,11 +1506,11 @@ There are 10-20 playtesters before the December delivery, all 18-20-year-olds. T
 | ID | Signal | Metric | Target | Validates |
 |---|---|---|---|---|
 | SM-1 | Understanding | Can explain how an earlier decision affected a later outcome | 70% or more | FR-36, FR-38, FR-42, UJ-3 |
-| SM-2 | Understanding | 5-question money quiz, before and after | Higher after | FR-19, FR-38, FR-40 |
+| SM-2 | Understanding | 5-question money quiz, before and after | Mean score at least 1 point higher after (of 5) | FR-19, FR-38, FR-40 |
 | SM-3 | Understanding | Can say what the wellbeing score shows, and why their ending came out as it did | 60% or more | FR-33, FR-41, FR-42, UJ-5 |
 | SM-4 | Understanding | Can explain why more work hours gave them fewer activity slots | 60% or more | FR-47, FR-52, UJ-6 |
 | SM-5 | Behaviour | Completes the full playthrough from 15 to 20 | 70% or more | FR-15, FR-41 |
-| SM-6 | Behaviour | Comes back voluntarily for another sitting or a replay within 3 days | 50% or more | FR-15, FR-16, UJ-2 |
+| SM-6 | Behaviour | Comes back voluntarily, on a later day of the test period, for another sitting or a replay | 50% or more | FR-15, FR-16, UJ-2 |
 | SM-7 | Experience | "It felt more like a game than schoolwork" (1-5) | Median 4 or higher | FR-34, FR-52 to FR-56, UJ-6 |
 | SM-8 | Experience | Describes two playthroughs with different choices as different stories | 60% or more | FR-43, FR-46, UJ-5 |
 | SM-9 | Experience | "The money parts were easy to follow" (1-5) | Median 4 or higher | FR-38, FR-45, FR-57, UJ-4 |
@@ -1516,7 +1518,13 @@ There are 10-20 playtesters before the December delivery, all 18-20-year-olds. T
 | SM-11 | Pace | One session, one in-game year | 10-15 minutes on a phone | FR-15, FR-46 |
 | SM-12 | Mission | A parent or teacher wants to try the game after the team shows it to them | At least one, noted by the team | — |
 
-- **Counted from records:** completion, coming back within 3 days, time to the first choice, and session length are counted from the playtest records (FR-50) in the playtest environment (NFR-11). The counts cover every sitting a tester plays, not only the first. Coming back is measured over each tester's own first 3 days, and the team sends no reminders during them. The window can be extended later if the test period allows it.
+- **Counted from records:** completion, coming back, time to the first choice, and session length are counted from the playtest records (FR-50) in the playtest environment (NFR-11). The counts cover every sitting a tester plays, not only the first.
+- **Metric definitions (#82, 2026-11-29):**
+  - *SM-2:* counted over the testers who took both quizzes, as the mean of each tester's score after minus their score before. One point is one more right answer per tester on average, the smallest gain the team reads as learning in a group of 10-20. "Higher after" alone could not fail.
+  - *SM-6, what is asked and what is voluntary:* the invitation asks each tester for one thing, the first sitting on the first day of the test period. Everything after it is voluntary, and the team sends no reminders. A tester comes back when the records show play on a later day (Europe/Oslo) within the test period. A tester whose first sitting is on the last day is left out of SM-6 and reported separately. The window is the test period, so it fits a 3-day test (F14), and it grows if the test period is extended.
+  - *SM-10:* from creating the user to the first confirmed real choice, in server time (FR-50). FR-11 uses the same start. The first screen and typing the sign-up form aren't counted, because the game measures nothing in the browser (NFR-3).
+  - *After the last sitting:* the after-quiz, the written explanations and the survey go to every tester when the test period ends, so "after the last sitting" is the same moment for everyone.
+  - *Who counts:* SM-3 counts the testers whose records show an ending, and SM-8 the testers who started a second playthrough. The others are reported as a count. Because only the first sitting is asked for, SM-3, SM-5 and SM-8 measure voluntary play too.
 - **Written explanations (SM-1, SM-3, SM-4):** after the last sitting, each tester answers these in writing in a few sentences, without the game open. Two team members score each answer against a fixed rubric as correct, partly correct, or wrong, and only correct answers count towards the target. The rubric is written before the playtest, and disagreements are settled together. This replaces the testers' own judgement of whether they understood. The rubric is `.docs/planning-artifacts/playtest/rubric-written-explanations.md` (draft, #69).
 - **Quiz and survey:** the quiz is taken before the first sitting and after the last one. Its questions still need a teacher's review (#108). The quiz and the playtest survey use a random tester code instead of a name or email address.
 - **Planning time:** the time spent on the month plan is counted from the records (FR-50), and the playtest survey asks whether planning the month felt quick (7.2).
