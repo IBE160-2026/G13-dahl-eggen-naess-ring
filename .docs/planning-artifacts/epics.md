@@ -22,6 +22,172 @@ This document provides the complete epic and story breakdown for IBE160-G13 (Lif
 
 **Not in this breakdown:** FR-35 (visible future opportunities) is left out of the MVP (#115). FR-51 (minigames, the driving game) is V2 (#51); the licences are payment-only (no driving game). F5 (AI fallback) is V2 (A-26).
 
+## Rules for every story
+
+Every story follows these rules, whether or not its own criteria repeat them. Read them before your epic.
+
+**Rule for every story: the game says no the right way (NFR-7, NFR-9).** A story that builds an action also builds every NFR-7 refusal that belongs to it, whether or not its own criteria repeat it (for example selling a moped the player doesn't own, or placing the same one-off shift twice). For each refusal:
+
+- the game is unchanged, the response carries the current progress, and the player sees a short message in plain Norwegian where they could see the action
+- it has its own automated test, with `null` and omitted fields tested separately; the five NFR-7 cases that aren't refusals have their own tests too
+- it is logged without the email address or the password
+
+The story isn't done until these are in place. Story 10.4 checks NFR-7's whole list against the tests.
+
+**Rule for every story: no link to what isn't built.** A tab, sticker or link shows only when its page exists. The story that builds a page adds the links to it (`/penger` 3.1, `/aaret` 4.2, `/mobil` 5.1, `/plan` 6.1, `/jobb` 6.3).
+
+**Rule for every story: code goes in its slice (AD-21).** A story's code lives in `backend/app/features/<slice>/` and `frontend/src/features/<slice>/` for the slice named on its **Slice** line, plus `shared/` only when the kernel needs it, or when a second slice needs code that already exists (the rule of two: move it to `shared` in that PR, never copy). A story that adds to another slice's surface, such as tax on the year end or crisis options that use shifts, does it through the kernel's extension points (AD-21's table: month-step slots, actions, effect handlers, crisis options, selection proposers, after-action hooks, continue guards, facts, view parts, upcoming costs, shell hooks, and CLI, jobs and seeds), or in the route in `src/app/` that composes the slices. It never imports the other slice and never writes another slice's state section. CI's boundary checks fail otherwise. A story that builds kernel parts names them on a two-part Slice line (`shared (…) + life`), and a story that registers into a point another slice uses names it on an **Extension points** line. A story that adds registrations in another slice's folder (a crisis option, an upcoming cost) names that slice on a **Touches** line; it adds only registrations there, never an import.
+
+| Slice | Epic | Domain |
+|---|---|---|
+| `account` | 1 | Sign-up, login, logout, password, reset, email, deletion (the `users` and `sessions` tables are kernel) |
+| `life` | 2 | The goal and start screens, avatar, pengegave, events and their options, the wellbeing view part |
+| `money` | 3 | Accounts, savings, BSU, costs, spending, unexpected expenses, goal progress |
+| `year` | 4 | Year end, recap, endings, ending summary, the play-again screen (the start, end-early and play-again actions are kernel) |
+| `phone` | 5 | Messages, open options, follow-ups (the age unlock table is kernel) |
+| `work` | 6 | Jobs, hours, shifts, wages, tax, month plan, activities |
+| `credit` | 7 | Card, consumer loan, family help, card warning, crisis |
+| `belongings` | 8 | Moped, licences, room layers |
+| `explain` | 9 | «Hvorfor?», «Tidligere valg», «Forenklet», «Om tallene», savings target, upcoming costs |
+| `playtest` | 1, 10 | Tester codes and the sign-up guard (1.8), records, export, clean-up |
+| `shared` | — | The kernel (AD-21): Stories 1.1, 1.2, 2.1, 2.8, 2.9, 2.10 and 8.11, and the kernel parts of 1.3, 1.4, 1.8, 2.2, 2.3, 2.5, 2.6, 2.7, 3.4, 3.6, 4.1, 4.4, 4.6, 7.2, 7.5 and 9.1-9.3, named on their Slice lines |
+
+**Tiers (PRD §4.4).** Each story has a **Tier** line under its heading, from the PRD's FR overview (§5): Core must be in, Extension is built only if work on it starts before the freeze, and Can be cut goes first when time runs short. Setup, safety and check stories with no FR tier of their own are Core, because the Core stories or an NFR need them.
+
+| Tier | Stories |
+|---|---|
+| Extension | 1.10, 2.4, 4.2, 4.3, 7.3, 9.2, 9.3 |
+| Can be cut | 8.4, 8.5, 9.5 |
+| Core | all the others, 9.1 («Hvorfor?») included |
+
+## Story index
+
+All 74 stories in build order. The link goes to the story; Tier and Slice are copied from the story's own lines (kernel parts left out, see the story).
+
+**Epic 1: Konto og innlogging**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [1.1](#story-11-run-the-app-from-the-readme-with-one-command) | Run the app from the README with one command | Core | `shared` |
+| [1.2](#story-12-open-the-first-screen-on-any-device) | Open the first screen on any device | Core | `shared` |
+| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` |
+| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` |
+| [1.5](#story-15-get-a-new-password-with-a-reset-link) | Get a new password with a reset link | Core | `account` |
+| [1.6](#story-16-change-my-nickname) | Change my nickname | Core | `account` |
+| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` |
+| [1.8](#story-18-let-only-invited-testers-sign-up-in-the-playtest) | Let only invited testers sign up in the playtest | Core | `shared` + `playtest` |
+| [1.9](#story-19-reach-the-app-in-the-playtest-environment) | Reach the app in the playtest environment | Core | `— (infra)` |
+| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` |
+
+**Epic 2: Start et liv og spill måned for måned**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` |
+| [2.2](#story-22-choose-my-life-goal-and-start-a-life) | Choose my life goal and start a life | Core | `shared` + `life` |
+| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` |
+| [2.4](#story-24-pick-my-avatar) | Pick my avatar | Extension | `life` |
+| [2.5](#story-25-make-a-choice-in-an-event-and-see-what-happened) | Make a choice in an event and see what happened | Core | `shared` + `life` |
+| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` |
+| [2.7](#story-27-see-how-im-doing) | See how I'm doing | Core | `shared` + `life` |
+| [2.8](#story-28-keep-playing-on-a-bad-connection-and-on-another-device) | Keep playing on a bad connection and on another device | Core | `shared` |
+| [2.9](#story-29-log-in-as-a-seeded-test-player) | Log in as a seeded test player | Core | `shared` |
+| [2.10](#story-210-see-only-my-own-game) | See only my own game | Core | `shared` |
+
+**Epic 3: Pengene i hverdagen**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [3.1](#story-31-move-money-to-savings-and-earn-interest) | Move money to savings and earn interest | Core | `money` |
+| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` |
+| [3.3](#story-33-pay-my-costs-and-choose-how-much-i-spend) | Pay my costs and choose how much I spend | Core | `money` |
+| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` |
+| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` |
+| [3.6](#story-36-see-how-close-i-am-to-my-life-goal) | See how close I am to my life goal | Core | `shared` + `money` |
+
+**Epic 4: Året, slutten og et nytt liv**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [4.1](#story-41-close-the-year-in-december) | Close the year in December | Core | `shared` + `year` |
+| [4.2](#story-42-see-my-year) | See my year | Extension | `year` |
+| [4.3](#story-43-get-a-recap-when-i-come-back) | Get a recap when I come back | Extension | `year` |
+| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` |
+| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` |
+| [4.6](#story-46-start-a-new-life) | Start a new life | Core | `shared` + `year` |
+
+**Epic 5: Mobilen og valgene som står åpne**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` |
+| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` |
+| [5.3](#story-53-unlock-options-as-i-grow-up) | Unlock options as I grow up | Core | `phone` |
+| [5.4](#story-54-take-options-that-stay-open-including-the-big-experience) | Take options that stay open, including the big experience | Core | `phone` |
+| [5.5](#story-55-meet-follow-ups-to-my-earlier-choices) | Meet follow-ups to my earlier choices | Core | `phone` |
+
+**Epic 6: Jobb, fritid og månedsplan**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` |
+| [6.2](#story-62-live-my-planned-activities-when-the-month-ends) | Live my planned activities when the month ends | Core | `work` |
+| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` |
+| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` |
+| [6.5](#story-65-pay-tax-on-my-wages) | Pay tax on my wages | Core | `work` |
+| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` |
+| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` |
+
+**Epic 7: Kort, lån og kriser**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` |
+| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` |
+| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` |
+| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` |
+| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` |
+| [7.6](#story-76-get-a-card-warning) | Get a card warning | Core | `credit` |
+| [7.7](#story-77-get-through-a-crisis-month) | Get through a crisis month | Core | `credit` |
+| [7.8](#story-78-split-my-card-debt-into-a-payment-plan) | Split my card debt into a payment plan | Core | `credit` |
+
+**Epic 8: Moped, lappene, rommet og hele innholdet**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [8.1](#story-81-see-my-belongings-in-the-room) | See my belongings in the room | Core | `belongings` |
+| [8.2](#story-82-take-the-moped-licence) | Take the moped licence | Core | `belongings` |
+| [8.3](#story-83-buy-own-and-sell-a-moped) | Buy, own and sell a moped | Core | `belongings` |
+| [8.4](#story-84-get-a-moped-as-a-gift) | Get a moped as a gift | Can be cut | `belongings` |
+| [8.5](#story-85-get-the-car-licence-and-borrow-the-car) | Get the car licence and borrow the car | Can be cut | `belongings` |
+| [8.6](#story-86-play-the-events-of-year-1-age-15) | Play the events of year 1 (age 15) | Core | `— (content)` |
+| [8.7](#story-87-play-the-events-of-year-2-age-16) | Play the events of year 2 (age 16) | Core | `— (content)` |
+| [8.8](#story-88-play-the-events-of-year-3-age-17) | Play the events of year 3 (age 17) | Core | `— (content)` |
+| [8.9](#story-89-play-the-events-of-year-4-age-18) | Play the events of year 4 (age 18) | Core | `— (content)` |
+| [8.10](#story-810-play-the-events-of-year-5-age-19) | Play the events of year 5 (age 19) | Core | `— (content)` |
+| [8.11](#story-811-check-the-content-on-every-pull-request) | Check the content on every pull request | Core | `shared` |
+
+**Epic 9: Forstå tallene**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [9.1](#story-91-ask-why-something-changed) | Ask why something changed | Core | `shared` + `explain` |
+| [9.2](#story-92-see-when-an-earlier-choice-comes-back) | See when an earlier choice comes back | Extension | `shared` + `explain` |
+| [9.3](#story-93-read-what-the-game-simplifies) | Read what the game simplifies | Extension | `shared` + `explain` |
+| [9.4](#story-94-see-whats-coming-next-month) | See what's coming next month | Core | `explain` |
+| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` |
+
+**Epic 10: Playtesten**
+
+| Story | Title | Tier | Slice |
+|---|---|---|---|
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` |
+| [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` |
+| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` |
+| [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` |
+| [10.5](#story-105-log-in-as-a-test-player-close-to-each-ending) | Log in as a test player close to each ending | Core | `year` |
+| [10.6](#story-106-clean-up-after-the-playtest) | Clean up after the playtest | Core | `playtest` |
+
 ## Requirements Inventory
 
 ### Functional Requirements
@@ -356,40 +522,6 @@ Not mapped: FR-35 (left out of the MVP, #115) and FR-51 (V2, #51). NFR-1, NFR-2,
 ## Epic List
 
 Ten epics, each a vertical slice: backend, frontend and tests for the same player outcome (the group builds both sides), with the code in the epic's own slice folder (AD-21). Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10, one after the other. Within that order, a Core story comes before Extension and Can-be-cut stories once the stories it uses are done: 9.1 («Hvorfor?») can start after 2.5 and 9.4 (upcoming costs) after Epic 3, before 8.4, 8.5 and 9.2-9.5, so a time cut never removes them. Stories that use only finished stories can run in parallel, and each epic's Notes name the ones that can start early. Each epic uses only earlier epics; where a story shows something a later epic builds, it says so, and the later story adds that part.
-
-**Rule for every story: the game says no the right way (NFR-7, NFR-9).** A story that builds an action also builds every NFR-7 refusal that belongs to it, whether or not its own criteria repeat it (for example selling a moped the player doesn't own, or placing the same one-off shift twice). For each refusal:
-
-- the game is unchanged, the response carries the current progress, and the player sees a short message in plain Norwegian where they could see the action
-- it has its own automated test, with `null` and omitted fields tested separately; the five NFR-7 cases that aren't refusals have their own tests too
-- it is logged without the email address or the password
-
-The story isn't done until these are in place. Story 10.4 checks NFR-7's whole list against the tests.
-
-**Rule for every story: no link to what isn't built.** A tab, sticker or link shows only when its page exists. The story that builds a page adds the links to it (`/penger` 3.1, `/aaret` 4.2, `/mobil` 5.1, `/plan` 6.1, `/jobb` 6.3).
-
-**Rule for every story: code goes in its slice (AD-21).** A story's code lives in `backend/app/features/<slice>/` and `frontend/src/features/<slice>/` for the slice named on its **Slice** line, plus `shared/` only when the kernel needs it, or when a second slice needs code that already exists (the rule of two: move it to `shared` in that PR, never copy). A story that adds to another slice's surface, such as tax on the year end or crisis options that use shifts, does it through the kernel's extension points (AD-21's table: month-step slots, actions, effect handlers, crisis options, selection proposers, after-action hooks, continue guards, facts, view parts, upcoming costs, shell hooks, and CLI, jobs and seeds), or in the route in `src/app/` that composes the slices. It never imports the other slice and never writes another slice's state section. CI's boundary checks fail otherwise. A story that builds kernel parts names them on a two-part Slice line (`shared (…) + life`), and a story that registers into a point another slice uses names it on an **Extension points** line. A story that adds registrations in another slice's folder (a crisis option, an upcoming cost) names that slice on a **Touches** line; it adds only registrations there, never an import.
-
-| Slice | Epic | Domain |
-|---|---|---|
-| `account` | 1 | Sign-up, login, logout, password, reset, email, deletion (the `users` and `sessions` tables are kernel) |
-| `life` | 2 | The goal and start screens, avatar, pengegave, events and their options, the wellbeing view part |
-| `money` | 3 | Accounts, savings, BSU, costs, spending, unexpected expenses, goal progress |
-| `year` | 4 | Year end, recap, endings, ending summary, the play-again screen (the start, end-early and play-again actions are kernel) |
-| `phone` | 5 | Messages, open options, follow-ups (the age unlock table is kernel) |
-| `work` | 6 | Jobs, hours, shifts, wages, tax, month plan, activities |
-| `credit` | 7 | Card, consumer loan, family help, card warning, crisis |
-| `belongings` | 8 | Moped, licences, room layers |
-| `explain` | 9 | «Hvorfor?», «Tidligere valg», «Forenklet», «Om tallene», savings target, upcoming costs |
-| `playtest` | 1, 10 | Tester codes and the sign-up guard (1.8), records, export, clean-up |
-| `shared` | — | The kernel (AD-21): Stories 1.1, 1.2, 2.1, 2.8, 2.9, 2.10 and 8.11, and the kernel parts of 1.3, 1.4, 1.8, 2.2, 2.3, 2.5, 2.6, 2.7, 3.4, 3.6, 4.1, 4.4, 4.6, 7.2, 7.5 and 9.1-9.3, named on their Slice lines |
-
-**Tiers (PRD §4.4).** Each story has a **Tier** line under its heading, from the PRD's FR overview (§5): Core must be in, Extension is built only if work on it starts before the freeze, and Can be cut goes first when time runs short. Setup, safety and check stories with no FR tier of their own are Core, because the Core stories or an NFR need them.
-
-| Tier | Stories |
-|---|---|
-| Extension | 1.10, 2.4, 4.2, 4.3, 7.3, 9.2, 9.3 |
-| Can be cut | 8.4, 8.5, 9.5 |
-| Core | all the others, 9.1 («Hvorfor?») included |
 
 ### Epic 1: Konto og innlogging
 A player can create a user, log in and out, change and reset the password, log out on all devices and delete the user. The app runs locally with one command and in the playtest environment, where only invited testers can sign up.
