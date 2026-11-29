@@ -74,25 +74,25 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 |---|---|---|---|---|
 | [1.1](#story-11-run-the-app-from-the-readme-with-one-command) | Run the app from the README with one command | Core | `shared` | — |
 | [1.2](#story-12-open-the-first-screen-on-any-device) | Open the first screen on any device | Core | `shared` | — |
-| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` | #123 |
-| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` | #123 |
+| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` | — |
+| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` | — |
 | [1.5](#story-15-get-a-new-password-with-a-reset-link) | Get a new password with a reset link | Core | `account` | — |
 | [1.6](#story-16-change-my-nickname) | Change my nickname | Core | `account` | — |
-| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` | #123 |
+| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` | — |
 | [1.8](#story-18-let-only-invited-testers-sign-up-in-the-playtest) | Let only invited testers sign up in the playtest | Core | `shared` + `playtest` | — |
 | [1.9](#story-19-reach-the-app-in-the-playtest-environment) | Reach the app in the playtest environment | Core | `— (infra)` | — |
-| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` | #123 |
+| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` | — |
 
 **Epic 2: Start et liv og spill måned for måned**
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` | #123 |
+| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` | — |
 | [2.2](#story-22-choose-my-life-goal-and-start-a-life) | Choose my life goal and start a life | Core | `shared` + `life` | — |
-| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` | #123 |
+| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` | — |
 | [2.4](#story-24-pick-my-avatar) | Pick my avatar | Extension | `life` | — |
 | [2.5](#story-25-make-a-choice-in-an-event-and-see-what-happened) | Make a choice in an event and see what happened | Core | `shared` + `life` | — |
-| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` | #123 |
+| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` | — |
 | [2.7](#story-27-see-how-im-doing) | See how I'm doing | Core | `shared` + `life` | — |
 | [2.8](#story-28-keep-playing-on-a-bad-connection-and-on-another-device) | Keep playing on a bad connection and on another device | Core | `shared` | — |
 | [2.9](#story-29-log-in-as-a-seeded-test-player) | Log in as a seeded test player | Core | `shared` | — |
@@ -103,10 +103,10 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
 | [3.1](#story-31-move-money-to-savings-and-earn-interest) | Move money to savings and earn interest | Core | `money` | — |
-| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` | #123 |
+| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` | — |
 | [3.3](#story-33-pay-my-costs-and-choose-how-much-i-spend) | Pay my costs and choose how much I spend | Core | `money` | — |
-| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` | #123 |
-| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` | #123 |
+| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` | — |
+| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` | — |
 | [3.6](#story-36-see-how-close-i-am-to-my-life-goal) | See how close I am to my life goal | Core | `shared` + `money` | — |
 
 **Epic 4: Året, slutten og et nytt liv**
@@ -114,18 +114,18 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
 | [4.1](#story-41-close-the-year-in-december) | Close the year in December | Core | `shared` + `year` | — |
-| [4.2](#story-42-see-my-year) | See my year | Extension | `year` | #123 |
+| [4.2](#story-42-see-my-year) | See my year | Extension | `year` | — |
 | [4.3](#story-43-get-a-recap-when-i-come-back) | Get a recap when I come back | Extension | `year` | — |
-| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` | #123 |
-| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` | #123 |
+| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` | — |
+| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` | — |
 | [4.6](#story-46-start-a-new-life) | Start a new life | Core | `shared` + `year` | — |
 
 **Epic 5: Mobilen og valgene som står åpne**
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` | #123 |
-| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` | #123 |
+| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` | — |
+| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` | — |
 | [5.3](#story-53-unlock-options-as-i-grow-up) | Unlock options as I grow up | Core | `phone` | — |
 | [5.4](#story-54-take-options-that-stay-open-including-the-big-experience) | Take options that stay open, including the big experience | Core | `phone` | — |
 | [5.5](#story-55-meet-follow-ups-to-my-earlier-choices) | Meet follow-ups to my earlier choices | Core | `phone` | — |
@@ -134,23 +134,23 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` | #123 |
+| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` | — |
 | [6.2](#story-62-live-my-planned-activities-when-the-month-ends) | Live my planned activities when the month ends | Core | `work` | — |
-| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` | #123 |
-| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` | #123 |
+| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` | — |
+| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` | — |
 | [6.5](#story-65-pay-tax-on-my-wages) | Pay tax on my wages | Core | `work` | — |
-| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` | #123 |
-| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` | #123 |
+| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` | — |
+| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` | — |
 
 **Epic 7: Kort, lån og kriser**
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` | #123 |
-| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` | #123 |
-| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` | #123 |
-| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` | #123 |
-| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` | #123 |
+| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` | — |
+| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` | — |
+| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` | — |
+| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` | — |
+| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` | — |
 | [7.6](#story-76-get-a-card-warning) | Get a card warning | Core | `credit` | — |
 | [7.7](#story-77-get-through-a-crisis-month) | Get through a crisis month | Core | `credit` | — |
 | [7.8](#story-78-split-my-card-debt-into-a-payment-plan) | Split my card debt into a payment plan | Core | `credit` | — |
@@ -179,15 +179,15 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 | [9.2](#story-92-see-when-an-earlier-choice-comes-back) | See when an earlier choice comes back | Extension | `shared` + `explain` | — |
 | [9.3](#story-93-read-what-the-game-simplifies) | Read what the game simplifies | Extension | `shared` + `explain` | — |
 | [9.4](#story-94-see-whats-coming-next-month) | See what's coming next month | Core | `explain` | — |
-| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` | #123 |
+| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` | — |
 
 **Epic 10: Playtesten**
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #123, #82, #69, #108 |
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #82, #69, #108 |
 | [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
-| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | #123 |
+| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | — |
 | [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
 | [10.5](#story-105-log-in-as-a-test-player-close-to-each-ending) | Log in as a test player close to each ending | Core | `year` | — |
 | [10.6](#story-106-clean-up-after-the-playtest) | Clean up after the playtest | Core | `playtest` | — |
@@ -400,7 +400,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 
 | Issue | What must be settled | Stories |
 |---|---|---|
-| #123 | 44 edge cases in Rule Set v1 and the PRD that two developers would solve differently, plus worked example 29 for one-off shifts. 35 change a story's criteria and are named on its **Blocked by** line; 7 are already settled in the stories; 2 belong in the Rule Set only (worked example 29 itself and the missing parameter rows). The epic 1 ones come first, before 1.3. | 1.3, 1.4, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
+| #123 | Settled on 2026-11-29, so no story is blocked by it any more. The 44 edge cases in Rule Set v1 and the PRD are decided in the PRD addendum's «Edge-case decisions (#123, 2026-11-29)», with the rules in Rule Set v1 (worked example 29 for one-off shifts and the missing parameter rows included) and the PRD's FRs. 35 are now acceptance criteria in the stories listed, and 7 were already settled in the stories (6.7, 2.2, 2.5, 7.7). | 1.3, 1.4, 1.5, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
 | #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
@@ -502,7 +502,7 @@ A player can create a user, log in and out, change and reset the password, log o
 ### Epic 2: Start et liv og spill måned for måned
 A player picks a life goal and an avatar, gets the pengegave and makes the first real choice, then plays active months with events and quiet months, sees wellbeing change, and continues on another device without losing anything.
 **FRs covered:** FR-6, FR-7, FR-8, FR-9a (choosing the goal), FR-10, FR-11, FR-12, FR-13, FR-14, FR-33, FR-36, FR-45 (current account and paying for choices), FR-46a, FR-46b, FR-49
-**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. Needs #123 and #81 settled for the stories that cite them.
+**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. Needs #81 settled for the stories that cite it; #123 is settled in the criteria (2026-11-29).
 
 ### Epic 3: Pengene i hverdagen
 A player moves money between the current account, savings and BSU, earns interest, pays fixed and everyday costs, picks a spending level, meets unexpected expenses, and sees progress towards the life goal.
@@ -618,7 +618,6 @@ So that I can choose to create a user or log in.
 **Tier:** Core; the per-network sign-up limit can be cut
 
 **Slice:** `shared` (the `users` model) + `account`
-**Blocked by:** #123 (`too_long` field codes). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to create a user with my email, a password and a nickname,
@@ -647,7 +646,8 @@ So that my game is saved and only I can reach it (FR-1).
 
 **Given** invalid input
 **When** I submit
-**Then** I get `422 invalid_input` listing every failing field (`too_short`, `invalid_chars`, `invalid_email`), all errors show at once with `aria-invalid`, linked messages and focus on the first error, worded as in EXPERIENCE
+**Then** I get `422 invalid_input` listing every failing field (`too_short`, `too_long`, `invalid_chars`, `invalid_email`), all errors show at once with `aria-invalid`, linked messages and focus on the first error, worded as in EXPERIENCE
+**And** a nickname over 16 characters after trimming, or a password over 128 characters (settings), gets `too_long` on its field, with the maximum in the message («Kallenavnet kan ha høyst 16 tegn.», «Passordet kan ha høyst 128 tegn.») and a test for each (FR-1, #123)
 **And** sign-ups from one network above the limit (default 60 an hour, settings) get `429 rate_limited` with the neutral message, counted in `auth_attempts` by HMAC keys
 **And** no log line holds the email address, password or nickname, and each refusal has an automated test with `null` and omitted fields tested separately (NFR-7)
 **And** the nickname is normalized to NFC before it is checked and counted, so «æ», «ø» and «å» typed as combining characters are accepted
@@ -658,7 +658,6 @@ So that my game is saved and only I can reach it (FR-1).
 **Tier:** Core; «Forbli innlogget» and «Logg ut på alle enheter» can be cut
 
 **Slice:** `shared` (the `sessions` model and the session check in `shared/api/auth.py`) + `account`
-**Blocked by:** #123 (reset links cancelled on log-out-everywhere; where the current device lands after «Logg ut på alle enheter»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to log in on any device, choose whether to stay logged in, and log out when I'm done,
@@ -684,6 +683,11 @@ So that I can play on my own phone and on a shared school PC safely (FR-2, FR-5)
 **When** I open `/meny` and choose «Logg ut» or «Logg ut på alle enheter» (with a confirmation)
 **Then** (from the menu's 56 px rows, UX-DR33) my session row, or all my session rows, are deleted, and a device logged out elsewhere gets `401 not_logged_in` on its next request and shows the login screen
 **And** a logout whose response is lost is not treated as done: the page stays in the menu with «Prøv igjen» until it gets a `2xx` or a `401`
+
+**Given** I confirm «Logg ut på alle enheter»
+**When** the server handles it
+**Then** every session row of mine is deleted, this device's included, and every reset link of mine that hasn't been used is deleted in the same transaction, so an old link can't reset the password afterwards (FR-3, FR-5, #123); the reset links come in Story 1.5, which adds that delete and its test to this path
+**And** after the `2xx` this device calls `reset()` and lands on `/logg-inn`, like any device logged out elsewhere, with a test for each part
 
 **Given** I am logged in
 **When** I open `/`, `/logg-inn` or `/ny-bruker`
@@ -713,6 +717,7 @@ So that I can get back to my game (FR-3).
 **Then** it is `{PUBLIC_BASE_URL}/nytt-passord#token=<token>`, stored as a SHA-256 hash, usable once for 60 minutes, and a new link cancels older ones
 **And** the email module sends it through Resend when keyed, writes it to the backend log as `[email:mock]` in `local`/`ci` without a key, and sends nothing in the playtest (AD-11)
 **And** `python -m app.cli reset-link <email>` prints a link for the playtest without logging the address
+**And** «Logg ut på alle enheter» (Story 1.4) deletes my unused links, and so does a password change once Story 1.10 is built, each with a test (FR-4, FR-5)
 
 **Given** I open a valid link
 **When** `/nytt-passord` loads
@@ -750,7 +755,6 @@ So that I can be called what I like (FR-1).
 
 **Slice:** `account`
 **Extension points:** shell hooks (on-account-deleted: `delete_account` calls each registered hook as `hook(session, deleted)`; Story 10.1 registers `playtest`'s); jobs (the daily cleanup and inactivity jobs, run by `main.py`'s job runner)
-**Blocked by:** #123 (wrong-password attempt limits; double-submitted delete form). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to delete my user and everything stored about me,
@@ -762,6 +766,16 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 **When** I choose «Slett bruker», confirm, and enter my current password
 **Then** one `delete_account(session, user_id, kernel)` deletes the user row and every child row by cascade (sessions, reset links and any table later stories add) and runs every slice's registered on-account-deleted hook after its `DELETE … RETURNING`, in the same transaction, each called as `hook(session, deleted)` with `deleted = DeletedUser(user_id, normalized_email, is_test, removed)` (Story 10.1 registers the playtest records' one), every device is logged out, and I land on `/`
 **And** the same address can sign up again, and a wrong password gives `403 wrong_password` with nothing deleted
+
+**Given** I enter a wrong current password in «Slett bruker»
+**When** the server checks it
+**Then** it counts as a failed login for my address and this network in `auth_attempts`, and when the count reaches the login limit (10 in 15 minutes, settings) that request gets `401 not_logged_in`, this session row is deleted, and logins for my address from this network pause as in Story 1.4, so a shared PC left logged in can't be used to guess the password (FR-44, #123)
+**And** a correct password clears the count, as a successful login does, with a test for each case
+
+**Given** I submit the delete form
+**When** the request is pending, or its response is lost
+**Then** the sheet is single-flight with its submit locked while saving and never retried automatically (AD-18); a lost response shows «Prøv igjen» and is not taken as done or failed
+**And** if a retry gets `401 not_logged_in`, the account was already deleted, so the device calls `reset()` and lands on `/` with no error shown, with a test (#123)
 
 **Given** the backend is running
 **When** the daily jobs run at their fixed UTC hour, each under an advisory lock
@@ -829,7 +843,6 @@ So that testers can reach it at one address and we know the hosting assumptions 
 **Tier:** Extension (FR-4); it can be cut without cutting the nickname change (Story 1.6)
 
 **Slice:** `account`
-**Blocked by:** #123 (`too_long` field codes; wrong-password attempt limits; reset links cancelled on password change). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to change my password from the menu,
@@ -843,6 +856,18 @@ So that I can keep my account safe (FR-4).
 **And** a wrong current password gives `403 wrong_password` on that field, and a too-short one gives `422 invalid_input`
 **And** the sheet is one level deep, single-flight with its submit locked while saving, and never retried automatically (AD-18)
 
+**Given** a new password over 128 characters
+**When** I submit
+**Then** it gets `422 invalid_input` with `too_long` on the new-password field and «Passordet kan ha høyst 128 tegn.», as in Story 1.3 (FR-1, #123)
+
+**Given** I enter a wrong current password
+**When** the server checks it
+**Then** it counts as a failed login for my address and this network, and at the login limit the request gets `401 not_logged_in`, this session is deleted and logins pause, exactly as in Story 1.7 (FR-4, #123)
+
+**Given** the password change succeeds
+**When** it is saved
+**Then** every reset link of mine that hasn't been used is deleted in the same transaction, so a link asked for before the change no longer works, with a test (FR-4, #123)
+
 ## Epic 2: Start et liv og spill måned for måned
 
 A player picks a life goal and an avatar, gets the pengegave and makes the first real choice, then plays active months with events and quiet months, sees wellbeing change, and continues on another device without losing anything.
@@ -852,7 +877,6 @@ A player picks a life goal and an avatar, gets the pengegave and makes the first
 **Tier:** Core
 
 **Slice:** `shared`
-**Blocked by:** #123 (unknown content ids in unfrozen versions). Settle these first and add the decided rule to the criteria.
 
 As a content author,
 I want to write the game's figures and events as versioned YAML files that are checked on every pull request,
@@ -874,6 +898,11 @@ So that the game reads one source of truth and a broken file never reaches a pla
 **Then** the schema gate and the fixed-list names fail on any error, and game text that writes a four-digit year or a month name fails (AD-7); the other FR-58 gates only warn while the library is unfrozen
 **And** the schema gate's checks are one function that checks a single item against the loaded library, and both the loader and the content check call it (AD-7)
 **And** the library has a starter set of regular events with a free option each, at least two that can be drawn in every in-game year from 15 to 19, and one boomerang pair, so a life can be played to 20 with events before the full library (8.6-8.10)
+
+**Given** an unfrozen version, where items may change freely (AD-7)
+**When** an author removes or renames an item id that running playthroughs may still reference
+**Then** the same PR's description says to run `cli clear-game-data` in every environment with playthroughs on that version (local, and the playtest before the freeze; CI starts fresh), and the seeded users are seeded again
+**And** a state that still references an id its pinned version doesn't have fails through one content-lookup function with one named error that logs the id and that command, answered as `500 internal_error`, never a bare `KeyError`, with a test (#123)
 
 ### Story 2.2: Choose my life goal and start a life
 
@@ -919,7 +948,6 @@ So that my life starts with a goal I chose (FR-9a, FR-11).
 **Tier:** Core
 
 **Slice:** `shared` (ledger, draws, scene, timeline) + `life`
-**Blocked by:** #123 (long nicknames in the marker). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to get my pengegave and choose what to do with it,
@@ -933,6 +961,11 @@ So that my first choice is about real money (FR-11).
 **And** surface 07 shows the gift and the first choice on one full-screen setup step with no tabs, as in the mockup (`#gave`): the inert timeline for January, the mirror, «Du har fått <beløp>», «Hva gjør du med pengegaven?» and the options of the fixed pengegave event with their engine-formatted kroner (UX-DR37)
 **And** this story builds the mirror scene and the timeline that later screens reuse: the scene as inline SVG with named groups and colours from `--sc-*`, the Kalam marker on the glass, and only the artwork as `role="img"` with its text alternative and marker text from the view (UX-DR7); the timeline's heading and 12 segments, inert here (UX-DR6); Story 2.6 makes the timeline live on the hub and adds the stickers
 **And** the amount reaches the current account through the ledger with a system cause, so every krone has a cause (AD-9, FR-36)
+
+**Given** a nickname of up to 16 characters (FR-1)
+**When** the Kalam marker shows it on the glass
+**Then** it shows the whole nickname on at most two lines inside its box (at most 27 % of the scene's width): at the `marker` size when that fits, otherwise at `marker-small`, breaking at a space or hyphen, or inside the word when there is none; it is never cut off, and the text alternative always holds the whole nickname (DESIGN Scene, #123)
+**And** a Playwright check at 320 px with a 16-character nickname with no spaces asserts that the marker stays inside its box and doesn't cover the window
 
 **Given** the options on surface 07
 **When** I pick one
@@ -1010,7 +1043,6 @@ So that my choices change my money and my life (FR-13, FR-45, FR-36).
 
 **Slice:** `shared` (month loop with its slots, kernel actions, selection step, facts) + `life`
 **Extension points:** selection proposers (`life` registers the drawn-event proposer); continue guards (`life`: the real choice not yet made)
-**Blocked by:** #123 (`plan_version` on place and remove). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to finish a month and move on to the next one,
@@ -1051,6 +1083,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **Given** the kernel state
 **When** a plan action or a continue arrives
 **Then** `plan_version` is a kernel field that every plan action bumps, continue carries it, and a stale one gets `409 plan_changed` with the current view (AD-4)
+**And** every plan action (place, remove, «same as last month») carries `plan_version` too, checked like continue's, and remove names the item by its slot and content id, so a device showing an older plan gets `409 plan_changed` and reloads instead of changing an evening it hasn't seen, with a test (FR-49, #123)
 **And** every action member declares whether its effect starts next month; in month 60 the view marks those actions as having no effect and hides their previews (FR-49), so spending levels, jobs, hours and a December BSU deposit follow this without their own code
 **And** CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms
 
@@ -1194,7 +1227,6 @@ So that I learn how saving grows over time (FR-22, FR-45).
 
 **Slice:** `money`
 **Extension points:** facts (provides `has_bsu`, `bsu_closed`, `bsu_deposited_this_year`); month-step slots (savings interest; December BSU, which records the deductions received in `money`'s section)
-**Blocked by:** #123 (a BSU closed in the same year; the rule 9 rounding point). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to open and save in a BSU,
@@ -1216,6 +1248,11 @@ So that I can learn how tax-favoured saving works (FR-22).
 **Then** the money moves to the current account, the BSU closes for the rest of the playthrough, and the deductions recorded in `money`'s section are clawed back from the payout at once (NOK 0 until Story 6.5 brings tax)
 **And** the December BSU step pays and records the rule 9 deduction from the `tax_this_year` fact, whose default is 0 until Story 6.5 provides it, so with no tax the expected deduction is plainly NOK 0 and the BSU still pays through interest (worked example 6)
 **And** a deposit larger than the current account, or from a current account at or below NOK 0, is refused (NFR-7)
+
+**Given** the December BSU step
+**When** the deduction is worked out
+**Then** it is 10 % of the year's deposits (capped at NOK 27,500) rounded once under rule 2, then limited to the year's tax: NOK 1,235 deposited gives 123.5, so NOK 124, with a test (rule 9, AD-6, #123)
+**And** a BSU closed by a withdrawal earlier in the same calendar year gets no deduction that December, and the year end shows no expected deduction for it, with a test (rule 9, FR-22)
 
 ### Story 3.3: Pay my costs and choose how much I spend
 
@@ -1261,7 +1298,6 @@ So that I learn what everyday life costs (FR-23).
 **Tier:** Core
 
 **Slice:** `shared` (`ledger.pay()` with the FR-45 payment order and savings cover) + `money`
-**Blocked by:** #123 (affordability with a negative current account and money in savings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want savings to cover a payment my current account can't,
@@ -1279,6 +1315,11 @@ So that I can afford a choice with the money I actually have (FR-45).
 **Then** each payment kind is paid as the FR-45 payment-order table says: tax, fixed and everyday costs and unexpected expenses are always charged, even below NOK 0, and spending never takes the account below 0 or draws on savings
 **And** a negative current account earns no interest, can't pay for choices, and is paid first by the next income
 
+**Given** my current account is below NOK 0
+**When** an option, activity or open option shows its price
+**Then** the money it can use is the current account plus savings, never counted below NOK 0 (plus the card where FR-45 allows it), and the missing amount is the price minus that money, from one engine function that both the view and the refusal use (FR-45, #123)
+**And** an engine test asserts after every payment in the worked examples and seeded runs that the current account is below NOK 0 only when savings are NOK 0, since savings cover every payment that would take it below 0
+
 **Given** the month summary on Hjem
 **When** I open «Hva gikk pengene til?»
 **Then** it lists the month's transactions, fixed costs and every automatic transfer from savings, all from the engine (UX-DR29)
@@ -1289,7 +1330,6 @@ So that I can afford a choice with the money I actually have (FR-45).
 
 **Slice:** `money`
 **Extension points:** month-step slot (unexpected expense); facts (reads `owns_moped` and the other ownership facts)
-**Blocked by:** #123 (month-1 setup order (pengegave before any month-1 draw)). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want unexpected expenses to happen now and then,
@@ -1301,6 +1341,10 @@ So that I learn why a buffer matters (FR-24).
 **When** its months are opened
 **Then** one unexpected expense (config) comes in a drawn month, of a kind that fits the player's state, drawn once and stored (AD-6)
 **And** an expense tied to something the player owns is drawn only while they own it
+
+**Given** in-game year 1
+**When** its expense month is drawn
+**Then** it is drawn from months 2-12, never month 1, so the start's setup steps and the pengegave always come before any expense and the account can't go below 0 before the first choice, with a test over a range of seeds (FR-24, FR-11, #123)
 
 **Given** an unexpected expense
 **When** its month is processed
@@ -1370,7 +1414,6 @@ So that I see what the year gave me and what comes next, and can stop for now (F
 **Tier:** Extension. No FR requires this screen (UX surface 19), so the group set the tier (#133). If it isn't built, the year end in 4.1 still shows the year's money, «Året ›» isn't shown, and the timeline doesn't link to `/aaret` (the rule on links above)
 
 **Slice:** `year`
-**Blocked by:** #123 (month totals after a mid-year schema upgrade). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see how my money went month by month this year,
@@ -1387,6 +1430,10 @@ So that I can spot where it comes from and where it goes (UX surface 19).
 **When** I pick another month
 **Then** the change goes through the one live region (`announce()`), not a second `role="status"` region (AD-19)
 **And** the page shows what unlocks at which age, with the age and price, from the FR-18 unlock table that Story 4.1 adds to config
+
+**Given** a state document upgraded to the month-totals schema in the middle of a year, so months closed before the upgrade have no totals entry (AD-9)
+**When** the view builds money per month
+**Then** each such month is marked `unknown` (null still means a later month), the chart shows it as «Ingen tall» and inert, and the year so far sums only the months with totals and says which month it counts from («Året så langt, fra mars»), with a test (AD-13, #123)
 
 ### Story 4.3: Get a recap when I come back
 
@@ -1426,7 +1473,6 @@ So that I can pick up the game after a break (FR-16).
 
 **Slice:** `shared` (`triggers.py` for the triggers that exist; the rule 13 step after month 60) + `year`
 **Extension points:** month-step slot after month 60 (the ending handler, after the kernel's rule 13 check); reads `state.goal_result` (`GoalResult`, Story 3.6)
-**Blocked by:** #123 (the loss rule when month 60's crisis is skipped at open). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want my life to end at 20 with an ending that reflects my money and my wellbeing,
@@ -1447,6 +1493,11 @@ So that I see what my choices added up to (FR-41, FR-9a).
 **When** the ending is chosen
 **Then** it isn't a loss and the summary names it, and a minimum missed in months 58 and 59 and paid in month 60 is not a loss (worked example 11); these loss-rule tests use prepared states until crises exist (Epic 7)
 
+**Given** a trigger true at the end of month 59, month 60's crisis skipped because the check when it opened found no trigger true, and the same trigger true again at the end of month 60
+**When** the ending is chosen
+**Then** it is a loss: only the two month-ends count, and the opening check decides only whether month 60 is a crisis month (rule 8, FR-41, #123)
+**And** a trigger that is true at the end of month 60 but wasn't at the end of month 59 doesn't give a loss on its own, even when another trigger was true at the end of month 59, with a test for each case
+
 **Given** a `completed` view
 **When** the ending (surface 25) shows as a full-screen gate
 **Then** it shows the player's avatar with its chosen look in the mirror, as in the mockup (`#slutt`, FR-10), the ending's heading and sentence, three facts (saved against the livsmål, average wellbeing against the trivselsmål with a status in past tense, debt; saved and debt from `state.goal_result`), and one «Spill på nytt» (UX-DR34); «goal not reached» gives general advice and is never framed as failure (NFR-8)
@@ -1457,7 +1508,6 @@ So that I see what my choices added up to (FR-41, FR-9a).
 **Tier:** Core; grouped activities can be cut
 
 **Slice:** `year`
-**Blocked by:** #123 (the sign of the FR-39 line). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see which of my choices mattered most and what another choice would have given,
@@ -1478,6 +1528,10 @@ So that I learn from my life (FR-42, FR-39).
 **When** I open it
 **Then** it shows the FR-39 line from the engine: the interest linked to a card or loan choice (prepared states until Epic 7); otherwise the difference to the option with the most different direct kroner effect, grown with savings interest to the 20th birthday (NOK 15,000 of the pengegave spent in month 1 instead of saved gives «… 17 270 kr mer …»); otherwise a pre-written text plus the stored wellbeing difference
 **And** an activity group's line shows its cost grown with interest plus linked card interest and its summed wellbeing effect (worked example 28), with a pre-written tip or explanation; no line re-runs months, and only shown choices open
+
+**Given** a "money kept" line
+**When** the compared option's direct kroner effect is better or worse than the chosen one's
+**Then** the line follows the sign: «… kr mer …» when the other option would have left more money, and «… kr mindre …» when it would have left less (NOK 15,000 saved instead of spent gives «Hadde du valgt å bruke alt, ville du hatt 17 270 kr mindre da du fylte 20.»), always with the amount as a positive figure, and a difference of 0 gives the pre-written text instead, with a test for each sign (FR-39, #123)
 
 ### Story 4.6: Start a new life
 
@@ -1519,7 +1573,6 @@ A player gets messages, invitations and offers on the phone, sees options unlock
 **Tier:** Core
 
 **Slice:** `phone`
-**Blocked by:** #123 (nickname genitive). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want an inbox on my phone with messages from friends, family, my employer and the bank,
@@ -1532,6 +1585,10 @@ So that the game world talks to me like real life does (FR-54).
 **Then** messages are split into «Nye i <måned>» and «Tidligere», with sender initials in sender colours, and a thread opens at `/mobil/[id]` (surface 11) (UX-DR17)
 **And** every message is pre-written Norwegian with the nickname filled in by the server and figures from the engine, and the highlight event's copy is in the phone when it has a sender, needs no answer and isn't counted
 **And** this story is tested with a few prepared messages until Story 5.2 chooses each month's messages
+
+**Given** a game text that uses the nickname placeholder
+**When** the content check runs
+**Then** it fails a template where the placeholder is directly followed by «s», «'» or «’», so no text puts the nickname in the genitive («Markus'», «Maks») and every text reads correctly with any nickname FR-1 allows; texts address the player by name or say «du»/«din» instead (FR-1, #123)
 
 **Given** a message is new this month
 **When** I haven't opened it in this page
@@ -1549,7 +1606,6 @@ So that the game world talks to me like real life does (FR-54).
 
 **Slice:** `phone`
 **Extension points:** selection proposers (drawn and triggered messages); facts (reads `life_goal`); view parts (the recap's message-count row)
-**Blocked by:** #123 (exact-threshold bank messages). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want messages that fit my age and my situation,
@@ -1565,6 +1621,7 @@ So that the phone feels alive without flooding me (FR-55).
 **Given** savings reach 25, 50, 75 or 100 % of the savings target or goal 1
 **When** the month opens
 **Then** a bank message for that threshold arrives once per target, only the highest one per month, and one savings-interest message arrives the first month interest passes NOK 50
+**And** a threshold counts as passed when progress reaches it or goes above it, compared on the exact amounts (`amount × 100 ≥ threshold × price`), never on a rounded percentage: NOK 75,000 of goal 1's NOK 100,000 sends the 75 % message, NOK 74,999 doesn't, and reaching the price sends the 100 % one, with a test at each boundary (FR-55, #123)
 
 **Given** more messages are due than fit
 **When** the month's messages are chosen
@@ -1662,7 +1719,6 @@ A player takes a part-time, summer or full-time job, asks for more or fewer hour
 
 **Slice:** `work`
 **Extension points:** actions (the month-plan actions; `plan_version` is kernel state); view parts (the recap's planned row)
-**Blocked by:** #123 (`plan_version` on place and remove; «same as last month» with fewer evenings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to place activities on my free evenings,
@@ -1685,6 +1741,14 @@ So that I choose how to spend my free time (FR-52, FR-53).
 **And** empty evenings never block continue, the plan's total is the engine's activity cost only, continue carries `plan_version` (that planning works in crisis months is tested in Story 7.7); the library has at least 5 basic activities, 2 of them free for ages 15-20, and the activity catalogue with sourced prices (#57) is in place first
 **And** the recap from Story 4.3 says what is planned (FR-16), and the life-goal progress in the bank is shown after the planned payments (Story 3.6, FR-9c)
 **And** an activity fits only if its price plus the activities already placed this month can be paid (FR-45)
+
+**Given** two devices show the same month plan
+**When** one places or removes an activity and the other then sends a place or remove from its older plan
+**Then** the place, remove and «Samme kvelder som i <måned>» actions carry `plan_version` like continue (Story 2.6), and the stale one gets `409 plan_changed`, changes nothing, and the device reloads the plan, with a test for each action (FR-49, NFR-7, #123)
+
+**Given** last month had more placed activities than this month has free evenings
+**When** I choose «Samme kvelder som i <måned>»
+**Then** last month's activities are placed in last month's evening order until this month's evenings run out, each checked like any placement, and the ones that don't fit or fail a check are listed as not placed with the reason, with a test (FR-52, #123)
 **And** while free evenings are left this month, the Plan tab shows a bare coral dot with «, noe nytt» for screen readers (UX-DR40), checked with axe and the keyboard
 
 ### Story 6.2: Live my planned activities when the month ends
@@ -1722,7 +1786,6 @@ So that they change my wellbeing and my money (FR-53, FR-55).
 
 **Slice:** `work`
 **Extension points:** selection proposers (job offers); message actions (taking a job); month-step slot (income); facts (provides `has_job`, `steady_monthly_wage`, `average_wage_3m` and the month's wage after tax; reads `spending_level` for the previews)
-**Blocked by:** #123 (quitting with placed one-off shifts or a pending hours request; the Decimal form of × 52/12; the steady-wage window). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a part-time job and later a full-time job,
@@ -1746,13 +1809,25 @@ So that I earn my own money (FR-20, FR-47, FR-56).
 **And** each job action previews the kroner left after spending each month and next month's free evenings, with a warning when free time would fall below 50
 **And** taking the full-time job offered in month 54 while I have a part-time job replaces it from the next month, never both
 
+**Given** hours and pay are worked out
+**When** a figure uses × 52 / 12
+**Then** the engine multiplies first and divides by 12 last, once, in `Decimal`, and rounds only through the rule 2 function: 10 h at 18 pays round(10 × 52 × 195.04 / 12) = round(8,451.73) = NOK 8,452
+**And** every hour check compares exact values in twelfths (weekly hours × 52 plus 12 × the other hours against 12 × the cap), never rounded hours, with tests at 10, 12, 37.5 and 40 h (rule 10, AD-6, #123)
+
+**Given** a month M after its income step
+**When** the steady wage or the 3-month average is read (the card, the loan cap and rule 8)
+**Then** they read the wage income paid at the income steps of months M, M−1 and M−2, one-off shift pay included in the month it's paid, and months before the start count as 0, so all three use the same months (rule 8, FR-25, FR-26, #123)
+
+**Given** I quit, or the full-time job replaces my part-time job
+**When** this month still has one-off shifts placed, a pending hours request or an open hours offer
+**Then** the job lasts to the end of the month, the placed shifts stay and are paid at the next income step as stored, the hours request is cancelled so no answer arrives, and an open hours offer lapses at once (FR-47, #123); Stories 6.6 and 6.7 add the tests when they build hours offers and one-off shifts
+
 ### Story 6.4: Work a summer job
 
 **Tier:** Core
 
 **Slice:** `work`
 **Extension points:** selection proposers (summer-job offers); message actions (taking the summer job); month-step slot (income)
-**Blocked by:** #123 (summer job re-evaluation in June). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a summer job in July,
@@ -1772,6 +1847,10 @@ So that I can earn extra money in the holidays (FR-20, FR-47).
 **Given** my hours leave 0 h when the offer is made
 **When** the offer message arrives
 **Then** it shows that the monthly cap is full and why, and the summer job can't be taken
+
+**Given** the summer job was blocked by the cap when it was offered
+**When** I quit or end extra shifts in June, so July's hours leave room, and try to take it before July's income step
+**Then** the cap is checked again with July's hours as they stand, the offer shows as open in the message and the job view, and taking it works; the message keeps the text it arrived with, with a test (rule 10, FR-47, #123)
 
 ### Story 6.5: Pay tax on my wages
 
@@ -1803,7 +1882,6 @@ So that I learn how tax and trygdeavgift work (FR-21).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the answer to an hours request and the employer's extra-shift messages); effect handlers (extra-shift offers from events); facts (reads `spending_level`)
-**Blocked by:** #123 (±2 h steps across the limit or floor). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to ask my employer for more or fewer hours and take extra shifts,
@@ -1815,6 +1893,10 @@ So that I can balance money and free time (FR-47).
 **When** I press «Spør om flere timer» or «Spør om færre timer»
 **Then** the employer answers with a message next month: an offer of 2 h a week more or fewer (config), within rule 10 for the month it applies from and never below 4 h (config), or a no with the reason when I am at the limit or the floor
 **And** a second request while one is pending or an offer is open is refused, and the buttons show «Svar på tilbudet først.» (UX-DR19)
+
+**Given** 2 h would take my weekly hours past rule 10's limit or below the floor
+**When** the employer answers
+**Then** the offer stops at the limit or the floor: full-time 37.5 h is offered 39.5 h and then 40 h, and 5 h is offered 4 h; the answer is no only when I'm already at it, and the offer shows the hours it actually adds or removes, with a test at each edge (FR-47, #123)
 
 **Given** an hours offer
 **When** I answer «Ja takk» or «Nei takk» in its month
@@ -1834,7 +1916,6 @@ So that I can balance money and free time (FR-47).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the month's one-off shifts)
-**Blocked by:** #123 (one-off shift hours and rule 12 free time; the tax year of a December shift (WE 29); quitting with placed shifts). Settle these first and add the decided rule to the criteria.
 
 As a player with a job,
 I want to take a single shift on a free evening,
@@ -1851,6 +1932,19 @@ So that I can earn a bit more when I choose to (FR-47).
 **Then** it takes an evening, its pay is its hours × my age's rate in the month worked, rounded once when placed, paid and taxed with next month's wage at its income step (#114), and linked to the shift as its cause
 **And** it can be placed only within rule 10 (the weekly limit × 52 / 12) and the 173 h cap, has no wellbeing effect of its own, and shows «I planen» once placed
 
+**Given** shifts are placed this month
+**When** free time and the evenings are worked out
+**Then** one-off shift hours don't count in rule 12's free time, and the month keeps the evenings it opened with: two 4 h shifts in a school month at 10 h a week leave free time at 80 and 4 evenings, 2 of them taken by the shifts (rule 12, worked example 29d, #123)
+
+**Given** a shift worked in December
+**When** it is paid at January's income step
+**Then** it keeps December's rate and counts as January's wage income, so it is taxed in the new year: worked example 29a-b, where a 6.5 h shift at 17 pays NOK 906 in month 37 and raises year 4's tax from NOK 6,295 to NOK 6,521, runs as an engine test (rule 3, FR-47, #123)
+**And** the worked example 29c-e cases (two 4 h shifts fit at 15 and a third is refused; one 6.5 h shift fits at 37.5 h full-time and a second is refused; a month-59 shift is paid in month 60; none in month 60) run as engine tests
+
+**Given** I quit with shifts placed this month
+**When** the next income step runs
+**Then** the placed shifts are paid as stored, since the job lasts to the end of the month (FR-47, Story 6.3), with a test (#123)
+
 ## Epic 7: Kort, lån og kriser
 
 A player can take a credit card and a consumer loan, borrow from family, gets the card warning, and handles crisis months with up to three steps and a payment plan.
@@ -1861,7 +1955,6 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 
 **Slice:** `credit`
 **Extension points:** selection proposers (the card offer); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
-**Blocked by:** #123 (a fixed card payment below a later minimum; an extra card payment above the balance). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to get a credit card and decide how the bill is paid,
@@ -1879,6 +1972,15 @@ So that I learn what a card really costs (FR-26, FR-19).
 **Then** the bill is paid by the chosen mode and never takes the current account below 0, paying less than the minimum counts as a missed minimum and leaves an overdue amount that later payments cover first (rule 5), and a mode change applies from the next bill
 **And** a NOK 3,200 balance with only the minimum paid is paid off after 13 months, NOK 3,606 in total (worked example 4, F3)
 
+**Given** the bill is set to a fixed amount
+**When** a month's minimum plus any overdue amount is higher than it, or the balance is at or below it
+**Then** the engine pays the larger of the fixed amount and the minimum plus the overdue amount, so the setting alone never makes a missed minimum, and a fixed amount at or above the balance pays the whole balance with no interest; the accounts still limit what is paid (rule 5, FR-26, #123)
+**And** with a NOK 500 fixed amount, a NOK 20,000 balance (minimum NOK 700) pays NOK 700, and a NOK 400 balance is paid in full with no interest, with a test for each
+
+**Given** an extra card payment
+**When** the amount is above the card balance, overdue amount included
+**Then** it is refused with the NFR-7 code and nothing saved, and the amount control's range is NOK 1 to the lower of the balance and what the current account and savings hold (rule 5, FR-45, #123)
+
 **Given** the card panel on the bank screen
 **When** it shows
 **Then** it has used of limit, the yearly rate, this month's interest and the minimum-only total cost in kroner from the engine, «Ikke betalt» with «Betal … nå» when overdue, and «Slik betaler du kortregningen» as three option radio cards with a stepper for the fixed amount (UX-DR24)
@@ -1890,7 +1992,6 @@ So that I learn what a card really costs (FR-26, FR-19).
 
 **Slice:** `shared` (the card as a payment source in `ledger.pay()`) + `credit`
 **Extension points:** facts (provides `card_use_on` and `card_room_left`, read by `ledger.pay()`)
-**Blocked by:** #123 (card-payable activities when the accounts are short). Settle these first and add the decided rule to the criteria.
 
 As a player with a card,
 I want to choose whether purchases go on the card,
@@ -1912,13 +2013,17 @@ So that I control when I borrow (FR-26).
 **Then** it is off at once, and purchases are paid from the accounts
 **And** a card-payable monthly cost that doesn't fit under the card limit is paid from the accounts in the FR-45 order and noted, like an event purchase
 
+**Given** card use is on and my current account and savings are short
+**When** I place a card-payable activity in the plan
+**Then** the check pays the planned activities and then the new one in evening order, the way continuing would: on the card when it fits whole under what's left of the limit, otherwise from the accounts; the activity can be placed when one of these works, and «Mangler … kr» shows only when neither does (FR-53, FR-45, #123)
+**And** one engine function answers this for the view and the place action, so the plan never shows «Mangler» for an activity the engine would accept, with a test for a fits-on-card case and a fits-nowhere case
+
 ### Story 7.3: Take a consumer loan
 
 **Tier:** Extension (FR-25)
 
 **Slice:** `credit`
 **Extension points:** facts (reads `steady_monthly_wage` for eligibility and `average_wage_3m` for the cap; provides `has_consumer_loan`); month-step slot (instalments); the quote route in `features/credit/api.py`
-**Blocked by:** #123 (first instalment month for mid-month loans; quotes when no loan is possible). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to see what a loan costs before I take it,
@@ -1937,13 +2042,20 @@ So that I understand borrowing before I do it (FR-25).
 **And** a term outside the config list, an amount outside the range or not in NOK 1,000 steps, a second loan, or a loan in months 59-60 is refused (NFR-7); early payoff is free, and a loan running past 20 counts as debt at the ending
 **And** paying a loan off early with less money in the accounts than the amount left is refused (NFR-7), as for a family loan (Story 7.4)
 
+**Given** I take a loan in month M, after that month's debt step
+**When** the months run
+**Then** the payout lands at once, and the first interest and instalment come at month M+1's debt step, never in month M: NOK 50,000 taken in month 58 over 12 months pays NOK 4,513 in months 59 and 60 and leaves NOK 42,175 (rule 4, worked example 18g, #123)
+
+**Given** no loan can be taken (under 18, no steady wage, months 59-60, a loan running, or a cap below NOK 5,000)
+**When** the view is built or `GET /api/game/quote` is called
+**Then** the view carries no quotes and says what's missing (FR-48), and the quote endpoint answers with the same refusal code and status that the take-loan action would get, from the same eligibility function, so the two never disagree; a bad parameter on an eligible player stays `422 invalid_input` (AD-13, FR-25, #123)
+
 ### Story 7.4: Ask my family for help
 
 **Tier:** Core
 
 **Slice:** `credit`
 **Extension points:** effect handlers (family help from events and messages); month-step slot (instalments); facts (provides `has_family_loan`); calls `wellbeing.add()` (a kernel call, not an extension point) for the stress of a postponed instalment
-**Blocked by:** #123 (first instalment month; a partly covered family-loan instalment). Settle these first and add the decided rule to the criteria.
 
 As a player in trouble,
 I want to ask my family for help,
@@ -1964,13 +2076,17 @@ So that I learn what family can and can't do (FR-27).
 **And** while a family loan runs, family can still give advice or a gift but lends nothing more
 **And** asking family in a regular event when they can't help is not the month's real choice, and the event stays open for another option
 
+**Given** a family loan taken in month M
+**When** the instalments run
+**Then** the first one comes at month M+1's debt step, never in month M (rule 4, #123)
+**And** an instalment the current account and savings can cover only part of isn't paid at all that month: the whole instalment moves to the end and stress rises by 5 once (up to 50), so NOK 800 in the accounts against an NOK 833 instalment pays nothing and leaves the NOK 800 where it is, with a test (rule 4, worked example 8, #123)
+
 ### Story 7.5: Know before I continue whether a crisis is coming
 
 **Tier:** Core
 
 **Slice:** `shared` (card and loan triggers in `triggers.py`) + `credit`
 **Extension points:** facts (provides `card_minimum_missed_months` and `net_debt_excl_family`; reads `average_wage_3m`; `triggers.py` reads them); after-action hooks (the crisis recheck and rule 8's money-in order); continue guards; view parts (the bank's crisis band; `continue_warning` through the kernel's precedence table)
-**Blocked by:** #123 (the loss rule when month 60's crisis is skipped; cooldown vs «Krise i <måned>»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see whether continuing would start a crisis,
@@ -1992,6 +2108,15 @@ So that I can fix it first (FR-32a, FR-49).
 **When** the triggers are rechecked and none is true
 **Then** the crisis is skipped with no stress and no cooldown, a `crisis_skipped` note shows in «Denne måneden», and the month's event is chosen again (worked example 10)
 **And** when the skipped crisis month is a quiet month, no event is chosen for it after the skip
+
+**Given** a trigger is true while a cooldown runs, and the next month can't be a crisis month
+**When** the bank and the hub show the crisis check
+**Then** the band names the first month a crisis can start («Krise i <måned> hvis det fortsatt gjelder da», where the month is the first one after the cooldown), and continuing doesn't open the confirm sheet; in the last cooldown month, and in month 59, whose next month is a crisis month even in a cooldown, the band and the confirm sheet work as above (rule 8, FR-32a, worked example 10, #123)
+**And** with worked example 10's cadence, the band in month 42 names month 44, and month 43's continue asks to confirm, with a test
+
+**Given** month 60's crisis was skipped at its opening check, and the trigger that was true at the end of month 59 is true again before I continue
+**When** the view builds `continue_warning`
+**Then** it carries the month 60 text (a trigger still true gives the loss ending), since only the two month-ends count (rule 8, Story 4.4, #123)
 
 ### Story 7.6: Get a card warning
 
@@ -2427,7 +2552,6 @@ So that I can see a cost coming before it hits and plan my money (FR-57).
 
 **Slice:** `explain`
 **Extension points:** after-action hooks (reacting when an option is taken, given or closed); selection proposers (the savings target's bank messages); facts (open-option status from `phone`; activity spend by kind from `work`)
-**Blocked by:** #123 (progress clamped at 0). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to save towards something I choose and see what activities have cost this year,
@@ -2439,6 +2563,10 @@ So that I can follow my progress towards it (FR-57).
 **When** I pin it with «Bytt sparemål»
 **Then** it becomes my one savings target (an option with two prices is pinned as one of them), pinning moves no money and isn't a choice, the target can be changed any month, and an unopened one shows when it opens (FR-18)
 **And** progress is the current account plus savings against the price, at most 100 %, from the engine, without BSU or the card, shown after the planned payments before continuing (UX-DR23)
+
+**Given** my current account is below NOK 0, so the current account plus savings is negative
+**When** the savings target's progress is worked out
+**Then** it is clamped to 0-100 % and shows 0 %, never a negative percentage, and the bank-message thresholds (Story 5.2) are compared on the clamped progress, so climbing back from below 0 to 25 % sends the 25 % message once, with a test (FR-57, #123)
 
 **Given** the pinned option is taken, given as a gift, or closes
 **When** that happens
@@ -2459,7 +2587,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #123 (returning testers and `testers_left`); #82, #69 and #108 (metric definitions, the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
+**Blocked by:** #82, #69 and #108 (metric definitions, the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
@@ -2480,6 +2608,11 @@ So that we can measure the success metrics in §7.1 (FR-50).
 **When** `delete_account` runs
 **Then** the record is deleted in the same transaction, and `testers_left` goes up by one only when the row was removed, the switch is on, the account isn't a test account, and its address is in `tester_codes`
 **And** with the switch off, and for a test account, nothing is recorded, with a test for each
+
+**Given** a tester who deleted the account signs up again with the same address
+**When** the new account plays and the records are exported
+**Then** `testers_left` is not lowered, because nothing links it to an address: it counts deletions, and a returning tester stays in it once per deletion (FR-50, AD-15, #123)
+**And** the new account gets a new record, which the export (Story 10.2) joins to the same tester code, so the analysis sees the tester as the same person who came back, and reports `testers_left` as account deletions, with a test
 
 ### Story 10.2: Export the records by tester code
 
@@ -2506,7 +2639,6 @@ So that the analysis never sees an email address (FR-50, NFR-3).
 **Tier:** Core
 
 **Slice:** `— (content)`
-**Blocked by:** #123 (frozen templates gaining placeholders). Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want the figures tuned and the library frozen before testers start,
@@ -2522,6 +2654,11 @@ So that every tester plays the same, checked game (FR-58, NFR-4, #126, #48).
 **When** the team freezes v1 (`frozen: true`)
 **Then** any failing FR-58 gate fails the content check from then on, mechanics changes need a new version folder, text-only corrections are allowed, and `cli clear-game-data` runs once (AD-7)
 **And** the playtest minimum and the rule for a library that isn't ready follow the team's decision in #126
+
+**Given** a frozen version
+**When** a text-only edit changes a template's placeholders
+**Then** the fingerprint fails CI, because each template's set of placeholder names counts as a non-text field in it, so a stored message, result or cause line can never meet a placeholder it didn't capture; a text that needs a new figure goes in a new version folder (AD-7, AD-13, #123)
+**And** a test adds a placeholder to a frozen fixture's template and asserts that the fingerprint check fails, while a wording change with the same placeholders passes
 
 ### Story 10.4: Check devices, accessibility and speed by hand before the playtest
 
