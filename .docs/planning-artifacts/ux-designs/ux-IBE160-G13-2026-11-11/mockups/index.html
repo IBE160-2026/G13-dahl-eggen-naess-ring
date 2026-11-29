@@ -569,8 +569,8 @@ const YEAR=[ // inn, ut, rente
   [16728,1100,39],[6041,4900,53],[6041,4700,54],[8457,6600,55],[8457,6593,56],null];
 const YEAR_NOTE=['Bursdagsgave','Klassetur','Mopedlappen','','Brukt moped','','Sommerjobb','Fast jobb','','Ekstravakter','',''];
 const ACTS={
-  venner:{nm:'Kveld med venner',cost:-200,fx:'Sosialt +5',so:5},
-  konsert:{nm:'Konsert med Emma',cost:-450,fx:'Sosialt +8',so:8,from:'Invitasjon fra Emma'},
+  venner:{nm:'Pizzakveld med venner',cost:-169,fx:'Sosialt +5',so:5},
+  konsert:{nm:'Konsert med Emma',cost:-750,fx:'Sosialt +8',so:8,from:'Invitasjon fra Emma'},
   hvile:{nm:'Hvilekveld',cost:0,fx:'Stress −5',st:-5},
   gaming:{nm:'Gaming med gjengen',cost:0,fx:'Sosialt +4 · Stress −2',so:4,st:-2},
   trening:{nm:'Trening med laget',cost:0,fx:'Sosialt +2 · Stress −2',so:2,st:-2}
@@ -668,7 +668,7 @@ V.opprett=()=>`<div class="wm">${ic('logo','lg')}LifeMode</div>
   <div class="preview" aria-hidden="true">
     <p class="meta" style="margin-bottom:var(--s3)">Slik ser det ut i spillet</p>
     <div class="row" style="margin-bottom:var(--s2)"><span class="av" style="background:#94601A">E</span><b>Emma</b></div>
-    <div class="bub">Hei <b data-nick>${esc(S.nick)}</b>! Konsert lørdag? Billetten er 450 kr.</div>
+    <div class="bub">Hei <b data-nick>${esc(S.nick)}</b>! Konsert lørdag? Billetten er 750 kr.</div>
   </div>
 </div>`;
 
@@ -998,7 +998,7 @@ V.offline=()=>V.hjem();
 
 /* ---- phone apps ---- */
 const INBOX=[
-  {k:'emma',nm:'Emma',c:'#94601A',t:'14:02',p:`Hei ${S.nick}! Konsert lørdag? Billetten er 450 kr.`,tag:['inv','Invitasjon'],href:'#melding',now:true},
+  {k:'emma',nm:'Emma',c:'#94601A',t:'14:02',p:`Hei ${S.nick}! Konsert lørdag? Billetten er 750 kr.`,tag:['inv','Invitasjon'],href:'#melding',now:true},
   {k:'bank',nm:'Banken',c:'#2B4CC4',t:'11:30',p:'Over tre fjerdedeler! Du har spart 79,8 % av det billappen koster.',tag:null,href:'#penger',now:true},
   {k:'line',nm:'Line · Butikken',c:'#2E7D6B',t:'i går',p:'Du spurte om flere timer. Jeg har et tilbud.',tag:['off','Tilbud'],href:'#jobb',now:true},
   {k:'mamma',nm:'Mamma',c:'#7154A8',t:'okt.',p:'Vi betaler mobilen din til du fyller 18.',tag:null},
@@ -1009,7 +1009,7 @@ function appFrame(title,body,back='#hjem'){
 function inbox(){
   const rows=list=>`<ul class="list">${list.map(m=>{
     const un=m.now&&!S.read.has(m.k);
-    const p=m.k==='emma'?`Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 450 kr.`:m.p;
+    const p=m.k==='emma'?`Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 750 kr.`:m.p;
     return `<li><a class="item msg ${un?'unread':''}" data-msg="${m.k}" href="${m.href||'#telefon'}"><span class="av" style="background:${m.c}" aria-hidden="true">${m.nm[0]}</span>
       <div class="grow"><h3>${m.nm}${m.tag?` <span class="tag ${m.tag[0]}">${m.tag[1]}</span>`:''}</h3><p>${p}</p></div>
       <div class="msg-side"><time>${m.t}</time>${un?'<span class="u" role="img" aria-label="Ulest"></span>':''}</div></a></li>`;}).join('')}</ul>`;
@@ -1019,8 +1019,8 @@ function inbox(){
 function thread(){
   const added=S.slots.includes('konsert');
   return appFrame('Emma',`<p class="day">I dag 14:02</p><div class="thread">
-    <div class="bub">Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 450 kr. Jonas blir også med.</div>
-    <div class="card invite"><span class="tag inv">Invitasjon</span><h3 style="margin-top:6px">Konsert med Emma</h3><p class="meta">Lørdag · ${kr(-450)} · Sosialt +8</p>
+    <div class="bub">Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 750 kr. Jonas blir også med.</div>
+    <div class="card invite"><span class="tag inv">Invitasjon</span><h3 style="margin-top:6px">Konsert med Emma</h3><p class="meta">Lørdag · ${kr(-750)} · Sosialt +8</p>
       <div class="btns">${added?`<span class="chip"><span class="k in"></span><b>Lagt i planen</b></span><a class="btn sm" href="#plan">Se planen</a>`:
       `<button class="btn sm pri" data-add="konsert" ${freeSlots()?'':'aria-disabled="true" aria-describedby="inv-full"'}>Legg i planen</button><button class="btn sm" data-decline>Nei takk</button>`}</div>
       ${!added&&!freeSlots()?'<p class="meta" id="inv-full" style="margin-top:6px">Alle de frie kveldene er fylt opp.</p>':''}</div></div>`,'#telefon');
@@ -1186,7 +1186,7 @@ function goOffline(){
 function showToast(keep){
   const slot=$('#toast-slot');if(route()!=='hjem'||S.read.has('emma')||!slot) return;
   if(!S.toastOn) live(`Ny melding fra Emma.`);S.toastOn=true;
-  slot.innerHTML=`<div class="toast"><a href="#melding"><span class="av" style="background:#94601A" aria-hidden="true">E</span><span style="min-width:0"><b>Emma</b><p>Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 450 kr.</p></span></a><button class="x" data-toastx aria-label="Lukk varselet">${ic('x')}</button></div>`;
+  slot.innerHTML=`<div class="toast"><a href="#melding"><span class="av" style="background:#94601A" aria-hidden="true">E</span><span style="min-width:0"><b>Emma</b><p>Hei ${esc(S.nick)}! Konsert lørdag? Billetten er 750 kr.</p></span></a><button class="x" data-toastx aria-label="Lukk varselet">${ic('x')}</button></div>`;
 }
 function nav(r){
   const items=[['hjem','Hjem','home'],['plan','Plan','cal'],['telefon','Mobil','phone'],['jobb','Jobb','job'],['penger','Penger','wallet']];

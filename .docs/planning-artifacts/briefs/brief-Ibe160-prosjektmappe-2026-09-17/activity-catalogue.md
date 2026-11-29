@@ -116,13 +116,13 @@ Why:
 
 ## Worked examples that these prices change
 
-Worked examples 25, 27 and 28 in `addendum.md` used placeholder prices (a NOK 450 concert and a NOK 200 evening with friends). They aren't recalculated here. With the catalogue:
+Worked examples 25, 27 and 28 in `addendum.md` used placeholder prices (a NOK 450 concert and a NOK 200 evening with friends). They were recalculated there on 2026-11-29 with the catalogue's prices:
 
 | Example | Placeholder | Catalogue | What changes |
 |---|---|---|---|
 | 25 (month 35, age 17) | Concert NOK 450, evening with friends NOK 200 | Arena concert NOK 750 (a club concert needs age 18), pizza evening NOK 169 | The month's activities cost NOK 919 instead of 650, so the current account ends at NOK 1,445 instead of 1,714. Savings-target progress after the activities is NOK 25,001 (76.9%) instead of 25,270 (77.8%), still past 75%. In variant b, the evening leaves NOK 195 instead of 164 |
 | 27 (month 41, age 18) | Concert NOK 450 | Club concert NOK 400 | Case a's bill is NOK 400. Case b still doesn't fit (9,800 + 400 > 10,000). In case c the concert's interest share is 188 × 400 / 10,000 = 7.52, still NOK 8 |
-| 28 (five concerts, months 35-51) | Five concerts at NOK 450: «2 335 kr» | Arena concerts (NOK 750) at 17, club concerts (NOK 400) from 18 | The grown amounts become about 800, 792, 417, 413 and 409, so the line is about «2 831 kr» and the group's kroner effect −2,700. With five arena concerts it's about «3 920 kr» |
+| 28 (five concerts, months 35-51) | Five concerts at NOK 450: «2 335 kr» | An arena concert (NOK 750) at 17 in month 35, club concerts (NOK 400) from 18 in months 39-51 | The grown amounts become 800, 421, 417, 413 and 409, so the line is «2 460 kr» and the group's kroner effect −2,350. With five arena concerts it would be «3 920 kr» |
 
 Example 26 is unchanged: its effects (concert 0/+8, friends 0/+5, rest −5/0, gaming with friends −2/+4) are the catalogue's effects for the arena concert, the pizza evening, «Slappe av hjemme» and «Gamingkveld hos en venn».
 
