@@ -2267,7 +2267,7 @@ So that I learn what owning something costs over time (FR-29, FR-23).
 
 **Given** I own a moped
 **When** a month is processed
-**Then** insurance (a flat NOK 3,000 a year in the MVP, charged monthly) and fuel are charged instead of the transport ticket, never both, moped repairs (FR-24) and moped events can be drawn, and none of these happen in months I don't own it
+**Then** insurance (a flat NOK 3,000 a year in the MVP, charged monthly) and fuel are charged instead of the transport ticket, never both, moped repairs and «Mopedservice» (NOK 2,900 from config; FR-24) and moped events can be drawn, and none of these happen in months I don't own it
 **And** the resale value starts at the price paid, drops by 15 % of it a year, a little each month, never below 20 % (rule 14), and a used moped sold after two years fetches NOK 8,152 (worked example 19)
 
 **Given** I own a moped
@@ -2319,7 +2319,7 @@ So that I meet the costs and choices that come with driving (FR-30, FR-23).
 
 **Given** I have a car licence
 **When** I start or stop borrowing the parents' car from the bank
-**Then** fuel is charged as a transport cost only in months I borrow it, goes on the card first when card use is on, and borrowing opens car events
+**Then** fuel is a flat amount from config (NOK 658 a month) charged as a transport cost in every month I borrow the car, on top of the transport ticket, with starting and stopping taking effect from the next month; it goes on the card first when card use is on, and borrowing opens car events and the activity «Biltur med venner», which needs `borrows_car`
 **And** the licence layer shows the car licence in the room
 **And** in a month I borrow the car while owning a moped, the car's fuel is charged on top of the moped's costs
 
