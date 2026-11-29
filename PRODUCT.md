@@ -51,7 +51,7 @@ A life sim where time is as limited as money. Each month the player plans their 
 
 ## Evidence on Hand
 
-- Survey "Unge og penger": 133 responses. It is a convenience sample, not representative, with only 8 respondents aged 19-20, and it didn't test the concept.
+- Survey "Unge og penger": 134 responses. It didn't test the concept.
 - Real 2026 figures with sources in Rule Set v1 (`.docs/planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/addendum.md`).
 - Design thinking (`.docs/design/design-thinking-2026-10-16.md`), K2 paper sketches (`.docs/design/mobile-sketches/`), and round 1 UX concepts (`.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/.working/concepts/`).
 - No testimonials, users or playtest results exist yet. Don't invent them.
