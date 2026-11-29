@@ -139,7 +139,7 @@ content/
 
 - **A playthrough keeps the version it started with (NFR-4).** A changed figure or event only reaches games started afterwards.
 - **Frozen before the playtest.** Once a version is frozen, only text corrections are allowed in it. A change to a figure, option or flag needs a new version folder. The automatic checks on every pull request (CI) enforce this with a fingerprint of everything that isn't text.
-- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail.
+- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail, except size and variety checks the freeze lists as waived when the library is short; the checks that keep the game correct can't be waived (AD-7, #126).
 - **Tests have their own figures,** so tuning the game doesn't break the answer key.
 
 Content authors write and review events as ordinary pull requests. There is no admin tool.

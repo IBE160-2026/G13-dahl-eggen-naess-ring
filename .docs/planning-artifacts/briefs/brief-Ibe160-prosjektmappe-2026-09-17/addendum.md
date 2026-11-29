@@ -14,7 +14,7 @@ Added 2026-10-14 in response to teacher feedback: the engine must "always calcul
 
 ### Parameters
 
-Status: **Sourced** has a source and date; **Assumption** is a reasoned estimate that still needs a source; **Tuning** is a game-design value set by playtesting (PRD OQ-8); **Partly sourced** mixes sourced values and estimates; **Missing** has no figure yet. Deadlines follow the tentative dates in PRD §4.4 and OQ-13 (updated 2026-11-13).
+Status: **Sourced** has a source and date; **Assumption** is a reasoned estimate that still needs a source; **Tuning** is a game-design value set by playtesting (PRD OQ-8); **Partly sourced** mixes sourced values and estimates; **Missing** has no figure yet. Deadlines follow the tentative dates in PRD §4.4 and OQ-13 (updated 2026-11-13). A **Tuning** value whose deadline reads "Playtest start" is due 3 days before the content freeze, which merges by the core checkpoint (PRD §4.4, #126).
 
 | Parameter | Value | Source | Status | Owner | Deadline |
 |---|---|---|---|---|---|

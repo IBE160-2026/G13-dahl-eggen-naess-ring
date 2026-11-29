@@ -406,7 +406,6 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
 | #69, #108 | The written-explanations rubric and the quiz review, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82). | 10.1 |
 | #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
-| #126 | Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen, a tuning deadline before the freeze, and an owner and events-per-week target for event authoring. Before 8.6-8.11. | 10.3 |
 | #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 | #73 | The real delivery date, and the §4.4 dates checked against it. | — |
@@ -532,7 +531,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 ### Epic 8: Moped, lappene, rommet og hele innholdet
 A player takes the moped licence, buys and sells a moped, gets or pays for the car licence and borrows the parents' car, sees belongings in the mirror's room, and plays the full event library with tips.
 **FRs covered:** FR-9b, FR-17, FR-19, FR-28, FR-29, FR-30, FR-34, FR-58
-**Notes:** Car fuel can go on the card, so Epic 7 comes first. The full library (8.6-8.10, one story per year) comes last, since events use jobs, cards, loans and the moped; the content check (8.11) is listed with it. Drafting events can start once Story 2.1 is done. Story 8.11 needs only the engine and the starter set, so it can be built before 8.6; its reports then help the authors and the tuning (#48, 10.3) while the library grows. NFR-8 tone is checked with the content. Each year story (8.6-8.10) writes its share of the boomerang pairs (at least 2 openers whose follow-ups land within the playthrough), the crisis events and the offer messages for that year's ages, so the minimums in 8.10 are met year by year. The freeze and event-authoring plan (#126) and tuning with real event costs (#48) come before 8.6-8.11.
+**Notes:** Car fuel can go on the card, so Epic 7 comes first. The full library (8.6-8.10, one story per year) comes last, since events use jobs, cards, loans and the moped; the content check (8.11) is listed with it. Drafting events starts now, ahead of the epic order, under the content lead named in the sprint status, at about 25 events a week (regular and crisis together) until FR-17's minimums are met (PRD §4.4, #126). Drafts follow the addendum's schemas and are checked by Story 2.1's schema gate once it exists; OQ-3 holds back only the moped and car events. Story 8.11 needs only the engine and the starter set, so it can be built before 8.6; its reports then help the authors and the tuning (#48, 10.3) while the library grows. NFR-8 tone is checked with the content. Each year story (8.6-8.10) writes its share of the boomerang pairs (at least 2 openers whose follow-ups land within the playthrough), the crisis events and the offer messages for that year's ages, so the minimums in 8.10 are met year by year. Tuning with real event costs (#48) runs on the drafts and is due 3 days before the content freeze. If the library is short at the freeze, Story 10.3's playtest minimum applies (AD-7).
 
 ### Epic 9: Forstå tallene
 A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier choices, reads «Forenklet» notes and «Om tallene», pins a savings target and sees what comes next month.
@@ -2454,7 +2453,7 @@ So that a content or config change can't silently break the rules (FR-58, FR-9b,
 
 **Given** the library is not frozen
 **When** a gate other than the schema gate and the open-option gate fails
-**Then** it reports a warning; from the freeze before the playtest, any failing gate fails the check
+**Then** it reports a warning; from the freeze before the playtest, any failing gate fails the check, except a size or variety gate listed in the frozen manifest's `waived_gates`, which still reports (AD-7, Story 10.3)
 
 ## Epic 9: Forstå tallene
 
@@ -2652,13 +2651,14 @@ So that every tester plays the same, checked game (FR-58, NFR-4, #126, #48).
 **Acceptance Criteria:**
 
 **Given** the tuning values in Rule Set v1's parameter table (OQ-8)
-**When** the tuning deadline comes
-**Then** the values are set with real event costs, and the second reference run still reaches goals 1 and 2 with a margin the team accepts (#48)
+**When** the tuning deadline comes, 3 days before the content freeze (PRD §4.4)
+**Then** the values are set with real event costs from the drafted events, and the second reference run still reaches goals 1 and 2 with a margin the team accepts (#48)
 
-**Given** the library and config are ready
-**When** the team freezes v1 (`frozen: true`)
+**Given** the library and config
+**When** the team freezes v1 (`frozen: true`) in the pull request that opens the playtest, merged by the core checkpoint
 **Then** any failing FR-58 gate fails the content check from then on, mechanics changes need a new version folder, text-only corrections are allowed, and `cli clear-game-data` runs once (AD-7)
-**And** the playtest minimum and the rule for a library that isn't ready follow the team's decision in #126
+**And** testers never play an unfrozen version; if the library is short, the freeze still merges, with the size and variety gates it misses listed in the manifest's `waived_gates`, each named in the pull request and in the playtest report (AD-7, #126)
+**And** the content check refuses a waiver for the playtest minimum (schema, open options, goal reachability, hollow win, at most one active month without an event, every offer message, a crisis event for each rule 8 trigger, the basic activities), with a test that a waiver for one of them fails
 
 **Given** a frozen version
 **When** a text-only edit changes a template's placeholders

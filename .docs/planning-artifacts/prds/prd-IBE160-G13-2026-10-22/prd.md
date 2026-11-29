@@ -338,6 +338,8 @@ The dates are set from the playtest start, because the exact delivery date isn't
 
 **If the core still isn't playable by the playtest:** the playtest starts on 8 Dec as planned, on what is playable, and isn't postponed (#76). Metrics that need a full playthrough or an ending (SM-3, SM-5, SM-8) are reported as not measured. The other metrics are reported for the parts testers could play, and the report names the parts they couldn't.
 
+**Content freeze and tuning (#126):** the content freeze is separate from the Extensions freeze above. It is the pull request that opens the playtest and freezes the library and the figures (FR-58, architecture AD-7), and it merges by the core checkpoint. Testers never play an unfrozen library, so nothing changes under a running playthrough (NFR-4). The tuning values (OQ-8) are due 3 days before the content freeze, so the last days go to content and failing gates, not to tuning. If the library is short at the freeze, the freeze still happens: gates for the library's size and variety may report instead of fail for that version, but the playtest minimum always fails the check. That minimum is: every content item passes its schema, open options agree (FR-48), the second reference run reaches goals 1 and 2 (FR-9b), no hollow-win run reaches 50 (FR-33), at most one active month per seeded playthrough has no event (FR-46b), every offer message exists, each rule 8 trigger has a crisis event, and the basic activities exist (FR-53). The report names every gate that reported instead of failing. **Content owner:** one team member is the content lead, named in the sprint status. They own the event plan, review every content pull request, and track a target of about 25 events a week (regular and crisis together) until FR-17's minimums are met. Writing starts now against the addendum's schemas, and tuning runs on the drafts (#48).
+
 ## 5. Features
 
 **FR overview.** Every FR, in the order it appears. The FRs are grouped by feature, so their numbers aren't in order. A dash means the FR serves the section as a whole rather than a single journey. FR-9, FR-32, and FR-46 are split into parts (a, b, c) that can each become a story. The tier column says what gives way first when time runs short. The team aims to build every FR (§4.4).
@@ -695,6 +697,7 @@ An automated check validates the content library and plays seeded test playthrou
 - **Reports (the check doesn't fail):** the share of events before 18 with two free options, from a run at NOK 0 (FR-17); LK20 coverage (FR-17); drawn events left per in-game year (FR-46b); dropped follow-ups (FR-46c); ending wellbeing at 1-4 slots (FR-52); invitations per in-game year (FR-55); the boundary runs in worked example 17b and careless run 21c in worked example 21 (FR-33).
 - **Run policies:** seeded runs follow the careless and careful policies in FR-9b, with unexpected expenses from the run's seed.
 - **Until tuning is frozen:** while the library is being written and the tuning values are open (deadline in Rule Set v1's parameter table), only the schema gate and the open-option gate (FR-48) fail the check. The other hard gates report as warnings until tuning is frozen before the playtest, and fail from then on. This keeps CI green while content grows.
+- **At the content freeze (#126):** if the library is short, the freeze may let the size and variety gates report instead of fail for that version, and the report names them. The playtest minimum in §4.4 always fails the check.
 
 #### FR-46: Event scheduling
 
@@ -1572,7 +1575,7 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources for the other figures: Rule Set v1 parameters, `research/prices-oq3-oq17-2026-11-12/` | Team | Writing those events and final tuning |
+| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources for the other figures: Rule Set v1 parameters, `research/prices-oq3-oq17-2026-11-12/` | Team | Writing the moped and car events, and final tuning. Other events don't wait for it (#126) |
 | OQ-4 | How password reset email works at low cost at go-live: the relay (Resend is built in), a verified domain, and its quota. The playtest is settled by NFR-11 (team-made reset links, no email, 2026-11-13), and the examiner's local run by NFR-6 (#30) | Team, before go-live | Go-live only |
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
 | OQ-13 | The exact delivery date, and a check of the tentative dates in §4.4 against it | Team | Sprint planning |
