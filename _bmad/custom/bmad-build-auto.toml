@@ -1,0 +1,11 @@
+# Team overrides for bmad-build-auto (same rules as bmad-build.toml). Committed: applies to everyone in the group.
+# Keeps the trace from plan to code visible (epics.md, "Rules for every story").
+
+[workflow]
+
+persistent_facts = [
+  "When the work is an epic story, every commit message starts with `Story X.Y: ` (the story number from epics.md) followed by a short Norwegian description, e.g. `Story 1.1: compose, CI og helsesjekk`.",
+  "When the work is an epic story, the spec file is committed together with the code, and the spec's Intent names the FR, NFR, AD and UX-DR IDs the story cites.",
+  "If the build has to differ from the story or its source (PRD, ARCHITECTURE-SPINE.md, DESIGN.md or EXPERIENCE.md), record why in the spec and update the story and that source in the same branch.",
+  "When offering a pull request, its title starts with `Story X.Y: ` and its body follows `.github/pull_request_template.md`.",
+]

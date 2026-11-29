@@ -24,6 +24,10 @@ Er de uenige, gjelder PRD-en for hva spillet gjør og spinen for hvordan det byg
 
 Ikke flytt eller slett historikken. Den er sporene av prosessen, som sensor vurderer.
 
+## Storyarbeid
+
+Sporet fra plan til kode skal synes, fordi sensor vurderer det (kriterium 1). Alt arbeid på en story gjøres på en egen gren, og commits og PR-tittel starter med `Story X.Y:`. PR-en følger `.github/pull_request_template.md` og lister FR-, NFR-, AD- og UX-DR-ID-ene storyen viser til. Må koden avvike fra storyen eller kilden (PRD, spine, UX), oppdater storyen og kilden i samme PR og skriv hvorfor. `bmad-build` og `bmad-build-auto` har de samme reglene i `_bmad/custom/`.
+
 ## Sesjonslogg
 
 Når en oppgave eller økt avsluttes, før sluttoppsummeringen, bruk `sesjonslogg`-skillen: dokumenter Oppgave + Plan + Resultat + åpne punkter i `.logs/<bruker>/`, og før åpne punkter som GitHub Issues med label `sesjonslogg`. Skillen committer loggfila lokalt; push gjør du selv. Gruppens egne regler for commit og språk gjelder foran dette.

@@ -18,344 +18,13 @@ referenceDocuments:
 
 This document provides the complete epic and story breakdown for IBE160-G13 (LifeMode), decomposing the requirements from the PRD, UX Design if it exists, and Architecture requirements into implementable stories.
 
-**How to read the inventory.** Requirement IDs keep the PRD's numbering (FR-1 to FR-58, NFR-1 to NFR-11), because the architecture, UX, worked examples and issues all refer to them. Each line is a summary for planning. The PRD's "Consequences (testable)" lists hold the full acceptance detail, and stories cite them. The tier (§4.4) is given in brackets. "Rule N" is Rule Set v1 in the brief addendum. "WE N" is worked example N there.
+**How to read the inventory.** Requirement IDs keep the PRD's numbering (FR-1 to FR-58, NFR-1 to NFR-11), because the architecture, UX, worked examples and issues all refer to them. Functional requirements are one table: ID, title, tier (§4.4), epic and the stories that cite them, with the rule itself in the PRD. NFRs, architecture decisions and UX-DRs are tables of the same kind, each linking to its source: the PRD, the architecture spine and the UX documents hold the full detail, and stories cite them. "Rule N" is Rule Set v1 in the brief addendum. "WE N" is worked example N there.
 
 **Not in this breakdown:** FR-35 (visible future opportunities) is left out of the MVP (#115). FR-51 (minigames, the driving game) is V2 (#51); the licences are payment-only (no driving game). F5 (AI fallback) is V2 (A-26).
 
-## Requirements Inventory
+## Rules for every story
 
-### Functional Requirements
-
-**Account and login (PRD 5.1)**
-
-- FR-1: Create user [Core; per-network sign-up limit can be cut]. Sign-up asks only for email, password (≥ 8 characters, configuration), nickname (2-16 characters: letters incl. æ/ø/å, digits, spaces, hyphens; trimmed) and "stay logged in". No real age. The email is typed once and shown back for checking before the user is created (WCAG 3.3.7). The player information (NFR-3) is shown before creation. An address already in use is refused with pointers to Log in and the reset link; this is the only place that reveals an address has a user. Emails match case-insensitively with outer spaces trimmed; dots and +tags are kept. Sign-ups per network are limited (default 60/h). No email is sent and no confirmation step blocks play; the player goes straight to the life goal. The nickname can be changed in settings; the server fills it into game text, and no one else sees it.
-- FR-2: Log in [Core]. A failed login never reveals whether email or password was wrong. 10 failed logins for one address from one network in 15 minutes pause that address on that network for 15 minutes; other networks and the reset link are unaffected, and a school class on one network isn't blocked. A player reaches only their own game.
-- FR-3: Forgotten password [Core; the daily total cap can be cut]. One-use reset link, 60 minutes (configuration); a new link cancels older ones; a used or expired link says so and offers a new one. Limits per address (1/min, 5/day) and a daily total below the relay quota; the screen always shows the same message. A reset logs out every device and leaves the game unchanged. Works locally (local inbox or log) and in the playtest, where no email is sent and the team hands out links (NFR-11).
-- FR-4: Change password [Extension]. Requires the current password and the FR-1 minimum length. The old password stops working at once; other devices are logged out, this one stays; the game is unchanged.
-- FR-5: Log out and staying logged in [Core; "stay logged in" and Log out on all devices can be cut]. Log out; Log out on all devices. A device logged out elsewhere can't act; its next action shows login and the game is unchanged. "Stay logged in" is unticked by default: unticked ends when the browser ends its session or after 30 minutes idle (some browsers keep the session through a restart, so the 30 minutes is the promise); ticked lasts until logout or 30 days without play (configuration).
-- FR-44: Delete account [Core]. Requires the current password, after confirming; irreversible. The email address and game data are deleted, every device is logged out, an open device can't save, and the same address can sign up again.
-
-**Saving and devices (PRD 5.2)**
-
-- FR-6: Save every choice [Core]. A choice counts only when the server confirms it; until then the game shows it is saving, locks the other options and shows no result. After 5 s (configuration) it says it is still trying and retries on reconnect, never applying a choice twice. After a reconnect the game shows the saved choice's result, or the same event if the server never got it.
-- FR-7: Nothing waits on the device [Core]. The server decides and saves every change when it happens; any device shows the same progress straight away.
-- FR-8: Check for updates on opening or returning [Core]. Before accepting the next choice, the game fetches the latest progress on open, reload, login, tab return, reconnect and after idle (default 5 min). The first confirmed choice wins; the other device is refused, reloads and says the game was updated on another device. Offline: readable, options locked, nothing queued.
-
-**Starting a life (PRD 5.3)**
-
-- FR-9a: The goals and how they are checked [Core]. Three goals, chosen before the avatar and fixed for the playthrough: save for something big (net savings ≥ NOK 100,000), debt-free with a buffer (available money ≥ NOK 30,000 at the end of each of months 49-60 and no debt at 20, family loans and payment plans included; BSU isn't a buffer), afford a big experience (bought by the end of month 56, available money ≥ 0 at 20). Checked once after month 60 under rule 13; reaching the target exactly counts. The experience (NOK 60,000, offered in month 44, open until the end of month 56) can't be paid on credit. Borrowing never helps.
-- FR-9b: Goals are reachable and earlier play matters [Core]. Targets and the experience price are configuration. Every careless run in WE 21 misses all three goals. The reference run (WE 20) reaches all three; a second reference run with free basic activities plus the cheapest paid one monthly must reach goals 1 and 2 (content check fails otherwise). Seeded runs repeat the checks with real costs under the careless and careful policies.
-- FR-9c: Progress during play [Core]. Progress towards the goal, worked out the same way, including the lowest available money at a month-end from month 49 for the buffer goal; before continuing it's shown after the planned activities' payments, marked as such.
-- FR-10: Create an avatar [Extension]. Picked from a small set of preset looks; nothing typed. Shown with money and wellbeing and on the ending.
-- FR-11: Pengegave and first choice [Core]. NOK 10,000-30,000 drawn once when the life goal is confirmed and stored. If play stops before the first real choice, the next login resumes at the first step not done. Engine tests can fix the amount. A new player reaches the first real choice within about 2 minutes (playtest).
-
-**Months, sessions and events (PRD 5.4)**
-
-- FR-12: Process each month in a fixed, repeatable way [Core]. Rule 1 order (income, tax, fixed costs, everyday costs and spending, unexpected expense, instalments, card bill and debt interest, savings interest, event and choices ending with planned activities, wellbeing, December BSU deduction; rule 8 check at month end), whole kroner (rule 2). A cost started by a choice in month M is first charged in M+1. Same start state, draws and choices give the same result. Worked examples pass as unit tests (F1-F3, F7, F8). Calendar per rule 11 (start year 2026, configuration), shown as «November · 16 år · 2027». Every random result is drawn once and stored before the player sees it; a playthrough can be replayed from its stored start values, choices, applied activities and pins. Each processed month is saved at once.
-- FR-49: Moving to the next month [Core]. A month opens (rule 1 up to savings interest, message draw, highlight event or quiet summary) and closes on continue (planned activities, wellbeing, rule 8 check, next month opens). Continue needs the real choice made, and in a crisis month the crisis ended; empty slots and unread messages never block. Money actions, open options and plan changes are allowed until continue. Before continuing, trigger status and goal progress after the plan's payments are shown, and a trigger asks for confirmation (special texts in months 59 and 60). Every game request names its month and stale ones are refused; continue carries the plan version. In month 60 next-month actions and previews are hidden or marked as no effect. After month 60 the ending follows, and the playthrough counts as completed once its ending is calculated.
-- FR-13: Play an active month [Core]. The event with current account, savings, debt and fixed costs, and a few options; a copy in the phone if it has a sender. The result shows the change in kroner and wellbeing and why. Each option's wellbeing effect is stored and hidden until picked (#79). Unaffordable options follow FR-45. A double tap applies once.
-- FR-14: Summarize a quiet month [Core]. A short summary and new messages; same money rules; money actions, offers and planning allowed; one tap to continue.
-- FR-15: End a session after one in-game year [Core]. A teaser naming the next age unlock, else an open boomerang pair; from month 55 the ending at 20. Nothing locks the player out in real time.
-- FR-16: Recap on return [Extension]. After login or ≥ 1 h away (configuration), the same however long the break: where they are, a teaser (FR-15 rule), messages this month, the plan. Nothing runs during a break. After the ending FR-43 applies.
-- FR-17: Content library [Core; invitation activities and info messages can be cut to their minimum]. ≥ 40 regular events (target 50-60) plus about 10 crisis events; ≥ 8 eligible non-follow-up, no-flag events per in-game year; about 55 % before 18. ≥ 5 basic and 12-20 invitation activities; an offer message for every FR-18 row that has one; ≥ 6 invitations per in-game year. Fixed schemas (PRD addendum) checked automatically, including LK20 codes valid from 1 Aug 2026 and an LK20 coverage report. ≥ 8 boomerang pairs and ≥ 3 follow-ups per seeded playthrough on average; every mechanism has events before and after 18 where its rules allow. Every regular event has a free option; every crisis event offers asking family and ignoring. ≥ half of pre-18 events have two free options (reported from a NOK 0 run). Playable end to end with zero AI calls (F6).
-- FR-58: Content check [Core]. Runs in CI on every PR. Hard gates: schema and fixed-list names; library minimums; boomerang and mechanism coverage; open options identical across message, money view and job view; ≤ 1 active month per seeded run with no eligible event; ≤ 2 months a year with no eligible invitation; replay variety (FR-43); no hollow-win run at ≥ 50 (FR-33); second reference run reaches goals 1 and 2. Reports: free-option share at NOK 0, LK20 coverage, drawn events left per year, dropped follow-ups, ending wellbeing at 1-4 slots, invitations per year, WE 17b boundary runs and careless run 21c. Until tuning is frozen only the schema gate and the open-option gate fail; the rest warn.
-- FR-46a: Active months and pace [Core]. The same active months every year (default 4: Jan, Apr, Jul, Oct; configuration); months 59-60 quiet unless a crisis, card warning or pushed-out follow-up takes them. Month 1 is always the pengegave choice. A card warning makes a quiet month active. A session fits 10-15 minutes on a phone.
-- FR-46b: Which event an active month gets [Core; events can be cut to 40]. Eligible events: age in range, required flags set, no blocking flags, not seen this playthrough. Drawn uniformly and stored. No regular event repeats; crisis events and the card warning can. No eligible event makes the month quiet (CI fails if it happens more than once per seeded run). The car-licence draw runs in month 37 and arrives as a message.
-- FR-46c: Follow-ups and collisions [Core]. A boomerang follow-up is due after a delay drawn from its pair's range and takes the first active month at or after that; an opener is drawable only if its longest delay lands by the last active month; a follow-up whose flag was cleared is dropped. Collision order: crisis, card warning, follow-ups in due order, drawn event. A pushed-out follow-up takes the next active month or makes month 59 or 60 active; if none is left it's dropped and reported.
-- FR-18: Unlock options by age [Core]. The FR-18 table (savings and BSU from month 1; part-time job month 3; moped licence month 13; owning a moped with a licence; part-time up to 40 h from 19; summer jobs offered 18/30/42, paid 19/31/43; car licence draw and paid licence 37; credit card 37, offered 39; consumer loan 37, offered 49; the experience 44-56, for goal-3 players only; full-time job offered 54, starts 55). No offer before its month; the engine refuses options not yet open. Teasers and recaps use the table. Only age unlocks.
-- FR-48: Options that stay open [Core]. Moped licence, buying a moped, the paid car licence, credit card, consumer loan, part- or full-time job and the experience (for goal-3 players only) stay open until taken, from the offer message, the money view or the job view, as the same option everywhere (content check). Can't pay yet: the missing amount shows and the option stays open (test: NOK 8,000 saved in month 13, bought after the summer job in month 19). Blocked for another reason: shows what's missing and is refused. Declining or quitting a job allows another later. Dated offers (summer job until that July's income step; the experience until the end of month 56) then show as expired. Taking one is a choice (cause links) but not the month's real choice. Gifts and family help aren't open options. One-at-a-time table (#83): licences and the experience once per playthrough (paid car licence never after the gift); one moped at a time; one credit card per playthrough; one consumer loan at a time; one job at a time. Family loans and payment plans are also one at a time.
-- FR-19: Tips in events and offers [Extension]. General, pre-written, ignorable, no game effect, never personal advice. Credit card and consumer loan offer messages always carry a tip, a teaching point and the engine's cost in kroner.
-
-**Month plan and activities (PRD 5.5)**
-
-- FR-52: Month plan and activity slots [Core]. Slots = month's free time ÷ 20, rounded down, 1-4 (divisor and maximum are configuration), fixed when the month opens. Empty slots have no effect and never block continue. A one-off shift takes a slot. School and work show as fixed blocks; plans don't carry over; "same as last month" re-places last month's activities with normal checks. No days or times (D26). The plan's total is the engine's and covers activity costs only. The content check reports ending wellbeing at 1-4 slots.
-- FR-53: Activities [Core with the basic activities; invitation activities can be cut to their minimum]. One slot each, a cost ≥ 0, card-payable flag, stress and social effects within ±10, age range, flags, mechanism, kind and a price source. ≥ 2 free basic activities for ages 15-20. Invitation activities only in their invitation's month. At most once a month. Planning moves no money; an unaffordable activity shows the missing amount and can't be placed; removal is free. On continue, activities apply in slot order at the end of the choice step, rechecked for eligibility and payment (FR-45); failures drop with a note (WE 25). A card blocked by a payment plan can't pay. Costs come on top of spending. Effects count for that month's score only, ≤ ±15 per part per month (configuration). An applied activity is a choice with a cause link, not the real choice. Plannable in crisis months. No earnings.
-
-**Phone and messages (PRD 5.6)**
-
-- FR-54: Phone and messages [Core]. An inbox of pre-written Norwegian messages from friends, family, employer and bank: info, invitation (makes an activity available this month) or offer (open option, extra shifts, hours answer, one-time gift; may carry a tip). The highlight event's copy goes in the phone when it has a sender, needs no answer and isn't counted. No quiz answers: an invitation is accepted by placing its activity, an offer by taking it. Drawn offers expire after their month, dated offers after their last day. The nickname is filled in by the server; figures are the engine's. This month's messages are marked new; earlier ones stay readable; no unread badges across months. Reading changes nothing and isn't stored.
-- FR-55: Which messages arrive [Core]. Decided at month open in the same selection step as the event, and stored. Drawn (invitations, info, drawn offers) vs triggered (bank messages, other offers). Eligibility by age range and flags; an invitation only if its activity is eligible; payment isn't checked; one-off messages never repeat. Bank messages at 25/50/75/100 % of the savings target or goal 1, once per threshold per target, only the highest per month; one savings-interest message the first month interest passes NOK 50. Every FR-18 offer and the car-licence result always arrive in their month (not if already taken, closed, or blocked by one-at-a-time). Drawn offers (extra shifts, gift moped) have flags and a yearly chance and can be taken only that month. Hours answers arrive next month and don't count. At most 3 new messages a month; offers and the event copy always arrive and don't count; fill order bank, invitations, info; a bank message that doesn't fit comes next month. 0-2 invitations a month, each at most once per in-game year.
-
-**Job view (PRD 5.7)**
-
-- FR-56: Job view [Core]. Workplace and role (flavour), hourly rate for the age (Virke/HK), weekly hours and this month's hours with extra and one-off shifts, the rule 10 limit, expected monthly pay, current offers. Actions: answer an hours offer, ask for more or fewer hours, quit, take a job offer, take or end extra shifts; one-off shifts listed here and placed from the plan. Each action previews kroner left after spending and next month's slots. With no job: open job offers or when the next unlocks.
-
-**Money view (PRD 5.8)**
-
-- FR-57: Savings target, upcoming costs and activity spend [Core for upcoming costs; the savings target and activity spend can be cut]. Pin one priced option (even unopened; one of two prices); pinning moves no money and isn't a choice. Progress = current account + savings against the price, at most 100 %, engine-calculated, shown after the plan's payments before continuing. Cleared with a note when taken, given or closed. Upcoming costs: next month's known fixed and everyday costs and instalments; the card as its current balance; empty in month 60. Activity spend: this year's applied activities by kind.
-
-**Money (PRD 5.9)**
-
-- FR-45: Accounts and paying for choices [Core]. Current account, savings and an optional BSU. Savings cover what the current account can't, BSU never; each transfer appears in the month summary. Options are pickable only if payable from current account + savings, or the card when card use is on and it fits under the limit; otherwise the missing amount shows. Tax, fixed and everyday costs, consumer-loan and payment-plan instalments and unexpected expenses are always charged, even below NOK 0; card payments, family-loan instalments and spending never take the account below 0, and spending never draws on savings. A negative balance has no interest, can't pay for choices and is paid first by the next income. Money actions (any month, money view): transfers, BSU deposit and full withdrawal, card use on/off, card payment mode, extra card payment, early payoff of loans and payment plans, spending level, stopping an everyday cost without a binding period, hours actions, selling the moped. The FR-45 payment-order table is the one rule for how each payment kind is paid. Activities are paid like event options, at continue, never split between card and accounts (WE 27).
-- FR-20: Wages [Core]. Hourly wages at the Virke/HK rate for the age from part-time and summer jobs, and a full-time job from month 55. A summer job at 16, 120 h at NOK 139.40, pays NOK 16,728 with no tax (WE 1, F7).
-- FR-47: Working hours [Core]. At most one part- or full-time job plus a July summer job; quit any month; every change applies from the next month. Pay = weekly hours × 52/12 × rate, whole kroner, ≤ 173 h a month. Weekly limit 12 h (months 1-18) and 40 h (from 19), checked against the month a change applies from. A summer job shares the 173 h cap and is cut at July's income step (WE: 30 h part-time cuts 120 h to 43 h); it can't be taken at 0 h left; the player is warned before a change would cut it; cut to 0 it's cancelled with a note. Full-time is 37.5 h, raisable to 40. Hours requests: one at a time, answered next month with ±2 h (configuration; floor 4 h) or a no with the reason; the offer lapses at month end. One-off shifts: listed in the job view and the plan's picker; each takes a slot; pay = hours × the rate at the age in the month worked, rounded once when placed, paid and taxed with next month's wage (#114); none in month 60; within rule 10 and 173 h; no wellbeing effect of its own. Extra shifts: +4 h for 3 months by default, from the next month, offered only to a player with a job, below the limit, with none running and a later income step left; endable from the job view; quitting ends them. Weekly hours and extra shifts never take a slot. Every hours offer previews slots and warns below 50 free time.
-- FR-21: Tax [Core]. On the calendar year's wage income at 2026 rates (rule 3); each in-game year is a tax year. NOK 110,000 at 18 pays NOK 2,588, all trygdeavgift (WE 5, F8). Trygdeavgift 5.1 % in years 1-2 and 7.6 % from year 3. The December summary shows the year's tax and the expected BSU deduction, paid on continue.
-- FR-22: Saving and BSU [Core]. Savings 2.87 %, BSU 5.61 %, interest under rule 2. NOK 10,000 for 12 months gives NOK 10,289 (WE 2, F2). With no tax, the BSU deduction is plainly NOK 0, and BSU still pays through interest (WE 6). Small interest is shown as it is. BSU deposits are capped at NOK 27,500 per calendar year; a larger deposit is cut to fit and the remaining cap shown. BSU can't pay for anything. A full withdrawal closes the BSU for the playthrough and claws back deductions received.
-- FR-23: Fixed and everyday costs [Core; car fuel can be cut with the car licence]. From 18 the player pays mobile and transport. Spending level low 60 %, normal 75 % (default), high 95 % of wage after tax, on top of costs, never more than the current account holds, never from savings, nothing with no wage; changes apply next month. Low −2 and high +2 social in a month with spending; high gives nothing in a month with debt interest. The month summary shows total spending with pre-written example purchases that have no amounts and never name an activity kind. Transport is the ticket, or moped insurance and fuel while a moped is owned, never both; with a car licence the player can start or stop borrowing the car (fuel). A player with no job who keeps NOK 10,000 saved never goes below 0 before 18 (WE 15). Event options can start, change or stop everyday costs, some with binding periods. With card use on, card-payable costs go on the card first. A payment plan turns card use off.
-- FR-24: Unexpected expenses [Core]. One per in-game year by default, in a drawn month, of a kind that fits; tied to an owned item only while owned; stored with a system cause; a deduction, not an event; may start a crisis via rule 8.
-- FR-25: Consumer loans [Extension]. From 18 with a steady wage; not in months 59-60. Annuity at 15 % (rule 4); NOK 20,000 over 12 months: NOK 1,805 monthly, final NOK 1,808, NOK 21,663 total (WE 3, F1). Amount NOK 5,000 to 3× the 3-month average wage minus other debt (family loans excluded), rounded down to NOK 1,000, picked in steps of NOK 1,000 (amounts outside the range or the step are NFR-7 refusals); terms 12/24/36 (configuration) with the engine's quote for each before taking. One at a time; early payoff free; may run past 20 and then counts as debt.
-- FR-26: Credit card [Core]. From 18 with a steady wage; stays open if the wage stops. Limit fixed per playthrough (default NOK 10,000). Payment mode chosen when taking the card: whole balance, minimum, or a fixed amount ≥ the minimum in steps of NOK 100; changes apply from the next bill. The bill is paid at the debt step, never below 0; paying less than the minimum is a missed minimum and leaves an overdue amount paid first later. Extra payments lower the balance at once. NOK 3,200 at minimum-only is paid off after 13 months, NOK 3,606 in total (WE 4, F3). With card use on, purchases and card-payable costs go on the card if they fit; an event purchase that doesn't fit is paid from the accounts and the game says the card was declined. Card use can be turned off any time. Above the limit (from interest) no purchases. Shows this month's interest and the minimum-only total cost in kroner.
-- FR-27: Help from family [Core]. Whether family can help, and how much, is drawn once per event or crisis month and stored; asking again shows the same answer, moves no money and uses no crisis step. Family loans are 0 %, equal instalments with the last one making the total exact (NOK 5,000 / 6 = 833 × 5 + 835, WE 8). An instalment the accounts can't cover moves to the end and raises stress (≤ 50); never below 0; what's left at 20 is debt. One family loan at a time, from 15. Family loans don't count in the debt trigger.
-
-**Moped and licences (PRD 5.10)**
-
-- FR-28: Moped licence [Core, payment only]. From 16, paid at real, sourced and dated prices (lessons, mandatory course, licence); the player has it once paid. The recap teaser names its cost.
-- FR-29: Own a moped [Core for buying; gift mopeds and the parents' insurance share can be cut]. One moped, only with the licence. A gift offer (used moped) comes as a drawn offer only to a licence holder with no moped, at most once per playthrough. Resale value starts at the price paid (or the used price), falls 15 % of it a year, monthly, floor 20 % (rule 14; WE 19: NOK 8,152 after two years). Insurance (flat NOK 3,000/year in the MVP) and fuel only while owned; moped repairs and events only while owned; the parents' share of insurance drawn once and stored. Sell any month at the current value; public transport returns next month; the moped leaves the room.
-- FR-30: Car licence [Can be cut]. In month 37 the engine draws once whether the parents give it, and one family message says so. The gift applies at once and costs nothing; otherwise the player can pay a real, sourced price (payment only), and is never offered the paid licence after a gift. With a licence the player can borrow the parents' car, which costs fuel while borrowing and opens car events. Gift frequency is configuration.
-
-**Warnings and crises (PRD 5.11)**
-
-- FR-31: Card warning [Core]. Each time a bill isn't paid in full after a month with a bill paid in full or no balance: an event in that month, before the next interest charge, showing this month's interest, the balance, and minimum-only time and total cost, and whether the player couldn't pay or chose to pay less. It doesn't start a crisis. If chosen, one option switches to paying the whole balance; other options only when possible. In a crisis month the crisis shows its figures first and the warning counts as shown. Test: WE 7 (NOK 6,000 bill, NOK 4,000 available, NOK 113 interest).
-- FR-32a: Crisis triggers and start [Core]. Rule 8 checked at the end of every month: current account < 0; card minimum missed two months in a row; net debt (excluding family loans, minus savings and a positive current account) above the larger of 3× the 3-month average wage and NOK 5,000. A true trigger with no cooldown makes the next month a crisis month (F4: one test per trigger). Rechecked when the crisis month opens: if none is true it's skipped with a note, no stress, no cooldown, and the month's event is re-chosen (WE 10). One crisis however many triggers; its event follows the most urgent (below zero, missed minimum, debt) and names all. Two-month cooldown (configuration), except month 60; triggers during a cooldown are still shown.
-- FR-32b: Crisis events, steps and options [Core]. About 10 crisis events, each for one trigger and age range, covering every trigger possible at each age (before 18 only below-zero). Drawn among those that fit, preferring the one seen longest ago, stored. Up to three steps; each offers only options possible then (selling needs something to sell, extra shifts need a job and hours left, etc.); asking family and ignoring always offered; options landing after month 60 hidden; each says when it lands. Payment plan: card balance to a 12-month annuity at the card's rate, card blocked until paid (rule 15, WE 12), instalment shown against what's left monthly. Money actions and open options stay available and use no step; triggers rechecked after them. Money arriving goes first to a negative current account, then overdue minimums. Activities plannable and use no step.
-- FR-32c: How a crisis month ends [Core]. Triggers rechecked after each step; ends when none is true, when the player ignores it, or after the third step. A crisis never ends the game before 20; ignored debt keeps growing and starts new crises after each cooldown.
-
-**Wellbeing and the room (PRD 5.12)**
-
-- FR-33: Wellbeing [Core]. One score 0-100 from stress, free time and social life, weighted by the life goal (rule 12). Activities change stress and social life for that month only. Each part and the score stay 0-100. Status bands (#111): below the threshold bad, threshold to +9 ok, +10 and up good; stress mirrored (100 − stress); offset is configuration. Every event choice has a stored effect, hidden until picked. Hollow win holds: the 26c money chaser ends at 42/46/37 (goals 1/2/3), and CI fails if any reaches ≥ 50. Usual vs this-month values shown for stress and social life. Ending wellbeing = average of months 19-60, rounded. Shows score, parts, threshold and, from month 19, the average so far. Weights, start values, monthly changes and threshold are configuration.
-- FR-34: Room layers [Core with 3 layers; more can be cut]. One room that changes right after a choice; ≤ 6 layers, one per belonging, each with a few states, always showing the current state of every belonging; driven by flags so it's identical after reload and on every device; each state has a short text alternative.
-
-**Explaining consequences (PRD 5.13)**
-
-- FR-36: Cause links [Core]. Every effect stores its cause: a choice in the playthrough or a system cause (F10). Shared causes are stored with whole-kroner shares that sum to the effect (interest split in proportion to balance parts). Continuing effects link to the original choice (moped costs, subscriptions, card interest on a purchase). Wages, tax, mobile, unexpected expenses and spending have system causes. Wellbeing changes link to the option or rule behind them; an activity's cost and effects link to the activity.
-- FR-37: Echo badges [Extension]. Shown only on effects with a cause link to an earlier choice; carries text naming that choice for screen readers.
-- FR-38: "Hvorfor?" [Core; the BSU comparison can be cut with the in-play lines]. Explains a change from its cause links; system causes from the rules; shared causes list up to the three largest shares and sum the rest.
-- FR-39: "If you had chosen differently" [Core on the ending screen; in-play lines can be cut]. Compares the chosen option with the option in the same event whose direct kroner effect differs most (ties to the first listed). Debt: the interest linked to the choice. Otherwise: the difference grown with savings interest to the 20th birthday. Otherwise: a pre-written text plus the stored wellbeing difference. Activity groups on the ending: their cost grown with interest plus linked card interest, and their summed wellbeing effect (WE 28). Never re-runs months; never AI.
-- FR-40: Disclosed simplifications [Extension, aimed to build: A-23 and SM-2 need it]. Each disclosure (D1-D26) is shown the first time its mechanism or feature appears, then lives behind an info icon or "Hvorfor?"; all collected on «Om tallene». Seen once per account, across devices and playthroughs.
-
-**Ending and replay (PRD 5.14)**
-
-- FR-41: Four endings [Core]. Checked after month 60 in order: loss (a trigger true at the end of month 59 is still true at the end of month 60), real win (goal reached and ending wellbeing ≥ threshold), hollow win (goal reached, below threshold), goal not reached (never framed as failure, with general advice). Exactly one valid ending screen per end state (F9: one test per combination plus both boundaries). Calculated from measurable state, no AI. Exact threshold and exact target count as reached (WE 18). A trigger true at the end of 59 makes month 60 a crisis month even in a cooldown; a trigger first true at the end of 60 isn't a loss and is named. WE 11: minimum missed in 58 and 59 and paid in 60 is not a loss.
-- FR-42: Ending summary [Core; grouped activities can be cut]. How the life went and the three choices with the largest kroner effect (sum of linked money effects; internal transfers, loans and repayments count zero, interest counts; belongings unvalued, sales count when made). Ties: earliest by month, then confirmation order. Activities of the same kind rank as one group (never one activity alone). Fewer than three if fewer have an effect. Each opens to the FR-39 line and a pre-written tip or explanation. A hollow win includes the choice that hurt wellbeing most (taking third place if needed), or the largest system cause if no choice lowered it. Only shown choices open.
-- FR-43: Play again [Core]. A new life from 15 with a new goal and pengegave; nothing carries over except seen disclosures. No crossroads replay. Different choices give different stories: random-choice pairs share ≤ 2/3 of regular events on average, and same-seed pairs with different choices differ in at least one follow-up (content check). One life in progress per account. Starting over before 20 from the menu, after confirming; the ended life can't be resumed and is deleted when the new one starts or the account is deleted. A finished life is kept read-only until then; a returning player sees its ending summary with Play again instead of a recap.
-
-**Playtest support (PRD 5.16)**
-
-- FR-50: Playtest records [Core]. In the playtest environment only (off by default and in the examiner's run; a test covers both), a small per-account record for §7.1: time to first choice, session lengths, play days, highest month per playthrough, completed playthroughs with ending, goal and net savings, playing again, starting over, months with applied activities, months whose activities differ from the previous month, plan time, and invitations whose activity was applied. No choices or game content. Time is measured on the server (gaps > 10 min don't count). Records survive playthrough deletion, are deleted with the account (only an anonymous "testers left" count remains), are exported with tester codes (loaded by a command into a separate table and resolved at export) and never hold email or nickname. Test accounts are excluded.
-
-### NonFunctional Requirements
-
-- NFR-1: Platform and every screen size. A browser web app, no install, not a PWA, no offline mode. Mobile-first, adapts from 320 CSS px to desktop with no horizontal scroll, touch-friendly controls, nothing core on hover only, readable text. Browsers: the two newest versions of Safari, Chrome, Edge and Firefox. Verified on Safari/iPhone, Chrome/Android, a tablet and Chrome or Edge on Windows, creating a user through to the ending; the automated e2e run covers Chromium, WebKit and Firefox.
-- NFR-2: Accessibility. WCAG 2.2 AA: contrast, keyboard navigation, text alternatives, labels, clear errors, targets ≥ 24 × 24 px (options 44 × 44 where possible). Every picture also as text (room states, moped, echo badges, wellbeing parts); nothing by colour alone (amounts have a sign and a word); "saved", "offline" and the card warning announced; password managers and paste work; the main flow is keyboard-only playable; the plan never needs dragging (2.5.7) and each slot's state is text; new messages announced without interrupting. Verified by an automated check with no serious or critical findings on the main screens, plus a manual keyboard and phone screen-reader test before each playtest.
-- NFR-3: Privacy and data minimization. Email, password and nickname are the only inputs; nickname, game data and network addresses count as personal data. Email only for login and reset, never shown or used for marketing. Passwords only as a hash. Email, password and nickname never in the game's logs. Nickname shown only to the player. Player reaches only their data and can delete it. Player information in plain Norwegian before sign-up (what, why, how long, how to delete, which services: frontend and proxy host, backend and database host, any email relay), also reachable in the game. Accounts deleted after 12 months without play (configuration; not promised if the job is cut). No analytics, ads, tracking or third-party loads. Only the current or last finished/ended playthrough is kept. Playtest: only 18-20-year-olds, random tester codes, exports by code, the email-code list stored separately; lists, records and playtest accounts deleted after the analysis, no later than the December delivery.
-- NFR-4: Correct, explainable figures. The backend engine decides every financial result and critical state; the frontend never calculates them. Rule Set v1, real 2026 values, fixed per playthrough (D6); every figure is configuration with source and date, never hard-coded. Worked examples are the answer key and run against their own frozen copy of the figures; the key changes only after a second, independent calculation (Dahl decides). Exact arithmetic (Decimal or øre, never float), so rule 2's half-up rounding is stable (WE 19: 8,151.5 → 8,152). Each playthrough keeps the config and library version it started with; cause links point to the version the player saw; text-only corrections may apply to running playthroughs.
-- NFR-5: Low cost. The examiner's local run costs nothing. The hosted playtest may cost a little while it exists (sprint-1 spike to end of analysis, about two months); nothing keeps costing afterwards.
-- NFR-6: Runs from the README. An examiner runs the full app on a clean machine with Docker only, following only the README, in about 15-20 minutes, with one command and no team keys or secrets (local stand-ins for every external service). Password reset works locally (local inbox or log, or an automated test the README points to). `.env.example` in the repo. Seeded test users at useful states (just before 18 with a steady wage; in debt with a crisis due; month 59 close to each ending), each made by scripted play from month 1 with stored choices, never by writing state.
-- NFR-7: Robust against wrong input. The device sends only inputs; the server ignores anything else and refuses the listed cases (turn and month; options and offers; money, credit and work; belongings; month plan and activities; access and format). Five non-refusal cases have their own tests (BSU deposit cut to cap; summer job cut to cap; summer job cancelled at 0 h; card purchase over the limit paid from accounts; planned activity dropped at continue). A refusal leaves the game unchanged, returns the current progress and shows a short Norwegian message. A repeated request applies once and returns the same result. Each case has an automated test. Refusals are logged without email or password.
-- NFR-8: Tone and content. Player-facing text in plain Norwegian a 15-year-old understands. Tips sound like tips; warnings, crises and endings state the consequence without scolding; "goal not reached" never framed as failure. Options read as actions, never quiz answers; free time is never wasted money. Grown-up visual style. Credit and BSU explained more. Age-appropriate; chance-based purchases shown as a cost. No tobacco or alcohol, not even in parties or concerts. Fictional senders who sound like themselves; family never gives personal financial advice.
-- NFR-9: Automated tests. Engine tests (worked examples and F1-F10 as amended), the NFR-7 refusal tests, the content check and the automated accessibility check run from the README and in GitHub Actions on every PR. Manual test results (NFR-1, NFR-2) and aggregated playtest results are kept in the repo.
-- NFR-10: Responsiveness. After picking an option the result shows within 1 s for 9 of 10 choices and within 3 s for all; the same for a quiet-month summary and placing or removing an activity. First visit usable within 3 s. If the server was asleep, a loading message within 1 s and usable within 10 s. Measured on a mid-range phone on throttled 4G against the playtest environment.
-- NFR-11: Playtest environment. One hosted environment, the same version as the local run, low cost only while it exists, available for the whole test (≥ 3 days). Player data in the EU/EEA; host platform logs outside it are disclosed (Railway US 90 days, Vercel 1 hour). A daily automated login check alerts the team. Password reset without email: the team creates one-time links with a backend command; the relay is built in but off. The architecture names provider, tier and limits.
-
-### Additional Requirements
-
-**Starter template and scaffold (affects Epic 1, Story 1)**
-
-- No starter template is named. The project is greenfield: the repo holds only planning documents today. The architecture's Structural Seed is the scaffold: `backend/` (`app/` with the composition roots `main.py`, `cli.py` and `registry.py`, `settings.py`, the shared kernel `shared/` with `engine/`, `content/`, `persistence/`, `api/`, `jobs/` and `tests/`, and one slice folder per epic domain in `features/<slice>/` (`account`, `life`, `money`, `year`, `phone`, `work`, `credit`, `belongings`, `explain`, `playtest`), each with its pure `engine/` and, when needed, `api.py`, `models.py`, `jobs.py`, `cli.py` and `tests/` (AD-21); `migrations/`; `Dockerfile` built from the repo root), `content/` (`config/v1/`, `config/test-v1/`, `config/backfill.yaml`, `library/v1/` with its subfolders), `infra/` (Caddyfile, Caddy Dockerfile with the origin-secret guard), `.github/workflows/` (`ci.yml`, `daily-check.yml`), `.railway/railway.ts`, `compose.yaml`, `.env.example`, committed `openapi.json`, `README.md`, and `frontend/` (`src/app/` with thin routes that compose the slices, `src/shared/` with `api/` (incl. `config.ts`), `ui/`, `gates/`, `styles/tokens.css` and `fonts/`, `src/features/<slice>/` with the same slice names, `src/shared/test/fixtures/`, `e2e/` with `manual-checks.md`, `scripts/`, `vercel.json`, `Dockerfile`, `package.json` + `package-lock.json`). The group builds the frontend too (since 2026-11-23).
-- Stack pins: Python 3.12, uv with committed `uv.lock` and `--locked` installs, FastAPI 0.165.x + Uvicorn, Pydantic 2 + pydantic-settings, SQLAlchemy 2.1.x async + asyncpg 0.32.x, Alembic 1.20.x, PyJWT 2.x, bcrypt 5.x, Jinja2, resend[async], PostgreSQL 17, Caddy 2.11.x (≥ 2.11.8), Docker Compose plugin, Railway Hobby (EU West), Supabase Free Postgres (Frankfurt), Resend Free (off until go-live).
-- Frontend stack pins: Node 24 LTS (`engines.node: "24.x"`), npm with committed `package-lock.json` and `npm ci`, Next.js 16.4.x (≥ 16.4.5) App Router with `output: 'standalone'` and Cache Components off, React 19, TypeScript 5.9.x `strict`, openapi-typescript 7.x + openapi-fetch, Vitest 5.x + Testing Library on jsdom, Playwright 1.65.x + @axe-core/playwright, ESLint 9.x, Prettier, stylelint; Vercel Hobby (Root Directory `frontend`, `fra1`, production branch `playtest`).
-
-**Architecture decisions (ARCHITECTURE-SPINE AD-1 to AD-21; frontend AD-17 to AD-20 added 2026-11-23, #122; vertical slices AD-21 added 2026-11-26)**
-
-- AD-1 Pure engine: every financial result, wellbeing value, unlock, crisis check and ending is computed in `shared/engine/` and the slices' pure `engine/` folders, which import none of sqlalchemy, fastapi, httpx, random, secrets, time, os (import-linter on every engine package, with external packages counted) and no wall-clock datetime calls (ruff banned-api, same packages). The engine owns the content model. CI import-boundary checks enforce the dependency diagram (AD-21).
-- AD-2 Server decides: requests carry only the NFR-7 inputs plus protocol fields; unknown fields ignored, missing or wrongly typed refused (JSON null and omitted tested separately); no state change on GET; only `POST /api/game/actions` is auto-retried with the same `request_id`; the "continue anyway" confirmation is client-side only.
-- AD-3 Postgres is storage only: no rules in SQL; Supabase used as Postgres only (Data API off; RLS on with no policies, set by one Alembic helper; CI test fails on any table without RLS); one SQLAlchemy `Base`; Alembic is the only schema path; CI fails on more than one head.
-- AD-4 One mutation pipeline: every state-changing game request is `POST /api/game/actions` `{request_id, playthrough_id, month, action}` with `action` a discriminated union of the kernel's members (start, continue, end early, play again) and the slices' action models, joined by `registry.build_kernel()` (AD-21), validated strictly in JSON mode (`TypeAdapter(GameRequest).validate_json`); `GET /api/game` returns the player view; read-only `GET /api/game/quote`. Idempotency via `request_id` in `action_log`; `409 game_changed`, `409 plan_changed` (`plan_version` on continue). Fixed lock order users → sessions → playthrough → playtest record. Life requests (start, end early, play again) in the same pipeline. Continue = one engine action closing M and opening M+1 (`apply_plan`, December step, rule 8, `close_month`, then ending or `open_month(M+1)`); the view computes after-the-plan figures on a copy; no read path opens a month. One AsyncSession per request; refusals before the first write; `action_log` insert last.
-- AD-5 Snapshot plus append-only log: one `playthroughs` row per user with indexed columns copied from the JSONB state (the document is the authority), `state_schema` with in-memory upgrades on load (read paths never write), `action_log` rows never updated or deleted while the playthrough exists, `model_dump(mode="json")` with Decimals as strings (round-trip test). Per-account data that survives a new life (seen disclosures) in its own table.
-- AD-6 Determinism and exact money: one seed per playthrough from `secrets`; every draw from `(seed, month, draw key)` via SHA-256 in `shared/engine/draws.py`; collections sorted by content id; each drawn result has one owner and is stored in the draw store; tests pre-fill the draw store. Money is `int` kroner everywhere; rates, wages and hours are `Decimal` (quoted strings in YAML; the loader fails on floats); one rule 2 rounding function at the named points only; no float in game arithmetic; replay checks only on logs from the same build.
-- AD-7 Content as versioned, frozen YAML: `content/config/vN/` and `content/library/vN/` (events, activities, messages, room, shifts, options, expenses, texts, lists.yaml), one YAML file per item. Manifests with fingerprints over non-text fields and `frozen: true|false`; new playthroughs pin the newest frozen library and its config (newest library in local/ci and pre-freeze playtest). While unfrozen only the schema and open-option gates fail; the schema gate also fails game text that writes a four-digit year or a month name. After freeze: text-only edits, fingerprint gate, every FR-58 gate fails, mechanics changes need a new version folder, no folder deleted. `cli clear-game-data` once when v1 freezes. All versions loaded and fingerprint-checked at startup; `backfill.yaml` for fields added after a freeze. Worked examples read only `config/test-vN/`. The schema gate's checks are one function that checks a single item against a loaded library (V2 seam).
-- AD-8 One selection step: one engine unit decides the event, the messages (incl. hours answers) and the month's one-off shifts at month open; drawn and triggered items merged under FR-55's cap and order; stored in the state. Proposing and the eligibility check are separate functions, and each stored item carries `source: library` with its id and version (V2 seams).
-- AD-9 One ledger: every balance change goes through `shared/engine/ledger.py` (`pay()` implements the FR-45 table, `transfer()`, `receive()`); every call carries a cause and updates per-cause parts (proportional interest, proportional payments, largest-remainder rounding); choice ids are a state sequence number; per-choice money and wellbeing totals for FR-42; flow classes `in`/`out`/`tax`/`interest`/`internal` with parts (#116); month totals written only by the ledger, closed by `close_month(M)` and read by every surface; a reconciliation test for every month of every worked example, seed run and replay.
-- AD-10 Own login with revocable sessions: email normalized by one function; password `bcrypt(base64(sha256(pw)))`, 8-128 characters; `sessions` rows are the authority behind an HS256 JWT (`sid`, `exp`) in an httpOnly, SameSite=Lax cookie (Secure outside local/ci); sliding expiry at most once a minute with cookie re-issue; only the auth dependency writes `users.last_active_at`; the client never calls the API from a timer, except AD-18's retries of a pending action. Revocation per FR-3/4/5/44; a completed reset logs this device in. Attempt limits in `auth_attempts` keyed by HMAC-SHA256 address and network keys (IPv4 or IPv6 /64), unknown addresses do the same work, only sign-up and login answer 429, the reset cap follows Resend's UTC day. Client address only from `X-Client-IP` set by Caddy (`CADDY_MODE`); Vercel/Railway header choice and the route-handler fallback are verified in the spike. Reset links stored as SHA-256, one function for endpoint and CLI.
-- AD-11 Email through one module: Resend when keyed; local stand-in (`[email:mock]` in the backend log) in local/ci without a key; null sender in the playtest; one Jinja2 template; the CLI prints playtest reset links without logging addresses.
-- AD-12 One origin: playtest frontend is Next.js on Vercel Hobby (`fra1`), proxying `/api/(.*)` via `vercel.json` to Caddy on Railway with `x-origin-secret` set from `ORIGIN_SECRET`, rewrite caching off; Next.js server code never calls `/api`; `Cache-Control: no-store` on every API response; no CORS. Caddy is the only way into the backend in every environment (403 `origin_refused` without the secret, 503 `unavailable`); `/docs` only in local/ci. Locally Caddy serves the frontend and the API on one origin. Reset link `{PUBLIC_BASE_URL}/nytt-passord#token=…`. The player information page `/personvern` is a static frontend page reachable before sign-up, with NFR-3's list of contents. `vercel.json`: route `env: ["ORIGIN_SECRET"]`, `regions: ["fra1"]`; previews get 403 on `/api`; `next.config` has no `/api` rewrites, redirects or headers. Locally Caddy's frontend upstream can point at a host `next dev`.
-- AD-13 API contract, player view and errors: the generated OpenAPI schema is committed and CI fails if stale. One engine `view(state, content, kernel, last_action_at, seen_disclosure_ids, nickname)` builds every response's player view and leaves out the seed, future schedule data and unpicked wellbeing effects (tested). Results are stored in the state as ids, integers, cause links and text parameters; the envelope's `result` is a reference `{result_id, replayed}`. The no-playthrough, ended and completed views carry the start screens. Every route declares its error responses with the shared envelope model. Identity `playthrough_id` + `state_version`; envelope `{result?, state, server_time, recap_threshold, client_times}` (saving-notice and idle times from settings). The backend renders all game text with one formatting function (NBSP group separator, U+2212 minus, «kr»); parameters captured when items enter the state; nickname and month placeholder resolved at view time; the frontend owns only UI chrome text. Derived figures in the view: wellbeing `{value, band}`, calendar (year, month, age from `start_year`), money per month (twelve entries, year so far, expected BSU deduction), trigger status, offer previews, slot counts, message `new` flags, loan quotes for 12/24/36 months, `pending` (`none`, `setup_avatar`, `setup_gift`, `event`, `crisis_step`), `year_end`, `continue_warning` (`none`, `trigger`, `month_59`, `month_60`) with its text, a `crisis_skipped` result entry, `min`/`max`/`step` on every amount action, room-layer state ids, the scene's text alternative and marker text; the place action's `slot` is optional (engine picks the first free evening). The frontend owns chrome text and form error texts, pre-validates only `required` and `type=email`, and formats only typed amounts through one `formatKroner(int)`. Errors: one `AppError(code, status)` and one envelope `{code, message, state?, fields?}` with the status table (401, 403, 404, 409, 410, 422, 429, 500, 503).
-- AD-14 Environments and operations: one backend image; all settings in `settings.py` (pydantic-settings), listed in `.env.example`; `APP_ENV` (`local | ci | playtest`) required; secrets ≥ 32 bytes and no placeholders outside local/ci; one Uvicorn worker. `python -m app.cli schema upgrade` before start (Railway pre-deploy in `.railway/railway.ts`; compose entrypoint), then `cli seed --if-empty` locally; seeding refused outside local/ci; seeded users made by scripted play through the pipeline and asserted in CI. `DATABASE_URL` normalized for asyncpg; Supabase session pooler, pool 5 with no overflow, NullPool for Alembic/CLI. Railway Hobby EU West with sleeping off; Supabase Free Frankfurt; Vercel Hobby `fra1`; deploy from a `playtest` branch; usage alert USD 6, hard limit USD 10; delete everything after the analysis. Ops commands via `railway run`. Sprint-1 hosting spike verifies the AD-3/10/12/14 assumptions (#92). During the playtest `openapi.json` changes only add, and the backend deploys before the frontend. The `ci` environment raises the auth limits for Playwright.
-- AD-15 Playtest data stays separate: everything playtest-only gated by `PLAYTEST_RECORDS` (default off); `records.on_action(...)` in the pipeline's transaction, registered by `features/playtest` as the pipeline's on-action hook; records never rebuilt from `action_log`; one `delete_account(session, user_id, kernel)` in `features/account` for every deletion, following the lock order and running every slice's registered on-account-deleted hook, where `features/playtest` deletes the records and increments `testers_left` when applicable; tester codes loaded by CLI into their own table and resolved only at export; `users.is_test` set by CLI and skipped; exports hold codes, never email or nickname.
-- AD-16 Typed facts have one owner: belongings, licences, job, BSU, card, loans and payment plan are typed fields; content sees them only as derived flags; each fact is declared by name, type and default in `shared/engine/facts.py`, provided by one registered provider in the owning slice and merged by one kernel function (AD-21), and takes its default while no provider is registered; content may require or block them but never set or clear them; `lists.yaml` marks derived flags and the content check rejects options that set them.
-- AD-17 Game state decides the gate screens, the URL the area: `gateFor(envelope, session)` returns the first match of start screens, ending, setup step, recap, result, event (incl. card warning), crisis step, year end (from the view's `year_end`). Full-screen gates (start, setup, recap, ending) hide tabs, with `/meny`, `/om-tallene`, `/personvern` reachable over them; Hjem gates (result, year end, event, crisis step) replace only Hjem, other areas stay reachable and `cannot_continue` alone blocks the month (FR-32b). Recap while `recapDue` is set (login or completed reset, or the first envelope after load or a tab return over the threshold), cleared by «Fortsett» and by a setup step; year end dismissed per (playthrough, month); result only from a success response's `result_id`, closed by «Fortsett»; «Nytt liv» on a completed or ended life only sets `playAgain`. Routes `/hjem`, `/plan`, `/mobil` (`/mobil/[id]`), `/jobb`, `/penger`, `/aaret`, `/meny`, `/om-tallene`; outside the game `/`, `/logg-inn`, `/ny-bruker`, `/glemt-passord`, `/nytt-passord`, `/personvern`. From 1100 px one game layout with Hjem centre and a right pane (CSS breakpoint). A gate change counts as a route change (focus to `h1`, title, one live region). Static «Laster …» before the first envelope; Norwegian error and not-found pages.
-- AD-18 One game client: only `frontend/src/shared/api/` calls `fetch`; types generated by openapi-typescript (committed, regenerated in the PR that changes `openapi.json`, CI staleness check), calls via openapi-fetch. One store (`useSyncExternalStore` + `getServerSnapshot`) with the envelope and a page-session record (`recapDue`, `playAgain`, dismissed gates, `shownResult`, opened message ids, seen disclosure ids, toast closed, pending action); client sequence numbers, so an older response never replaces a newer one; `state: null` never touches it; the first envelope into an empty store never clears the record; `reset()` aborts requests in flight and starts a new epoch, called after a 2xx logout or deletion and on `401 not_logged_in` (a lost logout is never taken as done; `login_failed` is a form refusal; `/`, `/logg-inn` and `/ny-bruker` make one entry check and go to `/hjem` only on a `200`, the other routes outside the game never fetch it). `sendAction(action, shown)` uses the shown view's fields, single-flight with controls locked; request timeout; transport retries with the same `request_id` 2, 5 and 10 s after each failure, then every 30 s while visible, plus «Prøv igjen» and `online`; a failed GET is a transport failure and drops a waiting input; «Prøver fortsatt …» after 5 s; turn refusals (and `game_changed` with a new playthrough) show «Spillet ble oppdatert på en annen enhet.»; a list of what goes to `announce()` (saving, saved, still trying, offline, back online, new messages). `GET /api/game` on page load of a game route, the entry check, login/sign-up/reset, `online`, state-null refusal, lost account response, nickname change, and before the next input after 5 min idle or tab return (input dropped if the state changed or the recap is due). Quotes kept out of the store. Saving and idle times come from the envelope; the timeout and retry schedule live in `frontend/src/shared/api/config.ts`. Unit tests for retry, error classes, triggers, single flight, stale envelopes, `reset()`.
-- AD-19 Tokens and CSS Modules: `frontend/src/shared/styles/tokens.css` generated from DESIGN.md's frontmatter (`colors` → `--color-*`, `scene-*` → `--sc-*`, `rounded` → `--radius-*`, `spacing` → `--space-*`, typography → `--font-<name>-*`), committed, CI staleness check; colours only there (stylelint and ESLint bans in CSS, TSX and SVG). One `.module.css` per component; no component library; shared primitives in `shared/ui/` (sheet on `<dialog>`, locked control, one live region with `announce()`, money figure, bar) built in the first frontend story. Scenes as inline SVG switched by the view's state ids; avatar colours from DESIGN's `scene-look-1-*` to `scene-look-6-*` tokens. Fonts self-hosted with `next/font/local` as `--font-bricolage` and `--font-kalam`. Light mode only. Pieces with several users (the scene, timeline, result list and the «Hvorfor?», «Tidligere valg» and «Forenklet» controls) are built in `shared/ui/` the first time (AD-21).
-- AD-20 Frontend tests against the real backend: Vitest + Testing Library with fixtures dumped from the seed states (committed, staleness check); Playwright on the full compose stack in Chromium, WebKit and Firefox at 320/390/900/1280 px, no horizontal scroll, fresh seeded DB, one seeded user per spec, no request to another origin; axe (WCAG 2.2 AA tags) on every route and gate fails CI on serious or critical; manual NFR-1, NFR-2 and NFR-10 results in `frontend/e2e/manual-checks.md` before each playtest.
-- AD-21 Vertical slices with a shared kernel: one slice per epic domain with the same names in `backend/app/features/` and `frontend/src/features/` (`account`, `life`, `money`, `year`, `phone`, `work`, `credit`, `belongings`, `explain`, `playtest`), each owning its state section model. The kernel in `shared/`: kernel state and content models, the month loop with rule 1's slots and the kernel actions (start, continue with `plan_version`, end early, play again), ledger, wellbeing (the one writer and rule 12), rule 8 triggers, the age unlock table, draws, selection step, facts, view assembly and text formatting; the `users`, `sessions` and `seen_disclosures` tables, the session check, pipeline, envelope, game router and job runner; frontend `shared/api`, `ui` (including the scene, timeline, result list and the «Hvorfor?», «Tidligere valg» and «Forenklet» controls), `gates`, `styles`, `fonts`, `test/fixtures`. A slice imports only itself and `shared`; `shared` never imports a slice; only the composition roots (`main.py`, `cli.py`, `registry.py`, frontend `src/app/`) import slices. CI checks it with import-linter (`independence` over `app.features.*`; `forbidden` from `app.shared` to `app.features`; `forbidden` from every engine package to `settings`, the app's shell and the composition roots; AD-1's purity contracts), a ban on `importlib.import_module` and `__import__`, two stub slices (`account`, `life`) and a self-test that plants each kind of violation (slice to slice, `shared` to a slice, an engine to `fastapi`, an engine to `app.settings`) in a temporary copy of `backend/app`, and ESLint zones generated per slice with the TypeScript resolver and `fetch` banned as a global. Cross-slice behaviour only through the twelve extension points in AD-21's table: month-step slots with explicit `order`, actions, effect handlers, crisis options, selection proposers, after-action hooks, continue guards, facts, view parts with named row slots, upcoming costs, shell hooks (on-action, extra locks, on-account-deleted, sign-up guard) and CLI, jobs and seeds; never writing another slice's state section. `registry.build_kernel()` returns one frozen `Kernel` passed to `create_app`, `build_game_router` and `apply`; nothing registers at module level, and a test asserts unique, stable orders. DRY by the rule of two, except pieces known to be shared, which are built in `shared` first. Content data stays in the repo-root `content/` by kind.
-
-**Consistency conventions**
-
-- Naming: Python snake_case, DB tables plural snake_case, JSON snake_case, API paths `/api/<noun>`, content ids as in the addendum schemas (`E-041`). UUIDs for users, sessions, playthroughs and request ids.
-- Time: UTC `timestamptz`; the engine never reads a clock; one `now` per transaction; day-based playtest metrics in Europe/Oslo.
-- Logging: stdlib JSON lines with server request id, game `request_id`, `user_id`, `code` and `duration_ms`; one access-log middleware (Uvicorn's off) without client addresses or query strings; never email, password, nickname or reset token (except the local/ci email stand-in); server time per month process+save logged.
-- Config split: game figures (pinned per playthrough) in `content/config/vN/`, each with its Rule Set v1 parameter row; operational limits in `settings.py` with PRD defaults.
-- Accounts: `users.nickname` validated by one FR-1 function; `users.last_active_at` NOT NULL, written only by the auth dependency.
-- Deletion cascades from parents; `tester_codes` has no link to `users`.
-- Daily jobs inside the backend process at a fixed UTC hour, each under an advisory lock, as idempotent deletes: inactive accounts (via `delete_account`), expired sessions and reset links, attempt rows older than 24 h.
-- `GET /api/health` (no auth) returns 200 once content is loaded and the database answers.
-- Monitoring: a daily GitHub Actions check against the playtest (login with a test account, Caddy's 403 without the secret, no `error` log line in 24 h via a read-scoped Railway token), alerting on failure and keeping Supabase awake.
-- Performance: p90 ≤ 300 ms server time per month process+save in the playtest; a CI regression bound with headroom.
-- Frontend code: App Router, client components for game screens, `<html lang="nb">`, bokmål only with no i18n library, chrome words from EXPERIENCE's word table, no `NEXT_PUBLIC_*` and no secrets, relative `/api` only, a static Content-Security-Policy (`default-src 'self'`), no Vercel Analytics or Speed Insights.
-- Lint and format on every PR: ruff check + ruff format --check; ESLint (incl. no `fetch` outside `src/shared/api/`, import zones `app` → `features` → `shared` with no feature → feature (AD-21), no colour literals), Prettier --check, stylelint, `tsc --noEmit`.
-- Review: no ruleset on `main`; every PR is reviewed by hand before merge, never on red CI, either in GitHub (comments or an approval) or live with the group, after which the author may merge; `playtest` takes merges from `main` only; AI code is reviewed the same way.
-- Tests: pytest; engine tests without a DB; DB tests on Postgres 17 with the migrated schema (compose locally, a service container in Actions), never SQLite; one test per NFR-7 refusal (null and omitted separately); worked examples, F1-F4 and F6-F10, refusals, replays, the seed script, the import-boundary checks with their planted-violation self-test (AD-1, AD-21), the single Alembic head and the content check on every PR. pytest runs with `--import-mode=importlib`; a slice's own tests live in `features/<slice>/tests/`, the kernel's in `shared/tests/`, and real-app, database and cross-slice tests in `backend/tests/`, outside the `app` package.
-
-**Left to stories by the architecture (Deferred table)**
-
-- The members of the action union; the account, session and disclosure endpoints; request and response models (follow the FRs).
-- The other fields of the engine state document and the player view (the PRD addendum lists what the state must hold).
-- Content schemas in detail: the PRD addendum's schemas apply (event, crisis event, card warning, activity, one-off shift, message, open option, room state, text, unexpected expense, fixed lists; added 2026-11-23, #121).
-- Event authoring: a content epic, drafted against the schemas and approved by PR.
-- Layout inside each screen, and the player information page's wording (frontend stories, within AD-17 to AD-19, EXPERIENCE and DESIGN).
-- Device matrix and throttled-network measurement (NFR-1, NFR-10): by hand before each playtest, written to `frontend/e2e/manual-checks.md`.
-- Go-live only, not in these epics: email relay and domain (OQ-4), privacy review (#24), backups, zero-downtime deploys.
-
-**Readiness review 2026-11-23: findings still open that shape stories**
-
-Fixed since the review (commit 7cc1145, PR #127, PR #128): the §4.4 dates (moved; still to be checked against the real deadline), the answer key marked as set test states (#117, answer-key part), the missing content schemas (#121), minigames to V2 (#51), the one-at-a-time table (#83), FR-35 and OQ-9 cleanup, stale UX references and Flows 1 and 4, the brief note and the changes table, and loan terms only from config. Still open:
-
-- #122 Frontend architecture: done in the spine on 2026-11-23 (AD-17 to AD-20, reviewed); closes when this branch is merged. The UX files were aligned the same day: DESIGN.md has the six avatar looks as `scene-look-1-*` to `scene-look-6-*` (colours from the round 3 mockup; `lists.yaml` ids `look-1` to `look-6`) and is marked final; EXPERIENCE points to AD-17 for routes, keeps the hash anchors as mockup-only, and makes the menu the `/meny` route.
-- #123 Edge cases in Rule Set v1 and the PRD before the engine stories: one-off shift hours excluded from rule 12 free time, plus a worked example 29 (pay rounding, rate at the month worked, a December shift paid and taxed in January, the 173 h check, none in month 60); BSU deduction for a BSU closed in the same year; rule 9 rounding point; a fixed card payment below a later minimum; extra card payment above the balance; affordability with a negative current account and money in savings; progress clamped at 0; exact-threshold bank messages; the loss rule when month 60's crisis is skipped at open; cooldown vs "Krise i <måned>"; quitting with placed one-off shifts or a pending hours request; ±2 h steps across the limit or floor; summer job re-evaluation in June; the Decimal form of × 52/12; first instalment month for mid-month loans; partially covered family-loan instalments; quotes when no loan is possible; the steady-wage window; the AD-9 money-in wording; missing parameter rows; month-1 setup order (pengegave before any month-1 draw); start while a life is active; regular options whose typed effect conflicts with state; `plan_version` (or item id) on place and remove; "same as last month" with fewer evenings; frozen templates gaining placeholders; unknown content ids in unfrozen versions; month totals after a mid-year schema upgrade; `too_long` field codes; wrong-password attempt limits; reset links cancelled on password change and log-out-everywhere; log out on all devices including the current device; returning testers and `testers_left`; long nicknames in the marker; nickname genitive; the sign of the FR-39 line; card-payable activities when the accounts are short; double-submitted account forms.
-- #125 Playtest safety: sign-up limited to addresses in `tester_codes` while `PLAYTEST_RECORDS` is on; «Ta kontakt med teamet» copy on forgotten-password and expired-link screens when no email is sent; a «Nytt passord» surface; one list of player information contents (NFR-3 as the source, including contact point and audience); pg_dump/restore before any switch to the Railway Postgres fallback.
-- #126 Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen; tuning deadline before the freeze; event authoring starts with the content epic, with tuning running on the drafts and OQ-3 blocking only moped and car events; an owner and an events-per-week target.
-- #92 The sprint-1 hosting spike, with AD-14's full checklist.
-- #81 A team member reproduces the recalculated answer-key figures (17a, 22, 23, the UJ-4 trace) before engine stories cite them.
-- #82, #69, #108 Metric definitions (SM-2 minimum gain, SM-6 window vs test length, SM-10 vs FR-11 start point), the written-explanations rubric and the quiz review, before the FR-50 story fixes its fields.
-- #117 D12, D25 and D26 still describe the player setting hours, «forbruksnivå» and «plasser» (text only).
-- #57 / OQ-17 The activity catalogue and its sourced prices, before activity content.
-- #48 / OQ-8 Tuning with real event costs (goal 1 passes by only NOK 488 with expenses).
-- #73 / #46 / OQ-13 The real delivery date, before sprint planning.
-
-### UX Design Requirements
-
-Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md = behaviour). Surface numbers refer to the EXPERIENCE IA table. Surface 22 (driving minigame) is V2.
-
-**Foundations**
-
-- UX-DR1: Design tokens. Implement DESIGN.md's colour, typography, radius and spacing tokens as CSS variables, including the scene palette as `--sc-*` variables. Money colours (`money-in`, `money-out`, `money-rate`) are marks only, never text colours; status colours (`status-good/warn/bad` and their soft tints) are used only for wellbeing; `locked` yellow only for locked things; `danger` only for "Si opp jobben", "Slett bruker" and form errors; coral is the only accent and always has a 2px ink border (meaningful coral dots have a 1.5px ink ring). Light mode only.
-- UX-DR2: Typography. Self-host Bricolage Grotesque (400-800) and Kalam (700) (NFR-3: no third-party loads); tabular figures on all amounts; the type ramp (display, h1-h3, body 15/1.45, meta 13 as the running-text floor, caption 12 for short labels only, timeline and tab labels dropping to 11px under 360px). Kalam only on the scene marker, the plan's evening labels and post-its, never for amounts or values.
-- UX-DR3: Responsive shell. 320-767: one column, bottom tab bar (Hjem, Plan, Mobil, Jobb, Penger), primary CTA fixed above the tab bar, phone/bank/job as full screens with a round back button. 768-1099: 220px left rail, one centred column (max 720), sticky CTA at the end. ≥ 1100: rail, centre (max 760) and a 400px right pane with the phone in a device frame; Mobil, Melding, Penger and Jobb open in the pane while the centre stays on Hjem; the pane shows Meldinger by default. No horizontal scroll at 320px. 4px grid, 16px mobile gutter.
-- UX-DR4: Elevation and shape. Three levels (flat canvas and scene; resting cards with the two-layer soft shadow and no borders; stuck-on stickers and post-its with an offset shadow and −4° to 4° rotation); sheet and CTA lift shadows; square post-its; full-pill controls; `rounded.lg` cards and rows. Only hand-stuck things rotate.
-- UX-DR5: Player-facing vocabulary. One word per concept in every surface and in engine texts: «fri kveld» / «Kveld 1» / «planlagt» / «Tom» (never plass, slot, ledig), «aktivitet» / «vakt» / «ekstravakter», «Tidligere valg» (not Ekko), «Hvor mye bruker du i måneden?» Lite/Vanlig/Mye, «trivselsmålet», «livsmålet» / «sparemålet», «Billappen» / «Mopedlappen», «Penger» tab / «Banken» title, «det minste» with an (i), «Del opp hele kortgjelden», «Forenklet», «Ingen krise på vei» / «Krise i <måned> hvis du fortsetter nå», «Bruk kortet». Time shown as month, age and year, never «måned X av 60» or «År N av 5». Microcopy follows the Voice and Tone do/don't table.
-
-**Components (DESIGN.md Components, EXPERIENCE.md Component Patterns)**
-
-- UX-DR6: Timeline. Heading «November · 16 år · 2027» plus «Året ›», 12 month segments (past solid ink, current coral with ink border and taller, future paper with muted outline; states differ by shape, not only colour), at the top of Hjem, Plan, Hendelse and Resultat in the same place. «Året ›» and the bar link to Året (the bar is a duplicate target hidden from screen readers; «Året ›» named «Året, november 2027, du er 16 år»). Below 768px the row ends with the avatar initial linking to the menu («Meny, Mak»).
-- UX-DR7: Scene (mirror). Inline, editable SVG scenes `#sc-selfie` (hub, event) and `#sc-glad` (result) with named groups `-figur` and `-speilbilde`, colours from `--sc-*`; the avatar picker sets `scene-hoodie`. A Kalam marker on the glass (nickname with an arrow on the hub, the outcome on the result) placed right of the window, above the head, ≤ 27% wide. Events, the card warning and crisis steps dim the scene to 55% with a white marker. Only the artwork is `role="img"`, with a text alternative matching the scene state and marker; stickers are sibling links outside the image. Never a raster image.
-- UX-DR8: Room layers. One named SVG group per belonging (`-lag-moped`, `-lag-hjelm`, `-lag-lapp`, `-lag-sprekk`), switched by CSS variables from engine flags: moped (none/owned, outside the window, helmet on the boxes), licence (none/moped/car, a pink card in the frame), phone (whole/cracked/used). Up to three more layers fit (bed, poster, free wall). A layer changes in the same view as the choice that changed it; the text alternative names every belonging; the change is announced and listed in the outcome list. No separate room screen.
-- UX-DR9: Stickers. White pill, 1.5px ink-muted border, 28px icon, 800-weight label, slightly rotated and straightening on hover, as real links with count or state in text («2 nye» named «2 nye meldinger», «Planlegg 2 kvelder», «Jobb 14 t i uka»), coral dot with ink ring when unread.
-- UX-DR10: Money chip. White pill with a 10px colour key (square for in and out, round for interest), a bold signed amount and a plain word («+8 457 kr lønn»). Read-only, except the interest chip, which is a button opening the interest sheet.
-- UX-DR11: Buttons and locked controls. Primary (coral) and secondary (white) with 2px ink borders, 48px; CTA 56px with lift shadow; ghost buttons as underlined text; one primary button per screen. Locked controls take `hairline-soft` fill, muted border and text (never see-through), keep focus with `aria-disabled="true"` and `aria-describedby` pointing at the reason, never a bare `disabled`.
-- UX-DR12: Focus ring. 3px ink outline 2px out with a 6px coral halo, never removed; outline outside the halo on ink-filled controls; inputs use the outline only.
-- UX-DR13: Wellbeing tile (surface 18). «Trivsel» with an (i) explaining the trivselsmål; the score out of 100 with a status pill («Det går bra» / «Helt ok» / «Tungt nå»), wrapping under the score when narrow; three 6px bars (Stress, Fritid, Sosialt) filled by status with an 8px dot (ink ring on warn), the value and a word («25 lavt», «72 bra», «55 ok»; stress inverted); «Vanligvis n» under Stress and Sosialt when the month's plan changes them; a footer with an actionable consequence («Fritid 72 gir deg 3 frie kvelder. Snittet ditt er 61. Trivselsmålet er 50.»). Bands come from the engine (#111); the word is always shown; the dot is hidden from screen readers.
-- UX-DR14: Slot row and add list (surface 15). Kalam evening label, title, cost · effect. Filled: white card with a round ×, removal free while the month is open. Empty: «Tom» with a 2px dashed border; below 1100px a coral «+ Legg til» opening the add list in a sheet titled with the evening; from 1100px the quiet text «Velg i lista →» and an always-visible right-column list where + places on the first free evening. School and work are one locked line with a lock icon. Add list: Fritid | Jobb segmented toggle (`aria-pressed`) filtering one list; activities with cost and effect; one-off shifts with name, hours and pay with its month («558 kr lønn i desember»); placed items show a check; with no free evening the add buttons lock with «Alle de frie kveldene er fylt opp. Fjern en aktivitet først.». The plan's «Aktivitetene koster» total is activity costs only. «Samme kvelder som i oktober» places last month's activities, hidden when nothing to place. Tap to place, never drag.
-- UX-DR15: Past-choice note and note card. «Tidligere valg»: paper card, round cobalt history icon, cobalt label and one sentence naming the month and the choice, shown only when the engine has a cause link to an earlier choice. «Ble ikke noe av»: the same shape with an × icon, for an activity dropped at month close, shown on the next month's opening as part of the summary, not an alert.
-- UX-DR16: Info button and interest sheet. A 24px cobalt (i) after a word, or an underlined amount (2px money-rate) with the (i) for interest; opens a sheet. The interest sheet shows what interest is, the four-line calculation (balance × yearly rate ÷ 12 = this month), a pointer to earning more and the BSU rate; texts from the engine.
-- UX-DR17: Phone (surfaces 10, 11). Inbox split into «Nye i <måned>» and «Tidligere»; sender initials in sender colours (cobalt for the bank); a coral dot with ink ring and bold row for unopened messages, clearing on open in the page only (nothing stored, a reload shows them again, #112); Mobil tab badge with screen-reader text («Mobil, 2 nye»). Conversation view per thread; an offer can carry a one-sentence tip; an invitation has «Legg i planen» and «Nei takk» (which only closes it). Read-only; «Du svarer med det du gjør, ikke med tekst.».
-- UX-DR18: Toast (surface 09). Below 1100px only, a white card at the top of Hjem, first in reading order, when the month opens with a new message: sender initial, name, one line, a 44px ×. It opens the conversation, closes with × or Esc (focus to «Denne måneden»), never closes by itself, never takes focus, is announced once («Ny melding fra Emma.»), and the message stays in the inbox.
-- UX-DR19: Offer card and hours requests (surface 16). Offer card: sender and time, a question, one sentence of consequence (kroner left after spending each month, next month's free evenings, and a warning below 50 free time), Ja takk / Nei takk; answered offers drop the border and show «Du sa ja.» / «Du sa nei takk.»; unanswered offers lapse and show as expired; answerable only in their month. Ask for hours: «Spør om flere timer» / «Spør om færre timer» as full-width secondary buttons, locked with «Svar på tilbudet først.» while an offer is open; after asking, one line with a check («Du har spurt om flere timer. Line svarer i desember.»). One-off shift rows under «Vakter du kan ta i <måned>» with name, hours · signed pay and «Til planen» (opens Plan with Jobb chosen), «I planen» once placed. Ending extra shifts locks the button as «Avsluttet» and the job row says «Slutter etter <måned>». No-job state shows open job offers or when the next opens.
-- UX-DR20: Event and event option (surfaces 12, 13). Event: dimmed mirror, four event-facts boxes (Brukskonto, Sparekonto, Gjeld, Faste utgifter; engine figures), options as 64px white buttons with a 2px ink border, the action on the left and signed kroner on the right, wellbeing hidden until picked, pick by tap or Enter. Result: chips (money, wellbeing), an optional past-choice note, «Hvorfor?» expanding in place (`aria-expanded`), an outcome list (26px icons: check on money-in-soft for better, arrow on money-out-soft for worse, dash for unchanged; in the engine's order; announced with the result), and one «Fortsett».
-- UX-DR21: Saving, retry and update states. The chosen option reads «Lagrer …» where its amount was and keeps focus while all options lock (announced); after 5 s «Prøver fortsatt …» in the same place, retrying on reconnect and never applying twice; «Spillet ble oppdatert på en annen enhet.» on a stale device; «Du ble logget ut. Logg inn igjen for å spille videre.» after a remote logout; a loading message within 1 s while the server wakes.
-- UX-DR22: Offline bar (surface 28). Ink bar with paper text and an icon at the top of the content: «Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.»; the screen stays readable; options and next month lock (`aria-disabled`, described by the bar); announced once through the live region.
-- UX-DR23: Bank (surface 17). Account rows (40px paper icon tile, title with optional (i), sub line, amount or one button), transaction rows (money colour key, text, signed amount), the savings target and life-goal progress bars (10px ink fill, percentage at the heading's right, «Etter planlagte aktiviteter» with the planned amount and the pre-plan figure before continuing; «Bytt sparemål» opens a sheet; cleared with a note), two closed «What comes next» rows (next month's known costs, empty in month 60; activity spend this year by kind), «Kan kjøpes eller selges» option rows (price, «Mangler … kr», the blocking reason, or a lock with the age; selling shows today's value and asks once in a sheet with what it changes), spending as option radio cards (kroner and examples, «Dette bruker du nå», «Gjelder fra desember» announced; never re-rendering the group so arrow keys keep working), and transfers and BSU actions.
-- UX-DR24: Credit card panel (from 18). The card as an account row (signed balance, limit in the sub line), then a section with used of limit, yearly rate and this month's interest in kroner; «Ikke betalt» and a coral «Betal … nå» when overdue (focus then to the crisis check row); «Bruk kortet» as a 48 × 28 switch (`role="switch"`) saying where purchases go; «Slik betaler du kortregningen» as three option radio cards (whole bill, «det minste» with time and interest if only that is paid, fixed amount opening a stepper in NOK 100 steps from the minimum to the balance), applying from the next bill. Stepper: two 44px round buttons around the value; a button at its limit takes the locked look.
-- UX-DR25: Consumer loan sheet (from 18). What the player can borrow and «Se hva et lån koster» opening a sheet with 12/24/36-month toggle buttons and the engine's amount, rate, monthly payment, last payment, total and cost before the loan is taken. Locked with the reason in months 59-60.
-- UX-DR26: Crisis check. A soft status band (`status-good-soft` / `status-bad-soft`) with a 10px dot, a bold line and one sentence at the top of the bank before continuing, «Ingen krise på vei» or what would start a crisis month; when a trigger is true it repeats above the hub CTA, and the CTA opens a confirm sheet with «Til banken» first and «Fortsett likevel» second. Month 59 and month 60 texts per EXPERIENCE State Patterns. Paying what is overdue turns it to «Kortet er betalt».
-- UX-DR27: Card warning and crisis (surfaces 20, 21). Card warning as an event: facts first (debt, yearly rate, this month's interest, time and cost at «det minste» with an (i), whether the player couldn't pay or chose to pay less), then only possible options; no scolding. Crisis: three 28 × 8px step pills and «Valg n av maks 3», what is owed, only possible options each saying when it lands, asking family and doing nothing on every step, a repeated family ask showing the stored answer («Hun har allerede lånt deg 500 kr»); the end screen lists what changed.
-- UX-DR28: Disclosure. The first time a mechanism appears, a «Forenklet» note card (past-choice note shape, (i) icon, text ≤ 62ch, small secondary «Skjønner») under the screen's heading; after «Skjønner» it is gone on every device and playthrough and focus moves to the (i) beside the heading, where the text stays.
-- UX-DR29: Month summary. A closed «Hva gikk pengene til?» row under the chips on Hjem; open, it holds transaction rows (example purchases in a meta line with no amounts of their own), fixed costs, each automatic transfer from savings («Flyttet fra sparekontoen … Brukskontoen hadde ikke nok»), a «Kveldene i <måned>» heading with last month's evenings and their cost (free ones as «Gratis»), and one line about taking over the bills at 18.
-- UX-DR30: Year chart (surface 19). A diverging bar per month (income up, spending down, 14px bars, ink baseline), interest as a separate small strip on its own scale; each month a button; ‹ month › 44px arrow buttons as the equivalent control (locked at the first and current month); a three-figure detail (`role="status"`); a table view with the same data; coming months inert. Plus the life bar and what unlocks.
-- UX-DR31: Locked post-it. Yellow, square, rotated, with a lock icon, a Kalam title and an age («fra 18 år»); never tappable as an option before it unlocks; when open it turns white with an open lock in money-in.
-- UX-DR32: Sheet. Native `<dialog>`, paper, sliding up on mobile and centred on desktop, grab handle, title, round ×, 50% scrim; focus moves in and returns, Esc and scrim click close; one level deep, never stacked.
-- UX-DR33: Menu (surface 26). White 56px rows with icon, label and value or chevron: nickname and password changes in sheets; player information; start a new life; log out; log out on all devices; delete user (danger text, asks for the password). Confirmations for log out everywhere, new life and delete.
-- UX-DR34: Facts card, choice row and ending (surface 25). Facts card (label and bold value rows) on the recap, the card warning and the ending. Ending: outcome heading and one sentence per ending (#slutt, #slutt-hul, #slutt-ikke, #slutt-tap), three facts (saved against the livsmål, average wellbeing against the trivselsmål with a status in past tense, debt), up to three expandable choice rows (chevron, title, signed amount) opening to the «hvis du hadde valgt annerledes» line and a tip; one «Spill på nytt» button; login after the ending lands here.
-- UX-DR35: Recap and year end (surfaces 23, 24). Recap: «Hei igjen, <nickname>. Alt er som da du gikk.», where they are, the current account, new messages this month, what's planned, and a teaser with a price against what they have; one button continues. Year end (December): the year's money, the year's tax (or «0 kr» with why), the expected BSU deduction when there is a BSU, what changed, the average wellbeing against the trivselsmål, notes for dropped activities, a teaser for the next unlock with its price; «Fortsett» or «Ferdig for nå».
-
-**Surfaces and flows**
-
-- UX-DR36: Account surfaces (01-04, 26 and the reset page). First screen with «Lag bruker» / «Logg inn». Create user: email once, password, nickname («Hva skal vi kalle deg?») with a live preview bubble, stay logged in, the «Dette lagrer vi» info box, then the email check step («Sjekk at e-posten er riktig», the address in h2 breaking after @ and dots, «Lag bruker» / «Endre e-post», going back keeps input). Log in with «Forbli innlogget» unticked and a forgot-password link. Forgot password with the same answer whatever the address. Error states and copy per EXPERIENCE State Patterns (login failed, repeated failures, password too short, email in use with links, email invalid, nickname invalid, password wrong, reset link used or expired), all shown at once with focus on the first error, `aria-invalid` and linked messages. Fields use `autocomplete` email/username, current-password/new-password and nickname; paste and password managers work.
-- UX-DR37: Start surfaces (05-07). Life goal as option radio cards; six preset avatar looks that recolour the mirror figure; the pengegave screen with the random amount stated as a fact and the first real choice. A new player reaches the first real choice in about 2 minutes.
-- UX-DR38: Hub (surface 08). Timeline, mirror with room layers and stickers, «Denne måneden» with the chips (wage, spending, interest) and the month summary row, accounts tile, wellbeing tile, and the CTA to continue (one tap finishes a quiet month; continuing opens the next month's event first if active, otherwise its hub). Visually hidden `h1` «Hjem, november». At 320px the hub keeps the timeline, the stickers, this month and the CTA.
-- UX-DR39: «Om tallene» (surface 27). All 26 disclosed simplifications grouped by theme, reachable from the menu, rendered from the pinned library (or the start versions when no life is active).
-- UX-DR40: Unread and "something new" marks. «1 ny» / «2 nye» on the sticker, a count badge on the Mobil tab or rail, bold inbox rows; a bare coral dot with ink ring on Plan (free evenings left) and Jobb (an unanswered offer), with screen-reader text «, noe nytt».
-
-**Accessibility floor (EXPERIENCE Accessibility Floor, Interaction Primitives)**
-
-- UX-DR41: Focus management. After a route change focus goes to the screen's `h1` (the pane's `h1` on desktop pane routes); the EXPERIENCE focus-move table applies (removing or placing an activity, answering an offer, asking for hours, saving a choice, selling, closing a sheet whose opener is gone, closing the toast, «Skjønner», paying overdue, controls that keep focus). Nothing re-renders a focused control without restoring focus. Focus not obscured (2.4.11): at least 150px bottom scroll padding below 768px and clearance from the sticky app bar in the pane; checked by tabbing every surface at 320 × 640.
-- UX-DR42: Live region and announcements. One polite live region from page load; status text sent there (activity placed or removed, offer answered, spending changed, saving, offline, results, new message), never with a newly injected region. Document title «<screen> · LifeMode» on every route.
-- UX-DR43: Interaction primitives. Tap or select everywhere, all keyboard-operable; no dragging; no timers, countdowns or self-dismissing content; random draws stated as facts, no chance-based rewards; targets ≥ 24 × 24 px and 44 × 44 px for options, round buttons and tabs; one authored motion moment (result chips pop in, sheets slide) plus sticker hover, all off under reduced motion; nothing core on hover.
-
-**UX gaps flagged by the readiness review (still open, #125)**
-
-- UX-DR44: An amount-entry pattern for money actions that take an amount (transfer from NOK 1, BSU deposit with the remaining cap, extra card payment, early payoff, loan amount) with states for NFR-7's "not whole kroner / zero or below / outside range" refusals. The view now carries each amount action's `min`, `max` and `step` (AD-13); the visual pattern is still open.
-- UX-DR45: A «Nytt passord» surface for `/nytt-passord#token=…` (reads the token, removes it from the address bar, posts token and new password) with used, expired and replaced-link states, and playtest copy «Ta kontakt med teamet for ny lenke» on surface 04 and the expired-link state when no email is sent. How the frontend knows that email is off in the playtest is not yet decided (#125).
-
-### FR Coverage Map
-
-FR-1: Epic 1 - Create user
-FR-2: Epic 1 - Log in
-FR-3: Epic 1 - Forgotten password
-FR-4: Epic 1 - Change password
-FR-5: Epic 1 - Log out and staying logged in
-FR-44: Epic 1 - Delete account
-FR-6: Epic 2 - Save every choice
-FR-7: Epic 2 - Nothing waits on the device
-FR-8: Epic 2 - Check for updates on opening or returning
-FR-9a: Epic 2 (choosing the goal) and Epic 4 (checking it after month 60)
-FR-9b: Epic 8 - Goals reachable, reference and seeded runs
-FR-9c: Epic 3 - Progress towards the goal during play
-FR-10: Epic 2 - Avatar
-FR-11: Epic 2 - Pengegave and first choice
-FR-12: Epic 2 - Month processing (rule 1)
-FR-13: Epic 2 - Active month with an event
-FR-14: Epic 2 - Quiet month summary
-FR-15: Epic 4 - Year end and teaser
-FR-16: Epic 4 - Recap on return
-FR-17: Epic 8 - Content library
-FR-18: Epic 5 - Age unlocks
-FR-19: Epic 8 - Tips in events and offers (the card offer's tip in Epic 7)
-FR-20: Epic 6 - Wages
-FR-21: Epic 6 - Tax
-FR-22: Epic 3 - Saving and BSU
-FR-23: Epic 3 - Fixed and everyday costs, spending level (moped transport and car fuel completed in Epic 8)
-FR-24: Epic 3 - Unexpected expenses
-FR-25: Epic 7 - Consumer loans
-FR-26: Epic 7 - Credit card
-FR-27: Epic 7 - Help from family
-FR-28: Epic 8 - Moped licence
-FR-29: Epic 8 - Own a moped
-FR-30: Epic 8 - Car licence
-FR-31: Epic 7 - Card warning
-FR-32a: Epic 7 - Crisis triggers and start
-FR-32b: Epic 7 - Crisis steps and options
-FR-32c: Epic 7 - How a crisis month ends
-FR-33: Epic 2 - Wellbeing (activity effects added in Epic 6)
-FR-34: Epic 8 - Room layers
-FR-36: Epic 2 - Cause links (in the ledger from the first money change)
-FR-37: Epic 9 - Echo badges («Tidligere valg»)
-FR-38: Epic 9 - «Hvorfor?»
-FR-39: Epic 4 - "If you had chosen differently"
-FR-40: Epic 9 - Disclosed simplifications and «Om tallene»
-FR-41: Epic 4 - Four endings (the loss ending is exercised once crises exist, Epic 7)
-FR-42: Epic 4 - Ending summary
-FR-43: Epic 4 - Play again
-FR-45: Epic 2 (current account and paying for choices) and Epic 3 (savings cover, payment order, money actions)
-FR-46a: Epic 2 - Active months and pace
-FR-46b: Epic 2 - Which event an active month gets
-FR-46c: Epic 5 - Follow-ups and collisions
-FR-47: Epic 6 - Working hours
-FR-48: Epic 5 - Options that stay open
-FR-49: Epic 2 - Moving to the next month
-FR-50: Epic 1 (tester codes and the sign-up limit) and Epic 10 (playtest records)
-FR-52: Epic 6 - Month plan and activity slots
-FR-53: Epic 6 - Activities
-FR-54: Epic 5 - Phone and messages
-FR-55: Epic 5 - Which messages arrive
-FR-56: Epic 6 - Job view
-FR-57: Epic 9 - Savings target, upcoming costs and activity spend
-FR-58: Epic 8 - Content check (the schema gate starts in Epic 2)
-
-Not mapped: FR-35 (left out of the MVP, #115) and FR-51 (V2, #51). NFR-1, NFR-2, NFR-4 and NFR-7 apply to every epic and are tested in each story; NFR-3, NFR-5, NFR-6 and NFR-9 start in Epic 1; NFR-8 is checked with the content in Epic 8; NFR-11 (the environment and the daily check) is set up in Story 1.9; NFR-10 is measured in Epic 10.
-
-## Epic List
-
-Ten epics, each a vertical slice: backend, frontend and tests for the same player outcome (the group builds both sides), with the code in the epic's own slice folder (AD-21). Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10, one after the other. Within that order, a Core story comes before Extension and Can-be-cut stories once the stories it uses are done: 9.1 («Hvorfor?») can start after 2.5 and 9.4 (upcoming costs) after Epic 3, before 8.4, 8.5 and 9.2-9.5, so a time cut never removes them. Stories that use only finished stories can run in parallel, and each epic's Notes name the ones that can start early. Each epic uses only earlier epics; where a story shows something a later epic builds, it says so, and the later story adds that part.
+Every story follows these rules, whether or not its own criteria repeat them. Read them before your epic.
 
 **Rule for every story: the game says no the right way (NFR-7, NFR-9).** A story that builds an action also builds every NFR-7 refusal that belongs to it, whether or not its own criteria repeat it (for example selling a moped the player doesn't own, or placing the same one-off shift twice). For each refusal:
 
@@ -390,6 +59,440 @@ The story isn't done until these are in place. Story 10.4 checks NFR-7's whole l
 | Extension | 1.10, 2.4, 4.2, 4.3, 7.3, 9.2, 9.3 |
 | Can be cut | 8.4, 8.5, 9.5 |
 | Core | all the others, 9.1 («Hvorfor?») included |
+
+**Rule for every story: keep the spine's conventions and stack.** Every story keeps the pinned versions ([Stack](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#stack)) and the [Consistency Conventions](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#consistency-conventions) (naming, time, logging, config split, tests, lint and format, review), whether or not its own criteria repeat them.
+
+**Rule for every story: the trace from plan to code stays visible.** Each story is built on its own branch, and its commits and pull request name it: the title starts with `Story X.Y:`, and the PR body lists the FR, NFR, AD and UX-DR IDs the story cites and the issues it depends on. The spec that `bmad-build` writes for the story is committed in `.docs/implementation-artifacts/` with the code. If the build has to differ from the story or its source, the PR says why, and the story and the source (PRD, spine or UX) are updated in the same PR, so the plan and the code never disagree.
+
+## Story index
+
+All 74 stories in build order. The link goes to the story; Tier and Slice are copied from the story's own lines (kernel parts left out, see the story).
+
+**Epic 1: Konto og innlogging**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [1.1](#story-11-run-the-app-from-the-readme-with-one-command) | Run the app from the README with one command | Core | `shared` | — |
+| [1.2](#story-12-open-the-first-screen-on-any-device) | Open the first screen on any device | Core | `shared` | — |
+| [1.3](#story-13-create-a-user) | Create a user | Core | `shared` + `account` | #123 |
+| [1.4](#story-14-log-in-stay-logged-in-and-log-out) | Log in, stay logged in and log out | Core | `shared` + `account` | #123 |
+| [1.5](#story-15-get-a-new-password-with-a-reset-link) | Get a new password with a reset link | Core | `account` | — |
+| [1.6](#story-16-change-my-nickname) | Change my nickname | Core | `account` | — |
+| [1.7](#story-17-delete-my-user) | Delete my user | Core | `account` | #123 |
+| [1.8](#story-18-let-only-invited-testers-sign-up-in-the-playtest) | Let only invited testers sign up in the playtest | Core | `shared` + `playtest` | — |
+| [1.9](#story-19-reach-the-app-in-the-playtest-environment) | Reach the app in the playtest environment | Core | `— (infra)` | — |
+| [1.10](#story-110-change-my-password) | Change my password | Extension | `account` | #123 |
+
+**Epic 2: Start et liv og spill måned for måned**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [2.1](#story-21-write-game-figures-and-events-as-checked-yaml) | Write game figures and events as checked YAML | Core | `shared` | #123 |
+| [2.2](#story-22-choose-my-life-goal-and-start-a-life) | Choose my life goal and start a life | Core | `shared` + `life` | — |
+| [2.3](#story-23-get-the-pengegave-and-make-my-first-choice) | Get the pengegave and make my first choice | Core | `shared` + `life` | #123 |
+| [2.4](#story-24-pick-my-avatar) | Pick my avatar | Extension | `life` | — |
+| [2.5](#story-25-make-a-choice-in-an-event-and-see-what-happened) | Make a choice in an event and see what happened | Core | `shared` + `life` | — |
+| [2.6](#story-26-continue-to-the-next-month) | Continue to the next month | Core | `shared` + `life` | #123 |
+| [2.7](#story-27-see-how-im-doing) | See how I'm doing | Core | `shared` + `life` | — |
+| [2.8](#story-28-keep-playing-on-a-bad-connection-and-on-another-device) | Keep playing on a bad connection and on another device | Core | `shared` | — |
+| [2.9](#story-29-log-in-as-a-seeded-test-player) | Log in as a seeded test player | Core | `shared` | — |
+| [2.10](#story-210-see-only-my-own-game) | See only my own game | Core | `shared` | — |
+
+**Epic 3: Pengene i hverdagen**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [3.1](#story-31-move-money-to-savings-and-earn-interest) | Move money to savings and earn interest | Core | `money` | — |
+| [3.2](#story-32-save-in-a-bsu) | Save in a BSU | Core | `money` | #123 |
+| [3.3](#story-33-pay-my-costs-and-choose-how-much-i-spend) | Pay my costs and choose how much I spend | Core | `money` | — |
+| [3.4](#story-34-let-savings-cover-what-the-current-account-cant) | Let savings cover what the current account can't | Core | `shared` + `money` | #123 |
+| [3.5](#story-35-meet-unexpected-expenses) | Meet unexpected expenses | Core | `money` | #123 |
+| [3.6](#story-36-see-how-close-i-am-to-my-life-goal) | See how close I am to my life goal | Core | `shared` + `money` | — |
+
+**Epic 4: Året, slutten og et nytt liv**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [4.1](#story-41-close-the-year-in-december) | Close the year in December | Core | `shared` + `year` | — |
+| [4.2](#story-42-see-my-year) | See my year | Extension | `year` | #123 |
+| [4.3](#story-43-get-a-recap-when-i-come-back) | Get a recap when I come back | Extension | `year` | — |
+| [4.4](#story-44-reach-one-of-four-endings-at-20) | Reach one of four endings at 20 | Core | `shared` + `year` | #123 |
+| [4.5](#story-45-see-the-three-choices-that-mattered-most) | See the three choices that mattered most | Core | `year` | #123 |
+| [4.6](#story-46-start-a-new-life) | Start a new life | Core | `shared` + `year` | — |
+
+**Epic 5: Mobilen og valgene som står åpne**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [5.1](#story-51-read-my-messages-on-the-phone) | Read my messages on the phone | Core | `phone` | #123 |
+| [5.2](#story-52-get-the-right-messages-each-month) | Get the right messages each month | Core | `phone` | #123 |
+| [5.3](#story-53-unlock-options-as-i-grow-up) | Unlock options as I grow up | Core | `phone` | — |
+| [5.4](#story-54-take-options-that-stay-open-including-the-big-experience) | Take options that stay open, including the big experience | Core | `phone` | — |
+| [5.5](#story-55-meet-follow-ups-to-my-earlier-choices) | Meet follow-ups to my earlier choices | Core | `phone` | — |
+
+**Epic 6: Jobb, fritid og månedsplan**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [6.1](#story-61-plan-my-free-evenings) | Plan my free evenings | Core | `work` | #123 |
+| [6.2](#story-62-live-my-planned-activities-when-the-month-ends) | Live my planned activities when the month ends | Core | `work` | — |
+| [6.3](#story-63-get-a-job-and-earn-a-wage) | Get a job and earn a wage | Core | `work` | #123 |
+| [6.4](#story-64-work-a-summer-job) | Work a summer job | Core | `work` | #123 |
+| [6.5](#story-65-pay-tax-on-my-wages) | Pay tax on my wages | Core | `work` | — |
+| [6.6](#story-66-ask-for-more-or-fewer-hours-and-take-extra-shifts) | Ask for more or fewer hours and take extra shifts | Core | `work` | #123 |
+| [6.7](#story-67-take-one-off-shifts) | Take one-off shifts | Core | `work` | #123 |
+
+**Epic 7: Kort, lån og kriser**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [7.1](#story-71-get-a-credit-card-and-choose-how-to-pay-the-bill) | Get a credit card and choose how to pay the bill | Core | `credit` | #123 |
+| [7.2](#story-72-use-the-card-for-purchases) | Use the card for purchases | Core | `shared` + `credit` | #123 |
+| [7.3](#story-73-take-a-consumer-loan) | Take a consumer loan | Extension | `credit` | #123 |
+| [7.4](#story-74-ask-my-family-for-help) | Ask my family for help | Core | `credit` | #123 |
+| [7.5](#story-75-know-before-i-continue-whether-a-crisis-is-coming) | Know before I continue whether a crisis is coming | Core | `shared` + `credit` | #123 |
+| [7.6](#story-76-get-a-card-warning) | Get a card warning | Core | `credit` | — |
+| [7.7](#story-77-get-through-a-crisis-month) | Get through a crisis month | Core | `credit` | — |
+| [7.8](#story-78-split-my-card-debt-into-a-payment-plan) | Split my card debt into a payment plan | Core | `credit` | — |
+
+**Epic 8: Moped, lappene, rommet og hele innholdet**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [8.1](#story-81-see-my-belongings-in-the-room) | See my belongings in the room | Core | `belongings` | — |
+| [8.2](#story-82-take-the-moped-licence) | Take the moped licence | Core | `belongings` | — |
+| [8.3](#story-83-buy-own-and-sell-a-moped) | Buy, own and sell a moped | Core | `belongings` | — |
+| [8.4](#story-84-get-a-moped-as-a-gift) | Get a moped as a gift | Can be cut | `belongings` | — |
+| [8.5](#story-85-get-the-car-licence-and-borrow-the-car) | Get the car licence and borrow the car | Can be cut | `belongings` | — |
+| [8.6](#story-86-play-the-events-of-year-1-age-15) | Play the events of year 1 (age 15) | Core | `— (content)` | — |
+| [8.7](#story-87-play-the-events-of-year-2-age-16) | Play the events of year 2 (age 16) | Core | `— (content)` | — |
+| [8.8](#story-88-play-the-events-of-year-3-age-17) | Play the events of year 3 (age 17) | Core | `— (content)` | — |
+| [8.9](#story-89-play-the-events-of-year-4-age-18) | Play the events of year 4 (age 18) | Core | `— (content)` | — |
+| [8.10](#story-810-play-the-events-of-year-5-age-19) | Play the events of year 5 (age 19) | Core | `— (content)` | — |
+| [8.11](#story-811-check-the-content-on-every-pull-request) | Check the content on every pull request | Core | `shared` | — |
+
+**Epic 9: Forstå tallene**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [9.1](#story-91-ask-why-something-changed) | Ask why something changed | Core | `shared` + `explain` | — |
+| [9.2](#story-92-see-when-an-earlier-choice-comes-back) | See when an earlier choice comes back | Extension | `shared` + `explain` | — |
+| [9.3](#story-93-read-what-the-game-simplifies) | Read what the game simplifies | Extension | `shared` + `explain` | — |
+| [9.4](#story-94-see-whats-coming-next-month) | See what's coming next month | Core | `explain` | — |
+| [9.5](#story-95-pin-a-savings-target-and-see-this-years-activity-spend) | Pin a savings target and see this year's activity spend | Can be cut | `explain` | #123 |
+
+**Epic 10: Playtesten**
+
+| Story | Title | Tier | Slice | Blocked by |
+|---|---|---|---|---|
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #123, #82, #69, #108 |
+| [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
+| [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | #123 |
+| [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
+| [10.5](#story-105-log-in-as-a-test-player-close-to-each-ending) | Log in as a test player close to each ending | Core | `year` | — |
+| [10.6](#story-106-clean-up-after-the-playtest) | Clean up after the playtest | Core | `playtest` | — |
+
+## Requirements Inventory
+
+### Functional Requirements
+
+One row per FR. The rule itself is in the PRD (§5, each FR's "Consequences (testable)" list) and in the stories' acceptance criteria; this table is the lookup from an FR to its tier, epic and stories. **Stories** are the stories in the FR's epic that cite it, **Also cited in** the stories in other epics that use the rule.
+
+**Account and login (PRD 5.1)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-1 | Create user | Core; per-network sign-up limit can be cut | 1 | 1.3, 1.5, 1.6, 1.8, 1.10 | — |
+| FR-2 | Log in | Core | 1 | 1.4, 1.5 | 2.10 |
+| FR-3 | Forgotten password | Core; the daily total cap can be cut | 1 | 1.5 | — |
+| FR-4 | Change password | Extension | 1 | 1.10 | — |
+| FR-5 | Log out and staying logged in | Core; "stay logged in" and Log out on all devices can be cut | 1 | 1.3, 1.4 | — |
+| FR-44 | Delete account | Core | 1 | 1.7 | — |
+
+**Saving and devices (PRD 5.2)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-6 | Save every choice | Core | 2 | 2.8 | — |
+| FR-7 | Nothing waits on the device | Core | 2 | 2.8 | — |
+| FR-8 | Check for updates on opening or returning | Core | 2 | 2.8 | — |
+
+**Starting a life (PRD 5.3)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-9a | The goals and how they are checked | Core | 2 (choosing the goal) and 4 (checking it after month 60) | 2.2, 4.4 | 5.4 |
+| FR-9b | Goals are reachable and earlier play matters | Core | 8 | 8.11 | — |
+| FR-9c | Progress during play | Core | 3 | 3.6 | 6.1 |
+| FR-10 | Create an avatar | Extension | 2 | 2.4 | 4.4 |
+| FR-11 | Pengegave and first choice | Core | 2 | 2.2, 2.3, 2.4 | 4.3 |
+
+**Months, sessions and events (PRD 5.4)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-12 | Process each month in a fixed, repeatable way | Core | 2 (rule 1) | 2.6 | — |
+| FR-49 | Moving to the next month | Core | 2 | 2.6 | 7.5 |
+| FR-13 | Play an active month | Core | 2 | 2.5 | — |
+| FR-14 | Summarize a quiet month | Core | 2 | 2.6 | — |
+| FR-15 | End a session after one in-game year | Core | 4 | 4.1, 4.3 | 5.3, 5.5 |
+| FR-16 | Recap on return | Extension | 4 | 4.3 | 5.2, 5.3, 6.1 |
+| FR-17 | Content library | Core; invitation activities and info messages can be cut to their minimum | 8 | 8.6, 8.7, 8.8, 8.9, 8.10 | — |
+| FR-58 | Content check | Core | 8 (the schema gate starts in Epic 2) | 2.1, 8.11 | 5.5, 10.3 |
+| FR-46a | Active months and pace | Core | 2 | 2.3, 2.5 | 7.6 |
+| FR-46b | Which event an active month gets | Core; events can be cut to 40 | 2 | 2.6 | — |
+| FR-46c | Follow-ups and collisions | Core | 5 | 5.5 | — |
+| FR-18 | Unlock options by age | Core | 5 | 5.3, 5.4 | 4.1, 4.2, 6.3, 9.5 |
+| FR-48 | Options that stay open | Core | 5 | 5.4 | 8.2, 8.11 |
+| FR-19 | Tips in events and offers | Extension | 8 (the card offer's tip in Epic 7) | 7.1, 8.6, 8.7, 8.8, 8.9, 8.10 | — |
+
+**Month plan and activities (PRD 5.5)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-52 | Month plan and activity slots | Core | 6 | 6.1 | — |
+| FR-53 | Activities | Core with the basic activities; invitation activities can be cut to their minimum | 6 | 6.1, 6.2 | — |
+
+**Phone and messages (PRD 5.6)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-54 | Phone and messages | Core | 5 | 5.1 | — |
+| FR-55 | Which messages arrive | Core | 5 | 5.2, 5.3 | 6.2, 8.4, 9.5 |
+
+**Job view (PRD 5.7)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-56 | Job view | Core | 6 | 6.3 | — |
+
+**Money view (PRD 5.8)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-57 | Savings target, upcoming costs and activity spend | Core for upcoming costs; the savings target and activity spend can be cut | 9 | 9.4, 9.5 | — |
+
+**Money (PRD 5.9)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-45 | Accounts and paying for choices | Core | 2 (current account and paying for choices) and 3 (savings cover, payment order, money actions) | 2.5, 3.1, 3.4 | 6.1, 6.2, 7.2, 7.4 |
+| FR-20 | Wages | Core | 6 | 6.3, 6.4 | — |
+| FR-47 | Working hours | Core | 6 | 6.3, 6.4, 6.6, 6.7 | — |
+| FR-21 | Tax | Core | 6 | 6.5 | — |
+| FR-22 | Saving and BSU | Core | 3 | 3.1, 3.2 | — |
+| FR-23 | Fixed and everyday costs | Core; car fuel can be cut with the car licence | 3 (moped transport and car fuel completed in Epic 8) | 3.3, 8.3, 8.5 | — |
+| FR-24 | Unexpected expenses | Core | 3 | 3.5 | 8.3 |
+| FR-25 | Consumer loans | Extension | 7 | 7.3 | — |
+| FR-26 | Credit card | Core | 7 | 7.1, 7.2 | — |
+| FR-27 | Help from family | Core | 7 | 7.4 | — |
+
+**Moped and licences (PRD 5.10)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-28 | Moped licence | Core, payment only | 8 | 8.2 | — |
+| FR-29 | Own a moped | Core for buying; gift mopeds and the parents' insurance share can be cut | 8 | 8.3, 8.4 | — |
+| FR-30 | Car licence | Can be cut | 8 | 8.5 | — |
+
+**Warnings and crises (PRD 5.11)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-31 | Card warning | Core | 7 | 7.6, 7.7 | — |
+| FR-32a | Crisis triggers and start | Core | 7 | 7.5 | — |
+| FR-32b | Crisis events, steps and options | Core | 7 | 7.7, 7.8 | 8.3 |
+| FR-32c | How a crisis month ends | Core | 7 | 7.7 | — |
+
+**Wellbeing and the room (PRD 5.12)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-33 | Wellbeing | Core | 2 (activity effects added in Epic 6) | 2.7, 6.2 | 8.11 |
+| FR-34 | Room layers | Core with 3 layers; more can be cut | 8 | 8.1 | — |
+
+**Explaining consequences (PRD 5.13)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-36 | Cause links | Core | 2 (in the ledger from the first money change) | 2.3, 2.5 | 4.5, 9.1 |
+| FR-37 | Echo badges | Extension | 9 | 9.2 | — |
+| FR-38 | "Hvorfor?" | Core; the BSU comparison can be cut with the in-play lines | 9 | 9.1 | — |
+| FR-39 | "If you had chosen differently" | Core on the ending screen; in-play lines can be cut | 4 | 4.5 | — |
+| FR-40 | Disclosed simplifications | Extension, aimed to build: A-23 and SM-2 need it | 9 | 9.3 | — |
+
+**Ending and replay (PRD 5.14)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-41 | Four endings | Core | 4 (the loss ending is exercised once crises exist, Epic 7) | 4.4 | 10.5 |
+| FR-42 | Ending summary | Core; grouped activities can be cut | 4 | 4.5 | 8.3 |
+| FR-43 | Play again | Core | 4 | 4.6 | 8.11, 9.3, 10.1 |
+
+**Playtest support (PRD 5.16)**
+
+| FR | Title | Tier | Epic | Stories | Also cited in |
+|---|---|---|---|---|---|
+| FR-50 | Playtest records | Core | 1 (tester codes and the sign-up limit) and 10 (playtest records) | 1.8, 10.1, 10.2 | — |
+
+Not mapped: FR-35 (left out of the MVP, #115) and FR-51 (V2, #51). NFR-1, NFR-2, NFR-4 and NFR-7 apply to every epic and are tested in each story; NFR-3, NFR-5, NFR-6 and NFR-9 start in Epic 1; NFR-8 is checked with the content in Epic 8; NFR-11 (the environment and the daily check) is set up in Story 1.9; NFR-10 is measured in Epic 10.
+
+### NonFunctional Requirements
+
+One row per NFR. The requirement itself is in the [PRD](prds/prd-IBE160-G13-2026-10-22/prd.md) (§6); the stories that cite it carry the testable part. Where each NFR starts is in the «Not mapped» line under the FR tables. NFR-1, NFR-2, NFR-4 and NFR-7 apply to every story (see Rules for every story), so the list names only the stories that cite them outright.
+
+| NFR | Title | Cited in stories |
+|---|---|---|
+| [NFR-1](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-1-platform-and-every-screen-size) | Platform and every screen size | 10.4 |
+| [NFR-2](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-2-accessibility) | Accessibility | 8.1, 10.4 |
+| [NFR-3](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-3-privacy-and-data-minimization) | Privacy and data minimization | 1.2, 1.3, 1.7, 1.8, 2.10, 10.2, 10.6 |
+| [NFR-4](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-4-correct-explainable-figures) | Correct, explainable figures | 2.1, 10.3 |
+| [NFR-5](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-5-low-cost) | Low cost | 10.6 |
+| [NFR-6](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-6-runs-from-the-readme) | Runs from the README | 1.1, 2.9, 7.1, 7.7, 10.5 |
+| [NFR-7](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-7-robust-against-wrong-input) | Robust against wrong input | 1.3, 1.8, 2.2, 2.5, 2.10, 3.1, 3.2, 4.6, 5.3, 5.4, 6.4, 7.1, 7.2, 7.3, 7.4, 7.8, 8.3, 8.5, 10.4 |
+| [NFR-8](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-8-tone-and-content) | Tone and content | 4.4, 7.7, 8.6, 8.7, 8.8, 8.9, 8.10 |
+| [NFR-9](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-9-automated-tests) | Automated tests | 2.6, 10.4 |
+| [NFR-10](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-10-responsiveness) | Responsiveness | 10.4 |
+| [NFR-11](prds/prd-IBE160-G13-2026-10-22/prd.md#nfr-11-playtest-environment) | Playtest environment | 1.9 |
+
+### Additional Requirements
+
+The rest of what every story builds on is in the architecture spine. It isn't repeated here, so the two can't drift apart:
+
+| What | In the spine | Used by |
+|---|---|---|
+| The scaffold: repo layout, composition roots, `shared/` and `features/` (no starter template; the project is greenfield) | [Structural Seed](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#structural-seed) | Built in 1.1 and 1.2 |
+| Pinned versions: Python, uv, FastAPI, SQLAlchemy, Alembic, Postgres 17, Node 24, Next.js and the rest | [Stack](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#stack) | Set in 1.1 and 1.2, kept by every story |
+| Naming, time, logging, config split, accounts, deletion, daily jobs, health, monitoring, performance, frontend code, lint and format, review, tests | [Consistency Conventions](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#consistency-conventions) | Every story (see Rules for every story) |
+| What the architecture leaves to stories: the action union and endpoints, state and view fields, content schemas, event authoring, screen layout, the device matrix, go-live items | [Deferred](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#deferred) | The story that builds each part |
+
+**Architecture decisions (ARCHITECTURE-SPINE AD-1 to AD-21; frontend AD-17 to AD-20 added 2026-11-23, #122; vertical slices AD-21 added 2026-11-26)**
+
+One row per decision. The decision, its rules and its reasons are in [ARCHITECTURE-SPINE.md](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md); the stories that cite it carry the testable part. AD-1 and AD-21 apply to every story (see Rules for every story and the CI boundary checks), so the list names only the stories that cite them outright.
+
+| AD | Decision | Cited in stories |
+|---|---|---|
+| [AD-1](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-1--the-engine-is-pure-and-is-the-only-place-game-rules-live) | Pure engine | 1.1 |
+| [AD-2](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-2--the-server-decides-the-client-sends-only-inputs-adopted) | Server decides | 2.2 |
+| [AD-3](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-3--postgres-is-storage-only-and-nothing-else-can-reach-it) | Postgres is storage only | 1.1 |
+| [AD-4](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-4--one-mutation-pipeline) | One mutation pipeline | 2.2, 2.6, 2.10 |
+| [AD-5](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-5--snapshot-plus-append-only-action-log) | Snapshot plus append-only log | 2.2 |
+| [AD-6](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-6--determinism-and-exact-money) | Determinism and exact money | 2.1, 2.3, 3.5 |
+| [AD-7](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-7--content-as-versioned-frozen-yaml) | Content as versioned, frozen YAML | 2.1, 10.3 |
+| [AD-8](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-8--one-selection-step) | One selection step | 2.6, 5.2 |
+| [AD-9](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-9--one-ledger-for-every-balance) | One ledger | 2.3, 3.3 |
+| [AD-10](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-10--own-login-with-revocable-sessions-adopted-in-part) | Own login with revocable sessions | 1.4 |
+| [AD-11](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-11--email-through-one-module-off-in-the-playtest) | Email through one module | 1.5 |
+| [AD-12](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-12--one-origin-for-the-browser-vercel-in-front-caddy-before-the-backend-adopted-amended-2026-11-22) | One origin | 1.1, 1.9 |
+| [AD-13](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-13--the-api-contract-the-player-view-and-errors) | API contract, player view and errors | 1.1, 2.5, 2.7, 4.2, 5.2, 7.3, 9.2, 9.3 |
+| [AD-14](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-14--environments-configuration-and-operations-adopted-in-part) | Environments and operations | 1.1, 1.3, 1.9, 2.9, 10.2 |
+| [AD-15](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-15--playtest-data-stays-separate) | Playtest data stays separate | 1.8, 10.2 |
+| [AD-16](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-16--typed-facts-have-one-owner-content-sees-them-as-derived-flags) | Typed facts have one owner | 2.6, 8.1 |
+| [AD-17](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-17--the-game-state-decides-the-gate-screens-the-url-decides-the-area) | Game state decides the gate screens, the URL the area | 1.4, 2.2, 2.3, 2.4, 4.1, 4.3, 4.6 |
+| [AD-18](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-18--one-game-client-owns-the-protocol) | One game client | 1.4, 1.6, 1.10, 2.2, 2.8, 2.10, 4.3, 7.3, 9.3 |
+| [AD-19](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-19--design-tokens-have-one-source-styles-are-css-modules) | Tokens and CSS Modules | 1.2, 4.2, 8.1 |
+| [AD-20](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-20--frontend-tests-run-against-the-real-backend-with-the-accessibility-gate-in-ci) | Frontend tests against the real backend | 1.2, 2.9, 10.5 |
+| [AD-21](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-21--vertical-slices-with-a-shared-kernel) | Vertical slices with a shared kernel | 1.1, 1.2, 2.5, 2.6, 8.11 |
+
+**Open issues that shape stories**
+
+From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A story with a **Blocked by** line doesn't start until that issue is settled, and the decided rule then goes into its criteria; the other stories listed cite the issue for one part. What was fixed after the readiness review is in commit 7cc1145 and PRs #127 and #128.
+
+| Issue | What must be settled | Stories |
+|---|---|---|
+| #123 | 44 edge cases in Rule Set v1 and the PRD that two developers would solve differently, plus worked example 29 for one-off shifts. 35 change a story's criteria and are named on its **Blocked by** line; 7 are already settled in the stories; 2 belong in the Rule Set only (worked example 29 itself and the missing parameter rows). The epic 1 ones come first, before 1.3. | 1.3, 1.4, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
+| #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
+| #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
+| #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
+| #82, #69, #108 | Metric definitions (SM-2 minimum gain, SM-6 window vs test length, SM-10 vs FR-11 start point), the written-explanations rubric and the quiz review, before the playtest records fix their fields. | 10.1 |
+| #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
+| #126 | Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen, a tuning deadline before the freeze, and an owner and events-per-week target for event authoring. Before 8.6-8.11. | 10.3 |
+| #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
+| #117 | D12, D25 and D26 and rule 10 still describe the player setting hours, «forbruksnivå» and «plasser» (Rule Set wording only). | — |
+| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
+
+### UX Design Requirements
+
+Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md = behaviour). Surface numbers refer to the EXPERIENCE IA table. Surface 22 (driving minigame) is V2. Each row names the requirement; the look and behaviour are in DESIGN.md and EXPERIENCE.md, and the stories that cite it carry the testable part.
+
+**Foundations**
+
+| UX-DR | Requirement | Cited in stories |
+|---|---|---|
+| UX-DR1 | Design tokens | 1.2 |
+| UX-DR2 | Typography | 1.2 |
+| UX-DR3 | Responsive shell | 1.2 |
+| UX-DR4 | Elevation and shape | 1.2 |
+| UX-DR5 | Player-facing vocabulary | 1.2 |
+
+**Components (DESIGN.md Components, EXPERIENCE.md Component Patterns)**
+
+| UX-DR | Requirement | Cited in stories |
+|---|---|---|
+| UX-DR6 | Timeline | 2.3, 2.6 |
+| UX-DR7 | Scene (mirror) | 2.3, 8.1 |
+| UX-DR8 | Room layers | 8.1 |
+| UX-DR9 | Stickers | 2.6 |
+| UX-DR10 | Money chip | 3.1 |
+| UX-DR11 | Buttons and locked controls | 1.2 |
+| UX-DR12 | Focus ring | 1.2 |
+| UX-DR13 | Wellbeing tile (surface 18) | 2.7, 6.2 |
+| UX-DR14 | Slot row and add list (surface 15) | 6.1 |
+| UX-DR15 | Past-choice note and note card | 6.2, 9.2 |
+| UX-DR16 | Info button and interest sheet | 3.1 |
+| UX-DR17 | Phone (surfaces 10, 11) | 5.1, 6.2 |
+| UX-DR18 | Toast (surface 09) | 5.1 |
+| UX-DR19 | Offer card and hours requests (surface 16) | 6.3, 6.6 |
+| UX-DR20 | Event and event option (surfaces 12, 13) | 2.5, 9.1 |
+| UX-DR21 | Saving, retry and update states | 2.2 |
+| UX-DR22 | Offline bar (surface 28) | 2.8 |
+| UX-DR23 | Bank (surface 17) | 3.1, 3.6, 9.5 |
+| UX-DR24 | Credit card panel (from 18) | 7.1 |
+| UX-DR25 | Consumer loan sheet (from 18) | 7.3 |
+| UX-DR26 | Crisis check | 7.5 |
+| UX-DR27 | Card warning and crisis (surfaces 20, 21) | 7.6, 7.7 |
+| UX-DR28 | Disclosure | 9.3 |
+| UX-DR29 | Month summary | 3.3, 3.4, 6.2 |
+| UX-DR30 | Year chart (surface 19) | 4.2 |
+| UX-DR31 | Locked post-it | 5.3 |
+| UX-DR32 | Sheet | 1.2 |
+| UX-DR33 | Menu (surface 26) | 1.4 |
+| UX-DR34 | Facts card, choice row and ending (surface 25) | 4.4 |
+| UX-DR35 | Recap and year end (surfaces 23, 24) | 4.1, 4.3 |
+
+**Surfaces and flows**
+
+| UX-DR | Requirement | Cited in stories |
+|---|---|---|
+| UX-DR36 | Account surfaces (01-04, 26 and the reset page) | 1.3 |
+| UX-DR37 | Start surfaces (05-07) | 2.2, 2.3, 2.4 |
+| UX-DR38 | Hub (surface 08) | 2.6 |
+| UX-DR39 | «Om tallene» (surface 27) | 9.3 |
+| UX-DR40 | Unread and "something new" marks | 5.1, 6.1, 6.6 |
+
+**Accessibility floor (EXPERIENCE Accessibility Floor, Interaction Primitives)**
+
+| UX-DR | Requirement | Cited in stories |
+|---|---|---|
+| UX-DR41 | Focus management | 2.2 |
+| UX-DR42 | Live region and announcements | 1.2 |
+| UX-DR43 | Interaction primitives | 1.2 |
+
+**UX gaps flagged by the readiness review (still open, #125)**
+
+| UX-DR | Requirement | Cited in stories |
+|---|---|---|
+| UX-DR44 | Amount entry for money actions | 3.1 |
+| UX-DR45 | «Nytt passord» surface | 1.5 |
+
+UX-DR44 and UX-DR45 are not in the UX documents yet (#125), so their full text stays here:
+
+- UX-DR44: An amount-entry pattern for money actions that take an amount (transfer from NOK 1, BSU deposit with the remaining cap, extra card payment, early payoff, loan amount) with states for NFR-7's "not whole kroner / zero or below / outside range" refusals. The view now carries each amount action's `min`, `max` and `step` (AD-13); the visual pattern is still open.
+- UX-DR45: A «Nytt passord» surface for `/nytt-passord#token=…` (reads the token, removes it from the address bar, posts token and new password) with used, expired and replaced-link states, and playtest copy «Ta kontakt med teamet for ny lenke» on surface 04 and the expired-link state when no email is sent. How the frontend knows that email is off in the playtest is not yet decided (#125).
+
+## Epic List
+
+Ten epics, each a vertical slice: backend, frontend and tests for the same player outcome (the group builds both sides), with the code in the epic's own slice folder (AD-21). Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10, one after the other. Within that order, a Core story comes before Extension and Can-be-cut stories once the stories it uses are done: 9.1 («Hvorfor?») can start after 2.5 and 9.4 (upcoming costs) after Epic 3, before 8.4, 8.5 and 9.2-9.5, so a time cut never removes them. Stories that use only finished stories can run in parallel, and each epic's Notes name the ones that can start early. Each epic uses only earlier epics; where a story shows something a later epic builds, it says so, and the later story adds that part.
 
 ### Epic 1: Konto og innlogging
 A player can create a user, log in and out, change and reset the password, log out on all devices and delete the user. The app runs locally with one command and in the playtest environment, where only invited testers can sign up.
@@ -515,6 +618,7 @@ So that I can choose to create a user or log in.
 **Tier:** Core; the per-network sign-up limit can be cut
 
 **Slice:** `shared` (the `users` model) + `account`
+**Blocked by:** #123 (`too_long` field codes). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to create a user with my email, a password and a nickname,
@@ -554,6 +658,7 @@ So that my game is saved and only I can reach it (FR-1).
 **Tier:** Core; «Forbli innlogget» and «Logg ut på alle enheter» can be cut
 
 **Slice:** `shared` (the `sessions` model and the session check in `shared/api/auth.py`) + `account`
+**Blocked by:** #123 (reset links cancelled on log-out-everywhere; where the current device lands after «Logg ut på alle enheter»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to log in on any device, choose whether to stay logged in, and log out when I'm done,
@@ -645,6 +750,7 @@ So that I can be called what I like (FR-1).
 
 **Slice:** `account`
 **Extension points:** shell hooks (on-account-deleted: `delete_account` calls each registered hook as `hook(session, deleted)`; Story 10.1 registers `playtest`'s); jobs (the daily cleanup and inactivity jobs, run by `main.py`'s job runner)
+**Blocked by:** #123 (wrong-password attempt limits; double-submitted delete form). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to delete my user and everything stored about me,
@@ -670,7 +776,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 
 As the team,
 I want only the testers we invited to be able to sign up in the playtest,
-So that the playtest stays within the 18-20-year-olds the privacy assessment covers (NFR-3, #125).
+So that the playtest stays within the 18-20-year-olds the privacy assessment covers (FR-50, NFR-3, #125).
 
 **Acceptance Criteria:**
 
@@ -723,6 +829,7 @@ So that testers can reach it at one address and we know the hosting assumptions 
 **Tier:** Extension (FR-4); it can be cut without cutting the nickname change (Story 1.6)
 
 **Slice:** `account`
+**Blocked by:** #123 (`too_long` field codes; wrong-password attempt limits; reset links cancelled on password change). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to change my password from the menu,
@@ -745,6 +852,7 @@ A player picks a life goal and an avatar, gets the pengegave and makes the first
 **Tier:** Core
 
 **Slice:** `shared`
+**Blocked by:** #123 (unknown content ids in unfrozen versions). Settle these first and add the decided rule to the criteria.
 
 As a content author,
 I want to write the game's figures and events as versioned YAML files that are checked on every pull request,
@@ -811,6 +919,7 @@ So that my life starts with a goal I chose (FR-9a, FR-11).
 **Tier:** Core
 
 **Slice:** `shared` (ledger, draws, scene, timeline) + `life`
+**Blocked by:** #123 (long nicknames in the marker). Settle these first and add the decided rule to the criteria.
 
 As a new player,
 I want to get my pengegave and choose what to do with it,
@@ -901,6 +1010,7 @@ So that my choices change my money and my life (FR-13, FR-45, FR-36).
 
 **Slice:** `shared` (month loop with its slots, kernel actions, selection step, facts) + `life`
 **Extension points:** selection proposers (`life` registers the drawn-event proposer); continue guards (`life`: the real choice not yet made)
+**Blocked by:** #123 (`plan_version` on place and remove). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to finish a month and move on to the next one,
@@ -1084,6 +1194,7 @@ So that I learn how saving grows over time (FR-22, FR-45).
 
 **Slice:** `money`
 **Extension points:** facts (provides `has_bsu`, `bsu_closed`, `bsu_deposited_this_year`); month-step slots (savings interest; December BSU, which records the deductions received in `money`'s section)
+**Blocked by:** #123 (a BSU closed in the same year; the rule 9 rounding point). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to open and save in a BSU,
@@ -1150,6 +1261,7 @@ So that I learn what everyday life costs (FR-23).
 **Tier:** Core
 
 **Slice:** `shared` (`ledger.pay()` with the FR-45 payment order and savings cover) + `money`
+**Blocked by:** #123 (affordability with a negative current account and money in savings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want savings to cover a payment my current account can't,
@@ -1177,6 +1289,7 @@ So that I can afford a choice with the money I actually have (FR-45).
 
 **Slice:** `money`
 **Extension points:** month-step slot (unexpected expense); facts (reads `owns_moped` and the other ownership facts)
+**Blocked by:** #123 (month-1 setup order (pengegave before any month-1 draw)). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want unexpected expenses to happen now and then,
@@ -1257,6 +1370,7 @@ So that I see what the year gave me and what comes next, and can stop for now (F
 **Tier:** Extension. No FR requires this screen (UX surface 19), so the group set the tier (#133). If it isn't built, the year end in 4.1 still shows the year's money, «Året ›» isn't shown, and the timeline doesn't link to `/aaret` (the rule on links above)
 
 **Slice:** `year`
+**Blocked by:** #123 (month totals after a mid-year schema upgrade). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see how my money went month by month this year,
@@ -1312,6 +1426,7 @@ So that I can pick up the game after a break (FR-16).
 
 **Slice:** `shared` (`triggers.py` for the triggers that exist; the rule 13 step after month 60) + `year`
 **Extension points:** month-step slot after month 60 (the ending handler, after the kernel's rule 13 check); reads `state.goal_result` (`GoalResult`, Story 3.6)
+**Blocked by:** #123 (the loss rule when month 60's crisis is skipped at open). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want my life to end at 20 with an ending that reflects my money and my wellbeing,
@@ -1342,6 +1457,7 @@ So that I see what my choices added up to (FR-41, FR-9a).
 **Tier:** Core; grouped activities can be cut
 
 **Slice:** `year`
+**Blocked by:** #123 (the sign of the FR-39 line). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see which of my choices mattered most and what another choice would have given,
@@ -1403,6 +1519,7 @@ A player gets messages, invitations and offers on the phone, sees options unlock
 **Tier:** Core
 
 **Slice:** `phone`
+**Blocked by:** #123 (nickname genitive). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want an inbox on my phone with messages from friends, family, my employer and the bank,
@@ -1432,6 +1549,7 @@ So that the game world talks to me like real life does (FR-54).
 
 **Slice:** `phone`
 **Extension points:** selection proposers (drawn and triggered messages); facts (reads `life_goal`); view parts (the recap's message-count row)
+**Blocked by:** #123 (exact-threshold bank messages). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want messages that fit my age and my situation,
@@ -1544,6 +1662,7 @@ A player takes a part-time, summer or full-time job, asks for more or fewer hour
 
 **Slice:** `work`
 **Extension points:** actions (the month-plan actions; `plan_version` is kernel state); view parts (the recap's planned row)
+**Blocked by:** #123 (`plan_version` on place and remove; «same as last month» with fewer evenings). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to place activities on my free evenings,
@@ -1603,6 +1722,7 @@ So that they change my wellbeing and my money (FR-53, FR-55).
 
 **Slice:** `work`
 **Extension points:** selection proposers (job offers); message actions (taking a job); month-step slot (income); facts (provides `has_job`, `steady_monthly_wage`, `average_wage_3m` and the month's wage after tax; reads `spending_level` for the previews)
+**Blocked by:** #123 (quitting with placed one-off shifts or a pending hours request; the Decimal form of × 52/12; the steady-wage window). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a part-time job and later a full-time job,
@@ -1632,6 +1752,7 @@ So that I earn my own money (FR-20, FR-47, FR-56).
 
 **Slice:** `work`
 **Extension points:** selection proposers (summer-job offers); message actions (taking the summer job); month-step slot (income)
+**Blocked by:** #123 (summer job re-evaluation in June). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to take a summer job in July,
@@ -1682,6 +1803,7 @@ So that I learn how tax and trygdeavgift work (FR-21).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the answer to an hours request and the employer's extra-shift messages); effect handlers (extra-shift offers from events); facts (reads `spending_level`)
+**Blocked by:** #123 (±2 h steps across the limit or floor). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to ask my employer for more or fewer hours and take extra shifts,
@@ -1712,6 +1834,7 @@ So that I can balance money and free time (FR-47).
 
 **Slice:** `work`
 **Extension points:** selection proposers (the month's one-off shifts)
+**Blocked by:** #123 (one-off shift hours and rule 12 free time; the tax year of a December shift (WE 29); quitting with placed shifts). Settle these first and add the decided rule to the criteria.
 
 As a player with a job,
 I want to take a single shift on a free evening,
@@ -1738,6 +1861,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 
 **Slice:** `credit`
 **Extension points:** selection proposers (the card offer); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
+**Blocked by:** #123 (a fixed card payment below a later minimum; an extra card payment above the balance). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to get a credit card and decide how the bill is paid,
@@ -1766,6 +1890,7 @@ So that I learn what a card really costs (FR-26, FR-19).
 
 **Slice:** `shared` (the card as a payment source in `ledger.pay()`) + `credit`
 **Extension points:** facts (provides `card_use_on` and `card_room_left`, read by `ledger.pay()`)
+**Blocked by:** #123 (card-payable activities when the accounts are short). Settle these first and add the decided rule to the criteria.
 
 As a player with a card,
 I want to choose whether purchases go on the card,
@@ -1793,6 +1918,7 @@ So that I control when I borrow (FR-26).
 
 **Slice:** `credit`
 **Extension points:** facts (reads `steady_monthly_wage` for eligibility and `average_wage_3m` for the cap; provides `has_consumer_loan`); month-step slot (instalments); the quote route in `features/credit/api.py`
+**Blocked by:** #123 (first instalment month for mid-month loans; quotes when no loan is possible). Settle these first and add the decided rule to the criteria.
 
 As a player from 18,
 I want to see what a loan costs before I take it,
@@ -1817,6 +1943,7 @@ So that I understand borrowing before I do it (FR-25).
 
 **Slice:** `credit`
 **Extension points:** effect handlers (family help from events and messages); month-step slot (instalments); facts (provides `has_family_loan`); calls `wellbeing.add()` (a kernel call, not an extension point) for the stress of a postponed instalment
+**Blocked by:** #123 (first instalment month; a partly covered family-loan instalment). Settle these first and add the decided rule to the criteria.
 
 As a player in trouble,
 I want to ask my family for help,
@@ -1843,6 +1970,7 @@ So that I learn what family can and can't do (FR-27).
 
 **Slice:** `shared` (card and loan triggers in `triggers.py`) + `credit`
 **Extension points:** facts (provides `card_minimum_missed_months` and `net_debt_excl_family`; reads `average_wage_3m`; `triggers.py` reads them); after-action hooks (the crisis recheck and rule 8's money-in order); continue guards; view parts (the bank's crisis band; `continue_warning` through the kernel's precedence table)
+**Blocked by:** #123 (the loss rule when month 60's crisis is skipped; cooldown vs «Krise i <måned>»). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to see whether continuing would start a crisis,
@@ -2299,6 +2427,7 @@ So that I can see a cost coming before it hits and plan my money (FR-57).
 
 **Slice:** `explain`
 **Extension points:** after-action hooks (reacting when an option is taken, given or closed); selection proposers (the savings target's bank messages); facts (open-option status from `phone`; activity spend by kind from `work`)
+**Blocked by:** #123 (progress clamped at 0). Settle these first and add the decided rule to the criteria.
 
 As a player,
 I want to save towards something I choose and see what activities have cost this year,
@@ -2330,6 +2459,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
+**Blocked by:** #123 (returning testers and `testers_left`); #82, #69 and #108 (metric definitions, the written-explanations rubric, the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
@@ -2376,6 +2506,7 @@ So that the analysis never sees an email address (FR-50, NFR-3).
 **Tier:** Core
 
 **Slice:** `— (content)`
+**Blocked by:** #123 (frozen templates gaining placeholders). Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want the figures tuned and the library frozen before testers start,
