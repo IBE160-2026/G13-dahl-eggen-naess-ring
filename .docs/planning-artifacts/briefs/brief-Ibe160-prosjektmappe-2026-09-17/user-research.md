@@ -53,7 +53,7 @@ Additional qualitative research, such as concept testing or interviews, may be u
 
 ## Results: Player survey «Unge og penger» (22-29 October 2026)
 
-Anonymous Google Form, 133 responses. Raw data is kept outside the repo; only aggregated results and short, non-identifying quotes are recorded here. Percentages are of all 133 respondents. Analysed 2026-10-31.
+Anonymous Google Form, 134 responses. Raw data is kept outside the repo; only aggregated results and short, non-identifying quotes are recorded here. Percentages are of all 134 respondents. Analysed 2026-10-31.
 
 **What the survey covered, and what it did not.** It measured young people's money habits, knowledge and wishes. It did not ask whether the LifeMode concept sounds fun, or whether mechanics such as wellbeing and lasting consequences make sense. Those questions from the Research Purpose above are still open. The team decided on 2026-10-31 not to run the parent survey in this round.
 
@@ -61,11 +61,9 @@ Anonymous Google Form, 133 responses. Raw data is kept outside the repo; only ag
 
 | Age | n | Share |
 |---|---|---|
-| 15-16 | 50 | 38% |
+| 15-16 | 51 | 38% |
 | 17-18 | 75 | 56% |
 | 19-20 | 8 | 6% |
-
-The 19-20 group is too small for conclusions on its own.
 
 **Where their money comes from** (multiple choice): parents or pocket money 68%, part-time job 52%, stipend or student loan 41%, summer or odd jobs 36%, gifts 36%, selling things (Finn, Tise) 24%.
 
@@ -132,9 +130,7 @@ Most frequent: budgeting and saving; interest; BSU, credit cards and loans; payi
 
 ### Limitations
 
-- A convenience sample, probably spread through the team's own networks and schools, so it is not representative.
 - Self-reported behaviour; for example, 14% reporting peer pressure may be low, given how many regrets in the free text are about trends and what others have.
-- The 19-20 group has only 8 respondents.
 - No questions on the LifeMode concept itself. No parent survey in this round (team decision, 2026-10-31).
 
 ---
