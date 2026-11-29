@@ -408,7 +408,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
 | #126 | Freeze vs "the playtest starts anyway": a playtest-minimum gate or a rule that the playtest may run unfrozen, a tuning deadline before the freeze, and an owner and events-per-week target for event authoring. Before 8.6-8.11. | 10.3 |
 | #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
-| #117 | D12, D25 and D26 and rule 10 still describe the player setting hours, «forbruksnivå» and «plasser» (Rule Set wording only). | — |
+| #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 | #73 | The real delivery date, and the §4.4 dates checked against it. | — |
 
 ### UX Design Requirements
