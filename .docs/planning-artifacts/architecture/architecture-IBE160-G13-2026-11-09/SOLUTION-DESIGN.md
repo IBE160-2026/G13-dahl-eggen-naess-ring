@@ -139,7 +139,7 @@ content/
 
 - **A playthrough keeps the version it started with (NFR-4).** A changed figure or event only reaches games started afterwards.
 - **Frozen before the playtest.** Once a version is frozen, only text corrections are allowed in it. A change to a figure, option or flag needs a new version folder. The automatic checks on every pull request (CI) enforce this with a fingerprint of everything that isn't text.
-- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail.
+- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail, except size and variety checks the freeze lists as waived when the library is short; the checks that keep the game correct can't be waived (AD-7, #126).
 - **Tests have their own figures,** so tuning the game doesn't break the answer key.
 
 Content authors write and review events as ordinary pull requests. There is no admin tool.
@@ -170,7 +170,7 @@ Login is built in the backend, as the team's reference setup prescribes. Supabas
 
 **Where data is:** player data is in the EU. Railway keeps its own platform logs, including client IP addresses, in the US for 90 days. The team has accepted this for the playtest, and the player information says so. Our own logs hold no email address or IP address (NFR-3, NFR-11).
 
-**Fallback:** if Supabase pauses or fails, the database moves to Railway Postgres by changing one setting. That would be recorded as a departure from the course requirement.
+**Fallback:** if Supabase pauses or fails, the database moves to Railway Postgres: a `pg_dump` and restore first, then one setting changes (AD-14, #125). That would be recorded as a departure from the course requirement.
 
 ## 9. The frontend
 
@@ -227,7 +227,7 @@ The exact request and response shapes are in `openapi.json`, which is generated 
 | Changing the game | `POST /api/game/actions` for every game action, including starting, ending early and playing again |
 | Each action carries | A new `request_id` (UUID), the `playthrough_id`, the `month`, and the action. Send the same `request_id` again when retrying. Only game actions are retried automatically; after a lost sign-up, login, password or deletion response, fetch `GET /api/game` or show the login screen |
 | Knowing if the view is stale | `playthrough_id` + `state_version` identify a state. Fetch again on open, reload and reconnect, and before the player's next input after a tab return or 5 minutes idle (FR-8). If the state changed, the input is dropped and the player sees «Spillet ble oppdatert på en annen enhet.» If the recap is due, the input is dropped and the recap shows first |
-| Month plan | The view carries `plan_version`. Send it back inside the continue action; a mismatch means another device changed the plan |
+| Month plan | The view carries `plan_version`. Send it back inside the continue action and every month-plan action (place, remove, same as last month); a mismatch means another device changed the plan |
 | Text | The backend sends finished Norwegian game text with the figures and the player's nickname filled in. The frontend never calculates or formats an amount. The frontend owns button and label text, offline and saving notices, and the player information page |
 | Wellbeing status | Each wellbeing figure with a status comes as `{value, band}`, where `band` is `good`, `warn` or `bad`. This covers this month's score and three parts, the average so far (empty until month 19), the year's average on the year end, and the ending. Show the band; never work it out from the number, since the trivselsmål is configuration |
 | Date | The view carries `year`, `calendar_month` (1-12) and age for the timeline. Turn 1-12 into a month name and nothing more. Dates in game text are already written |

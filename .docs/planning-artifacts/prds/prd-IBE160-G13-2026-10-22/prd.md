@@ -2,7 +2,7 @@
 title: LifeMode PRD
 status: final
 created: 2026-10-22
-updated: 2026-11-26
+updated: 2026-11-29
 ---
 
 # PRD: LifeMode
@@ -214,7 +214,7 @@ The journeys follow Markus's life in order, so UJ-6, at 17, comes before UJ-4, a
 | Session | One in-game year, from January to December, about 10-15 minutes on a phone. A playthrough is five sessions |
 | Sitting | One real-world stretch of play. A sitting can be shorter or longer than a session |
 | Spending level | Low, normal, or high: the share of the player's wage after tax that's spent each month (rule 16). Costs come on top |
-| Steady wage | Wage income in each of the last three months. A card and a consumer loan need it |
+| Steady wage | Wage income in each of the last three months: this month and the two before, as in rule 8. A card and a consumer loan need it |
 | Teaching point | One sentence saying what an event teaches |
 | Teaser | A short line about what comes next, at the end of a session or in a recap |
 | Threshold | The ending wellbeing needed for a real win, 50 by default (rule 12, FR-41) |
@@ -338,6 +338,8 @@ The dates are set from the playtest start, because the exact delivery date isn't
 
 **If the core still isn't playable by the playtest:** the playtest starts on 8 Dec as planned, on what is playable, and isn't postponed (#76). Metrics that need a full playthrough or an ending (SM-3, SM-5, SM-8) are reported as not measured. The other metrics are reported for the parts testers could play, and the report names the parts they couldn't.
 
+**Content freeze and tuning (#126):** the content freeze is separate from the Extensions freeze above. It is the pull request that opens the playtest and freezes the library and the figures (FR-58, architecture AD-7), and it merges by the core checkpoint. Testers never play an unfrozen library, so nothing changes under a running playthrough (NFR-4). The tuning values (OQ-8) are due 3 days before the content freeze, so the last days go to content and failing gates, not to tuning. If the library is short at the freeze, the freeze still happens: gates for the library's size and variety may report instead of fail for that version, but the playtest minimum always fails the check. That minimum is: every content item passes its schema, open options agree (FR-48), the second reference run reaches goals 1 and 2 (FR-9b), no hollow-win run reaches 50 (FR-33), at most one active month per seeded playthrough has no event (FR-46b), every offer message exists, each rule 8 trigger has a crisis event, and the basic activities exist (FR-53). The report names every gate that reported instead of failing. **Content owner:** one team member is the content lead, named in the sprint status. They own the event plan, review every content pull request, and track a target of about 25 events a week (regular and crisis together) until FR-17's minimums are met. Writing starts now against the addendum's schemas, and tuning runs on the drafts (#48).
+
 ## 5. Features
 
 **FR overview.** Every FR, in the order it appears. The FRs are grouped by feature, so their numbers aren't in order. A dash means the FR serves the section as a whole rather than a single journey. FR-9, FR-32, and FR-46 are split into parts (a, b, c) that can each become a story. The tier column says what gives way first when time runs short. The team aims to build every FR (§4.4).
@@ -416,9 +418,9 @@ A new player can create a user with an email address and a password they choose.
 **Consequences (testable):**
 - Creating a user asks only for an email address, a password, and a nickname, plus the "stay logged in" choice (FR-5). No real age is collected.
 - **Nickname:** 2-16 characters (configuration): letters, including æ, ø, and å, digits, spaces, and hyphens. Spaces before and after are removed. The screen says the nickname is only for the player and needn't be their real name. It needn't be unique, isn't used to log in, and no other player ever sees it. There's no word filter, because only the player sees it.
-- **Where the nickname is used:** messages and other game text can address the player by it (FR-54). The server fills it in, the same way it fills in figures, and the text reads correctly with any nickname the rules allow.
+- **Where the nickname is used:** messages and other game text can address the player by it (FR-54). The server fills it in, the same way it fills in figures, and the text reads correctly with any nickname the rules allow. Game text never puts the nickname in the genitive («Markus'», «Maks»), and the content check fails a text that does.
 - **Changing the nickname:** the player can change it in the settings. Text shown after that uses the new nickname, and nothing else in the game changes.
-- The password must have at least 8 characters (configuration). There are no other rules for what it contains, and paste and password managers work.
+- The password must have at least 8 and at most 128 characters (configuration). There are no other rules for what it contains, and paste and password managers work. A nickname or password that is too long is refused with a message that says the maximum.
 - The player types the email address once. Before the user is created, the screen shows the address back ("Sjekk at e-posten er riktig") with a way to change it, so a typo is caught without asking for the address twice, as WCAG 2.2 criterion 3.3.7 Redundant Entry requires (NFR-2).
 - The player information (NFR-3) is shown on the create-user screen, before the user is created.
 - An email address that already has a user can't be used to create another one. The game then says the address is in use and points to **Log in** and the forgotten-password link. This is the only place the game shows that an address has a user (see addendum).
@@ -446,7 +448,7 @@ A player who has forgotten their password can reset it by email from the login s
 - Reset emails are limited per address (default 1 a minute and 5 a day) and, once an email relay is switched on, in total per day below the relay's daily quota (OQ-4). The screen shows the same message whether an email was sent, held back by a limit, or the address has no user.
 - After a reset, every device that was logged in is logged out.
 - The player's game is unchanged after a reset.
-- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11).
+- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11). The forgotten-password screen and a used or expired link then tell the tester to contact the team instead of waiting for an email (#125).
 
 #### FR-4: Change password
 
@@ -457,6 +459,8 @@ A logged-in player can change their password from inside the game.
 - The new password has the same minimum length as in FR-1.
 - The old password stops working immediately.
 - Every other device is logged out. The device where the password was changed stays logged in.
+- Changing the password cancels any reset link that hasn't been used (FR-3).
+- A wrong current password counts as a failed login for that address and network (FR-2). When the count reaches the limit, this device is logged out, and logins for the address from that network pause as in FR-2.
 - The player's game is unchanged.
 
 **If left out (Extension, §4.4):** a player who wants a new password uses forgotten password (FR-3). Nothing else changes.
@@ -467,7 +471,7 @@ A logged-in player can log out from inside the game, because a player needs this
 
 **Consequences (testable):**
 - After logging out, the game can't be reached on that device without logging in again.
-- The player can also choose **Log out on all devices**, for example after forgetting to log out on a school PC.
+- The player can also choose **Log out on all devices**, for example after forgetting to log out on a school PC. It logs out this device too, which then shows the login screen, and it cancels any reset link that hasn't been used (FR-3).
 - A device that was logged out from somewhere else can't make a choice. Its next action shows the login screen, and the game is unchanged.
 - **Staying logged in:** at login and when creating a user, the player chooses whether to stay logged in on this device. The box is unticked by default. Unticked, the login ends when the browser ends its session, or after 30 minutes with no activity. Some browsers keep the session through a restart, so on a shared PC the 30 minutes is the limit the game can promise, and the player information says so (2026-11-23). Ticked, it lasts until the player logs out or hasn't played for 30 days. Both times are configuration.
 
@@ -476,7 +480,7 @@ A logged-in player can log out from inside the game, because a player needs this
 A logged-in player can delete their account and game data from inside the game, after confirming.
 
 **Consequences (testable):**
-- Deleting requires the current password and can't be undone.
+- Deleting requires the current password and can't be undone. A wrong one counts as a failed login, as in FR-4.
 - After deletion, the email address and the game data are gone, and the old login no longer works.
 - Every device is logged out. A device that is still open can't save anything to the deleted account.
 - The same email address can create a new user afterwards.
@@ -568,7 +572,7 @@ The game starts at age 15 with a pengegave drawn at random between NOK 10,000 an
 - The amount is drawn once per playthrough and stored, so it stays the same when the player resumes. Starting again draws a new amount.
 - **Resuming the start:** the playthrough starts when the player confirms a life goal, and the pengegave is drawn then. If play stops before the first real choice, the next login continues at the first step not done yet, and steps already done aren't asked again.
 - Engine tests can set a fixed amount.
-- A new player reaches the first real choice within about 2 minutes of opening the game. This is checked in playtests.
+- A new player reaches the first real choice within about 2 minutes of creating the user. This is checked in playtests, on the server, as SM-10 (FR-50). The time before the user is created isn't measured, because the game measures nothing in the browser (NFR-3).
 
 ### 5.4 Months, sessions, and events
 
@@ -615,7 +619,7 @@ A month has two parts. When it opens, the engine runs rule 1 up to interest on s
 - The player can take money actions and open options, and change the month plan, until they continue, so they can clear a trigger before the rule 8 check.
 - **Warnings before continuing:** before the player continues, the money view shows the rule 8 trigger status and goal progress after the planned activities' payments. If the plan would set off a trigger, continuing asks the player to confirm. In month 59, the warning says a crisis in month 60 would be the last chance before the ending. In month 60, if a trigger was true at the end of month 59, it says that continuing with the trigger still true gives the loss ending (FR-41).
 - **Result screens:** an option's result shows that option's own effect. The month's wellbeing and the BSU deduction are worked out when the player continues, and the December summary marks the deduction as expected.
-- Every request that changes the game names the month it belongs to. A request for an earlier month, such as one from another device, is refused (NFR-7). Continuing also carries the version of the month plan the device showed. If the plan has changed since, for example on another device, the server refuses and the device reloads (NFR-7).
+- Every request that changes the game names the month it belongs to. A request for an earlier month, such as one from another device, is refused (NFR-7). Continuing also carries the version of the month plan the device showed. If the plan has changed since, for example on another device, the server refuses and the device reloads (NFR-7). Placing or removing an activity or a one-off shift, and «same as last month», carry it too, so a device showing an older plan can't change an evening that has changed since.
 - **Month 60:** actions that only take effect the next month, such as an hours offer or the spending level, are hidden or marked as having no effect, and the slot and upcoming-cost previews are empty.
 - After month 60, the player goes to the ending (FR-41). Month 60's summary says that continuing ends this life. A playthrough counts as completed once its ending is calculated.
 
@@ -693,6 +697,7 @@ An automated check validates the content library and plays seeded test playthrou
 - **Reports (the check doesn't fail):** the share of events before 18 with two free options, from a run at NOK 0 (FR-17); LK20 coverage (FR-17); drawn events left per in-game year (FR-46b); dropped follow-ups (FR-46c); ending wellbeing at 1-4 slots (FR-52); invitations per in-game year (FR-55); the boundary runs in worked example 17b and careless run 21c in worked example 21 (FR-33).
 - **Run policies:** seeded runs follow the careless and careful policies in FR-9b, with unexpected expenses from the run's seed.
 - **Until tuning is frozen:** while the library is being written and the tuning values are open (deadline in Rule Set v1's parameter table), only the schema gate and the open-option gate (FR-48) fail the check. The other hard gates report as warnings until tuning is frozen before the playtest, and fail from then on. This keeps CI green while content grows.
+- **At the content freeze (#126):** if the library is short, the freeze may let the size and variety gates report instead of fail for that version, and the report names them. The playtest minimum in §4.4 always fails the check.
 
 #### FR-46: Event scheduling
 
@@ -801,7 +806,7 @@ Each month the player has a few activity slots for their free time. They fill th
 - **Never required:** an empty slot has no effect, and the player can always continue with empty slots (FR-49).
 - **One-off shifts:** a one-off shift (FR-47) takes one slot, like an activity. The plan shows its hours and pay, and removing it while the month is open frees the slot again.
 - **School and work as blocks:** the plan shows school and work as fixed blocks that the player can't move. Each month starts with empty slots, and plans don't carry over. The look is UX.
-- **Same as last month:** one action places last month's activities again, where they're still available. Each one is checked like any placement (FR-53).
+- **Same as last month:** one action places last month's activities again, where they're still available. Each one is checked like any placement (FR-53). They're placed in last month's slot order until this month's slots run out, and the ones that don't fit or can't be placed are listed as not placed.
 - **What a slot is worth:** the content check reports ending wellbeing for the reference runs at 1, 2, 3, and 4 slots, so the team can tune what a slot is worth (OQ-8).
 - **No days or times:** the plan has no days, times, or dates within the month (D26).
 - **Engine figures only:** the plan's total for the planned activities is calculated by the engine (NFR-4). It covers the activities' costs only, never wages.
@@ -815,7 +820,7 @@ An activity is a pre-written thing to do in an activity slot. Some are always av
 - **Always available:** a basic set (FR-17). At least two basic activities cost nothing, need no flags, and cover ages 15-20, so a player with NOK 0 can always plan.
 - **Invitation activities:** available only in the month their invitation arrives (FR-55).
 - **Once a month:** the same activity can be planned at most once a month (configuration).
-- **Planning moves no money:** a planned activity shows its cost and its effects. An activity that the player couldn't pay for now, on top of the activities already planned, is shown with the missing amount and can't be placed (FR-45). Removing a planned activity before continuing is free and leaves no trace.
+- **Planning moves no money:** a planned activity shows its cost and its effects. An activity that the player couldn't pay for now, on top of the activities already planned, is shown with the missing amount and can't be placed (FR-45). The check pays the planned activities and then the new one in slot order, the way continuing would: a card-payable one goes on the card when card use is on and it fits whole under what's left of the limit, and otherwise on the current account and savings. The missing amount shows only when neither works. Removing a planned activity before continuing is free and leaves no trace.
 - **Applied on continuing:** when the player continues, the engine applies the planned activities in slot order at the end of the choice step (rule 1), before wellbeing. Each one is checked again for eligibility (age range, flags, invitation month) and for payment, which follows FR-45. One that fails either, for example after a BSU deposit or after the moped was sold, is dropped with a short note and has no effect (worked example 25). A card blocked by a payment plan can't pay for an activity.
 - **On top of spending:** activity costs come on top of the spending level (rule 16), like event options. The month summary lists each activity and its cost.
 - **Wellbeing:** effects follow rule 12. They're added after rule 12's rows (its fixed monthly changes, such as those for the spending level, debt interest, and low free time), to that month's score only, and all activities together move each part at most ±15 a month (configuration). The stress and social life that carry over, and the rows themselves, don't include them, and activities never change free time (FR-33, worked example 26).
@@ -853,7 +858,7 @@ The engine decides which messages arrive each month, in the same selection step 
 **Consequences (testable):**
 - **Drawn and triggered:** invitations, info messages, and drawn offers are drawn from the playthrough's seed. Bank messages and the other offers are triggered by the state, not drawn. Both kinds are decided when the month opens and stored (FR-12). Reloading or switching device shows the same messages.
 - **Who can get one:** a message needs the player's age to be in its age range, all its required flags set, and none of its blocking flags set. An invitation is drawn only if its activity is eligible this month (age range and flags). Payment isn't part of the check, so a player with little money still gets paid invitations. A one-off message can't have appeared before in the playthrough.
-- **Bank messages:** they're triggered when progress towards the savings target (FR-57) or towards goal 1, the only goal with a percentage (FR-9), passes 25, 50, 75, or 100%. Progress is measured when the month opens, after rule 1's steps up to interest on savings. Each threshold is sent once per target in a playthrough. If several are passed in one month, only the highest is sent, and pinning the same option again doesn't resend thresholds already sent. One more bank message reports savings interest: the first month the interest earned so far passes NOK 50 (configuration), once per playthrough, with the engine's figure (UJ-3).
+- **Bank messages:** they're triggered when progress towards the savings target (FR-57) or towards goal 1, the only goal with a percentage (FR-9), passes 25, 50, 75, or 100%. Passing means reaching it or going above it, compared on the exact amounts, not a rounded percentage: NOK 75,000 of NOK 100,000 sends the 75% message, NOK 74,999 doesn't, and progress that reaches the price sends the 100% one. Progress is measured when the month opens, after rule 1's steps up to interest on savings. Each threshold is sent once per target in a playthrough. If several are passed in one month, only the highest is sent, and pinning the same option again doesn't resend thresholds already sent. One more bank message reports savings interest: the first month the interest earned so far passes NOK 50 (configuration), once per playthrough, with the engine's figure (UJ-3).
 - **Offers always arrive:** each offer in the FR-18 table arrives as a message in its offer month, and so does the car licence result (FR-30). A player who doesn't qualify yet still gets it, and it shows what's missing (FR-48). An offer message isn't sent if its option has already been taken, can't be taken again under its one-at-a-time rule, or has closed. Nothing can push an offer out.
 - **Drawn offers:** the employer's extra shifts (FR-47) and the gift moped (FR-29) are drawn offers. Each has required and blocking flags and a chance per in-game year (configuration), and can be taken only in the month it arrives (FR-54). Extra shifts are offered only under FR-47's conditions.
 - **Answers about hours:** when the player has asked for more or fewer hours (FR-47), the employer's answer arrives as a triggered offer the next month, can be answered only in that month, and doesn't count towards the message limit.
@@ -886,7 +891,7 @@ The money view shows progress towards one savings target the player picks, the c
 
 **Consequences (testable):**
 - **Savings target:** the player can pin one option with a price, such as the moped licence, even one that hasn't opened yet. The view then shows when it opens (FR-18). An option with two prices, such as a new or a used moped, is pinned as one of them. Pinning moves no money and isn't a choice, and the target can be changed in any month.
-- **Progress:** the current account plus savings against the price, at most 100%, calculated by the engine. BSU and the card don't count, so progress uses the same money as the missing amount shown when card use is off (FR-48). Bank messages can name the progress (FR-55). Before the player continues, progress is shown after the planned activities' payments, marked as such (FR-49).
+- **Progress:** the current account plus savings against the price, between 0 and 100%, calculated by the engine. A negative sum shows as 0%, and so does negative net savings for goal 1 (FR-9c). BSU and the card don't count, so progress uses the same money as the missing amount shown when card use is off (FR-48). Bank messages can name the progress (FR-55). Before the player continues, progress is shown after the planned activities' payments, marked as such (FR-49).
 - **Cleared:** when the pinned option is taken, given as a gift, or closes, the target is cleared with a short note.
 - **Life goal:** progress towards the life goal is shown as in FR-9.
 - **Upcoming costs:** next month's known fixed and everyday costs, plus loan, payment-plan, and family-loan instalments. The card is shown as its current balance, not a forecast. In month 60 there's nothing to show (FR-49).
@@ -907,6 +912,7 @@ The player has a current account, a savings account, and, if they open one, a BS
 - An option can be picked only if the player can pay for it from the current account and savings, plus the card if card use is on and the cost fits under the limit. An option they can't pay for is shown with the missing amount and can't be picked. Every event has at least one option with no cost (FR-17).
 - Tax, fixed costs, everyday costs, consumer-loan and payment-plan instalments, and unexpected expenses are always charged, even if the current account goes below NOK 0. Card payments, family-loan instalments, and spending never take it below NOK 0, and spending never draws on savings (rule 16).
 - A negative current account has no interest or fee. It can't pay for choices, and the next income pays it off first.
+- **What a choice can use:** savings cover every payment that would take the current account below NOK 0, so the current account is below NOK 0 only when savings are empty. The money a choice can use is the current account plus savings, never counted below NOK 0, plus the card where the payment order allows it. The missing amount is the cost minus that money.
 - **Money actions:** in any month, from the money view, the player can:
   - move money between the current account and savings, from NOK 1 up to what the source holds
   - deposit in BSU from the current account, or withdraw the whole BSU (FR-22)
@@ -925,7 +931,7 @@ The player has a current account, a savings account, and, if they open one, a BS
   | Card-payable monthly costs and spending | Card first while card use is on, as far as it fits under the limit (FR-23). What doesn't fit of a cost is charged as in the next row. What doesn't fit of spending comes from the current account only, up to what it holds: spending never draws on savings or takes the account below NOK 0 (rule 16) |
   | Tax, fixed and everyday costs, consumer-loan and payment-plan instalments, unexpected expenses | Current account, then savings as far as they reach; always charged, even if the current account goes below NOK 0 |
   | Card bill, family-loan instalments | Current account, then savings as far as they reach, never taking the current account below NOK 0 (rule 5, FR-26, FR-27). Worked example 7 pays NOK 4,000 of a NOK 6,000 bill this way |
-  | Extra card payment, and early payoff of a consumer loan, a family loan, or a payment plan (money actions) | Current account, then savings. An amount above what they hold is refused (NFR-7) |
+  | Extra card payment, and early payoff of a consumer loan, a family loan, or a payment plan (money actions) | Current account, then savings. An amount above what they hold is refused (NFR-7), and so is an extra card payment above the card balance |
 
   BSU never pays for anything.
 - **Activities:** an activity (FR-53) is paid like an event option, under the payment order above. With card use on, a card-payable activity that fits whole under the limit goes on the card. Otherwise it's paid from the current account, then savings. It's never split between the card and the accounts, and it's paid when the player continues, not when it's planned (worked example 27).
@@ -944,12 +950,13 @@ A job comes with fixed weekly hours. The player can't set them freely: hours cha
 
 **Consequences (testable):**
 - The player has at most one part-time or full-time job, plus a summer job in July. The job offer states the weekly hours (FR-18), and the player gets them by taking the job. The player can quit in any month. Every change of hours applies from the next month.
+- **Quitting or changing job:** it takes effect from the next month, so the player has the job for the rest of this month. One-off shifts already placed this month stay, and are paid at the next income step as stored. A pending hours request is cancelled, so no answer arrives, and an open hours offer lapses at once. This also applies when the full-time job replaces a part-time job.
 - Monthly pay is weekly hours × 52 / 12 × the hourly rate for the player's age, in whole kroner, for at most 173 h a month (rule 10). A full-time week of 37.5 h at 18+ pays NOK 31,694 a month, and a 40 h week pays NOK 33,742.
 - **Weekly limit:** hours never go above rule 10: 12 h a week in grunnskole (months 1-18), and 40 h a week from month 19. An hours change is checked against the limit of the month it applies from, so a change made in month 18 can set up to 40 h for month 19.
-- **Monthly cap:** a summer job and part-time hours share one monthly cap of 173 h. The engine cuts the summer job to fit at July's income step, using that month's hours, extra shifts included. With 30 h a week of part-time work (130 h), a 120 h summer job is cut to 43 h. If the player's hours leave 0 h when the offer is made, the summer job can't be taken: its message still arrives (FR-55), shows that the monthly cap is full, and says why. If an hours change or extra shifts would cut a summer job the player has taken, the game warns before the player confirms. If July's cut leaves 0 h, the summer job is cancelled with a note.
+- **Monthly cap:** a summer job and part-time hours share one monthly cap of 173 h. The engine cuts the summer job to fit at July's income step, using that month's hours, extra shifts included. With 30 h a week of part-time work (130 h), a 120 h summer job is cut to 43 h. If the player's hours leave 0 h when the offer is made, the summer job can't be taken: its message still arrives (FR-55), shows that the monthly cap is full, and says why. Until July's income step, the cap is checked again with July's hours as they stand whenever the player tries to take it, so quitting or ending extra shifts in June can make room (rule 10). If an hours change or extra shifts would cut a summer job the player has taken, the game warns before the player confirms. If July's cut leaves 0 h, the summer job is cancelled with a note.
 - A full-time job is 37.5 h a week and can be raised to 40 through an hours offer.
-- **Hours offers:** the player can ask for more or fewer hours from the job view, one request at a time. The employer answers with a message the next month (FR-55): an offer of 2 h a week more or fewer (configuration), within rule 10's limit for the month it applies from and never below 4 h a week (configuration). If the player is already at the limit, or at the floor when asking for fewer, the answer says no and why. The player says yes or no in that month, and an offer not answered by the end of the month lapses. The offer shows what it would leave after spending each month and the next month's slot count, like an extra-shift offer (worked example 25).
-- **One-off shifts (enkeltvakter):** a player with a job sees the employer's one-off shifts for this month in the job view and in the month plan's activity picker. Each has a name (flavour) and its hours, from the content library. Placing one takes a slot (FR-52). Its pay is its hours × the hourly rate for the player's age in the month the shift is worked, rounded once when it's placed, paid with next month's wage at its income step (rule 1: the plan never adds wages to the current month; #114), taxed as wage income in the month it's paid (FR-21), and linked to the shift as its cause (FR-36). The shift shows when the pay comes. Since no income step follows month 60, no one-off shifts are offered then. A shift can be placed only if this month's hours with it stay within rule 10 (the weekly limit × 52 / 12) and the 173 h monthly cap. It has no wellbeing effect of its own: the slot it takes is its cost.
+- **Hours offers:** the player can ask for more or fewer hours from the job view, one request at a time. The employer answers with a message the next month (FR-55): an offer of 2 h a week more or fewer (configuration), within rule 10's limit for the month it applies from and never below 4 h a week (configuration). When 2 h would cross the limit or the floor, the offer stops at it: 37.5 h goes to 39.5 h and then to 40 h, and 5 h goes to 4 h. If the player is already at the limit, or at the floor when asking for fewer, the answer says no and why. The player says yes or no in that month, and an offer not answered by the end of the month lapses. The offer shows what it would leave after spending each month and the next month's slot count, like an extra-shift offer (worked example 25).
+- **One-off shifts (enkeltvakter):** a player with a job sees the employer's one-off shifts for this month in the job view and in the month plan's activity picker. Each has a name (flavour) and its hours, from the content library. Placing one takes a slot (FR-52). Its pay is its hours × the hourly rate for the player's age in the month the shift is worked, rounded once when it's placed, paid with next month's wage at its income step (rule 1: the plan never adds wages to the current month; #114), taxed as wage income in the month it's paid (FR-21), so a shift worked in December counts in the next year's tax, and linked to the shift as its cause (FR-36). The shift shows when the pay comes. Since no income step follows month 60, no one-off shifts are offered then. A shift can be placed only if this month's hours with it stay within rule 10 (the weekly limit × 52 / 12) and the 173 h monthly cap. It has no wellbeing effect of its own: the slot it takes is its cost, so its hours don't count in rule 12's free time, and the month's slot count doesn't change (worked example 29).
 - **Extra shifts:** they add the offer's amount (default +4 h) to the weekly hours for the offer's number of months (default 3), from the next month. Weekly hours are the setting plus any running extra shifts, never above rule 10, so an offer is capped at the limit. An hours offer changes the weekly hours and leaves running extra shifts as they are. Extra shifts come from an event option or an employer message (FR-55). They're offered only to a player with a job who is below the weekly limit and has no extra shifts running, and only while a later income step remains, so not in month 60. The offer shows the kroner it would leave after spending at the player's level, not only the extra wage (worked example 25).
 - **Ending extra shifts:** running extra shifts can be ended from the job view, from the next month. Quitting or changing job ends them.
 - **Never in a slot, except one-off shifts:** weekly hours and extra shifts never take an activity slot, and no wage is paid outside the income step. The month plan shows them as work from the month they start (FR-52). Only a one-off shift takes a slot.
@@ -973,7 +980,7 @@ The player can save in a savings account at 2.87% a year or in BSU at 5.61% a ye
 - When the player pays no tax, the game says plainly that the BSU deduction is NOK 0, and shows that BSU still pays off through the higher interest (worked example 6).
 - The game shows the real interest even when it's small. For example, NOK 3,000 earns NOK 84 in a year.
 - BSU deposits are capped at NOK 27,500 per calendar year. The game accepts at most what's left of the year's cap and shows how much that is.
-- BSU money can't pay for choices or cover a negative balance. The player can withdraw the whole BSU. It then closes for the rest of the playthrough, and any BSU deductions received are taken from the payout at once.
+- BSU money can't pay for choices or cover a negative balance. The player can withdraw the whole BSU. It then closes for the rest of the playthrough, and any BSU deductions received are taken from the payout at once. A BSU closed during the year gets no deduction that December (rule 9).
 
 #### FR-23: Fixed and everyday costs
 
@@ -992,12 +999,12 @@ From the 18th birthday, the player pays for mobile and transport every month. Be
 
 #### FR-24: Unexpected expenses
 
-Unexpected expenses come up at random, such as a broken phone screen or a moped repair. Realizes UJ-4.
+Unexpected expenses come up at random, such as a broken phone screen, a moped service or a moped repair. Realizes UJ-4.
 
 **Consequences (testable):**
 - An unexpected expense is stored with a system cause, so "Hvorfor?" explains it from the rules.
-- **How often:** one unexpected expense per in-game year by default, in a drawn month, of a kind that fits the player then. The number, amounts, and conditions are configuration.
-- An expense tied to something the player owns, such as a moped repair, is drawn only while they own it.
+- **How often:** one unexpected expense per in-game year by default, in a drawn month, of a kind that fits the player then. The number, amounts, and conditions are configuration. Month 1 is never drawn, so the pengegave always comes before any expense (FR-11).
+- An expense tied to something the player owns, such as a moped service or repair, is drawn only while they own it.
 - An unexpected expense is a deduction, not an event, so it doesn't use an active month. If it pushes the current account below NOK 0, rule 8 starts a crisis month where the player can respond.
 
 #### FR-25: Consumer loans
@@ -1010,6 +1017,8 @@ From age 18, the player can take a consumer loan, repaid in equal monthly instal
 - The amount can be from NOK 5,000 up to 3× the average monthly wage over the last three months, minus the player's other debt, not counting family loans, rounded down to the nearest NOK 1,000. The player picks the amount in steps of NOK 1,000 (2026-11-23). Below NOK 5,000 no loan is offered. The multiplier is configuration.
 - The term is 12, 24, or 36 months (configuration; the loan sheet shows the engine's figures for each term before the loan is taken). A loan may run past age 20, and what's left counts as debt in the ending.
 - The player can have one consumer loan at a time, and can pay off what's left at any time with no fee.
+- A loan taken in month M is paid out at once, and its first interest and instalment come at month M+1's debt step (rule 4).
+- **When no loan can be taken** (under 18, no steady wage, months 59-60, a loan already running, or a cap below NOK 5,000), the loan sheet shows what's missing instead of quotes (FR-48), and asking for a quote gets the same refusal as taking the loan would.
 
 **If left out (Extension, §4.4):** there is no consumer loan. The FR-18 consumer-loan row and its month-49 offer message (FR-55) drop, and so do the loan in FR-48's open options, paying off a consumer loan in FR-45, its tip in FR-19, and the loan refusals in NFR-7. Rule 4 stays, because payment plans (rule 15) and family loans (FR-27) use it, and F1 stays an engine test of rule 4.
 
@@ -1020,10 +1029,10 @@ From age 18, a player with a steady wage can get a credit card, under rule 5. Re
 **Consequences (testable):**
 - If the wage stops later, the card stays open.
 - The limit is fixed for the playthrough. It's configuration, NOK 5,000-10,000, with NOK 10,000 as the default.
-- When taking the card, the player chooses how the bill is paid: the whole balance, the minimum, or a fixed amount of at least the minimum, in steps of NOK 100. They can change it at any time, and the change applies from the next bill. If nothing is set, which only happens in engine tests, the whole balance is paid.
+- When taking the card, the player chooses how the bill is paid: the whole balance, the minimum, or a fixed amount of at least the minimum, in steps of NOK 100. They can change it at any time, and the change applies from the next bill. A fixed amount below a later month's minimum pays that minimum plus any overdue amount instead, so the setting alone never causes a missed minimum, and a fixed amount at or above the balance pays it in full with no interest (rule 5). If nothing is set, which only happens in engine tests, the whole balance is paid.
 - The bill is paid at the debt step and never takes the current account below NOK 0. Paying less than the minimum counts as a missed minimum (rule 8).
 - A missed minimum leaves an overdue amount, and later payments cover that first (rule 5).
-- An extra payment lowers the balance at once. It doesn't undo interest already charged that month.
+- An extra payment lowers the balance at once. It doesn't undo interest already charged that month. It can be at most the card balance, and a larger amount is refused (NFR-7).
 - A NOK 3,200 balance, with only the minimum paid each month, is paid off after 13 months, NOK 3,606 in total (worked example 4, F3).
 - While card use is on, purchases and card-payable monthly costs, such as fuel, go on the card as long as they fit under the limit. An event purchase that doesn't fit is paid as a whole from the current account, then savings (FR-45), and the game says the card was declined. Spending follows FR-23.
 - The player can turn card use off at any time.
@@ -1038,7 +1047,8 @@ In some events and crisis months, family can give or lend money. Talking to fami
 - Help isn't always on offer, and it often covers only part of the amount. Whether family can help, and how much, is drawn once per event or crisis month and stored. Asking again in the same event or crisis month shows the same answer, moves no money, and doesn't use up a crisis step (FR-32b).
 - A family loan carries 0% interest and is repaid in monthly instalments set by the event.
 - Each instalment is the loan divided by the number of months, rounded to whole kroner, and the final instalment makes the total exact. NOK 5,000 over 6 months is NOK 833 five times and NOK 835 (worked example 8).
-- If the current account and savings can't cover an instalment (FR-45), it moves to the end of the loan, and stress rises, but no higher than 50 (rule 12). A family loan never takes the current account below NOK 0. What's left at 20 counts as debt.
+- The first instalment comes the month after the loan is taken (rule 4).
+- If the current account and savings can't cover an instalment (FR-45), it moves to the end of the loan, and stress rises, but no higher than 50 (rule 12). An instalment they can cover only part of is not paid at all that month: the whole instalment moves, so none is ever split. A family loan never takes the current account below NOK 0. What's left at 20 counts as debt.
 - A player has at most one family loan at a time, from age 15. While it's being paid back, family can still give advice or a gift, but doesn't lend more.
 - A family loan doesn't count towards the debt trigger (FR-32). Otherwise a teenager with no income would go into crisis from any loan.
 
@@ -1075,6 +1085,8 @@ By age 18, some players get a car licence as a gift from their parents. In month
 **Consequences (testable):**
 - The gift is drawn before the paid licence is offered. A player with the gift is never offered the paid licence.
 - The gift costs the player nothing. Car fuel is a transport cost (FR-23).
+- **How car fuel is charged (#48):** borrowing the car costs a flat amount of fuel each month, NOK 658 by default (Rule Set v1 parameters), charged at the fixed-cost step in every month the player borrows it, all year. It's card-payable. The player starts or stops borrowing in the money view, and the change applies from the next month, like the spending level. It comes on top of the public transport ticket or the moped's costs, because the parents use the car too.
+- **What the licence gives (#48):** the option to borrow the car; car events, which are drawn only while the player borrows the car (`borrows_car`); the invitation activity «Biltur med venner», which needs the same flag (activity catalogue); and the licence in the room. It doesn't change wages, jobs, or activity slots.
 - The paid licence works as in FR-28: a payment only.
 - How often the gift comes is configuration (OQ-8).
 - Every price has a source and a date (#29).
@@ -1112,7 +1124,7 @@ A crisis month has up to three linked choices with realistic actions, such as se
 - **Always started:** F4 has one test per trigger.
 - **Check when it opens:** when the crisis month opens, after that month's income and costs, the triggers are checked again. If none is true, the crisis is skipped with a short note, with no crisis stress and no cooldown, and the month's event is chosen again (FR-46, worked example 10).
 - **One at a time:** however many triggers are true, one crisis month starts. Its event follows the most urgent trigger: below zero, then missed minimum, then debt. It names every true trigger.
-- **Cooldown:** no new crisis month starts in the two months after one, except month 60 (FR-41). The game shows any trigger that's true during a cooldown. The cooldown is configuration.
+- **Cooldown:** no new crisis month starts in the two months after one, except month 60 (FR-41). The game shows any trigger that's true during a cooldown, with the first month a crisis can start, and continuing asks the player to confirm only when the next month can be a crisis month (FR-49). The cooldown is configuration.
 
 ##### FR-32b: Crisis events, steps, and options
 
@@ -1224,7 +1236,7 @@ The engine calculates what another choice would have led to. It does so only whe
 **Consequences (testable):**
 - **The comparison:** the line compares the chosen option with the option in the same event whose direct kroner effect differs most from it. Ties go to the option listed first.
 - **Debt cost:** if the choice put money on a card or a loan, the line shows the interest linked to it (FR-36). For example: «Byturen på kortet sto for 406 kr av rentene dine.»
-- **Money kept:** otherwise, if the two options' direct effects differ, the line shows the difference grown with savings interest (rule 2) from the month after the choice to the 20th birthday. Spending NOK 15,000 of the pengegave in month 1 instead of saving it gives «Hadde du valgt å spare alt, ville du hatt 17 270 kr mer da du fylte 20.»
+- **Money kept:** otherwise, if the two options' direct effects differ, the line shows the difference grown with savings interest (rule 2) from the month after the choice to the 20th birthday. Spending NOK 15,000 of the pengegave in month 1 instead of saving it gives «Hadde du valgt å spare alt, ville du hatt 17 270 kr mer da du fylte 20.» The line follows the sign: «mer» when the other option would have left more money, and «mindre» when it would have left less, so saving it instead of spending it gives «Hadde du valgt å bruke alt, ville du hatt 17 270 kr mindre da du fylte 20.»
 - **No figure to show:** if neither applies, the line is a pre-written text, plus the difference in the two options' stored wellbeing effect where there is one. The game never shows a figure the engine didn't calculate.
 - **Activity groups:** for a group of activities on the ending screen (FR-42), the line is "money kept", as for a single choice. It shows the group's cost, each part grown with savings interest from the month after it was paid to the 20th birthday, as if the player had done none of them, plus any card interest linked to the group (FR-36). In FR-42, the group still ranks by its plain kroner sum, without the interest growth. The line also names the group's summed wellbeing effect (FR-42), so free time isn't shown as pure loss (NFR-8). D15 covers groups (worked example 28).
 - **No re-runs:** a line never re-runs later months or events, so no earlier game states need to be stored.
@@ -1261,6 +1273,7 @@ Realizes UJ-5.
 - Ending wellbeing exactly at the threshold gives the real win, and a goal measure exactly at its target counts as reached (worked example 18).
 - If a trigger is true at the end of month 59, month 60 is a crisis month, even during a cooldown.
 - A trigger that first becomes true at the end of month 60 doesn't give a loss. The summary names it.
+- Only the two month-ends count: the check when month 60 opens decides whether it's a crisis month, not the ending. If that check skips the crisis and the same trigger is true again at the end of month 60, it's a loss (rule 8).
 - Test: minimum missed in months 58 and 59 and paid in month 60 is not a loss (worked example 11).
 
 #### FR-42: Ending summary
@@ -1325,8 +1338,9 @@ In the playtest environment only, the game keeps a small record for each account
 - **What's counted:** time to the first choice, session lengths, the days the tester played, the highest month reached in each playthrough, completed playthroughs with their ending, goal, and net savings at 20, playing again after an ending, and starting over before 20. For the month plan and the phone, the record also counts the months with at least one applied activity, the months whose applied activities differ from the month before, the time from the first change to the month plan to continuing, and how many of the invitations received had their activity applied. No choices or other game content are kept.
 - **How time is measured:** on the server. Time to the first choice runs from creating the user to the first confirmed real choice, so the time before that isn't included. Session length adds up the time between confirmed actions in one in-game year, and a gap above 10 minutes (configuration) doesn't count.
 - The records survive when a playthrough is deleted (FR-43).
-- **Deleting an account:** when a tester deletes their account (FR-44), the record goes with it, and only a count of testers who left is kept, with no link to anyone. A tester who creates a user again with the same email address keeps the same tester code, and counts as the same tester.
+- **Deleting an account:** when a tester deletes their account (FR-44), the record goes with it, and only a count of testers who left is kept, with no link to anyone. A tester who creates a user again with the same email address keeps the same tester code, and counts as the same tester. The count of testers who left counts deletions, because nothing links it to an address: a tester who comes back stays in it, and shows in the export as the same code with a new record.
 - **Linking the code:** the team loads the list of email addresses and tester codes into the playtest environment with a command, in its own table apart from the records. The code is looked up from the user's email address when the records are exported, so it's stored in one place only. The tester never types the code. The list is deleted with the records after the analysis (NFR-3).
+- **Sign-up only for testers (#125):** while the setting is on, creating a user (FR-1) accepts only an address on the loaded list. Any other address gets the same neutral refusal, before the check for an address in use, so it never learns whether the address has a user. With the setting off, sign-up is open.
 - **Switched off elsewhere:** the setting is off by default and on only in the playtest environment. It's off in the examiner's local run, and a test covers both states.
 - **Test users:** accounts used for checks (NFR-11) are marked and left out of the records and the export.
 - **Tester code:** records are exported with the tester code, not the email address (NFR-3).
@@ -1369,14 +1383,27 @@ The email address, the password, and the nickname (FR-1) are the only things the
 - The nickname is shown only to the player, never to anyone else, and is deleted with the account (FR-44).
 - A player can reach only their own data.
 - A player can delete their account and game data (FR-44).
-- Before creating a user, the player sees short information in plain Norwegian: what is stored, what for, how long, how to delete it, and which services handle the data (the hosts for the frontend and its proxy, the backend and the database, and any email relay). The full text can also be opened from inside the game.
+- Before creating a user, the player sees short information in plain Norwegian, the player information below. The full text can also be opened from inside the game.
 - An account and its game data are deleted after 12 months without play (configuration). The player information says so, and no email is sent about it. If the deletion job is cut (cut list: login hardening), the player information doesn't promise it, and the job goes on the "before go-live" list.
 - The game uses no analytics, advertising, or tracking cookies or scripts, and loads nothing from third parties.
 - Only the current playthrough, or the last finished or ended one, is kept (FR-43). In the playtest environment, the records in FR-50 are the one exception, and the playtesters' information describes them.
 
-**Playtests:** only 18-20-year-olds take part, and they see the player information before they start. The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
+**Player information (#125):** this list is the one source for what the player information contains. The short version on the create-user screen and the full page (`/personvern`) both cover every item, in plain Norwegian:
+1. **Who the game is for:** players aged 15-20. In the playtest, only the invited testers, aged 18-20.
+2. **Who to contact:** in the playtest, the playtest data holder, by name and email address (below). Before go-live, the contact is settled with the privacy review (#24).
+3. **What is stored:** the email address, the password as a hash, the nickname, and the game data. Network addresses are processed briefly for the attempt limits. In the playtest also the records (FR-50) and the link between the email address and the tester code.
+4. **What for:** login, password recovery, and saving the game. In the playtest also measuring the success metrics (§7.1) by tester code.
+5. **How long:** until the player deletes the account, or after 12 months without play (only if the deletion job is built). In the playtest, everything is deleted when the analysis is done, no later than the December delivery.
+6. **How to delete it:** «Slett bruker» in the menu deletes the account and the game data at once, with no way back (FR-44).
+7. **Which services handle the data:** Vercel (the frontend and the `/api` proxy), Railway (the backend, in the EU), Supabase (the database, in the EU), and any email relay (none in the playtest). Railway keeps its platform logs, with IP addresses, in the US for 90 days, and Vercel keeps runtime logs for 1 hour (NFR-11).
+8. **What isn't done:** no marketing, no sharing with others, no AI, and no analytics, advertising, or tracking.
+9. **Staying logged in:** some browsers keep a session through a restart (FR-5).
 
-**Scope of the privacy work:** LifeMode is a school project. The team runs the playtest within the measures above and needs no approval for it. Who is responsible for the data, the legal basis, and what applies to players as young as 15 are settled only if the game is developed further (§4.3, #24).
+**Playtests:** only 18-20-year-olds take part, and they see the player information before they start. While the playtest records are switched on (FR-50), only the addresses on the team's tester list can create a user. Anyone else gets a neutral refusal, which doesn't say whether the address has a user (#125). The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
+
+**Who holds the playtest data (#82):** the team. One team member is the playtest data holder. They are named with an email address in the player information as the contact point, keep the email-to-code list and every export on their own machine, and delete them with the rest. The quiz, the written explanations and the survey are collected outside the game, in a form that asks only for the tester code and the answers, and the data holder keeps them on the same terms. The game itself stores none of them.
+
+**Scope of the privacy work:** LifeMode is a school project. The playtest is a user test of a course product, not research: the results are used only in the course delivery, the testers are adults who take part after reading the player information, no special categories of data are collected, the analysis sees tester codes only, and everything is deleted by the delivery. On that basis the team applies for no approval and sends no notification (for example to Sikt). The team doesn't claim a legal exemption of its own: the course lecturer confirms this before the playtest, and the team records the confirmation in the repo. If the lecturer asks for an approval, the team follows that. Who is responsible for the data, the legal basis, and what applies to players as young as 15 are settled only if the game is developed further (§4.3, #24).
 
 ### NFR-4: Correct, explainable figures
 
@@ -1385,7 +1412,7 @@ The backend engine decides every financial result and all critical game state, a
 **Figures:**
 - They follow Rule Set v1, use real Norwegian 2026 values, and are held fixed for the whole playthrough (D6).
 - Every figure is stored as configuration with its source and date, never hard-coded.
-- The worked examples are the test answer key. New rules get worked examples and unit tests in the same way (brief addendum, worked examples 7-28).
+- The worked examples are the test answer key. New rules get worked examples and unit tests in the same way (brief addendum, worked examples 7-29).
 - **Frozen test figures:** the worked examples run against their own frozen copy of the figures, so tuning the game's figures doesn't change the tests. When the engine and the answer key disagree, Dahl decides which is wrong. The key changes only after a second, independent calculation.
 - **Exact arithmetic:** money and rates are calculated with exact decimals or whole øre, never binary floating point, so that rule 2's "0.5 rounds up" lands the same way every time. Example: 11,645 × 0.70 = 8,151.5 rounds to NOK 8,152 (worked example 19), but a float gives 8,151.4999… and NOK 8,151.
 
@@ -1409,7 +1436,7 @@ The server decides every result. The device sends only the player's inputs, neve
   - moving to the next month before the real choice is made, or with a crisis unfinished (FR-49)
   - a second real choice in the same month (FR-49)
   - a change to the month plan for a month that isn't the current one, or after the player has continued (FR-49)
-  - continuing with a month plan that has changed since the device loaded it (FR-49)
+  - continuing, or placing or removing something in the month plan, with a plan that has changed since the device loaded it (FR-49)
   - a choice after the game has ended, or in a playthrough that no longer exists
 - **Options and offers:**
   - an option that wasn't offered, was shown as unavailable, or hasn't unlocked yet (FR-18)
@@ -1420,7 +1447,7 @@ The server decides every result. The device sends only the player's inputs, neve
   - an hours request while one is pending or an hours offer is open, or an answer to an hours offer that isn't open (FR-47)
   - a loan term that isn't one of the allowed terms, or a loan amount below NOK 5,000, above what the player can borrow, or not in steps of NOK 1,000 (FR-25)
   - a loan or credit card before the 18th birthday (rule 6), a card or loan with no steady wage (FR-25, FR-26), or a loan in months 59-60 (rule 6)
-  - turning card use on while a payment plan blocks the card (rule 15)
+  - turning card use on while a payment plan blocks the card (rule 15), or an extra card payment above the card balance (FR-26)
   - a BSU deposit when the year's cap is used up, or after the BSU has closed (FR-22)
   - the experience bought when available money after debt is below its price, for example with a loan payout (FR-9, rule 13)
 - **Belongings:**
@@ -1496,11 +1523,11 @@ There are 10-20 playtesters before the December delivery, all 18-20-year-olds. T
 | ID | Signal | Metric | Target | Validates |
 |---|---|---|---|---|
 | SM-1 | Understanding | Can explain how an earlier decision affected a later outcome | 70% or more | FR-36, FR-38, FR-42, UJ-3 |
-| SM-2 | Understanding | 5-question money quiz, before and after | Higher after | FR-19, FR-38, FR-40 |
+| SM-2 | Understanding | 5-question money quiz, before and after | Mean score at least 1 point higher after (of 5) | FR-19, FR-38, FR-40 |
 | SM-3 | Understanding | Can say what the wellbeing score shows, and why their ending came out as it did | 60% or more | FR-33, FR-41, FR-42, UJ-5 |
 | SM-4 | Understanding | Can explain why more work hours gave them fewer activity slots | 60% or more | FR-47, FR-52, UJ-6 |
 | SM-5 | Behaviour | Completes the full playthrough from 15 to 20 | 70% or more | FR-15, FR-41 |
-| SM-6 | Behaviour | Comes back voluntarily for another sitting or a replay within 3 days | 50% or more | FR-15, FR-16, UJ-2 |
+| SM-6 | Behaviour | Comes back voluntarily, on a later day of the test period, for another sitting or a replay | 50% or more | FR-15, FR-16, UJ-2 |
 | SM-7 | Experience | "It felt more like a game than schoolwork" (1-5) | Median 4 or higher | FR-34, FR-52 to FR-56, UJ-6 |
 | SM-8 | Experience | Describes two playthroughs with different choices as different stories | 60% or more | FR-43, FR-46, UJ-5 |
 | SM-9 | Experience | "The money parts were easy to follow" (1-5) | Median 4 or higher | FR-38, FR-45, FR-57, UJ-4 |
@@ -1508,9 +1535,15 @@ There are 10-20 playtesters before the December delivery, all 18-20-year-olds. T
 | SM-11 | Pace | One session, one in-game year | 10-15 minutes on a phone | FR-15, FR-46 |
 | SM-12 | Mission | A parent or teacher wants to try the game after the team shows it to them | At least one, noted by the team | — |
 
-- **Counted from records:** completion, coming back within 3 days, time to the first choice, and session length are counted from the playtest records (FR-50) in the playtest environment (NFR-11). The counts cover every sitting a tester plays, not only the first. Coming back is measured over each tester's own first 3 days, and the team sends no reminders during them. The window can be extended later if the test period allows it.
-- **Written explanations (SM-1, SM-3, SM-4):** after the last sitting, each tester answers these in writing in a few sentences, without the game open. Two team members score each answer against a fixed rubric as correct, partly correct, or wrong, and only correct answers count towards the target. The rubric is written before the playtest, and disagreements are settled together. This replaces the testers' own judgement of whether they understood. The rubric is `.docs/planning-artifacts/playtest/rubric-written-explanations.md` (draft, #69).
-- **Quiz and survey:** the quiz is taken before the first sitting and after the last one. Its questions still need a teacher's review (#108). The quiz and the playtest survey use a random tester code instead of a name or email address.
+- **Counted from records:** completion, coming back, time to the first choice, and session length are counted from the playtest records (FR-50) in the playtest environment (NFR-11). The counts cover every sitting a tester plays, not only the first.
+- **Metric definitions (#82, 2026-11-29):**
+  - *SM-2:* counted over the testers who took both quizzes, as the mean of each tester's score after minus their score before. One point is one more right answer per tester on average, the smallest gain the team reads as learning in a group of 10-20. "Higher after" alone could not fail.
+  - *SM-6, what is asked and what is voluntary:* the invitation asks each tester for one thing, the first sitting on the first day of the test period. Everything after it is voluntary, and the team sends no reminders. A tester comes back when the records show play on a later day (Europe/Oslo) within the test period. A tester whose first sitting is on the last day is left out of SM-6 and reported separately. The window is the test period, so it fits a 3-day test (F14), and it grows if the test period is extended.
+  - *SM-10:* from creating the user to the first confirmed real choice, in server time (FR-50). FR-11 uses the same start. The first screen and typing the sign-up form aren't counted, because the game measures nothing in the browser (NFR-3).
+  - *After the last sitting:* the after-quiz, the written explanations and the survey go to every tester when the test period ends, so "after the last sitting" is the same moment for everyone.
+  - *Who counts:* SM-3 counts the testers whose records show an ending, and SM-8 the testers who started a second playthrough. The others are reported as a count. Because only the first sitting is asked for, SM-3, SM-5 and SM-8 measure voluntary play too.
+- **Written explanations (SM-1, SM-3, SM-4):** after the last sitting, each tester answers these in writing in a few sentences, without the game open. Two team members score each answer against a fixed rubric as correct, partly correct, or wrong, and only correct answers count towards the target. The rubric is written before the playtest, and disagreements are settled together. This replaces the testers' own judgement of whether they understood. The rubric is `.docs/planning-artifacts/playtest/rubric-written-explanations.md` (ready for the team's approval, #69).
+- **Quiz and survey:** the quiz is taken before the first sitting and after the last one. Its questions still need a teacher's review (#108). The note to send the teacher, with the five questions, the answer key and the LK20 aims, is `.docs/planning-artifacts/playtest/quiz-for-teacher-review.md`. The quiz and the playtest survey use a random tester code instead of a name or email address.
 - **Planning time:** the time spent on the month plan is counted from the records (FR-50), and the playtest survey asks whether planning the month felt quick (7.2).
 - **Restarts:** starting over before 20 (FR-43) can lower the completion figure, so the team also counts how often testers do it, separately from playing again after an ending. Testers who deleted their account are reported as a separate count.
 - **Core not playable:** if the core isn't playable from 15 to 20 by the playtest, §4.4 sets which metrics are reported as not measured.
@@ -1556,19 +1589,19 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources for the other figures: Rule Set v1 parameters, `research/prices-oq3-oq17-2026-11-12/` | Team | Writing those events and final tuning |
+| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). *Proposed 2026-11-29, for the team to approve in PR review:* the moped is driven 300 km a month in April-October (NOK 186 of fuel, unchanged), and borrowing the parents' car costs NOK 658 of fuel a month (531 km, the average for 18-19-year-olds in TØI 2138/2026). Moped service (NOK 2,900) is a kind of unexpected expense while the player owns a moped, not a fixed cost. The amounts of other moped repairs still need a source. Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources: Rule Set v1 parameters, and "Content and figure decisions" in the addendum | Team | Only the moped repair amounts, which block the moped repair expenses. Other events don't wait for it (#126) |
 | OQ-4 | How password reset email works at low cost at go-live: the relay (Resend is built in), a verified domain, and its quota. The playtest is settled by NFR-11 (team-made reset links, no email, 2026-11-13), and the examiner's local run by NFR-6 (#30) | Team, before go-live | Go-live only |
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
 | OQ-13 | The exact delivery date, and a check of the tentative dates in §4.4 against it | Team | Sprint planning |
 | OQ-14 | Verify in the sprint-1 hosting spike what the architecture decided (AD-14, #68): Railway in EU West (Amsterdam) with Supabase Postgres in Frankfurt, sleeping switched off so there's no cold start (NFR-10), the 300 ms server budget between the two regions, and a cost of about USD 5-8 a month (NFR-5). The fallback is Railway Postgres, used only if Supabase pauses or fails | Backend, sprint 1 | First playtest |
 | OQ-15 | The approved proposal isn't in the repo. The examiner's guide requires anything left out or changed from it to be described and justified, so the proposal needs adding to the repo, and the "Changes from the proposal" table in the addendum needs finishing | Team | Delivery |
 | OQ-16 | The driving game: whether a retry has a fee and how large, how many situations a route has, and how many the player must get right. Its look is UX. Moved to V2 with FR-51 (#51, 2026-11-23) | Team, UX | V2 |
-| OQ-17 | The activity catalogue: the team approves the starting catalogue (6 basic and 16 invitation activities, with kinds and dated prices, in `research/prices-oq3-oq17-2026-11-12/activities-spending.md`), finds sources for the nine prices marked [ASSUMPTION] (café, small concert, laser tag, birthday gift, pizza evening, restaurant, cabin weekend, local LAN, shopping trip), and sets each activity's effects (OQ-8). Also whether "school work" belongs in it as stress relief before exam months, or is left out, since the MVP has no school results | Team | Writing activities |
-| OQ-18 | Whether friends such as Emma recur by name across a playthrough. In the MVP that's flavour only, with no relationship state | Team, UX | Writing messages |
+| OQ-17 | The activity catalogue. *Proposed 2026-11-29 (#57), for the team to approve in PR review:* `briefs/brief-Ibe160-prosjektmappe-2026-09-17/activity-catalogue.md` has 7 basic activities (3 free) and 15 invitation activities, each with a kind, a price with a dated source, and starting effects within ±10. «Skolearbeid» is left out, because the MVP has no school results. The effects are starting values for tuning (OQ-8). See "Content and figure decisions" in the addendum | Team | Nothing once approved; the effects are tuned under OQ-8 |
+| OQ-18 | Whether friends such as Emma recur by name across a playthrough. *Proposed 2026-11-29 (#57):* yes, as decoration only. Four fixed friends (Emma, Jonas, Amir, Ida) send the friend messages, with no relationship state, and no message refers to an earlier one (activity catalogue, "Named friends recur") | Team, UX | Nothing once approved |
 
 **OQ-8 tuning values:**
 - *Money:* goal targets, spending levels and their social effect, the card limit, how often family helps (the survey suggests about half of those in need), the parents' insurance share, how fast the moped loses value, how often the car licence gift comes, and unexpected expenses per year.
-  - Evidence for the goal targets: the second reference run in FR-9b, with the café (NOK 100) as the cheapest paid basic activity, ends at NOK 113,950, and its lowest available money in months 49-60 is NOK 67,014. With a NOK 2,500 expense each June, the figures are NOK 100,488 and NOK 56,374. That still passes, but only NOK 488 above goal 1, so any new monthly cost can tip it (validation 2026-11-13, #48).
+  - Evidence for the goal targets: the second reference run in FR-9b now uses the activity catalogue's cheapest paid basic activity, «Svømmehallen» (NOK 40) at 15-17 and «Kafé med en venn» (NOK 129) at 18-19. A hand calculation from worked example 20 (2026-11-29, #48) gives about NOK 115,600 at 20, with a lowest available money in months 49-60 of about NOK 69,000. With a NOK 2,500 expense each June, the figures are about NOK 102,200 and NOK 58,300: goal 1 passes by about NOK 2,200. If the swimming pool were cut, the café in every month would give about NOK 98,600 with the expenses, which misses goal 1. With the earlier café price (NOK 100 in every month) the margin was NOK 488 (validation 2026-11-13). The seeded runs give the real figures (addendum, "Content and figure decisions").
 - *Wellbeing and threshold:* wellbeing weights, start values, monthly changes, and threshold (a player on low spending at exactly 25 h a week lands on it, worked example 17b). The threshold and the activity effects are tuned together, because activities move the 25-26 h boundary (worked example 26d).
 - *Scheduling and content:* the idle check interval, active months and their positions, boomerang delays, which belongings get room layers, and the planning policy of seeded runs (FR-9b).
 - *Month plan and phone:* the slot divisor (20) and maximum (4), the activity effect range (±10) and monthly cap (±15), messages a month (3), invitations a month (0-2), extra-shift offers a year, and the gift moped's chance per year (FR-55).
