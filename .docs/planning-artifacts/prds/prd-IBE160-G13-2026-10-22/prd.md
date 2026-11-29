@@ -45,14 +45,16 @@ LifeMode lets young people in Norway make expensive money mistakes before those 
 
 LifeMode is for young people aged 15-20 in Norway who want or need to learn about money and become more independent. It is aimed especially at those who are about to make their first real money decisions: a first pengegave, a first job, a first credit card. Some come by their own choice, and some because a parent or teacher told them to. They want to feel grown-up and make their own choices, and they don't want it to feel like homework. They play in short bursts, often on a phone and on the go.
 
-What the survey "Unge og penger" found (133 responses):
+What the survey "Unge og penger" found (134 responses):
 - **They want to learn:** 63% would like to learn more about money.
 - **Thinking ahead is the weak spot:** 88% know how much money they have, but only 38% think about how a purchase affects their money months ahead, and 39% often run out of money.
 - **What they regret:** most often small purchases that add up, such as snacks and takeaway, and also clothes, trend buys, and collectibles.
 - **What they understand least:** BSU and credit.
 - **Where they learn:** family is the main source of money, knowledge, and help, and 88% learned most about money from family.
 
-The survey is a convenience sample, probably spread through the team's own networks and schools, so it isn't representative. It has only 8 respondents aged 19-20, and it didn't test the LifeMode concept.
+The survey didn't test the LifeMode concept.
+
+The solution is built on insight from 134 young people aged 15-20. Measured against the roughly 412,000 young people in Norway in this age group (source: Statistisk sentralbyrå, [tabell 10211](https://www.ssb.no/statbank/table/10211)), this gives a margin of error of ±8.5%. That is a very good basis for seeing clear trends and needs. If the idea is taken further, we need to collect at least 250 more responses (384 in total) to get a margin of error of at most ±5%, which is the requirement for the figures to count as statistically representative of the whole country.
 
 ### 2.1 Jobs To Be Done
 

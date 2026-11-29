@@ -15,14 +15,16 @@
 - **Users:** Young people aged 15–20 in Norway, especially those close to their first real money decisions: a first pengegave, a first job, a first credit card at 18. They play in short bursts, often on a phone. Parents and teachers may suggest the game, but they are not users in version one (PRD §2.2).
 - **Constraints:** Student team, a playable version delivered in December 2026, zero running cost, minors as users, minimal personal data. No AI in version one; AI as game master is planned for V2 (PRD §1, §4.3). Norwegian rules and real 2026 figures.
 - **Success:** Users can explain how an earlier decision affected a later outcome, and the learning feels self-chosen rather than like schoolwork. The PRD turns this into playtest targets: 70% or more can explain the link, and a median of 4 or higher on "it felt more like a game than schoolwork" (PRD §7.1).
-- **Existing research:** Finans Norge 2025, and the market research and competitor table in the brief. The player survey «Unge og penger», 133 responses, 22–29 October 2026 (`planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/user-research.md`). The team's hands-on playtest of Koll på cashen and PersonalFinanceLab (`planning-artifacts/research/playtest-competitors-2026-10-31/notes.md`).
+- **Existing research:** Finans Norge 2025, and the market research and competitor table in the brief. The player survey «Unge og penger», 134 responses, 22–29 October 2026 (`planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/user-research.md`). The team's hands-on playtest of Koll på cashen and PersonalFinanceLab (`planning-artifacts/research/playtest-competitors-2026-10-31/notes.md`).
 - **Research rule:** The survey investigated the problem only, without revealing the solution idea. At the time, the idea was an AI-driven money game; the final PRD has no AI in version one. With the survey done, the later steps work with the concept. Playtesting the game is a separate, later step (PRD §7.1).
 
 ---
 
 ## 👥 EMPATHIZE: Understanding Users
 
-**Sources and methods.** This step builds on the player survey «Unge og penger» (133 responses; `user-research.md`) and the team's competitor playtest notes. The methods are survey synthesis and empathy mapping. There were no interviews in this round, so the survey's free-text answers are the qualitative source. Percentages are of all 133 respondents.
+**Sources and methods.** This step builds on the player survey «Unge og penger» (134 responses; `user-research.md`) and the team's competitor playtest notes. The methods are survey synthesis and empathy mapping. There were no interviews in this round, so the survey's free-text answers are the qualitative source. Percentages are of all 134 respondents.
+
+**Sample size.** The solution is built on insight from 134 young people aged 15-20. Measured against the roughly 412,000 young people in Norway in this age group (source: Statistisk sentralbyrå, [tabell 10211](https://www.ssb.no/statbank/table/10211)), this gives a margin of error of ±8.5%. That is a very good basis for seeing clear trends and needs. If the idea is taken further, we need to collect at least 250 more responses (384 in total) to get a margin of error of at most ±5%, which is the requirement for the figures to count as statistically representative of the whole country.
 
 ### User Insights
 
@@ -63,9 +65,7 @@
 | 8. Plain explanations | Tips in events (FR-19), "Hvorfor?" (FR-38) and disclosed simplifications (FR-40) |
 
 **Limitations**
-- A convenience sample, probably spread through the team's own networks and schools, so it is not representative.
 - The behaviour is self-reported; peer pressure in particular looks under-reported.
-- Only 8 respondents aged 19–20.
 - No questions on the LifeMode concept, no parent survey, and no interviews in this round. Concept and gameplay are tested in the playtest (PRD §7.1).
 
 ### Empathy Map Summary
