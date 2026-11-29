@@ -60,6 +60,10 @@ The story isn't done until these are in place. Story 10.4 checks NFR-7's whole l
 | Can be cut | 8.4, 8.5, 9.5 |
 | Core | all the others, 9.1 («Hvorfor?») included |
 
+**Rule for every story: keep the spine's conventions and stack.** Every story keeps the pinned versions ([Stack](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#stack)) and the [Consistency Conventions](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#consistency-conventions) (naming, time, logging, config split, tests, lint and format, review), whether or not its own criteria repeat them.
+
+**Rule for every story: the trace from plan to code stays visible.** Each story is built on its own branch, and its commits and pull request name it: the title starts with `Story X.Y:`, and the PR body lists the FR, NFR, AD and UX-DR IDs the story cites and the issues it depends on. The spec that `bmad-build` writes for the story is committed in `.docs/implementation-artifacts/` with the code. If the build has to differ from the story or its source, the PR says why, and the story and the source (PRD, spine or UX) are updated in the same PR, so the plan and the code never disagree.
+
 ## Story index
 
 All 74 stories in build order. The link goes to the story; Tier and Slice are copied from the story's own lines (kernel parts left out, see the story).
@@ -353,11 +357,14 @@ One row per NFR. The requirement itself is in the [PRD](prds/prd-IBE160-G13-2026
 
 ### Additional Requirements
 
-**Starter template and scaffold (affects Epic 1, Story 1)**
+The rest of what every story builds on is in the architecture spine. It isn't repeated here, so the two can't drift apart:
 
-- No starter template is named. The project is greenfield: the repo holds only planning documents today. The architecture's Structural Seed is the scaffold: `backend/` (`app/` with the composition roots `main.py`, `cli.py` and `registry.py`, `settings.py`, the shared kernel `shared/` with `engine/`, `content/`, `persistence/`, `api/`, `jobs/` and `tests/`, and one slice folder per epic domain in `features/<slice>/` (`account`, `life`, `money`, `year`, `phone`, `work`, `credit`, `belongings`, `explain`, `playtest`), each with its pure `engine/` and, when needed, `api.py`, `models.py`, `jobs.py`, `cli.py` and `tests/` (AD-21); `migrations/`; `Dockerfile` built from the repo root), `content/` (`config/v1/`, `config/test-v1/`, `config/backfill.yaml`, `library/v1/` with its subfolders), `infra/` (Caddyfile, Caddy Dockerfile with the origin-secret guard), `.github/workflows/` (`ci.yml`, `daily-check.yml`), `.railway/railway.ts`, `compose.yaml`, `.env.example`, committed `openapi.json`, `README.md`, and `frontend/` (`src/app/` with thin routes that compose the slices, `src/shared/` with `api/` (incl. `config.ts`), `ui/`, `gates/`, `styles/tokens.css` and `fonts/`, `src/features/<slice>/` with the same slice names, `src/shared/test/fixtures/`, `e2e/` with `manual-checks.md`, `scripts/`, `vercel.json`, `Dockerfile`, `package.json` + `package-lock.json`). The group builds the frontend too (since 2026-11-23).
-- Stack pins: Python 3.12, uv with committed `uv.lock` and `--locked` installs, FastAPI 0.165.x + Uvicorn, Pydantic 2 + pydantic-settings, SQLAlchemy 2.1.x async + asyncpg 0.32.x, Alembic 1.20.x, PyJWT 2.x, bcrypt 5.x, Jinja2, resend[async], PostgreSQL 17, Caddy 2.11.x (≥ 2.11.8), Docker Compose plugin, Railway Hobby (EU West), Supabase Free Postgres (Frankfurt), Resend Free (off until go-live).
-- Frontend stack pins: Node 24 LTS (`engines.node: "24.x"`), npm with committed `package-lock.json` and `npm ci`, Next.js 16.4.x (≥ 16.4.5) App Router with `output: 'standalone'` and Cache Components off, React 19, TypeScript 5.9.x `strict`, openapi-typescript 7.x + openapi-fetch, Vitest 5.x + Testing Library on jsdom, Playwright 1.65.x + @axe-core/playwright, ESLint 9.x, Prettier, stylelint; Vercel Hobby (Root Directory `frontend`, `fra1`, production branch `playtest`).
+| What | In the spine | Used by |
+|---|---|---|
+| The scaffold: repo layout, composition roots, `shared/` and `features/` (no starter template; the project is greenfield) | [Structural Seed](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#structural-seed) | Built in 1.1 and 1.2 |
+| Pinned versions: Python, uv, FastAPI, SQLAlchemy, Alembic, Postgres 17, Node 24, Next.js and the rest | [Stack](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#stack) | Set in 1.1 and 1.2, kept by every story |
+| Naming, time, logging, config split, accounts, deletion, daily jobs, health, monitoring, performance, frontend code, lint and format, review, tests | [Consistency Conventions](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#consistency-conventions) | Every story (see Rules for every story) |
+| What the architecture leaves to stories: the action union and endpoints, state and view fields, content schemas, event authoring, screen layout, the device matrix, go-live items | [Deferred](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#deferred) | The story that builds each part |
 
 **Architecture decisions (ARCHITECTURE-SPINE AD-1 to AD-21; frontend AD-17 to AD-20 added 2026-11-23, #122; vertical slices AD-21 added 2026-11-26)**
 
@@ -386,33 +393,6 @@ One row per decision. The decision, its rules and its reasons are in [ARCHITECTU
 | [AD-19](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-19--design-tokens-have-one-source-styles-are-css-modules) | Tokens and CSS Modules | 1.2, 4.2, 8.1 |
 | [AD-20](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-20--frontend-tests-run-against-the-real-backend-with-the-accessibility-gate-in-ci) | Frontend tests against the real backend | 1.2, 2.9, 10.5 |
 | [AD-21](architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md#ad-21--vertical-slices-with-a-shared-kernel) | Vertical slices with a shared kernel | 1.1, 1.2, 2.5, 2.6, 8.11 |
-
-**Consistency conventions**
-
-- Naming: Python snake_case, DB tables plural snake_case, JSON snake_case, API paths `/api/<noun>`, content ids as in the addendum schemas (`E-041`). UUIDs for users, sessions, playthroughs and request ids.
-- Time: UTC `timestamptz`; the engine never reads a clock; one `now` per transaction; day-based playtest metrics in Europe/Oslo.
-- Logging: stdlib JSON lines with server request id, game `request_id`, `user_id`, `code` and `duration_ms`; one access-log middleware (Uvicorn's off) without client addresses or query strings; never email, password, nickname or reset token (except the local/ci email stand-in); server time per month process+save logged.
-- Config split: game figures (pinned per playthrough) in `content/config/vN/`, each with its Rule Set v1 parameter row; operational limits in `settings.py` with PRD defaults.
-- Accounts: `users.nickname` validated by one FR-1 function; `users.last_active_at` NOT NULL, written only by the auth dependency.
-- Deletion cascades from parents; `tester_codes` has no link to `users`.
-- Daily jobs inside the backend process at a fixed UTC hour, each under an advisory lock, as idempotent deletes: inactive accounts (via `delete_account`), expired sessions and reset links, attempt rows older than 24 h.
-- `GET /api/health` (no auth) returns 200 once content is loaded and the database answers.
-- Monitoring: a daily GitHub Actions check against the playtest (login with a test account, Caddy's 403 without the secret, no `error` log line in 24 h via a read-scoped Railway token), alerting on failure and keeping Supabase awake.
-- Performance: p90 ≤ 300 ms server time per month process+save in the playtest; a CI regression bound with headroom.
-- Frontend code: App Router, client components for game screens, `<html lang="nb">`, bokmål only with no i18n library, chrome words from EXPERIENCE's word table, no `NEXT_PUBLIC_*` and no secrets, relative `/api` only, a static Content-Security-Policy (`default-src 'self'`), no Vercel Analytics or Speed Insights.
-- Lint and format on every PR: ruff check + ruff format --check; ESLint (incl. no `fetch` outside `src/shared/api/`, import zones `app` → `features` → `shared` with no feature → feature (AD-21), no colour literals), Prettier --check, stylelint, `tsc --noEmit`.
-- Review: no ruleset on `main`; every PR is reviewed by hand before merge, never on red CI, either in GitHub (comments or an approval) or live with the group, after which the author may merge; `playtest` takes merges from `main` only; AI code is reviewed the same way.
-- Tests: pytest; engine tests without a DB; DB tests on Postgres 17 with the migrated schema (compose locally, a service container in Actions), never SQLite; one test per NFR-7 refusal (null and omitted separately); worked examples, F1-F4 and F6-F10, refusals, replays, the seed script, the import-boundary checks with their planted-violation self-test (AD-1, AD-21), the single Alembic head and the content check on every PR. pytest runs with `--import-mode=importlib`; a slice's own tests live in `features/<slice>/tests/`, the kernel's in `shared/tests/`, and real-app, database and cross-slice tests in `backend/tests/`, outside the `app` package.
-
-**Left to stories by the architecture (Deferred table)**
-
-- The members of the action union; the account, session and disclosure endpoints; request and response models (follow the FRs).
-- The other fields of the engine state document and the player view (the PRD addendum lists what the state must hold).
-- Content schemas in detail: the PRD addendum's schemas apply (event, crisis event, card warning, activity, one-off shift, message, open option, room state, text, unexpected expense, fixed lists; added 2026-11-23, #121).
-- Event authoring: a content epic, drafted against the schemas and approved by PR.
-- Layout inside each screen, and the player information page's wording (frontend stories, within AD-17 to AD-19, EXPERIENCE and DESIGN).
-- Device matrix and throttled-network measurement (NFR-1, NFR-10): by hand before each playtest, written to `frontend/e2e/manual-checks.md`.
-- Go-live only, not in these epics: email relay and domain (OQ-4), privacy review (#24), backups, zero-downtime deploys.
 
 **Readiness review 2026-11-23: findings still open that shape stories**
 
