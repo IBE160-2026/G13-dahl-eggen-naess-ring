@@ -403,7 +403,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #123 | Settled on 2026-11-29, so no story is blocked by it any more. The 44 edge cases in Rule Set v1 and the PRD are decided in the PRD addendum's «Edge-case decisions (#123, 2026-11-29)», with the rules in Rule Set v1 (worked example 29 for one-off shifts and the missing parameter rows included) and the PRD's FRs. 35 are now acceptance criteria in the stories listed, and 7 were already settled in the stories (6.7, 2.2, 2.5, 7.7). | 1.3, 1.4, 1.5, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
-| #108 | The quiz review by a teacher, before the playtest records fix their fields. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
+| #108 | The quiz review by a teacher, before the playtest records fix their fields. The note to send is ready (`playtest/quiz-for-teacher-review.md`); the review is still pending. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
 | #57 | The activity catalogue with sourced prices (OQ-17), before the activity content. | 6.1 |
 | #48 | Tuning with real event costs (OQ-8; goal 1 passes by only NOK 488 with expenses). Before 8.6-8.11. | 10.3 |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
@@ -2588,7 +2588,7 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #108 (the quiz review) before its fields are fixed. Settle these first and add the decided rule to the criteria.
+**Blocked by:** #108 (the teacher's review of the quiz, prepared in `playtest/quiz-for-teacher-review.md`) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,
