@@ -400,7 +400,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 
 | Issue | What must be settled | Stories |
 |---|---|---|
-| #123 | 44 edge cases in Rule Set v1 and the PRD that two developers would solve differently, plus worked example 29 for one-off shifts. 33 change a story's criteria and are named on its **Blocked by** line; 8 are already settled in the stories; 3 belong in the Rule Set only. The epic 1 ones come first, before 1.3. | 1.3, 1.4, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
+| #123 | 44 edge cases in Rule Set v1 and the PRD that two developers would solve differently, plus worked example 29 for one-off shifts. 35 change a story's criteria and are named on its **Blocked by** line; 7 are already settled in the stories; 2 belong in the Rule Set only (worked example 29 itself and the missing parameter rows). The epic 1 ones come first, before 1.3. | 1.3, 1.4, 1.7, 1.10, 2.1, 2.3, 2.6, 3.2, 3.4, 3.5, 4.2, 4.4, 4.5, 5.1, 5.2, 6.1, 6.3, 6.4, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 10.1, 10.3 |
 | #125 | Playtest safety: sign-up only for addresses in `tester_codes`, «Ta kontakt med teamet» copy where no email is sent, the «Nytt passord» surface (UX-DR45), one list of player information contents (NFR-3), and pg_dump/restore before any switch to the Railway Postgres fallback. | 1.5, 1.8 |
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member reproduces the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace). No story cites them yet; settle it before a story uses them as test figures. | — |
