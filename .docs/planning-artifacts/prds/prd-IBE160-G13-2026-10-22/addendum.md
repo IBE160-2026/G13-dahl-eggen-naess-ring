@@ -299,22 +299,52 @@ The team wants AI to act as the game engine where possible in V2, and not in the
 
 ## Changes from the proposal
 
-The examiner's guide requires anything left out or changed from the approved proposal to be described and justified. The proposal isn't in the repo, so this table is incomplete (OQ-15). Rows marked *to check* are decisions that may or may not differ from the proposal.
+The examiner's guide requires anything left out or changed from the approved proposal to be described and justified. The approved proposal is the product brief as the lecturer read it on 2026-10-06, at commit `bb1ba16`, together with the technical design from the same commit. It is frozen in [proposal-approved-2026-10-06.md](../../briefs/brief-Ibe160-prosjektmappe-2026-09-17/proposal-approved-2026-10-06.md). The lecturer approved it with adjustments ([tilbakemelding-product-brief.md](../../briefs/brief-Ibe160-prosjektmappe-2026-09-17/tilbakemelding-product-brief.md)), and "the lecturer" below means that feedback. This closes OQ-15 (#45).
+
+**Left out or moved later**
 
 | Change | Why |
 |---|---|
-| AI-generated events moved to V2, so the MVP has no AI. F5 moves with them | Team decision, logged on 2026-11-03. The lecturer's feedback of 2026-10-06 advised building the engine and the event library first, so the game works with no AI, and rated in-app AI among the hardest parts. Whether this meets the course requirements was OQ-11, settled by the team 2026-11-22: AI comes in a later version (#39) |
-| *To check:* login with an email address and a password, with no username | Password recovery needs an address, and a username would be a second identifier to protect (NFR-3) |
-| *To check:* the car licence is in the MVP | Added from UJ-4 on 2026-11-04, so Markus has a reason to borrow the parents' car in the card story (FR-30) |
-| *To check:* minigames for the licences, now moved to V2 | Decided on 2026-11-05, so the player sometimes uses skill, not only choices (FR-51). Moved to V2 on 2026-11-23 (#51) to fit the schedule: the licences are a payment only in the MVP, and the team builds the driving game once the MVP is ready |
+| AI-generated events and the AI check of their output moved to V2, so the MVP has no AI. F5 and the proposal's criterion "zero unsafe AI output" move with them, and the differentiator is narrowed to being built for Norway | The lecturer advised building the engine and a pre-written event library first, so the game works with no AI, and rated in-app AI among the hardest parts. Team decision logged on 2026-11-03. Whether this meets the course requirements was OQ-11, settled by the team 2026-11-22: AI comes in a later version (#39). The narrowed differentiator is in the brief (2026-10-31, #12) |
+| Education and moving out with rent moved to later life areas, and student loans with them (PRD §4.3) | The lecturer advised a shorter life with 4-5 money mechanisms, and moving, education and the licence in later steps. On 2026-10-14 the team narrowed v1 to five mechanisms: wages, saving, fixed costs, credit from 18 and unexpected expenses. Rent is the first later area |
+| No car of one's own: the proposal's "cheap first car turns into an expensive repair" becomes the moped, and the car is the parents' car, borrowed once the player has the licence (FR-29, FR-30) | Team decision, confirmed 2026-11-30: owning a car is unusual for someone under 20, and the team didn't want to make the first version too complicated. A moped owned from 16 carries the same lesson with fuel, service, repairs, insurance and a falling resale value (rule 14, #43). Owning a car may come later (PRD §4.3) |
+| The avatar is an Extension (FR-10, PRD §4.4): built only if work on it starts before the freeze, with preset looks | Core is what a playthrough from 15 to 20 and the playtest metrics need (PRD §4.4), and the avatar is neither |
+| Testers are 18-20 years old only (the proposal: 10-20 people in the target group) | The lecturer asked whether the team could test with minors or had to use fellow students. The privacy scope of the school project (NFR-3): players aged 15-17 need a full privacy review first (#24) |
+
+**Added**
+
+| Change | Why |
+|---|---|
+| The endgame: three life goals, a wellbeing meter and four endings (FR-9, FR-33, FR-41). The proposal left it out because its shape wasn't decided | Team decision 2026-11-03 (#19): it sets LifeMode apart from similar games such as Koll på cashen, and shows that good money management is not just about earning as much as possible (brief addendum, "Win Condition & Endgame — Decision") |
+| Rule Set v1 with worked examples as the test key, and the functional criteria F1-F10 next to the playtest criteria | The lecturer: "always calculates correctly" needs a small, concrete rule set with worked examples, and the success criteria need to become test cases. Added to the brief on 2026-10-14 |
+| The monthly game loop, with quiet months summarised and crisis months when the economy goes wrong (FR-32, FR-49) | The lecturer asked for the game loop in 3-5 steps. Added to the brief on 2026-10-14 |
+| A pre-written library carries the whole game: at least 40 regular events (target 50-60) and about 10 crisis events (FR-17) | It replaces the AI as the source of events (first row above). The lecturer: make the fallback a full mode that tests and the examiner also use. The minimum is 40, giving 8 per in-game year (PRD §4.4) |
+| Login with an email address and a password, and a nickname. The proposal had no login | The lecturer suggested dropping login and saving locally. The team kept it: a life from 15 to 20 is longer than one sitting, so the player must be able to come back, also on another device, and the project is expected to use a database (brief, "Constraints"). An email address, not a username, because password recovery needs one and a username would be a second identifier to protect (NFR-3) |
+| Four game areas: the month plan with activities, the phone with messages, the job view, and the money view | Team decision of 2026-11-10: more game, less quiz ("Four game areas: more game, less quiz (2026-11-10)") |
+
+**Platform, against the technical design read with the proposal**
+
+| Change | Why |
+|---|---|
 | Own login in the backend instead of Supabase Auth | Architecture decision (AD-10, AD-3): login follows the team's reference setup, with sessions in the backend that can be revoked (FR-4, FR-5) and login limits it enforces itself. The course's Supabase requirement is met by Supabase Postgres alone |
-| Plain PostgreSQL in Docker for local runs, instead of self-hosted Supabase | Architecture (AD-3, AD-14): the backend needs only a Postgres database. The playtest uses Supabase Postgres as the hosted database, so Supabase is still the database, without the rest of its stack |
-| Hosting on Vercel (frontend) and Railway (backend) for the playtest | Architecture (AD-14, OQ-14): free or near-free tiers in EU regions, nothing that keeps costing money after the playtest (NFR-5) |
-| The event minimum is 40, not 50 | PRD §4.4 cut list: 40 events still give 8 per in-game year (FR-17) |
-| Testers are 18-20 years old only | The privacy scope of the school project (NFR-3): players aged 15-17 need a full privacy review first (#24) |
-| *To check:* no tobacco or alcohol choices | Content suitable for a 15-year-old, and the marketing rules for minors (NFR-8, research of 2026-11-04) |
-| *To check:* no student loan | Education is a later life area (PRD §4.3) |
-| *To check:* four game areas: the month plan, the phone, the job view, and the money view | Team decision of 2026-11-10: more game, less quiz |
+| Supabase as Postgres only, and plain PostgreSQL in Docker for local runs | The lecturer: the examiner must be able to run the app locally without the team's accounts and keys. The backend needs only a Postgres database (AD-3, AD-14, NFR-6), and the playtest uses Supabase Postgres as the hosted database |
+| Hosting on Vercel (frontend) and Railway (backend), at about USD 5-8 a month while the playtest environment exists, instead of zero ongoing cost | The technical design made zero ongoing cost a hard constraint. Free tiers that sleep would give a cold start (NFR-10), so NFR-5 lets the playtest environment cost a little for about two months, which the team covers. The examiner's local run costs nothing, and nothing keeps costing money after the analysis (AD-14, OQ-14) |
+
+**The lecturer's advice the team didn't follow**
+
+| Advice (2026-10-06) | What the team did, and why |
+|---|---|
+| A shorter life, for example 16-19 | The life runs from 15 to 20 (60 months). Team decision, confirmed 2026-11-30: 16-19 would be very short, and the player should feel how money choices have consequences over time. The lecturer also asked the team to choose between 14-20 and 15-20, and the brief fixed 15-20 on 2026-10-14. The team cut mechanisms instead (five, as advised), and the tiers and cut order in PRD §4.4 handle the scope risk. A life that runs further into adulthood may come later (PRD §4.3) |
+| Drop login in v1 | Kept, see "Added" |
+| The driving licence in a later step | Moved out on 2026-10-14 and back in on 2026-11-03/04 from the user journeys, as payments only: the moped licence from UJ-1, owning a moped and the car licence from UJ-4, so Markus has a reason to borrow the parents' car in the card story (FR-28 to FR-30) |
+| One stack instead of a TypeScript frontend and a Python backend | Kept: the course requires TypeScript and Python (brief, "Constraints") |
+
+**Checked, and not a change from the proposal**
+
+- **The licence minigames.** Not in the proposal. Added on 2026-11-05 (FR-51) and moved to V2 on 2026-11-23 (#51), so the MVP matches the proposal here.
+- **No tobacco or alcohol choices.** The proposal promised none. It's a content rule (NFR-8, PRD §4.3).
+- **The proposal's Out list.** Negotiation with NPCs, a parent view, real bank data and advanced finance, and payments and partner features are still out (PRD §4.3). The endgame is the one item that moved in (see "Added").
+- **A mobile-first responsive website.** Kept, and it also works on tablet and desktop (NFR-1).
 
 ## Decision history
 
