@@ -134,7 +134,8 @@ All game content lives in the repo as YAML, one file per event, activity or mess
 content/
   config/v1/       figures from Rule Set v1, each with source and date
   config/test-v1/  frozen figures for the worked examples
-  library/v1/      events/ activities/ messages/ options/ room/ expenses/ texts/
+  library/v1/      events/ activities/ messages/ room/ shifts/ options/ expenses/ texts/, lists.yaml
+  library/test-v1/ the frozen test library for CI's seeded users
 ```
 
 - **A playthrough keeps the version it started with (NFR-4).** A changed figure or event only reaches games started afterwards.
@@ -272,16 +273,19 @@ The team's reference setup (`architecture/technology.md`) is adapted, not copied
 
 **Left to go-live:** email relay and domain, the full privacy review, backups, and deploys with no downtime.
 
-**The sprint-1 hosting spike checks** what was decided from documentation and not yet measured:
+**The sprint-1 hosting spike checks** what was decided from documentation and not yet measured (AD-14). The checklist to tick off is in #92:
 
 1. Server time for one month, between Amsterdam and Frankfurt, is within 300 ms for 9 of 10 requests.
 2. Sleeping is off, and there's no cold start after 15 idle minutes.
-3. Usage stays near USD 5 a month.
+3. Usage stays near USD 5-8 a month, with the usage alert and hard limit set.
 4. Database connections stay under 15 during a deploy.
 5. Supabase's public Data API is off and row-level security is on.
-6. A forged client-IP header doesn't affect the login limits.
-7. The daily check counts as database activity for Supabase.
-8. `/api/health` through the deployed Vercel frontend reaches Caddy with the origin secret, and a preview deployment gets `403`.
+6. Which header carries the visitor's address through Vercel and Railway's edge, and forged `X-Forwarded-For`, `X-Real-IP` and `x-vercel-forwarded-for` don't affect the login limits.
+7. Cookies pass through Vercel unchanged, and no `/api` response is cached.
+8. `/api/health` through the deployed Vercel frontend reaches Caddy with the origin secret, and a call without it, such as from a preview deployment, gets `403 origin_refused`. How much time the extra hop adds is noted.
+9. `railway config plan` changes neither region nor sleeping, and deletes no variable or domain.
+10. The daily check counts as database activity for Supabase.
+11. The Postgres version (`SHOW server_version`) is noted.
 
 If one fails, round trips are cut first. The database moves only if Supabase pauses or fails.
 
@@ -289,6 +293,7 @@ If one fails, round trips are cut first. The database moves only if Supabase pau
 
 - Two reconciliations against the PRD and its addendum (2026-11-13 and 2026-11-15). The second read every requirement against the finished spine; its 20 findings are closed (`reviews/reconcile-prd-2026-11-15.md`).
 - Three independent reviews on 2026-11-13: a checklist review, an adversarial review looking for ways two builders could follow every rule and still build incompatible parts, and a check of every named technology and version against current sources (`reviews/`).
+- A validation on 2026-11-23 checked the whole spine again with several reviews, among them rubric, adversarial and currency, and a check against the PRD (`reviews/validation-report-2026-11-23.md`). The readiness review the same day read the PRD, Rule Set v1, the spine and the UX together before the epics were written (`../../readiness-review-2026-11-23/report.md`).
 - The frontend part (AD-17 to AD-20, 2026-11-23) had its own four reviews: adversarial, checklist, versions, and a reconciliation against EXPERIENCE, DESIGN and the PRD (`reviews/review-2026-11-23-frontend-*.md`). Their fixes are in the spine.
 - The vertical slices (AD-21, 2026-11-26) had an adversarial and an edge-case review (`../../review-ad21-2026-11-26/report.md`, 53 findings). The fixes are in the spine, recorded in `../../sprint-change-proposal-2026-11-26-kernel.md`.
 - Every decision and the reasoning behind it is in `.memlog.md`, oldest first.

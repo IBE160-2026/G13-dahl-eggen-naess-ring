@@ -467,6 +467,7 @@ Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md =
 | UX-DR33 | Menu (surface 26) | 1.4 |
 | UX-DR34 | Facts card, choice row and ending (surface 25) | 4.4 |
 | UX-DR35 | Recap and year end (surfaces 23, 24) | 4.1, 4.3 |
+| UX-DR44 | Amount entry for money actions (in EXPERIENCE since 2026-11-30, #151) | 3.1 |
 
 **Surfaces and flows**
 
@@ -486,16 +487,6 @@ Source: `ux-IBE160-G13-2026-11-11` (DESIGN.md = look and tokens, EXPERIENCE.md =
 | UX-DR41 | Focus management | 2.2 |
 | UX-DR42 | Live region and announcements | 1.2 |
 | UX-DR43 | Interaction primitives | 1.2 |
-
-**UX gap flagged by the readiness review (still open)**
-
-| UX-DR | Requirement | Cited in stories |
-|---|---|---|
-| UX-DR44 | Amount entry for money actions | 3.1 |
-
-UX-DR44 is not in the UX documents yet, so its full text stays here. UX-DR45 is in EXPERIENCE since 2026-11-29 (#125) and is listed under Surfaces and flows.
-
-- UX-DR44: An amount-entry pattern for money actions that take an amount (transfer from NOK 1, BSU deposit with the remaining cap, extra card payment, early payoff, loan amount) with states for NFR-7's "not whole kroner / zero or below / outside range" refusals. The view now carries each amount action's `min`, `max` and `step` (AD-13); the visual pattern is still open.
 
 ## Epic List
 
