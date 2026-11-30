@@ -1,6 +1,6 @@
 ---
 title: Quiz for teacher review (SM-2)
-status: ready-to-send
+status: not-sent (teacher review dropped by the team 2026-11-30, #108)
 created: 2026-11-29
 source: ../research/domain-lk20-personal-finance-curriculum-2026-10-27/research.md D1, D4; ../prds/prd-IBE160-G13-2026-10-22/prd.md §7.1 SM-2
 issue: '#108'

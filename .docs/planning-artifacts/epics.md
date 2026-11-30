@@ -185,7 +185,7 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #108 |
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | — |
 | [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
 | [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | — |
 | [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
@@ -404,9 +404,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 |---|---|---|
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
 | #81 | A team member signs off the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace) in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`: live formulas, 166 checks against the documents. An independent recalculation on 2026-11-29 matched every figure. No story cites the figures yet. | — |
-| #108 | The quiz review by a teacher, before the playtest records fix their fields. The note to send is ready (`playtest/quiz-for-teacher-review.md`); the review is still pending. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
 | #48 | Partly settled: car fuel and what the car licence gives are decided (PRD addendum «Content and figure decisions»). The seeded-run check that the careless run still misses and the careful run still reaches the goals needs the written events. | 8.11, 10.3 |
-| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
 
 **Settled on 2026-11-29 and 2026-11-30**
 
@@ -417,6 +415,8 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #69 | Settled: the rubric for the written explanations is ready for the team's approval (`playtest/rubric-written-explanations.md`). | 10.1 |
 | #57 | Settled: the activity catalogue with dated, sourced prices (`briefs/brief-Ibe160-prosjektmappe-2026-09-17/activity-catalogue.md`, 7 basic and 15 invitation activities). «Skolearbeid» is left out, and four fixed friends send the friend messages as decoration only (OQ-18). | 6.1, 6.2 |
 | #43 | Settled on 2026-11-30: moped and car distances, moped service and moped repairs have sourced figures in Rule Set v1. The repairs are three unexpected-expense kinds drawn only while the player owns a moped: a new tyre NOK 1,700, brake pads NOK 900 and a drive belt NOK 1,500 (PRD addendum «Content and figure decisions»). | 3.5, 8.3 |
+| #108 | Dropped on 2026-11-30: no teacher review. The quiz uses the team's own five questions from the LK20 aims (`playtest/quiz-for-teacher-review.md`), so Story 10.1 is no longer blocked. | 10.1 |
+| #73 | Dropped on 2026-11-30: the team sets the delivery date and checks the §4.4 dates itself, so OQ-13 is no longer tracked as an open question. | — |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 
 ### UX Design Requirements
@@ -2598,7 +2598,6 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #108 (the teacher's review of the quiz, prepared in `playtest/quiz-for-teacher-review.md`) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,

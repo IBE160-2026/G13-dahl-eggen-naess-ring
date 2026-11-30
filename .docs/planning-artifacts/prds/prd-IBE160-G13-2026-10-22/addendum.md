@@ -648,7 +648,7 @@ Decided by sarahnaess on 2026-11-11 during Finalize, from the rubric review (`re
 - **Month-only activity effects are decided** (was OQ-19). They're in FR-33, FR-53, rule 12, and D26. Lasting effects would pile up and remove the hollow win. Effects fading back towards a baseline were also rejected, because they need a new rule, new tuning, and new worked examples before the delivery.
 - **What a slot is worth goes to tuning (OQ-8).** With ±10 per activity and a ±15 cap, two activities reach the cap, so slots 3 and 4 add little. The content check reports ending wellbeing at 1-4 slots, and ±5 with a ±20 cap are values to try. The figures in examples 26a-d are unchanged.
 - **Low spending and social life:** FR-33 and D26 now say that activities lift only the month, and that the social life that carries over follows events, spending, and hours. Letting a social activity skip the low-spending −2 row is a tuning candidate under OQ-8.
-- **Cut timing:** cuts are applied in groups at checkpoints set under OQ-13 (§4.4).
+- **Cut timing:** cuts are applied in groups at checkpoints set by the team (§4.4).
 - **Ending extra shifts:** running extra shifts can be ended from the job view, from the next month (FR-47, FR-56). The team's month example lets the player cut shifts to make room for an activity, and the change still applies only from the next month (P3).
 - **Disclosure D11 fires when the card opens (month 37),** not on the card's month-39 message, because the card can be taken from the money view from month 37. This differs from fix O1 in `review-2026-11-11-solutions.md`.
 - **Offers carry teaching:** the credit card and consumer loan offers have a tip and a teaching point (FR-19), as P4 planned.
