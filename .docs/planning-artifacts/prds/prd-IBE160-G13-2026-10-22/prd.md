@@ -1591,7 +1591,6 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). *Proposed 2026-11-29, for the team to approve in PR review:* the moped is driven 300 km a month in April-October (NOK 186 of fuel, unchanged), and borrowing the parents' car costs NOK 658 of fuel a month (531 km, the average for 18-19-year-olds in TØI 2138/2026). Moped service (NOK 2,900) is a kind of unexpected expense while the player owns a moped, not a fixed cost. The amounts of other moped repairs still need a source. Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources: Rule Set v1 parameters, and "Content and figure decisions" in the addendum | Team | Only the moped repair amounts, which block the moped repair expenses. Other events don't wait for it (#126) |
 | OQ-4 | How password reset email works at low cost at go-live: the relay (Resend is built in), a verified domain, and its quota. The playtest is settled by NFR-11 (team-made reset links, no email, 2026-11-13), and the examiner's local run by NFR-6 (#30) | Team, before go-live | Go-live only |
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
 | OQ-13 | The exact delivery date, and a check of the tentative dates in §4.4 against it | Team | Sprint planning |
