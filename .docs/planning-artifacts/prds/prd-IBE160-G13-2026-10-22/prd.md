@@ -1450,6 +1450,7 @@ The server decides every result. The device sends only the player's inputs, neve
   - a loan term that isn't one of the allowed terms, or a loan amount below NOK 5,000, above what the player can borrow, or not in steps of NOK 1,000 (FR-25)
   - a loan or credit card before the 18th birthday (rule 6), a card or loan with no steady wage (FR-25, FR-26), or a loan in months 59-60 (rule 6)
   - turning card use on while a payment plan blocks the card (rule 15), or an extra card payment above the card balance (FR-26)
+  - a fixed card payment below the current minimum or not in steps of NOK 100 (FR-26)
   - a BSU deposit when the year's cap is used up, or after the BSU has closed (FR-22)
   - the experience bought when available money after debt is below its price, for example with a loan payout (FR-9, rule 13)
 - **Belongings:**
