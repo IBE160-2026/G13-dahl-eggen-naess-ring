@@ -541,7 +541,7 @@ A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier cho
 ### Epic 10: Playtesten
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 **FRs covered:** FR-50 (playtest records)
-**Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82), and the rubric (`playtest/rubric-written-explanations.md`, #69) is ready for the team's approval; the quiz review (#108) comes before these stories.
+**Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82), and the rubric (`playtest/rubric-written-explanations.md`, #69) is ready for the team's approval. The quiz uses the team's own questions, with no teacher review (#108, dropped 2026-11-30).
 
 ## Epic 1: Konto og innlogging
 
