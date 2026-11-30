@@ -287,7 +287,7 @@ The team's reference setup (`architecture/technology.md`) is adapted, not copied
 10. The daily check counts as database activity for Supabase.
 11. The Postgres version (`SHOW server_version`) is noted.
 
-If one fails, round trips are cut first. The database moves only if Supabase pauses or fails.
+If one fails, round trips are cut first. The database moves only if Supabase pauses or fails. If the visitor's address doesn't come through (item 6), the frontend's route-handler fallback in AD-10 applies.
 
 ## 12. How this was checked
 
