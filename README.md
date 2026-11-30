@@ -15,7 +15,48 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 LifeMode er et spill om liv og penger for 15–20-åringer i Norge. Spilleren lever fem år av et liv, noen minutter om gangen, og hvert valg får følger senere. Spillet bruker norske regler og tall for 2026, som BSU, frikort, kreditt først fra 18 og mopedlappen fra 16. Trivselen teller også, så å bli rik for enhver pris gir en hul seier. Første versjon har ingen KI. En motor regner ut alle tallene, og hendelsene er skrevet på forhånd.
 
-**Status (26.11.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics). Byggingen starter med sprintplanleggingen. Slik kjører og tester du appen, kommer her med den første storyen (1.1).
+**Status (30.11.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under), men den viser foreløpig bare en plassholderside.
+
+## Kjør appen
+
+Du trenger bare [Docker](https://docs.docker.com/get-docker/) med `docker compose`. Ingen `.env`, nøkler eller passord.
+
+```sh
+docker compose up
+```
+
+Første gang tar det noen minutter å bygge. Når loggen viser `Application startup complete`, åpner du **<http://localhost:8080>**.
+
+- Helsesjekk: <http://localhost:8080/api/health> svarer `{"status":"ok"}` når databasen svarer.
+- API-dokumentasjon: <http://localhost:8080/docs> (bare lokalt).
+- Stopp: `Ctrl+C`, eller `docker compose down` hvis du startet med `docker compose up -d`.
+- Nullstill databasen: `docker compose down -v` sletter alle data. Neste `docker compose up` starter tomt.
+- Opptatt port: `PORT=9090 docker compose up` gir appen på <http://localhost:9090>. Er port 5432 opptatt av en annen Postgres, setter du `DB_PORT=5433`.
+
+Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
+
+### Tester og sjekker (for utviklere)
+
+Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`):
+
+```sh
+cd backend
+uv sync --locked
+uv run ruff check && uv run ruff format --check && uv run lint-imports
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode uv run pytest
+```
+
+Ny databasemigrering (alle tabeller får RLS med `enable_rls`, se malen i `backend/migrations/script.py.mako`):
+
+```sh
+cd backend
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode \
+  uv run python -c "from alembic import command; from migrations.config import make_alembic_config; command.revision(make_alembic_config(), message='kort beskrivelse', autogenerate=True)"
+```
+
+`autogenerate=True` sammenligner modellene med databasen og trenger derfor `APP_ENV` og `DATABASE_URL` (og en database på nyeste migrering, `python -m app.cli schema upgrade`). Uten den lager kommandoen en tom revisjon. Filen havner i `backend/migrations/versions/`.
+
+Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
 
 ## Hvor finner du hva
 

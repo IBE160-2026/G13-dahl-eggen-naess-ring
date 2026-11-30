@@ -1,0 +1,92 @@
+# The whole app on one origin (AD-12): Caddy in front of the backend and the frontend.
+#   docker compose up        → http://localhost:8080 (or ${PORT})
+# No .env is needed (NFR-6): every local default is set inline below. A .env in the
+# repo root, if present, can override PORT, DB_PORT, FRONTEND_UPSTREAM and the secrets.
+name: lifemode
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lifemode
+      POSTGRES_PASSWORD: lifemode
+      POSTGRES_DB: lifemode
+    ports:
+      # Published on the host for the tests (README); bound to localhost only.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifemode -d lifemode"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      APP_ENV: local
+      DATABASE_URL: postgresql://lifemode:lifemode@db:5432/lifemode
+      PUBLIC_BASE_URL: http://localhost:${PORT:-8080}
+      JWT_SECRET: ${JWT_SECRET:-change-me-placeholder-not-a-real-secret-0000}
+      HASH_SECRET: ${HASH_SECRET:-change-me-placeholder-not-a-real-secret-0000}
+      DB_POOL_SIZE: "5"
+      LOG_LEVEL: INFO
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      # Checked every 2 s while starting, then every 30 s, to keep the log quiet.
+      start_period: 120s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      # Checked every 2 s while starting, then every 30 s, to keep the log quiet.
+      start_period: 120s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2.11.9
+    environment:
+      PORT: ${PORT:-8080}
+      BACKEND_UPSTREAM: backend:8000
+      # Point at a `next dev` on the host with FRONTEND_UPSTREAM=host.docker.internal:3000.
+      FRONTEND_UPSTREAM: ${FRONTEND_UPSTREAM:-frontend:3000}
+      # Swagger at /docs loads third-party assets (NFR-3), so only local serves it.
+      SERVE_DOCS: "true"
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+volumes:
+  db-data:

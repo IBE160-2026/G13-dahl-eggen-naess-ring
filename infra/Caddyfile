@@ -1,0 +1,40 @@
+# One origin for the browser (AD-12). Caddy is the only way into the backend.
+#   /api, /api/*, /openapi.json  -> backend, path unchanged
+#   /docs                        -> backend, only when SERVE_DOCS=true (local)
+#   everything else              -> frontend
+# Upstreams and the listen port come from the environment (compose.yaml).
+# No access log: it would hold client addresses (NFR-3).
+{
+	admin off
+	persist_config off
+}
+
+http://:{$PORT:8080} {
+	@backend path /api /api/* /openapi.json
+	handle @backend {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8000}
+	}
+
+	# Swagger loads third-party assets (NFR-3), so only local serves it.
+	@docs {
+		path /docs /docs/*
+		expression "{$SERVE_DOCS:false}" == "true"
+	}
+	handle @docs {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8000}
+	}
+
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM:frontend:3000}
+	}
+
+	# The backend can't be reached: answer the API's 503 envelope, not an empty 502.
+	handle_errors 502 503 {
+		@api path /api /api/* /openapi.json
+		handle @api {
+			header Content-Type application/json
+			header Cache-Control no-store
+			respond `{"code":"unavailable","message":"LifeMode er ikke tilgjengelig akkurat nå. Prøv igjen om litt.","state":null}` 503
+		}
+	}
+}

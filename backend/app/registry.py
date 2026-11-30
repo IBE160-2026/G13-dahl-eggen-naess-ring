@@ -1,0 +1,27 @@
+"""Composition root: imports every slice and builds the one frozen kernel (AD-21)."""
+
+from collections.abc import Callable
+
+# Each slice's `models` module is imported here too, once the slice has one
+# (`from app.features.<slice> import models as <slice>_models`, marked as an
+# intentionally unused import for ruff's F401), so every table is on
+# Base.metadata for Alembic and the foreign-key walk (AD-3).
+# tests/test_layout.py fails when a slice's models.py is not imported.
+from app.features.account import contrib as account_contrib
+from app.features.life import contrib as life_contrib
+from app.shared.engine.kernel import Kernel, KernelBuilder
+
+# Every slice in app/features/, with its contribute function. A test checks the
+# names against the folders.
+SLICES: tuple[tuple[str, Callable[[KernelBuilder], None]], ...] = (
+    ("account", account_contrib.contribute),
+    ("life", life_contrib.contribute),
+)
+
+
+def build_kernel() -> Kernel:
+    builder = KernelBuilder()
+    for name, contribute in SLICES:
+        builder.add_slice(name)
+        contribute(builder)
+    return builder.build()

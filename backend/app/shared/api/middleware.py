@@ -1,0 +1,90 @@
+"""The access middleware (AD-12, AD-13, NFR-3). Pure ASGI.
+
+For every HTTP request it writes exactly one JSON access line (server request id,
+method, path without the query string, status, `duration_ms`; never the client
+address), adds `Cache-Control: no-store` to every `/api` response, and turns an
+unhandled exception into the `500 internal_error` envelope with one traceback line.
+It sits inside Starlette's ServerErrorMiddleware, so that never sees the exception
+and nothing logs the traceback twice.
+"""
+
+import json
+import logging
+import time
+import uuid
+
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.shared.api.errors import ErrorCode, envelope
+
+access_logger = logging.getLogger("app.access")
+error_logger = logging.getLogger("app.errors")
+
+
+def _is_api(path: str) -> bool:
+    return path == "/api" or path.startswith("/api/")
+
+
+class AccessMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_id = uuid.uuid4().hex
+        scope.setdefault("state", {})["request_id"] = request_id
+        path: str = scope["path"]
+        no_store = _is_api(path)
+        started = time.perf_counter()
+        status = 500
+        response_started = False
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status, response_started
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                response_started = True
+                if no_store:
+                    MutableHeaders(scope=message)["Cache-Control"] = "no-store"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        except Exception:
+            error_logger.exception(
+                "unhandled exception", extra={"request_id": request_id, "path": path}
+            )
+            if not response_started:
+                await self._send_internal_error(send_wrapper)
+            status = 500
+        finally:
+            access_logger.info(
+                "request",
+                extra={
+                    "request_id": request_id,
+                    "method": scope["method"],
+                    "path": path,
+                    "status": status,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
+            )
+
+    @staticmethod
+    async def _send_internal_error(send: Send) -> None:
+        body = json.dumps(envelope(ErrorCode.internal_error), ensure_ascii=False).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 500,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                    (b"cache-control", b"no-store"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})

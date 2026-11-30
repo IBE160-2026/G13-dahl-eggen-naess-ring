@@ -1,0 +1,139 @@
+# PR checks (Tests convention, NFR-9). Nothing merges on red.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel superseded PR runs only; every push to main runs to the end.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lifemode
+          POSTGRES_PASSWORD: lifemode
+          POSTGRES_DB: lifemode
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifemode -d lifemode"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      APP_ENV: ci
+      DATABASE_URL: postgresql://lifemode:lifemode@localhost:5432/lifemode
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # One uv version: the one pinned in backend/Dockerfile.
+      - name: Read the uv version from the Dockerfile
+        id: uv
+        run: |
+          version="$(sed -n 's#^FROM ghcr.io/astral-sh/uv:\([0-9][0-9.]*\).*#\1#p' backend/Dockerfile)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ steps.uv.outputs.version }}
+
+      - name: Install (locked)
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Ruff check
+        working-directory: backend
+        run: uv run ruff check
+
+      - name: Ruff format
+        working-directory: backend
+        run: uv run ruff format --check
+
+      - name: Import boundaries (AD-1, AD-21)
+        working-directory: backend
+        run: uv run lint-imports --no-cache
+
+      # Each check is its own step, so a red run names what failed.
+      - name: Boundary self-test (plants violations, expects each to fail)
+        working-directory: backend
+        run: uv run pytest tests/test_boundaries.py
+
+      - name: openapi.json staleness (AD-13)
+        working-directory: backend
+        run: uv run pytest tests/test_openapi.py
+
+      - name: Single Alembic head and RLS on every table (AD-3)
+        working-directory: backend
+        run: uv run pytest tests/test_schema.py
+
+      - name: Other tests on Postgres 17
+        working-directory: backend
+        run: >-
+          uv run pytest
+          --ignore=tests/test_boundaries.py
+          --ignore=tests/test_openapi.py
+          --ignore=tests/test_schema.py
+
+  compose-smoke:
+    name: Compose smoke test (NFR-6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The examiner's run: both images, the entrypoint (migrations), next build and
+      # Caddy, with no .env.
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Check the stack through Caddy
+        run: |
+          set -eu
+          base=http://localhost:8080
+
+          headers="$(curl -sS -D - -o /tmp/health.json "$base/api/health")"
+          echo "$headers" | head -1 | grep -q " 200"
+          echo "$headers" | grep -qi '^cache-control: no-store'
+          grep -q '"status":"ok"' /tmp/health.json
+
+          curl -sS "$base/openapi.json" | diff - openapi.json
+
+          test "$(curl -sS -o /tmp/nope.json -w '%{http_code}' "$base/api/nope")" = 404
+          grep -q '"code":"not_found"' /tmp/nope.json
+
+          curl -sS "$base/" | grep -q 'Appen er under bygging'
+
+      - name: Backend down gives Caddy's 503 envelope
+        run: |
+          set -eu
+          docker compose stop backend
+          headers="$(curl -sS -D - -o /tmp/down.json http://localhost:8080/api/health)"
+          echo "$headers" | head -1 | grep -q " 503"
+          echo "$headers" | grep -qi '^content-type: application/json'
+          grep -q '"code":"unavailable"' /tmp/down.json
+          grep -q '"state":null' /tmp/down.json
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
