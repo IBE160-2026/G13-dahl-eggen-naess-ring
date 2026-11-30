@@ -417,6 +417,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #108 | Dropped on 2026-11-30: no teacher review. The quiz uses the team's own five questions from the LK20 aims (`playtest/quiz-for-teacher-review.md`), so Story 10.1 is no longer blocked. | 10.1 |
 | #73 | Dropped on 2026-11-30: the team sets the delivery date and checks the §4.4 dates itself, so OQ-13 is no longer tracked as an open question. | — |
 | #81 | Signed off on 2026-11-30 by the group, on the strength of independent checks by different AI agents rather than a manual check: a recalculation on 2026-11-29 and a new agent on 2026-11-30 that checked the inputs against Rule Set v1 and recomputed all 166 figures (WE 17a, 22, 23 and the UJ-4 trace) from the rule text, with 0 mismatches. The sign-off row is in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`. | — |
+| #158 | Signed off on 2026-11-30 by the group after an independent recomputation by an AI agent: examples 25, 27, 28 and 29 (127 figures, also where the PRD and the activity catalogue repeat them), 0 mismatches. Rule Set v1 now states the two readings the check found open (percentage rounding, example 28's interest months). | — |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 
 ### UX Design Requirements
