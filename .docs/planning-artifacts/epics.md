@@ -185,7 +185,7 @@ All 74 stories in build order. The link goes to the story; Tier and Slice are co
 
 | Story | Title | Tier | Slice | Blocked by |
 |---|---|---|---|---|
-| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | #108 |
+| [10.1](#story-101-record-what-testers-do) | Record what testers do | Core | `playtest` | — |
 | [10.2](#story-102-export-the-records-by-tester-code) | Export the records by tester code | Core | `playtest` | — |
 | [10.3](#story-103-freeze-and-tune-the-content-before-the-playtest) | Freeze and tune the content before the playtest | Core | `— (content)` | — |
 | [10.4](#story-104-check-devices-accessibility-and-speed-by-hand-before-the-playtest) | Check devices, accessibility and speed by hand before the playtest | Core | `— (manual checks)` | — |
@@ -403,13 +403,9 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | Issue | What is left | Stories |
 |---|---|---|
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
-| #81 | A team member signs off the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace) in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`: live formulas, 166 checks against the documents. An independent recalculation on 2026-11-29 matched every figure. No story cites the figures yet. | — |
-| #108 | The quiz review by a teacher, before the playtest records fix their fields. The note to send is ready (`playtest/quiz-for-teacher-review.md`); the review is still pending. The metric definitions are settled in PRD §7.1 (#82), and the rubric (#69) is ready for the team's approval. | 10.1 |
 | #48 | Partly settled: car fuel and what the car licence gives are decided (PRD addendum «Content and figure decisions»). The seeded-run check that the careless run still misses and the careful run still reaches the goals needs the written events. | 8.11, 10.3 |
-| #43 | Settled except the amounts for moped repairs other than the service, which still need a source. They block only those repair expenses. | 3.5, 8.3 |
-| #73 | The real delivery date, and the §4.4 dates checked against it. | — |
 
-**Settled on 2026-11-29**
+**Settled on 2026-11-29 and 2026-11-30**
 
 | Issue | Decision | Stories |
 |---|---|---|
@@ -417,6 +413,11 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #82, #125, #126 | Settled: the playtest metrics, playtest safety and the freeze rule, in the PRD addendum's «Playtest decisions» and the stories listed. | 1.5, 1.8, 8.11, 10.1, 10.2, 10.3 |
 | #69 | Settled: the rubric for the written explanations is ready for the team's approval (`playtest/rubric-written-explanations.md`). | 10.1 |
 | #57 | Settled: the activity catalogue with dated, sourced prices (`briefs/brief-Ibe160-prosjektmappe-2026-09-17/activity-catalogue.md`, 7 basic and 15 invitation activities). «Skolearbeid» is left out, and four fixed friends send the friend messages as decoration only (OQ-18). | 6.1, 6.2 |
+| #43 | Settled on 2026-11-30: moped and car distances, moped service and moped repairs have sourced figures in Rule Set v1. The repairs are three unexpected-expense kinds drawn only while the player owns a moped: a new tyre NOK 1,700, brake pads NOK 900 and a drive belt NOK 1,500 (PRD addendum «Content and figure decisions»). | 3.5, 8.3 |
+| #108 | Dropped on 2026-11-30: no teacher review. The quiz uses the team's own five questions from the LK20 aims (`playtest/quiz-for-teacher-review.md`), so Story 10.1 is no longer blocked. | 10.1 |
+| #73 | Dropped on 2026-11-30: the team sets the delivery date and checks the §4.4 dates itself, so OQ-13 is no longer tracked as an open question. | — |
+| #81 | Signed off on 2026-11-30 by the group, on the strength of independent checks by different AI agents rather than a manual check: a recalculation on 2026-11-29 and a new agent on 2026-11-30 that checked the inputs against Rule Set v1 and recomputed all 166 figures (WE 17a, 22, 23 and the UJ-4 trace) from the rule text, with 0 mismatches. The sign-off row is in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`. | — |
+| #158 | Signed off on 2026-11-30 by the group after an independent recomputation by an AI agent: examples 25, 27, 28 and 29 (127 figures, also where the PRD and the activity catalogue repeat them), 0 mismatches. Rule Set v1 now states the two readings the check found open (percentage rounding, example 28's interest months). | — |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 
 ### UX Design Requirements
@@ -500,7 +501,7 @@ A player can create a user, log in and out, change and reset the password, log o
 ### Epic 2: Start et liv og spill måned for måned
 A player picks a life goal and an avatar, gets the pengegave and makes the first real choice, then plays active months with events and quiet months, sees wellbeing change, and continues on another device without losing anything.
 **FRs covered:** FR-6, FR-7, FR-8, FR-9a (choosing the goal), FR-10, FR-11, FR-12, FR-13, FR-14, FR-33, FR-36, FR-45 (current account and paying for choices), FR-46a, FR-46b, FR-49
-**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. Needs #81 settled for the stories that cite it; #123 is settled in the criteria (2026-11-29).
+**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. #81 is signed off (2026-11-30), and #123 is settled in the criteria (2026-11-29).
 
 ### Epic 3: Pengene i hverdagen
 A player moves money between the current account, savings and BSU, earns interest, pays fixed and everyday costs, picks a spending level, meets unexpected expenses, and sees progress towards the life goal.
@@ -530,7 +531,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 ### Epic 8: Moped, lappene, rommet og hele innholdet
 A player takes the moped licence, buys and sells a moped, gets or pays for the car licence and borrows the parents' car, sees belongings in the mirror's room, and plays the full event library with tips.
 **FRs covered:** FR-9b, FR-17, FR-19, FR-28, FR-29, FR-30, FR-34, FR-58
-**Notes:** Car fuel can go on the card, so Epic 7 comes first. The full library (8.6-8.10, one story per year) comes last, since events use jobs, cards, loans and the moped; the content check (8.11) is listed with it. Drafting events starts now, ahead of the epic order, under the content lead named in the sprint status, at about 25 events a week (regular and crisis together) until FR-17's minimums are met (PRD §4.4, #126). Drafts follow the addendum's schemas and are checked by Story 2.1's schema gate once it exists; OQ-3 holds back only the moped and car events. Story 8.11 needs only the engine and the starter set, so it can be built before 8.6; its reports then help the authors and the tuning (#48, 10.3) while the library grows. NFR-8 tone is checked with the content. Each year story (8.6-8.10) writes its share of the boomerang pairs (at least 2 openers whose follow-ups land within the playthrough), the crisis events and the offer messages for that year's ages, so the minimums in 8.10 are met year by year. Tuning with real event costs (#48) runs on the drafts and is due 3 days before the content freeze. If the library is short at the freeze, Story 10.3's playtest minimum applies (AD-7).
+**Notes:** Car fuel can go on the card, so Epic 7 comes first. The full library (8.6-8.10, one story per year) comes last, since events use jobs, cards, loans and the moped; the content check (8.11) is listed with it. Drafting events starts now, ahead of the epic order, under the content lead named in the sprint status, at about 25 events a week (regular and crisis together) until FR-17's minimums are met (PRD §4.4, #126). Drafts follow the addendum's schemas and are checked by Story 2.1's schema gate once it exists; OQ-3 is closed (2026-11-30), so the moped and car events no longer wait for figures. Story 8.11 needs only the engine and the starter set, so it can be built before 8.6; its reports then help the authors and the tuning (#48, 10.3) while the library grows. NFR-8 tone is checked with the content. Each year story (8.6-8.10) writes its share of the boomerang pairs (at least 2 openers whose follow-ups land within the playthrough), the crisis events and the offer messages for that year's ages, so the minimums in 8.10 are met year by year. Tuning with real event costs (#48) runs on the drafts and is due 3 days before the content freeze. If the library is short at the freeze, Story 10.3's playtest minimum applies (AD-7).
 
 ### Epic 9: Forstå tallene
 A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier choices, reads «Forenklet» notes and «Om tallene», pins a savings target and sees what comes next month.
@@ -2258,7 +2259,7 @@ So that I learn what owning something costs over time (FR-29, FR-23).
 
 **Given** I own a moped
 **When** a month is processed
-**Then** insurance (a flat NOK 3,000 a year in the MVP, charged monthly) and fuel are charged instead of the transport ticket, never both, moped repairs and «Mopedservice» (NOK 2,900 from config; FR-24) and moped events can be drawn, and none of these happen in months I don't own it
+**Then** insurance (a flat NOK 3,000 a year in the MVP, charged monthly) and fuel are charged instead of the transport ticket, never both, moped repairs (a new tyre, brake pads or a drive belt) and «Mopedservice», with amounts from config (Rule Set v1; FR-24), and moped events can be drawn, and none of these happen in months I don't own it
 **And** the resale value starts at the price paid, drops by 15 % of it a year, a little each month, never below 20 % (rule 14), and a used moped sold after two years fetches NOK 8,152 (worked example 19)
 
 **Given** I own a moped
@@ -2589,7 +2590,6 @@ The group can run the playtest: records per tester and export by tester code, th
 
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
-**Blocked by:** #108 (the teacher's review of the quiz, prepared in `playtest/quiz-for-teacher-review.md`) before its fields are fixed. Settle these first and add the decided rule to the criteria.
 
 As the team,
 I want a small record per tester account,

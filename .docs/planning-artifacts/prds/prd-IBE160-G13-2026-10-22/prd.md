@@ -327,7 +327,7 @@ These always stay: the engine, wellbeing, the spending level, the endings, cause
 
 **When to cut:** the team cuts in groups, not one at a time, following the checkpoint table below. Extension FRs not started by the freeze are left out. If the core isn't playable from 15 to 20 by its checkpoint, the whole Can be cut tier is dropped. If the team has to cut before a checkpoint, it cuts in the order of the list above.
 
-**Tentative dates (OQ-13):**
+**Tentative dates (set by the team):**
 
 | Checkpoint | Date | If it's missed |
 |---|---|---|
@@ -1545,12 +1545,12 @@ There are 10-20 playtesters before the December delivery, all 18-20-year-olds. T
   - *After the last sitting:* the after-quiz, the written explanations and the survey go to every tester when the test period ends, so "after the last sitting" is the same moment for everyone.
   - *Who counts:* SM-3 counts the testers whose records show an ending, and SM-8 the testers who started a second playthrough. The others are reported as a count. Because only the first sitting is asked for, SM-3, SM-5 and SM-8 measure voluntary play too.
 - **Written explanations (SM-1, SM-3, SM-4):** after the last sitting, each tester answers these in writing in a few sentences, without the game open. Two team members score each answer against a fixed rubric as correct, partly correct, or wrong, and only correct answers count towards the target. The rubric is written before the playtest, and disagreements are settled together. This replaces the testers' own judgement of whether they understood. The rubric is `.docs/planning-artifacts/playtest/rubric-written-explanations.md` (ready for the team's approval, #69).
-- **Quiz and survey:** the quiz is taken before the first sitting and after the last one. Its questions still need a teacher's review (#108). The note to send the teacher, with the five questions, the answer key and the LK20 aims, is `.docs/planning-artifacts/playtest/quiz-for-teacher-review.md`. The quiz and the playtest survey use a random tester code instead of a name or email address.
+- **Quiz and survey:** the quiz is taken before the first sitting and after the last one. The team's own questions are used, built from the LK20 aims; the team dropped the teacher's review on 2026-11-30 (#108). The questions, the answer key and the aims are in `.docs/planning-artifacts/playtest/quiz-for-teacher-review.md`. The quiz and the playtest survey use a random tester code instead of a name or email address.
 - **Planning time:** the time spent on the month plan is counted from the records (FR-50), and the playtest survey asks whether planning the month felt quick (7.2).
 - **Restarts:** starting over before 20 (FR-43) can lower the completion figure, so the team also counts how often testers do it, separately from playing again after an ending. Testers who deleted their account are reported as a separate count.
 - **Core not playable:** if the core isn't playable from 15 to 20 by the playtest, §4.4 sets which metrics are reported as not measured.
 
-**Dates:** the playtest starts on 8 Dec 2026 (tentative, §4.4, OQ-13) and needs at least 3 days, plus time for analysis, before delivery.
+**Dates:** the playtest starts on 8 Dec 2026 (tentative, §4.4) and needs at least 3 days, plus time for analysis, before delivery.
 
 **Validity limit:** all testers are 18-20, so the results show whether the game works for older players, not for 15-17-year-olds. A test with younger players is a later step.
 
@@ -1591,10 +1591,8 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| OQ-3 | How far the moped and the car are driven each month, and whether moped service is charged (#43). *Proposed 2026-11-29, for the team to approve in PR review:* the moped is driven 300 km a month in April-October (NOK 186 of fuel, unchanged), and borrowing the parents' car costs NOK 658 of fuel a month (531 km, the average for 18-19-year-olds in TØI 2138/2026). Moped service (NOK 2,900) is a kind of unexpected expense while the player owns a moped, not a fixed cost. The amounts of other moped repairs still need a source. Moped insurance is settled: a flat NOK 3,000 a year in V1, and varying offers from different insurers in V2 (§4.3). Sources: Rule Set v1 parameters, and "Content and figure decisions" in the addendum | Team | Only the moped repair amounts, which block the moped repair expenses. Other events don't wait for it (#126) |
 | OQ-4 | How password reset email works at low cost at go-live: the relay (Resend is built in), a verified domain, and its quota. The playtest is settled by NFR-11 (team-made reset links, no email, 2026-11-13), and the examiner's local run by NFR-6 (#30) | Team, before go-live | Go-live only |
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
-| OQ-13 | The exact delivery date, and a check of the tentative dates in §4.4 against it | Team | Sprint planning |
 | OQ-14 | Verify in the sprint-1 hosting spike what the architecture decided (AD-14, #68): Railway in EU West (Amsterdam) with Supabase Postgres in Frankfurt, sleeping switched off so there's no cold start (NFR-10), the 300 ms server budget between the two regions, and a cost of about USD 5-8 a month (NFR-5). The fallback is Railway Postgres, used only if Supabase pauses or fails | Backend, sprint 1 | First playtest |
 | OQ-15 | The approved proposal isn't in the repo. The examiner's guide requires anything left out or changed from it to be described and justified, so the proposal needs adding to the repo, and the "Changes from the proposal" table in the addendum needs finishing | Team | Delivery |
 | OQ-16 | The driving game: whether a retry has a fee and how large, how many situations a route has, and how many the player must get right. Its look is UX. Moved to V2 with FR-51 (#51, 2026-11-23) | Team, UX | V2 |
