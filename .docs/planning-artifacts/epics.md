@@ -403,7 +403,6 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | Issue | What is left | Stories |
 |---|---|---|
 | #92 | The sprint-1 hosting spike with AD-14's full checklist. Needs the app from 1.1 to measure against. | 1.9 |
-| #81 | A team member signs off the recalculated answer-key figures (WE 17a, 22, 23 and the UJ-4 trace) in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`: live formulas, 166 checks against the documents. An independent recalculation on 2026-11-29 matched every figure. No story cites the figures yet. | — |
 | #48 | Partly settled: car fuel and what the car licence gives are decided (PRD addendum «Content and figure decisions»). The seeded-run check that the careless run still misses and the careful run still reaches the goals needs the written events. | 8.11, 10.3 |
 
 **Settled on 2026-11-29 and 2026-11-30**
@@ -417,6 +416,7 @@ From the readiness review on 2026-11-23 and the epics review on 2026-11-27. A st
 | #43 | Settled on 2026-11-30: moped and car distances, moped service and moped repairs have sourced figures in Rule Set v1. The repairs are three unexpected-expense kinds drawn only while the player owns a moped: a new tyre NOK 1,700, brake pads NOK 900 and a drive belt NOK 1,500 (PRD addendum «Content and figure decisions»). | 3.5, 8.3 |
 | #108 | Dropped on 2026-11-30: no teacher review. The quiz uses the team's own five questions from the LK20 aims (`playtest/quiz-for-teacher-review.md`), so Story 10.1 is no longer blocked. | 10.1 |
 | #73 | Dropped on 2026-11-30: the team sets the delivery date and checks the §4.4 dates itself, so OQ-13 is no longer tracked as an open question. | — |
+| #81 | Signed off on 2026-11-30 by the group, on the strength of independent checks by different AI agents rather than a manual check: a recalculation on 2026-11-29 and a new agent on 2026-11-30 that checked the inputs against Rule Set v1 and recomputed all 166 figures (WE 17a, 22, 23 and the UJ-4 trace) from the rule text, with 0 mismatches. The sign-off row is in `briefs/brief-Ibe160-prosjektmappe-2026-09-17/check-81-moped-fuel.xlsx`. | — |
 | #117 | Settled on 2026-11-29: D12, D25, D26 and rule 10 now say that the job sets the hours (FR-47) and use EXPERIENCE's words, with no «forbruksnivå» or «plasser» (Rule Set wording only, figures unchanged). | — |
 
 ### UX Design Requirements
@@ -509,7 +509,7 @@ A player can create a user, log in and out, change and reset the password, log o
 ### Epic 2: Start et liv og spill måned for måned
 A player picks a life goal and an avatar, gets the pengegave and makes the first real choice, then plays active months with events and quiet months, sees wellbeing change, and continues on another device without losing anything.
 **FRs covered:** FR-6, FR-7, FR-8, FR-9a (choosing the goal), FR-10, FR-11, FR-12, FR-13, FR-14, FR-33, FR-36, FR-45 (current account and paying for choices), FR-46a, FR-46b, FR-49
-**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. Needs #81 settled for the stories that cite it; #123 is settled in the criteria (2026-11-29).
+**Notes:** Builds the engine core (AD-1, AD-6), the mutation pipeline (AD-4, AD-5), the ledger with cause links (AD-9), content loading with the schema gate (AD-7), the player view (AD-13) and the frontend game client and gates (AD-17, AD-18). Stories 2.1, 2.8, 2.9 and 2.10 are kernel stories, and 2.2, 2.3, 2.5, 2.6 and 2.7 build their kernel parts in `shared/`, named on their Slice lines: the pipeline, envelope, the start action, `sendAction`, the game store, `gateFor` and the focus manager (2.2); the ledger, draws, scene and timeline (2.3); cause links, results and the result list (2.5); the month loop with its slots, the kernel actions and the selection step (2.6); wellbeing (2.7). Each later slice plugs in through AD-21's extension points. Uses a small starter set of events. #81 is signed off (2026-11-30), and #123 is settled in the criteria (2026-11-29).
 
 ### Epic 3: Pengene i hverdagen
 A player moves money between the current account, savings and BSU, earns interest, pays fixed and everyday costs, picks a spending level, meets unexpected expenses, and sees progress towards the life goal.
