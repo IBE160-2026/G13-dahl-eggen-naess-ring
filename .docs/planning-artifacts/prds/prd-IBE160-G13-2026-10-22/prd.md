@@ -298,6 +298,8 @@ Version one of LifeMode won't:
 | Avatar and home that develop over time | Later |
 | Unlocks based on progress towards the goal, and new areas | Later |
 | Funds and investing | Candidate for later |
+| Owning a car | Later, perhaps. Unusual under 20, and left out to keep the first version simple. In the MVP the player borrows the parents' car (FR-30) |
+| A life that runs past 20 | Later, perhaps, so consequences can play out over a longer time |
 | Moving out and rent | Later, the first new life area |
 | Education and student loans | Later. Must show that a student loan while studying isn't the same as card debt |
 | Moped value based on actual use | Later |
