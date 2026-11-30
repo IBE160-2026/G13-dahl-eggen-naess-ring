@@ -818,7 +818,7 @@ Each month the player has a few activity slots for their free time. They fill th
 An activity is a pre-written thing to do in an activity slot. Some are always available, and some come only with an invitation (FR-54). Realizes UJ-6.
 
 **Consequences (testable):**
-- **What an activity has:** each activity uses one slot and has a cost of NOK 0 or more, a card-payable flag, an effect on stress and on social life (each within ±10), an age range, required and blocking flags, a mechanism, a kind (such as concerts, or time with friends), and a source for its price (OQ-17).
+- **What an activity has:** each activity uses one slot and has a cost of NOK 0 or more, a card-payable flag, an effect on stress and on social life (each within ±10), an age range, required and blocking flags, a mechanism, a kind (such as concerts, or time with friends), and a source for its price (the activity catalogue, #57).
 - **Always available:** a basic set (FR-17). At least two basic activities cost nothing, need no flags, and cover ages 15-20, so a player with NOK 0 can always plan.
 - **Invitation activities:** available only in the month their invitation arrives (FR-55).
 - **Once a month:** the same activity can be planned at most once a month (configuration).
@@ -1596,8 +1596,6 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
 | OQ-14 | Verify in the sprint-1 hosting spike what the architecture decided (AD-14, #68): Railway in EU West (Amsterdam) with Supabase Postgres in Frankfurt, sleeping switched off so there's no cold start (NFR-10), the 300 ms server budget between the two regions, and a cost of about USD 5-8 a month (NFR-5). The fallback is Railway Postgres, used only if Supabase pauses or fails | Backend, sprint 1 | First playtest |
 | OQ-16 | The driving game: whether a retry has a fee and how large, how many situations a route has, and how many the player must get right. Its look is UX. Moved to V2 with FR-51 (#51, 2026-11-23) | Team, UX | V2 |
-| OQ-17 | The activity catalogue. *Proposed 2026-11-29 (#57), for the team to approve in PR review:* `briefs/brief-Ibe160-prosjektmappe-2026-09-17/activity-catalogue.md` has 7 basic activities (3 free) and 15 invitation activities, each with a kind, a price with a dated source, and starting effects within ±10. «Skolearbeid» is left out, because the MVP has no school results. The effects are starting values for tuning (OQ-8). See "Content and figure decisions" in the addendum | Team | Nothing once approved; the effects are tuned under OQ-8 |
-| OQ-18 | Whether friends such as Emma recur by name across a playthrough. *Proposed 2026-11-29 (#57):* yes, as decoration only. Four fixed friends (Emma, Jonas, Amir, Ida) send the friend messages, with no relationship state, and no message refers to an earlier one (activity catalogue, "Named friends recur") | Team, UX | Nothing once approved |
 
 **OQ-8 tuning values:**
 - *Money:* goal targets, spending levels and their social effect, the card limit, how often family helps (the survey suggests about half of those in need), the parents' insurance share, how fast the moped loses value, how often the car licence gift comes, and unexpected expenses per year.
