@@ -1984,6 +1984,11 @@ So that I learn what a card really costs (FR-26, FR-19).
 **When** the amount is above the card balance, overdue amount included
 **Then** it is refused with the NFR-7 code and nothing saved, and the amount control's range is NOK 1 to the lower of the balance and what the current account and savings hold (rule 5, FR-45, #123)
 
+**Given** I set or change the bill to a fixed amount
+**When** the amount is below the current minimum, or isn't in steps of NOK 100
+**Then** it is refused with the NFR-7 code and nothing saved, with a test for each case, and the amount control's `min` is the current month's minimum under rule 5 rounded up to the next NOK 100, its `step` is NOK 100 and its `max` is the card limit, since a fixed amount at or above the balance pays it in full (FR-26, NFR-7, AD-13, #163)
+**And** with a NOK 10,943 balance (minimum NOK 383), NOK 300 and NOK 450 are refused and NOK 400 is accepted
+
 **Given** the card panel on the bank screen
 **When** it shows
 **Then** it has used of limit, the yearly rate, this month's interest and the minimum-only total cost in kroner from the engine, «Ikke betalt» with «Betal … nå» when overdue, and «Slik betaler du kortregningen» as three option radio cards with a stepper for the fixed amount (UX-DR24)
