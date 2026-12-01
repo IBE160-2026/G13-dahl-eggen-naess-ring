@@ -10,9 +10,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
 vi.mock("@/shared/api/client", () => ({ getGame: () => getGame() }));
 
+const reset = vi.fn();
+vi.mock("@/shared/api/reset", () => ({ reset: () => reset() }));
+
 beforeEach(() => {
   replace.mockReset();
   getGame.mockReset();
+  reset.mockReset();
 });
 
 describe("/hjem in Epic 1", () => {
@@ -22,18 +26,21 @@ describe("/hjem in Epic 1", () => {
     expect(screen.getByText("Laster …")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1, name: "Hjem" })).toBeInTheDocument();
     expect(screen.getByText("Du er logget inn.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(getGame).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("goes to / on a 401", async () => {
+  it("resets the client and goes to the login page with ?utlogget=1 on a 401", async () => {
     getGame.mockResolvedValue({
       kind: "refused",
       status: 401,
       error: { code: "not_logged_in", message: "", state: null },
     });
     render(<HjemStatus />);
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith("/"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1"));
+    expect(reset).toHaveBeenCalledOnce();
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
     expect(screen.queryByText("Du er logget inn.")).toBeNull();
   });
 
@@ -54,5 +61,6 @@ describe("/hjem in Epic 1", () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText("Du er logget inn.")).toBeNull();
     expect(replace).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
   });
 });

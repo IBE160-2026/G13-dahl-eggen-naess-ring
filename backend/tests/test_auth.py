@@ -1,15 +1,18 @@
 """The session check behind `GET /api/game`, the cookie per environment, the network key,
 the password hash and the request session (AD-4, AD-10)."""
 
+import asyncio
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import httpx
 import jwt
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
 from starlette.requests import Request
 from starlette.types import Message, Receive, Scope, Send
 
@@ -106,6 +109,201 @@ def test_deleting_the_user_cascades_to_its_sessions(client: TestClient, sql: Sql
     sql("DELETE FROM users WHERE id = (SELECT user_id FROM sessions WHERE id = :id)", id=session_id)
     assert sql("SELECT count(*) FROM sessions WHERE id = :id", id=session_id)[0][0] == 0
     assert_not_logged_in(client.get("/api/game"))
+
+
+# --- the slide (FR-5, AD-10) ----------------------------------------------------
+
+
+def _session(sql: SqlRunner, session_id: uuid.UUID):  # type: ignore[no-untyped-def]
+    return sql(
+        "SELECT s.*, u.last_active_at FROM sessions s JOIN users u ON u.id = s.user_id"
+        " WHERE s.id = :id",
+        id=session_id,
+    )[0]
+
+
+@pytest.mark.parametrize(("stay", "lifetime"), [(False, timedelta(minutes=30)), (True, None)])
+def test_a_request_a_minute_after_the_last_slides_the_session(
+    client: TestClient, settings: Settings, sql: SqlRunner, stay: bool, lifetime: timedelta | None
+) -> None:
+    body = sign_up_body(stay_logged_in=stay)
+    assert client.post("/api/account", json=body).status_code == 204
+    (session_id,) = sql(
+        "SELECT id FROM sessions WHERE user_id = :id", id=user_row(sql, body["email"]).id
+    )[0]
+    sql(
+        "UPDATE sessions SET last_seen_at = now() - interval '2 minutes',"
+        " expires_at = now() + interval '5 minutes' WHERE id = :id",
+        id=session_id,
+    )
+    sql(
+        "UPDATE users SET last_active_at = now() - interval '2 minutes'"
+        " WHERE id = (SELECT user_id FROM sessions WHERE id = :id)",
+        id=session_id,
+    )
+    before = datetime.now(UTC)
+
+    response = client.get("/api/game")
+
+    after = datetime.now(UTC)
+    assert response.status_code == 200
+    row = _session(sql, session_id)
+    assert before <= row.last_seen_at <= after
+    assert row.last_active_at == row.last_seen_at
+    expected = lifetime or timedelta(days=30)
+    assert row.expires_at - row.last_seen_at == expected
+
+    header = set_cookie(response)
+    attributes = cookie_attributes(header)
+    assert "httponly" in attributes and attributes["samesite"] == "lax"
+    assert attributes.get("max-age") == (None if not stay else str(30 * 24 * 60 * 60))
+    token = header.split(";")[0].split("=", 1)[1]
+    claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    assert claims["sid"] == str(session_id)
+    assert claims["exp"] == int(row.expires_at.timestamp())
+
+
+def test_a_request_within_a_minute_writes_nothing(client: TestClient, sql: SqlRunner) -> None:
+    session_id = signed_up(client, sql)
+    sql(
+        "UPDATE sessions SET last_seen_at = now() - interval '10 seconds' WHERE id = :id",
+        id=session_id,
+    )
+    before = _session(sql, session_id)
+
+    response = client.get("/api/game")
+
+    assert response.status_code == 200
+    assert "set-cookie" not in response.headers
+    after = _session(sql, session_id)
+    assert after.last_seen_at == before.last_seen_at
+    assert after.expires_at == before.expires_at
+    assert after.last_active_at == before.last_active_at
+
+
+def test_an_idle_unticked_session_ends(client: TestClient, sql: SqlRunner) -> None:
+    session_id = signed_up(client, sql)
+    sql(
+        "UPDATE sessions SET last_seen_at = now() - interval '31 minutes',"
+        " expires_at = now() - interval '1 minute' WHERE id = :id",
+        id=session_id,
+    )
+    before = _session(sql, session_id)
+    assert_not_logged_in(client.get("/api/game"))
+    assert _session(sql, session_id).last_active_at == before.last_active_at
+
+
+def test_the_slide_keeps_a_session_alive_past_its_first_expiry(
+    client: TestClient, sql: SqlRunner
+) -> None:
+    session_id = signed_up(client, sql)
+    for _ in range(2):
+        sql(
+            "UPDATE sessions SET last_seen_at = now() - interval '29 minutes',"
+            " expires_at = now() + interval '1 minute' WHERE id = :id",
+            id=session_id,
+        )
+        assert client.get("/api/game").status_code == 200
+    row = _session(sql, session_id)
+    assert row.expires_at - row.last_seen_at == timedelta(minutes=30)
+
+
+def test_a_slide_locks_the_user_before_writing_either_row(
+    app: FastAPI, client: TestClient, sql: SqlRunner
+) -> None:
+    """AD-4's order: `users FOR UPDATE`, the session re-read, then the two updates."""
+    session_id = signed_up(client, sql)
+    sql(
+        "UPDATE sessions SET last_seen_at = now() - interval '2 minutes' WHERE id = :id",
+        id=session_id,
+    )
+    statements: list[str] = []
+
+    def capture(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+        statements.append(" ".join(statement.split()).lower())
+
+    engine = app.state.engine.sync_engine
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        assert client.get("/api/game").status_code == 200
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    lock = next(i for i, s in enumerate(statements) if "from users" in s and "for update" in s)
+    reread = next(
+        i for i, s in enumerate(statements) if s.startswith("select sessions.id from sessions")
+    )
+    users = next(i for i, s in enumerate(statements) if s.startswith("update users"))
+    sessions = next(i for i, s in enumerate(statements) if s.startswith("update sessions"))
+    assert lock < reread < users < sessions
+
+
+async def test_a_slide_whose_session_ends_meanwhile_is_not_logged_in(
+    app: FastAPI, database_url: str
+) -> None:
+    """A slide that waited on the user's lock while a logout everywhere deleted the
+    sessions writes nothing and is `401 not_logged_in` (AD-4)."""
+    transport = httpx.ASGITransport(app=app)
+    holder = create_null_pool_engine(database_url)
+    body = sign_up_body()
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            assert (await client.post("/api/account", json=body)).status_code == 204
+            async with holder.connect() as lock:
+                transaction = await lock.begin()
+                user_id = await lock.scalar(
+                    text("SELECT id FROM users WHERE email = :email"), {"email": body["email"]}
+                )
+                await lock.execute(
+                    text(
+                        "UPDATE sessions SET last_seen_at = now() - interval '2 minutes'"
+                        " WHERE user_id = :id"
+                    ),
+                    {"id": user_id},
+                )
+                await transaction.commit()
+                before = await lock.scalar(
+                    text("SELECT last_active_at FROM users WHERE id = :id"), {"id": user_id}
+                )
+                await lock.commit()
+
+                transaction = await lock.begin()
+                await lock.execute(
+                    text("SELECT id FROM users WHERE id = :id FOR UPDATE"), {"id": user_id}
+                )
+                request = asyncio.create_task(client.get("/api/game"))
+                # Wait until the request is blocked on the user's row lock.
+                for _ in range(200):
+                    waiting = await holder.connect()
+                    try:
+                        blocked = await waiting.scalar(
+                            text(
+                                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type"
+                                " = 'Lock' AND query ILIKE '%FROM users%FOR UPDATE%'"
+                                " AND pid <> pg_backend_pid()"
+                            )
+                        )
+                    finally:
+                        await waiting.close()
+                    if blocked:
+                        break
+                    await asyncio.sleep(0.02)
+                else:
+                    pytest.fail("the request never waited on the user's lock")
+                await lock.execute(
+                    text("DELETE FROM sessions WHERE user_id = :id"), {"id": user_id}
+                )
+                await transaction.commit()
+                response = await request
+                after = await lock.scalar(
+                    text("SELECT last_active_at FROM users WHERE id = :id"), {"id": user_id}
+                )
+    finally:
+        await holder.dispose()
+        await app.state.engine.dispose()
+    assert_not_logged_in(response)
+    assert "set-cookie" not in response.headers
+    assert after == before
 
 
 # --- the cookie per environment ------------------------------------------------

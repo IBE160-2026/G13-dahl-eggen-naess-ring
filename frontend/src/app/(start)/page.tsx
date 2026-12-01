@@ -2,7 +2,9 @@
 // mirror scene and its stickers join with the shared scene primitive (Epic 8).
 // It sits in the (start) route group because the root layout's title template applies only
 // to child segments: a page beside layout.tsx would get the bare «Velkommen».
+// The entry check sends a logged-in player on to /hjem (AD-18, Story 1.4).
 import type { Metadata } from "next";
+import { EntryCheck } from "@/features/account/EntryCheck";
 import { AppShell } from "@/shared/ui/AppShell/AppShell";
 import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Velkommen" };
 export default function Velkommen() {
   return (
     <AppShell>
+      <EntryCheck />
       <div className={styles.hero}>
         <div>
           <div className={styles.wordmark}>

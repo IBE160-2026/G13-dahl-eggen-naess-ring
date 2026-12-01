@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.features.account.api import build_account_router
+from app.features.account.sessions_api import build_session_router
 from app.features.life.api import build_life_router
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
@@ -57,6 +58,7 @@ def create_app(kernel: Kernel, settings: Settings | None = None) -> FastAPI:
     install_schema_routes(app, settings.docs_enabled)
     app.include_router(build_health_router())
     app.include_router(build_account_router())
+    app.include_router(build_session_router())
     app.include_router(build_life_router())
     return app
 

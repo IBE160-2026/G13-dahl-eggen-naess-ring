@@ -101,6 +101,139 @@
         }
       }
     },
+    "/api/session": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Log In",
+        "description": "Log this device in (FR-2, FR-5).",
+        "operationId": "log_in_api_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`login_failed`: wrong password, or no user with the address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`: a field is missing or of the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: too many failures for this address here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`, also when the playtest lacks X-Client-IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Log Out",
+        "description": "Log this device out (FR-5).\n\nLocks the user first (AD-4), so a slide of this session can't run between the\ncheck and the delete and write `last_active_at` for a session that is ending.",
+        "operationId": "log_out_api_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Log Out Everywhere",
+        "description": "Log every device of this user out, this one included (FR-5).\n\nLocks the user first (AD-4), then re-reads this session: when two arrive at\nonce, the second finds its session gone and is `401 not_logged_in`.",
+        "operationId": "log_out_everywhere_api_sessions_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/game": {
       "get": {
         "tags": [
@@ -155,6 +288,7 @@
           "internal_error",
           "unavailable",
           "not_logged_in",
+          "login_failed",
           "email_in_use",
           "rate_limited"
         ],
@@ -252,6 +386,30 @@
           "status"
         ],
         "title": "HealthOk"
+      },
+      "LogInRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "stay_logged_in": {
+            "type": "boolean",
+            "title": "Stay Logged In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "stay_logged_in"
+        ],
+        "title": "LogInRequest",
+        "description": "All three are required. Strict: a JSON `null` or another type is `wrong_type`."
       },
       "SignUpRequest": {
         "properties": {
