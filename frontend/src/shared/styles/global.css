@@ -1,0 +1,133 @@
+/* Global rules for every page (DESIGN.md). Colours come only from tokens.css. */
+
+:root {
+  color-scheme: light;
+
+  /* Elevation (DESIGN: Elevation & Depth). A shadow never has zero offset. */
+  --elevation-flat: none;
+  --elevation-resting:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 6px 18px color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --elevation-stuck: 0 2.5px 4px color-mix(in srgb, var(--color-ink) 28%, transparent);
+  --elevation-sheet: 0 -4px 16px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  --elevation-cta: 0 6px 16px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --elevation-device: 0 20px 40px color-mix(in srgb, var(--color-ink) 25%, transparent);
+  --scrim: color-mix(in srgb, var(--color-scrim) 50%, transparent);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Single-word labels drop to 11px under 360px (DESIGN: Typography). */
+@media (width < 360px) {
+  :root {
+    --font-tab-label-size: 11px;
+    --font-timeline-label-size: 11px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  font-weight: var(--font-body-weight);
+  line-height: var(--font-body-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h1 {
+  font-family: var(--font-h1-family);
+  font-size: var(--font-h1-size);
+  font-weight: var(--font-h1-weight);
+  line-height: var(--font-h1-line-height);
+  letter-spacing: var(--font-h1-letter-spacing);
+}
+
+h2 {
+  font-family: var(--font-h2-family);
+  font-size: var(--font-h2-size);
+  font-weight: var(--font-h2-weight);
+  line-height: var(--font-h2-line-height);
+}
+
+h3 {
+  font-family: var(--font-h3-family);
+  font-size: var(--font-h3-size);
+  font-weight: var(--font-h3-weight);
+  line-height: var(--font-h3-line-height);
+}
+
+p {
+  max-width: 62ch;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-coral-soft);
+  color: var(--color-ink);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Focus ring (DESIGN: Focus ring): a 3px ink outline 2px out with a 6px coral halo.
+   It is never removed. */
+:focus-visible {
+  /* !important: no component's own outline or shadow (locked, CTA) may remove the ring. */
+  outline: 3px solid var(--color-ink) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--color-coral) !important;
+}
+
+/* Inputs use the outline without the halo. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-ink) !important;
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+
+/* All motion off under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,80 @@
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--elevation-sheet);
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+.sheet[open] {
+  animation: sheet-up 0.35s var(--ease-out);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* The panel fills the dialog and is the scroll container, so a click on the dialog itself
+   (never its scrollbar) is a click on the scrim. */
+.panel {
+  max-height: 88dvh;
+  padding: var(--space-3) var(--space-4) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-hairline);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.title {
+  font-size: 22px;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+@media (width >= 768px) {
+  .sheet {
+    margin: auto;
+    border-radius: var(--radius-sheet);
+  }
+}

@@ -1,0 +1,30 @@
+.wrap {
+  display: inline-grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.blockWrap {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* The locked look: hairline-soft with a muted border and muted text, never see-through. */
+.locked[aria-disabled="true"],
+.locked[aria-disabled="true"]:hover,
+.locked[aria-disabled="true"]:active {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.reason {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}

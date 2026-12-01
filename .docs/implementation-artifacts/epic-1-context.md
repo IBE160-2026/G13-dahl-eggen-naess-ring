@@ -88,9 +88,10 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - The backend serves no frontend files and enables no CORS. Every `/api` response sends `Cache-Control: no-store`.
   - In the playtest, Vercel proxies `/api` and adds `x-origin-secret`. Caddy refuses a wrong secret with `403 origin_refused`.
 - **Errors (AD-13):**
-  - All errors are raised as one `AppError(code, status)`. The envelope holds `code`, a Norwegian `message`, `state` and, on account forms, `fields: [{field, code}]`.
-  - A catch-all handler returns `500 internal_error` and logs the traceback.
-  - Codes in this epic: `401 not_logged_in` / `login_failed`, `403 wrong_password` / `sign_up_closed` / `origin_refused`, `409 email_in_use`, `410 reset_link_invalid`, `422 invalid_input` (`too_short`, `too_long`, `invalid_chars`, `invalid_email`), `429 rate_limited`.
+  - All errors are raised as one `AppError(code, status)`. The handlers for it, for `RequestValidationError` and for Starlette's `HTTPException` emit the envelope: `code`, a Norwegian `message`, `state` and, on account forms, `fields: [{field, code}]`.
+  - Any other exception becomes `500 internal_error` in the access middleware, which logs the traceback once (Starlette's catch-all handler runs outside user middleware, so its 500 would miss `no-store` and the access line; spine AD-13, Story 1.1).
+  - `HTTPException` maps 404 to `not_found` and 405 to `method_not_allowed`. Request-validation errors get the field codes `missing` (omitted field) and `wrong_type` (any other validation error, JSON `null` included).
+  - Codes in this epic: `401 not_logged_in` / `login_failed`, `403 wrong_password` / `sign_up_closed` / `origin_refused`, `404 not_found`, `405 method_not_allowed`, `409 email_in_use`, `410 reset_link_invalid`, `422 invalid_input` (`too_short`, `too_long`, `invalid_chars`, `invalid_email`, `missing`, `wrong_type`), `429 rate_limited`.
   - FastAPI generates the OpenAPI schema. It is committed, and CI fails if it is stale. Every route declares its error responses.
 - **Settings (AD-14):**
   - Every setting is a pydantic-settings field in `backend/app/settings.py`, which imports nothing from `app`, and is listed in `.env.example`.

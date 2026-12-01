@@ -15,7 +15,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 LifeMode er et spill om liv og penger for 15–20-åringer i Norge. Spilleren lever fem år av et liv, noen minutter om gangen, og hvert valg får følger senere. Spillet bruker norske regler og tall for 2026, som BSU, frikort, kreditt først fra 18 og mopedlappen fra 16. Trivselen teller også, så å bli rik for enhver pris gir en hul seier. Første versjon har ingen KI. En motor regner ut alle tallene, og hendelsene er skrevet på forhånd.
 
-**Status (30.11.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under), men den viser foreløpig bare en plassholderside.
+**Status (01.12.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under). Story 1.2 har lagt til første skjerm, designtokens og de delte komponentene i frontenden.
 
 ## Kjør appen
 
@@ -57,6 +57,20 @@ APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432
 `autogenerate=True` sammenligner modellene med databasen og trenger derfor `APP_ENV` og `DATABASE_URL` (og en database på nyeste migrering, `python -m app.cli schema upgrade`). Uten den lager kommandoen en tom revisjon. Filen havner i `backend/migrations/versions/`.
 
 Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
+
+#### Frontend
+
+Frontend-sjekkene trenger Node 24 (`cd frontend && npm ci`):
+
+```sh
+cd frontend
+npm run lint && npm run lint:selftest && npm run format:check && npm run stylelint
+npm run typecheck && npm run tokens:check && npm test
+```
+
+- `npm run lint` er ESLint med importsonene mellom `app`, `features` og `shared`, forbudet mot `fetch` utenfor `src/shared/api/` og forbudet mot farger utenfor `tokens.css`. `npm run lint:selftest` planter ett brudd av hver sort i en kopi av `src/` og sjekker at hvert blir fanget.
+- `src/shared/styles/tokens.css` lages fra frontmatteren i [DESIGN.md](.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md). Endrer du DESIGN.md, kjører du `npm run tokens` og committer fila. CI feiler hvis den er utdatert.
+- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`.
 
 ## Hvor finner du hva
 
