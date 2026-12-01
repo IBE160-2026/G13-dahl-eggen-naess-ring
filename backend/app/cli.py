@@ -3,6 +3,11 @@
 - `python -m app.cli schema wait`: wait until the database answers.
 - `python -m app.cli schema upgrade`: run the Alembic migrations to head (AD-3).
 - `python -m app.cli openapi --output <path>`: write the OpenAPI schema (AD-13).
+- `python -m app.cli content check [--root <path>]`: the content check (FR-58, AD-7).
+- `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
+  for the manifest of a version being frozen (AD-7).
+
+`cli clear-game-data` comes with the `playthroughs` table (Story 2.2).
 """
 
 import argparse
@@ -20,6 +25,10 @@ from app.registry import build_kernel
 from app.settings import get_settings
 from app.shared.api.logging import configure_logging
 from app.shared.api.schema import render_openapi
+from app.shared.content.check_runner import run_content_check
+from app.shared.content.loader import collect_content
+from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
 
@@ -71,9 +80,26 @@ def schema_upgrade() -> int:
 
 
 def openapi(output: Path) -> int:
-    app = create_app(build_kernel())
+    # The schema doesn't depend on content, so it is written without loading any.
+    app = create_app(build_kernel(), content=ContentSet(configs={}, libraries={}))
     output.write_text(render_openapi(app), encoding="utf-8")
     return 0
+
+
+def content_check(root: Path) -> int:
+    report = run_content_check(root)
+    for line in report.lines():
+        print(line)
+    return 0 if report.ok else 1
+
+
+def content_fingerprint(root: Path) -> int:
+    result = collect_content(root)
+    for version, value in result.fingerprints.items():
+        print(f"{version} {value}")
+    for error in result.errors:
+        print(f"ERROR {error}", file=sys.stderr)
+    return 1 if result.errors else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -88,9 +114,22 @@ def main(argv: list[str] | None = None) -> int:
     openapi_parser = commands.add_parser("openapi", help="write the OpenAPI schema")
     openapi_parser.add_argument("--output", type=Path, required=True)
 
+    content = commands.add_parser("content", help="game content (AD-7)")
+    content_commands = content.add_subparsers(dest="content_command", required=True)
+    for name, summary in (
+        ("check", "run the content check (FR-58)"),
+        ("fingerprint", "print each version's fingerprint"),
+    ):
+        sub = content_commands.add_parser(name, help=summary)
+        sub.add_argument("--root", type=Path, default=CONTENT_ROOT)
+
     args = parser.parse_args(argv)
     if args.command == "schema":
         return schema_wait() if args.schema_command == "wait" else schema_upgrade()
+    if args.command == "content":
+        if args.content_command == "check":
+            return content_check(args.root)
+        return content_fingerprint(args.root)
     return openapi(args.output)
 
 

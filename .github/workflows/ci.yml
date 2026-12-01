@@ -70,6 +70,11 @@ jobs:
         working-directory: backend
         run: uv run lint-imports --no-cache
 
+      # Fails on any schema error; FR-17's size gates warn while a library is unfrozen.
+      - name: Content check (FR-58, AD-7)
+        working-directory: backend
+        run: uv run python -m app.cli content check
+
       # Each check is its own step, so a red run names what failed.
       - name: Boundary self-test (plants violations, expects each to fail)
         working-directory: backend

@@ -1,0 +1,115 @@
+"""The content check (FR-58, AD-7): `python -m app.cli content check`.
+
+The last test runs the check on the repo's own content, the one test allowed to
+read `content/config/v1` and `content/library/v1` (AD-7): the starter set's size
+is a property of library v1, so the content check, not a worked example, asserts it.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from app import cli
+from app.shared.content.check_runner import GAME_AGES, run_content_check, year_gate
+from app.shared.content.loader import collect_content, load_content
+from app.shared.content.paths import CONTENT_ROOT
+from tests.content_fixtures import Tree, event
+
+
+@pytest.fixture
+def tree(tmp_path: Path) -> Tree:
+    return Tree(tmp_path / "content")
+
+
+def test_valid_tree_passes_and_size_gates_only_warn(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for figure in ("check_min_regular_events", "check_min_boomerang_pairs"):
+        tree.configs["v1"]["figures"][figure]["value"] = 50
+    root = tree.write()
+    assert cli.main(["content", "check", "--root", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert "WARN  library/v1: regular events: 3 (minimum 50)" in out
+    assert "WARN  library/v1: boomerang pairs: 1 (minimum 50)" in out
+    assert "content check passed: 0 schema errors, 0 failed gates, 2 warnings" in out
+
+
+def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
+    tree.configs["v1"]["figures"]["check_min_regular_events"]["value"] = 50
+    tree.library["manifest"]["frozen"] = True
+    tree.library["manifest"]["fingerprint"] = collect_content(tree.write()).fingerprints[
+        "library/v1"
+    ]
+    report = run_content_check(tree.write())
+    assert report.errors == []
+    gate = report.gate("v1", "regular events")
+    assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (3, 50, False, True)
+    assert not report.ok
+    assert cli.main(["content", "check", "--root", str(tree.root)]) == 1
+
+
+def test_schema_error_fails_the_check(tree: Tree, capsys: pytest.CaptureFixture[str]) -> None:
+    tree.configs["v1"]["figures"]["wellbeing_threshold"]["value"] = 0.4
+    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    out = capsys.readouterr().out
+    assert "ERROR config/v1/figures.yaml: wellbeing_threshold.value: 0.4 is a float" in out
+
+
+def test_events_per_year_count_only_drawable_events(tree: Tree) -> None:
+    events = tree.library["events"]
+    events["E-001"]["age"] = {"from": "16y0m", "to": "17y11m"}
+    report = run_content_check(tree.write())
+    # E-002 (the opener) covers every year; E-001 covers 16 and 17; E-003 is a follow-up.
+    counts = {age: report.gate("v1", year_gate(age)).actual for age in GAME_AGES}
+    assert counts == {15: 1, 16: 2, 17: 2, 18: 1, 19: 1}
+
+
+def test_events_per_year_leave_out_events_that_require_a_flag(tree: Tree) -> None:
+    before = run_content_check(tree.write())
+    # Not a follow-up, covers every year, but needs a flag: not drawable for everyone.
+    tree.library["events"]["E-004"] = event("E-004", requires_flags=["other_flag"])
+    after = run_content_check(tree.write())
+    assert after.errors == []
+    assert after.gate("v1", "regular events").actual == 4
+    for age in GAME_AGES:
+        gate = year_gate(age)
+        assert after.gate("v1", gate).actual == before.gate("v1", gate).actual, age
+
+
+def test_fingerprint_command_prints_every_version(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["content", "fingerprint", "--root", str(tree.write())]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in lines] == ["config/v1", "config/test-v1", "library/v1"]
+
+
+def test_repo_content_passes_the_content_check() -> None:
+    report = run_content_check(CONTENT_ROOT)
+    assert report.errors == []
+    assert report.ok
+
+    # The starter set (Story 2.1): at least 8 regular events, at least two drawable
+    # events in every in-game year from 15 to 19, and one boomerang pair.
+    assert report.gate("v1", "regular events").actual >= 8
+    for age in GAME_AGES:
+        assert report.gate("v1", year_gate(age)).actual >= 2, age
+    assert report.gate("v1", "boomerang pairs").actual >= 1
+
+    content = load_content(CONTENT_ROOT)
+    assert {"v1", "test-v1"} <= set(content.configs)
+    assert all(event.options for event in content.libraries["v1"].events.values())
+
+    # Config v1 carries every figure with its Rule Set row, source and date.
+    figures = content.configs["v1"].figures
+    for name, figure in figures:
+        assert figure.rule_set_row and figure.source and figure.seen, name
+    assert figures.start_year.value == 2026
+    assert figures.wellbeing_threshold.value == 50
+    assert figures.wellbeing_band_offset.value == 10
+    assert figures.active_months.value == [1, 4, 7, 10]
+    assert (
+        figures.pengegave_min.value,
+        figures.pengegave_max.value,
+        figures.pengegave_step.value,
+    ) == (10_000, 30_000, 1_000)

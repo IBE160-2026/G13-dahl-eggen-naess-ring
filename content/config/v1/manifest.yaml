@@ -1,0 +1,4 @@
+# Config v1: the game figures new playthroughs pin with library v1 (AD-7).
+# Unfrozen: figures may change until the content freeze sets `frozen: true` and the
+# fingerprint (`python -m app.cli content fingerprint` prints it).
+frozen: false

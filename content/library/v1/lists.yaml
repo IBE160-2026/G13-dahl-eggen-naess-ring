@@ -1,0 +1,57 @@
+# The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
+# that isn't here. Later stories add activity kinds, avatar looks, expense kinds,
+# room layers, crisis actions, open option kinds and conditions.
+
+# Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
+# content may require or block them, never set or clear them (AD-16).
+flags:
+  - {name: owns_moped, derived: true}
+  - {name: has_moped_licence, derived: true}
+  - {name: has_car_licence, derived: true}
+  - {name: borrows_car, derived: true}
+  - {name: has_job, derived: true}
+  - {name: has_bsu, derived: true}
+  - {name: has_card, derived: true}
+  - {name: has_consumer_loan, derived: true}
+  - {name: has_payment_plan, derived: true}
+  # Content flags, set and cleared by options.
+  - {name: lent_money_to_jonas, derived: false}
+
+# The ten money mechanisms (PRD glossary «Mechanism»).
+mechanisms:
+  - wages_and_hours
+  - tax
+  - saving_and_bsu
+  - fixed_costs
+  - consumer_loans
+  - credit_card
+  - unexpected_expenses
+  - family_help
+  - moped_and_licences
+  - everyday_spending
+
+# Ids are English; names are what the phone shows.
+# Who an event or message comes from, with a fictional name (activity catalogue,
+# «Named friends recur»).
+senders:
+  - {id: emma, kind: friend, name: Emma}
+  - {id: jonas, kind: friend, name: Jonas}
+  - {id: amir, kind: friend, name: Amir}
+  - {id: ida, kind: friend, name: Ida}
+  - {id: family, kind: family, name: Mamma}
+  - {id: boss, kind: employer, name: Sjefen}
+  - {id: bank, kind: bank, name: Banken}
+
+# LK20 codes valid from 1 August 2026 (PRD FR-17). An event with none writes `none`.
+lk20_codes:
+  - MAT01-06
+  - MAT05-04
+  - SAF01-05
+  - SAK01-01
+
+# Placeholders the engine fills in game text. `month` takes a game month, so content
+# never writes a month name or a year (AD-13).
+placeholders:
+  - nickname
+  - month
+  - amount

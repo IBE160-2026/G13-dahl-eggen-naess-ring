@@ -3,6 +3,9 @@
 The database tests run against Postgres 17 with the migrated schema, in a
 dedicated database `<db>_test` next to the one `DATABASE_URL` names. It is
 dropped, created and migrated once per test session.
+
+The app gets its content from the `content` fixture, empty unless a test module
+overrides it, so no test reads the play library (AD-7).
 """
 
 import asyncio
@@ -18,6 +21,7 @@ from sqlalchemy.engine import make_url
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
 
@@ -65,8 +69,13 @@ def settings(database_url: str) -> Settings:
 
 
 @pytest.fixture
-def app(settings: Settings) -> FastAPI:
-    return create_app(build_kernel(), settings)
+def content() -> ContentSet:
+    return ContentSet(configs={}, libraries={})
+
+
+@pytest.fixture
+def app(settings: Settings, content: ContentSet) -> FastAPI:
+    return create_app(build_kernel(), settings, content)
 
 
 @pytest.fixture

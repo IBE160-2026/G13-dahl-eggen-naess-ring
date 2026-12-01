@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from app.main import create_app, make_app
 from app.registry import build_kernel
 from app.settings import MIN_SECRET_BYTES, PLACEHOLDER_SECRET, Settings, get_settings
+from app.shared.engine.content_model import ContentSet
 
 ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
 DB = "postgresql://u:p@localhost:5432/lifemode"
@@ -151,9 +152,9 @@ def test_env_example_placeholders_equal_the_constant() -> None:
     assert len(PLACEHOLDER_SECRET.encode()) >= MIN_SECRET_BYTES
 
 
-def test_app_pool_size_comes_from_settings_with_no_overflow() -> None:
+def test_app_pool_size_comes_from_settings_with_no_overflow(content: ContentSet) -> None:
     settings = Settings(app_env="ci", database_url=DB, db_pool_size=3)  # type: ignore[call-arg]
-    app = create_app(build_kernel(), settings)
+    app = create_app(build_kernel(), settings, content)
     pool = app.state.engine.pool
     assert pool.size() == 3
     assert pool._max_overflow == 0  # no public accessor for the configured overflow
