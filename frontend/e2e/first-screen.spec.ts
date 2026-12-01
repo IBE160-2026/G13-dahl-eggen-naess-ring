@@ -95,8 +95,11 @@ for (const width of WIDTHS) {
 
       // Kalam, the marker face, loads from this origin too.
       const kalamFaces = await page.evaluate(async () => {
+        // Only the first family: next/font adds «kalam Fallback» (src: local(Arial)), which
+        // fails to load where Arial isn't installed (the Linux CI runner) and rejects load().
         const family = getComputedStyle(document.documentElement)
           .getPropertyValue("--font-kalam")
+          .split(",")[0]
           .trim();
         const faces = await document.fonts.load(`700 16px ${family}`);
         return faces.length;
