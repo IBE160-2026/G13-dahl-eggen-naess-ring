@@ -1,0 +1,5 @@
+.view {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-7);
+}

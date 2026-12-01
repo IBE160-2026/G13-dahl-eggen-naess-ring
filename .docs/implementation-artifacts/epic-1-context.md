@@ -137,7 +137,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 
 - **Order of work:**
   - 1.1 (scaffold, CI) comes before everything else. 1.2 (shell, primitives, Playwright) comes before any screen story.
-  - 1.3 builds `users` and the FR-1 validators, which 1.6, 1.8 and 1.10 reuse. 1.4 builds `sessions` and the auth dependency, which every authenticated story uses.
+  - 1.3 builds `users` and the FR-1 validators, which 1.6, 1.8 and 1.10 reuse, plus the `sessions` model, session creation and the minimal session check behind `GET /api/game` that its ACs need. 1.4 extends that check into the full auth dependency (sliding expiry, the `last_active_at` write, the forgery tests), which every authenticated story uses (changed in Story 1.3).
   - 1.5 adds reset links and adds their deletion to 1.4's logout-everywhere path. 1.10, if built, adds the same deletion on password change.
   - 1.7's `delete_account` exposes the on-account-deleted shell hook, which Story 10.1 registers for `playtest`.
   - 1.8 registers `sign_up_guard` into 1.3's sign-up and adds `users.is_test`, which Stories 10.1 and 10.2 use.

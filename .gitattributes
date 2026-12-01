@@ -2,3 +2,5 @@
 *.sh text eol=lf
 # Prettier and tokens:check compare LF; a CRLF checkout on Windows failed both.
 frontend/** text=auto eol=lf
+# Generated, and checked byte for byte by `npm run api:check` (AD-18).
+frontend/src/shared/api/schema.d.ts text eol=lf

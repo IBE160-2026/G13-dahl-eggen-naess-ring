@@ -65,12 +65,13 @@ Frontend-sjekkene trenger Node 24 (`cd frontend && npm ci`):
 ```sh
 cd frontend
 npm run lint && npm run lint:selftest && npm run format:check && npm run stylelint
-npm run typecheck && npm run tokens:check && npm test
+npm run typecheck && npm run tokens:check && npm run api:check && npm test
 ```
 
 - `npm run lint` er ESLint med importsonene mellom `app`, `features` og `shared`, forbudet mot `fetch` utenfor `src/shared/api/` og forbudet mot farger utenfor `tokens.css`. `npm run lint:selftest` planter ett brudd av hver sort i en kopi av `src/` og sjekker at hvert blir fanget.
 - `src/shared/styles/tokens.css` lages fra frontmatteren i [DESIGN.md](.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md). Endrer du DESIGN.md, kjører du `npm run tokens` og committer fila. CI feiler hvis den er utdatert.
-- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`.
+- `src/shared/api/schema.d.ts` er typene for API-et, laget fra `openapi.json`. Endrer du API-et, lager du `openapi.json` på nytt (se over), kjører `npm run api:types` og committer begge. CI feiler hvis en av dem er utdatert.
+- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`. Hver kjøring lager brukere, og grensen er 60 nye brukere i timen fra samme nett, så kjører du e2e mange ganger lokalt, starter du stacken med f.eks. `SIGN_UP_LIMIT_PER_HOUR=1000`.
 
 ## Hvor finner du hva
 

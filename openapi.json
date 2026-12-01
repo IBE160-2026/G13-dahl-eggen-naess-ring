@@ -35,6 +35,113 @@
           }
         }
       }
+    },
+    "/api/account": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Sign Up",
+        "description": "Create a user and log this device in. No email is sent (FR-1).",
+        "operationId": "sign_up_api_account_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "`email_in_use`: the address has a user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`, with every failing field in `fields`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: too many sign-ups from this network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`, also when the playtest lacks X-Client-IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game": {
+      "get": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Get Game",
+        "description": "The caller's game. Also the frontend's check that a session is valid.",
+        "operationId": "get_game_api_game_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -46,7 +153,10 @@
           "method_not_allowed",
           "invalid_input",
           "internal_error",
-          "unavailable"
+          "unavailable",
+          "not_logged_in",
+          "email_in_use",
+          "rate_limited"
         ],
         "title": "ErrorCode"
       },
@@ -89,7 +199,12 @@
         "type": "string",
         "enum": [
           "missing",
-          "wrong_type"
+          "wrong_type",
+          "too_short",
+          "too_long",
+          "invalid_chars",
+          "invalid_email",
+          "email_in_use"
         ],
         "title": "FieldCode"
       },
@@ -110,6 +225,20 @@
         ],
         "title": "FieldError"
       },
+      "GameView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "none",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "GameView"
+      },
       "HealthOk": {
         "properties": {
           "status": {
@@ -123,6 +252,35 @@
           "status"
         ],
         "title": "HealthOk"
+      },
+      "SignUpRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "stay_logged_in": {
+            "type": "boolean",
+            "title": "Stay Logged In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "nickname",
+          "stay_logged_in"
+        ],
+        "title": "SignUpRequest",
+        "description": "All four are required. Strict: a JSON `null` or another type is `wrong_type`."
       }
     }
   }
