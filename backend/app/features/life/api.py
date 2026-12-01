@@ -23,7 +23,8 @@ def build_life_router() -> APIRouter:
     @router.get(
         "/game",
         responses={
-            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."}
+            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."},
+            500: {"model": ErrorEnvelope, "description": "`internal_error`."},
         },
     )
     async def get_game(session: CurrentSession) -> GameView:

@@ -137,6 +137,22 @@ describe("SignUpForm: the email check step", () => {
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
   });
 
+  it("sends stay_logged_in: true when «Forbli innlogget» is ticked", async () => {
+    const user = userEvent.setup();
+    signUp.mockResolvedValue({ kind: "ok", data: undefined });
+    render(<SignUpForm />);
+    await user.click(screen.getByLabelText("Forbli innlogget på denne enheten"));
+    await fillAndContinue(user);
+    await user.click(screen.getByRole("button", { name: "Lag bruker" }));
+
+    expect(signUp).toHaveBeenCalledExactlyOnceWith({
+      email: "Ola@Eksempel.no",
+      password: "hemmelig1",
+      nickname: "Mak",
+      stay_logged_in: true,
+    });
+  });
+
   it("is single-flight: a second press while pending sends nothing", async () => {
     const user = userEvent.setup();
     let resolve: (value: ApiResult<undefined>) => void = () => {};

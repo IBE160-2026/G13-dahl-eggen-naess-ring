@@ -37,16 +37,21 @@ describe("/hjem in Epic 1", () => {
     expect(screen.queryByText("Du er logget inn.")).toBeNull();
   });
 
-  it.each<[string, ApiResult<GameView>]>([
-    ["a transport failure", { kind: "transport" }],
+  it.each<[string, ApiResult<GameView>, string]>([
+    ["the transport message on a transport failure", { kind: "transport" }, TRANSPORT_MESSAGE],
     [
-      "a refusal other than 401",
-      { kind: "refused", status: 404, error: { code: "not_found", message: "", state: null } },
+      "the server's message on a refusal other than 401",
+      {
+        kind: "refused",
+        status: 404,
+        error: { code: "not_found", message: "Fant ikke siden.", state: null },
+      },
+      "Fant ikke siden.",
     ],
-  ])("shows the transport message and stays on %s", async (_, result) => {
+  ])("shows %s and stays", async (_, result, message) => {
     getGame.mockResolvedValue(result);
     render(<HjemStatus />);
-    expect(await screen.findByText(TRANSPORT_MESSAGE)).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText("Du er logget inn.")).toBeNull();
     expect(replace).not.toHaveBeenCalled();
   });

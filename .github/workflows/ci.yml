@@ -197,6 +197,34 @@ jobs:
             frontend/test-results/
           retention-days: 7
 
+      # AD-10: the backend reads the client address only from X-Client-IP, which Caddy
+      # must overwrite with the peer address. Locally a missing header falls back to a
+      # placeholder network, so the e2e run alone can't tell. Send a forged header
+      # through Caddy (an invalid nickname, so no user is made; the attempt is counted)
+      # and check the new row is keyed by neither the forged nor the placeholder network.
+      - name: Caddy overwrites a forged X-Client-IP
+        run: |
+          set -eu
+          psql() { docker compose exec -T db psql -U lifemode -d lifemode -tAc "$1"; }
+          forged=198.51.100.77
+          keys="$(docker compose exec -T backend python -c "
+          from app.settings import get_settings
+          from app.shared.api.auth import PLACEHOLDER_NETWORK, hmac_key
+          s = get_settings()
+          print(hmac_key(s, 'net:$forged'), hmac_key(s, PLACEHOLDER_NETWORK))
+          ")"
+          set -- $keys
+          bad="SELECT count(*) FROM auth_attempts WHERE network_key IN ('$1', '$2')"
+          before="$(psql "SELECT count(*) FROM auth_attempts")"
+          bad_before="$(psql "$bad")"
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/account \
+            -H 'Content-Type: application/json' -H "X-Client-IP: $forged" \
+            -d '{"email":"caddy.sjekk@eksempel.no","password":"riktig hest batteri","nickname":"a","stay_logged_in":false}')"
+          # 422 for the nickname, or 429 if the e2e run used up the hour's limit.
+          case "$status" in 422 | 429) ;; *) echo "unexpected $status"; exit 1 ;; esac
+          test "$(psql "SELECT count(*) FROM auth_attempts")" = "$((before + 1))"
+          test "$(psql "$bad")" = "$bad_before"
+
       - name: Backend down gives Caddy's 503 envelope
         run: |
           set -eu

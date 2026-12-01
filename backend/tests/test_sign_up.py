@@ -17,69 +17,26 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app.features.account import api as account_api
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
-from app.shared.api.auth import SESSION_COOKIE, hmac_key, verify_password
-from app.shared.api.errors import MESSAGES, ErrorCode
+from app.shared.api.auth import hmac_key, verify_password
+from app.shared.api.errors import ErrorCode
 from app.shared.api.logging import JsonFormatter
-from app.shared.persistence.db import create_null_pool_engine
+from app.shared.persistence.db import create_app_engine, create_null_pool_engine
 from tests.conftest import TEST_SIGN_UP_LIMIT, SqlRunner
-
-PASSWORD = "riktig hest batteri"
-NICKNAME = "Mak"
-
-
-def unique_email() -> str:
-    return f"ola.nord+{uuid.uuid4().hex[:10]}@eksempel.no"
-
-
-def unique_ip() -> str:
-    raw = uuid.uuid4().int
-    return f"10.{raw % 250}.{(raw >> 8) % 250}.{(raw >> 16) % 250 + 1}"
-
-
-def sign_up_body(**overrides: Any) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "email": unique_email(),
-        "password": PASSWORD,
-        "nickname": NICKNAME,
-        "stay_logged_in": False,
-    }
-    body.update(overrides)
-    return body
-
-
-def set_cookie(response: Any) -> str:
-    cookies = [v for k, v in response.headers.multi_items() if k == "set-cookie"]
-    assert len(cookies) == 1, cookies
-    assert cookies[0].startswith(f"{SESSION_COOKIE}=")
-    return cookies[0]
-
-
-def cookie_attributes(header: str) -> dict[str, str]:
-    parts = [part.strip() for part in header.split(";")[1:]]
-    return {
-        name.lower(): value for name, _, value in (part.partition("=") for part in parts) if name
-    }
-
-
-def user_row(sql: SqlRunner, email: str) -> Any:
-    rows = sql("SELECT * FROM users WHERE email = :email", email=email)
-    assert len(rows) == 1
-    return rows[0]
-
-
-def sessions_of(sql: SqlRunner, user_id: uuid.UUID) -> list[Any]:
-    return list(sql("SELECT * FROM sessions WHERE user_id = :id", id=user_id))
-
-
-def assert_refusal(response: Any, status: int, code: ErrorCode, fields: list[dict[str, str]]):
-    assert response.status_code == status
-    body = response.json()
-    assert body == {"code": code.value, "message": MESSAGES[code], "state": None, "fields": fields}
-    assert "set-cookie" not in response.headers
-
+from tests.helpers import (
+    NICKNAME,
+    PASSWORD,
+    assert_refusal,
+    cookie_attributes,
+    sessions_of,
+    set_cookie,
+    sign_up_body,
+    unique_ip,
+    user_row,
+)
 
 # --- success -----------------------------------------------------------------
 
@@ -376,6 +333,51 @@ async def test_concurrent_sign_ups_from_one_network_respect_the_limit(
     statuses = sorted(response.status_code for response in responses)
     assert statuses == [204, 204, 204, 429, 429, 429]
     assert attempts == 6
+
+
+async def _lock_and_attempts(database_url: str, key: str) -> tuple[bool, int]:
+    """From another connection: is the network's lock free, and how many attempts
+    are committed for it?"""
+    engine = create_null_pool_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            free = await connection.scalar(
+                text("SELECT pg_try_advisory_xact_lock(hashtext(:key))"), {"key": key}
+            )
+            attempts = await connection.scalar(
+                text("SELECT count(*) FROM auth_attempts WHERE network_key = :key"),
+                {"key": key},
+            )
+        return bool(free), int(attempts or 0)
+    finally:
+        await engine.dispose()
+
+
+def test_the_attempt_is_committed_and_the_lock_released_before_bcrypt(
+    client: TestClient, settings: Settings, database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A class on one network mustn't queue behind bcrypt holding pool connections (FR-1)."""
+    ip = unique_ip()
+    key = hmac_key(settings, f"net:{ip}")
+    seen: list[tuple[bool, int]] = []
+    real_hash = account_api.hash_password
+
+    def hash_and_probe(password: str) -> str:
+        # Runs in the worker thread, which has no event loop of its own.
+        seen.append(asyncio.run(_lock_and_attempts(database_url, key)))
+        return real_hash(password)
+
+    monkeypatch.setattr(account_api, "hash_password", hash_and_probe)
+    response = client.post("/api/account", json=sign_up_body(), headers={"X-Client-IP": ip})
+
+    assert response.status_code == 204
+    assert seen == [(True, 1)]
+
+
+def test_database_errors_never_carry_the_bound_values() -> None:
+    """A failed insert's traceback would otherwise hold the email, nickname and hash (NFR-3)."""
+    engine = create_app_engine("postgresql+asyncpg://u:p@localhost/x", pool_size=1)
+    assert engine.sync_engine.hide_parameters is True
 
 
 def test_lengths_and_session_lifetimes_come_from_settings(

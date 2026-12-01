@@ -1,8 +1,9 @@
 """`POST /api/account`: sign-up (FR-1, AD-10).
 
 limit -> validate -> insert the user -> session -> cookie. Every request that
-reaches the handler is counted first, so refused ones use the budget too; the
-request session commits on a refusal, so the attempt row survives it (AD-4).
+reaches the handler is counted first, so refused ones use the budget too. The count
+runs in its own short transaction, committed before validation and bcrypt, so the
+row survives any refusal and the per-network lock isn't held while hashing (FR-1).
 Nothing here logs the email, password or nickname (NFR-3): refusals log `code`.
 """
 
@@ -14,14 +15,14 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
 from app.features.account.validation import Limits, validate_sign_up
 from app.shared.api.auth import create_session, hash_password, network_key, set_session_cookie
 from app.shared.api.deps import AppSettings
 from app.shared.api.errors import AppError, ErrorCode, ErrorEnvelope, FieldCode, FieldError
-from app.shared.persistence.db import DbSession
+from app.shared.persistence.db import DbSession, Sessionmaker
 from app.shared.persistence.models import AuthAttempt, User
 
 logger = logging.getLogger("app.account")
@@ -46,24 +47,30 @@ def _refuse(error: AppError) -> AppError:
     return error
 
 
-async def _count_attempt(db: AsyncSession, key: str, now: datetime, limit: int) -> None:
+async def _count_attempt(
+    sessionmaker: async_sessionmaker[AsyncSession], key: str, now: datetime, limit: int
+) -> None:
     """Counts this request for its network and refuses it above the hourly limit.
 
-    The transaction advisory lock on the key keeps count-then-insert exact when
-    requests from one network arrive at once.
+    Its own transaction, committed before the caller validates or hashes: the
+    advisory lock on the key keeps count-then-insert exact when requests from one
+    network arrive at once, and is held only for the count and the insert, so a
+    school class signing up together doesn't queue behind bcrypt and fill the pool
+    (FR-1, AD-14). It runs before the request session touches the database, so a
+    request holds one pool connection at a time.
     """
-    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
-    earlier = await db.scalar(
-        select(func.count())
-        .select_from(AuthAttempt)
-        .where(
-            AuthAttempt.kind == SIGN_UP,
-            AuthAttempt.network_key == key,
-            AuthAttempt.created_at > now - LIMIT_WINDOW,
+    async with sessionmaker() as attempts, attempts.begin():
+        await attempts.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
+        earlier = await attempts.scalar(
+            select(func.count())
+            .select_from(AuthAttempt)
+            .where(
+                AuthAttempt.kind == SIGN_UP,
+                AuthAttempt.network_key == key,
+                AuthAttempt.created_at > now - LIMIT_WINDOW,
+            )
         )
-    )
-    db.add(AuthAttempt(kind=SIGN_UP, address_key=None, network_key=key, created_at=now))
-    await db.flush()
+        attempts.add(AuthAttempt(kind=SIGN_UP, address_key=None, network_key=key, created_at=now))
     if (earlier or 0) >= limit:
         raise _refuse(AppError(ErrorCode.rate_limited, 429, []))
 
@@ -95,12 +102,13 @@ def build_account_router() -> APIRouter:
         request: Request,
         response: Response,
         db: DbSession,
+        sessionmaker: Sessionmaker,
         settings: AppSettings,
     ) -> None:
         """Create a user and log this device in. No email is sent (FR-1)."""
         now = datetime.now(UTC)
         key = network_key(request, settings)
-        await _count_attempt(db, key, now, settings.sign_up_limit_per_hour)
+        await _count_attempt(sessionmaker, key, now, settings.sign_up_limit_per_hour)
 
         limits = Limits(
             password_min=settings.password_min_length,

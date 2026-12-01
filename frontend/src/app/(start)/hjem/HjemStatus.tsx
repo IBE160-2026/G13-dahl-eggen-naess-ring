@@ -1,17 +1,19 @@
 "use client";
 
 // One GET /api/game on entry: 200 shows that the player is logged in, 401 goes to `/`.
+// Another refusal shows the server's own message; only a transport failure asks the
+// player to check the network.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { TRANSPORT_MESSAGE } from "@/features/account/messages";
 import { getGame } from "@/shared/api/client";
 import styles from "./HjemStatus.module.css";
 
-type Status = "loading" | "logged-in" | "failed";
+type Status = { kind: "loading" } | { kind: "logged-in" } | { kind: "failed"; message: string };
 
 export function HjemStatus() {
   const router = useRouter();
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<Status>({ kind: "loading" });
   const started = useRef(false);
 
   useEffect(() => {
@@ -19,13 +21,16 @@ export function HjemStatus() {
     if (started.current) return;
     started.current = true;
     void getGame().then((result) => {
-      if (result.kind === "ok") setStatus("logged-in");
+      if (result.kind === "ok") setStatus({ kind: "logged-in" });
       else if (result.kind === "refused" && result.status === 401) router.replace("/");
-      else if (result.kind !== "aborted") setStatus("failed");
+      else if (result.kind === "refused")
+        setStatus({ kind: "failed", message: result.error.message });
+      else if (result.kind === "transport")
+        setStatus({ kind: "failed", message: TRANSPORT_MESSAGE });
     });
   }, [router]);
 
-  if (status === "logged-in") {
+  if (status.kind === "logged-in") {
     return (
       <div className={styles.view}>
         <h1>Hjem</h1>
@@ -33,11 +38,11 @@ export function HjemStatus() {
       </div>
     );
   }
-  if (status === "failed") {
+  if (status.kind === "failed") {
     return (
       <div className={styles.view}>
         <h1>Hjem</h1>
-        <p>{TRANSPORT_MESSAGE}</p>
+        <p>{status.message}</p>
       </div>
     );
   }

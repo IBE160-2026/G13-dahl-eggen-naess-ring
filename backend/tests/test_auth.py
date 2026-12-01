@@ -27,7 +27,7 @@ from app.shared.api.errors import MESSAGES, AppError, ErrorCode
 from app.shared.persistence.db import DbSession, create_null_pool_engine
 from app.shared.persistence.models import AuthAttempt
 from tests.conftest import SqlRunner
-from tests.test_sign_up import cookie_attributes, set_cookie, sign_up_body, user_row
+from tests.helpers import cookie_attributes, set_cookie, sign_up_body, user_row
 
 
 def assert_not_logged_in(response) -> None:  # type: ignore[no-untyped-def]

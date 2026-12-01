@@ -11,3 +11,9 @@
 
 - The focus halo over `LockedButton` and `Button variant="cta"` box-shadows (review row B2, `!important` in `global.css`) has no browser test; add the Playwright focus-ring check in the first story that puts either on a page, beside the sheet focus check (#171).
 - No story owns adding the mirror-selfie scene and its stickers to surface 01 (spec 1.2 Decision says "Epic 8"; epics.md maps the scene, UX-DR7, to 2.3 and 8.1); name it in the story that builds the shared scene primitive (2.3).
+
+## Deferred from: code review of spec-1-3-create-a-user.md (2026-12-01)
+
+- The privacy text (`frontend/src/features/account/privacy.ts`) describes «Slett bruker» in the menu (Story 1.7) and sign-up only for invited testers aged 18–20 (Story 1.8), neither of which exists after 1.3; add an AC to 1.7 and 1.8 to re-check the text, so a cut scope doesn't leave false statements live.
+- The privacy text's «en kort stund» for network addresses stays false until the `auth_attempts` cleanup job above ships (already tracked; restated here so the 1.3 review trail points to it).
+- Privacy item 2 (NFR-3 item 2) names no playtest data holder: `frontend/src/features/account/privacy.ts` says only «teamet bak LifeMode» / «en i teamet», with no name or email. Story 1.9 must fill in the name and email before the playtest environment opens to testers. Reason for deferring: the group hasn't chosen the data holder yet, and no real players reach the app before 1.9.

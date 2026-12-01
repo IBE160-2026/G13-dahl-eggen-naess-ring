@@ -16,9 +16,17 @@ from app.shared.api.errors import AppError
 
 
 def create_app_engine(database_url: str, pool_size: int) -> AsyncEngine:
-    """The app's pool: `pool_size` connections and no overflow (AD-14)."""
+    """The app's pool: `pool_size` connections and no overflow (AD-14).
+
+    `hide_parameters`: a database error's message carries no bound values, so the
+    traceback the middleware logs never holds an email, nickname or hash (NFR-3).
+    """
     return create_async_engine(
-        database_url, pool_size=pool_size, max_overflow=0, pool_pre_ping=True
+        database_url,
+        pool_size=pool_size,
+        max_overflow=0,
+        pool_pre_ping=True,
+        hide_parameters=True,
     )
 
 
@@ -51,6 +59,16 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
             raise
         else:
             await session.commit()
+
+
+async def get_sessionmaker(request: Request) -> async_sessionmaker[AsyncSession]:
+    """The app's session factory, for the one short transaction outside the request
+    session: counting an auth attempt (AD-10)."""
+    sessionmaker: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
+    return sessionmaker
+
+
+Sessionmaker = Annotated[async_sessionmaker[AsyncSession], Depends(get_sessionmaker)]
 
 
 # `scope="function"`: the commit runs before the response is sent, so a client that
