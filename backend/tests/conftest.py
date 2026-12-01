@@ -1,0 +1,83 @@
+"""Shared fixtures for the real-app and database tests.
+
+The database tests run against Postgres 17 with the migrated schema, in a
+dedicated database `<db>_test` next to the one `DATABASE_URL` names. It is
+dropped, created and migrated once per test session.
+"""
+
+import asyncio
+from collections.abc import Iterator
+
+import pytest
+from alembic import command
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+
+from app.main import create_app
+from app.registry import build_kernel
+from app.settings import Settings, get_settings
+from app.shared.persistence.db import create_null_pool_engine
+from migrations.config import make_alembic_config
+
+SETTINGS_ENV = (
+    "APP_ENV",
+    "DATABASE_URL",
+    "PUBLIC_BASE_URL",
+    "JWT_SECRET",
+    "HASH_SECRET",
+    "DB_POOL_SIZE",
+    "LOG_LEVEL",
+)
+
+
+def _test_database_url(database_url: str) -> str:
+    url = make_url(database_url)
+    return url.set(database=f"{url.database}_test").render_as_string(hide_password=False)
+
+
+async def _recreate_database(admin_url: str, name: str) -> None:
+    engine = create_null_pool_engine(admin_url).execution_options(isolation_level="AUTOCOMMIT")
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+            await connection.execute(text(f'CREATE DATABASE "{name}"'))
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    """The migrated test database. Needs APP_ENV and DATABASE_URL (README)."""
+    admin_url = get_settings().database_url
+    test_url = _test_database_url(admin_url)
+    database = make_url(test_url).database
+    assert database is not None
+    asyncio.run(_recreate_database(admin_url, database))
+    command.upgrade(make_alembic_config(test_url), "head")
+    return test_url
+
+
+@pytest.fixture
+def settings(database_url: str) -> Settings:
+    return Settings(app_env="ci", database_url=database_url)  # type: ignore[call-arg]
+
+
+@pytest.fixture
+def app(settings: Settings) -> FastAPI:
+    return create_app(build_kernel(), settings)
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app, raise_server_exceptions=False) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    """No settings variable set, so each settings test states exactly what it uses."""
+    for name in SETTINGS_ENV:
+        monkeypatch.delenv(name, raising=False)
+    return monkeypatch

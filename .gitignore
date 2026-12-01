@@ -24,6 +24,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.import_linter_cache/
 .tox/
 .nox/
 .ipynb_checkpoints/

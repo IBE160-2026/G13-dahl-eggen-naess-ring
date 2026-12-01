@@ -1,0 +1,12 @@
+# Everything under app/ (AD-21): no dynamic imports, so import-linter sees every import.
+# Ruff cannot ban the bare `__import__` builtin by name; tests/test_boundaries.py
+# checks app/ for it instead.
+extend = "../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"importlib.import_module".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"importlib.util.spec_from_file_location".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"builtins.__import__".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"pkgutil.iter_modules".msg = "Module discovery hides dependencies from import-linter (AD-21)."
+"runpy".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"sys.modules".msg = "Module lookups hide dependencies from import-linter (AD-21)."

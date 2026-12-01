@@ -1,0 +1,101 @@
+[project]
+name = "lifemode-backend"
+version = "0.1.0"
+description = "LifeMode backend: FastAPI shell around a pure game engine."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.55,<0.56",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "sqlalchemy[asyncio]>=2.1.9,<2.2",
+    "asyncpg>=0.32,<0.33",
+    "alembic>=1.20,<1.21",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "import-linter==2.17",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "httpx==0.29.0",
+]
+
+[tool.uv]
+package = false
+
+# --- ruff -------------------------------------------------------------------
+# The root config. app/ruff.toml extends it with the banned-api list (AD-21),
+# and the engine packages' ruff.toml files extend that one (AD-1).
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "TID"]
+
+[tool.ruff.lint.per-file-ignores]
+# The revision template imports sa, op and enable_rls whether a revision uses them or not.
+"migrations/versions/*" = ["F401"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "migrations", "tests"]
+
+# --- pytest -----------------------------------------------------------------
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
+testpaths = ["tests", "app"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+# --- import-linter (AD-1, AD-21) ----------------------------------------------
+# Wildcards only, so slice modules that don't exist yet don't make a contract error.
+# tests/test_boundaries.py plants one violation per target and checks each is caught.
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "slices-independent"
+name = "Slices are independent"
+type = "independence"
+modules = ["app.features.*"]
+
+[[tool.importlinter.contracts]]
+id = "shared-no-slices"
+name = "Shared never imports a slice"
+type = "forbidden"
+source_modules = ["app.shared"]
+forbidden_modules = ["app.features"]
+
+[[tool.importlinter.contracts]]
+id = "engine-no-shell"
+name = "Engines import no shell"
+type = "forbidden"
+source_modules = ["app.shared.engine", "app.features.*.engine"]
+forbidden_modules = [
+    "app.settings",
+    "app.main",
+    "app.cli",
+    "app.registry",
+    "app.shared.content",
+    "app.shared.persistence",
+    "app.shared.api",
+    "app.shared.jobs",
+    "app.features.*.api",
+    "app.features.*.models",
+    "app.features.*.jobs",
+    "app.features.*.cli",
+]
+
+[[tool.importlinter.contracts]]
+id = "engine-pure"
+name = "Engines import no IO, clock or randomness"
+type = "forbidden"
+source_modules = ["app.shared.engine", "app.features.*.engine"]
+forbidden_modules = ["sqlalchemy", "fastapi", "httpx", "random", "secrets", "time", "os"]

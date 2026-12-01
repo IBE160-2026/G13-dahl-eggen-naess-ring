@@ -1,0 +1,79 @@
+"""All settings (AD-14). A leaf: imports nothing from `app`.
+
+Every field is read from an environment variable of the same name in upper case
+and is listed in the repo-root `.env.example`. There is no module-level instance;
+the composition roots call `get_settings()` once.
+"""
+
+import re
+from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The same value stands in `.env.example`. Allowed in `local` and `ci` only.
+PLACEHOLDER_SECRET = "change-me-placeholder-not-a-real-secret-0000"
+
+MIN_SECRET_BYTES = 32
+LOCAL_ORIGIN = re.compile(r"^http://localhost:[0-9]{1,5}$")
+
+_ASYNC_SCHEME = "postgresql+asyncpg"
+_ACCEPTED_SCHEMES = {"postgres", "postgresql", _ASYNC_SCHEME}
+
+
+def normalize_database_url(url: str) -> str:
+    """Return the URL with the asyncpg driver and asyncpg's `ssl=` parameter name."""
+    parts = urlsplit(url)
+    if parts.scheme not in _ACCEPTED_SCHEMES:
+        raise ValueError(f"DATABASE_URL must be a PostgreSQL URL, not {parts.scheme!r}")
+    query = [
+        ("ssl" if key == "sslmode" else key, value)
+        for key, value in parse_qsl(parts.query, keep_blank_values=True)
+    ]
+    return urlunsplit((_ASYNC_SCHEME, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore", frozen=True)
+
+    # No default: startup refuses without it (AD-14).
+    app_env: Literal["local", "ci", "playtest"]
+    database_url: str
+    # The browser origin. Required outside `ci`; in `local` it must be Caddy's origin.
+    public_base_url: str | None = None
+    jwt_secret: str = PLACEHOLDER_SECRET
+    hash_secret: str = PLACEHOLDER_SECRET
+    # One Uvicorn worker per instance, so this is the app's whole pool (AD-14).
+    db_pool_size: int = Field(default=5, ge=1)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        return normalize_database_url(value)
+
+    @model_validator(mode="after")
+    def _check_environment(self) -> "Settings":
+        if self.app_env == "local":
+            if self.public_base_url is None or not LOCAL_ORIGIN.match(self.public_base_url):
+                raise ValueError("PUBLIC_BASE_URL must be http://localhost:<port> in local")
+        if self.app_env not in ("local", "ci"):
+            if not self.public_base_url:
+                raise ValueError(f"PUBLIC_BASE_URL is required in {self.app_env}")
+            for name in ("jwt_secret", "hash_secret"):
+                secret: str = getattr(self, name)
+                if secret == PLACEHOLDER_SECRET:
+                    raise ValueError(f"{name.upper()} is the placeholder in {self.app_env}")
+                if len(secret.encode()) < MIN_SECRET_BYTES:
+                    raise ValueError(f"{name.upper()} is shorter than {MIN_SECRET_BYTES} bytes")
+        return self
+
+    @property
+    def docs_enabled(self) -> bool:
+        """Swagger loads third-party assets (NFR-3), so only local and CI serve it."""
+        return self.app_env in ("local", "ci")
+
+
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]  # fields come from the environment

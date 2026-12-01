@@ -1,0 +1,21 @@
+# Images are built from the repo root (backend/Dockerfile, frontend/Dockerfile).
+# Send only what they copy.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/.python-version
+!backend/app/
+!backend/migrations/
+!backend/entrypoint.sh
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/next.config.ts
+!frontend/tsconfig.json
+!frontend/public/
+!frontend/src/
+**/__pycache__
+**/*.pyc
+**/.ruff_cache
+**/.pytest_cache
+**/node_modules
+**/.next

@@ -1,0 +1,62 @@
+"""Composition root: builds the FastAPI app (AD-21).
+
+Uvicorn runs `make_app` with `--factory`, so settings are read when the process
+starts, never at import. Migrations run before the app starts, from the
+entrypoint (`python -m app.cli schema upgrade`), never here (AD-3).
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.registry import build_kernel
+from app.settings import Settings, get_settings
+from app.shared.api.errors import install_error_handlers
+from app.shared.api.health import build_health_router
+from app.shared.api.logging import configure_logging
+from app.shared.api.middleware import AccessMiddleware
+from app.shared.api.schema import install_schema_routes
+from app.shared.engine.kernel import Kernel
+from app.shared.persistence.db import create_app_engine, create_sessionmaker
+
+API_TITLE = "LifeMode API"
+API_VERSION = "0.1.0"
+
+
+def create_app(kernel: Kernel, settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+    engine = create_app_engine(settings.database_url, settings.db_pool_size)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await engine.dispose()
+
+    app = FastAPI(
+        title=API_TITLE,
+        version=API_VERSION,
+        lifespan=lifespan,
+        # Served by install_schema_routes, in the committed form (AD-13).
+        openapi_url=None,
+        docs_url=None,
+        redoc_url=None,
+    )
+    app.state.settings = settings
+    app.state.kernel = kernel
+    app.state.engine = engine
+    app.state.sessionmaker = create_sessionmaker(engine)
+
+    install_error_handlers(app)
+    app.add_middleware(AccessMiddleware)
+    install_schema_routes(app, settings.docs_enabled)
+    app.include_router(build_health_router())
+    return app
+
+
+def make_app() -> FastAPI:
+    """The factory Uvicorn runs (`uvicorn --factory app.main:make_app`)."""
+    return create_app(build_kernel())
