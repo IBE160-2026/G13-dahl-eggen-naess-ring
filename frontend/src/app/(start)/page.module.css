@@ -1,0 +1,47 @@
+/* One column; two from 860px as in the mockup. The second column waits for the scene. */
+.hero {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+  padding-top: var(--space-4);
+}
+
+@media (width >= 860px) {
+  .hero {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: var(--space-7);
+  }
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* {typography.display}, clamped down on narrow screens. */
+.title {
+  font-family: var(--font-display-family);
+  font-size: clamp(34px, 8vw, var(--font-display-size));
+  font-weight: var(--font-display-weight);
+  line-height: var(--font-display-line-height);
+  letter-spacing: var(--font-display-letter-spacing);
+}
+
+.lead {
+  max-width: 34ch;
+  margin-top: var(--space-3);
+  font-size: 18px;
+  font-weight: var(--font-body-weight);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
