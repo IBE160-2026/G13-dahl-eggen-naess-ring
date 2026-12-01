@@ -12,7 +12,12 @@
 http://:{$PORT:8080} {
 	@backend path /api /api/* /openapi.json
 	handle @backend {
-		reverse_proxy {$BACKEND_UPSTREAM:backend:8000}
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8000} {
+			# The only client address the backend reads (AD-10), always overwriting
+			# whatever the browser sent. Locally no proxy is trusted, so it is the
+			# peer address; trusted proxies come with CADDY_MODE (Story 1.9).
+			header_up X-Client-IP {client_ip}
+		}
 	}
 
 	# Swagger loads third-party assets (NFR-3), so only local serves it.

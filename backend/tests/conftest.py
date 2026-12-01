@@ -6,13 +6,14 @@ dropped, created and migrated once per test session.
 """
 
 import asyncio
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
+from typing import Any
 
 import pytest
 from alembic import command
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import Row, text
 from sqlalchemy.engine import make_url
 
 from app.main import create_app
@@ -29,6 +30,13 @@ SETTINGS_ENV = (
     "HASH_SECRET",
     "DB_POOL_SIZE",
     "LOG_LEVEL",
+    "SIGN_UP_LIMIT_PER_HOUR",
+    "PASSWORD_MIN_LENGTH",
+    "PASSWORD_MAX_LENGTH",
+    "NICKNAME_MIN_LENGTH",
+    "NICKNAME_MAX_LENGTH",
+    "SESSION_IDLE_MINUTES",
+    "SESSION_STAY_DAYS",
 )
 
 
@@ -59,9 +67,16 @@ def database_url() -> str:
     return test_url
 
 
+# Every TestClient request comes from one network, so the sign-up limit is raised here;
+# the limit tests build their own settings with a small one (AD-14).
+TEST_SIGN_UP_LIMIT = 1_000_000
+
+
 @pytest.fixture
 def settings(database_url: str) -> Settings:
-    return Settings(app_env="ci", database_url=database_url)  # type: ignore[call-arg]
+    return Settings(  # type: ignore[call-arg]
+        app_env="ci", database_url=database_url, sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT
+    )
 
 
 @pytest.fixture
@@ -81,3 +96,26 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
     for name in SETTINGS_ENV:
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
+
+
+SqlRunner = Callable[..., Sequence[Row[Any]]]
+
+
+async def _run_sql(database_url: str, sql: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
+    engine = create_null_pool_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            result = await connection.execute(text(sql), params)
+            return result.all() if result.returns_rows else []
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
+def sql(database_url: str) -> SqlRunner:
+    """Runs one statement on the test database in its own transaction: `sql("...", x=1)`."""
+
+    def run(statement: str, **params: Any) -> Sequence[Row[Any]]:
+        return asyncio.run(_run_sql(database_url, statement, params))
+
+    return run

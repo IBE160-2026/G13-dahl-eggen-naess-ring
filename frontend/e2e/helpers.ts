@@ -1,0 +1,48 @@
+// Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3).
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+export const WIDTHS = [320, 390, 900, 1280];
+export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Records every request to another origin (NFR-3) and every font request. */
+export function watchRequests(page: Page, baseURL: string) {
+  const origin = new URL(baseURL).origin;
+  const offOrigin: string[] = [];
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol === "data:" || url.protocol === "blob:") return;
+    if (url.origin !== origin) offOrigin.push(request.url());
+    else if (url.pathname.endsWith(".woff2")) fonts.push(url.pathname);
+  });
+  return { offOrigin, fonts };
+}
+
+export async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+export async function expectNoSeriousAxeFindings(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  const serious = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+}
+
+/** The one polite live region (AD-19): no other element of ours announces. Next.js mounts its
+ *  own route announcer (`#__next-route-announcer__`, assertive, in a shadow root) that the app
+ *  can't configure; it is the only exception allowed here. */
+export async function expectOneLiveRegion(page: Page) {
+  const ours = page.locator(
+    ':is([aria-live], [role="status"], [role="alert"]):not(#__next-route-announcer__)',
+  );
+  await expect(ours).toHaveCount(1);
+  await expect(ours).toHaveAttribute("aria-live", "polite");
+  const all = page.locator('[aria-live], [role="status"], [role="alert"]');
+  expect(await all.count()).toBeLessThanOrEqual(2);
+}

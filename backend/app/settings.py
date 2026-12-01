@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     # One Uvicorn worker per instance, so this is the app's whole pool (AD-14).
     db_pool_size: int = Field(default=5, ge=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # Sign-ups counted per network in a rolling hour (FR-1, AD-10).
+    sign_up_limit_per_hour: int = Field(default=60, ge=1)
+    # Lengths in Unicode code points (FR-1). The password is never trimmed.
+    password_min_length: int = Field(default=8, ge=1)
+    password_max_length: int = Field(default=128, ge=1)
+    nickname_min_length: int = Field(default=2, ge=1)
+    nickname_max_length: int = Field(default=16, ge=1)
+    # Session lifetimes (FR-5, AD-10): idle without «Forbli innlogget», else days.
+    session_idle_minutes: int = Field(default=30, ge=1)
+    session_stay_days: int = Field(default=30, ge=1)
 
     @field_validator("database_url")
     @classmethod

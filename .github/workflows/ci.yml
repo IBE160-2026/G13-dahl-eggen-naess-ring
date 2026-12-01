@@ -129,6 +129,9 @@ jobs:
       - name: tokens.css staleness (AD-19)
         run: npm run tokens:check
 
+      - name: API types staleness (AD-18)
+        run: npm run api:check
+
       - name: Vitest
         run: npm test
 

@@ -616,7 +616,7 @@ So that I can choose to create a user or log in.
 
 **Tier:** Core; the per-network sign-up limit can be cut
 
-**Slice:** `shared` (the `users` model) + `account`
+**Slice:** `shared` (the `users`, `sessions` and `auth_attempts` models, session creation and the minimal session check in `shared/api/auth.py`) + `account`; `/hjem` as a placeholder (changed in Story 1.3: its ACs need the session cookie and `GET /api/game`)
 
 As a new player,
 I want to create a user with my email, a password and a nickname,
@@ -656,7 +656,7 @@ So that my game is saved and only I can reach it (FR-1).
 
 **Tier:** Core; «Forbli innlogget» and «Logg ut på alle enheter» can be cut
 
-**Slice:** `shared` (the `sessions` model and the session check in `shared/api/auth.py`) + `account`
+**Slice:** `shared` (extends Story 1.3's session check in `shared/api/auth.py` with sliding expiry, the `last_active_at` write and the forgery tests) + `account`
 
 As a player,
 I want to log in on any device, choose whether to stay logged in, and log out when I'm done,
