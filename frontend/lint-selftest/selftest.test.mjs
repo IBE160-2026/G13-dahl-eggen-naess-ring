@@ -36,6 +36,7 @@ const CLEAN = {
     '  <svg aria-label="Sak #abc" viewBox="0 0 4 4">',
     '    <defs><linearGradient id="abc" /></defs>',
     '    <rect fill="var(--color-coral)" stroke="url(#abc)" style={{ color: "var(--color-ink)" }} />',
+    `    <rect fill="url('#fade')" stroke='url("#bead")' />`,
     '    <use href="#abc" />',
     "  </svg>",
     ");",
@@ -176,7 +177,12 @@ beforeAll(() => {
   for (const file of ["eslint.config.mjs", "tsconfig.json", "package.json", ".stylelintrc.json"]) {
     cpSync(join(root, file), join(tmp, file));
   }
-  symlinkSync(join(root, "node_modules"), join(tmp, "node_modules"), "dir");
+  // A junction needs no Developer Mode or admin rights on Windows.
+  symlinkSync(
+    join(root, "node_modules"),
+    join(tmp, "node_modules"),
+    process.platform === "win32" ? "junction" : "dir",
+  );
   write(CLEAN);
 });
 

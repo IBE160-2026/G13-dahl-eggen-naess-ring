@@ -95,6 +95,43 @@ Cites: NFR-3; AD-17, AD-18, AD-19, AD-20, AD-21; UX-DR1, UX-DR2, UX-DR3, UX-DR4,
 - Given a PR, when CI runs, then ESLint, the lint self-test, Prettier, stylelint, `tsc --noEmit`, `tokens:check`, Vitest and Playwright each run as a named step and the run fails if any fails.
 - Given `docker compose up --build` on a clean checkout with no `.env`, when `/` is opened, then surface 01 renders with both fonts from the same origin.
 
+### Review Findings
+
+Code review of PR #173 (2026-12-01, Myggsaa): four layers (blind, edge case, verification gap, acceptance audit).
+
+- [x] [Review][Patch] Windows checkout (`core.autocrlf=true`) gets CRLF, so `tokens:check`, `tokens.test.mjs` and `format:check` fail locally although nothing is stale — add `frontend/** text=auto eol=lf` to `.gitattributes` [.gitattributes:1]
+- [x] [Review][Patch] `deferred-work.md` gains "set Story 1.1 to `done`", but this PR already sets it (`abe0154`, closes #172) — remove the entry [.docs/implementation-artifacts/deferred-work.md:6]
+- [x] [Review][Patch] the `tokens:check` CLI test passes even if `main()` never runs (the E19 bug) — assert «is up to date.» on stdout and add a CLI run against a stale file that exits 1 [frontend/scripts/tokens.test.mjs:1]
+- [x] [Review][Patch] `global-error.tsx`'s `<LiveRegion />` (V7) and `error.tsx`'s `<title>` (B6) can be deleted with every test green — assert one polite region and `document.title` in `error-pages.test.tsx` [frontend/src/app/error-pages.test.tsx:1]
+- [x] [Review][Patch] AppShell shows the ≥ 1100 px pane only when given content, but DESIGN.md L242 still says rail + centre + pane; CLAUDE.md wants the UX source updated in the same PR — add the rule to DESIGN.md [.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md:242]
+- [x] [Review][Patch] `tokens.css` is in `.prettierignore`, so "Prettier-clean" (Always) is never checked; the file is clean today — remove it from the ignore list [frontend/.prettierignore:10]
+- [x] [Review][Patch] `tokens:check` always says "DESIGN.md changed", also for a hand edit or line endings — say the file differs from what DESIGN.md generates [frontend/scripts/tokens.mjs:135]
+- [x] [Review][Patch] Kalam is preloaded on every page although surface 01 doesn't use it (NFR-10) — `preload: false` on `kalam` [frontend/src/shared/fonts/fonts.ts:19]
+- [x] [Review][Patch] the lint self-test makes a `"dir"` symlink, which needs Developer Mode or admin on Windows (EPERM) — use `"junction"` on `win32` [frontend/lint-selftest/selftest.test.mjs:179]
+- [x] [Review][Patch] the colour rule strips `url(#id)` but not `url('#id')` or `url("#id")`, so a quoted fragment with a hex-like id (`#fade`) fails lint — allow optional quotes in the regex [frontend/eslint/colour-rule.mjs:58]
+- [x] [Review][Patch] `css in FAMILIES` accepts inherited keys (`constructor`), writing function source into `tokens.css` — use `Object.hasOwn` [frontend/scripts/tokens.mjs:82]
+- [x] [Review][Defer] the focus halo over `LockedButton` and `cta` box-shadows (B2) has no browser test, because no page renders either yet [frontend/src/shared/styles/global.css] — deferred: add the Playwright focus-ring check in the first story that puts one on a page, beside the sheet focus check (#171)
+- [x] [Review][Defer] no story owns adding the mirror-selfie scene to surface 01; epics.md maps the scene (UX-DR7) to 2.3 and 8.1, neither names 01 [frontend/src/app/(start)/page.tsx] — deferred: add it to the story that builds the shared scene primitive (2.3) in epics.md
+
+Rejected:
+- low — AC1 «Render error» runs only in jsdom: already rejected as B8; a browser check needs a throwing test route (new surface).
+- false — Playwright `retries: 1` in CI: a test that fails both attempts fails the run, and a flaky pass is reported as flaky; AC2 does not forbid retries.
+- false — Kalam fetch not asserted: `document.fonts.load` must resolve a face, and the off-origin listener fails any font from elsewhere.
+- low — `GAME_TABS` lists unbuilt routes: no page uses it; the story that adds tabs passes only built areas.
+- false — spec `done` vs sprint `review`: the build marks the spec done and the sprint entry stays `review` until merge, by design.
+- false — cited IDs vs NFRs named in code comments: comments naming an NFR are not the story's citations; B10 already settled this.
+- low — Verification section and README (`lint:selftest`, `--with-deps`, `--build`): the spec part edits this spec; `--with-deps` is only needed on bare Linux, and the README command already has `--build`.
+- low — no mobile device projects in Playwright: widths are covered, touch rows are in `manual-checks.md`; new projects add CI time.
+- low — responsive shell breakpoints have no browser test: no page renders tabs yet; the first story with tabs tests them.
+- low — latin-ext files preloaded: one `localFont` object can't preload per file; the fix is a restructure.
+- low — no favicon: a blank tab icon and a 404 per load; adding an icon is new work, not a correction.
+- low — Dockerfile copies colocated tests and the Code Map names a missing `.dockerignore`: `next build` passes in CI with them; the note is spec text.
+- low — Implementation Note overstates the lock icon: spec text only.
+- false — Sheet `open` prop desync after a native close: `onClose` fires on every close and the controlled parent sets `open` false (B16).
+- low — sheet B refused when A closes in the same update: no page opens sheets; one level deep is enforced loudly.
+- low — focus return to a disabled opener: no page has one; fix adds a branch.
+- low — `next.config.test.ts` uses default `pathToRegexp` options: maybe-false; would only be low.
+
 ## Implementation Notes
 
 - Surface 01 lives at `src/app/(start)/page.tsx`, not `src/app/page.tsx`: Next applies the root layout's `title.template` only to child segments, so a page beside `layout.tsx` got the bare «Velkommen». The route group keeps the URL `/` and gives «Velkommen · LifeMode».

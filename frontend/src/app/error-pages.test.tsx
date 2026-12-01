@@ -16,6 +16,8 @@ describe("error.tsx", () => {
     const reset = vi.fn();
     render(<ErrorPage error={new Error("boom")} reset={reset} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Noe gikk galt.");
+    // React hoists the page's own <title> (B6): a client error boundary can't export metadata.
+    expect(document.title).toBe("Noe gikk galt · LifeMode");
     await userEvent.click(screen.getByRole("button", { name: "Prøv igjen" }));
     expect(reset).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: "Til forsiden" })).toHaveAttribute("href", "/");
@@ -43,6 +45,8 @@ describe("global-error.tsx", () => {
     const reset = vi.fn();
     render(<GlobalError error={new Error("boom")} reset={reset} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Noe gikk galt.");
+    // It replaces the root layout, so it mounts the one polite region itself (V7).
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Prøv igjen" }));
     expect(reset).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: "Til forsiden" })).toHaveAttribute("href", "/");

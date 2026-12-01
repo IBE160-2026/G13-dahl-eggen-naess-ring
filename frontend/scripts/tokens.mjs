@@ -80,7 +80,7 @@ export function buildTokens(frontmatter) {
       if (!(key in token)) continue;
       let css = scalar(token[key], `typography.${name}.${key}`);
       if (key === "fontFamily") {
-        if (!(css in FAMILIES)) {
+        if (!Object.hasOwn(FAMILIES, css)) {
           throw new TokenError(
             `typography.${name}.fontFamily "${css}" is not a self-hosted family.`,
           );
@@ -132,7 +132,7 @@ function main(argv) {
     }
     if (isStale(design, current)) {
       console.error(
-        `${shown} is stale: DESIGN.md changed. Run \`npm run tokens\` and commit the result.`,
+        `${shown} differs from what DESIGN.md generates (DESIGN.md changed, or the file was edited). Run \`npm run tokens\` and commit the result.`,
       );
       process.exit(1);
     }

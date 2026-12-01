@@ -239,7 +239,7 @@ The grid is 4px, using the `{spacing.1}`–`{spacing.7}` scale. The gutter is `{
 |---|---|
 | 320–767 | One column. A tab bar at the bottom (Hjem, Plan, Mobil, Jobb, Penger). The primary CTA is fixed above the tab bar. Phone, bank and job open as full screens in the shared design. |
 | 768–1099 | A `{spacing.rail-width}` rail on the left, one centred column (max 720), and a sticky CTA at the end of the content. |
-| ≥ 1100 | Rail, centre (max 760) and a `{spacing.pane-width}` right pane that holds the phone in a device frame. Hjem, Plan, Året, Hendelse and Resultat take the centre. Mobil, Melding, Penger and Jobb open in the pane while the centre stays on Hjem. |
+| ≥ 1100 | Rail, centre (max 760) and a `{spacing.pane-width}` right pane that holds the phone in a device frame. Hjem, Plan, Året, Hendelse and Resultat take the centre. Mobil, Melding, Penger and Jobb open in the pane while the centre stays on Hjem. A screen with nothing for the pane shows only the rail and the centre, never an empty pane (Story 1.2). |
 
 - **The scene:** on mobile it fills the column at 362:470. From tablet up, the mirror stands centred on a wide wall (`{components.scene.heightDesktop}`), with the stickers on the wall to the right.
 - **The timeline** sits at the top of Hjem, Plan, Hendelse and Resultat, always in the same place.

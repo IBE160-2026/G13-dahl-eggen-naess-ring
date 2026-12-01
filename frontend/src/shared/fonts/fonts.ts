@@ -21,6 +21,8 @@ export const kalam = localFont({
     { path: "./kalam-latin-700.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-kalam",
+  // Only the marker uses it, and surface 01 has none: load it when a page needs it (NFR-10).
+  preload: false,
   display: "swap",
   fallback: ["cursive"],
 });

@@ -23,6 +23,8 @@ describe("tokens:check", () => {
       },
     );
     expect(run.stderr).toBe("");
+    // Proves main() ran: a script that never reaches it also exits 0 with no stderr.
+    expect(run.stdout).toContain("is up to date.");
     expect(run.status).toBe(0);
   });
 

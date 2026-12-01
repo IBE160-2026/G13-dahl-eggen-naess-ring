@@ -51,11 +51,11 @@ function namedColourIn(value) {
     .find((word) => NAMED.has(word));
 }
 
-/** Drops fragment references (`url(#id)`, `href="#id"`) and aria-* text, so they don't read
+/** Drops fragment references (`url(#id)`, quoted or not, `href="#id"`) and aria-* text, so they don't read
  *  as hex. */
 function withoutReferences(value) {
   return value
-    .replace(/url\(\s*#[^)]*\)/gi, "url()")
+    .replace(/url\(\s*["']?#[^)]*\)/gi, "url()")
     .replace(/href\s*=\s*(["'])#[^"']*\1/gi, "href=$1$1")
     .replace(/\baria-[\w-]+\s*=\s*(["'])[^"']*\1/gi, "");
 }

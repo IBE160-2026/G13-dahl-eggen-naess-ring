@@ -5,6 +5,5 @@ playwright-report/
 test-results/
 next-env.d.ts
 
-# Generated files and the lockfile
+# The lockfile
 package-lock.json
-src/shared/styles/tokens.css
