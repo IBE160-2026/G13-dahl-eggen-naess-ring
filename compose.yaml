@@ -41,6 +41,9 @@ services:
       NICKNAME_MAX_LENGTH: "16"
       SESSION_IDLE_MINUTES: "30"
       SESSION_STAY_DAYS: "30"
+      LOGIN_FAILURE_LIMIT: "10"
+      LOGIN_FAILURE_WINDOW_MINUTES: "15"
+      LOGIN_PAUSE_MINUTES: "15"
     depends_on:
       db:
         condition: service_healthy

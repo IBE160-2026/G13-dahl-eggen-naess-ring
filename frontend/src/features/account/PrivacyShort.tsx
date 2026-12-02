@@ -2,7 +2,7 @@
 // from the same source as /personvern.
 import Link from "next/link";
 import { PRIVACY_ITEMS } from "./privacy";
-import styles from "./SignUpForm.module.css";
+import styles from "./AccountForm.module.css";
 
 export function PrivacyShort() {
   return (

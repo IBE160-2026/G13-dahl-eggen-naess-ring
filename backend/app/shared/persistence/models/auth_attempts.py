@@ -20,7 +20,8 @@ class AuthAttempt(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
-    # `sign_up` (Story 1.3); later stories add their own kinds.
+    # `sign_up` (Story 1.3, per network) and `login_failed` (Story 1.4, per address and
+    # network); later stories add their own kinds.
     kind: Mapped[str] = mapped_column(Text)
     address_key: Mapped[str | None] = mapped_column(Text)
     network_key: Mapped[str] = mapped_column(Text)

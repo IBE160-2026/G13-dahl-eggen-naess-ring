@@ -44,3 +44,11 @@ export const EMAIL_IN_USE = {
 
 export const RATE_LIMITED_MESSAGE = "For mange forsøk herfra. Prøv igjen om en stund.";
 export const TRANSPORT_MESSAGE = "Fikk ikke kontakt med LifeMode. Sjekk nettet og prøv igjen.";
+
+/** Login (EXPERIENCE: Login failed, Logged out elsewhere; FR-2, FR-5). */
+export const LOGIN_FAILED = "Feil e-post eller passord.";
+export const LOGIN_PAUSED = "Prøv igjen om en stund, eller lag nytt passord.";
+export const LOGGED_OUT_ELSEWHERE = "Du ble logget ut. Logg inn igjen for å spille videre.";
+
+/** Where a game route sends a 401, and where logout everywhere lands (AD-18). */
+export const LOGGED_OUT_HREF = "/logg-inn?utlogget=1";

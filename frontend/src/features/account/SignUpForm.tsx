@@ -11,6 +11,7 @@ import { getGame, signUp, type ErrorEnvelope, type FieldCode } from "@/shared/ap
 import { reset } from "@/shared/api/reset";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
+import { cancelEntryCheck } from "./entryCheckRequest";
 import {
   EMAIL_IN_USE,
   RATE_LIMITED_MESSAGE,
@@ -20,7 +21,7 @@ import {
   type SignUpField,
 } from "./messages";
 import { PrivacyShort } from "./PrivacyShort";
-import styles from "./SignUpForm.module.css";
+import styles from "./AccountForm.module.css";
 
 type Values = { email: string; password: string; nickname: string; stayLoggedIn: boolean };
 type FieldErrors = Partial<Record<SignUpField, FieldCode>>;
@@ -74,6 +75,8 @@ export function SignUpForm() {
 
   function onContinue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // A submitted form wins over the entry check (AD-18).
+    cancelEntryCheck();
     setErrors({});
     setNotice(null);
     setStep("check");

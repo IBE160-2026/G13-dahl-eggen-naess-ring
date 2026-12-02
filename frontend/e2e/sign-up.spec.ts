@@ -123,10 +123,10 @@ test("an address in use comes back on the email field with both links", async ({
   await expect(page).toHaveURL(/\/ny-bruker$/);
 });
 
-test("/hjem without a session goes to the first screen", async ({ page }) => {
+test("/hjem without a session goes to the login page (Story 1.4)", async ({ page }) => {
   await page.goto("/hjem");
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gjør de dyre feilene her.");
+  await expect(page).toHaveURL(/\/logg-inn\?utlogget=1$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Logg inn");
 });
 
 for (const width of WIDTHS) {

@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     # Session lifetimes (FR-5, AD-10): idle without «Forbli innlogget», else days.
     session_idle_minutes: int = Field(default=30, ge=1)
     session_stay_days: int = Field(default=30, ge=1)
+    # Login failures per (address, network) (FR-2, AD-10): at the limit within the window,
+    # logins from that pair pause for the pause length after the failure that reached it.
+    login_failure_limit: int = Field(default=10, ge=1)
+    login_failure_window_minutes: int = Field(default=15, ge=1)
+    login_pause_minutes: int = Field(default=15, ge=1)
 
     @field_validator("database_url")
     @classmethod

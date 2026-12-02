@@ -28,6 +28,7 @@ class ErrorCode(StrEnum):
     internal_error = "internal_error"
     unavailable = "unavailable"
     not_logged_in = "not_logged_in"
+    login_failed = "login_failed"
     email_in_use = "email_in_use"
     rate_limited = "rate_limited"
 
@@ -49,6 +50,7 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.internal_error: "Noe gikk galt hos oss. Prøv igjen om litt.",
     ErrorCode.unavailable: "LifeMode er ikke tilgjengelig akkurat nå. Prøv igjen om litt.",
     ErrorCode.not_logged_in: "Du er ikke logget inn.",
+    ErrorCode.login_failed: "Feil e-post eller passord.",
     ErrorCode.email_in_use: (
         "Det finnes allerede en bruker med denne e-posten. Logg inn eller lag nytt passord."
     ),

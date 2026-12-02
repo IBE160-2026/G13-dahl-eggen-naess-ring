@@ -8,7 +8,10 @@
   with the peer address (forged forwarding headers are never read).
 - A session is a `sessions` row plus the `lm_session` cookie: an HS256 JWT holding
   only `sid` and `exp`. `current_session` checks both, and the row is the authority.
-  Story 1.4 adds sliding expiry and the `last_active_at` write to it.
+  It slides the expiry at most once a minute, re-issues the cookie when it does, and
+  is the only writer of `users.last_active_at` (Story 1.4). A slide locks the user
+  first and re-reads the session, as the logouts do (AD-4). The logouts use the
+  non-sliding `existing_session`, so their response carries only the cookie's clear.
 """
 
 import base64
@@ -23,13 +26,15 @@ from typing import Annotated
 import bcrypt
 import jwt
 from fastapi import Depends, Request, Response
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.settings import Settings
 from app.shared.api.deps import AppSettings
 from app.shared.api.errors import AppError, ErrorCode
 from app.shared.persistence.db import DbSession
-from app.shared.persistence.models import UserSession
+from app.shared.persistence.models import User, UserSession
 
 logger = logging.getLogger("app.auth")
 
@@ -39,6 +44,8 @@ JWT_ALGORITHM = "HS256"
 # Without X-Client-IP, local and ci count every request as this one network.
 PLACEHOLDER_NETWORK = "net:placeholder"
 IPV6_PREFIX = 64
+# The session check writes at most this often per session (AD-10).
+SLIDE_INTERVAL = timedelta(seconds=60)
 
 
 # --- passwords -------------------------------------------------------------
@@ -56,7 +63,13 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    """CPU-bound (bcrypt): call it from a worker thread in a request."""
     return bcrypt.checkpw(_prehash(password), password_hash.encode("ascii"))
+
+
+# Checked when a login names no user, so an unknown address does the same bcrypt work
+# as a known one (FR-2). Computed once, at import, with the same cost as a real hash.
+DUMMY_HASH = hash_password("lifemode-dummy-password-never-matches")
 
 
 # --- attempt keys ----------------------------------------------------------
@@ -64,9 +77,17 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 def hmac_key(settings: Settings, value: str) -> str:
     """The one key function for `auth_attempts` (hex HMAC-SHA256 under HASH_SECRET)."""
+    # surrogatepass: a lone surrogate from JSON (a malformed address) keys instead of failing.
     return hmac.new(
-        settings.hash_secret.encode("utf-8"), value.encode("utf-8"), hashlib.sha256
+        settings.hash_secret.encode("utf-8"),
+        value.encode("utf-8", "surrogatepass"),
+        hashlib.sha256,
     ).hexdigest()
+
+
+def address_key(settings: Settings, email: str) -> str:
+    """The key of a normalized address in `auth_attempts` (login, and later reset)."""
+    return hmac_key(settings, f"addr:{email}")
 
 
 def client_network(request: Request, settings: Settings) -> str:
@@ -106,6 +127,12 @@ def session_lifetime(settings: Settings, stay_logged_in: bool) -> timedelta:
     return timedelta(minutes=settings.session_idle_minutes)
 
 
+def _token(session_id: uuid.UUID, expires_at: datetime, settings: Settings) -> str:
+    return jwt.encode(
+        {"sid": str(session_id), "exp": expires_at}, settings.jwt_secret, algorithm=JWT_ALGORITHM
+    )
+
+
 async def create_session(
     db: AsyncSession,
     *,
@@ -125,10 +152,11 @@ async def create_session(
     )
     db.add(row)
     await db.flush()
-    token = jwt.encode(
-        {"sid": str(row.id), "exp": row.expires_at}, settings.jwt_secret, algorithm=JWT_ALGORITHM
-    )
-    return row, token
+    return row, _token(row.id, row.expires_at, settings)
+
+
+def _cookie_secure(settings: Settings) -> bool:
+    return settings.app_env not in ("local", "ci")
 
 
 def set_session_cookie(
@@ -146,25 +174,37 @@ def set_session_cookie(
         token,
         max_age=max_age,
         path="/",
-        secure=settings.app_env not in ("local", "ci"),
+        secure=_cookie_secure(settings),
         httponly=True,
         samesite="lax",
     )
 
 
-def _not_logged_in() -> AppError:
+def clear_session_cookie(response: Response, settings: Settings) -> None:
+    """The logout's clear: `Max-Age=0` with the attributes the cookie was set with."""
+    response.delete_cookie(
+        SESSION_COOKIE,
+        path="/",
+        secure=_cookie_secure(settings),
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def not_logged_in() -> AppError:
+    """`401 not_logged_in`, logged with its code only."""
     logger.info("refused", extra={"code": ErrorCode.not_logged_in.value})
     return AppError(ErrorCode.not_logged_in, 401)
 
 
-async def current_session(request: Request, db: DbSession, settings: AppSettings) -> UserSession:
+async def existing_session(request: Request, db: DbSession, settings: AppSettings) -> UserSession:
     """The caller's session: a valid JWT whose row exists and has not expired.
 
-    Anything else is `401 not_logged_in`.
+    Anything else is `401 not_logged_in`. It never writes: the logouts use it.
     """
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
-        raise _not_logged_in()
+        raise not_logged_in()
     try:
         claims = jwt.decode(
             token,
@@ -174,11 +214,60 @@ async def current_session(request: Request, db: DbSession, settings: AppSettings
         )
         session_id = uuid.UUID(str(claims["sid"]))
     except (jwt.InvalidTokenError, ValueError):
-        raise _not_logged_in() from None
+        raise not_logged_in() from None
     row = await db.get(UserSession, session_id)
     if row is None or row.expires_at <= datetime.now(UTC):
-        raise _not_logged_in()
+        raise not_logged_in()
+    return row
+
+
+async def current_session(
+    request: Request, response: Response, db: DbSession, settings: AppSettings
+) -> UserSession:
+    """`existing_session`, plus the slide (FR-5, AD-10).
+
+    At most once a minute per session it marks the user active, moves the session's
+    expiry to now + its lifetime, and re-issues the cookie with that `exp`. AD-4's
+    order: it locks `users … FOR UPDATE` first, then re-reads this session, so a
+    logout (everywhere) that held the lock and ended the session leaves it
+    `401 not_logged_in` with nothing written. Only then does it write the user row and
+    the session row. Without a slide it writes nothing and sets no cookie. Handlers
+    that use it return a model or `None`, never a `Response`, so the re-issued cookie
+    reaches the client.
+    """
+    row = await existing_session(request, db, settings)
+    now = datetime.now(UTC)
+    if now - row.last_seen_at < SLIDE_INTERVAL:
+        return row
+
+    await db.execute(select(User.id).where(User.id == row.user_id).with_for_update())
+    # Re-read after the lock: READ COMMITTED sees a logout committed while it waited.
+    live = await db.scalar(
+        select(UserSession.id).where(UserSession.id == row.id, UserSession.expires_at > now)
+    )
+    if live is None:
+        raise not_logged_in()
+    await db.execute(
+        update(User)
+        .where(User.id == row.user_id)
+        .values(last_active_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    expires_at = now + session_lifetime(settings, row.stay_logged_in)
+    slid = await db.scalar(
+        update(UserSession)
+        .where(UserSession.id == row.id, UserSession.expires_at > now)
+        .values(last_seen_at=now, expires_at=expires_at)
+        .returning(UserSession.id)
+        .execution_options(synchronize_session=False)
+    )
+    if slid is None:
+        raise not_logged_in()
+    set_committed_value(row, "last_seen_at", now)
+    set_committed_value(row, "expires_at", expires_at)
+    set_session_cookie(response, _token(row.id, expires_at, settings), row, settings)
     return row
 
 
 CurrentSession = Annotated[UserSession, Depends(current_session)]
+ExistingSession = Annotated[UserSession, Depends(existing_session)]

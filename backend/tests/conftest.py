@@ -37,6 +37,9 @@ SETTINGS_ENV = (
     "NICKNAME_MAX_LENGTH",
     "SESSION_IDLE_MINUTES",
     "SESSION_STAY_DAYS",
+    "LOGIN_FAILURE_LIMIT",
+    "LOGIN_FAILURE_WINDOW_MINUTES",
+    "LOGIN_PAUSE_MINUTES",
 )
 
 
@@ -67,15 +70,19 @@ def database_url() -> str:
     return test_url
 
 
-# Every TestClient request comes from one network, so the sign-up limit is raised here;
-# the limit tests build their own settings with a small one (AD-14).
+# Every TestClient request comes from one network, so the sign-up and login limits are
+# raised here; the limit tests build their own settings with a small one (AD-14).
 TEST_SIGN_UP_LIMIT = 1_000_000
+TEST_LOGIN_FAILURE_LIMIT = 1_000_000
 
 
 @pytest.fixture
 def settings(database_url: str) -> Settings:
     return Settings(  # type: ignore[call-arg]
-        app_env="ci", database_url=database_url, sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT
+        app_env="ci",
+        database_url=database_url,
+        sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT,
+        login_failure_limit=TEST_LOGIN_FAILURE_LIMIT,
     )
 
 
