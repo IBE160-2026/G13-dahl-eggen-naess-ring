@@ -55,6 +55,11 @@ export function NicknameSheet({
   const pendingRef = useRef(false);
   const [focusField, setFocusField] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // Whether the sheet is open when an answer arrives, not when the save was sent.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   // Each opening starts from the current nickname, unless a save is still out.
   const [wasOpen, setWasOpen] = useState(open);
@@ -135,8 +140,9 @@ export function NicknameSheet({
     if (result.status === 422 && field) {
       setError(field.code);
       setFocusField((count) => count + 1);
-      // Also heard if the sheet was closed while the save was out.
-      announce(fieldMessage("nickname", field.code));
+      // With the sheet open, focus reads the message through aria-describedby. Announce it
+      // only if the sheet was closed while the save was out, so it isn't heard twice.
+      if (!openRef.current) announce(fieldMessage("nickname", field.code));
       return;
     }
     showNotice(result.error.message);

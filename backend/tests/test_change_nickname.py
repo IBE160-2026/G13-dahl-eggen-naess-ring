@@ -5,6 +5,7 @@ Each test signs up its own user, because the test database lives for the whole s
 
 import json
 import logging
+import unicodedata
 import uuid
 from typing import Any
 
@@ -80,8 +81,11 @@ def test_another_device_sees_the_new_nickname(client: TestClient) -> None:
 
 def test_combining_letters_are_stored_as_nfc(client: TestClient, sql: SqlRunner) -> None:
     email = signed_up(client)
-    assert change(client, {"nickname": "åse"}).status_code == 204
-    assert user_row(sql, email).nickname == "åse"
+    # An escape, not a literal: an editor that normalises the file can't turn it into «å».
+    typed = "a\u030ase"  # a + combining ring
+    assert typed != unicodedata.normalize("NFC", typed)
+    assert change(client, {"nickname": typed}).status_code == 204
+    assert user_row(sql, email).nickname == "\u00e5se"
 
 
 def test_boundary_lengths_are_accepted(client: TestClient, sql: SqlRunner) -> None:
@@ -90,6 +94,20 @@ def test_boundary_lengths_are_accepted(client: TestClient, sql: SqlRunner) -> No
     assert user_row(sql, email).nickname == "Ål"
     assert change(client, {"nickname": "  " + "ø" * 16 + "  "}).status_code == 204
     assert user_row(sql, email).nickname == "ø" * 16
+
+
+def test_only_the_callers_nickname_changes(client: TestClient, sql: SqlRunner) -> None:
+    other = signed_up(client)
+    mine = signed_up(client)  # the client now holds this user's session
+
+    assert change(client, {"nickname": "Mak"}).status_code == 204
+
+    assert user_row(sql, mine).nickname == "Mak"
+    assert user_row(sql, other).nickname == OLD
+    client.cookies.clear()
+    login = {"email": other, "password": PASSWORD, "stay_logged_in": False}
+    assert client.post("/api/session", json=login).status_code == 204
+    assert client.get("/api/game").json() == {"status": "none", "nickname": OLD}
 
 
 def test_unknown_fields_are_ignored(client: TestClient, sql: SqlRunner) -> None:

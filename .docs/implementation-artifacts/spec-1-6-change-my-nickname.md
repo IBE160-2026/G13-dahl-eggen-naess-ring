@@ -102,11 +102,41 @@ Cites: FR-1; NFR-3, NFR-7; AD-4, AD-13, AD-18, AD-19, AD-21; UX-DR33 (menu rows)
 - Given a clean checkout and `docker compose up --build`, when a player changes the nickname in `/meny`, then the row shows the new nickname, also after a reload and on another device.
 - Given a PR, when CI runs, then ruff, lint-imports, pytest, the openapi staleness check, `api:check`, ESLint, stylelint, tsc, Vitest and Playwright (three browsers) pass, with no serious or critical axe finding on `/meny` with the sheet open.
 
+### Review Findings
+
+Code review of PR #189 (2026-12-03), after merging main (Story 1.5) into the branch.
+
+- [x] [Review][Patch] A 401 on the `GET /api/game` refetch after a 204 is untested; removing `if (isNotLoggedIn(result)) loggedOut();` from `applyGame` keeps every test green, and the player would stay on `/meny` with a dead session (verification-gap) [frontend/src/features/account/MenuActions.test.tsx:414]
+- [x] [Review][Patch] No test shows that `PATCH /api/account` changes only the caller's row; dropping the `User.id == session.user_id` filter passes every test (blind) [backend/tests/test_change_nickname.py:56]
+- [x] [Review][Patch] An aborted save (`changeNickname` → `aborted`) is untested; removing its branch throws a TypeError, dropping `finish()` locks «Lagre» (verification-gap) [frontend/src/features/account/MenuActions.test.tsx:426]
+- [x] [Review][Patch] A 422 is read out twice while the sheet is open: focus plus `aria-describedby` already read the message, and `announce()` repeats it. E2 only needed the announcement when the sheet was closed (blind, acceptance) [frontend/src/features/account/NicknameSheet.tsx:139]
+- [x] [Review][Patch] The NFC tests type `a` + U+030A as a literal, invisible character; an editor that normalises the file turns them into tests of a plain `å`. Use escapes (blind) [backend/tests/test_change_nickname.py:83]
+- [x] [Review][Patch] The PR body is out of date after the merge: it says sprint-status sets 1.4 to `done` and that the last PR must regenerate `openapi.json`/`schema.d.ts`, both done by the merge (edge, blind) [PR #189 description]
+
+**Rejected:**
+- (acceptance) A confirmed lost save skips a second `GET /api/game` — false: the check is a GET made after the change, and the Implementation Notes record using it.
+- (acceptance) A 401 on the lost-save check logs out instead of showing the transport message — false: the rule "`401` (on save or on load)" covers it, as the Implementation Notes say.
+- (acceptance) The row stays locked if the load-time `GET /api/game` is a 500 — low: rare, a reload fixes it, the same as the accepted transport case (B2); a fix adds a branch.
+- (blind) A transport failure on load leaves a locked row with a progress cursor — low: accepted in B2; the cursor is cosmetic.
+- (acceptance) Playwright in three browsers is not shown to pass — settled by CI: the compose smoke test runs `npm run e2e` in Chromium, WebKit and Firefox; it must be green before merging.
+- (acceptance, blind) The spec says `status: 'done'` while sprint-status says `review`; a commit is titled `Logg:` — false: `done` is how the build workflow leaves a spec (1.5 too), and `Logg:` is the `sesjonslogg` skill's commit convention.
+- (acceptance) A 422 after closing focuses an input in a closed dialog — false: a closed dialog's content can't take focus, and nothing happens.
+- (edge, blind) Out-of-order refetches can show an older nickname — low: needs two saves within one refetch's latency; a fix adds a sequence counter.
+- (edge) Editing the field while a save is pending, then a 204 closes the sheet — low: a save takes milliseconds, and the row shows what was stored.
+- (edge) A session ended between the session check and the UPDATE still gets a 204 — low: a millisecond window, and the same player changes their own nickname.
+- (blind) Leaving out the mockup's `maxlength="16"` is not recorded — false: the Never rule "no client-side length or character checks" is the recorded decision (AD-13); the fix would edit this spec.
+- (blind) Unknown fields are ignored — false: `SignUpRequest` and `LogInRequest` ignore them the same way (pydantic's default), so the route is consistent.
+- (blind) A 422 after closing is lost when the sheet reopens — low: it is announced (E2), and the reopened sheet shows the stored nickname; a fix adds state.
+- (blind) The session log is out of date after the merge — low: logs are history and stay as written; the merge commit records the new state.
+- (blind) e2e browser contexts leak when an assertion fails — low: test-only; Playwright closes them when the worker ends.
+- (blind) The PATCH route has no write limit — false: a session-bound write of the player's own row; the fix would edit this spec.
+- (blind) `review_loop_iteration: 0` despite a review loop — low: metadata only.
+
 ## Implementation Notes
 
 - `PATCH /api/account` sits next to `POST` in `account/api.py`. The `UPDATE … RETURNING` takes the row lock itself; it answers `401 not_logged_in` if the user is gone after the session check. Refusals log `nickname change refused` with `code` only.
 - `GET /api/game` reads `users.nickname` and answers `401` if the row is gone. The other `GameView` fixtures in the frontend tests gained `nickname`.
-- The sheet is `NicknameSheet.tsx`. It stays mounted, so single flight survives closing and reopening the sheet, and each opening resets the field to the current nickname unless a save is pending. A lost save's `GET /api/game` that shows the typed nickname (NFC, trimmed) closes the sheet as a `204` would, using that response instead of fetching again. A `401` on that check counts as logged out. A check that comes back `aborted` (`reset()` ran) shows nothing. After a save, the row first shows the stored form of the typed value (NFC, trimmed), so it matches the announcement even if the refetch fails; the refetch's `nickname` then wins. A `422` is also announced, so it is heard if the sheet was closed while the save was out.
+- The sheet is `NicknameSheet.tsx`. It stays mounted, so single flight survives closing and reopening the sheet, and each opening resets the field to the current nickname unless a save is pending. A lost save's `GET /api/game` that shows the typed nickname (NFC, trimmed) closes the sheet as a `204` would, using that response instead of fetching again. A `401` on that check counts as logged out. A check that comes back `aborted` (`reset()` ran) shows nothing. After a save, the row first shows the stored form of the typed value (NFC, trimmed), so it matches the announcement even if the refetch fails; the refetch's `nickname` then wins. A `422` that arrives after the sheet was closed is announced, so it is still heard; with the sheet open, focus and `aria-describedby` read the message, so it is not announced as well (code review 2026-12-03).
 - The row is `aria-disabled` until the load-time `GET /api/game` answers and while a logout is pending. If that load fails with a transport error, the row stays locked until a reload.
 - The spine had no line saying `GET /api/game` carries only `status`. The note went into AD-13's «No playthrough» bullet. `epics.md` got the same note on Story 1.3's AC, and Story 1.6's AC now names the row «Kallenavn» as in the mockup and this spec, where it said «Bytt kallenavn».
 - e2e: the invalid-nickname test opens the sheet from the keyboard, because WebKit doesn't focus a clicked button, so focus can return to the row only when a key opened the sheet.

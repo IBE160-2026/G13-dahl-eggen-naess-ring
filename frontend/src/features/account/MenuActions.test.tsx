@@ -332,7 +332,8 @@ describe("/meny: the «Kallenavn» sheet", () => {
     expect(field).toHaveFocus();
     expect(field).toHaveValue("M");
     expect(nicknameRow()).toHaveAccessibleName("Kallenavn Mak");
-    expect(announce).not.toHaveBeenCalledWith(CHANGED);
+    // Focus reads the message; announcing it too would say it twice.
+    expect(announce).not.toHaveBeenCalled();
     expect(getGame).toHaveBeenCalledOnce();
   });
 
@@ -423,6 +424,35 @@ describe("/meny: the «Kallenavn» sheet", () => {
     expect(nicknameRow()).toHaveAccessibleName("Kallenavn Kari");
   });
 
+  it("a 401 on the GET /api/game after a 204 resets and goes to the login page", async () => {
+    const user = userEvent.setup();
+    changeNickname.mockResolvedValue({ kind: "ok", data: undefined });
+    await renderMenu();
+    getGame.mockResolvedValue(NOT_LOGGED_IN);
+    await save(user, await openNickname(user), "Kari");
+
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+  });
+
+  it("an aborted save shows nothing and frees «Lagre»", async () => {
+    const user = userEvent.setup();
+    changeNickname.mockResolvedValue({ kind: "aborted" });
+    await renderMenu();
+    const sheet = await openNickname(user);
+    await save(user, sheet, "Kari");
+
+    expect(getGame).toHaveBeenCalledOnce(); // only the load
+    expect(announce).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(within(sheet).queryByText(TRANSPORT)).toBeNull();
+    expect(nicknameRow()).toHaveAccessibleName("Kallenavn Mak");
+    expect(within(sheet).getByRole("button", { name: "Lagre" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
   it("a lost save whose check is aborted by reset() shows nothing", async () => {
     const user = userEvent.setup();
     changeNickname.mockResolvedValue({ kind: "transport" });
@@ -452,8 +482,9 @@ describe("/meny: the «Kallenavn» sheet", () => {
     changeNickname.mockResolvedValue({ kind: "transport" });
     await renderMenu();
     getGame.mockResolvedValue(game("åse"));
-    // «å» typed as a + combining ring, with spaces around: the server stores NFC, trimmed.
-    await save(user, await openNickname(user), " åse ");
+    // «å» typed as a + combining ring (an escape, so no editor can normalise it), with spaces
+    // around: the server stores NFC, trimmed.
+    await save(user, await openNickname(user), " a\u030ase ");
 
     expect(changeNickname).toHaveBeenCalledOnce();
     expect(getGame).toHaveBeenCalledTimes(2); // the load, then the one check after the loss
