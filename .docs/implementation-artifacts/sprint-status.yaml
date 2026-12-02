@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-01-2026 23:43
+last_updated: 12-02-2026 22:04
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -39,7 +39,7 @@ development_status:
   1-1-run-the-app-from-the-readme-with-one-command: done
   1-2-open-the-first-screen-on-any-device: done
   1-3-create-a-user: done
-  1-4-log-in-stay-logged-in-and-log-out: review
+  1-4-log-in-stay-logged-in-and-log-out: done
   1-5-get-a-new-password-with-a-reset-link: backlog
   1-6-change-my-nickname: backlog
   1-7-delete-my-user: backlog
@@ -49,7 +49,7 @@ development_status:
   epic-1-retrospective: optional
 
   epic-2: in-progress
-  2-1-write-game-figures-and-events-as-checked-yaml: review
+  2-1-write-game-figures-and-events-as-checked-yaml: done
   2-2-choose-my-life-goal-and-start-a-life: backlog
   2-3-get-the-pengegave-and-make-my-first-choice: backlog
   2-4-pick-my-avatar: backlog
