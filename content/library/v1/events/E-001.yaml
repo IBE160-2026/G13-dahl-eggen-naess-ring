@@ -1,0 +1,25 @@
+id: E-001
+version: 1
+type: regular
+title: Musikk uten reklame
+text: >-
+  Reklamen mellom hver tredje sang i gratisversjonen begynner å gå deg på nervene.
+  Premium fjerner den og lar deg laste ned musikk til bussen.
+mechanisms: [fixed_costs]
+age: {from: 15y0m, to: 19y11m}
+teaching_point: Et lite beløp hver måned blir et stort beløp over et år.
+lk20: [MAT01-06]
+source:
+  - param: price_music_streaming
+options:
+  - text: Ta Premium
+    money: 0
+    monthly_cost: 139
+    card_payable: true
+    stress: -2
+    social: 2
+    tip: Sjekk om abonnementet har bindingstid før du sier ja.
+  - text: Beholde gratisversjonen og leve med reklamen
+    money: 0
+    stress: 2
+    social: 0

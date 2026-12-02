@@ -14,6 +14,7 @@ from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
 from app.shared.api.schema import render_openapi
+from app.shared.engine.content_model import ContentSet
 
 COMMITTED = Path(__file__).resolve().parents[2] / "openapi.json"
 STALE = (
@@ -44,7 +45,7 @@ def test_docs_are_served_in_ci(client: TestClient) -> None:
     assert client.get("/docs").status_code == 200
 
 
-def test_docs_are_off_outside_local_and_ci(database_url: str) -> None:
+def test_docs_are_off_outside_local_and_ci(database_url: str, content: ContentSet) -> None:
     settings = Settings(  # type: ignore[call-arg]
         app_env="playtest",
         database_url=database_url,
@@ -52,6 +53,6 @@ def test_docs_are_off_outside_local_and_ci(database_url: str) -> None:
         jwt_secret="j" * 32,
         hash_secret="h" * 32,
     )
-    with TestClient(create_app(build_kernel(), settings)) as client:
+    with TestClient(create_app(build_kernel(), settings, content)) as client:
         assert client.get("/docs").status_code == 404
         assert client.get("/openapi.json").status_code == 200

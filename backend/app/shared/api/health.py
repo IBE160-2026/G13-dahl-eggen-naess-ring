@@ -1,7 +1,8 @@
 """`GET /api/health` (Health convention). No auth.
 
 200 once the database answers `SELECT 1`; `503 unavailable` within about two
-seconds when it doesn't. Content loading joins the check with Story 2.1.
+seconds when it doesn't. Content needs no check here: it is loaded and checked
+before the app exists, so an app that answers has its content (AD-7).
 """
 
 import asyncio
