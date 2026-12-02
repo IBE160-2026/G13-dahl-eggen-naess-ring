@@ -237,7 +237,7 @@ describe("NewPasswordForm: a lost response", () => {
   it("asks GET /api/game once, and a 200 means the reset worked", async () => {
     const user = userEvent.setup();
     completeReset.mockResolvedValue({ kind: "transport" });
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none" } });
+    getGame.mockResolvedValue({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     render(<NewPasswordForm />);
     await typeAndSave(user);
 

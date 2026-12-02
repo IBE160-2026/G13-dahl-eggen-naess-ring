@@ -164,7 +164,7 @@ describe("LogInForm: a lost response", () => {
   it("asks GET /api/game once, and a 200 means the login worked", async () => {
     const user = userEvent.setup();
     logIn.mockResolvedValue({ kind: "transport" });
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none" } });
+    getGame.mockResolvedValue({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     render(<LogInForm />);
     await fillAndSubmit(user);
 

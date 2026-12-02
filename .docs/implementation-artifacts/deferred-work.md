@@ -37,6 +37,10 @@
   summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, so build the daily cleanup job (attempt rows older than 24 h). The missing `address_key` index is done: Story 1.5's migration `0003` adds `(kind, address_key, created_at)`, which the pause query and the reset limits both use. The reset cap's query (`kind = 'reset_sent'` and the UTC day) uses neither index; harmless at 80 rows a day.
   evidence: Story 1.4 review (E7, B2): the spine's cleanup job is not built yet, so rows grow without limit; with fewer than 10 failures for an address the pause query scans every `login_failed` row of the network. Harmless at playtest scale (tens of testers).
 
+- source_spec: `.docs/implementation-artifacts/spec-1-6-change-my-nickname.md`
+  summary: The "user deleted after the session check → 401 not_logged_in" branches in `PATCH /api/account` (`account/api.py`) and `GET /api/game` (`life/api.py`) have no test; Story 1.7 should cover them once deletion exists.
+  evidence: Story 1.6 review (V4): every test stops at the session check before the handlers run; removing either None check would give a 500 (GET) or a silent 204 (PATCH) with no test failing.
+
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
   summary: The outer `except` in `send_reset_email` (`backend/app/features/account/reset_api.py`), which logs `reset email failed` with `code` and `user_id` only, never runs in a test; add one where the `reset_sent` insert fails or the sender raises, asserting a 200 and no address or link in any log record.
   evidence: Story 1.5 review (V3): `ResendSender.send` catches the common failure itself, so the outer handler is reached only by a DB error after an accepted send or a render error; removing it or logging the address keeps every test green.

@@ -1,23 +1,34 @@
 "use client";
 
-// Surface 26, «Meny» (FR-5, UX-DR33; mockup V.meny). Story 1.4 builds the information row and
-// the two logouts; the nickname, password, new life and deletion rows come with their stories.
-// /meny is a game route: it checks the session once on load, and a 401 ends on the login page.
+// Surface 26, «Meny» (FR-1, FR-5, UX-DR33; mockup V.meny). Story 1.4 builds the information row
+// and the two logouts, Story 1.6 the nickname row and its sheet; the password, new life and
+// deletion rows come with their stories. /meny is a game route: it checks the session once on
+// load, and a 401 ends on the login page. The same GET /api/game gives the nickname row its
+// value; until it answers, the row is locked. After a nickname change it is fetched once more.
 // A logout is single-flight and never retried by itself (AD-18). A lost answer is never taken
 // as done: one GET /api/game decides, and only a 401 counts as logged out.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getGame, logOut, logOutEverywhere, type ApiResult } from "@/shared/api/client";
+import {
+  getGame,
+  logOut,
+  logOutEverywhere,
+  type ApiResult,
+  type GameView,
+} from "@/shared/api/client";
 import { reset } from "@/shared/api/reset";
 import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
 import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE } from "./messages";
+import { NicknameSheet } from "./NicknameSheet";
 import styles from "./MenuActions.module.css";
 
 type Logout = "here" | "everywhere";
+
+const NICKNAME_CHANGED = "Kallenavnet er endret.";
 
 /** Where each logout lands: plain «Logg ut» on the first screen, everywhere on Log in. */
 const LANDING: Record<Logout, string> = { here: "/", everywhere: LOGGED_OUT_HREF };
@@ -37,6 +48,8 @@ export function MenuActions() {
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const [failed, setFailed] = useState<{ logout: Logout; message: string } | null>(null);
+  const [nickname, setNickname] = useState<string | null>(null);
+  const [nicknameOpen, setNicknameOpen] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -44,12 +57,36 @@ export function MenuActions() {
     if (started.current) return;
     started.current = true;
     void getGame().then((result) => {
+      if (result.kind === "ok") setNickname(result.data.nickname);
       if (isNotLoggedIn(result)) {
         reset();
         router.replace(LOGGED_OUT_HREF);
       }
     });
   }, [router]);
+
+  function loggedOut() {
+    reset();
+    router.replace(LOGGED_OUT_HREF);
+  }
+
+  /** A later GET /api/game: its nickname updates the row, and a 401 ends the page. */
+  function applyGame(result: ApiResult<GameView>) {
+    if (result.kind === "ok") setNickname(result.data.nickname);
+    if (isNotLoggedIn(result)) loggedOut();
+  }
+
+  function nicknameSaved(saved: string, game: ApiResult<GameView> | null) {
+    setNicknameOpen(false);
+    // The stored form of what was typed, so the row matches the announcement even if the
+    // refetch fails; the refetch's nickname then wins.
+    setNickname(saved);
+    announce(NICKNAME_CHANGED);
+    // AD-18: the game is fetched after a nickname change, unless the check after a lost
+    // answer already did.
+    if (game) applyGame(game);
+    else void getGame().then(applyGame);
+  }
 
   function finished(logout: Logout) {
     // Stays pending: the page is leaving, and a second press must send nothing.
@@ -99,6 +136,7 @@ export function MenuActions() {
   }
 
   const locked = pending ? ("true" as const) : undefined;
+  const nicknameLocked = pending || nickname === null ? ("true" as const) : undefined;
 
   return (
     <div className={styles.menuPage}>
@@ -110,6 +148,20 @@ export function MenuActions() {
       </div>
 
       <ul className={styles.menu}>
+        <li>
+          <button
+            type="button"
+            className={styles.row}
+            aria-haspopup="dialog"
+            aria-disabled={nicknameLocked}
+            onClick={() => {
+              if (!nicknameLocked) setNicknameOpen(true);
+            }}
+          >
+            <Icon name="user" />
+            Kallenavn <span className={styles.value}>{nickname}</span>
+          </button>
+        </li>
         <li>
           <Link href="/personvern" className={styles.row}>
             <Icon name="q" />
@@ -157,6 +209,14 @@ export function MenuActions() {
           </Button>
         </div>
       )}
+
+      <NicknameSheet
+        open={nicknameOpen}
+        nickname={nickname ?? ""}
+        onClose={() => setNicknameOpen(false)}
+        onSaved={nicknameSaved}
+        onLoggedOut={loggedOut}
+      />
 
       <Sheet
         open={confirmOpen}

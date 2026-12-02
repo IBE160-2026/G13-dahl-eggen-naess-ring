@@ -73,6 +73,16 @@
   margin-left: auto;
 }
 
+/* A row's value on the right (mockup .menu .val): a 16-character nickname may wrap at 320px. */
+.value {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 .failed {
   display: grid;
   gap: var(--space-3);

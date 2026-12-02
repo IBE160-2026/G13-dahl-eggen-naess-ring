@@ -41,7 +41,7 @@ describe("the entry check", () => {
     render(<EntryCheck />);
     expect(getGame).toHaveBeenCalledOnce();
     expect(getGame.mock.calls[0][0]).toBeInstanceOf(AbortSignal);
-    await answer({ kind: "ok", data: { status: "none" } });
+    await answer({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
   });
 
@@ -73,7 +73,7 @@ describe("the entry check", () => {
     await user.click(getByRole("button", { name: "Logg inn" }));
 
     expect(check.aborted).toBe(true);
-    await answer({ kind: "ok", data: { status: "none" } });
+    await answer({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -92,7 +92,7 @@ describe("the entry check", () => {
     await user.click(getByRole("button", { name: "Fortsett" }));
 
     expect(check.aborted).toBe(true);
-    await answer({ kind: "ok", data: { status: "none" } });
+    await answer({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     expect(replace).not.toHaveBeenCalled();
   });
 });
