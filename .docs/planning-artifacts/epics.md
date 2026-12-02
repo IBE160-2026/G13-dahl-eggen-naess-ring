@@ -709,12 +709,12 @@ So that I can get back to my game (FR-3).
 
 **Given** I am on `/glemt-passord`
 **When** I submit any address
-**Then** the screen always shows the same message, unknown addresses do the same work, and the limits per address (1 a minute, 5 a day) and the daily total cap apply (settings)
+**Then** the screen always shows the same message, unknown addresses write the same attempt rows (only a known address also gets its link row before the answer; Story 1.5 review, D1), and the limits per address (1 a minute, 5 a day) and the daily total cap apply (settings)
 
 **Given** an address with a user
 **When** a link is created
 **Then** it is `{PUBLIC_BASE_URL}/nytt-passord#token=<token>`, stored as a SHA-256 hash, usable once for 60 minutes, and a new link cancels older ones
-**And** the email module sends it through Resend when keyed, writes it to the backend log as `[email:mock]` in `local`/`ci` without a key, and sends nothing in the playtest (AD-11)
+**And** the email module sends it through Resend when keyed, writes it to the backend log as `[email:mock]` in `local`/`ci` without a key, and sends nothing in the playtest (AD-11), where a request on `/glemt-passord` makes no link, so the team's CLI link stays the only one
 **And** `python -m app.cli reset-link <email>` prints a link for the playtest without logging the address
 **And** «Logg ut på alle enheter» (Story 1.4) deletes my unused links, and so does a password change once Story 1.10 is built, each with a test (FR-4, FR-5)
 

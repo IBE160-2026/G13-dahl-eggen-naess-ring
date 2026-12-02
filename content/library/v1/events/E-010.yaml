@@ -1,0 +1,31 @@
+id: E-010
+version: 1
+type: regular
+title: Bowling eller kino
+text: >-
+  Amir vil finne på noe i helgen. Han foreslår bowling, men kino går også fint.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 19y11m}
+sender:
+  id: amir
+  text: Bowling på lørdag? Eller kino, hvis du heller vil det.
+teaching_point: Det billigste alternativet trenger ikke å bety mindre moro.
+lk20: [SAF01-05]
+source:
+  - param: price_bowling
+  - param: price_cinema
+options:
+  - text: Bowling
+    money: -259
+    card_payable: true
+    stress: -1
+    social: 5
+  - text: Kino
+    money: -143
+    card_payable: true
+    stress: -2
+    social: 4
+  - text: Foreslå gamingkveld hjemme hos deg i stedet
+    money: 0
+    stress: -2
+    social: 3

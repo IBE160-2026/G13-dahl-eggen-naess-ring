@@ -24,6 +24,9 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/entrypoint.sh ./entrypoint.sh
+# The game content, loaded and checked at startup (AD-7). app/shared/content/paths.py
+# finds it four levels above its folder: /srv/content.
+COPY content /srv/content
 
 RUN useradd --system --no-create-home --uid 10001 lifemode
 USER lifemode

@@ -3,6 +3,21 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-1-run-the-app-from-the-readme-with-one-command.md`
   summary: Widen AD-1's engine-pure import contract (e.g. `uuid`, `asyncpg`, `starlette`, `alembic`, `subprocess`, `socket`) in the spine and in `backend/pyproject.toml`, with plantings in `tests/test_boundaries.py`.
   evidence: The contract mirrors the spine's list exactly, so an engine module can import `starlette` or `asyncpg` directly or draw randomness via `uuid4()`; changing it is a spine decision, not a Story 1.1 defect.
+- source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
+  summary: Test `python -m app.cli content fingerprint` on a failing tree, and print a fingerprint only for a version whose only error is the frozen mismatch, not for a partly loaded library.
+  evidence: The CLI prints fingerprints even when other errors left items out, so a partial hash could be copied into a frozen manifest; matters first at the freeze (#126, Story 10.3).
+- source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
+  summary: Fail when a frozen library names an unfrozen config, or put the config's fingerprint into the library's.
+  evidence: Library v1 could be frozen while config v1 still changes figures under pinned playthroughs (NFR-4); a freeze gate, so Story 10.3.
+- source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
+  summary: Support the manifest's `waived_gates` so a short library can be frozen with its size and variety gates reporting instead of failing (#126).
+  evidence: `size_gates` fails every size gate once `frozen: true`; PRD §4.4 lets the freeze PR waive them.
+- source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
+  summary: Check that a boomerang follow-up's age range can be reached from its opener's age range plus the delay, and report dropped follow-ups.
+  evidence: `_boomerang_errors` checks the pair and the flag only; E-006/E-007 were lined up by hand (Story 5.5 drops and reports unreachable follow-ups; 8.11 reports).
+- source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
+  summary: Report which LK20 aims the library covers in the content check (FR-17, FR-58 reports).
+  evidence: `CheckReport.lines()` lists errors and size gates only; the reports belong with Story 8.11.
 - source_spec: `.docs/implementation-artifacts/spec-1-3-create-a-user.md`
   summary: Build the daily cleanup job from spine AD-14/Jobs that deletes `auth_attempts` rows older than 24 hours (with expired sessions and reset links), so the table stops growing and the privacy text's "en kort stund" holds.
   evidence: Story 1.3 counts every sign-up request, refused ones included, in `auth_attempts`, and nothing deletes the rows yet; no story in Epic 1 names the job explicitly.
@@ -19,9 +34,21 @@
 - Privacy item 2 (NFR-3 item 2) names no playtest data holder: `frontend/src/features/account/privacy.ts` says only «teamet bak LifeMode» / «en i teamet», with no name or email. Story 1.9 must fill in the name and email before the playtest environment opens to testers. Reason for deferring: the group hasn't chosen the data holder yet, and no real players reach the app before 1.9.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4-log-in-stay-logged-in-and-log-out.md`
-  summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, and the pause query's index `(kind, network_key, created_at)` lacks `address_key`; build the daily cleanup job (attempt rows older than 24 h) and, if login rows grow, add an index on `(kind, address_key, network_key, created_at)`.
+  summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, so build the daily cleanup job (attempt rows older than 24 h). The missing `address_key` index is done: Story 1.5's migration `0003` adds `(kind, address_key, created_at)`, which the pause query and the reset limits both use. The reset cap's query (`kind = 'reset_sent'` and the UTC day) uses neither index; harmless at 80 rows a day.
   evidence: Story 1.4 review (E7, B2): the spine's cleanup job is not built yet, so rows grow without limit; with fewer than 10 failures for an address the pause query scans every `login_failed` row of the network. Harmless at playtest scale (tens of testers).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-6-change-my-nickname.md`
   summary: The "user deleted after the session check → 401 not_logged_in" branches in `PATCH /api/account` (`account/api.py`) and `GET /api/game` (`life/api.py`) have no test; Story 1.7 should cover them once deletion exists.
   evidence: Story 1.6 review (V4): every test stops at the session check before the handlers run; removing either None check would give a 500 (GET) or a silent 204 (PATCH) with no test failing.
+
+- source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
+  summary: The outer `except` in `send_reset_email` (`backend/app/features/account/reset_api.py`), which logs `reset email failed` with `code` and `user_id` only, never runs in a test; add one where the `reset_sent` insert fails or the sender raises, asserting a 200 and no address or link in any log record.
+  evidence: Story 1.5 review (V3): `ResendSender.send` catches the common failure itself, so the outer handler is reached only by a DB error after an accepted send or a render error; removing it or logging the address keeps every test green.
+
+- source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
+  summary: Every `POST /api/password-reset` for a new address writes a `reset_requested` row with no per-network cap and no `max_length` on `email` or `token`; the daily cleanup job (#174) must also delete `reset_requested`/`reset_sent` rows and expired `reset_links`, and a per-network write cap that still answers 200 should be considered.
+  evidence: Story 1.5 review (B7): a script can write rows without bound while every answer stays 200; expired `reset_links` rows stay until a new link or logout everywhere.
+
+- source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
+  summary: `log_in` (Story 1.4, `sessions_api.py`) never locks `users`, so a login with the old password that is mid-bcrypt when a reset or logout everywhere commits can insert a session afterwards; lock `users … FOR UPDATE` and re-check `password_hash` before creating the session.
+  evidence: Story 1.5 review (E8): the spine's "no session left alive after a completed reset" and FR-5's logout everywhere both assume no session is created concurrently; the window is the ~250 ms bcrypt. Pre-existing since Story 1.4.

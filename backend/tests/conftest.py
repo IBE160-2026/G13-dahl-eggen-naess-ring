@@ -3,6 +3,9 @@
 The database tests run against Postgres 17 with the migrated schema, in a
 dedicated database `<db>_test` next to the one `DATABASE_URL` names. It is
 dropped, created and migrated once per test session.
+
+The app gets its content from the `content` fixture, empty unless a test module
+overrides it, so no test reads the play library (AD-7).
 """
 
 import asyncio
@@ -19,6 +22,7 @@ from sqlalchemy.engine import make_url
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
 
@@ -40,6 +44,12 @@ SETTINGS_ENV = (
     "LOGIN_FAILURE_LIMIT",
     "LOGIN_FAILURE_WINDOW_MINUTES",
     "LOGIN_PAUSE_MINUTES",
+    "RESET_LINK_MINUTES",
+    "RESET_PER_ADDRESS_PER_MINUTE",
+    "RESET_PER_ADDRESS_PER_DAY",
+    "RESET_DAILY_CAP",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
 )
 
 
@@ -74,6 +84,8 @@ def database_url() -> str:
 # raised here; the limit tests build their own settings with a small one (AD-14).
 TEST_SIGN_UP_LIMIT = 1_000_000
 TEST_LOGIN_FAILURE_LIMIT = 1_000_000
+# Reset links are built on it (Story 1.5).
+TEST_BASE_URL = "http://localhost:8080"
 
 
 @pytest.fixture
@@ -81,14 +93,20 @@ def settings(database_url: str) -> Settings:
     return Settings(  # type: ignore[call-arg]
         app_env="ci",
         database_url=database_url,
+        public_base_url=TEST_BASE_URL,
         sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT,
         login_failure_limit=TEST_LOGIN_FAILURE_LIMIT,
     )
 
 
 @pytest.fixture
-def app(settings: Settings) -> FastAPI:
-    return create_app(build_kernel(), settings)
+def content() -> ContentSet:
+    return ContentSet(configs={}, libraries={})
+
+
+@pytest.fixture
+def app(settings: Settings, content: ContentSet) -> FastAPI:
+    return create_app(build_kernel(), settings, content)
 
 
 @pytest.fixture

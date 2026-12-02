@@ -1,0 +1,538 @@
+"""The content model (AD-7): game figures, fixed lists and events. Pure (AD-1).
+
+`shared/content/` reads the YAML in `content/` into these models; the engine reads
+them and nothing else. Every model forbids unknown keys and validates strictly, so
+an amount is an `int` and never a float, a string or a bool. Rates and weights are
+`Decimal`, read only from quoted strings (AD-6). A field typed `Text` is Norwegian
+game text, and a `SourceText` names where a figure comes from; the fingerprint
+leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
+
+This story's schema covers regular events and `lists.yaml` (PRD addendum «Event
+schema», «Fixed lists»). Crisis events, the card warning, activities, messages,
+open options, texts, expenses and typed option effects come with the stories that
+use them.
+"""
+
+import re
+import types
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Any, Literal, Self, Union, get_args, get_origin
+
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+from pydantic.fields import FieldInfo
+
+# --- text markers -----------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class TextMarker:
+    """Marks a text field. `game` texts fall under the year and month-name rule (AD-7)."""
+
+    game: bool
+
+
+Text = Annotated[str, TextMarker(game=True), StringConstraints(min_length=1)]
+SourceText = Annotated[str, TextMarker(game=False), StringConstraints(min_length=1)]
+
+
+def text_marker(field: FieldInfo) -> TextMarker | None:
+    """The field's text marker, also through `Text | None`; None for a non-text field."""
+    for item in field.metadata:
+        if isinstance(item, TextMarker):
+            return item
+    annotation = field.annotation
+    if get_origin(annotation) in (Union, types.UnionType):
+        for arg in get_args(annotation):
+            for item in getattr(arg, "__metadata__", ()):
+                if isinstance(item, TextMarker):
+                    return item
+    return None
+
+
+# --- exact numbers ------------------------------------------------------------------
+
+
+def _decimal_from_string(value: Any) -> Any:
+    """Rates and weights are written as quoted strings; a float never becomes one (AD-6)."""
+    if isinstance(value, Decimal):
+        return value
+    if not isinstance(value, str):
+        raise ValueError('write a rate or weight as a quoted string, such as "0.40"')
+    try:
+        result = Decimal(value)
+    except ArithmeticError:
+        raise ValueError(f"{value!r} is not a decimal number") from None
+    if not result.is_finite():
+        raise ValueError(f"{value!r} is not a finite decimal number")
+    return result
+
+
+Rate = Annotated[Decimal, BeforeValidator(_decimal_from_string)]
+
+
+class ContentModel(BaseModel):
+    """Strict, frozen and closed: unknown keys and coerced types fail."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+
+# --- names --------------------------------------------------------------------------
+
+Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
+EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
+Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
+NO_LK20 = "none"
+
+MIN_AGE_MONTHS = 15 * 12
+MAX_AGE_MONTHS = 19 * 12 + 11
+_AGE = re.compile(r"^([0-9]{1,2})y([0-9]{1,2})m$")
+
+
+def _unique(values: list[str], what: str) -> None:
+    seen: set[str] = set()
+    for value in values:
+        if value in seen:
+            raise ValueError(f"{what} {value!r} is listed twice")
+        seen.add(value)
+
+
+# --- config -------------------------------------------------------------------------
+
+FigureStatus = Literal["sourced", "assumption", "tuning", "partly_sourced", "settled"]
+LifeGoal = Literal["save_big", "debt_free", "experience"]
+
+
+class Figure[T](ContentModel):
+    """One game figure with its Rule Set v1 parameter row, source and date (AD-7)."""
+
+    value: T
+    rule_set_row: SourceText
+    source: SourceText
+    seen: date
+    status: FigureStatus
+
+
+class WellbeingWeights(ContentModel):
+    """Rule 12's weights for one life goal: calm (100 − stress), free time, social life."""
+
+    calm: Rate
+    free_time: Rate
+    social: Rate
+
+    @model_validator(mode="after")
+    def _adds_up_to_one(self) -> Self:
+        if self.calm + self.free_time + self.social != 1:
+            raise ValueError("the three weights must add up to 1")
+        if min(self.calm, self.free_time, self.social) < 0:
+            raise ValueError("a weight can't be negative")
+        return self
+
+
+class ConfigFigures(ContentModel):
+    """`content/config/vN/figures.yaml`. Every field is required: no figure has a default."""
+
+    # Calendar and months (rule 11, FR-46a).
+    start_year: Figure[int]
+    active_months: Figure[list[int]]
+    # Pengegave (FR-11).
+    pengegave_min: Figure[int]
+    pengegave_max: Figure[int]
+    pengegave_step: Figure[int]
+    # Wellbeing (rule 12, FR-33).
+    wellbeing_start_stress: Figure[int]
+    wellbeing_start_social: Figure[int]
+    wellbeing_weights: Figure[dict[LifeGoal, WellbeingWeights]]
+    wellbeing_threshold: Figure[int]
+    wellbeing_band_offset: Figure[int]
+    # Prices the starter events cite.
+    price_music_streaming: Figure[int]
+    price_video_streaming: Figure[int]
+    price_canteen_lunch: Figure[int]
+    price_phone_screen: Figure[int]
+    price_gym_month: Figure[int]
+    price_gym_month_no_binding: Figure[int]
+    price_arena_concert: Figure[int]
+    price_festival_day: Figure[int]
+    price_festival_pass: Figure[int]
+    price_cinema: Figure[int]
+    price_bowling: Figure[int]
+    price_shopping_trip: Figure[int]
+    # The content check's minimums (FR-17, FR-58).
+    check_min_regular_events: Figure[int]
+    check_min_events_per_year: Figure[int]
+    check_min_boomerang_pairs: Figure[int]
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        months = self.active_months.value
+        if not months or months != sorted(set(months)) or not all(1 <= m <= 12 for m in months):
+            raise ValueError("active_months must be distinct calendar months 1-12, in order")
+        # Never more than two quiet months in a row, also over the turn of the year (FR-46).
+        gaps = [b - a - 1 for a, b in zip(months, [*months[1:], months[0] + 12], strict=True)]
+        if max(gaps) > 2:
+            raise ValueError("active_months leave more than two quiet months in a row")
+        if self.start_year.value < 1:
+            raise ValueError("start_year must be 1 or more")
+        low, high, step = (
+            self.pengegave_min.value,
+            self.pengegave_max.value,
+            self.pengegave_step.value,
+        )
+        if not (0 < low <= high) or step <= 0 or (high - low) % step:
+            raise ValueError("the pengegave needs 0 < min <= max and a step that divides max − min")
+        for name in ("wellbeing_start_stress", "wellbeing_start_social", "wellbeing_threshold"):
+            if not 0 <= getattr(self, name).value <= 100:
+                raise ValueError(f"{name} must be 0-100")
+        offset = self.wellbeing_band_offset.value
+        if offset < 1 or self.wellbeing_threshold.value + offset > 100:
+            raise ValueError("wellbeing_band_offset must be >= 1, and threshold + offset <= 100")
+        if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
+            raise ValueError("wellbeing_weights needs one entry per life goal")
+        for name, figure in self:
+            if name.startswith("price_") and figure.value < 0:
+                raise ValueError(f"{name} can't be negative")
+            if name.startswith("check_min_") and figure.value < 1:
+                raise ValueError(f"{name} must be 1 or more")
+        return self
+
+
+class ConfigManifest(ContentModel):
+    """`content/config/vN/manifest.yaml`."""
+
+    frozen: bool
+    fingerprint: str | None = None
+
+
+# --- library ------------------------------------------------------------------------
+
+
+class LibraryManifest(ContentModel):
+    """`content/library/vN/manifest.yaml`: the config version it is built for (AD-7)."""
+
+    config: Annotated[str, StringConstraints(pattern=r"^(test-)?v[1-9][0-9]*$")]
+    frozen: bool
+    fingerprint: str | None = None
+
+
+SenderKind = Literal["friend", "family", "employer", "bank"]
+
+
+class ListedFlag(ContentModel):
+    name: Name
+    # A derived flag mirrors a typed fact; content may require or block it, never set it (AD-16).
+    derived: bool
+
+
+class ListedSender(ContentModel):
+    id: Name
+    kind: SenderKind
+    # The fictional name the phone shows.
+    name: Text
+
+
+class Lists(ContentModel):
+    """`lists.yaml`: the names every schema refers to (PRD addendum «Fixed lists»)."""
+
+    flags: list[ListedFlag]
+    mechanisms: list[Name]
+    senders: list[ListedSender]
+    lk20_codes: list[Lk20Code]
+    placeholders: list[Name]
+
+    @model_validator(mode="after")
+    def _no_duplicates(self) -> Self:
+        _unique([f.name for f in self.flags], "flag")
+        _unique(self.mechanisms, "mechanism")
+        _unique([s.id for s in self.senders], "sender")
+        _unique(self.lk20_codes, "LK20 code")
+        _unique(self.placeholders, "placeholder")
+        if NO_LK20 in self.lk20_codes:
+            raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
+        return self
+
+    @property
+    def flag_names(self) -> set[str]:
+        return {f.name for f in self.flags}
+
+    @property
+    def derived_flags(self) -> set[str]:
+        return {f.name for f in self.flags if f.derived}
+
+
+def age_months(age: str) -> int:
+    """`"16y3m"` as months of age (195)."""
+    match = _AGE.match(age)
+    if match is None:
+        raise ValueError(f"{age!r} is not an age like 15y0m")
+    years, months = int(match.group(1)), int(match.group(2))
+    if months > 11:
+        raise ValueError(f"{age!r} has more than 11 months")
+    return years * 12 + months
+
+
+class AgeRange(ContentModel):
+    """From and to as `"15y0m"` strings, within 15y0m-19y11m, from <= to."""
+
+    from_: str = Field(alias="from")
+    to: str
+
+    @model_validator(mode="after")
+    def _within_the_game(self) -> Self:
+        low, high = age_months(self.from_), age_months(self.to)
+        if not all(MIN_AGE_MONTHS <= age <= MAX_AGE_MONTHS for age in (low, high)):
+            raise ValueError("an age range must lie within 15y0m-19y11m")
+        if low > high:
+            raise ValueError("an age range needs from <= to")
+        return self
+
+    @property
+    def from_months(self) -> int:
+        return age_months(self.from_)
+
+    @property
+    def to_months(self) -> int:
+        return age_months(self.to)
+
+    def covers_year(self, age: int) -> bool:
+        """True when the range covers the whole year the player is `age` (from Ny0m to Ny11m)."""
+        return self.from_months <= age * 12 and self.to_months >= age * 12 + 11
+
+
+class Sender(ContentModel):
+    """Who an event comes from, and the text of its copy in the phone (FR-54)."""
+
+    id: Name
+    text: Text
+
+
+class DelayRange(ContentModel):
+    min: int
+    max: int
+
+    @model_validator(mode="after")
+    def _within_limits(self) -> Self:
+        if not 2 <= self.min <= self.max <= 12:
+            raise ValueError("a boomerang delay needs 2 <= min <= max <= 12")
+        return self
+
+
+class Boomerang(ContentModel):
+    """A pair id and a role. The opener has the delay range in months."""
+
+    pair: Name
+    role: Literal["opener", "follow_up"]
+    delay: DelayRange | None = None
+
+    @model_validator(mode="after")
+    def _delay_on_the_opener(self) -> Self:
+        if self.role == "opener" and self.delay is None:
+            raise ValueError("a boomerang opener needs a delay")
+        if self.role == "follow_up" and self.delay is not None:
+            raise ValueError("only the opener has a delay")
+        return self
+
+
+class SourceRef(ContentModel):
+    """A parameter key in the named config, or a citation with the date it was seen."""
+
+    param: Name | None = None
+    citation: SourceText | None = None
+    seen: date | None = None
+
+    @model_validator(mode="after")
+    def _one_form(self) -> Self:
+        if self.param is not None:
+            if self.citation is not None or self.seen is not None:
+                raise ValueError("a source is a param, or a citation with seen, not both")
+        elif self.citation is None or self.seen is None:
+            raise ValueError("a source needs a param, or a citation and seen")
+        return self
+
+
+class FlagChange(ContentModel):
+    """A flag an option sets or clears, with the text that tells the player (FR-35)."""
+
+    flag: Name
+    text: Text
+
+
+WELLBEING_LIMIT = 20
+Effect = Annotated[int, Field(ge=-WELLBEING_LIMIT, le=WELLBEING_LIMIT)]
+
+
+class Option(ContentModel):
+    text: Text
+    # Whole kroner: negative is a cost, positive is money in (AD-6).
+    money: int
+    monthly_cost: int = Field(default=0, ge=0)
+    card_payable: bool = False
+    binding_months: int = Field(default=0, ge=0)
+    # Every option states its wellbeing effect (FR-17): no default.
+    stress: Effect
+    social: Effect
+    flags_set: list[FlagChange] = []
+    flags_cleared: list[FlagChange] = []
+    tip: Text | None = None
+    ending_text: Text | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.binding_months and not self.monthly_cost:
+            raise ValueError("a binding period needs a monthly cost")
+        if self.card_payable and self.money >= 0 and not self.monthly_cost:
+            raise ValueError("card_payable needs a cost")
+        set_names = {c.flag for c in self.flags_set}
+        cleared = {c.flag for c in self.flags_cleared}
+        if set_names & cleared:
+            raise ValueError("an option can't both set and clear a flag")
+        _unique([c.flag for c in self.flags_set], "set flag")
+        _unique([c.flag for c in self.flags_cleared], "cleared flag")
+        return self
+
+    @property
+    def is_free(self) -> bool:
+        """No cost: no money out and no monthly cost (Story 2.5 can refine this)."""
+        return self.money >= 0 and self.monthly_cost == 0
+
+    @property
+    def has_amount(self) -> bool:
+        return self.money != 0 or self.monthly_cost != 0
+
+
+class Event(ContentModel):
+    """A regular event (PRD addendum «Event schema»)."""
+
+    id: EventId
+    version: int = Field(ge=1)
+    type: Literal["regular"]
+    title: Text
+    text: Text
+    mechanisms: list[Name] = Field(min_length=1)
+    age: AgeRange
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+    sender: Sender | None = None
+    boomerang: Boomerang | None = None
+    teaching_point: Text
+    lk20: list[Lk20Code] = Field(min_length=1)
+    source: list[SourceRef] = []
+    options: list[Option] = Field(min_length=2, max_length=4)
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.mechanisms, "mechanism")
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        _unique(self.lk20, "LK20 code")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        if NO_LK20 in self.lk20 and len(self.lk20) > 1:
+            raise ValueError(f"lk20 is {NO_LK20!r} alone or a list of codes")
+        if not any(option.is_free for option in self.options):
+            raise ValueError("a regular event needs an option with no cost (FR-17)")
+        if any(option.has_amount for option in self.options) and not self.source:
+            raise ValueError("an event with amounts needs a source for them")
+        return self
+
+    @property
+    def is_follow_up(self) -> bool:
+        return self.boomerang is not None and self.boomerang.role == "follow_up"
+
+    @property
+    def flags_set(self) -> set[str]:
+        return {change.flag for option in self.options for change in option.flags_set}
+
+
+# --- loaded versions ----------------------------------------------------------------
+
+_VERSION = re.compile(r"^(test-)?v([1-9][0-9]*)$")
+
+
+def version_key(name: str) -> tuple[bool, int] | None:
+    """`v3` → (False, 3), `test-v1` → (True, 1); None for any other folder name.
+
+    Versions are ordered by the integer after `v`, and a `test-vN` is never a candidate.
+    """
+    match = _VERSION.match(name)
+    if match is None:
+        return None
+    return match.group(1) is not None, int(match.group(2))
+
+
+class ContentIdMissing(Exception):
+    """A state references an id its pinned version doesn't have (#123).
+
+    The API answers `500 internal_error`, and the access middleware logs the id and
+    the command that clears the game data. Never a bare `KeyError`.
+    """
+
+    COMMAND = "python -m app.cli clear-game-data"
+
+    def __init__(self, kind: str, id: str, version: str) -> None:
+        super().__init__(
+            f"{kind} {id} is not in library {version}; clear the game data with {self.COMMAND}"
+        )
+        self.kind = kind
+        self.id = id
+        self.version = version
+
+
+class _Loaded(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ConfigVersion(_Loaded):
+    name: str
+    manifest: ConfigManifest
+    figures: ConfigFigures
+    fingerprint: str
+
+
+class LibraryVersion(_Loaded):
+    name: str
+    manifest: LibraryManifest
+    lists: Lists
+    # Keyed and ordered by content id (AD-6).
+    events: dict[str, Event]
+    fingerprint: str
+
+    @model_validator(mode="after")
+    def _sorted_by_id(self) -> Self:
+        if list(self.events) != sorted(self.events):
+            raise ValueError("events must be ordered by id")
+        if any(key != event.id for key, event in self.events.items()):
+            raise ValueError("events must be keyed by their id")
+        return self
+
+    def event(self, id: str) -> Event:
+        """The one lookup for an event id; a missing id is `ContentIdMissing`."""
+        event = self.events.get(id)
+        if event is None:
+            raise ContentIdMissing("event", id, self.name)
+        return event
+
+
+class ContentSet(_Loaded):
+    """Every config and library version, each ordered by version (AD-7)."""
+
+    configs: dict[str, ConfigVersion]
+    libraries: dict[str, LibraryVersion]
+
+    @property
+    def candidate_libraries(self) -> list[LibraryVersion]:
+        """The play libraries a playthrough could pin, oldest first; never a `test-vN`."""
+        play = [
+            (key[1], library)
+            for name, library in self.libraries.items()
+            if (key := version_key(name)) is not None and not key[0]
+        ]
+        return [library for _, library in sorted(play, key=lambda pair: pair[0])]
