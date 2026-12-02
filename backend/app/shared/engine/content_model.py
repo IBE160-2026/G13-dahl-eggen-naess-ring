@@ -159,7 +159,7 @@ class ConfigFigures(ContentModel):
     price_canteen_lunch: Figure[int]
     price_phone_screen: Figure[int]
     price_gym_month: Figure[int]
-    price_gym_day_pass: Figure[int]
+    price_gym_month_no_binding: Figure[int]
     price_arena_concert: Figure[int]
     price_festival_day: Figure[int]
     price_festival_pass: Figure[int]

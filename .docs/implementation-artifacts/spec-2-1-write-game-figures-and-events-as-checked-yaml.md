@@ -92,7 +92,7 @@ context:
 - **Text kinds:** `Text` (game text: fingerprint-excluded and under the year/month rule) and `SourceText` (`source`, `rule_set_row`, citations: fingerprint-excluded, exempt from the rule).
 - **Senders:** `lists.yaml` holds `{id, kind, name}`; an event's `Sender` is `{id, text}`. Ids are English: `emma`, `jonas`, `amir`, `ida`, `family` («Mamma»), `boss` («Sjefen»), `bank` («Banken»). The starter pair is `jonas_borrows` with the content flag `lent_money_to_jonas`.
 - **Amounts trace to params:** when an event's sources are all params, each non-zero `abs(money)` and `monthly_cost` must equal one cited param's value; an event with a citation is exempt.
-- **E-008:** a year's binding (NOK 349 a month, `price_gym_month`) against a day pass (NOK 199, new figure `price_gym_day_pass`, Fresh Fitness FAQ via a search excerpt). No source gives a no-binding monthly price, so the flexible option is the day pass.
+- **E-008:** a year's binding (NOK 349 a month, `price_gym_month`) against month by month without binding (NOK 529, new figure `price_gym_month_no_binding`). Changed in human review (2026-12-02): the first version offered a NOK 199 day pass, but that figure is Fresh Fitness's same-day drop-in trial, and young people choose between binding and no binding, not day passes. No chain publishes a no-binding price, so 529 is an estimate (status `tuning`): Fresh Fitness says «noe høyere» than 349, and the group puts the surcharge at NOK 160-200.
 - **YAML:** only plain decimal ints load; octal, base 60, `0x`/`0b` and `1_000` are refused. Hidden and OS files (`.*`, `Thumbs.db`, `desktop.ini`) are skipped. A tree without a `vN` config or library fails.
 - **Placeholders:** `{name}` or `{name:arg}`; a name not in `lists.yaml` is an error.
 - **Check minimums** carry `rule_set_row: "None: content check minimum, PRD FR-17 …"`, since they aren't Rule Set rows.
@@ -101,6 +101,8 @@ context:
 - **`test-v1` config** is a copy of `v1`, unfrozen, so later stories can add figures to both.
 
 ## Spec Change Log
+
+- 2026-12-02, human review of PR #180: E-008's flexible option is now a no-binding monthly price (`price_gym_month_no_binding`, 529) instead of a day pass (`price_gym_day_pass`, 199, removed); four option texts in E-001, E-002, E-004 and E-005 reworded to read naturally. See Implementation Notes, E-008.
 
 ## Review Triage Log
 

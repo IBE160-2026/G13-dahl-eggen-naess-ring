@@ -19,7 +19,7 @@ options:
     stress: -2
     social: 2
     tip: Sjekk om abonnementet har bindingstid før du sier ja.
-  - text: Bli på gratisversjonen og leve med reklamen
+  - text: Beholde gratisversjonen og leve med reklamen
     money: 0
     stress: 2
     social: 0

@@ -15,7 +15,7 @@ lk20: [MAT01-06]
 source:
   - param: price_video_streaming
 options:
-  - text: Ta et eget abonnement
+  - text: Skaffe deg et eget abonnement
     money: 0
     monthly_cost: 119
     card_payable: true

@@ -26,7 +26,7 @@ options:
     card_payable: true
     stress: 0
     social: 7
-  - text: Si nei og heller ha piknik med Emma i parken etterpå
+  - text: Si nei og heller ha piknik med Emma i parken en annen dag
     money: 0
     stress: 1
     social: 2

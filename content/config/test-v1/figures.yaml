@@ -124,12 +124,12 @@ price_gym_month:
   seen: 2026-11-29
   status: sourced
 
-price_gym_day_pass:
-  value: 199
+price_gym_month_no_binding:
+  value: 529
   rule_set_row: "None: price cited for event E-008, not yet a row in the Rule Set table"
-  source: "Fresh Fitness, «Spørsmål og svar om medlemskap»: a day pass costs NOK 199. Read through a search excerpt; the page gives no date"
-  seen: 2026-12-01
-  status: sourced
+  source: "Estimate: Fresh Fitness's FAQ says membership without binding costs «noe høyere» than Flex at NOK 349 but gives no figure (no chain found publishes one); the group puts the surcharge at NOK 160-200, so 349 + 180, the middle of that range"
+  seen: 2026-12-02
+  status: tuning
 
 price_arena_concert:
   value: 750

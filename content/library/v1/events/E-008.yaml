@@ -3,27 +3,28 @@ version: 1
 type: regular
 title: Treningssenter med binding
 text: >-
-  Treningssenteret har en lav månedspris hvis du binder deg for et helt år. Vil du
-  være fri, kan du i stedet kjøpe dagspass de gangene du trener.
+  Treningssenteret har en lav månedspris hvis du binder deg for et helt år. Uten
+  binding betaler du mer hver måned, men du kan slutte når du vil.
 mechanisms: [fixed_costs]
 age: {from: 15y0m, to: 19y11m}
 teaching_point: Bindingstid gir lavere pris, men du betaler hver måned, også de månedene du ikke trener.
 lk20: [MAT01-06]
 source:
   - param: price_gym_month
-  - param: price_gym_day_pass
+  - param: price_gym_month_no_binding
 options:
-  - text: Binde deg for et år og trene så ofte du vil
+  - text: Binde deg for et år og betale mindre hver måned
     money: 0
     monthly_cost: 349
     card_payable: true
     binding_months: 12
     stress: -4
     social: 1
-  - text: Kjøpe et dagspass nå og bestemme deg senere
-    money: -199
+  - text: Betale måned for måned og kunne slutte når du vil
+    money: 0
+    monthly_cost: 529
     card_payable: true
-    stress: -2
+    stress: -4
     social: 1
   - text: Trene ute gratis i stedet
     money: 0

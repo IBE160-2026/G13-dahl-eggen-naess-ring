@@ -18,7 +18,7 @@ options:
     stress: -3
     social: 0
     tip: Spør et uavhengig verksted om pris før du bestemmer deg.
-  - text: Sette på skjermbeskytter og leve med sprekkene
+  - text: Leve med sprekkene
     money: 0
     stress: 4
     social: -1
