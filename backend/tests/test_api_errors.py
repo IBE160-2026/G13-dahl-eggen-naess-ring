@@ -202,3 +202,12 @@ def test_caddy_unavailable_message_matches_the_backend() -> None:
     assert body["code"] == ErrorCode.unavailable.value
     assert body["message"] == MESSAGES[ErrorCode.unavailable]
     assert body["state"] is None
+
+
+def test_every_code_has_a_norwegian_message() -> None:
+    assert set(MESSAGES) == set(ErrorCode)
+
+
+def test_caddy_sets_the_client_address_from_the_peer() -> None:
+    caddyfile = (Path(__file__).resolve().parents[2] / "infra" / "Caddyfile").read_text("utf-8")
+    assert "header_up X-Client-IP {client_ip}" in caddyfile

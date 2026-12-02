@@ -1,0 +1,165 @@
+/* ---------- no tabs: start screens and error pages ---------- */
+.plain {
+  min-height: 100dvh;
+}
+
+.plainMain {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-gutter-mobile) var(--space-7);
+}
+
+/* ---------- game layout: mobile first, tab bar at the bottom ---------- */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.rail,
+.pane {
+  display: none;
+}
+
+.main {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+
+  /* Room for the fixed tab bar and the CTA above it. */
+  padding: var(--space-4) var(--space-gutter-mobile) calc(168px + env(safe-area-inset-bottom));
+}
+
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-hairline);
+  background: var(--color-paper);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) 0 10px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-tab-label-family);
+  font-size: var(--font-tab-label-size);
+  font-weight: var(--font-tab-label-weight);
+  text-decoration: none;
+}
+
+.tabIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  border-radius: var(--radius-full);
+}
+
+.tab[aria-current="page"] {
+  color: var(--color-ink);
+}
+
+.tab[aria-current="page"] .tabIcon {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* On an ink-filled control the outline sits outside the halo (DESIGN: Focus ring). */
+.tab[aria-current="page"]:focus-visible,
+.railLink[aria-current="page"]:focus-visible {
+  outline-offset: 7px;
+}
+
+/* ---------- rail from 768px ---------- */
+@media (width >= 768px) {
+  .app {
+    grid-template-columns: var(--space-rail-width) minmax(0, 1fr);
+  }
+
+  .tabbar {
+    display: none;
+  }
+
+  .rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: 100dvh;
+    padding: var(--space-5) var(--space-3);
+    border-right: 1px solid var(--color-hairline);
+    background: var(--color-paper);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) var(--space-5);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .railLink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--color-ink-muted);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .railLink:hover {
+    background: var(--color-hairline-soft);
+    color: var(--color-ink);
+  }
+
+  .railLink[aria-current="page"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-5) 120px;
+  }
+
+  .plainMain {
+    padding: var(--space-5) var(--space-5) var(--space-7);
+  }
+}
+
+/* ---------- rail, centre and the right pane from 1100px ---------- */
+@media (width >= 1100px) {
+  .withPane {
+    grid-template-columns: var(--space-rail-width) minmax(0, 1fr) var(--space-pane-width);
+  }
+
+  .pane {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100dvh;
+    padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  }
+
+  .main {
+    max-width: 760px;
+  }
+}

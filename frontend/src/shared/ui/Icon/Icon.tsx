@@ -1,0 +1,75 @@
+// Line icons from the round 3 mockup's symbols, drawn in currentColor (DESIGN).
+// Icons are decorative: the control next to them carries the name.
+import styles from "./Icon.module.css";
+
+const PATHS = {
+  logo: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="1.5" />
+      <path d="M8.5 6l2 0M8.5 8.5h1" />
+    </>
+  ),
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  back: <path d="m15 6-6 6 6 6" />,
+  chev: <path d="m9 6 6 6-6 6" />,
+  q: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.2" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  cal: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="3" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  job: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+    </>
+  ),
+  wallet: (
+    <>
+      <rect x="3" y="6" width="18" height="14" rx="2" />
+      <path d="M3 10h18M16 15h2" />
+    </>
+  ),
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+type IconProps = {
+  name: IconName;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+};
+
+export function Icon({ name, size = "md", className }: IconProps) {
+  return (
+    <svg
+      className={[styles.icon, styles[size], className].filter(Boolean).join(" ")}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      data-icon={name}
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

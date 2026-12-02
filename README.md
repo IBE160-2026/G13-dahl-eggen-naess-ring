@@ -15,7 +15,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 LifeMode er et spill om liv og penger for 15–20-åringer i Norge. Spilleren lever fem år av et liv, noen minutter om gangen, og hvert valg får følger senere. Spillet bruker norske regler og tall for 2026, som BSU, frikort, kreditt først fra 18 og mopedlappen fra 16. Trivselen teller også, så å bli rik for enhver pris gir en hul seier. Første versjon har ingen KI. En motor regner ut alle tallene, og hendelsene er skrevet på forhånd.
 
-**Status (30.11.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under), men den viser foreløpig bare en plassholderside.
+**Status (01.12.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under). Story 1.2 har lagt til første skjerm, designtokens og de delte komponentene i frontenden.
 
 ## Kjør appen
 
@@ -65,6 +65,21 @@ uv run python -m app.cli content fingerprint   # fingeravtrykket til manifestet 
 ```
 
 Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
+
+#### Frontend
+
+Frontend-sjekkene trenger Node 24 (`cd frontend && npm ci`):
+
+```sh
+cd frontend
+npm run lint && npm run lint:selftest && npm run format:check && npm run stylelint
+npm run typecheck && npm run tokens:check && npm run api:check && npm test
+```
+
+- `npm run lint` er ESLint med importsonene mellom `app`, `features` og `shared`, forbudet mot `fetch` utenfor `src/shared/api/` og forbudet mot farger utenfor `tokens.css`. `npm run lint:selftest` planter ett brudd av hver sort i en kopi av `src/` og sjekker at hvert blir fanget.
+- `src/shared/styles/tokens.css` lages fra frontmatteren i [DESIGN.md](.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md). Endrer du DESIGN.md, kjører du `npm run tokens` og committer fila. CI feiler hvis den er utdatert.
+- `src/shared/api/schema.d.ts` er typene for API-et, laget fra `openapi.json`. Endrer du API-et, lager du `openapi.json` på nytt (se over), kjører `npm run api:types` og committer begge. CI feiler hvis en av dem er utdatert.
+- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`. Hver kjøring lager brukere, og grensen er 60 nye brukere i timen fra samme nett, så kjører du e2e mange ganger lokalt, starter du stacken med f.eks. `SIGN_UP_LIMIT_PER_HOUR=1000`.
 
 ## Hvor finner du hva
 

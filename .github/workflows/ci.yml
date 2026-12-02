@@ -96,6 +96,50 @@ jobs:
           --ignore=tests/test_openapi.py
           --ignore=tests/test_schema.py
 
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install (locked)
+        run: npm ci
+
+      # Each check is its own step, so a red run names what failed.
+      - name: ESLint (zones, fetch ban, colour ban; AD-19, AD-21)
+        run: npm run lint
+
+      - name: Lint self-test (plants violations, expects each to fail)
+        run: npm run lint:selftest
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: stylelint (colour ban; AD-19)
+        run: npm run stylelint
+
+      - name: tsc --noEmit
+        run: npm run typecheck
+
+      - name: tokens.css staleness (AD-19)
+        run: npm run tokens:check
+
+      - name: API types staleness (AD-18)
+        run: npm run api:check
+
+      - name: Vitest
+        run: npm test
+
   compose-smoke:
     name: Compose smoke test (NFR-6)
     runs-on: ubuntu-latest
@@ -123,7 +167,68 @@ jobs:
           test "$(curl -sS -o /tmp/nope.json -w '%{http_code}' "$base/api/nope")" = 404
           grep -q '"code":"not_found"' /tmp/nope.json
 
-          curl -sS "$base/" | grep -q 'Appen er under bygging'
+          curl -sS "$base/" | grep -q 'Gjør de dyre feilene her.'
+          curl -sS -D - -o /dev/null "$base/" | grep -qi "^content-security-policy: default-src 'self'"
+
+      # Playwright with axe against the running stack (AD-20, NFR-1, NFR-2), before the
+      # backend is stopped below.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies (locked)
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium webkit firefox
+
+      - name: Playwright + axe (Chromium, WebKit, Firefox)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8080
+        run: npm run e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
+      # AD-10: the backend reads the client address only from X-Client-IP, which Caddy
+      # must overwrite with the peer address. Locally a missing header falls back to a
+      # placeholder network, so the e2e run alone can't tell. Send a forged header
+      # through Caddy (an invalid nickname, so no user is made; the attempt is counted)
+      # and check the new row is keyed by neither the forged nor the placeholder network.
+      - name: Caddy overwrites a forged X-Client-IP
+        run: |
+          set -eu
+          psql() { docker compose exec -T db psql -U lifemode -d lifemode -tAc "$1"; }
+          forged=198.51.100.77
+          keys="$(docker compose exec -T backend python -c "
+          from app.settings import get_settings
+          from app.shared.api.auth import PLACEHOLDER_NETWORK, hmac_key
+          s = get_settings()
+          print(hmac_key(s, 'net:$forged'), hmac_key(s, PLACEHOLDER_NETWORK))
+          ")"
+          set -- $keys
+          bad="SELECT count(*) FROM auth_attempts WHERE network_key IN ('$1', '$2')"
+          before="$(psql "SELECT count(*) FROM auth_attempts")"
+          bad_before="$(psql "$bad")"
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/account \
+            -H 'Content-Type: application/json' -H "X-Client-IP: $forged" \
+            -d '{"email":"caddy.sjekk@eksempel.no","password":"riktig hest batteri","nickname":"a","stay_logged_in":false}')"
+          # 422 for the nickname, or 429 if the e2e run used up the hour's limit.
+          case "$status" in 422 | 429) ;; *) echo "unexpected $status"; exit 1 ;; esac
+          test "$(psql "SELECT count(*) FROM auth_attempts")" = "$((before + 1))"
+          test "$(psql "$bad")" = "$bad_before"
 
       - name: Backend down gives Caddy's 503 envelope
         run: |

@@ -11,6 +11,9 @@ from app.features.account import contrib as account_contrib
 from app.features.life import contrib as life_contrib
 from app.shared.engine.kernel import Kernel, KernelBuilder
 
+# The kernel's tables (users, sessions, auth_attempts), for the same reason.
+from app.shared.persistence import models as kernel_models  # noqa: F401
+
 # Every slice in app/features/, with its contribute function. A test checks the
 # names against the folders.
 SLICES: tuple[tuple[str, Callable[[KernelBuilder], None]], ...] = (

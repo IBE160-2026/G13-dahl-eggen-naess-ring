@@ -76,7 +76,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - The dependency slides expiry at most once a minute and re-issues the cookie when it does. It is the only writer of `users.last_active_at`, which is NOT NULL.
   - The client IP comes only from `X-Client-IP`, which Caddy overwrites. The network key is the IPv4 address or the IPv6 /64.
   - Reset links are stored as SHA-256 hashes, last 60 minutes, are used once, and a new link cancels older ones. The link format is `{PUBLIC_BASE_URL}/nytt-passord#token=…`, with the token in the fragment.
-- **Lock order (AD-4):** state-changing transactions lock `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record. This applies to deletion, password change, logout everywhere and reset. There is one `AsyncSession` per request, and the dependency commits or closes it. Handlers never call commit or rollback. Expected conflicts use `INSERT … ON CONFLICT DO NOTHING RETURNING`.
+- **Lock order (AD-4):** state-changing transactions lock `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record. This applies to deletion, password change, logout everywhere and reset. There is one `AsyncSession` per request, and the dependency commits or closes it. Handlers never call commit or rollback. Expected conflicts use `INSERT … ON CONFLICT DO NOTHING RETURNING`. The one exception: counting an auth attempt (AD-10) runs in its own short transaction from the same pool, committed before validation and password hashing and before the request session touches the database, so the per-key advisory lock is held only for the count and the insert (changed in Story 1.3 review).
 - **Email (AD-11):** one module chooses the sender:
   - Resend when `RESEND_API_KEY` is set
   - the `[email:mock]` log stand-in in `local`/`ci`
@@ -88,9 +88,10 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - The backend serves no frontend files and enables no CORS. Every `/api` response sends `Cache-Control: no-store`.
   - In the playtest, Vercel proxies `/api` and adds `x-origin-secret`. Caddy refuses a wrong secret with `403 origin_refused`.
 - **Errors (AD-13):**
-  - All errors are raised as one `AppError(code, status)`. The envelope holds `code`, a Norwegian `message`, `state` and, on account forms, `fields: [{field, code}]`.
-  - A catch-all handler returns `500 internal_error` and logs the traceback.
-  - Codes in this epic: `401 not_logged_in` / `login_failed`, `403 wrong_password` / `sign_up_closed` / `origin_refused`, `409 email_in_use`, `410 reset_link_invalid`, `422 invalid_input` (`too_short`, `too_long`, `invalid_chars`, `invalid_email`), `429 rate_limited`.
+  - All errors are raised as one `AppError(code, status)`. The handlers for it, for `RequestValidationError` and for Starlette's `HTTPException` emit the envelope: `code`, a Norwegian `message`, `state` and, on account forms, `fields: [{field, code}]`.
+  - Any other exception becomes `500 internal_error` in the access middleware, which logs the traceback once (Starlette's catch-all handler runs outside user middleware, so its 500 would miss `no-store` and the access line; spine AD-13, Story 1.1).
+  - `HTTPException` maps 404 to `not_found` and 405 to `method_not_allowed`. Request-validation errors get the field codes `missing` (omitted field) and `wrong_type` (any other validation error, JSON `null` included).
+  - Codes in this epic: `401 not_logged_in` / `login_failed`, `403 wrong_password` / `sign_up_closed` / `origin_refused`, `404 not_found`, `405 method_not_allowed`, `409 email_in_use`, `410 reset_link_invalid`, `422 invalid_input` (`too_short`, `too_long`, `invalid_chars`, `invalid_email`, `missing`, `wrong_type`), `429 rate_limited`.
   - FastAPI generates the OpenAPI schema. It is committed, and CI fails if it is stale. Every route declares its error responses.
 - **Settings (AD-14):**
   - Every setting is a pydantic-settings field in `backend/app/settings.py`, which imports nothing from `app`, and is listed in `.env.example`.
@@ -136,7 +137,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 
 - **Order of work:**
   - 1.1 (scaffold, CI) comes before everything else. 1.2 (shell, primitives, Playwright) comes before any screen story.
-  - 1.3 builds `users` and the FR-1 validators, which 1.6, 1.8 and 1.10 reuse. 1.4 builds `sessions` and the auth dependency, which every authenticated story uses.
+  - 1.3 builds `users` and the FR-1 validators, which 1.6, 1.8 and 1.10 reuse, plus the `sessions` model, session creation and the minimal session check behind `GET /api/game` that its ACs need. 1.4 extends that check into the full auth dependency (sliding expiry, the `last_active_at` write, the forgery tests), which every authenticated story uses (changed in Story 1.3).
   - 1.5 adds reset links and adds their deletion to 1.4's logout-everywhere path. 1.10, if built, adds the same deletion on password change.
   - 1.7's `delete_account` exposes the on-account-deleted shell hook, which Story 10.1 registers for `playtest`.
   - 1.8 registers `sign_up_guard` into 1.3's sign-up and adds `users.is_test`, which Stories 10.1 and 10.2 use.

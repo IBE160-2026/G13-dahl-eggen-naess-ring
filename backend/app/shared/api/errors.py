@@ -27,11 +27,20 @@ class ErrorCode(StrEnum):
     invalid_input = "invalid_input"
     internal_error = "internal_error"
     unavailable = "unavailable"
+    not_logged_in = "not_logged_in"
+    login_failed = "login_failed"
+    email_in_use = "email_in_use"
+    rate_limited = "rate_limited"
 
 
 class FieldCode(StrEnum):
     missing = "missing"
     wrong_type = "wrong_type"
+    too_short = "too_short"
+    too_long = "too_long"
+    invalid_chars = "invalid_chars"
+    invalid_email = "invalid_email"
+    email_in_use = "email_in_use"
 
 
 MESSAGES: dict[ErrorCode, str] = {
@@ -40,6 +49,12 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.invalid_input: "Noe i forespørselen mangler eller er feil.",
     ErrorCode.internal_error: "Noe gikk galt hos oss. Prøv igjen om litt.",
     ErrorCode.unavailable: "LifeMode er ikke tilgjengelig akkurat nå. Prøv igjen om litt.",
+    ErrorCode.not_logged_in: "Du er ikke logget inn.",
+    ErrorCode.login_failed: "Feil e-post eller passord.",
+    ErrorCode.email_in_use: (
+        "Det finnes allerede en bruker med denne e-posten. Logg inn eller lag nytt passord."
+    ),
+    ErrorCode.rate_limited: "For mange forsøk herfra. Prøv igjen om en stund.",
 }
 
 

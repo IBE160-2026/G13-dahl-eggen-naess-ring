@@ -34,6 +34,16 @@ services:
       HASH_SECRET: ${HASH_SECRET:-change-me-placeholder-not-a-real-secret-0000}
       DB_POOL_SIZE: "5"
       LOG_LEVEL: INFO
+      SIGN_UP_LIMIT_PER_HOUR: ${SIGN_UP_LIMIT_PER_HOUR:-60}
+      PASSWORD_MIN_LENGTH: "8"
+      PASSWORD_MAX_LENGTH: "128"
+      NICKNAME_MIN_LENGTH: "2"
+      NICKNAME_MAX_LENGTH: "16"
+      SESSION_IDLE_MINUTES: "30"
+      SESSION_STAY_DAYS: "30"
+      LOGIN_FAILURE_LIMIT: "10"
+      LOGIN_FAILURE_WINDOW_MINUTES: "15"
+      LOGIN_PAUSE_MINUTES: "15"
     depends_on:
       db:
         condition: service_healthy

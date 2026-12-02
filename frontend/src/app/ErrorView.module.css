@@ -1,0 +1,20 @@
+.view {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 560px;
+  padding-top: var(--space-7);
+}
+
+.title {
+  font-family: var(--font-display-family);
+  font-size: clamp(30px, 6vw, 44px);
+  font-weight: var(--font-display-weight);
+  line-height: var(--font-display-line-height);
+  letter-spacing: var(--font-display-letter-spacing);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
