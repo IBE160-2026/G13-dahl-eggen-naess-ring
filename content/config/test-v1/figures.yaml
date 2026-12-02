@@ -125,11 +125,11 @@ price_gym_month:
   status: sourced
 
 price_gym_month_no_binding:
-  value: 529
+  value: 549
   rule_set_row: "None: price cited for event E-008, not yet a row in the Rule Set table"
-  source: "Estimate: Fresh Fitness's FAQ says membership without binding costs «noe høyere» than Flex at NOK 349 but gives no figure (no chain found publishes one); the group puts the surcharge at NOK 160-200, so 349 + 180, the middle of that range"
+  source: "Fresh Fitness sign-up flow: Flex without binding costs NOK 200 more than the NOK 349 binding price; shown only further into the sign-up, not on the price page (seen by the group). SATS adds NOK 160 for the same"
   seen: 2026-12-02
-  status: tuning
+  status: sourced
 
 price_arena_concert:
   value: 750

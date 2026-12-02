@@ -22,7 +22,7 @@ options:
     social: 1
   - text: Betale måned for måned og kunne slutte når du vil
     money: 0
-    monthly_cost: 529
+    monthly_cost: 549
     card_payable: true
     stress: -4
     social: 1
