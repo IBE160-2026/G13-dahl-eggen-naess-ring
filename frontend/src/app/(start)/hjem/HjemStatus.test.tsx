@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("/hjem in Epic 1", () => {
   it("asks GET /api/game once and says the player is logged in on a 200", async () => {
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none" } });
+    getGame.mockResolvedValue({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     render(<HjemStatus />);
     expect(screen.getByText("Laster …")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1, name: "Hjem" })).toBeInTheDocument();

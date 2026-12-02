@@ -637,7 +637,7 @@ So that my game is saved and only I can reach it (FR-1).
 **When** I confirm
 **Then** a `users` row is created with the email normalized by one function (outer spaces trimmed, case-insensitive; dots and `+` tags kept), the password stored as `bcrypt(base64(sha256(password)))`, and the nickname validated by the FR-1 function (trimmed, 2-16 characters, letters including æ/ø/å, digits, spaces, hyphens)
 **And** a session row is created with an httpOnly, `SameSite=Lax` cookie (Secure outside `local`/`ci`), no email is sent, and I land on `/hjem`
-**And** in this epic `/hjem` is a simple page that says I am logged in, and `GET /api/game` answers only `401`, or `200` with `status` `none`; Story 2.2 adds the rest
+**And** in this epic `/hjem` is a simple page that says I am logged in, and `GET /api/game` answers only `401`, or `200` with `status` `none` and the player's `nickname` (changed in Story 1.6: the menu reads the nickname there); Story 2.2 adds the rest
 
 **Given** an address that already has a user
 **When** I confirm
@@ -747,7 +747,7 @@ So that I can be called what I like (FR-1).
 **Acceptance Criteria:**
 
 **Given** I am in `/meny`
-**When** I open «Bytt kallenavn» and save a valid nickname
+**When** I open the «Kallenavn» row and save a valid nickname (changed in Story 1.6: the row is named «Kallenavn» and shows the nickname, as in the mockup's `V.meny`)
 **Then** `users.nickname` changes through the same FR-1 validation function, and the menu and every later view show the new nickname
 **And** the sheet is one level deep, single-flight with its submit locked while saving, and never retried automatically (AD-18)
 **And** an invalid nickname gets `422 invalid_input` with its FR-1 field code shown in the sheet, with a test

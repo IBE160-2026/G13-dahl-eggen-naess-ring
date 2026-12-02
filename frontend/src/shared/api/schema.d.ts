@@ -38,7 +38,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Nickname
+         * @description Change the player's nickname (FR-1). Nothing else changes.
+         */
+        patch: operations["change_nickname_api_account_patch"];
         trace?: never;
     };
     "/api/session": {
@@ -148,6 +152,8 @@ export interface components {
              * @constant
              */
             status: "none";
+            /** Nickname */
+            nickname: string;
         };
         /** HealthOk */
         HealthOk: {
@@ -168,6 +174,14 @@ export interface components {
             password: string;
             /** Stay Logged In */
             stay_logged_in: boolean;
+        };
+        /**
+         * NicknameRequest
+         * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        NicknameRequest: {
+            /** Nickname */
+            nickname: string;
         };
         /**
          * SignUpRequest
@@ -269,6 +283,55 @@ export interface operations {
                 };
             };
             /** @description `internal_error`, also when the playtest lacks X-Client-IP. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_nickname_api_account_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NicknameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`, with the nickname's field code in `fields`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
             500: {
                 headers: {
                     [name: string]: unknown;

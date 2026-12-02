@@ -257,7 +257,7 @@ describe("SignUpForm: a lost response", () => {
   it("asks GET /api/game once, and a 200 means the user was made", async () => {
     const user = userEvent.setup();
     signUp.mockResolvedValue({ kind: "transport" });
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none" } });
+    getGame.mockResolvedValue({ kind: "ok", data: { status: "none", nickname: "Mak" } });
     render(<SignUpForm />);
     await fillAndContinue(user);
     await user.click(screen.getByRole("button", { name: "Lag bruker" }));

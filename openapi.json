@@ -99,6 +99,59 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Change Nickname",
+        "description": "Change the player's nickname (FR-1). Nothing else changes.",
+        "operationId": "change_nickname_api_account_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NicknameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`, with the nickname's field code in `fields`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/session": {
@@ -365,11 +418,16 @@
             "type": "string",
             "const": "none",
             "title": "Status"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
           }
         },
         "type": "object",
         "required": [
-          "status"
+          "status",
+          "nickname"
         ],
         "title": "GameView"
       },
@@ -410,6 +468,20 @@
         ],
         "title": "LogInRequest",
         "description": "All three are required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "NicknameRequest": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nickname"
+        ],
+        "title": "NicknameRequest",
+        "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
       "SignUpRequest": {
         "properties": {

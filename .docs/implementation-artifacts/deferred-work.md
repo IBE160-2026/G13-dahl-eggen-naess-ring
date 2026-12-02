@@ -21,3 +21,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-4-log-in-stay-logged-in-and-log-out.md`
   summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, and the pause query's index `(kind, network_key, created_at)` lacks `address_key`; build the daily cleanup job (attempt rows older than 24 h) and, if login rows grow, add an index on `(kind, address_key, network_key, created_at)`.
   evidence: Story 1.4 review (E7, B2): the spine's cleanup job is not built yet, so rows grow without limit; with fewer than 10 failures for an address the pause query scans every `login_failed` row of the network. Harmless at playtest scale (tens of testers).
+
+- source_spec: `.docs/implementation-artifacts/spec-1-6-change-my-nickname.md`
+  summary: The "user deleted after the session check → 401 not_logged_in" branches in `PATCH /api/account` (`account/api.py`) and `GET /api/game` (`life/api.py`) have no test; Story 1.7 should cover them once deletion exists.
+  evidence: Story 1.6 review (V4): every test stops at the session check before the handlers run; removing either None check would give a 500 (GET) or a silent 204 (PATCH) with no test failing.

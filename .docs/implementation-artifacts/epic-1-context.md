@@ -142,4 +142,4 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - 1.7's `delete_account` exposes the on-account-deleted shell hook, which Story 10.1 registers for `playtest`.
   - 1.8 registers `sign_up_guard` into 1.3's sign-up and adds `users.is_test`, which Stories 10.1 and 10.2 use.
   - 1.9 needs 1.1 and 1.8, and runs the sprint-1 hosting spike (#92).
-- **Into Epic 2:** in this epic `/hjem` is a placeholder page, and `GET /api/game` returns only `401` or `200` with `status: none`. Story 2.2 builds the real game view.
+- **Into Epic 2:** in this epic `/hjem` is a placeholder page, and `GET /api/game` returns only `401` or `200` with `status: none` and the player's `nickname`, which the menu's «Kallenavn» row shows (changed in Story 1.6). Story 2.2 builds the real game view.

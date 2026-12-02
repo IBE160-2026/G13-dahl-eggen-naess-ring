@@ -1,9 +1,13 @@
-"""`POST /api/account`: sign-up (FR-1, AD-10).
+"""The account: sign-up and the nickname change (FR-1, AD-10).
 
-limit -> validate -> insert the user -> session -> cookie. Every request that
-reaches the handler is counted first, so refused ones use the budget too. The count
-runs in its own short transaction, committed before validation and bcrypt, so the
-row survives any refusal and the per-network lock isn't held while hashing (FR-1).
+- `POST /api/account`: limit -> validate -> insert the user -> session -> cookie.
+  Every request that reaches the handler is counted first, so refused ones use the
+  budget too. The count runs in its own short transaction, committed before
+  validation and bcrypt, so the row survives any refusal and the per-network lock
+  isn't held while hashing (FR-1).
+- `PATCH /api/account`: the session's user gets a new nickname, checked by the same
+  FR-1 functions as sign-up (Story 1.6). It writes nothing else.
+
 Nothing here logs the email, password or nickname (NFR-3): refusals log `code`.
 """
 
@@ -13,13 +17,26 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
-from app.features.account.validation import Limits, validate_sign_up
-from app.shared.api.auth import create_session, hash_password, network_key, set_session_cookie
+from app.features.account.validation import (
+    Limits,
+    nickname_error,
+    normalize_nickname,
+    validate_sign_up,
+)
+from app.settings import Settings
+from app.shared.api.auth import (
+    CurrentSession,
+    create_session,
+    hash_password,
+    network_key,
+    not_logged_in,
+    set_session_cookie,
+)
 from app.shared.api.deps import AppSettings
 from app.shared.api.errors import AppError, ErrorCode, ErrorEnvelope, FieldCode, FieldError
 from app.shared.persistence.db import DbSession, Sessionmaker
@@ -42,8 +59,30 @@ class SignUpRequest(BaseModel):
     stay_logged_in: bool
 
 
+class NicknameRequest(BaseModel):
+    """Required. Strict: a JSON `null` or another type is `wrong_type`."""
+
+    model_config = ConfigDict(strict=True)
+
+    nickname: str
+
+
+def _limits(settings: Settings) -> Limits:
+    return Limits(
+        password_min=settings.password_min_length,
+        password_max=settings.password_max_length,
+        nickname_min=settings.nickname_min_length,
+        nickname_max=settings.nickname_max_length,
+    )
+
+
 def _refuse(error: AppError) -> AppError:
     logger.info("sign-up refused", extra={"code": error.code.value})
+    return error
+
+
+def _refuse_nickname(error: AppError) -> AppError:
+    logger.info("nickname change refused", extra={"code": error.code.value})
     return error
 
 
@@ -110,14 +149,8 @@ def build_account_router() -> APIRouter:
         key = network_key(request, settings)
         await _count_attempt(sessionmaker, key, now, settings.sign_up_limit_per_hour)
 
-        limits = Limits(
-            password_min=settings.password_min_length,
-            password_max=settings.password_max_length,
-            nickname_min=settings.nickname_min_length,
-            nickname_max=settings.nickname_max_length,
-        )
         try:
-            valid = validate_sign_up(body.email, body.password, body.nickname, limits)
+            valid = validate_sign_up(body.email, body.password, body.nickname, _limits(settings))
         except AppError as error:
             raise _refuse(error) from None
 
@@ -144,5 +177,41 @@ def build_account_router() -> APIRouter:
         )
         set_session_cookie(response, token, session, settings)
         logger.info("user created", extra={"user_id": str(user_id)})
+
+    @router.patch(
+        "/account",
+        status_code=204,
+        responses={
+            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."},
+            422: {
+                "model": ErrorEnvelope,
+                "description": "`invalid_input`, with the nickname's field code in `fields`.",
+            },
+            500: {"model": ErrorEnvelope, "description": "`internal_error`."},
+        },
+    )
+    async def change_nickname(
+        body: NicknameRequest, session: CurrentSession, db: DbSession, settings: AppSettings
+    ) -> None:
+        """Change the player's nickname (FR-1). Nothing else changes."""
+        # Returns None, never a Response, so a cookie the session check re-issued still
+        # reaches the client (AD-10).
+        nickname = normalize_nickname(body.nickname)
+        code = nickname_error(nickname, _limits(settings))
+        if code is not None:
+            field = FieldError(field="nickname", code=code)
+            raise _refuse_nickname(AppError(ErrorCode.invalid_input, 422, [field]))
+
+        changed = await db.scalar(
+            update(User)
+            .where(User.id == session.user_id)
+            .values(nickname=nickname)
+            .returning(User.id)
+            .execution_options(synchronize_session=False)
+        )
+        if changed is None:
+            # The user was deleted after the session check (Story 1.7's cascade).
+            raise not_logged_in()
+        logger.info("nickname changed", extra={"user_id": str(session.user_id)})
 
     return router

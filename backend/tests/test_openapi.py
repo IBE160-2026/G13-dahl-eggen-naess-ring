@@ -55,3 +55,10 @@ def test_docs_are_off_outside_local_and_ci(database_url: str) -> None:
     with TestClient(create_app(build_kernel(), settings)) as client:
         assert client.get("/docs").status_code == 404
         assert client.get("/openapi.json").status_code == 200
+
+
+def test_the_nickname_change_declares_its_errors_with_the_envelope(app: FastAPI) -> None:
+    responses = app.openapi()["paths"]["/api/account"]["patch"]["responses"]
+    for status in ("401", "422", "500"):
+        schema = responses[status]["content"]["application/json"]["schema"]
+        assert schema == {"$ref": "#/components/schemas/ErrorEnvelope"}, status

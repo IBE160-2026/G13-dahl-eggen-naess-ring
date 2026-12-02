@@ -9,6 +9,7 @@ export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
 export type FieldCode = components["schemas"]["FieldCode"];
 export type SignUpBody = components["schemas"]["SignUpRequest"];
 export type LogInBody = components["schemas"]["LogInRequest"];
+export type NicknameBody = components["schemas"]["NicknameRequest"];
 export type GameView = components["schemas"]["GameView"];
 
 /**
@@ -87,6 +88,12 @@ async function send<T>(
 /** `POST /api/account`: create a user; a 204 sets the session cookie. */
 export function signUp(body: SignUpBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().POST("/api/account", { body, signal }));
+}
+
+/** `PATCH /api/account`: change the player's nickname (FR-1). `422 invalid_input` carries the
+ *  nickname's field code; afterwards the caller fetches `GET /api/game` (AD-18). */
+export function changeNickname(body: NicknameBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().PATCH("/api/account", { body, signal }));
 }
 
 /** `POST /api/session`: log in; a 204 sets the session cookie. `401 login_failed` is a form

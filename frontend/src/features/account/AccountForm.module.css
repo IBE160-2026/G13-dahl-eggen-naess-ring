@@ -20,6 +20,12 @@
   max-width: 440px;
 }
 
+/* The menu's nickname sheet: the field, a notice and «Lagre» (mockup sheet `navn`). */
+.sheetForm {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .field {
   min-width: 0;
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Node's own fetch, Request and AbortSignal: jsdom's AbortSignal can't go into Node's Request.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getGame, logIn, logOut, logOutEverywhere, signUp } from "./client";
+import { changeNickname, getGame, logIn, logOut, logOutEverywhere, signUp } from "./client";
 import { reset } from "./reset";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
@@ -128,8 +128,32 @@ describe("the API client", () => {
   });
 
   it("returns the game on a 200", async () => {
-    fetchMock.mockResolvedValue(json(200, { status: "none" }));
-    expect(await getGame()).toEqual({ kind: "ok", data: { status: "none" } });
+    fetchMock.mockResolvedValue(json(200, { status: "none", nickname: "Mak" }));
+    expect(await getGame()).toEqual({ kind: "ok", data: { status: "none", nickname: "Mak" } });
+  });
+
+  it("sends the nickname change as PATCH /api/account", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await changeNickname({ nickname: " Mak " })).toEqual({ kind: "ok", data: undefined });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("PATCH");
+    expect(request.url).toBe("http://lifemode.test/api/account");
+    expect(await request.json()).toEqual({ nickname: " Mak " });
+  });
+
+  it("gives an invalid nickname its refusal with the field code", async () => {
+    const error = {
+      code: "invalid_input",
+      message: "…",
+      state: null,
+      fields: [{ field: "nickname", code: "too_short" }],
+    };
+    fetchMock.mockResolvedValue(json(422, error));
+    expect(await changeNickname({ nickname: "M" })).toEqual({
+      kind: "refused",
+      status: 422,
+      error,
+    });
   });
 
   it("gives a refusal its envelope and status", async () => {
