@@ -3,8 +3,12 @@
 Uvicorn runs `make_app` with `--factory`, so settings are read when the process
 starts, never at import. Migrations run before the app starts, from the
 entrypoint (`python -m app.cli schema upgrade`), never here (AD-3).
+
+Every content version is loaded and checked here, before the app exists, so a
+broken content file stops startup (AD-7). Tests pass their own `content`.
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -22,16 +26,33 @@ from app.shared.api.health import build_health_router
 from app.shared.api.logging import configure_logging
 from app.shared.api.middleware import AccessMiddleware
 from app.shared.api.schema import install_schema_routes
+from app.shared.content.loader import ContentLoadError, load_content
+from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.kernel import Kernel
 from app.shared.persistence.db import create_app_engine, create_sessionmaker
 
 API_TITLE = "LifeMode API"
 API_VERSION = "0.1.0"
 
+logger = logging.getLogger("app.content")
 
-def create_app(kernel: Kernel, settings: Settings | None = None) -> FastAPI:
+
+def _load_content() -> ContentSet:
+    try:
+        return load_content(CONTENT_ROOT)
+    except ContentLoadError as exc:
+        for error in exc.errors:
+            logger.error("content error", extra={"error": error})
+        raise
+
+
+def create_app(
+    kernel: Kernel, settings: Settings | None = None, content: ContentSet | None = None
+) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    content = content if content is not None else _load_content()
     engine = create_app_engine(settings.database_url, settings.db_pool_size)
 
     @asynccontextmanager
@@ -52,6 +73,7 @@ def create_app(kernel: Kernel, settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.kernel = kernel
+    app.state.content = content
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     # The one email sender, picked from the settings at startup (AD-11).

@@ -1,0 +1,35 @@
+id: E-007
+version: 1
+type: regular
+title: Jonas gjør opp
+text: >-
+  Jonas har endelig fått lønn. Han dukker opp med pengene for konsertbilletten og
+  sier takk for sist.
+mechanisms: [everyday_spending]
+age: {from: 15y2m, to: 19y11m}
+requires_flags: [lent_money_to_jonas]
+sender:
+  id: jonas
+  text: Fikk lønn i dag! Jeg vippser deg det jeg skylder.
+boomerang:
+  pair: jonas_borrows
+  role: follow_up
+teaching_point: Et lån mellom venner går best når begge vet når det skal betales tilbake.
+lk20: [SAF01-05]
+source:
+  - param: price_arena_concert
+options:
+  - text: Ta imot pengene
+    money: 750
+    stress: -3
+    social: 1
+    flags_cleared:
+      - flag: lent_money_to_jonas
+        text: Jonas har betalt tilbake.
+  - text: Si at han kan beholde dem og heller spandere pizza neste gang
+    money: 0
+    stress: -1
+    social: 5
+    flags_cleared:
+      - flag: lent_money_to_jonas
+        text: Du lot Jonas beholde pengene.

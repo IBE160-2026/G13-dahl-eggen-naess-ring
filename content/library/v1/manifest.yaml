@@ -1,0 +1,5 @@
+# Library v1, built for config v1 (AD-7). Unfrozen: items may change freely, and the
+# content check's size gates warn. The content freeze (#126) sets `frozen: true` and
+# the fingerprint (`python -m app.cli content fingerprint` prints it).
+config: v1
+frozen: false

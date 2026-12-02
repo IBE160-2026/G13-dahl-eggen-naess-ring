@@ -1,0 +1,32 @@
+id: E-005
+version: 1
+type: regular
+title: Festival med Emma
+text: >-
+  Emma har fått med seg halve klassen på festival. Billettene går fort, og hun vil
+  ha svar i dag.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 19y11m}
+sender:
+  id: emma
+  text: Festival? Alle skal! Dagspass eller alle dagene, du bestemmer.
+teaching_point: Når du må bestemme deg fort, er det lett å bruke mer enn du hadde tenkt.
+lk20: [SAF01-05]
+source:
+  - param: price_festival_pass
+  - param: price_festival_day
+options:
+  - text: Kjøpe festivalpass for alle dagene
+    money: -3584
+    card_payable: true
+    stress: -2
+    social: 10
+  - text: Kjøpe dagspass til den beste dagen
+    money: -1500
+    card_payable: true
+    stress: 0
+    social: 7
+  - text: Si nei og heller ha piknik med Emma i parken en annen dag
+    money: 0
+    stress: 1
+    social: 2

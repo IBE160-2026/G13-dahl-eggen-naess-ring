@@ -1,0 +1,198 @@
+# Test copy of config v1 for the worked examples and engine unit tests (AD-7).
+# Tests read this folder, never config/v1. Keep the figures in step with the Rule Set.
+
+# Game figures (AD-7). Each one names its row in Rule Set v1's parameter table
+# (.docs/planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/addendum.md,
+# «Parameters»), its source and the date the source was seen. Amounts are whole
+# kroner; rates and weights are quoted strings (AD-6). Later stories add their figures.
+#
+# For game-design values the source is the Rule Set table itself, read on `seen`.
+
+# --- calendar and active months -------------------------------------------------
+
+start_year:
+  value: 2026
+  rule_set_row: Start year
+  source: "Game design, matches D6's 2026 rates; #116 (2026-11-23)"
+  seen: 2026-11-23
+  status: settled
+
+active_months:
+  value: [1, 4, 7, 10]
+  rule_set_row: Active months
+  source: "Game design, PRD FR-46a: January, April, July and October"
+  seen: 2026-12-01
+  status: tuning
+
+# --- pengegave -------------------------------------------------------------------
+
+pengegave_min:
+  value: 10000
+  rule_set_row: Pengegave
+  source: "Game design, PRD FR-11; the step was set in #123 (2026-11-29)"
+  seen: 2026-11-29
+  status: tuning
+
+pengegave_max:
+  value: 30000
+  rule_set_row: Pengegave
+  source: "Game design, PRD FR-11; the step was set in #123 (2026-11-29)"
+  seen: 2026-11-29
+  status: tuning
+
+pengegave_step:
+  value: 1000
+  rule_set_row: Pengegave
+  source: "Game design, PRD FR-11; the step was set in #123 (2026-11-29)"
+  seen: 2026-11-29
+  status: tuning
+
+# --- wellbeing ---------------------------------------------------------------------
+
+wellbeing_start_stress:
+  value: 20
+  rule_set_row: Wellbeing start values
+  source: "Game design, tuning (PRD OQ-8)"
+  seen: 2026-12-01
+  status: tuning
+
+wellbeing_start_social:
+  value: 60
+  rule_set_row: Wellbeing start values
+  source: "Game design, tuning (PRD OQ-8)"
+  seen: 2026-12-01
+  status: tuning
+
+wellbeing_weights:
+  value:
+    save_big: {calm: "0.40", free_time: "0.30", social: "0.30"}
+    debt_free: {calm: "0.50", free_time: "0.25", social: "0.25"}
+    experience: {calm: "0.30", free_time: "0.30", social: "0.40"}
+  rule_set_row: Wellbeing weights, calm/free time/social
+  source: "Game design, tuning (PRD OQ-8)"
+  seen: 2026-12-01
+  status: tuning
+
+wellbeing_threshold:
+  value: 50
+  rule_set_row: Wellbeing threshold
+  source: "Game design, tuning (PRD OQ-8)"
+  seen: 2026-12-01
+  status: tuning
+
+wellbeing_band_offset:
+  value: 10
+  rule_set_row: Wellbeing status band offset
+  source: "Game design, #111 (2026-11-23): below the threshold is bad, up to 9 above is ok, 10 above and up is good (PRD FR-33)"
+  seen: 2026-11-23
+  status: settled
+
+# --- prices the starter events cite ------------------------------------------------
+
+price_music_streaming:
+  value: 139
+  rule_set_row: Everyday costs started by events
+  source: "Spotify Premium Individual, NOK 139 a month (spotify.com/no)"
+  seen: 2026-11-29
+  status: sourced
+
+price_video_streaming:
+  value: 119
+  rule_set_row: Everyday costs started by events
+  source: "Netflix Basis, NOK 119 a month (help.netflix.com)"
+  seen: 2026-11-29
+  status: sourced
+
+price_canteen_lunch:
+  value: 637
+  rule_set_row: Everyday costs started by events
+  source: "Bjertnes vgs (Akershus fylkeskommune), canteen price list «oppdatert januar 2026»: baguette NOK 49, three days a week = 49 × 3 × 52 / 12"
+  seen: 2026-11-29
+  status: sourced
+
+price_phone_screen:
+  value: 2500
+  rule_set_row: Example unexpected expense
+  source: "Independent repair of a recent iPhone NOK 1,800-2,390; Apple authorised repair of older models NOK 1,990-2,990 (Apple Norway, expert-zoom; research prices-oq3-oq17-2026-11-12)"
+  seen: 2026-11-12
+  status: sourced
+
+price_gym_month:
+  value: 349
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-treningssenter: Fresh Fitness, Flex from NOK 349 a month, minimum age 15; the listed price assumes a binding period"
+  seen: 2026-11-29
+  status: sourced
+
+price_gym_month_no_binding:
+  value: 549
+  rule_set_row: "None: price cited for event E-008, not yet a row in the Rule Set table"
+  source: "Fresh Fitness sign-up flow: Flex without binding costs NOK 200 more than the NOK 349 binding price; shown only further into the sign-up, not on the price page (seen by the group). SATS adds NOK 160 for the same"
+  seen: 2026-12-02
+  status: sourced
+
+price_arena_concert:
+  value: 750
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-arenakonsert: konserterinorge.no, Unity Arena standing NOK 500-800 plus fees; Marstein in Oslo Spektrum NOK 745 with the fee"
+  seen: 2026-11-29
+  status: sourced
+
+price_festival_day:
+  value: 1500
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-festival-dag: Øya 2026 day tickets NOK 1,464-1,599; Tons of Rock 2026 from NOK 1,499"
+  seen: 2026-11-12
+  status: sourced
+
+price_festival_pass:
+  value: 3584
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-festival-pass: Øya 2026 under-23 pass NOK 3,584 (norskekalendere.no)"
+  seen: 2026-11-12
+  status: sourced
+
+price_cinema:
+  value: 143
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-kino: Film & Kino, «Årbok 2025», average ticket NOK 142.7 in 2025"
+  seen: 2026-11-29
+  status: sourced
+
+price_bowling:
+  value: 259
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-bowling: Lucky Bowl Veitvet, «Lucky Deals», 2 games and popcorn or slush NOK 259"
+  seen: 2026-11-29
+  status: sourced
+
+price_shopping_trip:
+  value: 510
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-shopping: SIFO referansebudsjett 2026, clothes and shoes NOK 1,010-1,030 a month for ages 14-17; half a month's clothes budget"
+  seen: 2026-11-12
+  status: sourced
+
+# --- the content check's minimums (FR-17, FR-58) ---------------------------------
+# Not Rule Set rows: PRD FR-17 sets them as configuration.
+
+check_min_regular_events:
+  value: 40
+  rule_set_row: "None: content check minimum, PRD FR-17 (at least 40 regular events)"
+  source: "PRD FR-17: twice the 20 regular active months in a playthrough"
+  seen: 2026-12-01
+  status: settled
+
+check_min_events_per_year:
+  value: 8
+  rule_set_row: "None: content check minimum, PRD FR-17 (events per in-game year)"
+  source: "PRD FR-17: every in-game year has at least 8 events that aren't follow-ups, need no flags and cover it"
+  seen: 2026-12-01
+  status: settled
+
+check_min_boomerang_pairs:
+  value: 8
+  rule_set_row: "None: content check minimum, PRD FR-17 (boomerang pairs)"
+  source: "PRD FR-17: at least 8 boomerang pairs"
+  seen: 2026-12-01
+  status: settled

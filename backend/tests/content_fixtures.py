@@ -1,0 +1,160 @@
+"""Small content trees written to a temporary folder (AD-7).
+
+Tests never read `content/config/v1` or `content/library/v1`, so each test writes
+the tree it needs: config `v1` and `test-v1`, and library `v1` with three events
+(a free-standing event and a boomerang pair). Edit the dicts before `write()` to
+plant a problem.
+"""
+
+from copy import deepcopy
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from app.shared.engine.content_model import ConfigFigures
+
+SEEN = date(2026, 11, 29)
+
+_VALUES: dict[str, Any] = {
+    "start_year": 2026,
+    "active_months": [1, 4, 7, 10],
+    "pengegave_min": 10000,
+    "pengegave_max": 30000,
+    "pengegave_step": 1000,
+    "wellbeing_start_stress": 20,
+    "wellbeing_start_social": 60,
+    "wellbeing_weights": {
+        "save_big": {"calm": "0.40", "free_time": "0.30", "social": "0.30"},
+        "debt_free": {"calm": "0.50", "free_time": "0.25", "social": "0.25"},
+        "experience": {"calm": "0.30", "free_time": "0.30", "social": "0.40"},
+    },
+    "wellbeing_threshold": 50,
+    "wellbeing_band_offset": 10,
+    "check_min_regular_events": 2,
+    "check_min_events_per_year": 1,
+    "check_min_boomerang_pairs": 1,
+}
+
+
+def figures() -> dict[str, Any]:
+    """One entry per config field; prices are 100."""
+    out: dict[str, Any] = {}
+    for name in ConfigFigures.model_fields:
+        out[name] = {
+            "value": deepcopy(_VALUES.get(name, 100)),
+            "rule_set_row": "Test row",
+            "source": "Test source",
+            "seen": SEEN,
+            "status": "tuning",
+        }
+    return out
+
+
+def lists() -> dict[str, Any]:
+    return {
+        "flags": [
+            {"name": "owns_moped", "derived": True},
+            {"name": "lent_money", "derived": False},
+            {"name": "other_flag", "derived": False},
+        ],
+        "mechanisms": ["everyday_spending", "fixed_costs"],
+        "senders": [{"id": "emma", "kind": "friend", "name": "Emma"}],
+        "lk20_codes": ["MAT01-06", "SAF01-05"],
+        "placeholders": ["month", "nickname"],
+    }
+
+
+def option(text: str, money: int = 0, **extra: Any) -> dict[str, Any]:
+    return {"text": text, "money": money, "stress": 0, "social": 1} | extra
+
+
+def event(id: str, **extra: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "id": id,
+        "version": 1,
+        "type": "regular",
+        "title": "En hendelse",
+        "text": "Noe skjer.",
+        "mechanisms": ["everyday_spending"],
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "teaching_point": "Et poeng.",
+        "lk20": ["MAT01-06"],
+        "source": [{"param": "price_cinema"}],
+        "options": [option("Betale", -100, card_payable=True), option("La være")],
+    }
+    return base | extra
+
+
+def events() -> dict[str, dict[str, Any]]:
+    return {
+        "E-001": event("E-001"),
+        "E-002": event(
+            "E-002",
+            sender={"id": "emma", "text": "Kan du låne meg litt?"},
+            boomerang={"pair": "lending", "role": "opener", "delay": {"min": 2, "max": 4}},
+            options=[
+                option(
+                    "Låne bort",
+                    -100,
+                    flags_set=[{"flag": "lent_money", "text": "Emma skylder deg penger."}],
+                ),
+                option("Si nei"),
+            ],
+        ),
+        "E-003": event(
+            "E-003",
+            requires_flags=["lent_money"],
+            boomerang={"pair": "lending", "role": "follow_up"},
+            options=[
+                option(
+                    "Ta imot pengene",
+                    100,
+                    flags_cleared=[{"flag": "lent_money", "text": "Emma har betalt."}],
+                ),
+                option("La henne beholde dem"),
+            ],
+        ),
+    }
+
+
+class Tree:
+    """A content tree as plain data; `write()` puts it on disk under `root`."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.configs: dict[str, dict[str, Any]] = {
+            name: {"manifest": {"frozen": False}, "figures": figures()}
+            for name in ("v1", "test-v1")
+        }
+        self.libraries: dict[str, dict[str, Any]] = {
+            "v1": {
+                "manifest": {"config": "v1", "frozen": False},
+                "lists": lists(),
+                "events": events(),
+            }
+        }
+
+    @property
+    def library(self) -> dict[str, Any]:
+        return self.libraries["v1"]
+
+    def write(self) -> Path:
+        for name, config in self.configs.items():
+            folder = self.root / "config" / name
+            dump(folder / "manifest.yaml", config["manifest"])
+            dump(folder / "figures.yaml", config["figures"])
+        for name, library in self.libraries.items():
+            folder = self.root / "library" / name
+            dump(folder / "manifest.yaml", library["manifest"])
+            dump(folder / "lists.yaml", library["lists"])
+            (folder / "events").mkdir(parents=True, exist_ok=True)
+            for stem, item in library["events"].items():
+                dump(folder / "events" / f"{stem}.yaml", item)
+        return self.root
+
+
+def dump(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")

@@ -57,6 +57,14 @@ APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432
 
 `autogenerate=True` sammenligner modellene med databasen og trenger derfor `APP_ENV` og `DATABASE_URL` (og en database på nyeste migrering, `python -m app.cli schema upgrade`). Uten den lager kommandoen en tom revisjon. Filen havner i `backend/migrations/versions/`.
 
+Innholdet (spilltall og hendelser) ligger som YAML i [`content/`](content/). Innholdssjekken leser alle versjonene og feiler på alle skjemafeil. Minstekravene til biblioteket (FR-17) gir bare advarsler så lenge versjonen ikke er frosset:
+
+```sh
+cd backend
+uv run python -m app.cli content check
+uv run python -m app.cli content fingerprint   # fingeravtrykket til manifestet når en versjon fryses
+```
+
 Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
 
 #### Frontend
