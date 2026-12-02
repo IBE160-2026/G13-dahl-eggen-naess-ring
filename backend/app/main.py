@@ -57,7 +57,7 @@ def create_app(kernel: Kernel, settings: Settings | None = None) -> FastAPI:
     app.add_middleware(AccessMiddleware)
     install_schema_routes(app, settings.docs_enabled)
     app.include_router(build_health_router())
-    app.include_router(build_account_router())
+    app.include_router(build_account_router(kernel))
     app.include_router(build_session_router())
     app.include_router(build_life_router())
     return app

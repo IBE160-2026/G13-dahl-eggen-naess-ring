@@ -1,0 +1,3 @@
+# AD-21's golden file: every ordered registration in build_kernel(), as
+# <Kernel field> <order> <owner>, in run order. tests/test_kernel_order.py compares it.
+sign_up_guards 10 playtest

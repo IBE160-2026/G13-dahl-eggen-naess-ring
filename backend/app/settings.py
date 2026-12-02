@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     login_failure_limit: int = Field(default=10, ge=1)
     login_failure_window_minutes: int = Field(default=15, ge=1)
     login_pause_minutes: int = Field(default=15, ge=1)
+    # The one playtest switch (AD-15, FR-50): the sign-up guard, the tester-code list and
+    # its CLI. Off by default and everywhere but the playtest; APP_ENV never gates these.
+    playtest_records: bool = False
 
     @field_validator("database_url")
     @classmethod

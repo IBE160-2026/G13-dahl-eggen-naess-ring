@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Text, Uuid
+from sqlalchemy import Boolean, DateTime, Text, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.persistence.base import Base
@@ -22,3 +22,6 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Set to the creation time at sign-up; from Story 1.4 only the auth dependency writes it.
     last_active_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The team's own accounts in the playtest (FR-44, FR-50), set by
+    # `python -m app.cli playtest mark-test`. Read from Stories 10.1 and 10.2.
+    is_test: Mapped[bool] = mapped_column(Boolean, server_default=false())

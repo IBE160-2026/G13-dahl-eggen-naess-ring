@@ -18,3 +18,25 @@ No manual run yet. The first round is due before the playtest (planned from abou
 | NFR-2: screen reader (VoiceOver or NVDA) reads title, heading, lead and both links |               |        |      |     |
 | NFR-2: 200 % zoom and 320 px reflow, no horizontal scroll                          |               |        |      |     |
 | NFR-10: `/` on a throttled «Fast 3G» profile                                       |               |        |      |     |
+
+## Story 1.8: sign-up closed to uninvited addresses
+
+Compose keeps `PLAYTEST_RECORDS` off by default, so Playwright can't reach this state. Run
+it by hand against a backend with the switch on and a tester list loaded. Locally, from the
+repo root, with a `codes.csv` of `email,code` rows:
+
+1. Start the stack with the switch on (it is read from the shell, like
+   `SIGN_UP_LIMIT_PER_HOUR`):
+   - Git Bash: `PLAYTEST_RECORDS=true docker compose up -d --build --wait`
+   - PowerShell: `$env:PLAYTEST_RECORDS = "true"; docker compose up -d --build --wait`
+2. Load the list:
+   - Git Bash: `docker compose exec -T backend python -m app.cli playtest load-codes - < codes.csv`
+   - PowerShell: `Get-Content codes.csv | docker compose exec -T backend python -m app.cli playtest load-codes -`
+3. Afterwards, start the stack again without the variable (PowerShell:
+   `Remove-Item Env:PLAYTEST_RECORDS`) to open sign-up again.
+
+| Check                                                                                                                                                                                | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------ | ---- | --- |
+| FR-50: an unlisted address on `/ny-bruker` shows «Påmeldingen er bare for inviterte testere. …» on the email field, focus there, no links, and no user is made (`/hjem` not reached) |               |        |      |     |
+| FR-50: an unlisted address that already has a user shows the same sign-up-closed text, never the email-in-use text or its links                                                      |               |        |      |     |
+| FR-50: a listed address on `/ny-bruker` reaches `/hjem`                                                                                                                              |               |        |      |     |

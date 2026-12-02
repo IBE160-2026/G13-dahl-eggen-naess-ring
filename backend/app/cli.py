@@ -3,6 +3,8 @@
 - `python -m app.cli schema wait`: wait until the database answers.
 - `python -m app.cli schema upgrade`: run the Alembic migrations to head (AD-3).
 - `python -m app.cli openapi --output <path>`: write the OpenAPI schema (AD-13).
+- Every command a slice registers in the kernel (`add_cli_command`, AD-21), e.g.
+  `python -m app.cli playtest ...` (Story 1.8).
 """
 
 import argparse
@@ -88,7 +90,16 @@ def main(argv: list[str] | None = None) -> int:
     openapi_parser = commands.add_parser("openapi", help="write the OpenAPI schema")
     openapi_parser.add_argument("--output", type=Path, required=True)
 
+    # The slices' own commands, registered in the kernel (AD-21).
+    registered = {entry.name: entry for entry in build_kernel().cli_commands}
+    for entry in registered.values():
+        entry.configure(commands.add_parser(entry.name, help=entry.help))
+
     args = parser.parse_args(argv)
+    if args.command in registered:
+        settings = get_settings()
+        configure_logging(settings.log_level)
+        return registered[args.command].run(args, settings)
     if args.command == "schema":
         return schema_wait() if args.schema_command == "wait" else schema_upgrade()
     return openapi(args.output)

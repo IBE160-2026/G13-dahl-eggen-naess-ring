@@ -9,6 +9,8 @@ from collections.abc import Callable
 # tests/test_layout.py fails when a slice's models.py is not imported.
 from app.features.account import contrib as account_contrib
 from app.features.life import contrib as life_contrib
+from app.features.playtest import contrib as playtest_contrib
+from app.features.playtest import models as playtest_models  # noqa: F401
 from app.shared.engine.kernel import Kernel, KernelBuilder
 
 # The kernel's tables (users, sessions, auth_attempts), for the same reason.
@@ -19,6 +21,7 @@ from app.shared.persistence import models as kernel_models  # noqa: F401
 SLICES: tuple[tuple[str, Callable[[KernelBuilder], None]], ...] = (
     ("account", account_contrib.contribute),
     ("life", life_contrib.contribute),
+    ("playtest", playtest_contrib.contribute),
 )
 
 

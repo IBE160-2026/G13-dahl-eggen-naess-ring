@@ -44,6 +44,7 @@ services:
       LOGIN_FAILURE_LIMIT: "10"
       LOGIN_FAILURE_WINDOW_MINUTES: "15"
       LOGIN_PAUSE_MINUTES: "15"
+      PLAYTEST_RECORDS: ${PLAYTEST_RECORDS:-false}
     depends_on:
       db:
         condition: service_healthy

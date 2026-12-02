@@ -31,6 +31,7 @@ class ErrorCode(StrEnum):
     login_failed = "login_failed"
     email_in_use = "email_in_use"
     rate_limited = "rate_limited"
+    sign_up_closed = "sign_up_closed"
 
 
 class FieldCode(StrEnum):
@@ -41,6 +42,9 @@ class FieldCode(StrEnum):
     invalid_chars = "invalid_chars"
     invalid_email = "invalid_email"
     email_in_use = "email_in_use"
+    # Only a code: the field text is the frontend's (messages.ts), worded as
+    # MESSAGES[ErrorCode.sign_up_closed].
+    sign_up_closed = "sign_up_closed"
 
 
 MESSAGES: dict[ErrorCode, str] = {
@@ -55,6 +59,11 @@ MESSAGES: dict[ErrorCode, str] = {
         "Det finnes allerede en bruker med denne e-posten. Logg inn eller lag nytt passord."
     ),
     ErrorCode.rate_limited: "For mange forsøk herfra. Prøv igjen om en stund.",
+    # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.
+    ErrorCode.sign_up_closed: (
+        "Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt "
+        "til, eller ta kontakt med teamet."
+    ),
 }
 
 
