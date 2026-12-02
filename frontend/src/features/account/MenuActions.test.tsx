@@ -1,13 +1,14 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiResult, GameView } from "@/shared/api/client";
+import type { ApiResult, GameApiResult } from "@/shared/api/client";
+import { NONE_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import { MenuActions } from "./MenuActions";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
-const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
+const getGame = vi.fn<() => Promise<GameApiResult>>();
 const logOut = vi.fn<() => Promise<ApiResult<undefined>>>();
 const logOutEverywhere = vi.fn<() => Promise<ApiResult<undefined>>>();
 vi.mock("@/shared/api/client", () => ({
@@ -19,7 +20,7 @@ vi.mock("@/shared/api/client", () => ({
 const reset = vi.fn();
 vi.mock("@/shared/api/reset", () => ({ reset: () => reset() }));
 
-const OK_GAME: ApiResult<GameView> = { kind: "ok", data: { status: "none" } };
+const OK_GAME: GameApiResult = { kind: "ok", data: NONE_ENVELOPE };
 const NOT_LOGGED_IN = {
   kind: "refused",
   status: 401,

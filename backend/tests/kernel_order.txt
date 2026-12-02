@@ -1,0 +1,9 @@
+slice account
+slice life
+section core order=0 owner=kernel
+section life order=20 owner=life
+action start owner=kernel
+start_hook order=20 owner=life app.features.life.engine.start.on_start
+fact life_goal order=20 owner=life
+view_part life owner=life LifePart
+view_part start owner=life StartPart

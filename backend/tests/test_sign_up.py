@@ -70,7 +70,7 @@ def test_sign_up_creates_user_and_session_with_a_browser_session_cookie(
 
     game = client.get("/api/game")
     assert game.status_code == 200
-    assert game.json() == {"status": "none"}
+    assert game.json()["state"]["status"] == "none"
 
 
 def test_stay_logged_in_lasts_thirty_days(client: TestClient, sql: SqlRunner) -> None:

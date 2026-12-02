@@ -1,0 +1,6 @@
+# The life-goal screen (surface 05, FR-9).
+id: T-002
+version: 1
+kind: start
+key: question
+text: Hva vil du ha klart når du fyller 20?

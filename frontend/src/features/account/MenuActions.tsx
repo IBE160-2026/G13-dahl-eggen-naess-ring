@@ -8,7 +8,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getGame, logOut, logOutEverywhere, type ApiResult } from "@/shared/api/client";
+import {
+  getGame,
+  logOut,
+  logOutEverywhere,
+  type ApiResult,
+  type ErrorEnvelope,
+  type GameErrorEnvelope,
+} from "@/shared/api/client";
 import { reset } from "@/shared/api/reset";
 import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
@@ -27,7 +34,7 @@ const SEND: Record<Logout, () => Promise<ApiResult<undefined>>> = {
   everywhere: logOutEverywhere,
 };
 
-function isNotLoggedIn(result: ApiResult<unknown>): boolean {
+function isNotLoggedIn(result: ApiResult<unknown, ErrorEnvelope | GameErrorEnvelope>): boolean {
   return result.kind === "refused" && result.status === 401;
 }
 

@@ -2,12 +2,12 @@
 // entered, with its own AbortController. Submitting an account form cancels it, so a check
 // that answers after the submit does nothing. reset() can't be used for that: it would also
 // abort the form's own request.
-import { getGame, type ApiResult, type GameView } from "@/shared/api/client";
+import { getGame, type GameApiResult } from "@/shared/api/client";
 
 let current: AbortController | null = null;
 
 /** Starts the check, cancelling any earlier one. */
-export function startEntryCheck(): Promise<ApiResult<GameView>> {
+export function startEntryCheck(): Promise<GameApiResult> {
   current?.abort();
   const controller = new AbortController();
   current = controller;

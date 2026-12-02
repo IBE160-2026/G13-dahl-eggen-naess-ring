@@ -16,19 +16,20 @@ from fastapi import FastAPI
 
 from app.features.account.api import build_account_router
 from app.features.account.sessions_api import build_session_router
-from app.features.life.api import build_life_router
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
 from app.shared.api.errors import install_error_handlers
+from app.shared.api.game import build_game_router, game_request_schemas
 from app.shared.api.health import build_health_router
 from app.shared.api.logging import configure_logging
 from app.shared.api.middleware import AccessMiddleware
-from app.shared.api.schema import install_schema_routes
+from app.shared.api.schema import add_component_schemas, install_schema_routes
 from app.shared.content.loader import ContentLoadError, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.kernel import Kernel
 from app.shared.persistence.db import create_app_engine, create_sessionmaker
+from app.shared.persistence.game import start_versions
 
 API_TITLE = "LifeMode API"
 API_VERSION = "0.1.0"
@@ -51,6 +52,10 @@ def create_app(
     settings = settings or get_settings()
     configure_logging(settings.log_level)
     content = content if content is not None else _load_content()
+    # The versions a start pins, resolved once here so a content set without a play
+    # library fails now. Only `cli openapi` passes an empty set; its game routes 500.
+    if content.libraries and start_versions(content, settings) is None:
+        raise RuntimeError("the content has no play library a new playthrough could pin")
     engine = create_app_engine(settings.database_url, settings.db_pool_size)
 
     @asynccontextmanager
@@ -78,10 +83,11 @@ def create_app(
     install_error_handlers(app)
     app.add_middleware(AccessMiddleware)
     install_schema_routes(app, settings.docs_enabled)
+    add_component_schemas(app, game_request_schemas(kernel))
     app.include_router(build_health_router())
     app.include_router(build_account_router())
     app.include_router(build_session_router())
-    app.include_router(build_life_router())
+    app.include_router(build_game_router(kernel))
     return app
 
 

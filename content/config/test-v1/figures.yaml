@@ -87,6 +87,29 @@ wellbeing_band_offset:
   seen: 2026-11-23
   status: settled
 
+# --- life goals (rule 13, FR-9) -----------------------------------------------------
+
+goal_target_save_big:
+  value: 100000
+  rule_set_row: "Goal target: save for something big"
+  source: "Game design, tuning (PRD OQ-8)"
+  seen: 2026-12-02
+  status: tuning
+
+goal_buffer_debt_free:
+  value: 30000
+  rule_set_row: "Goal target: debt-free buffer"
+  source: "Game design, tuning (PRD OQ-8); about 3 months of hybel rent"
+  seen: 2026-12-02
+  status: tuning
+
+experience_price:
+  value: 60000
+  rule_set_row: Big experience price
+  source: "Interrail Global youth pass, 2 months continuous, 2nd class: EUR 620 (CP's price list from 2026-06-01, seen 2026-11-29), NOK 6,581; with hostels and daily costs the 8-week trip adds up to about NOK 57,000; three other 8-week trips cost NOK 51,000-63,000 (research prices-oq3-oq17-2026-11-12; #43, 2026-11-29)"
+  seen: 2026-11-29
+  status: partly_sourced
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

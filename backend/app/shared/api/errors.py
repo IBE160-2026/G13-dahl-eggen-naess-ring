@@ -2,7 +2,8 @@
 
 Every error leaves the API as the envelope `{code, message, state, fields?}`.
 `message` is plain Norwegian (NFR-8). `state` carries the current player view when
-the pipeline refuses a game request and is null otherwise (always null so far).
+the pipeline refuses a game request (`409`, `422 request_id_reused`) and is null
+otherwise; the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. Unhandled exceptions become
 `500 internal_error` in the access middleware, not here.
@@ -31,6 +32,9 @@ class ErrorCode(StrEnum):
     login_failed = "login_failed"
     email_in_use = "email_in_use"
     rate_limited = "rate_limited"
+    game_changed = "game_changed"
+    wrong_month = "wrong_month"
+    request_id_reused = "request_id_reused"
 
 
 class FieldCode(StrEnum):
@@ -55,6 +59,9 @@ MESSAGES: dict[ErrorCode, str] = {
         "Det finnes allerede en bruker med denne e-posten. Logg inn eller lag nytt passord."
     ),
     ErrorCode.rate_limited: "For mange forsøk herfra. Prøv igjen om en stund.",
+    ErrorCode.game_changed: "Spillet er endret siden du så det. Se over og prøv igjen.",
+    ErrorCode.wrong_month: "Dette gjelder en annen måned enn den spillet er i.",
+    ErrorCode.request_id_reused: "Denne forespørselen er allerede brukt til noe annet.",
 }
 
 
@@ -71,19 +78,32 @@ class ErrorEnvelope(BaseModel):
 
 
 class AppError(Exception):
-    """The one way to raise an error the client sees."""
+    """The one way to raise an error the client sees.
+
+    `state` is the current player view, already dumped as JSON data; only the game
+    pipeline's refusals set it.
+    """
 
     def __init__(
-        self, code: ErrorCode, status: int, fields: list[FieldError] | None = None
+        self,
+        code: ErrorCode,
+        status: int,
+        fields: list[FieldError] | None = None,
+        state: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(code.value)
         self.code = code
         self.status = status
         self.fields = fields
+        self.state = state
 
 
-def envelope(code: ErrorCode, fields: list[FieldError] | None = None) -> dict[str, Any]:
-    body: dict[str, Any] = {"code": code.value, "message": MESSAGES[code], "state": None}
+def envelope(
+    code: ErrorCode,
+    fields: list[FieldError] | None = None,
+    state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    body: dict[str, Any] = {"code": code.value, "message": MESSAGES[code], "state": state}
     if fields is not None:
         body["fields"] = [f.model_dump(mode="json") for f in fields]
     return body
@@ -94,13 +114,14 @@ def error_response(
     status: int,
     fields: list[FieldError] | None = None,
     headers: dict[str, str] | None = None,
+    state: dict[str, Any] | None = None,
 ) -> JSONResponse:
-    return JSONResponse(envelope(code, fields), status_code=status, headers=headers)
+    return JSONResponse(envelope(code, fields, state), status_code=status, headers=headers)
 
 
 async def _app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return error_response(exc.code, exc.status, exc.fields)
+    return error_response(exc.code, exc.status, exc.fields, state=exc.state)
 
 
 _HTTP_CODES = {404: ErrorCode.not_found, 405: ErrorCode.method_not_allowed}

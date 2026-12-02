@@ -1,0 +1,107 @@
+/* Option radio card (DESIGN: Option radio card; {components.option-radio}). */
+.group {
+  min-width: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-h3-family);
+  font-size: var(--font-h3-size);
+  font-weight: var(--font-h3-weight);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: var(--space-target-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--color-ink-muted);
+}
+
+/* 2px instead of 1.5px: the padding gives back the half pixel, so nothing shifts. */
+.card:has(.input:checked) {
+  padding: calc(var(--space-3) - 0.5px) calc(var(--space-4) - 0.5px);
+  border: 2px solid var(--color-ink);
+  background: var(--color-option-selected);
+}
+
+.card:has(.input[aria-disabled="true"]) {
+  cursor: progress;
+}
+
+.input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 2px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  appearance: none;
+}
+
+.input:checked {
+  border-color: var(--color-ink);
+  background: radial-gradient(
+    circle,
+    var(--color-coral) 0 5px,
+    var(--color-ink) 5.6px 6.6px,
+    var(--color-surface) 7.2px
+  );
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  justify-content: space-between;
+  font-family: var(--font-h3-family);
+  font-size: var(--font-h3-size);
+  font-weight: var(--font-h3-weight);
+  line-height: var(--font-h3-line-height);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.meaning {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}

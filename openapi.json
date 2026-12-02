@@ -248,7 +248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GameView"
+                  "$ref": "#/components/schemas/GameEnvelope"
                 }
               }
             }
@@ -258,17 +258,109 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`game_changed`, `wrong_month`: the turn or the game has moved on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input` (state null), or `request_id_reused`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
                 }
               }
             }
           },
           "500": {
-            "description": "`internal_error`.",
+            "description": "`internal_error`, also when no play library is loaded.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/actions": {
+      "post": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Post Action",
+        "description": "Every state-changing game request (AD-4): `{request_id, playthrough_id, month,\naction}`. A repeated `request_id` answers the current view, `replayed: true`.",
+        "operationId": "post_action_api_game_actions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`game_changed`, `wrong_month`: the turn or the game has moved on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input` (state null), or `request_id_reused`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`, also when no play library is loaded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameErrorEnvelope"
                 }
               }
             }
@@ -279,6 +371,25 @@
   },
   "components": {
     "schemas": {
+      "ClientTimes": {
+        "properties": {
+          "saving_notice_s": {
+            "type": "integer",
+            "title": "Saving Notice S"
+          },
+          "idle_refetch_s": {
+            "type": "integer",
+            "title": "Idle Refetch S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "saving_notice_s",
+          "idle_refetch_s"
+        ],
+        "title": "ClientTimes",
+        "description": "Seconds: when «Prøver fortsatt …» shows (FR-6), and the idle refetch (FR-8)."
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -290,7 +401,10 @@
           "not_logged_in",
           "login_failed",
           "email_in_use",
-          "rate_limited"
+          "rate_limited",
+          "game_changed",
+          "wrong_month",
+          "request_id_reused"
         ],
         "title": "ErrorCode"
       },
@@ -359,19 +473,158 @@
         ],
         "title": "FieldError"
       },
-      "GameView": {
+      "GameEnvelope": {
         "properties": {
-          "status": {
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GameResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/PlayerView"
+          },
+          "server_time": {
             "type": "string",
-            "const": "none",
-            "title": "Status"
+            "format": "date-time",
+            "title": "Server Time"
+          },
+          "recap_threshold": {
+            "type": "integer",
+            "title": "Recap Threshold"
+          },
+          "client_times": {
+            "$ref": "#/components/schemas/ClientTimes"
           }
         },
         "type": "object",
         "required": [
-          "status"
+          "state",
+          "server_time",
+          "recap_threshold",
+          "client_times"
         ],
-        "title": "GameView"
+        "title": "GameEnvelope",
+        "description": "Every game response (AD-13). `state` is the player view."
+      },
+      "GameErrorEnvelope": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "GameErrorEnvelope",
+        "description": "A game refusal; `state` is the current view on `409` and `422 request_id_reused`, else null."
+      },
+      "GameRequest": {
+        "properties": {
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "playthrough_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playthrough Id"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "action": {
+            "discriminator": {
+              "mapping": {
+                "start": "#/components/schemas/StartAction"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StartAction"
+              }
+            ],
+            "title": "Action"
+          }
+        },
+        "required": [
+          "request_id",
+          "playthrough_id",
+          "month",
+          "action"
+        ],
+        "title": "GameRequest",
+        "type": "object"
+      },
+      "GameResult": {
+        "properties": {
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "replayed"
+        ],
+        "title": "GameResult",
+        "description": "A reference to an entry in the state's results, never rendered text (AD-13)."
       },
       "HealthOk": {
         "properties": {
@@ -386,6 +639,48 @@
           "status"
         ],
         "title": "HealthOk"
+      },
+      "LifeGoalView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "save_big",
+              "debt_free",
+              "experience"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LifeGoalView"
+      },
+      "LifePart": {
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LifeGoalView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "title": "LifePart"
       },
       "LogInRequest": {
         "properties": {
@@ -410,6 +705,87 @@
         ],
         "title": "LogInRequest",
         "description": "All three are required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "PlayerView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "active",
+              "completed",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "playthrough_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playthrough Id"
+          },
+          "state_version": {
+            "type": "integer",
+            "title": "State Version"
+          },
+          "plan_version": {
+            "type": "integer",
+            "title": "Plan Version"
+          },
+          "pending": {
+            "type": "string",
+            "enum": [
+              "none",
+              "setup_avatar",
+              "setup_gift",
+              "event",
+              "crisis_step"
+            ],
+            "title": "Pending"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "life": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LifePart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "playthrough_id",
+          "state_version",
+          "plan_version",
+          "pending",
+          "nickname",
+          "life",
+          "start"
+        ],
+        "title": "PlayerView"
       },
       "SignUpRequest": {
         "properties": {
@@ -439,6 +815,106 @@
         ],
         "title": "SignUpRequest",
         "description": "All four are required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "StartAction": {
+        "description": "Start a life (FR-9, FR-11): the goal, and the library version the view showed.",
+        "properties": {
+          "type": {
+            "const": "start",
+            "title": "Type",
+            "type": "string"
+          },
+          "life_goal": {
+            "enum": [
+              "save_big",
+              "debt_free",
+              "experience"
+            ],
+            "title": "Life Goal",
+            "type": "string"
+          },
+          "library_version": {
+            "title": "Library Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "life_goal",
+          "library_version"
+        ],
+        "title": "StartAction",
+        "type": "object"
+      },
+      "StartGoal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "save_big",
+              "debt_free",
+              "experience"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "target_text": {
+            "type": "string",
+            "title": "Target Text"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "target",
+          "target_text",
+          "meaning"
+        ],
+        "title": "StartGoal"
+      },
+      "StartPart": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/StartGoal"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "library_version": {
+            "type": "string",
+            "title": "Library Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "question",
+          "goals",
+          "library_version"
+        ],
+        "title": "StartPart",
+        "description": "The start screens' texts and figures, from the versions a start would pin now."
       }
     }
   }

@@ -111,15 +111,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/game/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Action
+         * @description Every state-changing game request (AD-4): `{request_id, playthrough_id, month,
+         *     action}`. A repeated `request_id` answers the current view, `replayed: true`.
+         */
+        post: operations["post_action_api_game_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ClientTimes
+         * @description Seconds: when «Prøver fortsatt …» shows (FR-6), and the idle refetch (FR-8).
+         */
+        ClientTimes: {
+            /** Saving Notice S */
+            saving_notice_s: number;
+            /** Idle Refetch S */
+            idle_refetch_s: number;
+        };
+        /**
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -141,13 +172,57 @@ export interface components {
             field: string;
             code: components["schemas"]["FieldCode"];
         };
-        /** GameView */
-        GameView: {
+        /**
+         * GameEnvelope
+         * @description Every game response (AD-13). `state` is the player view.
+         */
+        GameEnvelope: {
+            result?: components["schemas"]["GameResult"] | null;
+            state: components["schemas"]["PlayerView"];
             /**
-             * Status
-             * @constant
+             * Server Time
+             * Format: date-time
              */
-            status: "none";
+            server_time: string;
+            /** Recap Threshold */
+            recap_threshold: number;
+            client_times: components["schemas"]["ClientTimes"];
+        };
+        /**
+         * GameErrorEnvelope
+         * @description A game refusal; `state` is the current view on `409` and `422 request_id_reused`, else null.
+         */
+        GameErrorEnvelope: {
+            code: components["schemas"]["ErrorCode"];
+            /** Message */
+            message: string;
+            state?: components["schemas"]["PlayerView"] | null;
+            /** Fields */
+            fields?: components["schemas"]["FieldError"][] | null;
+        };
+        /** GameRequest */
+        GameRequest: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Playthrough Id */
+            playthrough_id: string | null;
+            /** Month */
+            month: number;
+            /** Action */
+            action: components["schemas"]["StartAction"];
+        };
+        /**
+         * GameResult
+         * @description A reference to an entry in the state's results, never rendered text (AD-13).
+         */
+        GameResult: {
+            /** Result Id */
+            result_id: string | null;
+            /** Replayed */
+            replayed: boolean;
         };
         /** HealthOk */
         HealthOk: {
@@ -156,6 +231,20 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** LifeGoalView */
+        LifeGoalView: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "save_big" | "debt_free" | "experience";
+            /** Name */
+            name: string;
+        };
+        /** LifePart */
+        LifePart: {
+            goal: components["schemas"]["LifeGoalView"] | null;
         };
         /**
          * LogInRequest
@@ -168,6 +257,29 @@ export interface components {
             password: string;
             /** Stay Logged In */
             stay_logged_in: boolean;
+        };
+        /** PlayerView */
+        PlayerView: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "active" | "completed" | "ended";
+            /** Playthrough Id */
+            playthrough_id: string | null;
+            /** State Version */
+            state_version: number;
+            /** Plan Version */
+            plan_version: number;
+            /**
+             * Pending
+             * @enum {string}
+             */
+            pending: "none" | "setup_avatar" | "setup_gift" | "event" | "crisis_step";
+            /** Nickname */
+            nickname: string;
+            life: components["schemas"]["LifePart"] | null;
+            start: components["schemas"]["StartPart"] | null;
         };
         /**
          * SignUpRequest
@@ -182,6 +294,54 @@ export interface components {
             nickname: string;
             /** Stay Logged In */
             stay_logged_in: boolean;
+        };
+        /**
+         * StartAction
+         * @description Start a life (FR-9, FR-11): the goal, and the library version the view showed.
+         */
+        StartAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "start";
+            /**
+             * Life Goal
+             * @enum {string}
+             */
+            life_goal: "save_big" | "debt_free" | "experience";
+            /** Library Version */
+            library_version: string;
+        };
+        /** StartGoal */
+        StartGoal: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "save_big" | "debt_free" | "experience";
+            /** Name */
+            name: string;
+            /** Target */
+            target: number;
+            /** Target Text */
+            target_text: string;
+            /** Meaning */
+            meaning: string;
+        };
+        /**
+         * StartPart
+         * @description The start screens' texts and figures, from the versions a start would pin now.
+         */
+        StartPart: {
+            /** Heading */
+            heading: string;
+            /** Question */
+            question: string;
+            /** Goals */
+            goals: components["schemas"]["StartGoal"][];
+            /** Library Version */
+            library_version: string;
         };
     };
     responses: never;
@@ -424,7 +584,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GameView"];
+                    "application/json": components["schemas"]["GameEnvelope"];
                 };
             };
             /** @description `not_logged_in`: no valid session. */
@@ -433,16 +593,94 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `internal_error`. */
+            /** @description `game_changed`, `wrong_month`: the turn or the game has moved on. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input` (state null), or `request_id_reused`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when no play library is loaded. */
             500: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+        };
+    };
+    post_action_api_game_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameEnvelope"];
+                };
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+            /** @description `game_changed`, `wrong_month`: the turn or the game has moved on. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input` (state null), or `request_id_reused`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when no play library is loaded. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
         };

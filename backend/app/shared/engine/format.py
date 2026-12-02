@@ -1,0 +1,31 @@
+"""The one formatting function for game text (AD-13). Pure.
+
+Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212
+for minus, and «kr» after the number. `render` fills a content template's
+placeholders from named, already formatted parameters.
+"""
+
+import re
+from collections.abc import Mapping
+
+NBSP = " "
+MINUS = "−"
+_PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
+
+
+def format_kroner(amount: int) -> str:
+    """`100000` → «100 000 kr», `-1500` → «−1 500 kr» (with U+00A0 and U+2212)."""
+    if isinstance(amount, bool) or not isinstance(amount, int):
+        raise TypeError("an amount is a whole number of kroner (int)")
+    digits = f"{abs(amount):,}".replace(",", NBSP)
+    sign = MINUS if amount < 0 else ""
+    return f"{sign}{digits}{NBSP}kr"
+
+
+def render(template: str, params: Mapping[str, str]) -> str:
+    """The template with each `{name}` replaced by `params[name]`.
+
+    The content check makes sure a template uses only the placeholders its kind
+    supplies, so a missing parameter is a bug and raises `KeyError`.
+    """
+    return _PLACEHOLDER.sub(lambda match: params[match.group(1)], template)

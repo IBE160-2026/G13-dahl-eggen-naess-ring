@@ -16,7 +16,7 @@ from app.settings import Settings
 from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.content.loader import ContentLoadError, collect_content, load_content
 from app.shared.engine.content_model import ContentIdMissing, ContentSet
-from tests.content_fixtures import Tree, option
+from tests.content_fixtures import Tree, option, text
 
 DB = "postgresql://u:p@localhost:5432/lifemode"
 
@@ -47,6 +47,8 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert list(library.events) == ["E-001", "E-002", "E-003"]
     assert library.event("E-002").boomerang is not None
     assert content.configs["v1"].figures.start_year.value == 2026
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 9)]
+    assert library.text("start", "heading").placeholders == ["nickname"]
 
 
 def test_events_come_back_sorted_by_id(tree: Tree) -> None:
@@ -410,6 +412,70 @@ def test_fingerprint_ignores_a_citation_edit(tree: Tree) -> None:
     before = collect_content(tree.write()).fingerprints["library/v1"]
     source[0]["citation"] = "Rettet kilde"
     assert collect_content(tree.write()).fingerprints["library/v1"] == before
+
+
+# --- texts ---------------------------------------------------------------------------------
+
+
+def test_two_texts_with_one_kind_and_key_fail(tree: Tree) -> None:
+    tree.library["texts"]["T-009"] = text("T-009", "question", "Hva nå?")
+    assert errors_of(tree) == [
+        "library/v1/texts/T-002.yaml: key: start 'question' is also the key of T-009",
+        "library/v1/texts/T-009.yaml: key: start 'question' is also the key of T-002",
+    ]
+
+
+def test_a_missing_start_key_fails(tree: Tree) -> None:
+    del tree.library["texts"]["T-008"]
+    assert errors_of(tree) == [
+        "library/v1/texts: kind 'start' has no text with the key 'goal_meaning.experience'"
+    ]
+
+
+def test_declared_placeholders_must_match_the_text(tree: Tree) -> None:
+    tree.library["texts"]["T-001"]["placeholders"] = []
+    tree.library["texts"]["T-002"]["placeholders"] = ["nickname"]
+    assert errors_of(tree) == [
+        "library/v1/texts/T-001.yaml: placeholders: declares [] but the text uses ['nickname']",
+        "library/v1/texts/T-002.yaml: placeholders: declares ['nickname'] but the text uses []",
+    ]
+
+
+def test_start_texts_may_use_only_the_nickname(tree: Tree) -> None:
+    # `month` is in lists.yaml, but the start view has no month to fill in.
+    tree.library["texts"]["T-002"] = text(
+        "T-002", "question", "Hva skjer i {month}?", placeholders=["month"]
+    )
+    assert errors_of(tree) == [
+        "library/v1/texts/T-002.yaml: placeholders: kind 'start' can't use {month} "
+        "(allowed: nickname)"
+    ]
+
+
+def test_texts_fall_under_the_year_rule_and_the_fixed_lists(tree: Tree) -> None:
+    tree.library["texts"]["T-002"]["text"] = "Hva vil du ha klart i 2030?"
+    tree.library["lists"]["placeholders"] = ["month"]
+    errors = errors_of(tree)
+    assert "library/v1/texts/T-002.yaml: text: game text can't write a year" in errors[1]
+    assert errors[0] == (
+        "library/v1/texts/T-001.yaml: text: the placeholder {nickname} isn't in lists.yaml"
+    )
+
+
+def test_a_text_change_keeps_the_fingerprint_and_a_key_change_does_not(tree: Tree) -> None:
+    before = load_content(tree.write()).libraries["v1"].fingerprint
+    tree.library["texts"]["T-002"]["text"] = "Hva vil du egentlig?"
+    assert load_content(tree.write()).libraries["v1"].fingerprint == before
+    tree.library["texts"]["T-002"]["version"] = 2
+    assert load_content(tree.write()).libraries["v1"].fingerprint != before
+
+
+def test_a_library_without_texts_fails(tree: Tree) -> None:
+    root = tree.write()
+    for path in (root / "library" / "v1" / "texts").iterdir():
+        path.unlink()
+    (root / "library" / "v1" / "texts").rmdir()
+    assert collect_content(root).errors == ["library/v1/texts: missing"]
 
 
 # --- missing id ---------------------------------------------------------------------------
