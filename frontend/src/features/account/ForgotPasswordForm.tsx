@@ -64,7 +64,7 @@ export function ForgotPasswordForm() {
         <h1 ref={sentHeading} tabIndex={-1}>
           {copy.heading}
         </h1>
-        <p>{copy.text}</p>
+        <p className={styles.lead}>{copy.text}</p>
         <Button href="/logg-inn" variant="secondary" block>
           Til innlogging
         </Button>

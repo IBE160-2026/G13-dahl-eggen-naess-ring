@@ -59,6 +59,11 @@
   margin-top: var(--space-1);
 }
 
+/* The text under a form's answer heading, e.g. «Sjekk e-posten din» (mockup .lead). */
+.lead {
+  font-size: 17px;
+}
+
 .error {
   margin-top: var(--space-1);
   color: var(--color-danger);

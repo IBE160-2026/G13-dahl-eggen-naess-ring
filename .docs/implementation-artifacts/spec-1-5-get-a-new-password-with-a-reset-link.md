@@ -29,7 +29,7 @@ Cites: FR-3 (FR-2, FR-4 and FR-5 for revocation); NFR-3, NFR-6, NFR-7, NFR-11; A
 - **`POST /api/password-reset`:** the body is `{email}`, strict. It always answers `200 {reset_by}` for any string, so the response never tells whether the address has a user.
   - Normalize the address, then take `address_key` and the network.
   - In its own short transaction under an advisory lock on `reset:<address_key>` (the AD-4 exception), read the address's `reset_requested` rows. If there is one in the last minute or 5 in the last rolling 24 hours (settings), the request is held back. Otherwise insert one `reset_requested` row. A held-back request writes nothing.
-  - Not held back, and the address has a user (looked up only when `is_valid_email`): create the link. The email is sent in a background task after the response, so known and unknown addresses answer in the same time.
+  - Not held back, and the address has a user (looked up only when `is_valid_email`): create the link. The email is sent in a background task after the response, so Resend's delay never shows; the link row itself is still written before the answer (renegotiated by the user after the second review, 2026-12-03; see Spec Change Log).
   - **Null sender (`reset_by: team`):** no link is created, so the request counts but changes nothing, and a link the team printed with the CLI stays the only one (renegotiated by the user after review, 2026-12-02; see Spec Change Log).
   - **Daily cap:** with the Resend sender only, the link isn't created when `reset_sent` rows in the current UTC day have reached `RESET_DAILY_CAP` (80). A `reset_sent` row is written only when Resend accepted the email.
 - **Email module** (`features/account/email/`): it picks one sender at startup.
@@ -141,6 +141,37 @@ Cites: FR-3 (FR-2, FR-4 and FR-5 for revocation); NFR-3, NFR-6, NFR-7, NFR-11; A
 - Given a clean checkout and `docker compose up --build`, when a player requests a link at `/glemt-passord` and opens the link from the `[email:mock]` log line, then they can set a new password, land on `/hjem` logged in, and every other browser is logged out at its next game-route load.
 - Given a PR, when CI runs, then ruff, lint-imports, pytest, the openapi staleness check, `api:check`, ESLint, stylelint, tsc, Vitest and Playwright (three browsers) pass, with no serious or critical axe finding on `/glemt-passord` and `/nytt-passord`.
 
+### Review Findings
+
+Second review (bmad-code-review on PR #187, 2026-12-03; Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor). Merged `main` into the branch first.
+
+- [x] [Review][Decision] Known and unknown addresses do different work before the answer — resolved: accept and document (Spec Change Log, 2026-12-03)
+- [x] [Review][Patch] Branch conflicts with `main`; its sprint status would move 2.1 back to review [`sprint-status.yaml`, `cli.py`, `logging.py`, `uv.lock`] — merged `main`, kept 2.1 done, relocked; `openapi.json` unchanged
+- [x] [Review][Patch] The null-sender rule is missing from PRD FR-3 and epics Story 1.5 [`prd.md:455`, `epics.md:717`]
+- [x] [Review][Patch] `/complete` hashes before it looks at the token, so random tokens cost bcrypt [`backend/app/features/account/reset_api.py`] — live-token look first; test `test_an_unknown_or_expired_token_costs_no_bcrypt`
+- [x] [Review][Patch] A whitespace-only `RESEND_API_KEY` picks Resend [`backend/app/settings.py`]
+- [x] [Review][Patch] "reset held back" logs no `code`, the null-sender return logs nothing [`backend/app/features/account/reset_api.py`] — `reset_held_back`, `reset_by_team`, both asserted
+- [x] [Review][Patch] The daily-cap test asserts neither the warning nor the counted request [`backend/tests/test_reset.py`]
+- [x] [Review][Patch] The malformed-address test skips its count for `""` and `"ola@"` [`backend/tests/test_reset.py`] — clears the address's rows first, asserts always
+- [x] [Review][Patch] `NewPasswordForm` lacks tests for a 500 notice, `aborted` and a 410 without `reset_by` [`frontend/src/features/account/NewPasswordForm.test.tsx`]
+- [x] [Review][Patch] `send_reset_email` repeats `"email_failed"` instead of `SEND_FAILED` [`backend/app/features/account/reset_api.py`]
+- [x] [Review][Patch] `deferred-work.md` keeps 1.4's index item open though `0003` adds it [`.docs/implementation-artifacts/deferred-work.md`]
+- [x] [Review][Patch] «Sjekk e-posten din» text lacks the mockup's `.lead` size [`frontend/src/features/account/ForgotPasswordForm.tsx`]
+- [x] [Review][Defer] Unbounded `reset_requested` rows from arbitrary addresses — deferred: already tracked (B7, #174)
+
+Rejected (second review):
+- `/nytt-passord` keeps its h1 without a token — low: EXPERIENCE allows it, Implementation Notes record it; the fix would edit frozen wording.
+- README uses `grep -o` instead of the quoted command — false: deliberate (B11), meets the intent.
+- Daily-cap check-then-write race — low: Resend is off everywhere; a reservation adds a lock (as B4/E2).
+- `PUBLIC_BASE_URL` unset in `ci` gives 500 for known addresses — low: no player reaches `ci` (as E3).
+- A third party can hold a victim's requests back for 24 h — low: in the playtest a request changes nothing; FR-3 keys the limit by address.
+- A CLI database error prints the address in a traceback — low: the team member's own terminal, not a log (as E9).
+- Lost `/complete` response with an old live session reads as success — low: needs both, and the fix adds a branch (as B1/E5).
+- A new `#token=` pasted into the open tab is ignored — low: links open as a new navigation (as E4).
+- Spec says `done` while sprint status says `review` — low: ordinary while the PR is open.
+- No unique index on `reset_links.user_id` — false: the only creator locks the user first.
+- E2E width check skips the long-text states — low: the spec's check is met; no overflow shown.
+
 ## Implementation Notes
 
 - `create_reset_link` also locks `users … FOR UPDATE` before it deletes the older links (AD-4), so a link made by the endpoint and one made by the CLI at the same moment can't both survive.
@@ -155,6 +186,8 @@ Cites: FR-3 (FR-2, FR-4 and FR-5 for revocation); NFR-3, NFR-6, NFR-7, NFR-11; A
 ## Spec Change Log
 
 - 2026-12-02 (review, B3/E1): the frozen request rule made a link for every known address, also with the null sender. In the playtest that link reaches nobody and deletes the one the team printed, so anyone who knows a tester's address could cancel it. The user renegotiated it: with the null sender no link is made (Boundaries, the request route; matrix row "Playtest"). Spine AD-11 is updated to match. The user chose a narrow fix over reverting and re-deriving the code. KEEP: everything else in the implementation, which passed review apart from the patches in the Triage Log.
+
+- 2026-12-03 (second review, D1): the request rule promised that known and unknown addresses "answer in the same time", but a known address still writes its link row (users lock, delete, insert) before the answer. The user chose to accept the few round trips, as the first review did (B2/E10/V5), and to correct the claims instead: this Boundaries line, the `reset_api.py` docstring, epics Story 1.5 AC 1 and spine AD-10 now say that unknown addresses write the same `auth_attempts` rows. PRD FR-3 and the epics also gain the playtest rule from B3/E1 (no link from the screen with the null sender). KEEP: the code path itself.
 
 ## Review Triage Log
 

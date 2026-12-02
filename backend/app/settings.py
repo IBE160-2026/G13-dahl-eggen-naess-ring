@@ -77,8 +77,9 @@ class Settings(BaseSettings):
     @field_validator("resend_api_key")
     @classmethod
     def _empty_key_is_unset(cls, value: str | None) -> str | None:
-        # compose passes RESEND_API_KEY through as "" when the host has none.
-        return value or None
+        # compose passes RESEND_API_KEY through as "" when the host has none; a key of
+        # only whitespace is a typo, not a key.
+        return (value or "").strip() or None
 
     @field_validator("database_url")
     @classmethod

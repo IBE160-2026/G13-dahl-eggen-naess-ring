@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 
 from app import cli
+from app.features.account import reset_api
 from app.features.account.email import (
     RESET_TEMPLATE,
     MockSender,
@@ -179,6 +180,11 @@ def test_unknown_and_malformed_addresses_answer_the_same(
     client: TestClient, sender: RecordingSender, sql: SqlRunner, settings: Settings, email: str
 ) -> None:
     address = unique_email() if email == "ukjent" else email
+    # The fixed inputs are shared with other tests in the session: start them from zero.
+    sql(
+        "DELETE FROM auth_attempts WHERE kind = 'reset_requested' AND address_key = :a",
+        a=address_key(settings, address),
+    )
     before = sql("SELECT count(*) FROM reset_links")[0][0]
     raw = json.dumps({"email": address})  # keeps a lone surrogate as a \ud800 escape
     response = client.post(
@@ -188,8 +194,7 @@ def test_unknown_and_malformed_addresses_answer_the_same(
     assert response.json() == {"reset_by": "email"}
     assert sender.sent == []
     assert sql("SELECT count(*) FROM reset_links")[0][0] == before
-    if email not in ("", "ola@"):  # those two are shared across runs of the suite
-        assert requested(sql, settings, address) == 1
+    assert requested(sql, settings, address) == 1
 
 
 def test_a_second_request_within_a_minute_is_held_back(
@@ -300,6 +305,7 @@ def test_the_sender_is_picked_from_the_settings(database_url: str) -> None:
     assert isinstance(resend_sender, ResendSender)
     assert (resend_sender.reset_by, resend_sender.capped) == ("email", True)
     assert pick_sender(_settings(database_url, resend_api_key="")).__class__ is MockSender
+    assert pick_sender(_settings(database_url, resend_api_key="  ")).__class__ is MockSender
     playtest = Settings(  # type: ignore[call-arg]
         app_env="playtest",
         database_url=database_url,
@@ -336,6 +342,8 @@ def test_the_playtest_null_sender_says_team_and_keeps_the_teams_link(
     assert response.json() == {"reset_by": "team"}
     assert links_of(sql, user.id) == before
     assert requested(sql, settings, body["email"]) == 1
+    team = [r for r in caplog.records if r.getMessage() == "reset by team"]
+    assert [r.__dict__["code"] for r in team] == ["reset_by_team"]
     assert not [r for r in caplog.records if "[email:mock]" in r.getMessage()]
     assert not [r for r in caplog.records if body["email"] in JsonFormatter().format(r)]
 
@@ -451,8 +459,10 @@ def test_the_daily_cap_stops_resend_links_and_not_the_mock(
     sql: SqlRunner,
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
     no_reset_sent: None,
 ) -> None:
+    caplog.set_level(logging.INFO, logger="app.account")
     fake = FakeResend()
     monkeypatch.setattr(resend.Emails, "send_async", fake)
     app.state.email_sender = ResendSender("re_test", "LifeMode <test@lifemode.invalid>")
@@ -475,10 +485,18 @@ def test_the_daily_cap_stops_resend_links_and_not_the_mock(
     assert _reset_sent(sql) == settings.reset_daily_cap
 
     capped = signed_up(client)
+    caplog.clear()
     response = request_link(client, capped["email"])
     assert response.json() == {"reset_by": "email"}
     assert len(fake.calls) == 1
-    assert links_of(sql, user_row(sql, capped["email"]).id) == []
+    capped_id = user_row(sql, capped["email"]).id
+    assert links_of(sql, capped_id) == []
+    # The capped request still counts toward the address's own limits.
+    assert requested(sql, settings, capped["email"]) == 1
+    warnings = [r for r in caplog.records if r.getMessage() == "reset daily cap reached"]
+    assert [(r.levelno, r.__dict__["code"], r.__dict__["user_id"]) for r in warnings] == [
+        (logging.WARNING, "reset_cap_reached", str(capped_id))
+    ]
 
     # The mock has no cap.
     recording = RecordingSender()
@@ -591,6 +609,27 @@ def test_an_unknown_or_malformed_token_is_gone(client: TestClient, token: str) -
         headers={"Content-Type": "application/json"},
     )
     assert_gone(response)
+
+
+def test_an_unknown_or_expired_token_costs_no_bcrypt(
+    client: TestClient,
+    sender: RecordingSender,
+    sql: SqlRunner,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The cheap token look comes before the hash, so random tokens can't tie up the
+    threadpool with bcrypt."""
+    body = signed_up(client)
+    token = token_of(new_link(client, sender, body["email"]))
+    sql(
+        "UPDATE reset_links SET expires_at = now() - interval '1 second' WHERE user_id = :id",
+        id=user_row(sql, body["email"]).id,
+    )
+    hashed: list[str] = []
+    monkeypatch.setattr(reset_api, "hash_password", hashed.append)
+    assert_gone(complete(client, "A" * 43))
+    assert_gone(complete(client, token))
+    assert hashed == []
 
 
 async def test_the_same_link_used_twice_at_once_works_once(app: FastAPI) -> None:
@@ -766,6 +805,11 @@ def test_no_log_line_holds_the_address_or_token_outside_the_mock(
         leaks = [line for line in lines if secret in line and "[email:mock]" not in line]
         assert not leaks, secret
     assert NEW_PASSWORD not in "".join(lines)
+
+    held = [r for r in caplog.records if r.getMessage() == "reset held back"]
+    # At least the second request for `email`; "ola@" too, if another test just asked.
+    assert held
+    assert {r.__dict__["code"] for r in held} == {"reset_held_back"}
 
     refusals = [r for r in caplog.records if r.getMessage() == "reset refused"]
     assert [r.__dict__["code"] for r in refusals] == ["invalid_input", "reset_link_invalid"]

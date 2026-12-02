@@ -181,6 +181,56 @@ describe("NewPasswordForm: refusals", () => {
       "aria-disabled",
     );
   });
+
+  it("a 410 without reset_by falls back to the email text and its link", async () => {
+    const user = userEvent.setup();
+    const result = gone("email");
+    if (result.kind === "refused") delete result.error.reset_by;
+    completeReset.mockResolvedValue(result);
+    render(<NewPasswordForm />);
+    await typeAndSave(user);
+
+    expect(
+      screen.getByText(
+        "Lenken virker ikke lenger. Den er brukt, for gammel eller byttet ut med en nyere lenke.",
+      ),
+    ).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Få en ny lenke" })).toBeInTheDocument();
+  });
+
+  it("another refusal shows the envelope's message and keeps the form", async () => {
+    const user = userEvent.setup();
+    completeReset.mockResolvedValue({
+      kind: "refused",
+      status: 500,
+      error: { code: "internal_error", message: "Noe gikk galt hos oss.", state: null },
+    });
+    render(<NewPasswordForm />);
+    await typeAndSave(user);
+
+    expect(screen.getByText("Noe gikk galt hos oss.")).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith("Noe gikk galt hos oss.");
+    expect(screen.getByLabelText("Nytt passord")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lagre passordet" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(replace).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("an aborted request shows nothing and frees the button", async () => {
+    const user = userEvent.setup();
+    completeReset.mockResolvedValue({ kind: "aborted" });
+    render(<NewPasswordForm />);
+    await typeAndSave(user);
+
+    expect(announce).not.toHaveBeenCalled();
+    expect(getGame).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Lagre passordet" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
 });
 
 describe("NewPasswordForm: a lost response", () => {

@@ -4,10 +4,13 @@
   never tells whether the address has a user. A request that passes the per-address
   limits is counted, and if the address has a user a new link is made (not with the
   null sender, `reset_by: team`: the team's CLI link stays the only one). The email goes in
-  a background task after the response, so a known and an unknown address answer in the
-  same time. Nothing here answers `429`.
+  a background task after the response, so Resend's delay never shows. Making the link
+  still costs a known address a few database round trips before the answer; sign-up's
+  `409 email_in_use` already tells whether an address has a user (Story 1.5 review, D1).
+  Nothing here answers `429`.
 - `POST /api/password-reset/complete`: uses a link once. A password outside the FR-1
-  lengths is `422` before any database work. Then, in AD-4's order: lock the user, delete
+  lengths is `422` before any database work. A token with no live row is `410` before the
+  password is hashed, so random tokens cost no bcrypt. Then, in AD-4's order: lock the user, delete
   the link (`410 reset_link_invalid` when no live row matches), set the new hash, delete
   every session and the address's login failures on every network, and log this device
   in. No limit applies, the login pause included.
@@ -26,7 +29,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
-from app.features.account.email import RESET_TEMPLATE, EmailSender
+from app.features.account.email import RESET_TEMPLATE, SEND_FAILED, EmailSender
 from app.features.account.models import ResetLink
 from app.features.account.reset_links import (
     RESET_SENT,
@@ -129,7 +132,7 @@ async def send_reset_email(
                 )
     except Exception:
         # After the response: log it here, with no address or link (NFR-3).
-        logger.error("reset email failed", extra={"code": "email_failed", "user_id": str(user_id)})
+        logger.error("reset email failed", extra={"code": SEND_FAILED, "user_id": str(user_id)})
 
 
 GONE = {
@@ -180,11 +183,12 @@ def build_reset_router() -> APIRouter:
             sessionmaker, settings, address=address, network=network, now=now
         )
         if held_back:
-            logger.info("reset held back")
+            logger.info("reset held back", extra={"code": "reset_held_back"})
             return ResetRequested(reset_by=sender.reset_by)
         if sender.reset_by == "team":
             # No email reaches the player, and a new link would cancel the one the team
             # printed with the CLI: the request is counted and changes nothing.
+            logger.info("reset by team", extra={"code": "reset_by_team"})
             return ResetRequested(reset_by=sender.reset_by)
 
         user_id = None
@@ -245,16 +249,22 @@ def build_reset_router() -> APIRouter:
             field = FieldError(field="password", code=code)
             raise _refuse(AppError(ErrorCode.invalid_input, 422, [field]))
 
-        new_hash = await run_in_threadpool(hash_password, body.password)
         now = datetime.now(UTC)
         digest = token_hash(body.token)
 
         def gone() -> AppError:
             return _refuse(AppError(ErrorCode.reset_link_invalid, 410, reset_by=sender.reset_by))
 
-        owner = await db.scalar(select(ResetLink.user_id).where(ResetLink.token_hash == digest))
+        # A cheap, unlocked look first, so an unknown or expired token costs no bcrypt.
+        owner = await db.scalar(
+            select(ResetLink.user_id).where(
+                ResetLink.token_hash == digest, ResetLink.expires_at > now
+            )
+        )
         if owner is None:
             raise gone()
+        # The hash before any lock, so no row is held during bcrypt.
+        new_hash = await run_in_threadpool(hash_password, body.password)
         # AD-4: the user first. A second use of the same link waits here, then finds the
         # row gone below.
         user = (

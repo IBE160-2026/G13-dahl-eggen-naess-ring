@@ -34,7 +34,7 @@
 - Privacy item 2 (NFR-3 item 2) names no playtest data holder: `frontend/src/features/account/privacy.ts` says only «teamet bak LifeMode» / «en i teamet», with no name or email. Story 1.9 must fill in the name and email before the playtest environment opens to testers. Reason for deferring: the group hasn't chosen the data holder yet, and no real players reach the app before 1.9.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4-log-in-stay-logged-in-and-log-out.md`
-  summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, and the pause query's index `(kind, network_key, created_at)` lacks `address_key`; build the daily cleanup job (attempt rows older than 24 h) and, if login rows grow, add an index on `(kind, address_key, network_key, created_at)`.
+  summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, so build the daily cleanup job (attempt rows older than 24 h). The missing `address_key` index is done: Story 1.5's migration `0003` adds `(kind, address_key, created_at)`, which the pause query and the reset limits both use. The reset cap's query (`kind = 'reset_sent'` and the UTC day) uses neither index; harmless at 80 rows a day.
   evidence: Story 1.4 review (E7, B2): the spine's cleanup job is not built yet, so rows grow without limit; with fewer than 10 failures for an address the pause query scans every `login_failed` row of the network. Harmless at playtest scale (tens of testers).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
