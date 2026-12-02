@@ -166,10 +166,47 @@ def test_a_logout_with_a_slide_due_only_clears_the_cookie(
     assert user_row(sql, email).last_active_at == before
 
 
-def test_logout_everywhere_locks_the_user_before_deleting(
-    app: FastAPI, client: TestClient, user: tuple[str, uuid.UUID]
+def _unused_link(client: TestClient, sql: SqlRunner, user_id: uuid.UUID) -> None:
+    """Asks for a reset link for the logged-in user, keeping the client's session."""
+    email = sql("SELECT email FROM users WHERE id = :id", id=user_id)[0][0]
+    assert client.post("/api/password-reset", json={"email": email}).status_code == 200
+    assert len(sql("SELECT id FROM reset_links WHERE user_id = :id", id=user_id)) == 1
+
+
+def test_logout_everywhere_deletes_unused_reset_links(
+    client: TestClient, sql: SqlRunner, user: tuple[str, uuid.UUID]
 ) -> None:
-    """AD-4's order: `users FOR UPDATE`, then the sessions."""
+    _, user_id = user
+    stranger = sign_up_body()
+    kept = dict(client.cookies)
+    client.cookies.clear()
+    assert client.post("/api/account", json=stranger).status_code == 204
+    stranger_id = user_row(sql, stranger["email"]).id
+    _unused_link(client, sql, stranger_id)
+    client.cookies.clear()
+    client.cookies.update(kept)
+    _unused_link(client, sql, user_id)
+
+    assert client.delete("/api/sessions").status_code == 204
+
+    assert sql("SELECT id FROM reset_links WHERE user_id = :id", id=user_id) == []
+    assert len(sql("SELECT id FROM reset_links WHERE user_id = :id", id=stranger_id)) == 1
+
+
+def test_logout_this_device_keeps_the_reset_link(
+    client: TestClient, sql: SqlRunner, user: tuple[str, uuid.UUID]
+) -> None:
+    _, user_id = user
+    _unused_link(client, sql, user_id)
+    assert client.delete("/api/session").status_code == 204
+    assert len(sql("SELECT id FROM reset_links WHERE user_id = :id", id=user_id)) == 1
+
+
+def test_logout_everywhere_locks_the_user_before_deleting(
+    app: FastAPI, client: TestClient, sql: SqlRunner, user: tuple[str, uuid.UUID]
+) -> None:
+    """AD-4's order: `users FOR UPDATE`, then the sessions, then the reset links."""
+    _unused_link(client, sql, user[1])
     statements: list[str] = []
 
     def capture(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
@@ -187,7 +224,8 @@ def test_logout_everywhere_locks_the_user_before_deleting(
         i for i, s in enumerate(statements) if s.startswith("select sessions.id from sessions")
     )
     deletion = next(i for i, s in enumerate(statements) if s.startswith("delete from sessions"))
-    assert lock < reread < deletion
+    links = next(i for i, s in enumerate(statements) if s.startswith("delete from reset_links"))
+    assert lock < reread < deletion < links
 
 
 async def _signed_up_with_two_sessions(client: httpx.AsyncClient) -> tuple[str, str, str]:

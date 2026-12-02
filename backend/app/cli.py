@@ -3,6 +3,9 @@
 - `python -m app.cli schema wait`: wait until the database answers.
 - `python -m app.cli schema upgrade`: run the Alembic migrations to head (AD-3).
 - `python -m app.cli openapi --output <path>`: write the OpenAPI schema (AD-13).
+- `python -m app.cli reset-link <email>`: print a one-time reset link for the user
+  (FR-3, NFR-11). The team uses it in the playtest, where no email is sent. Neither the
+  address nor the link is ever logged (NFR-3).
 """
 
 import argparse
@@ -10,23 +13,29 @@ import asyncio
 import logging
 import sys
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from alembic import command
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from app.features.account.reset_links import create_reset_link
+from app.features.account.validation import is_valid_email, normalize_email
 from app.main import create_app
 from app.registry import build_kernel
-from app.settings import get_settings
+from app.settings import Settings, get_settings
 from app.shared.api.logging import configure_logging
 from app.shared.api.schema import render_openapi
-from app.shared.persistence.db import create_null_pool_engine
+from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
+from app.shared.persistence.models import User
 from migrations.config import make_alembic_config
 
 logger = logging.getLogger("app.cli")
 
 WAIT_ATTEMPTS = 60
 WAIT_INTERVAL_S = 1.0
+NO_SUCH_USER = "Ingen bruker med den e-posten."
+NO_BASE_URL = "PUBLIC_BASE_URL må være satt for å lage en lenke."
 
 
 async def _database_error(database_url: str) -> str | None:
@@ -76,6 +85,35 @@ def openapi(output: Path) -> int:
     return 0
 
 
+async def _reset_link(settings: Settings, email: str) -> str | None:
+    """A new link for the user with this normalized address, or None when there is none."""
+    engine = create_null_pool_engine(settings.database_url)
+    try:
+        async with create_sessionmaker(engine)() as db, db.begin():
+            user_id = await db.scalar(select(User.id).where(User.email == email))
+            if user_id is None:
+                return None
+            return await create_reset_link(db, user_id, datetime.now(UTC), settings)
+    finally:
+        await engine.dispose()
+
+
+def reset_link(raw_email: str) -> int:
+    """Prints the link to stdout, or a refusal to stderr. Logs nothing about either."""
+    settings = get_settings()
+    if not settings.public_base_url:
+        print(NO_BASE_URL, file=sys.stderr)
+        return 1
+    email = normalize_email(raw_email)
+    # A malformed address (NUL, a lone surrogate) never reaches Postgres.
+    link = asyncio.run(_reset_link(settings, email)) if is_valid_email(email) else None
+    if link is None:
+        print(NO_SUCH_USER, file=sys.stderr)
+        return 1
+    print(link)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -88,9 +126,14 @@ def main(argv: list[str] | None = None) -> int:
     openapi_parser = commands.add_parser("openapi", help="write the OpenAPI schema")
     openapi_parser.add_argument("--output", type=Path, required=True)
 
+    reset_parser = commands.add_parser("reset-link", help="print a one-time reset link")
+    reset_parser.add_argument("email")
+
     args = parser.parse_args(argv)
     if args.command == "schema":
         return schema_wait() if args.schema_command == "wait" else schema_upgrade()
+    if args.command == "reset-link":
+        return reset_link(args.email)
     return openapi(args.output)
 
 

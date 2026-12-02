@@ -7,8 +7,8 @@
   address and a malformed one all get the same `401 login_failed` after the same
   bcrypt work, so a failed login never reveals whether an address has a user.
 - `DELETE /api/session` ends this session; `DELETE /api/sessions` ends every session
-  of the user. Both use the non-sliding session check, so the response carries one
-  `Set-Cookie`: the clear.
+  of the user and deletes the user's unused reset links (Story 1.5). Both use the
+  non-sliding session check, so the response carries one `Set-Cookie`: the clear.
 
 Nothing here logs the email or password (NFR-3): refusals log `code` only.
 """
@@ -22,6 +22,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
+from app.features.account.models import ResetLink
 from app.features.account.validation import is_valid_email, normalize_email
 from app.settings import Settings
 from app.shared.api.auth import (
@@ -208,8 +209,9 @@ def build_session_router() -> APIRouter:
     ) -> None:
         """Log every device of this user out, this one included (FR-5).
 
-        Locks the user first (AD-4), then re-reads this session: when two arrive at
-        once, the second finds its session gone and is `401 not_logged_in`.
+        Unused reset links go too (FR-3). Locks the user first (AD-4), then re-reads
+        this session: when two arrive at once, the second finds its session gone and is
+        `401 not_logged_in`.
         """
         locked = await db.scalar(
             select(User.id).where(User.id == session.user_id).with_for_update()
@@ -222,6 +224,7 @@ def build_session_router() -> APIRouter:
         if locked is None or still is None:
             raise not_logged_in()
         await db.execute(delete(UserSession).where(UserSession.user_id == session.user_id))
+        await db.execute(delete(ResetLink).where(ResetLink.user_id == session.user_id))
         clear_session_cookie(response, settings)
         logger.info("logged out everywhere", extra={"user_id": str(session.user_id)})
 

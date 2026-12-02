@@ -10,7 +10,17 @@ import logging
 import sys
 from datetime import UTC, datetime
 
-FIELDS = ("request_id", "method", "path", "status", "duration_ms", "user_id", "code", "error")
+FIELDS = (
+    "request_id",
+    "method",
+    "path",
+    "status",
+    "duration_ms",
+    "user_id",
+    "code",
+    "error",
+    "template",
+)
 
 # Uvicorn's own loggers log through ours. Its access log stays off: our middleware
 # writes the access line, without the client address that Uvicorn's line carries.
