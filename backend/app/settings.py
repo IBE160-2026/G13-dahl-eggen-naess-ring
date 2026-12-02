@@ -62,6 +62,24 @@ class Settings(BaseSettings):
     login_failure_limit: int = Field(default=10, ge=1)
     login_failure_window_minutes: int = Field(default=15, ge=1)
     login_pause_minutes: int = Field(default=15, ge=1)
+    # Reset links (FR-3, AD-10): how long a link lives, and the requests that pass per
+    # address in the last minute and the last rolling 24 hours. More are held back.
+    reset_link_minutes: int = Field(default=60, ge=1)
+    reset_per_address_per_minute: int = Field(default=1, ge=1)
+    reset_per_address_per_day: int = Field(default=5, ge=1)
+    # Reset emails Resend may accept per UTC day, for all addresses together (AD-10).
+    reset_daily_cap: int = Field(default=80, ge=1)
+    # Email (AD-11): set, it sends through Resend; unset, local and ci log the email as
+    # `[email:mock]` and the playtest sends nothing.
+    resend_api_key: str | None = None
+    email_from: str = "LifeMode <ikke-svar@lifemode.invalid>"
+
+    @field_validator("resend_api_key")
+    @classmethod
+    def _empty_key_is_unset(cls, value: str | None) -> str | None:
+        # compose passes RESEND_API_KEY through as "" when the host has none; a key of
+        # only whitespace is a typo, not a key.
+        return (value or "").strip() or None
 
     @field_validator("database_url")
     @classmethod

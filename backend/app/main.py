@@ -15,6 +15,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.features.account.api import build_account_router
+from app.features.account.email import pick_sender
+from app.features.account.reset_api import build_reset_router
 from app.features.account.sessions_api import build_session_router
 from app.features.life.api import build_life_router
 from app.registry import build_kernel
@@ -74,6 +76,8 @@ def create_app(
     app.state.content = content
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
+    # The one email sender, picked from the settings at startup (AD-11).
+    app.state.email_sender = pick_sender(settings)
 
     install_error_handlers(app)
     app.add_middleware(AccessMiddleware)
@@ -81,6 +85,7 @@ def create_app(
     app.include_router(build_health_router())
     app.include_router(build_account_router())
     app.include_router(build_session_router())
+    app.include_router(build_reset_router())
     app.include_router(build_life_router())
     return app
 

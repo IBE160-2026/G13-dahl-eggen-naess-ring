@@ -1,7 +1,15 @@
 // @vitest-environment node
 // Node's own fetch, Request and AbortSignal: jsdom's AbortSignal can't go into Node's Request.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getGame, logIn, logOut, logOutEverywhere, signUp } from "./client";
+import {
+  completeReset,
+  getGame,
+  logIn,
+  logOut,
+  logOutEverywhere,
+  requestReset,
+  signUp,
+} from "./client";
 import { reset } from "./reset";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
@@ -52,6 +60,43 @@ describe("the API client", () => {
       kind: "refused",
       status: 401,
       error: { ...error, fields: [] },
+    });
+  });
+
+  it("posts a reset request to /api/password-reset and returns reset_by", async () => {
+    fetchMock.mockResolvedValue(json(200, { reset_by: "team" }));
+    expect(await requestReset({ email: "ola@eks.no" })).toEqual({
+      kind: "ok",
+      data: { reset_by: "team" },
+    });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("http://lifemode.test/api/password-reset");
+    expect(await request.json()).toEqual({ email: "ola@eks.no" });
+  });
+
+  it("posts a completed reset to /api/password-reset/complete", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const body = { token: "abc", password: "nytt passord" };
+    expect(await completeReset(body)).toEqual({ kind: "ok", data: undefined });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("http://lifemode.test/api/password-reset/complete");
+    expect(await request.json()).toEqual(body);
+  });
+
+  it("gives a gone link its refusal with reset_by", async () => {
+    const error = {
+      code: "reset_link_invalid",
+      message: "Lenken virker ikke lenger.",
+      state: null,
+      reset_by: "email",
+    };
+    fetchMock.mockResolvedValue(json(410, error));
+    expect(await completeReset({ token: "x", password: "nytt passord" })).toEqual({
+      kind: "refused",
+      status: 410,
+      error,
     });
   });
 

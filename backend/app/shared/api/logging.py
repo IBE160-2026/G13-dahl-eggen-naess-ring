@@ -19,6 +19,7 @@ FIELDS = (
     "user_id",
     "code",
     "error",
+    "template",
     # A missing content id (ContentIdMissing, #123).
     "kind",
     "content_id",

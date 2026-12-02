@@ -10,6 +10,11 @@ export type FieldCode = components["schemas"]["FieldCode"];
 export type SignUpBody = components["schemas"]["SignUpRequest"];
 export type LogInBody = components["schemas"]["LogInRequest"];
 export type GameView = components["schemas"]["GameView"];
+export type ResetRequestBody = components["schemas"]["ResetRequest"];
+export type ResetRequested = components["schemas"]["ResetRequested"];
+export type ResetCompleteBody = components["schemas"]["ResetComplete"];
+/** Who gives the player a reset link: an email, or the team in the playtest (AD-11). */
+export type ResetBy = ResetRequested["reset_by"];
 
 /**
  * - `ok`: a 2xx, with its body.
@@ -103,6 +108,18 @@ export function logOut(): Promise<ApiResult<undefined>> {
 /** `DELETE /api/sessions`: log every device of the player out, this one included. */
 export function logOutEverywhere(): Promise<ApiResult<undefined>> {
   return send((signal) => api().DELETE("/api/sessions", { signal }));
+}
+
+/** `POST /api/password-reset`: ask for a reset link. Always `200 {reset_by}`, the same for
+ *  every address (FR-3). */
+export function requestReset(body: ResetRequestBody): Promise<ApiResult<ResetRequested>> {
+  return send((signal) => api().POST("/api/password-reset", { body, signal }));
+}
+
+/** `POST /api/password-reset/complete`: set a new password with a link's token; a 204 sets
+ *  the session cookie. `410 reset_link_invalid` carries `reset_by`. */
+export function completeReset(body: ResetCompleteBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().POST("/api/password-reset/complete", { body, signal }));
 }
 
 /** `GET /api/game`: the game, or `401 not_logged_in`. Also the session check (AD-18).

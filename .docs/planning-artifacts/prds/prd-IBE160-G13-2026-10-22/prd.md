@@ -452,7 +452,7 @@ A player who has forgotten their password can reset it by email from the login s
 - Reset emails are limited per address (default 1 a minute and 5 a day) and, once an email relay is switched on, in total per day below the relay's daily quota (OQ-4). The screen shows the same message whether an email was sent, held back by a limit, or the address has no user.
 - After a reset, every device that was logged in is logged out.
 - The player's game is unchanged after a reset.
-- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11). The forgotten-password screen and a used or expired link then tell the tester to contact the team instead of waiting for an email (#125).
+- Reset works in the local run (NFR-6) and in the playtest environment (NFR-11). In the playtest, no email is sent: the team hands out the reset link (NFR-11). Asking on the forgotten-password screen then makes no new link, so the link the team handed out keeps working and nobody else can cancel it (Story 1.5). The forgotten-password screen and a used or expired link then tell the tester to contact the team instead of waiting for an email (#125).
 
 #### FR-4: Change password
 
