@@ -26,6 +26,7 @@ Etter at 2.3 (#209) og 1.8 (#191) var merget: lag en egen gren og løs de åpne 
   - **#168:** AD-1 er utvidet med flere moduler og forbud mot `uuid4`/`uuid1`.
 - Kilder oppdatert: spine AD-1 og `.memlog.md`, EXPERIENCE.md («Menu waiting»), spec-1-4 og spec-1-10 (Spec Change Log), og `deferred-work.md` (punktene er merket løst).
 - Review: 16 funn. 2 var feil, 5 ble avvist som lave, og resten ble rettet. Triage-loggen står i specen.
+- PR #217 er merget til `main` (`bbd6450`) etter grønn CI (Backend, Frontend og Compose smoke test). De sju issuene er lukket.
 - Verifisert: backend 810 tester, ruff, format, lint-imports (4 kontrakter) og content check. Frontend 264 tester, lint, format, stylelint og typecheck. Alt er grønt.
 
 ### Åpne punkter
