@@ -103,4 +103,37 @@ id = "engine-pure"
 name = "Engines import no IO, clock or randomness"
 type = "forbidden"
 source_modules = ["app.shared.engine", "app.features.*.engine"]
-forbidden_modules = ["sqlalchemy", "fastapi", "httpx", "random", "secrets", "time", "os"]
+# AD-1: no database, web, settings, migrations, clock, randomness, network, processes,
+# threads, files, logging, email or templates (#168). `uuid` stays (the engine uses `UUID`
+# types); its random calls are a ruff ban in the engines' ruff.toml.
+forbidden_modules = [
+    "sqlalchemy",
+    "asyncpg",
+    "alembic",
+    "fastapi",
+    "starlette",
+    "httpx",
+    "pydantic_settings",
+    "random",
+    "secrets",
+    "time",
+    "os",
+    "subprocess",
+    "socket",
+    "threading",
+    "asyncio",
+    "pathlib",
+    "shutil",
+    "tempfile",
+    "urllib",
+    "http",
+    "logging",
+    "io",
+    "multiprocessing",
+    "concurrent",
+    "_thread",
+    "ssl",
+    "resend",
+    "uvicorn",
+    "jinja2",
+]

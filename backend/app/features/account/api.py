@@ -503,6 +503,11 @@ def build_account_router(kernel: Kernel) -> APIRouter:
         password_hash = await run_in_threadpool(hash_password, body.new_password)
         if not await _lock_and_reread(db, caller):
             raise _refuse_password_change(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
+        # Under the lock, the hash bcrypt checked must still be the user's: the current
+        # password it matched may no longer be current (#185).
+        locked_hash = await db.scalar(select(User.password_hash).where(User.id == caller.user_id))
+        if locked_hash != caller.password_hash:
+            raise _refuse_password_change(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
         await db.execute(
             update(User)
             .where(User.id == caller.user_id)

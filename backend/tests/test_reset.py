@@ -453,6 +453,58 @@ def test_a_failed_resend_send_is_not_counted_and_logs_no_address(
     assert not [r for r in caplog.records if body["email"] in JsonFormatter().format(r)]
 
 
+class RaisingSender(RecordingSender):
+    """Records the link it was given, then fails as a broken relay would."""
+
+    async def send(
+        self, template: str, *, to: str, user_id: uuid.UUID, context: dict[str, Any]
+    ) -> bool:
+        await super().send(template, to=to, user_id=user_id, context=context)
+        raise RuntimeError(f"relay down for {to}")
+
+
+@pytest.mark.parametrize("failure", ["sender", "reset_sent"])
+def test_a_failing_background_task_answers_200_and_logs_no_address_or_link(
+    app: FastAPI,
+    client: TestClient,
+    sql: SqlRunner,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    no_reset_sent: None,
+    failure: str,
+) -> None:
+    """The email goes after the response, so its failure is caught and logged there, with
+    no address or link (#186, NFR-3)."""
+    caplog.set_level(logging.DEBUG)
+    if failure == "sender":
+        sending: RecordingSender = RaisingSender()
+    else:
+        # The sender accepts, and counting it toward the daily cap fails (NOT NULL `kind`).
+        sending = RecordingSender(capped=True)
+        real = reset_api.AuthAttempt
+
+        def broken(**values: Any) -> Any:
+            return real(**(values | {"kind": None}))
+
+        monkeypatch.setattr(reset_api, "AuthAttempt", broken)
+    app.state.email_sender = sending
+    body = signed_up(client)
+
+    response = request_link(client, body["email"])
+
+    assert response.status_code == 200
+    assert response.json() == {"reset_by": "email"}
+    (link,) = sending.links_to(body["email"])
+    assert _reset_sent(sql) == 0
+    failed = [r for r in caplog.records if r.getMessage() == "reset email failed"]
+    assert len(failed) == 1
+    assert failed[0].levelno == logging.ERROR
+    lines = [JsonFormatter().format(record) for record in caplog.records]
+    lines += [record.getMessage() + repr(record.args) for record in caplog.records]
+    for secret in (body["email"], link, token_of(link)):
+        assert not [line for line in lines if secret in line]
+
+
 def test_the_daily_cap_stops_resend_links_and_not_the_mock(
     app: FastAPI,
     client: TestClient,

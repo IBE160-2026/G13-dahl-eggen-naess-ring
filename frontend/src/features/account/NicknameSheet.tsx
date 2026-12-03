@@ -17,7 +17,7 @@ import {
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { TRANSPORT_MESSAGE, fieldMessage } from "./messages";
+import { TRANSPORT_MESSAGE, WAITING_FOR_ANSWER, fieldMessage } from "./messages";
 import styles from "./AccountForm.module.css";
 
 type NicknameSheetProps = {
@@ -79,6 +79,8 @@ export function NicknameSheet({
   }, [focusField]);
 
   const id = (name: string) => `${ids}-${name}`;
+  // The status line (#210): only in the open sheet, while a request is out.
+  const waiting = open && pending;
 
   function finish() {
     pendingRef.current = false;
@@ -189,9 +191,15 @@ export function NicknameSheet({
           block
           className={styles.pending}
           aria-disabled={pending ? "true" : undefined}
+          aria-describedby={waiting ? id("status") : undefined}
         >
           Lagre
         </Button>
+        {waiting && (
+          <p id={id("status")} className={styles.meta}>
+            {WAITING_FOR_ANSWER}
+          </p>
+        )}
       </form>
     </Sheet>
   );

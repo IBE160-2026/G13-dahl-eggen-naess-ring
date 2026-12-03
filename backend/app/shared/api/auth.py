@@ -33,7 +33,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.settings import Settings
 from app.shared.api.deps import AppSettings
-from app.shared.api.errors import AppError, ErrorCode
+from app.shared.api.errors import AppError, ErrorCode, keep_cookie_on_refusal
 from app.shared.persistence.db import DbSession
 from app.shared.persistence.models import User, UserSession
 
@@ -253,7 +253,10 @@ async def current_session(
     `401 not_logged_in` with nothing written. Only then does it write the user row and
     the session row. Without a slide it writes nothing and sets no cookie. Handlers
     that use it return a model or `None`, never a `Response`, so the re-issued cookie
-    reaches the client.
+    reaches the client on success. An `AppError` refusal after the slide (a `409`, a
+    `422` the handler raises) is committed too, so the refusal carries the same cookie
+    (`keep_cookie_on_refusal`, #184); a `401 not_logged_in` and a request validation
+    error, which rolls the slide back, carry none.
     """
     row = await existing_session(request, db, settings)
     now = datetime.now(UTC)
@@ -286,6 +289,7 @@ async def current_session(
     set_committed_value(row, "last_seen_at", now)
     set_committed_value(row, "expires_at", expires_at)
     set_session_cookie(response, _token(row.id, expires_at, settings), row, settings)
+    keep_cookie_on_refusal(request, response.headers.getlist("set-cookie")[-1])
     return row
 
 

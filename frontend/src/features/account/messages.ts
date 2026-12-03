@@ -84,3 +84,11 @@ export const NEW_LINK = { text: "Få en ny lenke", href: "/glemt-passord" } as c
 export const RESET_LINK_INCOMPLETE =
   "Lenken er ikke hel. Åpne lenken på nytt fra meldingen du fikk.";
 export const PASSWORD_CHANGED = "Passordet er endret.";
+
+/** Why a locked menu or sheet control can't be used (#210, UX-DR5): a visible status line
+ *  that every locked control points at with aria-describedby, shown only while a request is
+ *  in flight. */
+export const WAITING_FOR_ANSWER = "Venter på svar …";
+export const LOADING_NICKNAME = "Henter kallenavnet …";
+/** The page's first GET /api/game failed: the «Kallenavn» row stays locked, and says why. */
+export const NICKNAME_FAILED = "Fikk ikke hentet kallenavnet. Last inn siden på nytt.";

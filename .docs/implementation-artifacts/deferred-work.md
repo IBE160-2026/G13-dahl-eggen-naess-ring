@@ -1,7 +1,7 @@
 # Deferred work
 
 - source_spec: `.docs/implementation-artifacts/spec-1-1-run-the-app-from-the-readme-with-one-command.md`
-  summary: Widen AD-1's engine-pure import contract (e.g. `uuid`, `asyncpg`, `starlette`, `alembic`, `subprocess`, `socket`) in the spine and in `backend/pyproject.toml`, with plantings in `tests/test_boundaries.py`.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #168.) Widen AD-1's engine-pure import contract (e.g. `uuid`, `asyncpg`, `starlette`, `alembic`, `subprocess`, `socket`) in the spine and in `backend/pyproject.toml`, with plantings in `tests/test_boundaries.py`.
   evidence: The contract mirrors the spine's list exactly, so an engine module can import `starlette` or `asyncpg` directly or draw randomness via `uuid4()`; changing it is a spine decision, not a Story 1.1 defect.
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Test `python -m app.cli content fingerprint` on a failing tree, and print a fingerprint only for a version whose only error is the frozen mismatch, not for a partly loaded library.
@@ -42,7 +42,7 @@
   evidence: Story 1.6 review (V4): every test stops at the session check before the handlers run; removing either None check would give a 500 (GET) or a silent 204 (PATCH) with no test failing.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
-  summary: The outer `except` in `send_reset_email` (`backend/app/features/account/reset_api.py`), which logs `reset email failed` with `code` and `user_id` only, never runs in a test; add one where the `reset_sent` insert fails or the sender raises, asserting a 200 and no address or link in any log record.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #186.) The outer `except` in `send_reset_email` (`backend/app/features/account/reset_api.py`), which logs `reset email failed` with `code` and `user_id` only, never runs in a test; add one where the `reset_sent` insert fails or the sender raises, asserting a 200 and no address or link in any log record.
   evidence: Story 1.5 review (V3): `ResendSender.send` catches the common failure itself, so the outer handler is reached only by a DB error after an accepted send or a render error; removing it or logging the address keeps every test green.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
@@ -50,15 +50,15 @@
   evidence: Story 1.5 review (B7): a script can write rows without bound while every answer stays 200; expired `reset_links` rows stay until a new link or logout everywhere.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
-  summary: `log_in` (Story 1.4, `sessions_api.py`) never locks `users`, so a login with the old password that is mid-bcrypt when a reset or logout everywhere commits can insert a session afterwards; lock `users … FOR UPDATE` and re-check `password_hash` before creating the session.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #185.) `log_in` (Story 1.4, `sessions_api.py`) never locks `users`, so a login with the old password that is mid-bcrypt when a reset or logout everywhere commits can insert a session afterwards; lock `users … FOR UPDATE` and re-check `password_hash` before creating the session.
   evidence: Story 1.5 review (E8): the spine's "no session left alive after a completed reset" and FR-5's logout everywhere both assume no session is created concurrently; the window is the ~250 ms bcrypt. Pre-existing since Story 1.4. Story 1.7 (PR #201 review) adds a second trigger: a login mid-bcrypt when `DELETE /api/account` commits inserts a session for a deleted user, a foreign-key violation that gives `500 internal_error` and an `error` log line the daily monitoring alerts on. The same lock and re-check fixes it, answering `401` when the user is gone. Story 1.10 (build review, EC2) adds a third trigger: a login with the old password mid-bcrypt when `PUT /api/account/password` commits still creates a session, so another device stays logged in after the change, though FR-4 promises every other device logged out. The same lock and re-check fixes it.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-7-delete-my-user.md`
-  summary: Test the job runner's path where `pg_advisory_unlock` fails, so the lock connection is invalidated and the next run takes the lock again.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #198.) Test the job runner's path where `pg_advisory_unlock` fails, so the lock connection is invalidated and the next run takes the lock again.
   evidence: Story 1.7 review (C4): no test reaches `lock.invalidate()` in `backend/app/shared/jobs/runner.py`; removing it would return a lock-holding connection to the pool and later runs would skip the job.
 
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
-  summary: The content check doesn't enforce the PRD addendum's "no typed-in amounts" rule for game texts (events, and since Story 2.2 the `start` texts).
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #194.) The content check doesn't enforce the PRD addendum's "no typed-in amounts" rule for game texts (events, and since Story 2.2 the `start` texts).
   evidence: `backend/app/shared/content/check.py` `_text_errors` checks placeholders, years and month names only, so a meaning like «Spar 100 000 kr» passes. The gap dates from Story 2.1's event check (review of 2.2, BH8).
 
 ## Deferred from: code review of spec-2-2-choose-my-life-goal-and-start-a-life (2026-12-03)
@@ -79,7 +79,7 @@
 ## Deferred from: code review of spec-1-10-change-my-password (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-1-10-change-my-password.md`
-  summary: Locked controls in `/meny` (the submits in `ChangePasswordSheet`, `DeleteAccountSheet` and `NicknameSheet`, and the `MenuActions` rows) set `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues`, #210.) Locked controls in `/meny` (the submits in `ChangePasswordSheet`, `DeleteAccountSheet` and `NicknameSheet`, and the `MenuActions` rows) set `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls.
   evidence: PR #207 review (Acceptance Auditor): `epic-1-context.md` says "a locked submit uses `aria-disabled` and stays focusable, with `aria-describedby` pointing at the reason". Pre-existing since Stories 1.6 and 1.7; Story 1.10 copied the pattern. Fix it once for every menu control.
 
 ## Deferred from: code review of spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
@@ -87,3 +87,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
   summary: For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
   evidence: PR #209 review (Blind Hunter, Edge Case Hunter, Verification Gap): `HjemStatus.tsx` has `if (gate === "setup" && !view.gift) gate = "hub"` and `SetupPlaceholder.tsx` is deleted. Not reachable in Story 2.3, since the engine sends `setup_gift` only with a gift.
+
+## Deferred from: spec-gh-185-herding-sesjonslogg-issues.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-185-herding-sesjonslogg-issues.md`
+  summary: Engine packages can still call the builtin open().
+  evidence: AD-1's intent bans files but no rule catches builtins.open; check whether ruff banned-api can ban a builtin before adding it. (#184, the refusal that dropped the refreshed cookie, had no entry here: spec-1-4 recorded it as E1, now marked fixed there.)

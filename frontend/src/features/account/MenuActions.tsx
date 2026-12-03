@@ -8,10 +8,13 @@
 // until it answers, the row is locked. After a nickname change it is fetched once more. The
 // logouts, the deletion and the password change share one flight: while one is pending, every
 // row is locked, and none is ever retried by itself (AD-18). A lost logout or deletion is never
-// taken as done: one GET /api/game decides, and only a 401 counts as logged out.
+// taken as done: one GET /api/game decides, and only a 401 counts as logged out. While a
+// request is in flight, one status line under the rows says why the rows are locked, and every
+// locked row points at it with aria-describedby (#210; LockedButton's visible reason). If the
+// first GET fails, the same line says why the «Kallenavn» row stays locked.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   getGame,
   logOut,
@@ -26,7 +29,14 @@ import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { LOGGED_OUT_HREF, PASSWORD_CHANGED, TRANSPORT_MESSAGE } from "./messages";
+import {
+  LOADING_NICKNAME,
+  LOGGED_OUT_HREF,
+  NICKNAME_FAILED,
+  PASSWORD_CHANGED,
+  TRANSPORT_MESSAGE,
+  WAITING_FOR_ANSWER,
+} from "./messages";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { NicknameSheet } from "./NicknameSheet";
@@ -59,13 +69,18 @@ export function MenuActions() {
   const [failed, setFailed] = useState<{ logout: Logout; message: string } | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [nicknameOpen, setNicknameOpen] = useState(false);
+  // The page's first GET /api/game: out, answered, or failed (no nickname, row stays locked).
+  const [firstGame, setFirstGame] = useState<"loading" | "done" | "failed">("loading");
   const started = useRef(false);
+  const statusId = useId();
 
   useEffect(() => {
     // The game route's session check, once per page (also under development double effects).
     if (started.current) return;
     started.current = true;
     void getGame().then((result) => {
+      // A transport failure, an abort or a refusal other than 401 leaves the row locked.
+      setFirstGame(result.kind === "ok" || isNotLoggedIn(result) ? "done" : "failed");
       if (result.kind === "ok") setNickname(result.data.state.nickname);
       if (isNotLoggedIn(result)) {
         reset();
@@ -166,8 +181,21 @@ export function MenuActions() {
     void send("everywhere");
   }
 
-  const locked = pending ? ("true" as const) : undefined;
-  const nicknameLocked = pending || nickname === null ? ("true" as const) : undefined;
+  // The status line: the menu's one flight first, then the nickname row's first GET while it
+  // is out, and the reason the row stays locked if that GET failed.
+  let status: string | null = null;
+  if (pending) status = WAITING_FOR_ANSWER;
+  else if (nickname === null && firstGame === "loading") status = LOADING_NICKNAME;
+  else if (nickname === null && firstGame === "failed") status = NICKNAME_FAILED;
+  const describedBy = status === null ? undefined : statusId;
+  // Locked rows read the status line; unlocked rows carry neither attribute.
+  const lockedProps = pending
+    ? { "aria-disabled": "true" as const, "aria-describedby": describedBy }
+    : {};
+  const nicknameLocked = pending || nickname === null;
+  const nicknameProps = nicknameLocked
+    ? { "aria-disabled": "true" as const, "aria-describedby": describedBy }
+    : {};
 
   return (
     <div className={styles.menuPage}>
@@ -184,7 +212,7 @@ export function MenuActions() {
             type="button"
             className={styles.row}
             aria-haspopup="dialog"
-            aria-disabled={nicknameLocked}
+            {...nicknameProps}
             onClick={() => {
               if (!nicknameLocked) setNicknameOpen(true);
             }}
@@ -198,7 +226,7 @@ export function MenuActions() {
             type="button"
             className={styles.row}
             aria-haspopup="dialog"
-            aria-disabled={locked}
+            {...lockedProps}
             onClick={() => {
               if (!pendingRef.current) setPasswordOpen(true);
             }}
@@ -212,7 +240,7 @@ export function MenuActions() {
           <Link
             href="/personvern"
             className={styles.row}
-            aria-disabled={locked}
+            {...lockedProps}
             onClick={(event) => {
               if (pendingRef.current) event.preventDefault();
             }}
@@ -229,7 +257,7 @@ export function MenuActions() {
           <button
             type="button"
             className={styles.row}
-            aria-disabled={locked}
+            {...lockedProps}
             onClick={() => void send("here")}
           >
             Logg ut
@@ -240,7 +268,7 @@ export function MenuActions() {
             type="button"
             className={styles.row}
             aria-haspopup="dialog"
-            aria-disabled={locked}
+            {...lockedProps}
             onClick={() => {
               if (!pendingRef.current) setConfirmOpen(true);
             }}
@@ -253,7 +281,7 @@ export function MenuActions() {
             type="button"
             className={`${styles.row} ${styles.danger}`}
             aria-haspopup="dialog"
-            aria-disabled={locked}
+            {...lockedProps}
             onClick={() => {
               if (!pendingRef.current) setDeleteOpen(true);
             }}
@@ -263,14 +291,16 @@ export function MenuActions() {
         </li>
       </ul>
 
+      {status && (
+        <p id={statusId} className={styles.status}>
+          {status}
+        </p>
+      )}
+
       {failed && (
         <div className={styles.failed}>
           <p className={styles.failedMessage}>{failed.message}</p>
-          <Button
-            variant="secondary"
-            aria-disabled={locked}
-            onClick={() => void send(failed.logout)}
-          >
+          <Button variant="secondary" {...lockedProps} onClick={() => void send(failed.logout)}>
             Prøv igjen
           </Button>
         </div>

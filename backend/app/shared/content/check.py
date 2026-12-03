@@ -66,6 +66,24 @@ MONTH_NAMES = (
     "desember",
 )
 MONTH = re.compile(r"\b(" + "|".join(MONTH_NAMES) + r")\b", re.IGNORECASE)
+# A typed-in amount in game text (#194, PRD addendum): a number with «kr», «krone(r)» or
+# «NOK» on either side («500 kr», «KR 400», «NOK500», «3,50 kr»), also with a scale word
+# between («2 millioner kroner», «1,5 mill. kr», «3 tusen kroner»); a number with «,-»
+# («500,-»); digits grouped in thousands by a space, a no-break space or a dot
+# («100 000», «12.800»); or five or more digits in a row («250000»). A bare number («når du
+# fyller 20», «kl. 12.30») is not an amount. «kr» and «krone(r)» match in any case; «NOK»
+# in capitals only, since «nok» is a Norwegian word.
+_GROUP = r"[ \u00a0\u202f.]"
+_NUMBER = rf"(?:\d{{1,3}}(?:{_GROUP}\d{{3}})+|\d+)(?:,\d+)?"
+_SCALE = r"(?:\s*(?:millioner|million|milliarder|milliard|mill\.?|mrd\.?|tusen))?"
+_KRONER = r"(?:(?i:kroner|krone)\b|(?i:kr)\b\.?|NOK(?![A-Za-z]))"
+AMOUNT = re.compile(
+    rf"{_NUMBER}{_SCALE}\s*{_KRONER}"
+    rf"|(?<!\w){_KRONER}\s*{_NUMBER}"
+    rf"|{_NUMBER},-"
+    rf"|\b\d{{1,3}}(?:{_GROUP}\d{{3}})+\b"
+    r"|\b\d{5,}\b"
+)
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 
 
@@ -151,6 +169,14 @@ def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
         stripped = PLACEHOLDER.sub(
             lambda m: " " if _placeholder_name(m.group(1)) in listed else m.group(0), text
         )
+        amount = AMOUNT.search(stripped)
+        if amount:
+            errors.append(
+                f"{where}: game text can't write an amount ({amount.group(0).strip()!r}); "
+                "the engine writes amounts through a placeholder"
+            )
+            # «2000 kr» is an amount, not a year: one clear message, not two.
+            stripped = AMOUNT.sub(" ", stripped)
         if YEAR.search(stripped):
             errors.append(
                 f"{where}: game text can't write a year (a number 1900-2099 counts as one); "
@@ -405,7 +431,8 @@ def missing_text_keys(texts: Mapping[str, TextItem]) -> list[str]:
 
 
 def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | None, list[str]]:
-    """Check one item: its schema, then names, references and the year and month rule."""
+    """Check one item: its schema, then names, references and the year, month and amount
+    rules."""
     item, errors = parse_item(kind, raw)
     if item is None:
         return None, errors

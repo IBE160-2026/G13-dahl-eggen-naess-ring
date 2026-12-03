@@ -43,6 +43,10 @@ const NOT_LOGGED_IN = {
   error: { code: "not_logged_in", message: "Du er ikke logget inn.", state: null },
 } as const;
 const TRANSPORT = "Fikk ikke kontakt med LifeMode. Sjekk nettet og prøv igjen.";
+// The status line's copy (#210), written out so a changed text fails here.
+const WAITING = "Venter på svar …";
+const LOADING_NICKNAME = "Henter kallenavnet …";
+const NICKNAME_FAILED = "Fikk ikke hentet kallenavnet. Last inn siden på nytt.";
 
 beforeEach(() => {
   for (const mock of [
@@ -138,11 +142,25 @@ describe("/meny: «Logg ut»", () => {
     await renderMenu();
     const here = screen.getByRole("button", { name: "Logg ut" });
     const everywhere = screen.getByRole("button", { name: "Logg ut på alle enheter" });
+    expect(screen.queryByText(WAITING)).toBeNull();
+    expect(here).not.toHaveAttribute("aria-describedby");
     await user.click(here);
     expect(here).toHaveAttribute("aria-disabled", "true");
     expect(everywhere).toHaveAttribute("aria-disabled", "true");
     const nickname = screen.getByRole("button", { name: "Kallenavn Mak" });
     expect(nickname).toHaveAttribute("aria-disabled", "true");
+    // The visible reason, read by every locked control (#210).
+    expect(screen.getByText(WAITING)).toBeVisible();
+    for (const control of [
+      here,
+      everywhere,
+      nickname,
+      screen.getByRole("button", { name: "Endre passord" }),
+      screen.getByRole("button", { name: "Slett bruker" }),
+      screen.getByRole("link", { name: "Dette lagrer vi" }),
+    ]) {
+      expect(control).toHaveAccessibleDescription(WAITING);
+    }
     await user.click(here);
     await user.click(everywhere);
     await user.click(nickname);
@@ -150,6 +168,29 @@ describe("/meny: «Logg ut»", () => {
     expect(logOut).toHaveBeenCalledOnce();
     await act(async () => resolve({ kind: "ok", data: undefined }));
     expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+  });
+
+  it("takes the reason away again when a failed logout frees the rows", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    logOut.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    const here = screen.getByRole("button", { name: "Logg ut" });
+    await user.click(here);
+    expect(here).toHaveAccessibleDescription(WAITING);
+
+    await act(async () =>
+      resolve({
+        kind: "refused",
+        status: 500,
+        error: { code: "internal_error", message: "Noe gikk galt.", state: null },
+      } as unknown as ApiResult<undefined>),
+    );
+    expect(screen.queryByText(WAITING)).toBeNull();
+    for (const control of [here, screen.getByRole("button", { name: "Prøv igjen" })]) {
+      expect(control).not.toHaveAttribute("aria-disabled");
+      expect(control).not.toHaveAttribute("aria-describedby");
+    }
   });
 });
 
@@ -268,12 +309,54 @@ describe("/meny: the «Kallenavn» row", () => {
     const row = nicknameRow();
     expect(row).toHaveAccessibleName("Kallenavn");
     expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText(LOADING_NICKNAME)).toBeVisible();
+    expect(row).toHaveAccessibleDescription(LOADING_NICKNAME);
+    // Only the nickname row waits for the GET; the others are free.
+    expect(screen.getByRole("button", { name: "Logg ut" })).not.toHaveAttribute("aria-describedby");
     await user.click(row);
     expect(screen.queryByRole("dialog")).toBeNull();
 
     await act(async () => answer(OK_GAME));
     expect(row).toHaveAccessibleName("Kallenavn Mak");
     expect(row).not.toHaveAttribute("aria-disabled");
+    expect(row).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByText(LOADING_NICKNAME)).toBeNull();
+  });
+});
+
+describe("/meny: a failed first GET /api/game", () => {
+  it.each([
+    ["a transport failure", { kind: "transport" }],
+    ["an abort", { kind: "aborted" }],
+    [
+      "a refusal other than 401",
+      {
+        kind: "refused",
+        status: 500,
+        error: { code: "internal_error", message: "Noe gikk galt.", state: null },
+      },
+    ],
+  ])("after %s, the locked «Kallenavn» row says why", async (_name, result) => {
+    getGame.mockResolvedValue(result as unknown as GameApiResult);
+    await renderMenu();
+    const row = nicknameRow();
+    expect(screen.queryByText(LOADING_NICKNAME)).toBeNull();
+    expect(screen.getByText(NICKNAME_FAILED)).toBeVisible();
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(row).toHaveAccessibleDescription(NICKNAME_FAILED);
+    // The other rows are free and point at nothing.
+    expect(screen.getByRole("button", { name: "Logg ut" })).not.toHaveAttribute("aria-describedby");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("lets the menu's flight's «Venter på svar …» win while it is pending", async () => {
+    const user = userEvent.setup();
+    getGame.mockResolvedValue({ kind: "transport" } as unknown as GameApiResult);
+    logOut.mockReturnValue(new Promise(() => {}));
+    await renderMenu();
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(screen.queryByText(NICKNAME_FAILED)).toBeNull();
+    expect(nicknameRow()).toHaveAccessibleDescription(WAITING);
   });
 });
 
@@ -291,7 +374,11 @@ describe("/meny: the «Kallenavn» sheet", () => {
     expect(field).not.toHaveAttribute("minlength");
     expect(field).not.toHaveAttribute("pattern");
     expect(field).toHaveAccessibleDescription("2–16 tegn. Bare du ser det.");
-    expect(within(sheet).getByRole("button", { name: "Lagre" })).toHaveAttribute("type", "submit");
+    const lagre = within(sheet).getByRole("button", { name: "Lagre" });
+    expect(lagre).toHaveAttribute("type", "submit");
+    // Idle: no status line, and the free submit points at nothing (#210).
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
+    expect(lagre).not.toHaveAttribute("aria-describedby");
   });
 
   it("saves, closes, announces, and the next GET /api/game updates the row", async () => {
@@ -372,6 +459,8 @@ describe("/meny: the «Kallenavn» sheet", () => {
     await save(user, sheet, "Kari");
     const button = within(sheet).getByRole("button", { name: "Lagre" });
     expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(within(sheet).getByText(WAITING)).toBeVisible();
+    expect(button).toHaveAccessibleDescription(WAITING);
     await user.click(button);
     await user.type(within(sheet).getByLabelText("Hva skal vi kalle deg?"), "{Enter}");
     expect(changeNickname).toHaveBeenCalledOnce();
@@ -456,9 +545,10 @@ describe("/meny: the «Kallenavn» sheet", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(within(sheet).queryByText(TRANSPORT)).toBeNull();
     expect(nicknameRow()).toHaveAccessibleName("Kallenavn Mak");
-    expect(within(sheet).getByRole("button", { name: "Lagre" })).not.toHaveAttribute(
-      "aria-disabled",
-    );
+    const lagre = within(sheet).getByRole("button", { name: "Lagre" });
+    expect(lagre).not.toHaveAttribute("aria-disabled");
+    expect(lagre).not.toHaveAttribute("aria-describedby");
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
   });
 
   it("a lost save whose check is aborted by reset() shows nothing", async () => {
@@ -536,6 +626,10 @@ describe("/meny: the «Kallenavn» sheet", () => {
     const sheet = await openNickname(user);
     await save(user, sheet, "Kari");
     expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Lagre" })).not.toHaveAttribute(
+      "aria-describedby",
+    );
     expect(screen.getByRole("dialog", { name: "Kallenavn" })).toBe(sheet);
     expect(getGame).toHaveBeenCalledOnce();
   });
@@ -699,8 +793,11 @@ describe("/meny: the «Slett bruker» sheet", () => {
     deleteAccount.mockReturnValue(new Promise((r) => (resolve = r)));
     await renderMenu();
     const sheet = await openDelete(user);
+    expect(submit(sheet)).not.toHaveAttribute("aria-describedby");
     await confirmDelete(user, sheet);
     expect(submit(sheet)).toHaveAttribute("aria-disabled", "true");
+    expect(within(sheet).getByText(WAITING)).toBeVisible();
+    expect(submit(sheet)).toHaveAccessibleDescription(WAITING);
     await user.click(submit(sheet));
     await user.type(passwordField(sheet), "{Enter}");
     expect(deleteAccount).toHaveBeenCalledOnce();
@@ -709,10 +806,12 @@ describe("/meny: the «Slett bruker» sheet", () => {
     for (const name of [/^Kallenavn/, "Logg ut", "Logg ut på alle enheter", "Slett bruker"]) {
       const row = screen.getByRole("button", { name });
       expect(row).toHaveAttribute("aria-disabled", "true");
+      expect(row).toHaveAccessibleDescription(WAITING);
       await user.click(row);
     }
     const link = screen.getByRole("link", { name: "Dette lagrer vi" });
     expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAccessibleDescription(WAITING);
     // The link goes nowhere while the delete is pending (an idle click is not prevented).
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(click);
@@ -954,6 +1053,9 @@ describe("/meny: the «Endre passord» sheet", () => {
     expect(within(sheet).queryByLabelText(/gjenta|bekreft/i)).toBeNull();
     expect(changeSubmit(sheet)).toHaveAttribute("type", "submit");
     expect(changeSubmit(sheet).className).toMatch(/primary/);
+    // Idle: no status line, and the free submit points at nothing (#210).
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-describedby");
 
     await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -1120,6 +1222,8 @@ describe("/meny: the «Endre passord» sheet", () => {
     expect(announce).not.toHaveBeenCalled();
     expect(within(sheet).queryByText(TRANSPORT)).toBeNull();
     expect(changeSubmit(sheet)).not.toHaveAttribute("aria-disabled");
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-describedby");
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
     expect(passwordRow()).not.toHaveAttribute("aria-disabled");
     expect(screen.getByRole("dialog", { name: "Endre passord" })).toBe(sheet);
   });
@@ -1133,6 +1237,8 @@ describe("/meny: the «Endre passord» sheet", () => {
     expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
     expect(announce).toHaveBeenCalledExactlyOnceWith("Melding fra serveren.");
     expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(within(sheet).queryByText(WAITING)).toBeNull();
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-describedby");
   });
 
   it("is single-flight: two presses send one request, and every row is locked", async () => {
@@ -1143,6 +1249,8 @@ describe("/meny: the «Endre passord» sheet", () => {
     const sheet = await openPassword(user);
     await change(user, sheet);
     expect(changeSubmit(sheet)).toHaveAttribute("aria-disabled", "true");
+    expect(within(sheet).getByText(WAITING)).toBeVisible();
+    expect(changeSubmit(sheet)).toHaveAccessibleDescription(WAITING);
     await user.click(changeSubmit(sheet));
     await user.type(newField(sheet), "{Enter}");
     expect(changePassword).toHaveBeenCalledOnce();
@@ -1163,6 +1271,8 @@ describe("/meny: the «Endre passord» sheet", () => {
     await act(async () => resolve(OK));
     expect(changePassword).toHaveBeenCalledOnce();
     expect(passwordRow()).not.toHaveAttribute("aria-disabled");
+    expect(passwordRow()).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByText(WAITING)).toBeNull();
   });
 
   it("can't be sent while a logout is pending, and a logout can't start during a change", async () => {
