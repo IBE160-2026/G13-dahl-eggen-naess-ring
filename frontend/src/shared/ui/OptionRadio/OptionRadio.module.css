@@ -76,6 +76,22 @@
   );
 }
 
+/* Forced colors (Windows contrast themes) drop the gradient dot and the selected fill, which
+   leaves only the half-pixel border change. Draw the dot and an outline in system colours,
+   which the theme keeps. */
+@media (forced-colors: active) {
+  .input:checked {
+    border-color: Highlight;
+    background: radial-gradient(circle, Highlight 0 5px, Canvas 6px);
+    forced-color-adjust: none;
+  }
+
+  .card:has(.input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .body {
   display: grid;
   flex: 1;

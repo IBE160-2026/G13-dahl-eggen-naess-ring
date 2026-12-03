@@ -43,8 +43,8 @@
 ## Deferred from: code review of spec-2-2-choose-my-life-goal-and-start-a-life (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
-  summary: A checked option radio may be indistinguishable in forced-colors mode (Windows High Contrast).
-  evidence: Unverified, medium if true. `frontend/src/shared/ui/OptionRadio/OptionRadio.module.css` sets `appearance: none` on `.input` and draws the checked state as a `radial-gradient` background plus a border-colour change; there is no `@media (forced-colors: active)` rule. Settle it by emulating forced colors (Chrome DevTools → Rendering) and checking that a picked goal is visible (review 2 of PR #196, BH).
+  summary: (Fixed 2026-12-03, #202.) A checked option radio may be indistinguishable in forced-colors mode (Windows High Contrast).
+  evidence: Unverified, medium if true. `frontend/src/shared/ui/OptionRadio/OptionRadio.module.css` sets `appearance: none` on `.input` and draws the checked state as a `radial-gradient` background plus a border-colour change; there is no `@media (forced-colors: active)` rule. Settle it by emulating forced colors (Chrome DevTools → Rendering) and checking that a picked goal is visible (review 2 of PR #196, BH). Resolution: confirmed with Chrome's forced-colors emulation (no dot, only the thicker border); `OptionRadio.module.css` now has a forced-colors rule that draws the dot and a card outline in `Highlight`, checked by the human in Chrome.
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
   summary: For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
   evidence: `pending` lives in the game store and survives navigation, but the picked option is the screen's local state. Leaving via «Meny» mid-save and coming back shows `LifeGoalScreen` with locked radios and the pick-first `LockedButton` until the answer arrives. Invisible with millisecond saves; with 2.8's retries it can last seconds (review 2 of PR #196, decision on «Meny» staying live).
