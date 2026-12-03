@@ -56,6 +56,14 @@ EXTERNAL_TARGETS = (
     "urllib",
     "http",
     "logging",
+    "io",
+    "multiprocessing",
+    "concurrent",
+    "_thread",
+    "ssl",
+    "resend",
+    "uvicorn",
+    "jinja2",
 )
 
 # Banned under app/ (app/ruff.toml), and so also in every engine's ruff.toml.
