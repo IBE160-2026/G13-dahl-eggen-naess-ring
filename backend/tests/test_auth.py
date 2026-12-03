@@ -30,7 +30,7 @@ from app.shared.api.errors import MESSAGES, AppError, ErrorCode
 from app.shared.persistence.db import DbSession, create_null_pool_engine
 from app.shared.persistence.models import AuthAttempt
 from tests.conftest import SqlRunner
-from tests.helpers import cookie_attributes, set_cookie, sign_up_body, user_row
+from tests.helpers import cookie_attributes, set_cookie, sign_up_body, start_body, user_row
 
 
 def assert_not_logged_in(response) -> None:  # type: ignore[no-untyped-def]
@@ -206,6 +206,54 @@ def test_the_slide_keeps_a_session_alive_past_its_first_expiry(
         assert client.get("/api/game").status_code == 200
     row = _session(sql, session_id)
     assert row.expires_at - row.last_seen_at == timedelta(minutes=30)
+
+
+def _slide_due(sql: SqlRunner, session_id: uuid.UUID) -> None:
+    sql(
+        "UPDATE sessions SET last_seen_at = now() - interval '2 minutes',"
+        " expires_at = now() + interval '5 minutes' WHERE id = :id",
+        id=session_id,
+    )
+
+
+def test_a_refused_game_action_after_a_slide_keeps_the_refreshed_cookie(
+    client: TestClient, settings: Settings, sql: SqlRunner
+) -> None:
+    """The slide is committed with an `AppError` refusal, so the refusal must carry the
+    cookie with the new `exp` (#184)."""
+    session_id = signed_up(client, sql)
+    expected = client.post("/api/game/actions", json=start_body("v0")).json()
+    _slide_due(sql, session_id)
+
+    response = client.post("/api/game/actions", json=start_body("v0"))
+
+    assert response.status_code == 409
+    assert response.json() == expected
+    assert response.json()["code"] == "game_changed"
+    assert len(response.headers.get_list("set-cookie")) == 1
+    row = _session(sql, session_id)
+    assert row.expires_at - row.last_seen_at == timedelta(minutes=30)
+    token = set_cookie(response).split(";")[0].split("=", 1)[1]
+    claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    assert claims["sid"] == str(session_id)
+    assert claims["exp"] == int(row.expires_at.timestamp())
+
+
+def test_a_validation_error_after_a_slide_rolls_it_back_and_sets_no_cookie(
+    client: TestClient, sql: SqlRunner
+) -> None:
+    session_id = signed_up(client, sql)
+    _slide_due(sql, session_id)
+    before = _session(sql, session_id)
+
+    response = client.post("/api/game/actions", json={"month": 1})
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_input"
+    assert "set-cookie" not in response.headers
+    after = _session(sql, session_id)
+    assert after.last_seen_at == before.last_seen_at
+    assert after.expires_at == before.expires_at
 
 
 def test_a_slide_locks_the_user_before_writing_either_row(

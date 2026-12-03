@@ -155,9 +155,27 @@ def error_response(
     )
 
 
-async def _app_error(_: Request, exc: Exception) -> JSONResponse:
+def keep_cookie_on_refusal(request: Request, set_cookie: str) -> None:
+    """Remembers a refreshed session cookie (`Set-Cookie` value) for this request.
+
+    The session check slides the session and sets the cookie on FastAPI's response, but an
+    `AppError` refusal is answered with a fresh response that would drop it, although
+    `get_db` commits the slide on a refusal (#184). `auth.py` imports this module, so the
+    header value goes through `request.state` instead.
+    """
+    request.state.refreshed_session_cookie = set_cookie
+
+
+async def _app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return error_response(exc.code, exc.status, exc.fields, state=exc.state, reset_by=exc.reset_by)
+    response = error_response(
+        exc.code, exc.status, exc.fields, state=exc.state, reset_by=exc.reset_by
+    )
+    cookie = getattr(request.state, "refreshed_session_cookie", None)
+    if cookie is not None and exc.code != ErrorCode.not_logged_in:
+        # The slide was committed with the refusal; its new `exp` must reach the client.
+        response.headers.append("set-cookie", cookie)
+    return response
 
 
 _HTTP_CODES = {404: ErrorCode.not_found, 405: ErrorCode.method_not_allowed}
