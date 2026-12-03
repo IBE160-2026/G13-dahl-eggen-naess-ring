@@ -10,7 +10,8 @@
 // row is locked, and none is ever retried by itself (AD-18). A lost logout or deletion is never
 // taken as done: one GET /api/game decides, and only a 401 counts as logged out. While a
 // request is in flight, one status line under the rows says why the rows are locked, and every
-// locked row points at it with aria-describedby (#210; LockedButton's visible reason).
+// locked row points at it with aria-describedby (#210; LockedButton's visible reason). If the
+// first GET fails, the same line says why the «Kallenavn» row stays locked.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import { Sheet } from "@/shared/ui/Sheet/Sheet";
 import {
   LOADING_NICKNAME,
   LOGGED_OUT_HREF,
+  NICKNAME_FAILED,
   PASSWORD_CHANGED,
   TRANSPORT_MESSAGE,
   WAITING_FOR_ANSWER,
@@ -67,8 +69,8 @@ export function MenuActions() {
   const [failed, setFailed] = useState<{ logout: Logout; message: string } | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [nicknameOpen, setNicknameOpen] = useState(false);
-  // The page's first GET /api/game is out: the nickname row waits for it.
-  const [loadingGame, setLoadingGame] = useState(true);
+  // The page's first GET /api/game: out, answered, or failed (no nickname, row stays locked).
+  const [firstGame, setFirstGame] = useState<"loading" | "done" | "failed">("loading");
   const started = useRef(false);
   const statusId = useId();
 
@@ -77,7 +79,8 @@ export function MenuActions() {
     if (started.current) return;
     started.current = true;
     void getGame().then((result) => {
-      setLoadingGame(false);
+      // A transport failure, an abort or a refusal other than 401 leaves the row locked.
+      setFirstGame(result.kind === "ok" || isNotLoggedIn(result) ? "done" : "failed");
       if (result.kind === "ok") setNickname(result.data.state.nickname);
       if (isNotLoggedIn(result)) {
         reset();
@@ -178,11 +181,12 @@ export function MenuActions() {
     void send("everywhere");
   }
 
-  // The status line, only while a request is in flight: the menu's one flight first, then the
-  // nickname row's first GET.
+  // The status line: the menu's one flight first, then the nickname row's first GET while it
+  // is out, and the reason the row stays locked if that GET failed.
   let status: string | null = null;
   if (pending) status = WAITING_FOR_ANSWER;
-  else if (nickname === null && loadingGame) status = LOADING_NICKNAME;
+  else if (nickname === null && firstGame === "loading") status = LOADING_NICKNAME;
+  else if (nickname === null && firstGame === "failed") status = NICKNAME_FAILED;
   const describedBy = status === null ? undefined : statusId;
   // Locked rows read the status line; unlocked rows carry neither attribute.
   const lockedProps = pending

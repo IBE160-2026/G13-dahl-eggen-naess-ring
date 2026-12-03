@@ -90,3 +90,5 @@ export const PASSWORD_CHANGED = "Passordet er endret.";
  *  in flight. */
 export const WAITING_FOR_ANSWER = "Venter på svar …";
 export const LOADING_NICKNAME = "Henter kallenavnet …";
+/** The page's first GET /api/game failed: the «Kallenavn» row stays locked, and says why. */
+export const NICKNAME_FAILED = "Fikk ikke hentet kallenavnet. Last inn siden på nytt.";
