@@ -13,12 +13,15 @@ const logOut = vi.fn<() => Promise<ApiResult<undefined>>>();
 const logOutEverywhere = vi.fn<() => Promise<ApiResult<undefined>>>();
 const changeNickname = vi.fn<(body: { nickname: string }) => Promise<ApiResult<undefined>>>();
 const deleteAccount = vi.fn<(body: { password: string }) => Promise<ApiResult<undefined>>>();
+type PasswordBody = { current_password: string; new_password: string };
+const changePassword = vi.fn<(body: PasswordBody) => Promise<ApiResult<undefined>>>();
 vi.mock("@/shared/api/client", () => ({
   getGame: () => getGame(),
   logOut: () => logOut(),
   logOutEverywhere: () => logOutEverywhere(),
   changeNickname: (body: { nickname: string }) => changeNickname(body),
   deleteAccount: (body: { password: string }) => deleteAccount(body),
+  changePassword: (body: PasswordBody) => changePassword(body),
 }));
 
 const reset = vi.fn();
@@ -49,6 +52,7 @@ beforeEach(() => {
     logOutEverywhere,
     changeNickname,
     deleteAccount,
+    changePassword,
     reset,
     announce,
   ]) {
@@ -69,7 +73,7 @@ async function confirmEverywhere(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("/meny: the page", () => {
-  it("shows the back link, the heading, the nickname and information rows, both logouts and «Slett bruker»", async () => {
+  it("shows the back link, the heading, the nickname, password and information rows, both logouts and «Slett bruker»", async () => {
     await renderMenu();
     expect(screen.getByRole("link", { name: "Tilbake" })).toHaveAttribute("href", "/hjem");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Meny");
@@ -83,7 +87,7 @@ describe("/meny: the page", () => {
       within(lists[0])
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Kallenavn Mak", "Dette lagrer vi"]);
+    ).toEqual(["Kallenavn Mak", "Endre passord", "Dette lagrer vi"]);
     expect(
       within(lists[1])
         .getAllByRole("button")
@@ -851,5 +855,334 @@ describe("/meny: the «Slett bruker» sheet", () => {
     const again = await openDelete(user);
     expect(within(again).queryByText("Melding fra serveren.")).toBeNull();
     expect(submit(again, "Prøv igjen")).toBeInTheDocument();
+  });
+});
+
+// --- «Endre passord» (Story 1.10) ----------------------------------------------------------
+
+const WRONG_CURRENT = refused(403, "wrong_password", [
+  { field: "current_password", code: "wrong_password" },
+]);
+
+/** The row, not the sheet's submit of the same name. */
+function passwordRow() {
+  const rows = screen
+    .getAllByRole("button", { name: "Endre passord" })
+    .filter((button) => button.getAttribute("aria-haspopup") === "dialog");
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
+
+async function openPassword(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(passwordRow());
+  return screen.getByRole("dialog", { name: "Endre passord" });
+}
+
+function currentField(sheet: HTMLElement) {
+  return within(sheet).getByLabelText("Passordet du har nå");
+}
+
+function newField(sheet: HTMLElement) {
+  return within(sheet).getByLabelText("Nytt passord");
+}
+
+function changeSubmit(sheet: HTMLElement) {
+  return within(sheet).getByRole("button", { name: "Endre passord" });
+}
+
+async function change(
+  user: ReturnType<typeof userEvent.setup>,
+  sheet: HTMLElement,
+  current = "riktig hest",
+  next = "nytt passord",
+) {
+  await user.clear(currentField(sheet));
+  await user.type(currentField(sheet), current);
+  await user.clear(newField(sheet));
+  await user.type(newField(sheet), next);
+  await user.click(changeSubmit(sheet));
+}
+
+describe("/meny: the «Endre passord» row", () => {
+  it("comes right after «Kallenavn», with the lock icon and a chevron, and opens a dialog", async () => {
+    await renderMenu();
+    const row = passwordRow();
+    expect(row).toHaveAttribute("aria-haspopup", "dialog");
+    expect(row).not.toHaveAttribute("aria-disabled");
+    expect(row.querySelector('[data-icon="lock"]')).not.toBeNull();
+    expect(row.querySelector('[data-icon="chev"]')).not.toBeNull();
+    const first = screen.getAllByRole("list")[0];
+    const items = within(first).getAllByRole("listitem");
+    expect(items[1]).toContainElement(row);
+  });
+
+  it("is locked while a logout is pending", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    logOut.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(passwordRow()).toHaveAttribute("aria-disabled", "true");
+    await user.click(passwordRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => resolve(OK));
+    expect(changePassword).not.toHaveBeenCalled();
+  });
+});
+
+describe("/meny: the «Endre passord» sheet", () => {
+  it("holds both password fields, the hint, the submit and «Avbryt», with no client checks", async () => {
+    const user = userEvent.setup();
+    await renderMenu();
+    const sheet = await openPassword(user);
+    const current = currentField(sheet);
+    expect(current).toHaveAttribute("name", "current_password");
+    expect(current).toHaveAttribute("type", "password");
+    expect(current).toHaveAttribute("autocomplete", "current-password");
+    expect(current).toBeRequired();
+    const next = newField(sheet);
+    expect(next).toHaveAttribute("name", "new_password");
+    expect(next).toHaveAttribute("type", "password");
+    expect(next).toHaveAttribute("autocomplete", "new-password");
+    expect(next).toBeRequired();
+    expect(next).toHaveAccessibleDescription("Minst 8 tegn. Andre enheter logges ut.");
+    for (const field of [current, next]) {
+      expect(field).not.toHaveAttribute("minlength");
+      expect(field).not.toHaveAttribute("maxlength");
+      expect(field).not.toHaveAttribute("pattern");
+    }
+    expect(within(sheet).queryByLabelText(/gjenta|bekreft/i)).toBeNull();
+    expect(changeSubmit(sheet)).toHaveAttribute("type", "submit");
+    expect(changeSubmit(sheet).className).toMatch(/primary/);
+
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(changePassword).not.toHaveBeenCalled();
+  });
+
+  it("accepts pasted passwords and sends what is typed, also a short one", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(OK);
+    await renderMenu();
+    const sheet = await openPassword(user);
+    currentField(sheet).focus();
+    await user.paste("limt inn gammelt");
+    newField(sheet).focus();
+    await user.paste("kort");
+    await user.click(changeSubmit(sheet));
+    expect(changePassword).toHaveBeenCalledExactlyOnceWith({
+      current_password: "limt inn gammelt",
+      new_password: "kort",
+    });
+  });
+
+  it("a 204 closes the sheet, announces «Passordet er endret.» and stays on /meny", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(OK);
+    await renderMenu();
+    await change(user, await openPassword(user));
+    expect(changePassword).toHaveBeenCalledExactlyOnceWith({
+      current_password: "riktig hest",
+      new_password: "nytt passord",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Passordet er endret.");
+    expect(reset).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(passwordRow()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("a 403 wrong_password shows «Feil passord.» on the current field and focuses it", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(WRONG_CURRENT);
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet, "feil");
+
+    const current = currentField(sheet);
+    expect(screen.getByRole("dialog", { name: "Endre passord" })).toBe(sheet);
+    expect(current).toHaveAttribute("aria-invalid", "true");
+    expect(current).toHaveAccessibleDescription("Feil passord.");
+    expect(current).toHaveFocus();
+    expect(newField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(newField(sheet)).toHaveValue("nytt passord");
+    expect(announce).not.toHaveBeenCalled();
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-disabled");
+  });
+
+  it.each([
+    ["too_short", "Passordet må ha minst 8 tegn."],
+    ["too_long", "Passordet kan ha høyst 128 tegn."],
+  ])("a 422 %s shows its message on the new field and focuses it", async (code, message) => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(
+      refused(422, "invalid_input", [{ field: "new_password", code }]),
+    );
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    const next = newField(sheet);
+    expect(next).toHaveAttribute("aria-invalid", "true");
+    expect(next).toHaveAccessibleDescription(`Minst 8 tegn. Andre enheter logges ut. ${message}`);
+    expect(next).toHaveFocus();
+    expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("a 422 on both fields marks both and focuses the first", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(
+      refused(422, "invalid_input", [
+        { field: "new_password", code: "wrong_type" },
+        { field: "current_password", code: "missing" },
+      ]),
+    );
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(currentField(sheet)).toHaveAccessibleDescription("Fyll ut dette feltet.");
+    expect(currentField(sheet)).toHaveFocus();
+    expect(newField(sheet)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("errors that arrive after the sheet was closed are announced", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    changePassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    await change(user, await openPassword(user), "feil");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => resolve(WRONG_CURRENT));
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Feil passord.");
+  });
+
+  it("a 204 that arrives after the sheet was closed is still announced", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    changePassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    await change(user, await openPassword(user));
+    await user.keyboard("{Escape}");
+    await act(async () => resolve(OK));
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Passordet er endret.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens again with empty fields and no error", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(WRONG_CURRENT);
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet, "feil");
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    const again = await openPassword(user);
+    expect(currentField(again)).toHaveValue("");
+    expect(newField(again)).toHaveValue("");
+    expect(currentField(again)).not.toHaveAttribute("aria-invalid");
+    expect(within(again).queryByText("Feil passord.")).toBeNull();
+  });
+
+  it("a 401 resets and goes to the login page", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(NOT_LOGGED_IN);
+    await renderMenu();
+    await change(user, await openPassword(user));
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+  });
+
+  it("a lost change shows only the transport message, keeps the fields and never re-sends", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue({ kind: "transport" });
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(changePassword).toHaveBeenCalledOnce();
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(within(sheet).getByText(TRANSPORT)).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledExactlyOnceWith(TRANSPORT);
+    expect(currentField(sheet)).toHaveValue("riktig hest");
+    expect(newField(sheet)).toHaveValue("nytt passord");
+    expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("dialog", { name: "Endre passord" })).toBe(sheet);
+    expect(replace).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("an aborted change only unlocks", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue({ kind: "aborted" });
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(announce).not.toHaveBeenCalled();
+    expect(within(sheet).queryByText(TRANSPORT)).toBeNull();
+    expect(changeSubmit(sheet)).not.toHaveAttribute("aria-disabled");
+    expect(passwordRow()).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("dialog", { name: "Endre passord" })).toBe(sheet);
+  });
+
+  it("any other refusal shows the envelope's message in the sheet", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(refused(403, "origin_refused"));
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Melding fra serveren.");
+    expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("is single-flight: two presses send one request, and every row is locked", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    changePassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(changeSubmit(sheet)).toHaveAttribute("aria-disabled", "true");
+    await user.click(changeSubmit(sheet));
+    await user.type(newField(sheet), "{Enter}");
+    expect(changePassword).toHaveBeenCalledOnce();
+
+    await user.keyboard("{Escape}");
+    for (const name of ["Logg ut", "Logg ut på alle enheter"]) {
+      const row = screen.getByRole("button", { name });
+      expect(row).toHaveAttribute("aria-disabled", "true");
+      await user.click(row);
+    }
+    expect(passwordRow()).toHaveAttribute("aria-disabled", "true");
+    expect(deleteRow()).toHaveAttribute("aria-disabled", "true");
+    await user.click(deleteRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(logOut).not.toHaveBeenCalled();
+    expect(logOutEverywhere).not.toHaveBeenCalled();
+
+    await act(async () => resolve(OK));
+    expect(changePassword).toHaveBeenCalledOnce();
+    expect(passwordRow()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("can't be sent while a logout is pending, and a logout can't start during a change", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    changePassword.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    await change(user, await openPassword(user));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(logOut).not.toHaveBeenCalled();
+    await act(async () => resolve(OK));
+
+    let resolveLogout: (value: ApiResult<undefined>) => void = () => {};
+    logOut.mockReturnValue(new Promise((r) => (resolveLogout = r)));
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(logOut).toHaveBeenCalledOnce();
+    await user.click(passwordRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => resolveLogout(OK));
+    expect(changePassword).toHaveBeenCalledOnce();
   });
 });

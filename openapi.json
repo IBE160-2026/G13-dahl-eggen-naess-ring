@@ -217,6 +217,71 @@
         }
       }
     },
+    "/api/account/password": {
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Change Password",
+        "description": "Change the player's password with the current one (FR-4). This device stays\nlogged in; every other session and every unused reset link goes.\n\nNever `429`: at the login limit the answer is `401` and this session ends, as on\ndeletion. The cookie is left as it is.",
+        "operationId": "change_password_api_account_password_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`wrong_password`, with the current password's field code in `fields`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`: the new password is too short or too long, or a field is missing or not a string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`, also when the playtest lacks X-Client-IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/session": {
       "post": {
         "tags": [
@@ -594,6 +659,25 @@
   },
   "components": {
     "schemas": {
+      "ChangePasswordRequest": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest",
+        "description": "Both required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
       "ClientTimes": {
         "properties": {
           "saving_notice_s": {

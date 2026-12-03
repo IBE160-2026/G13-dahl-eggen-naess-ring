@@ -69,3 +69,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
   summary: For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
   evidence: `pending` lives in the game store and survives navigation, but the picked option is the screen's local state. Leaving via «Meny» mid-save and coming back shows `LifeGoalScreen` with locked radios and the pick-first `LockedButton` until the answer arrives. Invisible with millisecond saves; with 2.8's retries it can last seconds (review 2 of PR #196, decision on «Meny» staying live).
+
+## Deferred from: build review of spec-1-10-change-my-password (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-1-10-change-my-password.md`
+  summary: A login with the old password that is mid-bcrypt when `PUT /api/account/password` commits can still create a session, so another device stays logged in after the change; the same `log_in` lock and `password_hash` re-check as the Story 1.5 entry fixes it.
+  evidence: Story 1.10 review (EC2): `sessions_api.log_in` reads the hash unlocked and calls `create_session` after bcrypt; the change deletes the other sessions under the user lock, but a session inserted after it commits survives. FR-4 promises every other device logged out. Pre-existing since Story 1.4.

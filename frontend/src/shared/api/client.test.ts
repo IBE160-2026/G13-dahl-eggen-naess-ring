@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NONE_ENVELOPE, SETUP_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import {
   changeNickname,
+  changePassword,
   completeReset,
   deleteAccount,
   getGame,
@@ -251,6 +252,30 @@ describe("the API client", () => {
       status: 403,
       error,
     });
+  });
+
+  it("sends the password change as PUT /api/account/password with both passwords", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const body = { current_password: "riktig hest", new_password: "nytt passord" };
+    expect(await changePassword(body)).toEqual({ kind: "ok", data: undefined });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("PUT");
+    expect(request.url).toBe("http://lifemode.test/api/account/password");
+    expect(await request.json()).toEqual(body);
+  });
+
+  it("gives a wrong current password its refusal with the field code", async () => {
+    const error = {
+      code: "wrong_password",
+      message: "Feil passord.",
+      state: null,
+      fields: [{ field: "current_password", code: "wrong_password" }],
+    };
+    fetchMock.mockResolvedValue(json(403, error));
+    expect(
+      await changePassword({ current_password: "feil", new_password: "nytt passord" }),
+    ).toEqual({ kind: "refused", status: 403, error });
   });
 
   it("gives an invalid nickname its refusal with the field code", async () => {

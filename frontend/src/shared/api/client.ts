@@ -17,6 +17,7 @@ export type GameAction = GameRequest["action"];
 export type { GameEnvelope, PlayerView } from "./store";
 export type NicknameBody = components["schemas"]["NicknameRequest"];
 export type DeleteAccountBody = components["schemas"]["DeleteAccountRequest"];
+export type ChangePasswordBody = components["schemas"]["ChangePasswordRequest"];
 export type ResetRequestBody = components["schemas"]["ResetRequest"];
 export type ResetRequested = components["schemas"]["ResetRequested"];
 export type ResetCompleteBody = components["schemas"]["ResetComplete"];
@@ -115,6 +116,15 @@ export function changeNickname(body: NicknameBody): Promise<ApiResult<undefined>
  *  means the session is gone (also when too many wrong passwords ended it). Never retried. */
 export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().DELETE("/api/account", { body, signal }));
+}
+
+/** `PUT /api/account/password`: change the player's password with the current one (FR-4). A
+ *  204 keeps this device logged in and logs every other one out; the cookie is unchanged.
+ *  `403 wrong_password` carries the current password's field code, `422 invalid_input` the
+ *  new password's, and a `401` means the session is gone (also when too many wrong passwords
+ *  ended it). Never retried. */
+export function changePassword(body: ChangePasswordBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().PUT("/api/account/password", { body, signal }));
 }
 
 /** `POST /api/session`: log in; a 204 sets the session cookie. `401 login_failed` is a form
