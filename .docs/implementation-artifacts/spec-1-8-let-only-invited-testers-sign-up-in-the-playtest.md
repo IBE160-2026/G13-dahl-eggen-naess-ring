@@ -83,7 +83,7 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
 - `backend/app/shared/api/errors.py` -- `ErrorCode`, `FieldCode`, `MESSAGES`. `tests/test_api_errors.py` checks that every code has a message.
 - `backend/app/cli.py` -- argparse subparsers. Stories 1.5 (`reset-link`) and 2.1 (`content`) add commands directly in `main()`, so keep the kernel-command loop small to keep merge conflicts small. It builds the kernel with `build_kernel()` and passes `get_settings()` to `run`.
 - `backend/app/shared/persistence/db.py:33` `create_null_pool_engine` -- add `hide_parameters=True`, as `create_app_engine` has.
-- `backend/tests/kernel_order.txt` (new) and its test -- AD-21's golden file. List each ordered registration as `<point> <order> <owner>` (for now `sign_up_guard 10 playtest`), and compare it with `build_kernel()`.
+- `backend/tests/kernel_order.txt` and `backend/tests/test_kernel.py` -- AD-21's golden file, from 2.2 and 1.7 on `main`. Add `sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard` and `cli_command playtest owner=playtest`; `test_kernel.py` compares the file with `build_kernel()`.
 - `backend/tests/test_boundaries.py:24` `SLICES` -- add `playtest`. `tests/test_layout.py` requires `engine/ruff.toml` (copy `features/life/engine/ruff.toml`) and the models import.
 - `backend/tests/helpers.py` (`sign_up_body`, `unique_email`, `user_row`, `assert_refusal`), `conftest.py` (`settings` fixture, `sql`), and `tests/test_sign_up.py` (own `Settings` and log capture) -- reuse them. `tests/test_cli.py` `cli_env` shows CLI tests against the test database.
 - `frontend/src/features/account/messages.ts` -- `FIELD_MESSAGES.email.sign_up_closed`. `SignUpForm.tsx` already moves field errors to the form step and focuses the first one. `SignUpForm.test.tsx:224` (`refused(409, …)`) is the test pattern.
@@ -96,8 +96,8 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
 - [x] `backend/app/settings.py`, `.env.example`, `compose.yaml`, `backend/tests/conftest.py` -- `playtest_records`.
 - [x] `backend/app/shared/api/email.py`, `features/account/validation.py` -- move the two email functions.
 - [x] `backend/app/shared/api/errors.py` -- the codes and the message.
-- [x] `backend/app/shared/engine/kernel.py`, `shared/tests/test_kernel.py`, `backend/tests/kernel_order.txt` (+ test) -- the sign-up guard and CLI command points, sorted, duplicate `order` or name refused, owner recorded.
-- [x] `backend/app/shared/persistence/models/users.py`, `features/playtest/{__init__,contrib,models,guard,codes,cli}.py`, `features/playtest/engine/{__init__.py,ruff.toml}`, `migrations/versions/0003_playtest.py`, `registry.py` -- the slice, table and migration. `codes.py` parses and validates the file, purely.
+- [x] `backend/app/shared/engine/kernel.py`, `shared/tests/test_kernel.py`, `backend/tests/kernel_order.txt` (`tests/test_kernel.py`) -- the sign-up guard and CLI command points, sorted, duplicate `order` or name refused, owner recorded.
+- [x] `backend/app/shared/persistence/models/users.py`, `features/playtest/{__init__,contrib,models,guard,codes,cli}.py`, `features/playtest/engine/{__init__.py,ruff.toml}`, `migrations/versions/0005_playtest.py`, `registry.py` -- the slice, table and migration. `codes.py` parses and validates the file, purely.
 - [x] `backend/app/features/account/api.py`, `main.py`, `cli.py`, `shared/persistence/db.py` -- run the guards, declare the 403, pass the kernel in, dispatch the kernel's CLI commands, add `hide_parameters`.
 - [x] `backend/app/features/playtest/tests/test_codes.py`, `backend/tests/test_sign_up_closed.py`, `backend/tests/test_playtest_cli.py`, `tests/test_boundaries.py` -- every matrix row, plus log capture with no email in any guard or CLI log line.
 - [x] `openapi.json`, `frontend/src/shared/api/schema.d.ts`, `frontend/src/features/account/messages.ts`, `SignUpForm.test.tsx` -- regenerate, add the copy, and test that a 403 `sign_up_closed` shows the text on the email field with focus there and no links.
@@ -107,6 +107,32 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
 **Acceptance Criteria:**
 - Given `PLAYTEST_RECORDS=true` and a loaded list, when an unlisted address signs up on `/ny-bruker`, then the email field shows the sign-up-closed text, and no user is created. The backend tests and Vitest cover this, and the manual check covers it end to end.
 - Given a PR, when CI runs, then ruff, lint-imports (with `playtest` independent), pytest, the openapi staleness check, `api:check`, ESLint, stylelint, tsc, Vitest and Playwright pass.
+
+### Review Findings
+
+Review 2 (2026-12-03), PR #191 after merging `main` with Story 2.3 (`bdd3474`): blind hunter (B), edge-case hunter (E), verification gap (V) and acceptance auditor (A), on `origin/main...HEAD` without `.logs/`.
+
+- [x] [Review][Patch] The frozen spec text no longer matches the code, and the Spec Change Log is empty. Decided by the human on 2026-12-03 (review 2): record the three changes with their reasons in the Spec Change Log and leave the frozen text as it is — the Always list says migration `0003_playtest` (it is `0005_playtest`, #192) and compose `"false"` (it is `${PLAYTEST_RECORDS:-false}`, B10). The Never list says "no `is_test` reads", but `delete_account` now reads `users.is_test` for 1.7's hooks, as spec 1.7 asked. Each change is explained in the Implementation Notes or the Triage Log, but whoever reads the constraints sees a contradiction. The frozen section is human-owned. Low. (A)
+- [x] [Review][Patch] No test pins the `LOCK TABLE` that serializes two `load-codes` runs: deleting it, or weakening it to a mode that doesn't conflict with itself, keeps every test green, and two overlapping reloads would then leave the union of both files. Add a test where one transaction holds the lock, a reload waits, and finishes with the new file once the lock is released. Medium. (V, B) [backend/tests/test_playtest_cli.py]
+- [x] [Review][Patch] The lock comment says sign-ups keep going while a reload runs, but `ON CONFLICT DO UPDATE` row-locks every listed address, so a listed tester's `FOR SHARE` waits until the reload commits. Reword it to what holds: the table lock doesn't block the guard, the upserted rows do, briefly. Low. (V, E) [backend/app/features/playtest/cli.py:76]
+- [x] [Review][Patch] The non-frozen spec text is stale after the merges and the first review: Tasks name `0003_playtest.py`; the Code Map calls `kernel_order.txt` new, gives the format `<point> <order> <owner>` and names the removed `test_kernel_order.py`; the Design Notes still say the migration renumbers to `0004`, and that every refused request costs the same time (B6 found that false). CLAUDE.md asks that the story is updated in the same PR. Low. (B, A) [.docs/implementation-artifacts/spec-1-8-let-only-invited-testers-sign-up-in-the-playtest.md]
+- [x] [Review][Patch] The manual-check steps put `codes.csv` in the repo root, which `.gitignore` doesn't cover, and never empty the local `tester_codes` afterwards. Real tester addresses could be committed or linger in the local database (NFR-3). Use made-up addresses, keep the file outside the repo, and load an empty list in step 3. Low. (B) [frontend/e2e/manual-checks.md:24]
+- [x] [Review][Patch] The spine's «CLI, jobs, seeds» row still says only «CLI commands». It should give the shape slices register (`add_cli_command(name, help, configure(parser), run(args, settings) -> int)`, a duplicate name refused at `build()`), as the shell-hooks row does for the guard. Low. (B) [.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md:358]
+
+**Rejected**
+
+- AC1's manual check was run by Claude with Playwright and has no screen-reader row (A, B) — accepted by the human on 2026-12-03 (review 2): the rows say honestly how they were run.
+- The spec says `done` while the sprint says `review` (B, A) — false: `done` is how the build leaves a spec (1.5, 1.6, 1.7 C21, 2.3).
+- `mark-test` reports an unknown address given twice as two problems (B) — false: problems are reported per argument position, as for invalid addresses; the success count is users, which is right.
+- `line N` points at a quoted field's last line when it spans lines (B, E) — low: an `email,code` file with a newline inside a quoted field is not an everyday file, and the fix adds line tracking.
+- The `csv.Error` branch is untested and stops at the first error (B, E) — low: with the default dialect only a field over `csv.field_size_limit()` reaches it.
+- `load-codes -` with no stdin, or run at a terminal with nothing piped in (E) — low: same as Review 1 (E2); waiting for EOF is what `-` means.
+- A slice CLI name that clashes with a built-in or is invalid (E) — low: argparse fails loudly at the first run. Same as Review 1 (E1).
+- `app/cli.py` builds the kernel for every command (B) — low: a `KernelError` also breaks the app and the test suite, so it can't ship unnoticed.
+- `validation.py` re-exports the email functions without `__all__` (B) — false: `validation.py` uses both itself, so no tool strips the import. Same as Review 1 (B13).
+- The golden file lists `cli_command` without its function, and `cli_commands` is unsorted (B) — low: a command is identified by its name; no named harm.
+- `delete_account` reads `is_test` in the `SELECT … FOR UPDATE`, not the `RETURNING` (A) — false: the row is locked, so the two are the same.
+- CI can't be seen from the diff (A) — not a code finding: Backend and Frontend are green on `bdd3474`; the Compose smoke test failed once on 2.3's WebKit `life-goal.spec.ts` title check, the same flake 2.3's branch had, and was rerun.
 
 ## Implementation Notes
 
@@ -123,6 +149,11 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
   - **Checks run locally:** pytest (656 passed), ruff, format, lint-imports, every frontend check, Vitest (236) and `lint:selftest` (23).
 
 ## Spec Change Log
+
+- **2026-12-03, Review 2 (code review of PR #191, decided by the human, SE):** three frozen lines no longer match the code. The frozen text stays as approved, and the changes are recorded here:
+  - **Migration:** Boundaries (Tables) says `0003_playtest`. It is `0005_playtest` with `down_revision = "0004"`, because 1.5's `0003_reset_links` and 2.2's `0004_game` merged first (#192).
+  - **Compose:** Boundaries (Setting) says compose sets `"false"`. It reads `${PLAYTEST_RECORDS:-false}`, as `SIGN_UP_LIMIT_PER_HOUR` does, so the manual check can turn the switch on from the shell without editing the tracked `compose.yaml` (Review 1, B10). The default is still off.
+  - **`is_test` read:** Never says "no `is_test` reads (10.1/10.2)". `delete_account` now reads `users.is_test` and passes it to the on-account-deleted hooks, as Story 1.7's spec asked once this column existed. The Never line was meant for 10.1/10.2's records and exports, and nothing in 1.8 reads the flag for those.
 
 ## Review Triage Log
 
@@ -155,11 +186,11 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
 
 ## Design Notes
 
-- **Guard after bcrypt:** the request session then touches the database only once bcrypt is done, so a request still holds one pool connection at a time (1.3's rule). Every refused request does the same work, so timing reveals nothing.
+- **Guard after bcrypt:** the request session then touches the database only once bcrypt is done, so a request still holds one pool connection at a time (1.3's rule). An unlisted address costs the same time whether or not it has a user, so timing doesn't reveal that; a 422 skips bcrypt, so not every refusal costs the same (Review 1, B6).
 - **`FOR SHARE` and upsert-then-delete:** a reload waits for an in-flight sign-up on a removed address. An address on both lists keeps its row, so READ COMMITTED's re-check finds the updated row instead of a deleted one.
 - **CLI through the kernel:** AD-21 has slices register their CLI commands. Stories 1.5 and 2.1 add theirs directly in `cli.py`, which the spine allows for a composition root. 1.8 follows the spine, so `playtest` never appears in `cli.py`.
 - **Runtime gate:** `build_kernel()` takes no settings, so registration can't depend on the switch. The behaviour equals AD-15's "registers while on".
-- **Migration number:** Story 1.5 (`story/1.5-nytt-passord`) also adds a `0003`. Whichever merges second renumbers to `0004` and sets its `down_revision`. `test_single_alembic_head` catches a miss.
+- **Migration number:** Story 1.5 (`0003_reset_links`) and 2.2 (`0004_game`) merged first, so this story's migration is `0005_playtest` with `down_revision = "0004"` (#192). `test_single_alembic_head` catches a miss.
 
 ## Verification
 

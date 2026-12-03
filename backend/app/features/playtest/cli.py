@@ -75,7 +75,9 @@ async def _replace_codes(database_url: str, codes: dict[str, str]) -> tuple[int,
         async with engine.begin() as connection:
             # Two reloads at once would each delete only what their own snapshot saw and
             # leave the union of both files. This mode conflicts with itself, not with
-            # the guard's FOR SHARE, so sign-ups keep going while a reload runs.
+            # the guard's FOR SHARE, so the table lock never stops a sign-up. The upsert
+            # and the delete still row-lock every address they touch, so a sign-up for
+            # one of those waits, briefly, for the reload to commit.
             await connection.execute(text("LOCK TABLE tester_codes IN SHARE ROW EXCLUSIVE MODE"))
             if codes:
                 rows = [{"normalized_address": a, "code": c} for a, c in codes.items()]

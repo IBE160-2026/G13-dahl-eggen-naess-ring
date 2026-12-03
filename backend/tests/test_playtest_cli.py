@@ -5,6 +5,7 @@
 every test here starts and ends with an empty list.
 """
 
+import asyncio
 import io
 import logging
 import uuid
@@ -121,6 +122,33 @@ def test_an_empty_list_empties_the_table(
     assert load(tmp_path, "email,code\n") == 0
     assert rows(sql) == {}
     assert "Loaded 0 tester code(s); removed 2." in capsys.readouterr().out
+
+
+async def _reload_during_another(database_url: str) -> tuple[int, int]:
+    """Another reload is mid-transaction: it has written a row it hasn't committed. This
+    reload must wait for it, then delete that row too, or the two files would merge."""
+    other = create_null_pool_engine(database_url)
+    try:
+        async with other.begin() as connection:
+            await connection.execute(text("INSERT INTO tester_codes VALUES ('d@eks.no', 'D1')"))
+            reload = asyncio.create_task(
+                playtest_cli._replace_codes(database_url, {"c@eks.no": "C1"})
+            )
+            done, _ = await asyncio.wait({reload}, timeout=0.3)
+            assert not done, "the reload did not wait for the reload in progress"
+        return await reload
+    finally:
+        await other.dispose()
+
+
+def test_a_reload_waits_for_a_reload_in_progress(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, database_url: str, tmp_path: Path
+) -> None:
+    assert load(tmp_path, "a@eks.no,A1\nb@eks.no,B1\n") == 0
+    # Without the table lock the reload would finish at once, removing only a and b,
+    # and the other reload's d would survive its commit: the union of both files.
+    assert asyncio.run(_reload_during_another(database_url)) == (1, 3)
+    assert rows(sql) == {"c@eks.no": "C1"}
 
 
 @pytest.mark.parametrize(

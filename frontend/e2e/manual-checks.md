@@ -23,16 +23,19 @@ No manual run yet. The first round is due before the playtest (planned from abou
 
 Compose keeps `PLAYTEST_RECORDS` off by default, so Playwright can't reach this state. Run
 it by hand against a backend with the switch on and a tester list loaded. Locally, from the
-repo root, with a `codes.csv` of `email,code` rows:
+repo root, with a `../codes.csv` of `email,code` rows. Use made-up addresses, never the real
+tester list, and keep the file outside the repo, so it can't be committed (NFR-3):
 
 1. Start the stack with the switch on (it is read from the shell, like
    `SIGN_UP_LIMIT_PER_HOUR`):
    - Git Bash: `PLAYTEST_RECORDS=true docker compose up -d --build --wait`
    - PowerShell: `$env:PLAYTEST_RECORDS = "true"; docker compose up -d --build --wait`
 2. Load the list:
-   - Git Bash: `docker compose exec -T backend python -m app.cli playtest load-codes - < codes.csv`
-   - PowerShell: `Get-Content codes.csv | docker compose exec -T backend python -m app.cli playtest load-codes -`
-3. Afterwards, start the stack again without the variable (PowerShell:
+   - Git Bash: `docker compose exec -T backend python -m app.cli playtest load-codes - < ../codes.csv`
+   - PowerShell: `Get-Content ../codes.csv | docker compose exec -T backend python -m app.cli playtest load-codes -`
+3. Afterwards, empty the list (both shells:
+   `echo email,code | docker compose exec -T backend python -m app.cli playtest load-codes -`),
+   delete `../codes.csv`, and start the stack again without the variable (PowerShell:
    `Remove-Item Env:PLAYTEST_RECORDS`) to open sign-up again.
 
 | Check                                                                                                                                                                                | Device / tool                                           | Result | Date       | By                          |
