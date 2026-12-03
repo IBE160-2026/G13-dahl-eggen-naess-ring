@@ -1,6 +1,9 @@
 """The account: sign-up and the nickname change (FR-1, AD-10).
 
-- `POST /api/account`: limit -> validate -> insert the user -> session -> cookie.
+- `POST /api/account`: limit -> validate -> hash -> sign-up guards -> insert the user
+  -> session -> cookie. While PLAYTEST_RECORDS is on, the kernel's sign-up guards run
+  just before the insert, so an unlisted address gets `403 sign_up_closed` and never
+  learns whether it has a user (FR-50, AD-15, Story 1.8).
   Every request that reaches the handler is counted first, so refused ones use the
   budget too. The count runs in its own short transaction, committed before
   validation and bcrypt, so the row survives any refusal and the per-network lock
@@ -238,13 +241,29 @@ async def _count_attempt(
         raise _refuse(AppError(ErrorCode.rate_limited, 429, []))
 
 
-def build_account_router() -> APIRouter:
+async def _run_sign_up_guards(kernel: Kernel, db: AsyncSession, normalized_email: str) -> None:
+    """Runs every guard in order and raises the first refusal (AD-15, AD-21)."""
+    for entry in kernel.sign_up_guards:
+        refusal = await entry.guard(db, normalized_email)
+        if refusal is None:
+            continue
+        if not isinstance(refusal, AppError):
+            # A programming error in the guard, so a 500, not a refusal.
+            raise TypeError(f"sign-up guard from {entry.owner!r} returned a non-AppError")
+        raise _refuse(refusal)
+
+
+def build_account_router(kernel: Kernel) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["account"])
 
     @router.post(
         "/account",
         status_code=204,
         responses={
+            403: {
+                "model": ErrorEnvelope,
+                "description": "`sign_up_closed`: the playtest is on, the address isn't listed.",
+            },
             409: {"model": ErrorEnvelope, "description": "`email_in_use`: the address has a user."},
             422: {
                 "model": ErrorEnvelope,
@@ -279,6 +298,10 @@ def build_account_router() -> APIRouter:
             raise _refuse(error) from None
 
         password_hash = await run_in_threadpool(hash_password, valid.password)
+        # After bcrypt, so the request session touches the database only now, and an
+        # unlisted address costs the same whether or not it has a user (FR-50, NFR-3).
+        if settings.playtest_records:
+            await _run_sign_up_guards(kernel, db, valid.email)
         user_id = await db.scalar(
             insert(User)
             .values(

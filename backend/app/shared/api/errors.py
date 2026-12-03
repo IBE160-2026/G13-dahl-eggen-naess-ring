@@ -41,6 +41,7 @@ class ErrorCode(StrEnum):
     invalid_option = "invalid_option"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
+    sign_up_closed = "sign_up_closed"
 
 
 class FieldCode(StrEnum):
@@ -52,6 +53,9 @@ class FieldCode(StrEnum):
     invalid_email = "invalid_email"
     email_in_use = "email_in_use"
     wrong_password = "wrong_password"
+    # Only a code: the field text is the frontend's (messages.ts), worded as
+    # MESSAGES[ErrorCode.sign_up_closed].
+    sign_up_closed = "sign_up_closed"
 
 
 MESSAGES: dict[ErrorCode, str] = {
@@ -73,6 +77,11 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.invalid_option: "Det valget finnes ikke her. Velg et av alternativene du ser.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
+    # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.
+    ErrorCode.sign_up_closed: (
+        "Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt "
+        "til, eller ta kontakt med teamet."
+    ),
 }
 
 # Who gives the player a reset link (AD-11): an email, or the team (the playtest).

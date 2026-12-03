@@ -58,6 +58,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "403": {
+            "description": "`sign_up_closed`: the playtest is on, the address isn't listed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "409": {
             "description": "`email_in_use`: the address has a user.",
             "content": {
@@ -808,7 +818,8 @@
           "already_chosen",
           "invalid_option",
           "reset_link_invalid",
-          "wrong_password"
+          "wrong_password",
+          "sign_up_closed"
         ],
         "title": "ErrorCode"
       },
@@ -872,7 +883,8 @@
           "invalid_chars",
           "invalid_email",
           "email_in_use",
-          "wrong_password"
+          "wrong_password",
+          "sign_up_closed"
         ],
         "title": "FieldCode"
       },

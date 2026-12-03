@@ -39,7 +39,9 @@ async def delete_account(
     """
     user = (
         await session.execute(
-            select(User.email, User.last_active_at).where(User.id == user_id).with_for_update()
+            select(User.email, User.last_active_at, User.is_test)
+            .where(User.id == user_id)
+            .with_for_update()
         )
     ).one_or_none()
     if user is None:
@@ -62,10 +64,10 @@ async def delete_account(
     )
     if deleted_id is None:
         return None
-    # `is_test` comes with Story 1.8's `users.is_test`; until then no test users exist.
-    # `removed` is set by the playtest's own removal (Story 10.1). Both are only passed on.
+    # `is_test` is Story 1.8's `users.is_test`, set by `playtest mark-test`. `removed` is
+    # set by the playtest's own removal (Story 10.1). Both are only passed on.
     deleted = DeletedUser(
-        user_id=deleted_id, normalized_email=user.email, is_test=False, removed=False
+        user_id=deleted_id, normalized_email=user.email, is_test=user.is_test, removed=False
     )
     for entry in kernel.on_account_deleted:
         try:

@@ -101,7 +101,7 @@ def create_app(
     install_schema_routes(app, settings.docs_enabled)
     add_component_schemas(app, game_request_schemas(kernel))
     app.include_router(build_health_router())
-    app.include_router(build_account_router())
+    app.include_router(build_account_router(kernel))
     app.include_router(build_session_router())
     app.include_router(build_reset_router())
     app.include_router(build_game_router(kernel))

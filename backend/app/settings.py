@@ -96,6 +96,10 @@ class Settings(BaseSettings):
         # only whitespace is a typo, not a key.
         return (value or "").strip() or None
 
+    # The one playtest switch (AD-15, FR-50): the sign-up guard, the tester-code list and
+    # its CLI. Off by default and everywhere but the playtest; APP_ENV never gates these.
+    playtest_records: bool = False
+
     @field_validator("database_url")
     @classmethod
     def _normalize_database_url(cls, value: str) -> str:

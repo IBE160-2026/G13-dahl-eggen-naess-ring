@@ -159,6 +159,23 @@ def test_delete_removes_the_user_every_session_and_the_reset_link(
         assert client.post("/api/session", json=login).status_code == 401
 
 
+def test_a_marked_test_user_is_passed_on_as_is_test(
+    database_url: str, content: ContentSet, settings: Settings, sql: SqlRunner, ip: str
+) -> None:
+    """`users.is_test` (Story 1.8, `playtest mark-test`) reaches the hooks (AD-15)."""
+    calls: list[DeletedUser] = []
+
+    async def record(session: Any, deleted: DeletedUser) -> None:
+        calls.append(deleted)
+
+    app = create_app(kernel_with((10, record)), settings, content)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        email, user_id = new_user(client, sql)
+        sql("UPDATE users SET is_test = true WHERE id = :id", id=user_id)
+        assert delete_account(client, ip).status_code == 204
+    assert calls == [DeletedUser(user_id, email, is_test=True, removed=False)]
+
+
 def test_the_same_address_can_sign_up_again(client: TestClient, sql: SqlRunner, ip: str) -> None:
     body = sign_up_body()
     assert client.post("/api/account", json=body).status_code == 204

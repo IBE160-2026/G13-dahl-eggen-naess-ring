@@ -1,4 +1,5 @@
-"""The FR-1 validators: one email normalizer, one nickname normalizer, one sign-up check.
+"""The FR-1 validators: one nickname normalizer and one sign-up check, with the one
+email normalizer from `shared.api.email`.
 
 Stories 1.4-1.10 reuse these: login and reset match addresses through
 `normalize_email`, and a nickname change checks through `nickname_error`.
@@ -7,9 +8,12 @@ Stories 1.4-1.10 reuse these: login and reset match addresses through
 import unicodedata
 from dataclasses import dataclass
 
+from app.shared.api.email import is_valid_email, normalize_email
 from app.shared.api.errors import AppError, ErrorCode, FieldCode, FieldError
 
-MAX_EMAIL_LENGTH = 254
+# The email functions live in `shared.api.email` (rule of two: `playtest` uses them too)
+# and are imported here, so `from ...validation import normalize_email` keeps working.
+
 NICKNAME_PUNCTUATION = frozenset(" -")
 ASCII_DIGITS = frozenset("0123456789")
 
@@ -31,25 +35,6 @@ class SignUp:
     email: str
     password: str
     nickname: str
-
-
-def normalize_email(raw: str) -> str:
-    """Outer whitespace stripped and lower-cased; dots and `+tags` are kept (FR-1)."""
-    return raw.strip().lower()
-
-
-def is_valid_email(email: str) -> bool:
-    """For a normalized address: one `@`, a local part, a dotted domain, no whitespace
-    and no control or other `C*` characters."""
-    if len(email) > MAX_EMAIL_LENGTH or email.count("@") != 1:
-        return False
-    if any(char.isspace() for char in email):
-        return False
-    # Control, format, surrogate and unassigned characters (NUL can't be stored).
-    if any(unicodedata.category(char).startswith("C") for char in email):
-        return False
-    local, domain = email.split("@")
-    return bool(local) and "." in domain and not domain.startswith(".") and not domain.endswith(".")
 
 
 def normalize_nickname(raw: str) -> str:

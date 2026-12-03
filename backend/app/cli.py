@@ -11,6 +11,8 @@
   for the manifest of a version being frozen (AD-7).
 - `python -m app.cli clear-game-data [--yes]`: delete every playthrough and action log
   row; accounts are kept (AD-7, #123). Outside `local`/`ci` it needs `--yes`.
+- Every command a slice registers in the kernel (`add_cli_command`, AD-21), e.g.
+  `python -m app.cli playtest ...` (Story 1.8).
 """
 
 import argparse
@@ -196,7 +198,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     clear.add_argument("--yes", action="store_true", help="required outside local and ci")
 
+    # The slices' own commands, registered in the kernel (AD-21).
+    registered = {entry.name: entry for entry in build_kernel().cli_commands}
+    for entry in registered.values():
+        entry.configure(commands.add_parser(entry.name, help=entry.help))
+
     args = parser.parse_args(argv)
+    if args.command in registered:
+        settings = get_settings()
+        configure_logging(settings.log_level)
+        return registered[args.command].run(args, settings)
     if args.command == "clear-game-data":
         return clear_game_data(args.yes)
     if args.command == "schema":

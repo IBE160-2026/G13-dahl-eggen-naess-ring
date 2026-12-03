@@ -55,6 +55,7 @@ services:
       JOBS_ENABLED: "true"
       JOBS_HOUR_UTC: "3"
       ACCOUNT_INACTIVE_MONTHS: "12"
+      PLAYTEST_RECORDS: ${PLAYTEST_RECORDS:-false}
     depends_on:
       db:
         condition: service_healthy

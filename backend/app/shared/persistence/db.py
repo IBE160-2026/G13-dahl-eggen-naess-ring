@@ -31,8 +31,12 @@ def create_app_engine(database_url: str, pool_size: int) -> AsyncEngine:
 
 
 def create_null_pool_engine(database_url: str) -> AsyncEngine:
-    """For Alembic and CLI commands, which must not hold pooler clients (AD-14)."""
-    return create_async_engine(database_url, poolclass=NullPool)
+    """For Alembic and CLI commands, which must not hold pooler clients (AD-14).
+
+    `hide_parameters`, as in `create_app_engine`: a CLI error never echoes an address
+    or a tester code (NFR-3).
+    """
+    return create_async_engine(database_url, poolclass=NullPool, hide_parameters=True)
 
 
 def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

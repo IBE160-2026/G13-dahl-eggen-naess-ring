@@ -47,7 +47,14 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
     """A new kernel field whose entries carry an `order` must be added to `order_lines()`,
     or its run order would change unseen (AD-21; carried over from Story 1.7's check)."""
     kernel = build_kernel()
-    listed = {"sections", "start_hooks", "facts", "on_account_deleted", "daily_jobs"}
+    listed = {
+        "sections",
+        "start_hooks",
+        "facts",
+        "on_account_deleted",
+        "daily_jobs",
+        "sign_up_guards",
+    }
     ordered = {
         field.name
         for field in dataclasses.fields(kernel)

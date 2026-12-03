@@ -1,0 +1,15 @@
+# A pure engine package (AD-1). A child banned-api table replaces the parent's,
+# so this repeats app/ruff.toml's list and adds the clock bans.
+extend = "../../../ruff.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"importlib.import_module".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"importlib.util.spec_from_file_location".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"builtins.__import__".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"pkgutil.iter_modules".msg = "Module discovery hides dependencies from import-linter (AD-21)."
+"runpy".msg = "Dynamic imports hide dependencies from import-linter (AD-21)."
+"sys.modules".msg = "Module lookups hide dependencies from import-linter (AD-21)."
+"datetime.datetime.now".msg = "The engine never reads a clock; the shell passes time in (AD-1)."
+"datetime.datetime.today".msg = "The engine never reads a clock; the shell passes time in (AD-1)."
+"datetime.datetime.utcnow".msg = "The engine never reads a clock; the shell passes time in (AD-1)."
+"datetime.date.today".msg = "The engine never reads a clock; the shell passes time in (AD-1)."

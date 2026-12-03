@@ -241,6 +241,27 @@ describe("SignUpForm: refusals", () => {
     );
   });
 
+  it("says the playtest is closed to this address on the email field, with no links", async () => {
+    const user = userEvent.setup();
+    signUp.mockResolvedValue(
+      refused(403, "sign_up_closed", [{ field: "email", code: "sign_up_closed" }]),
+    );
+    render(<SignUpForm />);
+    await fillAndContinue(user);
+    await user.click(screen.getByRole("button", { name: "Lag bruker" }));
+
+    const email = screen.getByLabelText("E-post");
+    expect(email).toHaveFocus();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription(
+      "Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt til, eller ta kontakt med teamet.",
+    );
+    expect(email).toHaveValue("Ola@Eksempel.no");
+    const error = screen.getByText(/^Påmeldingen er bare for inviterte testere\./);
+    expect(within(error).queryAllByRole("link")).toHaveLength(0);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("says when there are too many attempts from this network", async () => {
     const user = userEvent.setup();
     signUp.mockResolvedValue(refused(429, "rate_limited", []));

@@ -13,6 +13,9 @@ const FIELD_MESSAGES: Record<SignUpField, Partial<Record<FieldCode, string>>> = 
     // Shown with links by the form; this is the text without them.
     email_in_use:
       "Det finnes allerede en bruker med denne e-posten. Logg inn eller lag nytt passord.",
+    // Playtest only (FR-50; EXPERIENCE: Sign-up closed). No links, and never a hint of a user.
+    sign_up_closed:
+      "Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt til, eller ta kontakt med teamet.",
   },
   password: {
     too_short: "Passordet må ha minst 8 tegn.",

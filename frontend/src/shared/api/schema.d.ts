@@ -281,7 +281,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "invalid_option" | "reset_link_invalid" | "wrong_password";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "invalid_option" | "reset_link_invalid" | "wrong_password" | "sign_up_closed";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -298,7 +298,7 @@ export interface components {
          * FieldCode
          * @enum {string}
          */
-        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use" | "wrong_password";
+        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use" | "wrong_password" | "sign_up_closed";
         /** FieldError */
         FieldError: {
             /** Field */
@@ -648,6 +648,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description `sign_up_closed`: the playtest is on, the address isn't listed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
             };
             /** @description `email_in_use`: the address has a user. */
             409: {

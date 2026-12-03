@@ -12,11 +12,12 @@ key raises `KernelError`. `backend/tests/kernel_order.txt` is the golden listing
 Story 2.2 adds the extension points the start needs: state sections, actions, start
 hooks, facts and view parts. Story 2.3 adds the kernel's own sections (`draws`,
 `ledger`, `choices`, `results`) and slice actions with their handlers. Story 1.7 adds
-the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. The others
-come with the stories that first need them.
+the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. Story 1.8
+adds the sign-up guards (a shell hook) and the slices' CLI commands. The others come
+with the stories that first need them.
 
-Shell hooks are typed with `Any` for the session and the settings, so the kernel
-imports no sqlalchemy or settings.
+Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
+and args, so the kernel imports no sqlalchemy, argparse types or settings.
 """
 
 from collections.abc import Awaitable, Callable
@@ -111,6 +112,12 @@ class DeletedUser:
 OnAccountDeleted = Callable[[Any, DeletedUser], Awaitable[None]]
 # `run(session, now, kernel, settings)`: one daily job (AD-21 «CLI, jobs, seeds»).
 DailyJobRun = Callable[[Any, datetime, "Kernel", Any], Awaitable[None]]
+# `guard(session, normalized_email)` -> an `AppError` refusal, or None to let it through.
+SignUpGuard = Callable[[Any, str], Awaitable[Exception | None]]
+# `configure(parser)` adds the command's arguments to its argparse subparser.
+CliConfigure = Callable[[Any], None]
+# `run(args, settings)` -> the process exit code.
+CliRun = Callable[[Any, Any], int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +140,26 @@ class DailyJob:
 
 
 @dataclass(frozen=True, slots=True)
+class SignUpGuardEntry:
+    """A shell hook sign-up runs before the email-in-use check (AD-15, Story 1.8)."""
+
+    order: int
+    owner: str
+    guard: SignUpGuard
+
+
+@dataclass(frozen=True, slots=True)
+class CliCommand:
+    """A `python -m app.cli <name> ...` command a slice brings (AD-21 «CLI, jobs, seeds»)."""
+
+    name: str
+    help: str
+    owner: str
+    configure: CliConfigure
+    run: CliRun
+
+
+@dataclass(frozen=True, slots=True)
 class Kernel:
     """Every registration, frozen. Built once per process by `registry.build_kernel()`."""
 
@@ -151,6 +178,9 @@ class Kernel:
     on_account_deleted: tuple[OnAccountDeletedEntry, ...] = ()
     # Sorted by `order`; the daily runner runs them in this order.
     daily_jobs: tuple[DailyJob, ...] = ()
+    # Sorted by `order`; sign-up runs them in this order while PLAYTEST_RECORDS is on.
+    sign_up_guards: tuple[SignUpGuardEntry, ...] = ()
+    cli_commands: tuple[CliCommand, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
@@ -182,6 +212,11 @@ class Kernel:
             f"daily_job {j.name} order={j.order} owner={j.owner} {_qualname(j.run)}"
             for j in self.daily_jobs
         ]
+        lines += [
+            f"sign_up_guard order={g.order} owner={g.owner} {_qualname(g.guard)}"
+            for g in self.sign_up_guards
+        ]
+        lines += [f"cli_command {c.name} owner={c.owner}" for c in self.cli_commands]
         return lines
 
 
@@ -203,6 +238,8 @@ class KernelBuilder:
         self._owner = KERNEL
         self._on_account_deleted: list[OnAccountDeletedEntry] = []
         self._daily_jobs: list[DailyJob] = []
+        self._sign_up_guards: list[SignUpGuardEntry] = []
+        self._cli_commands: list[CliCommand] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -290,6 +327,22 @@ class KernelBuilder:
             DailyJob(name=name, order=order, owner=self._slice_owner(), run=run)
         )
 
+    def add_sign_up_guard(self, order: int, guard: SignUpGuard) -> None:
+        """Register a sign-up guard (AD-15). A duplicate `order` is refused at `build()`."""
+        self._check_open()
+        self._sign_up_guards.append(
+            SignUpGuardEntry(order=order, owner=self._slice_owner(), guard=guard)
+        )
+
+    def add_cli_command(self, name: str, help: str, configure: CliConfigure, run: CliRun) -> None:
+        """Register a CLI command. A duplicate `name` is refused at `build()`."""
+        self._check_open()
+        self._cli_commands.append(
+            CliCommand(
+                name=name, help=help, owner=self._slice_owner(), configure=configure, run=run
+            )
+        )
+
     def build(self) -> Kernel:
         self._check_open()
         _unique_orders("state section", [s.order for s in self._sections])
@@ -300,6 +353,10 @@ class KernelBuilder:
         job_names = [job.name for job in self._daily_jobs]
         if len(set(job_names)) != len(job_names):
             raise KernelError(f"daily job names repeat: {sorted(job_names)}")
+        _unique_orders("sign_up_guard", [g.order for g in self._sign_up_guards])
+        command_names = [command.name for command in self._cli_commands]
+        if len(set(command_names)) != len(command_names):
+            raise KernelError(f"cli command names repeat: {sorted(command_names)}")
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -318,6 +375,8 @@ class KernelBuilder:
             player_view_type=_view_model(view_parts),
             on_account_deleted=tuple(sorted(self._on_account_deleted, key=lambda e: e.order)),
             daily_jobs=tuple(sorted(self._daily_jobs, key=lambda job: job.order)),
+            sign_up_guards=tuple(sorted(self._sign_up_guards, key=lambda g: g.order)),
+            cli_commands=tuple(self._cli_commands),
         )
 
     def _slice_owner(self) -> str:
