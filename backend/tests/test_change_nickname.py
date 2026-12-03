@@ -7,6 +7,7 @@ import json
 import logging
 import unicodedata
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -16,8 +17,10 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
+from app.shared.api.auth import current_session
 from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.api.logging import JsonFormatter
+from app.shared.persistence.models import UserSession
 from tests.conftest import TEST_SIGN_UP_LIMIT, SqlRunner
 from tests.helpers import (
     PASSWORD,
@@ -236,6 +239,29 @@ def test_a_logged_out_session_is_not_logged_in(client: TestClient, sql: SqlRunne
     sql("DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = :e)", e=email)
     assert_not_logged_in(change(client, {"nickname": "Mak"}))
     assert user_row(sql, email).nickname == OLD
+
+
+def _deleted_after_the_session_check(app: FastAPI) -> None:
+    """The session check passes for a user that is gone by the time the handler reads it,
+    as when `DELETE /api/account` commits in between (Story 1.7, issue #188)."""
+    now = datetime.now(UTC)
+    ghost = UserSession(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        created_at=now,
+        last_seen_at=now,
+        stay_logged_in=False,
+        expires_at=now + timedelta(minutes=30),
+    )
+    app.dependency_overrides[current_session] = lambda: ghost
+
+
+def test_a_user_deleted_after_the_session_check_is_not_logged_in(
+    app: FastAPI, client: TestClient
+) -> None:
+    _deleted_after_the_session_check(app)
+    assert_not_logged_in(change(client, {"nickname": "Mak"}))
+    assert_not_logged_in(client.get("/api/game"))
 
 
 # --- the game view -------------------------------------------------------------

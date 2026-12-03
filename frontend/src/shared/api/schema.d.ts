@@ -35,7 +35,14 @@ export interface paths {
          * @description Create a user and log this device in. No email is sent (FR-1).
          */
         post: operations["sign_up_api_account_post"];
-        delete?: never;
+        /**
+         * Delete My Account
+         * @description Delete the player's user, every session and the game (FR-44). Can't be undone.
+         *
+         *     Never `429`: at the login limit the answer is `401` and this session ends, so a
+         *     shared PC left logged in can't be used to guess the password.
+         */
+        delete: operations["delete_my_account_api_account_delete"];
         options?: never;
         head?: never;
         /**
@@ -163,10 +170,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * DeleteAccountRequest
+         * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        DeleteAccountRequest: {
+            /** Password */
+            password: string;
+        };
+        /**
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "reset_link_invalid";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "reset_link_invalid" | "wrong_password";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -183,7 +198,7 @@ export interface components {
          * FieldCode
          * @enum {string}
          */
-        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use";
+        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use" | "wrong_password";
         /** FieldError */
         FieldError: {
             /** Field */
@@ -349,6 +364,64 @@ export interface operations {
             };
             /** @description `rate_limited`: too many sign-ups from this network. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when the playtest lacks X-Client-IP. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_my_account_api_account_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `wrong_password`, with the password's field code in `fields`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`: the password is missing or not a string. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

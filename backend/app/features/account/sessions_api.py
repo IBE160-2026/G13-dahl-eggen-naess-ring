@@ -15,6 +15,7 @@ Nothing here logs the email or password (NFR-3): refusals log `code` only.
 
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
@@ -61,6 +62,11 @@ def _refuse(error: AppError) -> AppError:
     return error
 
 
+# What counting one failure found (Story 1.7): the pair was already paused and nothing was
+# inserted, or the row was inserted and the pair is now below or at the limit.
+LoginCount = Literal["paused", "counted", "at_limit"]
+
+
 async def count_login_failure(
     sessionmaker: async_sessionmaker[AsyncSession],
     settings: Settings,
@@ -68,17 +74,19 @@ async def count_login_failure(
     address: str,
     network: str,
     now: datetime,
-) -> None:
-    """Counts one login failure for (address, network), or refuses while it is paused.
+) -> LoginCount:
+    """Counts one login failure for (address, network), unless the pair is paused.
 
     `address` and `network` are `auth_attempts` keys (`address_key`, `network_key`).
-    The pair is paused, `429 rate_limited`, when its newest `login_failure_limit`
-    failures all fall within `login_failure_window_minutes` of each other and the
-    newest is less than `login_pause_minutes` old; a refused request inserts nothing.
-    Otherwise one `login_failed` row is inserted. Its own transaction, under a
-    per-pair advisory lock, committed before the caller checks the password (AD-4,
-    AD-10). Login counts every attempt this way and deletes the pair's rows on
-    success; a wrong current password (Stories 1.7, 1.10) counts with it too.
+    The pair is `paused` when its newest `login_failure_limit` failures all fall within
+    `login_failure_window_minutes` of each other and the newest is less than
+    `login_pause_minutes` old; then nothing is inserted. Otherwise one `login_failed`
+    row is inserted, and the result is `at_limit` when the newest `limit` rows, the new
+    one included, span at most the window (the next attempt is paused), else `counted`.
+    Its own transaction, under a per-pair advisory lock, committed before the caller
+    checks the password (AD-4, AD-10). It never raises a refusal: login answers
+    `paused` with `429`; a wrong current password on deletion (Story 1.7, and 1.10)
+    answers `paused` and `at_limit` with `401` and ends the session.
     """
     limit = settings.login_failure_limit
     window = timedelta(minutes=settings.login_failure_window_minutes)
@@ -100,17 +108,15 @@ async def count_login_failure(
                 .limit(limit)
             )
         )
-        paused = (
-            len(newest) == limit and newest[0] > now - pause and newest[0] - newest[-1] <= window
+        if len(newest) == limit and newest[0] > now - pause and newest[0] - newest[-1] <= window:
+            return "paused"
+        attempts.add(
+            AuthAttempt(kind=LOGIN_FAILED, address_key=address, network_key=network, created_at=now)
         )
-        if not paused:
-            attempts.add(
-                AuthAttempt(
-                    kind=LOGIN_FAILED, address_key=address, network_key=network, created_at=now
-                )
-            )
-    if paused:
-        raise _refuse(AppError(ErrorCode.rate_limited, 429, []))
+    with_new = [now, *newest][:limit]
+    if len(with_new) == limit and now - with_new[-1] <= window:
+        return "at_limit"
+    return "counted"
 
 
 NOT_LOGGED_IN = {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."}
@@ -155,7 +161,11 @@ def build_session_router() -> APIRouter:
         email = normalize_email(body.email)
         address = address_key(settings, email)
         network = network_key(request, settings)
-        await count_login_failure(sessionmaker, settings, address=address, network=network, now=now)
+        count = await count_login_failure(
+            sessionmaker, settings, address=address, network=network, now=now
+        )
+        if count == "paused":
+            raise _refuse(AppError(ErrorCode.rate_limited, 429, []))
 
         user = None
         if is_valid_email(email):

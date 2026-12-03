@@ -50,6 +50,9 @@ SETTINGS_ENV = (
     "RESET_DAILY_CAP",
     "RESEND_API_KEY",
     "EMAIL_FROM",
+    "JOBS_ENABLED",
+    "JOBS_HOUR_UTC",
+    "ACCOUNT_INACTIVE_MONTHS",
 )
 
 
@@ -96,6 +99,8 @@ def settings(database_url: str) -> Settings:
         public_base_url=TEST_BASE_URL,
         sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT,
         login_failure_limit=TEST_LOGIN_FAILURE_LIMIT,
+        # The job tests run the jobs by hand (`run_jobs_once`).
+        jobs_enabled=False,
     )
 
 

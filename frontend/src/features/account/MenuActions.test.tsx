@@ -11,11 +11,13 @@ const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
 const logOut = vi.fn<() => Promise<ApiResult<undefined>>>();
 const logOutEverywhere = vi.fn<() => Promise<ApiResult<undefined>>>();
 const changeNickname = vi.fn<(body: { nickname: string }) => Promise<ApiResult<undefined>>>();
+const deleteAccount = vi.fn<(body: { password: string }) => Promise<ApiResult<undefined>>>();
 vi.mock("@/shared/api/client", () => ({
   getGame: () => getGame(),
   logOut: () => logOut(),
   logOutEverywhere: () => logOutEverywhere(),
   changeNickname: (body: { nickname: string }) => changeNickname(body),
+  deleteAccount: (body: { password: string }) => deleteAccount(body),
 }));
 
 const reset = vi.fn();
@@ -45,6 +47,7 @@ beforeEach(() => {
     logOut,
     logOutEverywhere,
     changeNickname,
+    deleteAccount,
     reset,
     announce,
   ]) {
@@ -65,7 +68,7 @@ async function confirmEverywhere(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("/meny: the page", () => {
-  it("shows the back link, the heading, the nickname and information rows and both logouts", async () => {
+  it("shows the back link, the heading, the nickname and information rows, both logouts and «Slett bruker»", async () => {
     await renderMenu();
     expect(screen.getByRole("link", { name: "Tilbake" })).toHaveAttribute("href", "/hjem");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Meny");
@@ -84,7 +87,7 @@ describe("/meny: the page", () => {
       within(lists[1])
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Logg ut", "Logg ut på alle enheter"]);
+    ).toEqual(["Logg ut", "Logg ut på alle enheter", "Slett bruker"]);
     expect(screen.getByRole("button", { name: "Logg ut på alle enheter" })).toHaveAttribute(
       "aria-haspopup",
       "dialog",
@@ -530,5 +533,305 @@ describe("/meny: the «Kallenavn» sheet", () => {
     expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Kallenavn" })).toBe(sheet);
     expect(getGame).toHaveBeenCalledOnce();
+  });
+});
+
+// --- «Slett bruker» (Story 1.7) ------------------------------------------------------------
+
+const OK = { kind: "ok", data: undefined } as const;
+const WRONG = refused(403, "wrong_password", [{ field: "password", code: "wrong_password" }]);
+
+/** The row, not the sheet's submit of the same name. */
+function deleteRow() {
+  const rows = screen
+    .getAllByRole("button", { name: "Slett bruker" })
+    .filter((button) => button.getAttribute("aria-haspopup") === "dialog");
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
+
+async function openDelete(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(deleteRow());
+  return screen.getByRole("dialog", { name: "Slette brukeren?" });
+}
+
+function passwordField(sheet: HTMLElement) {
+  return within(sheet).getByLabelText("Passordet ditt");
+}
+
+function submit(sheet: HTMLElement, name = "Slett bruker") {
+  return within(sheet).getByRole("button", { name });
+}
+
+async function confirmDelete(
+  user: ReturnType<typeof userEvent.setup>,
+  sheet: HTMLElement,
+  password = "riktig hest",
+  name = "Slett bruker",
+) {
+  const field = passwordField(sheet);
+  await user.clear(field);
+  await user.type(field, password);
+  await user.click(submit(sheet, name));
+}
+
+describe("/meny: the «Slett bruker» row", () => {
+  it("is last in the second group, in danger text, and opens a dialog", async () => {
+    await renderMenu();
+    const row = deleteRow();
+    expect(row).toHaveAttribute("aria-haspopup", "dialog");
+    expect(row.className).toMatch(/danger/);
+    expect(row).not.toHaveAttribute("aria-disabled");
+    const second = screen.getAllByRole("list")[1];
+    expect(within(second).getAllByRole("button").at(-1)).toBe(row);
+  });
+});
+
+describe("/meny: the «Slett bruker» sheet", () => {
+  it("asks, holds the password field, the danger submit and «Avbryt», with no client checks", async () => {
+    const user = userEvent.setup();
+    await renderMenu();
+    const sheet = await openDelete(user);
+    expect(
+      within(sheet).getByText("E-posten og hele spillet ditt slettes. Det kan ikke angres."),
+    ).toBeVisible();
+    const field = passwordField(sheet);
+    expect(field).toHaveAttribute("name", "password");
+    expect(field).toHaveAttribute("type", "password");
+    expect(field).toHaveAttribute("autocomplete", "current-password");
+    expect(field).toBeRequired();
+    expect(field).not.toHaveAttribute("minlength");
+    expect(field).not.toHaveAttribute("maxlength");
+    expect(field).not.toHaveAttribute("pattern");
+    expect(field).not.toHaveAttribute("onpaste");
+    expect(submit(sheet)).toHaveAttribute("type", "submit");
+    expect(submit(sheet).className).toMatch(/danger/);
+
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("accepts a pasted password and sends what is typed", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(OK);
+    await renderMenu();
+    const sheet = await openDelete(user);
+    passwordField(sheet).focus();
+    await user.paste("limt inn passord");
+    await user.click(submit(sheet));
+    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "limt inn passord" });
+  });
+
+  it("a 204 resets and goes to the first screen", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(OK);
+    await renderMenu();
+    await confirmDelete(user, await openDelete(user));
+    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "riktig hest" });
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+  });
+
+  it("a 403 wrong_password shows «Feil passord.» on the field, focuses it and keeps the sheet", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(WRONG);
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet, "feil");
+
+    const field = passwordField(sheet);
+    expect(screen.getByRole("dialog", { name: "Slette brukeren?" })).toBe(sheet);
+    expect(within(sheet).getByText("Feil passord.")).toBeInTheDocument();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription("Feil passord.");
+    expect(field).toHaveFocus();
+    expect(announce).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+    expect(submit(sheet)).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("opens again with an empty field and no error", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(WRONG);
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet, "feil");
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    const again = await openDelete(user);
+    expect(passwordField(again)).toHaveValue("");
+    expect(passwordField(again)).not.toHaveAttribute("aria-invalid");
+    expect(within(again).queryByText("Feil passord.")).toBeNull();
+  });
+
+  it("a wrong password that arrives after the sheet was closed is announced", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    deleteAccount.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet, "feil");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => resolve(WRONG));
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Feil passord.");
+  });
+
+  it("a 401 resets and goes to the login page", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(NOT_LOGGED_IN);
+    await renderMenu();
+    await confirmDelete(user, await openDelete(user));
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+  });
+
+  it("is single-flight: two presses send one request, and every row is locked", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    deleteAccount.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    expect(submit(sheet)).toHaveAttribute("aria-disabled", "true");
+    await user.click(submit(sheet));
+    await user.type(passwordField(sheet), "{Enter}");
+    expect(deleteAccount).toHaveBeenCalledOnce();
+
+    await user.keyboard("{Escape}");
+    for (const name of [/^Kallenavn/, "Logg ut", "Logg ut på alle enheter", "Slett bruker"]) {
+      const row = screen.getByRole("button", { name });
+      expect(row).toHaveAttribute("aria-disabled", "true");
+      await user.click(row);
+    }
+    const link = screen.getByRole("link", { name: "Dette lagrer vi" });
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    // The link goes nowhere while the delete is pending (an idle click is not prevented).
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(logOut).not.toHaveBeenCalled();
+    expect(logOutEverywhere).not.toHaveBeenCalled();
+
+    await act(async () => resolve(OK));
+    expect(deleteAccount).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+  });
+
+  it("can't be sent while a logout is pending", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: ApiResult<undefined>) => void = () => {};
+    logOut.mockReturnValue(new Promise((r) => (resolve = r)));
+    await renderMenu();
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(deleteRow()).toHaveAttribute("aria-disabled", "true");
+    await user.click(deleteRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => resolve(OK));
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("an aborted delete only unlocks", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue({ kind: "aborted" });
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(announce).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(submit(sheet)).not.toHaveAttribute("aria-disabled");
+    expect(deleteRow()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("a lost delete whose GET /api/game is a 401 resets and goes to / with no message", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue({ kind: "transport" });
+    await renderMenu();
+    getGame.mockResolvedValue(NOT_LOGGED_IN);
+    await confirmDelete(user, await openDelete(user));
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(deleteAccount).toHaveBeenCalledOnce();
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("otherwise a lost delete shows the transport message and «Prøv igjen», never re-sending", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue({ kind: "transport" });
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+
+    expect(deleteAccount).toHaveBeenCalledOnce();
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(within(sheet).getByText(TRANSPORT)).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledExactlyOnceWith(TRANSPORT);
+    expect(submit(sheet, "Prøv igjen")).not.toHaveAttribute("aria-disabled");
+    expect(within(sheet).queryByRole("button", { name: "Slett bruker" })).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+
+    // Still «Prøv igjen» after closing and opening the sheet again.
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    const again = await openDelete(user);
+    expect(submit(again, "Prøv igjen")).toBeInTheDocument();
+  });
+
+  it("after a lost delete, a 401 on «Prøv igjen» means it was done: / with no message", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValueOnce({ kind: "transport" });
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    deleteAccount.mockResolvedValueOnce(NOT_LOGGED_IN);
+    await confirmDelete(user, sheet, "riktig hest", "Prøv igjen");
+    expect(deleteAccount).toHaveBeenCalledTimes(2);
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+  });
+
+  it("a 401 after a lost delete and then a wrong password goes to the login page", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValueOnce({ kind: "transport" });
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    deleteAccount.mockResolvedValueOnce(WRONG);
+    await confirmDelete(user, sheet, "feil", "Prøv igjen");
+    deleteAccount.mockResolvedValueOnce(NOT_LOGGED_IN);
+    await confirmDelete(user, sheet, "feil", "Prøv igjen");
+    expect(reset).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+  });
+
+  it("a lost delete whose check is aborted shows nothing", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue({ kind: "transport" });
+    await renderMenu();
+    getGame.mockResolvedValue({ kind: "aborted" });
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    expect(within(sheet).queryByText(TRANSPORT)).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+    expect(submit(sheet)).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("any other refusal shows the envelope's message in the sheet", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(refused(403, "origin_refused"));
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+    expect(passwordField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(getGame).toHaveBeenCalledOnce();
+
+    // Opening again clears it (only a transport failure's message stays).
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    const again = await openDelete(user);
+    expect(within(again).queryByText("Melding fra serveren.")).toBeNull();
   });
 });

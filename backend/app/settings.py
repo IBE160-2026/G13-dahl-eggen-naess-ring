@@ -73,6 +73,15 @@ class Settings(BaseSettings):
     # `[email:mock]` and the playtest sends nothing.
     resend_api_key: str | None = None
     email_from: str = "LifeMode <ikke-svar@lifemode.invalid>"
+    # The daily jobs (AD-21, Story 1.7): on or off, and the UTC hour they run at. The tests
+    # turn them off and run them by hand.
+    # Turning them off, or changing the months, makes the player information false (NFR-3):
+    # change frontend/src/features/account/privacy.ts with them.
+    jobs_enabled: bool = True
+    jobs_hour_utc: int = Field(default=3, ge=0, le=23)
+    # Accounts with no activity for this many months are deleted by a daily job (NFR-3).
+    # At most 100 years, so the job's date arithmetic can't overflow.
+    account_inactive_months: int = Field(default=12, ge=1, le=1200)
 
     @field_validator("resend_api_key")
     @classmethod

@@ -62,6 +62,11 @@
     0 0 0 2px var(--color-ink);
 }
 
+/* «Slett bruker»: danger red is kept for it, «Si opp jobben» and form errors (DESIGN). */
+.danger {
+  color: var(--color-danger);
+}
+
 .row[aria-disabled="true"],
 .row[aria-disabled="true"]:hover {
   box-shadow: var(--elevation-resting);

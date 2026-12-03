@@ -100,6 +100,69 @@
           }
         }
       },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete My Account",
+        "description": "Delete the player's user, every session and the game (FR-44). Can't be undone.\n\nNever `429`: at the login limit the answer is `401` and this session ends, so a\nshared PC left logged in can't be used to guess the password.",
+        "operationId": "delete_my_account_api_account_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`wrong_password`, with the password's field code in `fields`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`: the password is missing or not a string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`, also when the playtest lacks X-Client-IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "account"
@@ -439,6 +502,20 @@
   },
   "components": {
     "schemas": {
+      "DeleteAccountRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountRequest",
+        "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -451,7 +528,8 @@
           "login_failed",
           "email_in_use",
           "rate_limited",
-          "reset_link_invalid"
+          "reset_link_invalid",
+          "wrong_password"
         ],
         "title": "ErrorCode"
       },
@@ -514,7 +592,8 @@
           "too_long",
           "invalid_chars",
           "invalid_email",
-          "email_in_use"
+          "email_in_use",
+          "wrong_password"
         ],
         "title": "FieldCode"
       },

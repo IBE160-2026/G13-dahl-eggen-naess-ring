@@ -10,6 +10,7 @@ export type FieldCode = components["schemas"]["FieldCode"];
 export type SignUpBody = components["schemas"]["SignUpRequest"];
 export type LogInBody = components["schemas"]["LogInRequest"];
 export type NicknameBody = components["schemas"]["NicknameRequest"];
+export type DeleteAccountBody = components["schemas"]["DeleteAccountRequest"];
 export type GameView = components["schemas"]["GameView"];
 export type ResetRequestBody = components["schemas"]["ResetRequest"];
 export type ResetRequested = components["schemas"]["ResetRequested"];
@@ -99,6 +100,13 @@ export function signUp(body: SignUpBody): Promise<ApiResult<undefined>> {
  *  nickname's field code; afterwards the caller fetches `GET /api/game` (AD-18). */
 export function changeNickname(body: NicknameBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().PATCH("/api/account", { body, signal }));
+}
+
+/** `DELETE /api/account`: delete the player's user with the current password (FR-44); a 204
+ *  clears the cookie. `403 wrong_password` carries the password's field code, and a `401`
+ *  means the session is gone (also when too many wrong passwords ended it). Never retried. */
+export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().DELETE("/api/account", { body, signal }));
 }
 
 /** `POST /api/session`: log in; a 204 sets the session cookie. `401 login_failed` is a form
