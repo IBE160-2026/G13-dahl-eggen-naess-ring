@@ -1067,6 +1067,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **When** it opens
 **Then** one selection step draws its event uniformly from the eligible ones (age in range, required flags set, no blocking flags, not seen this playthrough) and stores it; with none eligible the month is quiet (FR-46b, AD-8)
 **And** proposing candidates and the eligibility check are separate functions in the selection step, and the stored event carries `source: library` with its id and version (AD-8)
+**And** the selection step never draws the gift event (`type: gift`, the pengegave of Story 2.3): it proposes regular events only (added 2026-12-03, spec 2.3)
 
 **Given** the facts declared in `shared/engine/facts.py`, each with a name, a type and a default (AD-16)
 **When** the kernel merges the registered fact providers
@@ -1082,6 +1083,10 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **When** it opens
 **Then** the hub shows a short summary and one tap continues (FR-14)
 **And** the timeline shows «<month> · <age> år · <year>» from the view's calendar fields, with 12 segments for past, current and future months (UX-DR6), the stickers on the mirror, for the areas that are built, are real links with their count or state in text (UX-DR9), and the hub keeps the timeline, the mirror, «Denne måneden» with its chips, and the CTA at 320 px (UX-DR38)
+
+**Given** the first screen (surface 01)
+**When** it shows
+**Then** it has the mirror-selfie scene, built with Story 2.3's `Scene` primitive, and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8; decided 2026-12-03, spec 2.3)
 
 **Given** the same start state, draws and choices
 **When** a playthrough is replayed from its `action_log`

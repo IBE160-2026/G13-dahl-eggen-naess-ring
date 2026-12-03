@@ -10,9 +10,11 @@ from pathlib import Path
 import pytest
 
 from app import cli
+from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check_runner import GAME_AGES, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
+from app.shared.tests.engine_fixtures import expected_gift_options
 from tests.content_fixtures import Tree, event
 
 
@@ -113,3 +115,15 @@ def test_repo_content_passes_the_content_check() -> None:
         figures.pengegave_max.value,
         figures.pengegave_step.value,
     ) == (10_000, 30_000, 1_000)
+
+
+def test_repo_gift_event_shows_the_decided_options_for_every_amount() -> None:
+    """v1's E-000 against spec 2.3's Design Notes table, for every amount config v1 draws."""
+    content = load_content(CONTENT_ROOT)
+    gift = content.libraries["v1"].gift_event()
+    figures = content.configs[content.libraries["v1"].manifest.config].figures
+    amounts = range(
+        figures.pengegave_min.value, figures.pengegave_max.value + 1, figures.pengegave_step.value
+    )
+    for amount in amounts:
+        assert eligible_gift_options(gift, amount) == expected_gift_options(amount), amount

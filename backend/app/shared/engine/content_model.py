@@ -7,8 +7,9 @@ an amount is an `int` and never a float, a string or a bool. Rates and weights a
 game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
-The schema covers regular events, `lists.yaml` and the texts of kind `start` (PRD
-addendum «Event schema», «Fixed lists», «Text schema»). Crisis events, the card
+The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
+`lists.yaml` and the texts of kinds `start`, `gift` and `result` (PRD addendum «Event
+schema», «Fixed lists», «Text schema»). Crisis events, the card
 warning, activities, messages, open options, the other text kinds, expenses and
 typed option effects come with the stories that use them.
 """
@@ -169,6 +170,12 @@ class ConfigFigures(ContentModel):
     price_cinema: Figure[int]
     price_bowling: Figure[int]
     price_shopping_trip: Figure[int]
+    # Prices the pengegave's purchases cite (FR-11, Story 2.3).
+    price_phone_new: Figure[int]
+    price_phone_newest: Figure[int]
+    price_clothes_wardrobe: Figure[int]
+    price_language_trip: Figure[int]
+    price_gaming_pc: Figure[int]
     # Life goals (rule 13, FR-9): each goal's target.
     goal_target_save_big: Figure[int]
     goal_buffer_debt_free: Figure[int]
@@ -462,7 +469,110 @@ class Event(ContentModel):
         return {change.flag for option in self.options for change in option.flags_set}
 
 
-TextKind = Literal["start"]
+# The longest nickname (FR-1), and so the longest marker the mirror must fit.
+MARKER_MAX_LENGTH = 16
+
+
+class GiftOption(ContentModel):
+    """One candidate answer to the pengegave (FR-11, AG-25).
+
+    Either a save option, with whole-number shares of the drawn gift (`save_pct` to
+    savings, `spend_pct` spent, the rest stays in the current account), or a purchase,
+    with a fixed `price` from a config figure and the gift range it is shown for. One
+    eligibility check in `life` decides which candidates a player sees.
+    """
+
+    text: Text
+    save_pct: int = Field(default=0, ge=0, le=100)
+    spend_pct: int = Field(default=0, ge=0, le=100)
+    price: int | None = Field(default=None, ge=1)
+    shown_from: int | None = None
+    shown_to: int | None = None
+    # Stored on the choice record; applied from Story 2.7 and never shown before (AD-13).
+    stress: Effect
+    social: Effect
+    # The result's heading, and the Kalam word on the mirror (never an amount). The marker
+    # is at most as long as a nickname, so it fits the mirror's 27 % box in two lines.
+    result: Text
+    marker: Text = Field(max_length=MARKER_MAX_LENGTH)
+    tip: Text | None = None
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> Self:
+        purchase = (self.price, self.shown_from, self.shown_to)
+        if all(value is None for value in purchase):
+            if not 1 <= self.save_pct + self.spend_pct <= 100:
+                raise ValueError("a save option's save_pct + spend_pct must be 1-100")
+            return self
+        if any(value is None for value in purchase):
+            raise ValueError("a purchase needs price, shown_from and shown_to")
+        if self.save_pct or self.spend_pct:
+            raise ValueError("an option is a save option (shares) or a purchase (price), not both")
+        assert self.shown_from is not None and self.shown_to is not None
+        if self.shown_from > self.shown_to:
+            raise ValueError("a purchase needs shown_from <= shown_to")
+        return self
+
+    @property
+    def is_purchase(self) -> bool:
+        return self.price is not None
+
+    def shown_for(self, amount: int) -> bool:
+        """Save options are always shown; a purchase only for a gift in its range."""
+        if self.shown_from is None or self.shown_to is None:
+            return True
+        return self.shown_from <= amount <= self.shown_to
+
+    def eligible_for(self, amount: int) -> bool:
+        """The one eligibility rule: shown for the gift, and the gift covers it."""
+        saved, spent = self.split(amount)
+        return self.shown_for(amount) and saved + spent <= amount
+
+    def split(self, amount: int) -> tuple[int, int]:
+        """(saved, spent) for a gift of `amount`; shares are rounded down."""
+        if self.price is not None:
+            return 0, self.price
+        return amount * self.save_pct // 100, amount * self.spend_pct // 100
+
+
+GIFT_MIN_SHOWN = 2
+GIFT_MAX_SHOWN = 4
+
+
+class GiftEvent(ContentModel):
+    """The fixed pengegave event, the only event every playthrough shares (FR-11).
+
+    `title` is the question and `text` the heading (`{amount}` is the drawn gift). It has
+    no age, sender, boomerang or flags. How many options each amount shows (2-4) is the
+    content check's, because it needs the config's pengegave range.
+    """
+
+    id: EventId
+    version: int = Field(ge=1)
+    type: Literal["gift"]
+    title: Text
+    text: Text
+    mechanisms: list[Name] = Field(min_length=1)
+    teaching_point: Text
+    lk20: list[Lk20Code] = Field(min_length=1)
+    source: list[SourceRef] = []
+    options: list[GiftOption] = Field(min_length=2, max_length=8)
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.mechanisms, "mechanism")
+        _unique(self.lk20, "LK20 code")
+        if NO_LK20 in self.lk20 and len(self.lk20) > 1:
+            raise ValueError(f"lk20 is {NO_LK20!r} alone or a list of codes")
+        if any(option.is_purchase for option in self.options) and not self.source:
+            raise ValueError("a gift event with purchases needs a source for their prices")
+        return self
+
+
+AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
+
+
+TextKind = Literal["start", "gift", "result"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -471,9 +581,40 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *(f"goal_name.{goal}" for goal in get_args(LifeGoal)),
         *(f"goal_meaning.{goal}" for goal in get_args(LifeGoal)),
     ),
+    # Surface 07: an all-saved option's amount, and the mirror's text alternative.
+    "gift": ("option_saved", "scene_alt"),
+    # Surface 13: the chips, the outcome lines and the mirror's text alternative.
+    "result": (
+        "chip.saved",
+        "chip.spent",
+        "outcome.current",
+        "outcome.savings",
+        "outcome.room_same",
+        "scene_alt",
+    ),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
-TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {"start": frozenset({"nickname"})}
+TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "start": frozenset({"nickname"}),
+    "gift": frozenset({"amount", "nickname"}),
+    "result": frozenset({"amount", "before", "after", "marker"}),
+}
+# Keys whose view fills fewer placeholders than their kind: each uses only its own.
+TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
+    ("gift", "option_saved"): frozenset({"amount"}),
+    ("gift", "scene_alt"): frozenset({"nickname"}),
+    ("result", "chip.saved"): frozenset({"amount"}),
+    ("result", "chip.spent"): frozenset({"amount"}),
+    ("result", "outcome.current"): frozenset({"before", "after"}),
+    ("result", "outcome.savings"): frozenset({"before", "after"}),
+    ("result", "outcome.room_same"): frozenset(),
+    ("result", "scene_alt"): frozenset({"marker"}),
+}
+
+
+def allowed_placeholders(kind: str, key: str) -> frozenset[str]:
+    """The placeholders a text of (kind, key) may use."""
+    return TEXT_KEY_PLACEHOLDERS.get((kind, key), TEXT_KIND_PLACEHOLDERS.get(kind, frozenset()))
 
 
 class TextItem(ContentModel):
@@ -542,8 +683,8 @@ class LibraryVersion(_Loaded):
     name: str
     manifest: LibraryManifest
     lists: Lists
-    # Keyed and ordered by content id (AD-6).
-    events: dict[str, Event]
+    # Keyed and ordered by content id (AD-6); exactly one is the gift event.
+    events: dict[str, AnyEvent]
     texts: dict[str, TextItem]
     fingerprint: str
 
@@ -563,12 +704,24 @@ class LibraryVersion(_Loaded):
                 return item
         raise ContentIdMissing("text", f"{kind}:{key}", self.name)
 
-    def event(self, id: str) -> Event:
+    def event(self, id: str) -> Event | GiftEvent:
         """The one lookup for an event id; a missing id is `ContentIdMissing`."""
         event = self.events.get(id)
         if event is None:
             raise ContentIdMissing("event", id, self.name)
         return event
+
+    def gift_event(self) -> GiftEvent:
+        """The pengegave event; any count other than one is `ContentIdMissing`."""
+        gifts = [event for event in self.events.values() if isinstance(event, GiftEvent)]
+        if len(gifts) != 1:
+            raise ContentIdMissing("event", "type: gift", self.name)
+        return gifts[0]
+
+    @property
+    def regular_events(self) -> list[Event]:
+        """The regular events in id order; the gift event is never one of them."""
+        return [event for event in self.events.values() if isinstance(event, Event)]
 
 
 class ContentSet(_Loaded):

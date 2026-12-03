@@ -1,5 +1,6 @@
-// Game envelopes for unit tests, written by hand for Story 2.2 in the shape GET /api/game
-// returns. Story 2.9 replaces them with views dumped from the seed states (AD-20).
+// Game envelopes for unit tests, written by hand for Stories 2.2 and 2.3 in the shape
+// GET /api/game returns. Story 2.9 replaces them with views dumped from the seed states
+// (AD-20).
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
 
 const NBSP = "\u00a0";
@@ -13,6 +14,9 @@ export const NONE_VIEW: PlayerView = {
   plan_version: 0,
   pending: "none",
   nickname: "Mak",
+  calendar: null,
+  results: [],
+  gift: null,
   life: { goal: null },
   start: {
     heading: "Hei, Mak",
@@ -44,6 +48,30 @@ export const NONE_VIEW: PlayerView = {
   },
 };
 
+export const CALENDAR: NonNullable<PlayerView["calendar"]> = {
+  month: 1,
+  calendar_month: 1,
+  year: 2026,
+  age: 15,
+  month_name: "Januar",
+  meta: "15 år · 2026",
+  heading: "Januar · 15 år · 2026",
+  month_labels: [
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "mai",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "okt",
+    "nov",
+    "des",
+  ],
+};
+
 export const SETUP_VIEW: PlayerView = {
   status: "active",
   playthrough_id: PLAYTHROUGH_ID,
@@ -51,11 +79,69 @@ export const SETUP_VIEW: PlayerView = {
   plan_version: 0,
   pending: "setup_gift",
   nickname: "Mak",
+  calendar: CALENDAR,
+  results: [],
+  gift: {
+    amount: 18000,
+    heading: `Du har fått 18${NBSP}000${NBSP}kr`,
+    question: "Hva gjør du med pengegaven?",
+    scene: { alt: "Speilet: Mak har fått en pengegave.", marker: "Mak" },
+    options: [
+      {
+        option: 0,
+        text: "Sett alt på sparekontoen",
+        amount: 18000,
+        amount_text: `18${NBSP}000${NBSP}kr spart`,
+      },
+      {
+        option: 1,
+        text: "Spar halvparten, bruk resten",
+        amount: -9000,
+        amount_text: `−9${NBSP}000${NBSP}kr`,
+      },
+      {
+        option: 3,
+        text: "Kjøp den nyeste mobilen",
+        amount: -15990,
+        amount_text: `−15${NBSP}990${NBSP}kr`,
+      },
+      {
+        option: 5,
+        text: "Språkreise til England i to uker",
+        amount: -12800,
+        amount_text: `−12${NBSP}800${NBSP}kr`,
+      },
+    ],
+  },
   life: { goal: { id: "save_big", name: "Spare til noe stort" } },
   start: null,
 };
 
-export const HUB_VIEW: PlayerView = { ...SETUP_VIEW, pending: "none" };
+export const RESULT_ID = "1-1";
+
+/** After «Spar halvparten, bruk resten» on the 18 000 kr gift. */
+export const HUB_VIEW: PlayerView = {
+  ...SETUP_VIEW,
+  state_version: 2,
+  pending: "none",
+  gift: null,
+  results: [
+    {
+      id: RESULT_ID,
+      heading: "Du sparte halvparten.",
+      scene: { alt: "Speilbildet smiler: Litt av begge", marker: "Litt av begge" },
+      chips: [
+        { kind: "saved", amount: 9000, text: `9${NBSP}000${NBSP}kr på sparekontoen` },
+        { kind: "spent", amount: -9000, text: `−9${NBSP}000${NBSP}kr brukt` },
+      ],
+      outcomes: [
+        { direction: "up", text: `Sparekontoen: 0${NBSP}kr → 9${NBSP}000${NBSP}kr` },
+        { direction: "down", text: `Brukskontoen: 18${NBSP}000${NBSP}kr → 0${NBSP}kr` },
+        { direction: "same", text: "Rommet er som før." },
+      ],
+    },
+  ],
+};
 
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
@@ -71,4 +157,9 @@ export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): 
 export const NONE_ENVELOPE = envelope(NONE_VIEW);
 export const SETUP_ENVELOPE = envelope(SETUP_VIEW, {
   result: { result_id: null, replayed: false },
+});
+
+/** The answer to the gift choice: the result gate opens on it. */
+export const RESULT_ENVELOPE = envelope(HUB_VIEW, {
+  result: { result_id: RESULT_ID, replayed: false },
 });

@@ -1,0 +1,85 @@
+"""Deterministic draws and the draw store (AD-6). Pure.
+
+`draw_index(seed, month, key, n)` is the one draw function: SHA-256 over the canonical
+JSON `[seed, month, key]`, read as a big-endian integer, modulo `n`. It never depends on
+request order, `hash()` or `random`. Draw keys are built only here, one function per
+draw kind (`<kind>:<content id or slot>`).
+
+Every drawn result is stored in the kernel section `draws` under `"<month>:<key>"` the
+first time and read back after that, so a resumed playthrough sees the same result and
+other units read it instead of drawing again. Tests force a result by pre-filling the
+store, never by patching the draw function. `ctx.draws` is a `Draws` bound to the
+playthrough's seed; a handler draws only under its own keys.
+"""
+
+import hashlib
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict
+
+from app.shared.engine.state import section, with_section
+
+
+class DrawStore(BaseModel):
+    """The kernel section `draws`: each drawn result by `"<month>:<key>"`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    values: dict[str, int] = {}
+
+
+def draw_index(seed: int, month: int, key: str, n: int) -> int:
+    """A number in `0 … n − 1` from (seed, month, key) alone."""
+    if n < 1:
+        raise ValueError("a draw needs at least one outcome")
+    encoded = json.dumps([seed, month, key], separators=(",", ":"), ensure_ascii=False)
+    digest = hashlib.sha256(encoded.encode("utf-8")).digest()
+    return int.from_bytes(digest, "big") % n
+
+
+def store_key(month: int, key: str) -> str:
+    """Where a draw is kept in the draw store."""
+    return f"{month}:{key}"
+
+
+# --- draw keys: one function per draw kind -------------------------------------------
+
+
+def pengegave_key() -> str:
+    """The pengegave, drawn once at the start for month 1 (FR-11)."""
+    return "pengegave:start"
+
+
+# --- the bound draw functions -------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Draws:
+    """The draw functions bound to one playthrough's seed (`ctx.draws`)."""
+
+    seed: int
+
+    def draw[S: BaseModel](
+        self,
+        state: S,
+        month: int,
+        key: str,
+        n: int,
+        *,
+        value: Callable[[int], int] | None = None,
+    ) -> tuple[S, int]:
+        """The stored result for (month, key), or a new draw stored in the state.
+
+        `value` turns the drawn index into the result that is stored and returned (the
+        pengegave stores its amount, not the index), so a pre-filled store holds what the
+        owner reads back. A miss returns a new state with the result written back.
+        """
+        store = section(state, DrawStore)
+        where = store_key(month, key)
+        if where in store.values:
+            return state, store.values[where]
+        index = draw_index(self.seed, month, key, n)
+        result = value(index) if value is not None else index
+        return with_section(state, DrawStore(values={**store.values, where: result})), result

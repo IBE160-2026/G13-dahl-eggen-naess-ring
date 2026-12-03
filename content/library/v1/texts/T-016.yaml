@@ -1,0 +1,7 @@
+# Surface 13 (UX-DR7): the mirror's text alternative, with the option's marker word.
+id: T-016
+version: 1
+kind: result
+key: scene_alt
+placeholders: [marker]
+text: "Speilbildet smiler: {marker}"

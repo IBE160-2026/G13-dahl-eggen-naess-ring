@@ -4,8 +4,11 @@ import {
   NONE_ENVELOPE,
   NONE_VIEW,
   PLAYTHROUGH_ID,
+  RESULT_ENVELOPE,
+  RESULT_ID,
   SETUP_ENVELOPE,
   SETUP_VIEW,
+  envelope,
 } from "@/shared/test/fixtures/envelopes";
 import type { GameApiResult, GameRequest } from "./client";
 import {
@@ -28,7 +31,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 
 const { sendAction, useGame } = await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, getSnapshot } = await import("./store");
+const { acceptEnvelope, acceptView, closeResult, getSnapshot, subscribe } = await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
 
@@ -134,6 +137,76 @@ describe("sendAction", () => {
   });
 });
 
+describe("the gift choice and its result", () => {
+  const CHOICE = { type: "gift_choice", option: 1 } as const;
+
+  beforeEach(() => {
+    acceptEnvelope(SETUP_ENVELOPE);
+  });
+
+  it("sends the shown calendar's month and opens the result in the same update", async () => {
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    const seen: [string | undefined, string | null | undefined][] = [];
+    const stop = subscribe(() => {
+      const { envelope, session } = getSnapshot();
+      seen.push([envelope?.state.pending, session?.shownResult]);
+    });
+    // A game month that is neither 1 nor its calendar month, so the test tells them apart.
+    const shown = {
+      ...SETUP_VIEW,
+      calendar: { ...SETUP_VIEW.calendar!, month: 14, calendar_month: 2 },
+    };
+    expect(await sendAction(CHOICE, shown)).toBe("sent");
+    stop();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      playthrough_id: PLAYTHROUGH_ID,
+      month: 14,
+      action: CHOICE,
+    });
+    // The envelope and the result arrive together: no update has the answer's view
+    // (nothing pending) without the result.
+    const answered = seen.filter(([pending]) => pending === "none");
+    expect(answered.length).toBeGreaterThan(0);
+    expect(answered.every(([, result]) => result === RESULT_ID)).toBe(true);
+    expect(getSnapshot().envelope).toEqual(RESULT_ENVELOPE);
+  });
+
+  it("a replayed answer with a result opens it too", async () => {
+    const replayed = envelope(RESULT_ENVELOPE.state, {
+      result: { result_id: RESULT_ID, replayed: true },
+    });
+    postAction.mockResolvedValue({ kind: "ok", data: replayed });
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(getSnapshot().session?.shownResult).toBe(RESULT_ID);
+  });
+
+  it("closeResult() closes it, and a refusal's view doesn't reopen it", async () => {
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    await sendAction(CHOICE, SETUP_VIEW);
+    closeResult();
+    expect(getSnapshot().session?.shownResult).toBeNull();
+    acceptView(RESULT_ENVELOPE.state);
+    expect(getSnapshot().session?.shownResult).toBeNull();
+  });
+
+  it("invalid_option shows the server's own message, not the figures line", async () => {
+    const message = "Det valget finnes ikke her. Velg et av alternativene du ser.";
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "invalid_option", message, state: SETUP_VIEW },
+    });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("refused");
+    expect(getSnapshot().chrome).toBe(message);
+    expect(announce).toHaveBeenLastCalledWith(message);
+  });
+
+  it("a GET's envelope opens no result", () => {
+    acceptEnvelope(envelope(RESULT_ENVELOPE.state));
+    expect(getSnapshot().session?.shownResult).toBeNull();
+  });
+});
+
 describe("the game store", () => {
   it("reset() clears it", () => {
     expect(getSnapshot().envelope).not.toBeNull();
@@ -143,11 +216,11 @@ describe("the game store", () => {
 
   it("clears the page-session record when the playthrough changes", () => {
     const before = getSnapshot().session;
-    expect(before).toEqual({ playthroughId: null });
+    expect(before).toEqual({ playthroughId: null, shownResult: null });
     acceptEnvelope(NONE_ENVELOPE);
     expect(getSnapshot().session).toBe(before);
     acceptEnvelope(SETUP_ENVELOPE);
-    expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID });
+    expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID, shownResult: null });
     expect(getSnapshot().session).not.toBe(before);
   });
 

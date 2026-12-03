@@ -71,13 +71,14 @@ def year_gate(age: int) -> str:
 
 
 def size_gates(library: LibraryVersion, figures: ConfigFigures) -> list[GateResult]:
-    events = list(library.events.values())
+    # Regular events only: the gift event never counts toward a gate.
+    events = library.regular_events
     blocking = library.manifest.frozen
     gates = [
         GateResult(
             library.name,
             "regular events",
-            sum(1 for e in events if e.type == "regular"),
+            len(events),
             figures.check_min_regular_events.value,
             blocking,
         )
@@ -86,10 +87,7 @@ def size_gates(library: LibraryVersion, figures: ConfigFigures) -> list[GateResu
         drawable = [
             e
             for e in events
-            if e.type == "regular"
-            and not e.is_follow_up
-            and not e.requires_flags
-            and e.age.covers_year(age)
+            if not e.is_follow_up and not e.requires_flags and e.age.covers_year(age)
         ]
         gates.append(
             GateResult(

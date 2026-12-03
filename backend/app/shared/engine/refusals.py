@@ -1,0 +1,33 @@
+"""Engine refusals (AD-13, NFR-7). Pure.
+
+An action handler raises `ActionRefused(code)` before it changes anything; the shell
+maps the code to its `ErrorCode` and the tag to the status (turn → 409, input → 422)
+and answers with the current view. The engine can't import the shell's `ErrorCode`,
+so the code literals and their tags live here.
+"""
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Literal
+
+RefusalTag = Literal["turn", "input"]
+
+REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
+    {
+        # The step was already done, or isn't the current one (409).
+        "already_chosen": "turn",
+        # An option that isn't there, or not open for this player now (422).
+        "invalid_option": "input",
+    }
+)
+
+
+class ActionRefused(Exception):
+    """A refusal an engine handler raises; nothing has been written."""
+
+    def __init__(self, code: str) -> None:
+        if code not in REFUSALS:
+            raise ValueError(f"{code!r} isn't an engine refusal code")
+        super().__init__(code)
+        self.code = code
+        self.tag: RefusalTag = REFUSALS[code]

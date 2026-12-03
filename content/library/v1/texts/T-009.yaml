@@ -1,0 +1,7 @@
+# Surface 07 (FR-11): the amount beside an option that saves the whole gift.
+id: T-009
+version: 1
+kind: gift
+key: option_saved
+placeholders: [amount]
+text: "{amount} spart"

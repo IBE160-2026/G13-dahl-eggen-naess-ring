@@ -1,6 +1,104 @@
 {
   "schema": {
     "$defs": {
+      "Balance": {
+        "description": "One account: its amount and the part of it each cause holds.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "parts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Parts",
+            "type": "object"
+          }
+        },
+        "title": "Balance",
+        "type": "object"
+      },
+      "ChoiceRecord": {
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_version": {
+            "title": "Event Version",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "option": {
+            "title": "Option",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "social": {
+            "title": "Social",
+            "type": "integer"
+          },
+          "stress": {
+            "title": "Stress",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "month",
+          "event_id",
+          "event_version",
+          "option",
+          "stress",
+          "social"
+        ],
+        "title": "ChoiceRecord",
+        "type": "object"
+      },
+      "ChoicesSection": {
+        "description": "The kernel section `choices`: the next sequence number and every record.",
+        "properties": {
+          "next_seq": {
+            "default": 1,
+            "title": "Next Seq",
+            "type": "integer"
+          },
+          "records": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ChoiceRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          }
+        },
+        "title": "ChoicesSection",
+        "type": "object"
+      },
+      "DrawStore": {
+        "description": "The kernel section `draws`: each drawn result by `\"<month>:<key>\"`.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "title": "DrawStore",
+        "type": "object"
+      },
       "GameCore": {
         "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
         "properties": {
@@ -56,9 +154,71 @@
         "title": "GameCore",
         "type": "object"
       },
-      "LifeSection": {
-        "description": "The player's life goal, set by the start (FR-9). The avatar comes with Story 2.4.",
+      "LedgerSection": {
+        "description": "The kernel section `ledger`.",
         "properties": {
+          "choice_money": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Choice Money",
+            "type": "object"
+          },
+          "current": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
+          },
+          "month": {
+            "default": 0,
+            "title": "Month",
+            "type": "integer"
+          },
+          "savings": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
+          },
+          "totals": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "title": "LedgerSection",
+        "type": "object"
+      },
+      "LifeSection": {
+        "description": "The player's life goal, set by the start (FR-9), and the pengegave (FR-11).\n\n`gift_amount` is copied from the draw store when the start draws it, so the view\nnever reads the draw store (AD-13). The avatar comes with Story 2.4.",
+        "properties": {
+          "gift_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gift Amount"
+          },
+          "gift_done": {
+            "default": false,
+            "title": "Gift Done",
+            "type": "boolean"
+          },
           "life_goal": {
             "anyOf": [
               {
@@ -79,14 +239,105 @@
         },
         "title": "LifeSection",
         "type": "object"
+      },
+      "ResultEntry": {
+        "description": "What one choice did: the option, the money it moved and the balances around it.",
+        "properties": {
+          "choice": {
+            "title": "Choice",
+            "type": "integer"
+          },
+          "current_after": {
+            "title": "Current After",
+            "type": "integer"
+          },
+          "current_before": {
+            "title": "Current Before",
+            "type": "integer"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "savings_after": {
+            "title": "Savings After",
+            "type": "integer"
+          },
+          "savings_before": {
+            "title": "Savings Before",
+            "type": "integer"
+          },
+          "spent": {
+            "title": "Spent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "choice",
+          "event_id",
+          "option",
+          "saved",
+          "spent",
+          "current_before",
+          "current_after",
+          "savings_before",
+          "savings_after"
+        ],
+        "title": "ResultEntry",
+        "type": "object"
+      },
+      "ResultsSection": {
+        "description": "The kernel section `results`: the open month and its entries, in order.",
+        "properties": {
+          "entries": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ResultEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "month": {
+            "default": 0,
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "title": "ResultsSection",
+        "type": "object"
       }
     },
     "properties": {
+      "choices": {
+        "$ref": "#/$defs/ChoicesSection"
+      },
       "core": {
         "$ref": "#/$defs/GameCore"
       },
+      "draws": {
+        "$ref": "#/$defs/DrawStore"
+      },
+      "ledger": {
+        "$ref": "#/$defs/LedgerSection"
+      },
       "life": {
         "$ref": "#/$defs/LifeSection"
+      },
+      "results": {
+        "$ref": "#/$defs/ResultsSection"
       }
     },
     "required": [

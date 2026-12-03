@@ -1,8 +1,8 @@
-"""The `life` slice's view parts (AD-13): `start` and `life`. Pure.
+"""The `life` slice's view parts (AD-13): `start`, `life` and `gift`. Pure.
 
-Every text comes from the library's `texts/` of kind `start`, and every amount is
-formatted by the engine's `format_kroner`; the frontend never computes or formats a
-target. The nickname is the only placeholder, filled in here.
+Every text comes from the library (`texts/` of kinds `start` and `gift`, and the gift
+event), and every amount is formatted by the engine's `format_kroner`; the frontend
+never computes or formats an amount. The nickname is filled in here, at view time.
 """
 
 from collections.abc import Callable
@@ -10,13 +10,16 @@ from typing import get_args
 
 from pydantic import BaseModel
 
+from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
 from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeGoal
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, render
 from app.shared.engine.state import section
+from app.shared.engine.view import SceneView
 
 TEXT_KIND = "start"
+GIFT_TEXTS = "gift"
 
 # Each goal's target figure (rule 13): the amount shown on its card.
 GOAL_TARGETS: dict[LifeGoal, Callable[[ConfigFigures], int]] = {
@@ -53,6 +56,28 @@ class LifeGoalView(BaseModel):
 
 class LifePart(BaseModel):
     goal: LifeGoalView | None
+
+
+class GiftOptionView(BaseModel):
+    # The index in the gift event's options, sent back with `gift_choice`.
+    option: int
+    text: str
+    # Raw signed kroner (−spent, or saved when nothing is spent); the UI shows `amount_text`.
+    amount: int
+    amount_text: str
+
+
+class GiftPart(BaseModel):
+    """Surface 07: the drawn gift and the options it shows (FR-11)."""
+
+    amount: int
+    # «Du har fått 18 500 kr».
+    heading: str
+    # «Hva gjør du med pengegaven?».
+    question: str
+    scene: SceneView
+    # Only the eligible options, in content order.
+    options: list[GiftOptionView]
 
 
 def _text(library: LibraryVersion, key: str, nickname: str) -> str:
@@ -93,3 +118,34 @@ def build_life(vctx: ViewContext) -> LifePart:
         return LifePart(goal=None)
     name = _text(vctx.content, f"goal_name.{goal}", vctx.nickname)
     return LifePart(goal=LifeGoalView(id=goal, name=name))
+
+
+def build_gift(vctx: ViewContext) -> GiftPart | None:
+    """Non-null only while `pending` is `setup_gift`."""
+    if vctx.pending != "setup_gift" or vctx.state is None or vctx.content is None:
+        return None
+    amount = section(vctx.state, LifeSection).gift_amount
+    if amount is None:
+        return None
+    library = vctx.content
+    event = library.gift_event()
+    options = []
+    for index in eligible_gift_options(event, amount):
+        option = event.options[index]
+        saved, spent = option.split(amount)
+        if spent:
+            value, text = -spent, format_kroner(-spent)
+        else:
+            saved_text = library.text(GIFT_TEXTS, "option_saved").text
+            value, text = saved, render(saved_text, {"amount": format_kroner(saved)})
+        options.append(
+            GiftOptionView(option=index, text=option.text, amount=value, amount_text=text)
+        )
+    alt = render(library.text(GIFT_TEXTS, "scene_alt").text, {"nickname": vctx.nickname})
+    return GiftPart(
+        amount=amount,
+        heading=render(event.text, {"amount": format_kroner(amount)}),
+        question=render(event.title, {}),
+        scene=SceneView(alt=alt, marker=vctx.nickname),
+        options=options,
+    )

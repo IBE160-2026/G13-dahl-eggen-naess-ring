@@ -50,8 +50,12 @@ lk20_codes:
   - SAK01-01
 
 # Placeholders the engine fills in game text. `month` takes a game month, so content
-# never writes a month name or a year (AD-13).
+# never writes a month name or a year (AD-13). `amount`, `before` and `after` take
+# kroner the engine formats; `marker` takes an option's marker word (Story 2.3).
 placeholders:
   - nickname
   - month
   - amount
+  - before
+  - after
+  - marker

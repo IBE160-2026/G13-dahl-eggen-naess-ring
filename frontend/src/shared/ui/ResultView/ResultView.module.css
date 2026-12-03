@@ -1,0 +1,112 @@
+/* Surface 13 (mockup lines 142-150 and 440-446). */
+.result {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* The same top bar as surfaces 05 and 07. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.menu {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.heading {
+  margin-top: var(--space-5);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-family: var(--font-chip-family);
+  font-size: var(--font-chip-size);
+  font-weight: var(--font-chip-weight);
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-ink-muted);
+}
+
+.chip[data-kind="spent"] .key {
+  background: var(--color-money-out);
+}
+
+.outcomes {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  list-style: none;
+}
+
+.outcomes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+[data-direction="up"] .icon {
+  border-color: var(--color-money-in);
+  background: var(--color-money-in-soft);
+  color: var(--color-tag-offer-text);
+}
+
+[data-direction="down"] .icon {
+  border-color: var(--color-money-out);
+  background: var(--color-money-out-soft);
+  color: var(--color-tag-worse-text);
+}
+
+.actions {
+  margin-top: var(--space-5);
+}

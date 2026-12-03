@@ -9,9 +9,10 @@ from the view parts. Every registration in an order carries a unique explicit
 `order`, so the import order in `registry.py` never matters; a duplicate order or
 key raises `KernelError`. `backend/tests/kernel_order.txt` is the golden listing.
 
-Story 2.2 adds the extension points the start needs: state sections, actions
-(kernel members only so far), start hooks, facts and view parts. Story 1.7 adds the
-shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. The others
+Story 2.2 adds the extension points the start needs: state sections, actions, start
+hooks, facts and view parts. Story 2.3 adds the kernel's own sections (`draws`,
+`ledger`, `choices`, `results`) and slice actions with their handlers. Story 1.7 adds
+the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. The others
 come with the stories that first need them.
 
 Shell hooks are typed with `Any` for the session and the settings, so the kernel
@@ -27,13 +28,24 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.shared.engine.actions import StartAction
+from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
+from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.results import ResultsSection
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import ViewBase
 
 # The owner of the kernel's own registrations.
 KERNEL = "kernel"
 CORE_SECTION_ORDER = 0
+# The kernel's other sections, each written only through its own module's functions.
+KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
+    ("draws", DrawStore, CORE_SECTION_ORDER + 1),
+    ("ledger", LedgerSection, CORE_SECTION_ORDER + 2),
+    ("choices", ChoicesSection, CORE_SECTION_ORDER + 3),
+    ("results", ResultsSection, CORE_SECTION_ORDER + 4),
+)
 
 
 class KernelError(Exception):
@@ -53,6 +65,9 @@ class ActionRegistration:
     type: str
     model: type[BaseModel]
     owner: str
+    # `handler(state, action, ctx) -> state`; None only for the kernel's own members,
+    # which the pipeline handles itself.
+    handler: Callable[..., BaseModel] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,7 +163,11 @@ class Kernel:
         """The golden listing: every registration with its order and owner."""
         lines = [f"slice {name}" for name in self.slices]
         lines += [f"section {s.name} order={s.order} owner={s.owner}" for s in self.sections]
-        lines += [f"action {a.type} owner={a.owner}" for a in self.actions]
+        lines += [
+            f"action {a.type} owner={a.owner}"
+            + (f" {_qualname(a.handler)}" if a.handler is not None else "")
+            for a in self.actions
+        ]
         lines += [
             f"start_hook order={h.order} owner={h.owner} {_qualname(h.on_start)}"
             for h in self.start_hooks
@@ -192,6 +211,8 @@ class KernelBuilder:
         self._view_parts: list[ViewPart] = []
         # The kernel's own registrations.
         self.add_state_section(CORE, GameCore, CORE_SECTION_ORDER)
+        for name, model, order in KERNEL_SECTIONS:
+            self.add_state_section(name, model, order)
         self.add_action(StartAction)
 
     def add_slice(self, name: str) -> None:
@@ -214,14 +235,22 @@ class KernelBuilder:
                     raise KernelError(f"section {name!r}: field {field_name!r} has no default")
         self._sections.append(SectionRegistration(name, model, order, self._owner))
 
-    def add_action(self, model: type[BaseModel]) -> None:
-        """An action member of the one union (AD-4); its `type` is a one-value Literal."""
+    def add_action(
+        self, model: type[BaseModel], handler: Callable[..., BaseModel] | None = None
+    ) -> None:
+        """An action member of the one union (AD-4); its `type` is a one-value Literal.
+
+        A slice's member needs `handler(state, action, ctx) -> state`; the kernel's own
+        members (the start) keep their built-in handling in the pipeline.
+        """
         self._check_open()
         annotation = model.model_fields["type"].annotation
         (tag,) = get_args(annotation)
         if any(a.type == tag for a in self._actions):
             raise KernelError(f"action type {tag!r} registered twice")
-        self._actions.append(ActionRegistration(tag, model, self._owner))
+        if self._owner != KERNEL and handler is None:
+            raise KernelError(f"action {tag!r} needs a handler")
+        self._actions.append(ActionRegistration(tag, model, self._owner, handler))
 
     def add_start_hook(self, order: int, on_start: Callable[..., BaseModel]) -> None:
         """`on_start(state, start_action, ctx) -> state`, writing only its own section."""
@@ -303,9 +332,10 @@ class KernelBuilder:
 
 
 def _state_model(sections: tuple[SectionRegistration, ...]) -> type[BaseModel]:
+    """`core` is required; every other section defaults, so `new_state` validates `{core}`."""
     fields: dict[str, Any] = {}
     for s in sections:
-        if s.owner == KERNEL:
+        if s.name == CORE:
             fields[s.name] = (s.model, ...)
         else:
             fields[s.name] = (s.model, Field(default_factory=s.model))

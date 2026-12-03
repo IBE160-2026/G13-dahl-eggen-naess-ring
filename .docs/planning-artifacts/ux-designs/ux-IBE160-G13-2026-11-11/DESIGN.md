@@ -75,6 +75,34 @@ colors:
   scene-phone-used: '#5C6270'
   scene-moped: '#7154A8'
   scene-licence: '#F3C9CF'
+  scene-hoodie-line: '#1E2B71'
+  scene-hair-hi: '#6B5C52'
+  scene-pants-shade: '#C7B9A6'
+  scene-phone-shade: '#B85147'
+  scene-flash: '#FFF6D6'
+  scene-accent: '#FF6F59'
+  scene-glint: '#FFFFFF'
+  scene-ink: '#1A1C2A'
+  scene-trim: '#EEF0E8'
+  scene-sill: '#D4D4D0'
+  scene-door: '#BAC6B1'
+  scene-poster: '#F2EEE4'
+  scene-bed: '#E9E4F2'
+  scene-bed-shade: '#CFC6E0'
+  scene-bed-base: '#B3AEBD'
+  scene-box: '#C4935F'
+  scene-box-shade: '#A47A53'
+  scene-box-line: '#8F6A4C'
+  scene-box-label: '#DFBF9E'
+  scene-shoe: '#FAFAF7'
+  scene-sole: '#CCCACC'
+  scene-floor: '#C99A6B'
+  scene-floor-lit: '#D6B08B'
+  scene-floor-line: '#A8805D'
+  scene-floor-mirror: '#AD8459'
+  scene-floor-mirror-lit: '#BC9873'
+  scene-frame-shadow: '#896850'
+  scene-shadow: '#7E5F47'
   bubble: '#ECECF1'
   option-selected: '#FFFCF6'
   tag-worse-text: '#7A2E14'
@@ -93,7 +121,7 @@ typography:
   button: { fontFamily: Bricolage Grotesque, fontSize: 16px, fontWeight: 800 }
   tab-label: { fontFamily: Bricolage Grotesque, fontSize: 12px, fontWeight: 700 }
   marker: { fontFamily: Kalam, fontSize: 22px, fontWeight: 700, lineHeight: 1 }
-  marker-small: { fontFamily: Kalam, fontSize: 15px, fontWeight: 700 }
+  marker-small: { fontFamily: Kalam, fontSize: 15px, fontWeight: 700, lineHeight: 1.6 }
   caption: { fontFamily: Bricolage Grotesque, fontSize: 12px, fontWeight: 600, lineHeight: 1.3 }
   pill: { fontFamily: Bricolage Grotesque, fontSize: 15px, fontWeight: 800 }
 rounded:
@@ -209,7 +237,7 @@ The style is restrained in operation and committed in identity. The rules are:
 - **Other measured pairs:** paper on ink 15.2:1 (offline bar, selected tab), `{colors.danger}` on white 7.8:1, `{colors.tag-worse-text}` on `{colors.money-out-soft}` 7.9:1, ink on `{colors.locked}` 13.2:1. The Kalam marker: ink on the mirror glass 8.3:1, white on the dimmed glass 5.9:1.
 - **danger.** `{colors.danger}` is used only for "Si opp jobben", "Slett bruker" and form errors. A money loss is never red. `{colors.status-bad}` is a different red with a different job, so don't swap them.
 - **Senders.** These colours fill the round initials in the phone: `sender-emma`, `sender-job`, `sender-family`, `sender-friend`, plus cobalt for the bank. White letters measure at least 4.9:1.
-- **Scene tokens.** The `scene-*` colours are the illustration's palette, exposed as CSS variables (`--sc-*`), so the hoodie, skin, hair, walls and frame can change without editing paths. The avatar picker sets `scene-hoodie` and `scene-hoodie-shade` from one of six looks, `scene-look-1-*` to `scene-look-6-*` (the colours in round 3's mockup; look 1 is the default). The look ids in the content's `lists.yaml` are `look-1` to `look-6`, in the same order. The room layers use `scene-phone`, `scene-phone-used`, `scene-moped` and `scene-licence`. A dimmed scene uses `{colors.scene-dim}` behind the art, so the wide wall dims with it.
+- **Scene tokens.** The `scene-*` colours are the illustration's palette, exposed as CSS variables (`--sc-*`), so the hoodie, skin, hair, walls and frame can change without editing paths. The avatar picker sets `scene-hoodie` and `scene-hoodie-shade` from one of six looks, `scene-look-1-*` to `scene-look-6-*` (the colours in round 3's mockup; look 1 is the default). The look ids in the content's `lists.yaml` are `look-1` to `look-6`, in the same order. The room layers use `scene-phone`, `scene-phone-used`, `scene-moped` and `scene-licence`. The rest of the palette (`scene-trim` to `scene-shadow`, added with Story 2.3) colours the room, the mirror's frame and floor, the figure's outlines and the phone's shade and flash; `scene-accent` is the poster dot and the blush, kept apart from `scene-phone` so a phone room layer can't recolour them. The light beam on the wall (`--sc-beam`) isn't a colour of its own: the scene sets it to `scene-wall-lit`, and the wide room scene to `scene-wall`. A dimmed scene uses `{colors.scene-dim}` behind the art, so the wide wall dims with it.
 - **No dark mode in version one.** The scene is a lit room, so dark mode would need its own night scene. The group can add one later; version one ships light only.
 
 ## Typography
@@ -269,6 +297,7 @@ Sheets and the CTA lift on a shadow pointing up or down (0 −4px 16px at 18% in
   - coming months are paper with a muted outline
 
   «Året ›» and the bar link to Året. Below 768px the row ends with the player's avatar (34px initial in a 44px target), the link to the menu. There are no events, no photos and no "måned X av 60".
+- **Marker fit (Story 2.3).** The marker is Kalam at `marker`; when its text needs more than two lines or is wider than the 27% box, it drops to `marker-small`, and words break with `overflow-wrap: break-word`, never cut off. `marker-small` has a line-height of 1.6 because Kalam's ascent and descent take about 1.6em: at a smaller line-height the two lines spill past the marker's box.
 - **Scene (the mirror).** The inline SVG scenes `#sc-selfie` (hub, event) and `#sc-glad` (result) have the named groups `-figur` and `-speilbilde`. A Kalam marker sits on the glass: the nickname with an arrow on the hub, or the outcome on the result. On events, the card warning and crisis steps the whole scene dims to 55%, and the marker turns white. The marker sits to the right of the window, above the head, at most 27% wide, so it never covers the window or crosses the frame. Stickers sit over the scene as links, outside the image: "2 nye" (with a coral dot when unread), "Planlegg 2 kvelder" and "Jobb 14 t i uka".
 - **Room layers.** The mirror is the room (FR-34). Each belonging is one named group in both scenes (`-lag-moped`, `-lag-hjelm`, `-lag-lapp`, `-lag-sprekk`), switched by a CSS variable and drawn in flat shapes with one shade:
   - **Moped:** none / owned. Outside the window, with the helmet on the boxes.

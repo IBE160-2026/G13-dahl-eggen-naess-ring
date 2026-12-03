@@ -92,3 +92,15 @@ def start_life(client: Any, life_goal: str = "save_big") -> Any:
     sign_up(client)
     shown = client.get("/api/game").json()["state"]["start"]["library_version"]
     return client.post("/api/game/actions", json=start_body(shown, life_goal))
+
+
+def gift_body(playthrough_id: str, option: Any = 0, **overrides: Any) -> dict[str, Any]:
+    """A `gift_choice` request for month 1 on `playthrough_id` (Story 2.3)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": 1,
+        "action": {"type": "gift_choice", "option": option},
+    }
+    body.update(overrides)
+    return body

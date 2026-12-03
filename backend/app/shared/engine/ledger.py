@@ -1,0 +1,222 @@
+"""The one ledger (AD-9): the only writer of balances, month totals and choice money. Pure.
+
+The kernel section `ledger` holds the current account and savings, each a `Balance`
+with its per-cause parts, the open month with its running totals by flow class and
+part, and each choice's money total. Every call carries a cause and a (flow class,
+part) from `FLOW_PARTS`:
+
+- `receive` puts money into the current account under its cause.
+- `pay` takes money out of the current account (AD-9's FR-45 table, current-account row
+  only; the card and the savings-cover rows come with Epics 3 and 7).
+- `transfer` moves money between the player's own accounts.
+
+`pay` and `transfer` reduce the source's parts in proportion, rounded by largest
+remainder with ties to the earliest cause; `transfer` adds the amount to the target
+under its own cause. Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by
+`cause_order` (system causes by name, then choices by sequence number), never by dict
+order, because JSONB reorders keys. Parts always sum to the balance.
+
+An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
+divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
+it raises `LedgerError`.
+"""
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from app.shared.engine.results import reset_results
+from app.shared.engine.state import section, with_section
+
+FlowClass = Literal["in", "out", "tax", "interest", "internal"]
+Account = Literal["current", "savings"]
+
+# Every flow class and its parts (AD-9, #116). The calling step picks one pair.
+FLOW_PARTS: Mapping[FlowClass, frozenset[str]] = MappingProxyType(
+    {
+        "in": frozenset({"wage", "bsu_deduction", "other"}),
+        "out": frozenset({"spending", "costs", "unexpected", "activities", "purchases"}),
+        "tax": frozenset({"tax"}),
+        "interest": frozenset({"earned", "charged"}),
+        "internal": frozenset({"transfer"}),
+    }
+)
+# Flow classes that count toward a choice's money total (AD-9: never internal or tax).
+_CHOICE_SIGN: Mapping[str, int] = MappingProxyType({"in": 1, "out": -1})
+
+SYSTEM = "system"
+CHOICE = "choice"
+
+
+class LedgerError(Exception):
+    """A ledger call that can't happen in a correct engine (an overdraw, a bad flow)."""
+
+
+class Balance(BaseModel):
+    """One account: its amount and the part of it each cause holds."""
+
+    model_config = ConfigDict(frozen=True)
+
+    amount: int = 0
+    parts: dict[str, int] = {}
+
+
+class LedgerSection(BaseModel):
+    """The kernel section `ledger`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    current: Balance = Balance()
+    savings: Balance = Balance()
+    # The open month; 0 before the start opens month 1.
+    month: int = 0
+    # The open month's running totals: flow class → part → kroner.
+    totals: dict[str, dict[str, int]] = {}
+    # Each choice's money total, `in − out` of the calls it caused, by cause key.
+    choice_money: dict[str, int] = {}
+
+
+# --- causes -----------------------------------------------------------------------------
+
+
+def system_cause(name: str) -> str:
+    return f"{SYSTEM}:{name}"
+
+
+def choice_cause(seq: int) -> str:
+    return f"{CHOICE}:{seq}"
+
+
+def cause_order(cause: str) -> tuple[int, str, int]:
+    """The sort key for causes: system causes by name first, then choices by sequence."""
+    kind, _, rest = cause.partition(":")
+    if kind == SYSTEM and rest:
+        return (0, rest, 0)
+    if kind == CHOICE and rest.isdigit():
+        return (1, "", int(rest))
+    raise LedgerError(f"{cause!r} isn't a cause key (system:<name> or choice:<seq>)")
+
+
+def largest_remainder(total: int, weights: Mapping[str, int]) -> dict[str, int]:
+    """`total` split over the causes in proportion to their weights, in cause order.
+
+    Each share is rounded down, and the kroner left over go one each to the largest
+    remainders, ties to the earliest cause. The shares always sum to `total`.
+    """
+    whole = sum(weights.values())
+    if whole <= 0 or any(weight < 0 for weight in weights.values()):
+        raise LedgerError("largest remainder needs non-negative weights with a positive sum")
+    causes = sorted(weights, key=cause_order)
+    shares = {cause: total * weights[cause] // whole for cause in causes}
+    remainders = {cause: total * weights[cause] % whole for cause in causes}
+    left = total - sum(shares.values())
+    # Stable sort: equal remainders keep cause order, so the earliest cause wins a tie.
+    for cause in sorted(causes, key=lambda c: -remainders[c])[:left]:
+        shares[cause] += 1
+    return shares
+
+
+# --- balances -----------------------------------------------------------------------------
+
+
+def _sorted_parts(parts: Mapping[str, int]) -> dict[str, int]:
+    return {cause: parts[cause] for cause in sorted(parts, key=cause_order) if parts[cause]}
+
+
+def _added(balance: Balance, amount: int, cause: str) -> Balance:
+    cause_order(cause)
+    parts = dict(balance.parts)
+    parts[cause] = parts.get(cause, 0) + amount
+    return Balance(amount=balance.amount + amount, parts=_sorted_parts(parts))
+
+
+def _reduced(balance: Balance, amount: int) -> Balance:
+    if amount > balance.amount:
+        raise LedgerError(f"can't take {amount} from a balance of {balance.amount}")
+    if sum(balance.parts.values()) != balance.amount:
+        raise LedgerError("a balance's parts don't sum to its amount")
+    taken = largest_remainder(amount, balance.parts)
+    parts = {cause: value - taken[cause] for cause, value in balance.parts.items()}
+    return Balance(amount=balance.amount - amount, parts=_sorted_parts(parts))
+
+
+def _checked(amount: int, flow_class: FlowClass, part: str) -> None:
+    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+        raise LedgerError(f"a ledger amount is a positive whole number of kroner, not {amount!r}")
+    if part not in FLOW_PARTS.get(flow_class, frozenset()):
+        raise LedgerError(f"{flow_class}/{part} isn't a flow class and part")
+
+
+def _booked(
+    ledger: LedgerSection, amount: int, cause: str, flow_class: FlowClass, part: str
+) -> LedgerSection:
+    """The month totals and the choice money after one call."""
+    totals = {name: dict(parts) for name, parts in ledger.totals.items()}
+    row = totals.setdefault(flow_class, {})
+    row[part] = row.get(part, 0) + amount
+    choice_money = dict(ledger.choice_money)
+    sign = _CHOICE_SIGN.get(flow_class)
+    if sign is not None and cause.startswith(f"{CHOICE}:"):
+        choice_money[cause] = choice_money.get(cause, 0) + sign * amount
+    ordered = {key: choice_money[key] for key in sorted(choice_money, key=cause_order)}
+    return ledger.model_copy(update={"totals": totals, "choice_money": ordered})
+
+
+def _ledger(state: BaseModel) -> LedgerSection:
+    ledger = section(state, LedgerSection)
+    if ledger.month < 1:
+        raise LedgerError("no month is open; the start opens month 1 first")
+    return ledger
+
+
+# --- the ledger functions --------------------------------------------------------------------
+
+
+def open_month[S: BaseModel](state: S, month: int) -> S:
+    """Opens `month`: empty running totals and an empty result list."""
+    ledger = section(state, LedgerSection).model_copy(update={"month": month, "totals": {}})
+    return reset_results(with_section(state, ledger), month)
+
+
+def receive[S: BaseModel](
+    state: S, amount: int, *, cause: str, flow_class: FlowClass, part: str
+) -> S:
+    """Money into the current account under `cause`."""
+    _checked(amount, flow_class, part)
+    ledger = _ledger(state)
+    ledger = ledger.model_copy(update={"current": _added(ledger.current, amount, cause)})
+    return with_section(state, _booked(ledger, amount, cause, flow_class, part))
+
+
+def pay[S: BaseModel](state: S, amount: int, *, cause: str, flow_class: FlowClass, part: str) -> S:
+    """Money out of the current account, paid by `cause`."""
+    _checked(amount, flow_class, part)
+    cause_order(cause)
+    ledger = _ledger(state)
+    ledger = ledger.model_copy(update={"current": _reduced(ledger.current, amount)})
+    return with_section(state, _booked(ledger, amount, cause, flow_class, part))
+
+
+def transfer[S: BaseModel](
+    state: S,
+    amount: int,
+    *,
+    source: Account,
+    target: Account,
+    cause: str,
+    flow_class: FlowClass,
+    part: str,
+) -> S:
+    """Money from one of the player's accounts to another, under `cause` in the target."""
+    _checked(amount, flow_class, part)
+    if source == target:
+        raise LedgerError("a transfer needs two different accounts")
+    ledger = _ledger(state)
+    moved = {
+        source: _reduced(getattr(ledger, source), amount),
+        target: _added(getattr(ledger, target), amount, cause),
+    }
+    ledger = ledger.model_copy(update=moved)
+    return with_section(state, _booked(ledger, amount, cause, flow_class, part))

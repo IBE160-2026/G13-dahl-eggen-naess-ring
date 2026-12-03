@@ -1,4 +1,4 @@
-"""The `life` slice's fact provider (AD-16). Pure."""
+"""The `life` slice's fact providers (AD-16). Pure."""
 
 from pydantic import BaseModel
 
@@ -10,3 +10,8 @@ from app.shared.engine.state import section
 def provide_life_goal(state: BaseModel) -> LifeGoal | None:
     """`life_goal`: the goal the player chose, or None before the start."""
     return section(state, LifeSection).life_goal
+
+
+def provide_gift_done(state: BaseModel) -> bool:
+    """`gift_done`: the pengegave choice is made (FR-11)."""
+    return section(state, LifeSection).gift_done

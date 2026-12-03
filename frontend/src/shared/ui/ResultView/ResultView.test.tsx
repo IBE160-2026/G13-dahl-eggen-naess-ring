@@ -1,0 +1,37 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { CALENDAR, HUB_VIEW } from "@/shared/test/fixtures/envelopes";
+import { ResultView } from "./ResultView";
+
+const RESULT = HUB_VIEW.results[0];
+
+describe("ResultView", () => {
+  it("shows the heading, the chips without a live region, and the outcomes in engine order", () => {
+    render(<ResultView result={RESULT} calendar={CALENDAR} onContinue={() => {}} />);
+    expect(screen.getByRole("heading", { level: 1, name: RESULT.heading })).toBeInTheDocument();
+    for (const chip of RESULT.chips) {
+      expect(screen.getByText(chip.text, { normalizer: (text) => text })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("status")).toBeNull();
+    const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((item) => item.textContent)).toEqual(RESULT.outcomes.map((o) => o.text));
+    expect(
+      items.map((item) => item.querySelector("[data-icon]")?.getAttribute("data-icon")),
+    ).toEqual(["check", "down", "dash"]);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    // «Meny» is the only link: the menu stays reachable over the gate (AD-17).
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    expect(screen.getByRole("img")).toHaveAccessibleName(RESULT.scene.alt);
+  });
+
+  it("«Fortsett» calls onContinue", async () => {
+    const onContinue = vi.fn();
+    render(<ResultView result={RESULT} calendar={null} onContinue={onContinue} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Fortsett" }));
+    expect(onContinue).toHaveBeenCalledOnce();
+  });
+});
