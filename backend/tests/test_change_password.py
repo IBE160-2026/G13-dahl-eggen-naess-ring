@@ -119,7 +119,8 @@ def test_a_change_keeps_this_device_and_ends_the_others_and_the_reset_link(
     assert user_row(sql, email).nickname == nickname
     after = client.get("/api/game")
     assert after.status_code == 200
-    assert after.json() == game.json()  # the game is unchanged
+    # The game is unchanged; only the server's clock moves.
+    assert {**after.json(), "server_time": None} == {**game.json(), "server_time": None}
     assert_not_logged_in(as_device(client, other, "GET", "/api/game"))
     assert logs_in(client, email, PASSWORD) == 401
     assert logs_in(client, email, NEW) == 204
