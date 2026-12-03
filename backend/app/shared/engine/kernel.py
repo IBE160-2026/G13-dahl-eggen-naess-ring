@@ -9,13 +9,18 @@ from the view parts. Every registration in an order carries a unique explicit
 `order`, so the import order in `registry.py` never matters; a duplicate order or
 key raises `KernelError`. `backend/tests/kernel_order.txt` is the golden listing.
 
-This story adds the extension points the start needs: state sections, actions
-(kernel members only so far), start hooks, facts and view parts. The others come
-with the stories that first need them.
+Story 2.2 adds the extension points the start needs: state sections, actions
+(kernel members only so far), start hooks, facts and view parts. Story 1.7 adds the
+shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. The others
+come with the stories that first need them.
+
+Shell hooks are typed with `Any` for the session and the settings, so the kernel
+imports no sqlalchemy or settings.
 """
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Any, Union, get_args
 from uuid import UUID
 
@@ -74,6 +79,45 @@ class ViewPart:
 
 
 @dataclass(frozen=True, slots=True)
+class DeletedUser:
+    """What an on-account-deleted hook learns about the user just deleted (AD-15).
+
+    `is_test` and `removed` are AD-15's contract fields: Story 1.7 only passes them on,
+    and Story 10.1's playtest hook reads them.
+    """
+
+    user_id: UUID
+    normalized_email: str
+    is_test: bool
+    removed: bool
+
+
+# `hook(session, deleted)`, in `delete_account`'s transaction, after the user row is gone.
+OnAccountDeleted = Callable[[Any, DeletedUser], Awaitable[None]]
+# `run(session, now, kernel, settings)`: one daily job (AD-21 «CLI, jobs, seeds»).
+DailyJobRun = Callable[[Any, datetime, "Kernel", Any], Awaitable[None]]
+
+
+@dataclass(frozen=True, slots=True)
+class OnAccountDeletedEntry:
+    """A shell hook `delete_account` runs after it deletes the user row (AD-15, Story 1.7)."""
+
+    order: int
+    owner: str
+    hook: OnAccountDeleted
+
+
+@dataclass(frozen=True, slots=True)
+class DailyJob:
+    """A job the daily runner runs once a day, in `order` (AD-21, Story 1.7)."""
+
+    name: str
+    order: int
+    owner: str
+    run: DailyJobRun
+
+
+@dataclass(frozen=True, slots=True)
 class Kernel:
     """Every registration, frozen. Built once per process by `registry.build_kernel()`."""
 
@@ -88,6 +132,10 @@ class Kernel:
     action_type: Any
     game_request_type: type[BaseModel]
     player_view_type: type[BaseModel]
+    # Sorted by `order`; `delete_account` runs them in this order.
+    on_account_deleted: tuple[OnAccountDeletedEntry, ...] = ()
+    # Sorted by `order`; the daily runner runs them in this order.
+    daily_jobs: tuple[DailyJob, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
@@ -107,6 +155,14 @@ class Kernel:
         ]
         lines += [f"fact {f.name} order={f.order} owner={f.owner}" for f in self.facts]
         lines += [f"view_part {p.name} owner={p.owner} {p.model.__name__}" for p in self.view_parts]
+        lines += [
+            f"on_account_deleted order={e.order} owner={e.owner} {_qualname(e.hook)}"
+            for e in self.on_account_deleted
+        ]
+        lines += [
+            f"daily_job {j.name} order={j.order} owner={j.owner} {_qualname(j.run)}"
+            for j in self.daily_jobs
+        ]
         return lines
 
 
@@ -126,6 +182,8 @@ class KernelBuilder:
     def __init__(self) -> None:
         self._slices: list[str] = []
         self._owner = KERNEL
+        self._on_account_deleted: list[OnAccountDeletedEntry] = []
+        self._daily_jobs: list[DailyJob] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -188,11 +246,31 @@ class KernelBuilder:
             raise KernelError(f"view part {name!r} registered twice")
         self._view_parts.append(ViewPart(name, model, build, self._owner))
 
+    def add_on_account_deleted(self, order: int, hook: OnAccountDeleted) -> None:
+        """Register an on-account-deleted hook (AD-15). A duplicate `order` is refused at
+        `build()`."""
+        self._check_open()
+        self._on_account_deleted.append(
+            OnAccountDeletedEntry(order=order, owner=self._slice_owner(), hook=hook)
+        )
+
+    def add_daily_job(self, name: str, order: int, run: DailyJobRun) -> None:
+        """Register a daily job. A duplicate `name` or `order` is refused at `build()`."""
+        self._check_open()
+        self._daily_jobs.append(
+            DailyJob(name=name, order=order, owner=self._slice_owner(), run=run)
+        )
+
     def build(self) -> Kernel:
         self._check_open()
         _unique_orders("state section", [s.order for s in self._sections])
         _unique_orders("start hook", [h.order for h in self._start_hooks])
         _unique_orders("fact", [f.order for f in self._facts])
+        _unique_orders("on_account_deleted", [e.order for e in self._on_account_deleted])
+        _unique_orders("daily job", [job.order for job in self._daily_jobs])
+        job_names = [job.name for job in self._daily_jobs]
+        if len(set(job_names)) != len(job_names):
+            raise KernelError(f"daily job names repeat: {sorted(job_names)}")
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -209,7 +287,15 @@ class KernelBuilder:
             action_type=action_type,
             game_request_type=_request_model(action_type),
             player_view_type=_view_model(view_parts),
+            on_account_deleted=tuple(sorted(self._on_account_deleted, key=lambda e: e.order)),
+            daily_jobs=tuple(sorted(self._daily_jobs, key=lambda job: job.order)),
         )
+
+    def _slice_owner(self) -> str:
+        """The owner of a shell registration: always a slice, never the kernel."""
+        if self._owner == KERNEL:
+            raise KernelError("register from a slice's contribute, after add_slice")
+        return self._owner
 
     def _check_open(self) -> None:
         if self._built:

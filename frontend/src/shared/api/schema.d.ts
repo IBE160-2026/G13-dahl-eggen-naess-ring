@@ -35,10 +35,21 @@ export interface paths {
          * @description Create a user and log this device in. No email is sent (FR-1).
          */
         post: operations["sign_up_api_account_post"];
-        delete?: never;
+        /**
+         * Delete My Account
+         * @description Delete the player's user, every session and the game (FR-44). Can't be undone.
+         *
+         *     Never `429`: at the login limit the answer is `401` and this session ends, so a
+         *     shared PC left logged in can't be used to guess the password.
+         */
+        delete: operations["delete_my_account_api_account_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Nickname
+         * @description Change the player's nickname (FR-1). Nothing else changes.
+         */
+        patch: operations["change_nickname_api_account_patch"];
         trace?: never;
     };
     "/api/session": {
@@ -82,10 +93,53 @@ export interface paths {
          * Log Out Everywhere
          * @description Log every device of this user out, this one included (FR-5).
          *
-         *     Locks the user first (AD-4), then re-reads this session: when two arrive at
-         *     once, the second finds its session gone and is `401 not_logged_in`.
+         *     Unused reset links go too (FR-3). Locks the user first (AD-4), then re-reads
+         *     this session: when two arrive at once, the second finds its session gone and is
+         *     `401 not_logged_in`.
          */
         delete: operations["log_out_everywhere_api_sessions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Reset
+         * @description Ask for a reset link (FR-3). The same answer for every address.
+         */
+        post: operations["request_reset_api_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/password-reset/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Reset
+         * @description Set a new password with a reset link, and log this device in (FR-3).
+         *
+         *     Every other device is logged out.
+         */
+        post: operations["complete_reset_api_password_reset_complete_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -147,10 +201,18 @@ export interface components {
             idle_refetch_s: number;
         };
         /**
+         * DeleteAccountRequest
+         * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        DeleteAccountRequest: {
+            /** Password */
+            password: string;
+        };
+        /**
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "reset_link_invalid" | "wrong_password";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -160,12 +222,14 @@ export interface components {
             state?: null;
             /** Fields */
             fields?: components["schemas"]["FieldError"][] | null;
+            /** Reset By */
+            reset_by?: ("email" | "team") | null;
         };
         /**
          * FieldCode
          * @enum {string}
          */
-        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use";
+        FieldCode: "missing" | "wrong_type" | "too_short" | "too_long" | "invalid_chars" | "invalid_email" | "email_in_use" | "wrong_password";
         /** FieldError */
         FieldError: {
             /** Field */
@@ -258,6 +322,14 @@ export interface components {
             /** Stay Logged In */
             stay_logged_in: boolean;
         };
+        /**
+         * NicknameRequest
+         * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        NicknameRequest: {
+            /** Nickname */
+            nickname: string;
+        };
         /** PlayerView */
         PlayerView: {
             /**
@@ -280,6 +352,35 @@ export interface components {
             nickname: string;
             life: components["schemas"]["LifePart"] | null;
             start: components["schemas"]["StartPart"] | null;
+        };
+        /**
+         * ResetComplete
+         * @description Both are required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        ResetComplete: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * ResetRequest
+         * @description Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        ResetRequest: {
+            /** Email */
+            email: string;
+        };
+        /**
+         * ResetRequested
+         * @description Who gives the player the link: an email, or the team in the playtest (AD-11).
+         */
+        ResetRequested: {
+            /**
+             * Reset By
+             * @enum {string}
+             */
+            reset_by: "email" | "team";
         };
         /**
          * SignUpRequest
@@ -439,6 +540,113 @@ export interface operations {
             };
         };
     };
+    delete_my_account_api_account_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `wrong_password`, with the password's field code in `fields`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`: the password is missing or not a string. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when the playtest lacks X-Client-IP. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_nickname_api_account_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NicknameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`, with the nickname's field code in `fields`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     log_in_api_session_post: {
         parameters: {
             query?: never;
@@ -551,6 +759,97 @@ export interface operations {
             };
             /** @description `not_logged_in`: no valid session. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    request_reset_api_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetRequested"];
+                };
+            };
+            /** @description `invalid_input`: `email` is missing or not a string. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when the playtest lacks X-Client-IP. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    complete_reset_api_password_reset_complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `reset_link_invalid`: the link is unknown, used, expired or replaced. Carries `reset_by`. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`: a field is missing or of the wrong type, or the password is outside the FR-1 lengths (`password`: `too_short`, `too_long`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

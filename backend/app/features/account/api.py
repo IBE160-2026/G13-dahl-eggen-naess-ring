@@ -1,29 +1,60 @@
-"""`POST /api/account`: sign-up (FR-1, AD-10).
+"""The account: sign-up and the nickname change (FR-1, AD-10).
 
-limit -> validate -> insert the user -> session -> cookie. Every request that
-reaches the handler is counted first, so refused ones use the budget too. The count
-runs in its own short transaction, committed before validation and bcrypt, so the
-row survives any refusal and the per-network lock isn't held while hashing (FR-1).
-Nothing here logs the email, password or nickname (NFR-3): refusals log `code`.
+- `POST /api/account`: limit -> validate -> insert the user -> session -> cookie.
+  Every request that reaches the handler is counted first, so refused ones use the
+  budget too. The count runs in its own short transaction, committed before
+  validation and bcrypt, so the row survives any refusal and the per-network lock
+  isn't held while hashing (FR-1).
+- `PATCH /api/account`: the session's user gets a new nickname, checked by the same
+  FR-1 functions as sign-up (Story 1.6). It writes nothing else.
+- `DELETE /api/account`: the player deletes their user with the current password
+  (FR-44, Story 1.7). A wrong password counts as a failed login for (address, network),
+  and at the login limit the request ends this session instead. It holds one pool
+  connection at a time (AD-4): a short read of the session and user, then the count,
+  then bcrypt, and only then the request session.
+
+Nothing here logs the email, password or nickname (NFR-3): refusals log `code`, and the
+deletion's refusals `code` and `user_id`.
 """
 
 import logging
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.concurrency import run_in_threadpool
 
-from app.features.account.validation import Limits, validate_sign_up
-from app.shared.api.auth import create_session, hash_password, network_key, set_session_cookie
+from app.features.account.deletion import delete_account
+from app.features.account.sessions_api import LOGIN_FAILED, count_login_failure
+from app.features.account.validation import (
+    Limits,
+    nickname_error,
+    normalize_nickname,
+    validate_sign_up,
+)
+from app.settings import Settings
+from app.shared.api.auth import (
+    CurrentSession,
+    address_key,
+    clear_session_cookie,
+    cookie_session_id,
+    create_session,
+    hash_password,
+    network_key,
+    not_logged_in,
+    set_session_cookie,
+    verify_password,
+)
 from app.shared.api.deps import AppSettings
 from app.shared.api.errors import AppError, ErrorCode, ErrorEnvelope, FieldCode, FieldError
+from app.shared.engine.kernel import Kernel
 from app.shared.persistence.db import DbSession, Sessionmaker
-from app.shared.persistence.models import AuthAttempt, User
+from app.shared.persistence.models import AuthAttempt, User, UserSession
 
 logger = logging.getLogger("app.account")
 
@@ -42,9 +73,84 @@ class SignUpRequest(BaseModel):
     stay_logged_in: bool
 
 
+class NicknameRequest(BaseModel):
+    """Required. Strict: a JSON `null` or another type is `wrong_type`."""
+
+    model_config = ConfigDict(strict=True)
+
+    nickname: str
+
+
+class DeleteAccountRequest(BaseModel):
+    """Required. Strict: a JSON `null` or another type is `wrong_type`."""
+
+    model_config = ConfigDict(strict=True)
+
+    password: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Caller:
+    """The session and user a deletion is for, read before anything is counted."""
+
+    session_id: uuid.UUID
+    user_id: uuid.UUID
+    email: str
+    password_hash: str
+
+
+def _limits(settings: Settings) -> Limits:
+    return Limits(
+        password_min=settings.password_min_length,
+        password_max=settings.password_max_length,
+        nickname_min=settings.nickname_min_length,
+        nickname_max=settings.nickname_max_length,
+    )
+
+
 def _refuse(error: AppError) -> AppError:
     logger.info("sign-up refused", extra={"code": error.code.value})
     return error
+
+
+def _refuse_nickname(error: AppError) -> AppError:
+    logger.info("nickname change refused", extra={"code": error.code.value})
+    return error
+
+
+def _refuse_deletion(error: AppError, user_id: uuid.UUID) -> AppError:
+    logger.info(
+        "account deletion refused", extra={"code": error.code.value, "user_id": str(user_id)}
+    )
+    return error
+
+
+async def _read_caller(
+    request: Request, sessionmaker: async_sessionmaker[AsyncSession], settings: Settings
+) -> _Caller:
+    """Step 1 of a deletion: the cookie's session (a valid JWT, its row present and not
+    expired) and its user's email and hash, in a short transaction of their own, closed
+    before the count opens its own (AD-4). Anything missing is `401 not_logged_in`."""
+    session_id = cookie_session_id(request, settings)
+    async with sessionmaker() as read, read.begin():
+        row = (
+            await read.execute(
+                select(UserSession.user_id, User.email, User.password_hash)
+                .join(User, User.id == UserSession.user_id)
+                .where(UserSession.id == session_id, UserSession.expires_at > datetime.now(UTC))
+            )
+        ).one_or_none()
+    if row is None:
+        raise not_logged_in()
+    return _Caller(session_id, row.user_id, row.email, row.password_hash)
+
+
+async def _end_this_session(db: AsyncSession, caller: _Caller) -> AppError:
+    """At the login limit: lock the user (AD-4), delete this session row, and return the
+    `401 not_logged_in` to raise. The request session commits on the refusal."""
+    await db.execute(select(User.id).where(User.id == caller.user_id).with_for_update())
+    await db.execute(delete(UserSession).where(UserSession.id == caller.session_id))
+    return _refuse_deletion(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
 
 
 async def _count_attempt(
@@ -110,14 +216,8 @@ def build_account_router() -> APIRouter:
         key = network_key(request, settings)
         await _count_attempt(sessionmaker, key, now, settings.sign_up_limit_per_hour)
 
-        limits = Limits(
-            password_min=settings.password_min_length,
-            password_max=settings.password_max_length,
-            nickname_min=settings.nickname_min_length,
-            nickname_max=settings.nickname_max_length,
-        )
         try:
-            valid = validate_sign_up(body.email, body.password, body.nickname, limits)
+            valid = validate_sign_up(body.email, body.password, body.nickname, _limits(settings))
         except AppError as error:
             raise _refuse(error) from None
 
@@ -144,5 +244,121 @@ def build_account_router() -> APIRouter:
         )
         set_session_cookie(response, token, session, settings)
         logger.info("user created", extra={"user_id": str(user_id)})
+
+    @router.patch(
+        "/account",
+        status_code=204,
+        responses={
+            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."},
+            422: {
+                "model": ErrorEnvelope,
+                "description": "`invalid_input`, with the nickname's field code in `fields`.",
+            },
+            500: {"model": ErrorEnvelope, "description": "`internal_error`."},
+        },
+    )
+    async def change_nickname(
+        body: NicknameRequest, session: CurrentSession, db: DbSession, settings: AppSettings
+    ) -> None:
+        """Change the player's nickname (FR-1). Nothing else changes."""
+        # Returns None, never a Response, so a cookie the session check re-issued still
+        # reaches the client (AD-10).
+        nickname = normalize_nickname(body.nickname)
+        code = nickname_error(nickname, _limits(settings))
+        if code is not None:
+            field = FieldError(field="nickname", code=code)
+            raise _refuse_nickname(AppError(ErrorCode.invalid_input, 422, [field]))
+
+        changed = await db.scalar(
+            update(User)
+            .where(User.id == session.user_id)
+            .values(nickname=nickname)
+            .returning(User.id)
+            .execution_options(synchronize_session=False)
+        )
+        if changed is None:
+            # The user was deleted after the session check (Story 1.7's cascade).
+            raise not_logged_in()
+        logger.info("nickname changed", extra={"user_id": str(session.user_id)})
+
+    @router.delete(
+        "/account",
+        status_code=204,
+        responses={
+            401: {
+                "model": ErrorEnvelope,
+                "description": (
+                    "`not_logged_in`: no valid session, or too many wrong passwords here, "
+                    "which also ends this session."
+                ),
+            },
+            403: {
+                "model": ErrorEnvelope,
+                "description": "`wrong_password`, with the password's field code in `fields`.",
+            },
+            422: {
+                "model": ErrorEnvelope,
+                "description": "`invalid_input`: the password is missing or not a string.",
+            },
+            500: {
+                "model": ErrorEnvelope,
+                "description": "`internal_error`, also when the playtest lacks X-Client-IP.",
+            },
+        },
+    )
+    async def delete_my_account(
+        body: DeleteAccountRequest,
+        request: Request,
+        response: Response,
+        db: DbSession,
+        sessionmaker: Sessionmaker,
+        settings: AppSettings,
+    ) -> None:
+        """Delete the player's user, every session and the game (FR-44). Can't be undone.
+
+        Never `429`: at the login limit the answer is `401` and this session ends, so a
+        shared PC left logged in can't be used to guess the password.
+        """
+        kernel: Kernel = request.app.state.kernel
+        caller = await _read_caller(request, sessionmaker, settings)
+        address = address_key(settings, caller.email)
+        network = network_key(request, settings)
+        count = await count_login_failure(
+            sessionmaker, settings, address=address, network=network, now=datetime.now(UTC)
+        )
+        if count == "paused":
+            # The answer is the same whatever the password is, so bcrypt is skipped.
+            raise await _end_this_session(db, caller)
+
+        matches = await run_in_threadpool(verify_password, body.password, caller.password_hash)
+        if not matches:
+            if count == "at_limit":
+                raise await _end_this_session(db, caller)
+            field = FieldError(field="password", code=FieldCode.wrong_password)
+            raise _refuse_deletion(AppError(ErrorCode.wrong_password, 403, [field]), caller.user_id)
+
+        # AD-4: lock the user, then re-read this session; a logout everywhere or a deletion
+        # that held the lock has ended it.
+        await db.execute(select(User.id).where(User.id == caller.user_id).with_for_update())
+        still = await db.scalar(
+            select(UserSession.id).where(
+                UserSession.id == caller.session_id, UserSession.expires_at > datetime.now(UTC)
+            )
+        )
+        if still is None:
+            raise _refuse_deletion(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
+        deleted = await delete_account(db, caller.user_id, kernel)
+        if deleted is None:
+            raise _refuse_deletion(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
+        # A right password clears the count, as a successful login does.
+        await db.execute(
+            delete(AuthAttempt).where(
+                AuthAttempt.kind == LOGIN_FAILED,
+                AuthAttempt.address_key == address,
+                AuthAttempt.network_key == network,
+            )
+        )
+        clear_session_cookie(response, settings)
+        logger.info("account deleted", extra={"user_id": str(caller.user_id)})
 
     return router

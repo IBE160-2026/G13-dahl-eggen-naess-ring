@@ -2,7 +2,18 @@
 // Node's own fetch, Request and AbortSignal: jsdom's AbortSignal can't go into Node's Request.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NONE_ENVELOPE, SETUP_ENVELOPE } from "@/shared/test/fixtures/envelopes";
-import { getGame, logIn, logOut, logOutEverywhere, postAction, signUp } from "./client";
+import {
+  changeNickname,
+  completeReset,
+  deleteAccount,
+  getGame,
+  logIn,
+  logOut,
+  logOutEverywhere,
+  postAction,
+  requestReset,
+  signUp,
+} from "./client";
 import { reset } from "./reset";
 import { getSnapshot, setChrome } from "./store";
 
@@ -55,6 +66,43 @@ describe("the API client", () => {
       kind: "refused",
       status: 401,
       error: { ...error, fields: [] },
+    });
+  });
+
+  it("posts a reset request to /api/password-reset and returns reset_by", async () => {
+    fetchMock.mockResolvedValue(json(200, { reset_by: "team" }));
+    expect(await requestReset({ email: "ola@eks.no" })).toEqual({
+      kind: "ok",
+      data: { reset_by: "team" },
+    });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("http://lifemode.test/api/password-reset");
+    expect(await request.json()).toEqual({ email: "ola@eks.no" });
+  });
+
+  it("posts a completed reset to /api/password-reset/complete", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const body = { token: "abc", password: "nytt passord" };
+    expect(await completeReset(body)).toEqual({ kind: "ok", data: undefined });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("http://lifemode.test/api/password-reset/complete");
+    expect(await request.json()).toEqual(body);
+  });
+
+  it("gives a gone link its refusal with reset_by", async () => {
+    const error = {
+      code: "reset_link_invalid",
+      message: "Lenken virker ikke lenger.",
+      state: null,
+      reset_by: "email",
+    };
+    fetchMock.mockResolvedValue(json(410, error));
+    expect(await completeReset({ token: "x", password: "nytt passord" })).toEqual({
+      kind: "refused",
+      status: 410,
+      error,
     });
   });
 
@@ -167,6 +215,57 @@ describe("the API client", () => {
     fetchMock.mockResolvedValue(json(200, SETUP_ENVELOPE));
     expect(await postAction(body)).toEqual({ kind: "ok", data: SETUP_ENVELOPE });
     expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("sends the nickname change as PATCH /api/account", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await changeNickname({ nickname: " Mak " })).toEqual({ kind: "ok", data: undefined });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("PATCH");
+    expect(request.url).toBe("http://lifemode.test/api/account");
+    expect(await request.json()).toEqual({ nickname: " Mak " });
+  });
+
+  it("sends the deletion as DELETE /api/account with the password", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await deleteAccount({ password: "riktig hest" })).toEqual({
+      kind: "ok",
+      data: undefined,
+    });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("DELETE");
+    expect(request.url).toBe("http://lifemode.test/api/account");
+    expect(await request.json()).toEqual({ password: "riktig hest" });
+  });
+
+  it("gives a wrong password its refusal with the field code", async () => {
+    const error = {
+      code: "wrong_password",
+      message: "Feil passord.",
+      state: null,
+      fields: [{ field: "password", code: "wrong_password" }],
+    };
+    fetchMock.mockResolvedValue(json(403, error));
+    expect(await deleteAccount({ password: "feil" })).toEqual({
+      kind: "refused",
+      status: 403,
+      error,
+    });
+  });
+
+  it("gives an invalid nickname its refusal with the field code", async () => {
+    const error = {
+      code: "invalid_input",
+      message: "…",
+      state: null,
+      fields: [{ field: "nickname", code: "too_short" }],
+    };
+    fetchMock.mockResolvedValue(json(422, error));
+    expect(await changeNickname({ nickname: "M" })).toEqual({
+      kind: "refused",
+      status: 422,
+      error,
+    });
   });
 
   it("gives a refusal its envelope and status", async () => {

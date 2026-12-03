@@ -129,7 +129,7 @@ context:
 - `backend/app/features/life/engine/`: `section.py` (`LifeSection{life_goal: LifeGoal | None}`), `start.py` (the hook), `facts.py` (`provide`) and `view.py` (the `start` and `life` parts). `backend/app/features/life/contrib.py` registers them with orders.
 
 **Backend: shell**
-- `backend/app/shared/persistence/models/playthroughs.py` (`Playthrough`, `ActionLog`), `models/__init__.py`, and `backend/migrations/versions/0003_game.py` (calls `enable_rls`). `tests/test_fk_targets.py` already lists `playthroughs`.
+- `backend/app/shared/persistence/models/playthroughs.py` (`Playthrough`, `ActionLog`), `models/__init__.py`, and `backend/migrations/versions/0004_game.py` (calls `enable_rls`; numbered 0003 until Story 1.5 merged its `0003_reset_links` first). `tests/test_fk_targets.py` already lists `playthroughs`.
 - `backend/app/shared/persistence/game.py`: `start_versions(content, settings)`, `run_game_request(db, user_id, body, content, kernel, settings, now)` and `load_envelope(...)`.
   - `start_versions` pins the newest frozen library, or the newest library when none is frozen or `app_env` is `local`/`ci`, plus the config named in that library's manifest.
 - `backend/app/shared/api/game.py`: `build_game_router(kernel)` for `GET /api/game` and `POST /api/game/actions`.
@@ -171,7 +171,7 @@ context:
   - `format_kroner` (0, 100000, −1500)
   - the view never holds the seed
 - [x] `backend/tests/kernel_order.txt`, `backend/tests/state_schema.json`, `backend/tests/test_kernel.py`: the golden files and their comparisons.
-- [x] `backend/app/shared/persistence/{models/playthroughs.py,game.py}`, `backend/migrations/versions/0003_game.py`, `backend/app/shared/api/{game,errors,schema}.py`, `backend/app/main.py`, `backend/app/settings.py`, `.env.example`, `backend/app/cli.py`: the shell.
+- [x] `backend/app/shared/persistence/{models/playthroughs.py,game.py}`, `backend/migrations/versions/0004_game.py`, `backend/app/shared/api/{game,errors,schema}.py`, `backend/app/main.py`, `backend/app/settings.py`, `.env.example`, `backend/app/cli.py`: the shell.
 - [x] `backend/tests/test_game_api.py`:
   - every I/O row
   - two concurrent starts (one `200`, one `409`)

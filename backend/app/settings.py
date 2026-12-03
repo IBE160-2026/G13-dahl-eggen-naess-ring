@@ -68,6 +68,33 @@ class Settings(BaseSettings):
     recap_threshold_s: int = Field(default=3600, ge=1)
     saving_notice_s: int = Field(default=5, ge=1)
     idle_refetch_s: int = Field(default=300, ge=1)
+    # Reset links (FR-3, AD-10): how long a link lives, and the requests that pass per
+    # address in the last minute and the last rolling 24 hours. More are held back.
+    reset_link_minutes: int = Field(default=60, ge=1)
+    reset_per_address_per_minute: int = Field(default=1, ge=1)
+    reset_per_address_per_day: int = Field(default=5, ge=1)
+    # Reset emails Resend may accept per UTC day, for all addresses together (AD-10).
+    reset_daily_cap: int = Field(default=80, ge=1)
+    # Email (AD-11): set, it sends through Resend; unset, local and ci log the email as
+    # `[email:mock]` and the playtest sends nothing.
+    resend_api_key: str | None = None
+    email_from: str = "LifeMode <ikke-svar@lifemode.invalid>"
+    # The daily jobs (AD-21, Story 1.7): on or off, and the UTC hour they run at. The tests
+    # turn them off and run them by hand.
+    # Turning them off, or changing the months, makes the player information false (NFR-3):
+    # change frontend/src/features/account/privacy.ts with them.
+    jobs_enabled: bool = True
+    jobs_hour_utc: int = Field(default=3, ge=0, le=23)
+    # Accounts with no activity for this many months are deleted by a daily job (NFR-3).
+    # At most 100 years, so the job's date arithmetic can't overflow.
+    account_inactive_months: int = Field(default=12, ge=1, le=1200)
+
+    @field_validator("resend_api_key")
+    @classmethod
+    def _empty_key_is_unset(cls, value: str | None) -> str | None:
+        # compose passes RESEND_API_KEY through as "" when the host has none; a key of
+        # only whitespace is a typo, not a key.
+        return (value or "").strip() or None
 
     @field_validator("database_url")
     @classmethod

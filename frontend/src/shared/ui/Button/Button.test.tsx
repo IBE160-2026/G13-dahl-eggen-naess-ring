@@ -30,10 +30,10 @@ describe("Button", () => {
   });
 
   it("gives each variant its own class, secondary by default", () => {
-    const names = (["primary", "secondary", "cta", "ghost"] as const).map((v) =>
+    const names = (["primary", "secondary", "cta", "danger", "ghost"] as const).map((v) =>
       buttonClassName(v),
     );
-    expect(new Set(names).size).toBe(4);
+    expect(new Set(names).size).toBe(5);
     expect(buttonClassName()).toBe(buttonClassName("secondary"));
     expect(buttonClassName("primary", true)).not.toBe(buttonClassName("primary"));
   });

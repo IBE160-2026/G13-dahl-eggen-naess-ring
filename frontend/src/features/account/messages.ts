@@ -1,6 +1,6 @@
 // Form copy for the account screens (AD-13: the frontend owns form error texts, keyed by
 // `fields[].code` and the account codes, worded as in EXPERIENCE's State Patterns).
-import type { FieldCode } from "@/shared/api/client";
+import type { FieldCode, ResetBy } from "@/shared/api/client";
 
 export type SignUpField = "email" | "password" | "nickname";
 
@@ -51,5 +51,31 @@ export const LOGIN_FAILED = "Feil e-post eller passord.";
 export const LOGIN_PAUSED = "Prøv igjen om en stund, eller lag nytt passord.";
 export const LOGGED_OUT_ELSEWHERE = "Du ble logget ut. Logg inn igjen for å spille videre.";
 
+/** Deleting the user (EXPERIENCE: Password wrong; FR-44): on the password field. */
+export const WRONG_PASSWORD = "Feil passord.";
+
 /** Where a game route sends a 401, and where logout everywhere lands (AD-18). */
 export { LOGGED_OUT_HREF } from "@/shared/api/messages";
+
+/** Reset requested, surface 04 (EXPERIENCE: Reset requested; FR-3, NFR-11): the same text for
+ *  every address, picked by the response's `reset_by` (AD-11). */
+export const RESET_REQUESTED: Record<ResetBy, { heading: string; text: string }> = {
+  email: {
+    heading: "Sjekk e-posten din",
+    text: "Har du bruker med denne e-posten, har vi sendt deg en lenke. Den virker én gang, i 60 minutter.",
+  },
+  team: {
+    heading: "Ta kontakt med teamet",
+    text: "I testperioden sender vi ikke e-post. Ta kontakt med teamet, så får du en ny lenke på samme måte som du fikk invitasjonen.",
+  },
+};
+
+/** Surface 29 (EXPERIENCE: Reset link used or expired, Reset link incomplete; FR-3). */
+export const RESET_LINK_GONE: Record<ResetBy, string> = {
+  email: "Lenken virker ikke lenger. Den er brukt, for gammel eller byttet ut med en nyere lenke.",
+  team: "Lenken virker ikke lenger. Ta kontakt med teamet for ny lenke.",
+};
+export const NEW_LINK = { text: "Få en ny lenke", href: "/glemt-passord" } as const;
+export const RESET_LINK_INCOMPLETE =
+  "Lenken er ikke hel. Åpne lenken på nytt fra meldingen du fikk.";
+export const PASSWORD_CHANGED = "Passordet er endret.";

@@ -7,6 +7,7 @@
   upgrade step in `shared/engine/state.py`, then the file rewritten.
 """
 
+import dataclasses
 import json
 import uuid
 from pathlib import Path
@@ -38,6 +39,20 @@ def test_kernel_order_matches_the_golden_file() -> None:
     assert ORDER.read_text(encoding="utf-8") == order_text(build_kernel()), (
         "kernel_order.txt is stale: run `uv run python -m tests.test_kernel`"
     )
+
+
+def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
+    """A new kernel field whose entries carry an `order` must be added to `order_lines()`,
+    or its run order would change unseen (AD-21; carried over from Story 1.7's check)."""
+    kernel = build_kernel()
+    listed = {"sections", "start_hooks", "facts", "on_account_deleted", "daily_jobs"}
+    ordered = {
+        field.name
+        for field in dataclasses.fields(kernel)
+        if isinstance(getattr(kernel, field.name), tuple)
+        and any(hasattr(entry, "order") for entry in getattr(kernel, field.name))
+    }
+    assert ordered <= listed
 
 
 def test_state_schema_matches_the_golden_file() -> None:

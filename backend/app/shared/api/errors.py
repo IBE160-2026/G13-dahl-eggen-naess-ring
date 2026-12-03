@@ -1,17 +1,18 @@
 """`AppError`, the stable codes and the error envelope (AD-13).
 
-Every error leaves the API as the envelope `{code, message, state, fields?}`.
+Every error leaves the API as the envelope `{code, message, state, fields?, reset_by?}`.
 `message` is plain Norwegian (NFR-8). `state` carries the current player view when
 the pipeline refuses a game request (`409`, `422 request_id_reused`) and is null
 otherwise; the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
-account-form refusals of any status. Unhandled exceptions become
+account-form refusals of any status. `reset_by` comes only with
+`410 reset_link_invalid` (AD-11). Unhandled exceptions become
 `500 internal_error` in the access middleware, not here.
 """
 
 import logging
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -35,6 +36,8 @@ class ErrorCode(StrEnum):
     game_changed = "game_changed"
     wrong_month = "wrong_month"
     request_id_reused = "request_id_reused"
+    reset_link_invalid = "reset_link_invalid"
+    wrong_password = "wrong_password"
 
 
 class FieldCode(StrEnum):
@@ -45,6 +48,7 @@ class FieldCode(StrEnum):
     invalid_chars = "invalid_chars"
     invalid_email = "invalid_email"
     email_in_use = "email_in_use"
+    wrong_password = "wrong_password"
 
 
 MESSAGES: dict[ErrorCode, str] = {
@@ -62,7 +66,12 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.game_changed: "Spillet er endret siden du så det. Se over og prøv igjen.",
     ErrorCode.wrong_month: "Dette gjelder en annen måned enn den spillet er i.",
     ErrorCode.request_id_reused: "Denne forespørselen er allerede brukt til noe annet.",
+    ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
+    ErrorCode.wrong_password: "Feil passord.",
 }
+
+# Who gives the player a reset link (AD-11): an email, or the team (the playtest).
+ResetBy = Literal["email", "team"]
 
 
 class FieldError(BaseModel):
@@ -75,6 +84,8 @@ class ErrorEnvelope(BaseModel):
     message: str
     state: None = None
     fields: list[FieldError] | None = None
+    # Only on `410 reset_link_invalid` (AD-11).
+    reset_by: ResetBy | None = None
 
 
 class AppError(Exception):
@@ -89,23 +100,30 @@ class AppError(Exception):
         code: ErrorCode,
         status: int,
         fields: list[FieldError] | None = None,
+        *,
         state: dict[str, Any] | None = None,
+        reset_by: ResetBy | None = None,
     ) -> None:
         super().__init__(code.value)
         self.code = code
         self.status = status
         self.fields = fields
         self.state = state
+        self.reset_by = reset_by
 
 
 def envelope(
     code: ErrorCode,
     fields: list[FieldError] | None = None,
+    *,
     state: dict[str, Any] | None = None,
+    reset_by: ResetBy | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {"code": code.value, "message": MESSAGES[code], "state": state}
     if fields is not None:
         body["fields"] = [f.model_dump(mode="json") for f in fields]
+    if reset_by is not None:
+        body["reset_by"] = reset_by
     return body
 
 
@@ -114,14 +132,18 @@ def error_response(
     status: int,
     fields: list[FieldError] | None = None,
     headers: dict[str, str] | None = None,
+    *,
     state: dict[str, Any] | None = None,
+    reset_by: ResetBy | None = None,
 ) -> JSONResponse:
-    return JSONResponse(envelope(code, fields, state), status_code=status, headers=headers)
+    return JSONResponse(
+        envelope(code, fields, state=state, reset_by=reset_by), status_code=status, headers=headers
+    )
 
 
 async def _app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return error_response(exc.code, exc.status, exc.fields, state=exc.state)
+    return error_response(exc.code, exc.status, exc.fields, state=exc.state, reset_by=exc.reset_by)
 
 
 _HTTP_CODES = {404: ErrorCode.not_found, 405: ErrorCode.method_not_allowed}

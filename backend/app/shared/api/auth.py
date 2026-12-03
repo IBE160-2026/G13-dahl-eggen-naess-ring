@@ -197,10 +197,10 @@ def not_logged_in() -> AppError:
     return AppError(ErrorCode.not_logged_in, 401)
 
 
-async def existing_session(request: Request, db: DbSession, settings: AppSettings) -> UserSession:
-    """The caller's session: a valid JWT whose row exists and has not expired.
+def cookie_session_id(request: Request, settings: Settings) -> uuid.UUID:
+    """The `sid` of the request's cookie, if it holds a valid JWT; else `401 not_logged_in`.
 
-    Anything else is `401 not_logged_in`. It never writes: the logouts use it.
+    Only the JWT is checked: the caller must still read the row, which is the authority.
     """
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
@@ -212,9 +212,17 @@ async def existing_session(request: Request, db: DbSession, settings: AppSetting
             algorithms=[JWT_ALGORITHM],
             options={"require": ["sid", "exp"]},
         )
-        session_id = uuid.UUID(str(claims["sid"]))
+        return uuid.UUID(str(claims["sid"]))
     except (jwt.InvalidTokenError, ValueError):
         raise not_logged_in() from None
+
+
+async def existing_session(request: Request, db: DbSession, settings: AppSettings) -> UserSession:
+    """The caller's session: a valid JWT whose row exists and has not expired.
+
+    Anything else is `401 not_logged_in`. It never writes: the logouts use it.
+    """
+    session_id = cookie_session_id(request, settings)
     row = await db.get(UserSession, session_id)
     if row is None or row.expires_at <= datetime.now(UTC):
         raise not_logged_in()

@@ -20,6 +20,18 @@
   max-width: 440px;
 }
 
+/* The menu's nickname sheet: the field, a notice and «Lagre» (mockup sheet `navn`). */
+.sheetForm {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The delete sheet's two answers, stacked (mockup .ask). */
+.ask {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .field {
   min-width: 0;
 }
@@ -57,6 +69,11 @@
 
 .hint {
   margin-top: var(--space-1);
+}
+
+/* The text under a form's answer heading, e.g. «Sjekk e-posten din» (mockup .lead). */
+.lead {
+  font-size: 17px;
 }
 
 .error {

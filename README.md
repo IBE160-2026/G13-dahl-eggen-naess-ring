@@ -32,6 +32,7 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 - Stopp: `Ctrl+C`, eller `docker compose down` hvis du startet med `docker compose up -d`.
 - Nullstill databasen: `docker compose down -v` sletter alle data. Neste `docker compose up` starter tomt.
 - Opptatt port: `PORT=9090 docker compose up` gir appen på <http://localhost:9090>. Er port 5432 opptatt av en annen Postgres, setter du `DB_PORT=5433`.
+- Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 

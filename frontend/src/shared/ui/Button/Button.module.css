@@ -44,6 +44,22 @@
   box-shadow: var(--elevation-cta);
 }
 
+/* The white pill with danger-red text (mockup .btn.danger), only for «Slett bruker». Locked,
+   it takes the locked colours (mockup .btn[aria-disabled]). */
+.danger {
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.danger[aria-disabled="true"],
+.danger[aria-disabled="true"]:hover,
+.danger[aria-disabled="true"]:active {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  transform: none;
+}
+
 .ghost {
   padding: 0 var(--space-3);
   border-color: transparent;

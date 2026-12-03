@@ -49,6 +49,15 @@ SETTINGS_ENV = (
     "RECAP_THRESHOLD_S",
     "SAVING_NOTICE_S",
     "IDLE_REFETCH_S",
+    "RESET_LINK_MINUTES",
+    "RESET_PER_ADDRESS_PER_MINUTE",
+    "RESET_PER_ADDRESS_PER_DAY",
+    "RESET_DAILY_CAP",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "JOBS_ENABLED",
+    "JOBS_HOUR_UTC",
+    "ACCOUNT_INACTIVE_MONTHS",
 )
 
 
@@ -83,6 +92,8 @@ def database_url() -> str:
 # raised here; the limit tests build their own settings with a small one (AD-14).
 TEST_SIGN_UP_LIMIT = 1_000_000
 TEST_LOGIN_FAILURE_LIMIT = 1_000_000
+# Reset links are built on it (Story 1.5).
+TEST_BASE_URL = "http://localhost:8080"
 
 
 @pytest.fixture
@@ -90,8 +101,11 @@ def settings(database_url: str) -> Settings:
     return Settings(  # type: ignore[call-arg]
         app_env="ci",
         database_url=database_url,
+        public_base_url=TEST_BASE_URL,
         sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT,
         login_failure_limit=TEST_LOGIN_FAILURE_LIMIT,
+        # The job tests run the jobs by hand (`run_jobs_once`).
+        jobs_enabled=False,
     )
 
 

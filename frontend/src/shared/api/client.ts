@@ -15,6 +15,13 @@ export type GameErrorEnvelope = components["schemas"]["GameErrorEnvelope"];
 export type GameRequest = components["schemas"]["GameRequest"];
 export type GameAction = GameRequest["action"];
 export type { GameEnvelope, PlayerView } from "./store";
+export type NicknameBody = components["schemas"]["NicknameRequest"];
+export type DeleteAccountBody = components["schemas"]["DeleteAccountRequest"];
+export type ResetRequestBody = components["schemas"]["ResetRequest"];
+export type ResetRequested = components["schemas"]["ResetRequested"];
+export type ResetCompleteBody = components["schemas"]["ResetComplete"];
+/** Who gives the player a reset link: an email, or the team in the playtest (AD-11). */
+export type ResetBy = ResetRequested["reset_by"];
 
 /**
  * - `ok`: a 2xx, with its body.
@@ -97,6 +104,19 @@ export function signUp(body: SignUpBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().POST("/api/account", { body, signal }));
 }
 
+/** `PATCH /api/account`: change the player's nickname (FR-1). `422 invalid_input` carries the
+ *  nickname's field code; afterwards the caller fetches `GET /api/game` (AD-18). */
+export function changeNickname(body: NicknameBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().PATCH("/api/account", { body, signal }));
+}
+
+/** `DELETE /api/account`: delete the player's user with the current password (FR-44); a 204
+ *  clears the cookie. `403 wrong_password` carries the password's field code, and a `401`
+ *  means the session is gone (also when too many wrong passwords ended it). Never retried. */
+export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().DELETE("/api/account", { body, signal }));
+}
+
 /** `POST /api/session`: log in; a 204 sets the session cookie. `401 login_failed` is a form
  *  refusal, and `429 rate_limited` means logins for the address are paused here. */
 export function logIn(body: LogInBody): Promise<ApiResult<undefined>> {
@@ -111,6 +131,18 @@ export function logOut(): Promise<ApiResult<undefined>> {
 /** `DELETE /api/sessions`: log every device of the player out, this one included. */
 export function logOutEverywhere(): Promise<ApiResult<undefined>> {
   return send((signal) => api().DELETE("/api/sessions", { signal }));
+}
+
+/** `POST /api/password-reset`: ask for a reset link. Always `200 {reset_by}`, the same for
+ *  every address (FR-3). */
+export function requestReset(body: ResetRequestBody): Promise<ApiResult<ResetRequested>> {
+  return send((signal) => api().POST("/api/password-reset", { body, signal }));
+}
+
+/** `POST /api/password-reset/complete`: set a new password with a link's token; a 204 sets
+ *  the session cookie. `410 reset_link_invalid` carries `reset_by`. */
+export function completeReset(body: ResetCompleteBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().POST("/api/password-reset/complete", { body, signal }));
 }
 
 /** `GET /api/game`: the game, or `401 not_logged_in`. Also the session check (AD-18).

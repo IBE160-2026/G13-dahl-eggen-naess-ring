@@ -8,6 +8,8 @@ Every content version is loaded and checked here, before the app exists, so a
 broken content file stops startup (AD-7). Tests pass their own `content`.
 """
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,6 +17,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.features.account.api import build_account_router
+from app.features.account.email import pick_sender
+from app.features.account.reset_api import build_reset_router
 from app.features.account.sessions_api import build_session_router
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
@@ -28,6 +32,7 @@ from app.shared.content.loader import ContentLoadError, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.kernel import Kernel
+from app.shared.jobs.runner import job_loop
 from app.shared.persistence.db import create_app_engine, create_sessionmaker
 from app.shared.persistence.game import start_versions
 
@@ -57,12 +62,21 @@ def create_app(
     if content.libraries and start_versions(content, settings) is None:
         raise RuntimeError("the content has no play library a new playthrough could pin")
     engine = create_app_engine(settings.database_url, settings.db_pool_size)
+    sessionmaker = create_sessionmaker(engine)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # The daily jobs run in this process, in its one Uvicorn worker (AD-21).
+        jobs = None
+        if settings.jobs_enabled:
+            jobs = asyncio.create_task(job_loop(engine, sessionmaker, kernel, settings))
         try:
             yield
         finally:
+            if jobs is not None:
+                jobs.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await jobs
             await engine.dispose()
 
     app = FastAPI(
@@ -78,7 +92,9 @@ def create_app(
     app.state.kernel = kernel
     app.state.content = content
     app.state.engine = engine
-    app.state.sessionmaker = create_sessionmaker(engine)
+    app.state.sessionmaker = sessionmaker
+    # The one email sender, picked from the settings at startup (AD-11).
+    app.state.email_sender = pick_sender(settings)
 
     install_error_handlers(app)
     app.add_middleware(AccessMiddleware)
@@ -87,6 +103,7 @@ def create_app(
     app.include_router(build_health_router())
     app.include_router(build_account_router())
     app.include_router(build_session_router())
+    app.include_router(build_reset_router())
     app.include_router(build_game_router(kernel))
     return app
 
