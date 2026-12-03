@@ -22,6 +22,7 @@ from app.settings import Settings
 from app.shared.api.auth import (
     PLACEHOLDER_NETWORK,
     SESSION_COOKIE,
+    CurrentSession,
     client_network,
     hash_password,
     verify_password,
@@ -222,7 +223,11 @@ def test_a_refused_game_action_after_a_slide_keeps_the_refreshed_cookie(
     """The slide is committed with an `AppError` refusal, so the refusal must carry the
     cookie with the new `exp` (#184)."""
     session_id = signed_up(client, sql)
-    expected = client.post("/api/game/actions", json=start_body("v0")).json()
+    unslid = client.post("/api/game/actions", json=start_body("v0"))
+    # No slide due: the refusal carries no cookie.
+    assert unslid.status_code == 409
+    assert "set-cookie" not in unslid.headers
+    expected = unslid.json()
     _slide_due(sql, session_id)
 
     response = client.post("/api/game/actions", json=start_body("v0"))
@@ -237,6 +242,27 @@ def test_a_refused_game_action_after_a_slide_keeps_the_refreshed_cookie(
     claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
     assert claims["sid"] == str(session_id)
     assert claims["exp"] == int(row.expires_at.timestamp())
+
+
+def test_a_not_logged_in_after_a_slide_carries_no_cookie(app: FastAPI, sql: SqlRunner) -> None:
+    """A route that slides the session and then answers `401 not_logged_in` must not hand
+    the client a fresh cookie for a session it refused (#184)."""
+
+    async def slide_then_refuse(session: CurrentSession) -> None:
+        raise AppError(ErrorCode.not_logged_in, 401)
+
+    app.add_api_route("/api/test-slide-refuse", slide_then_refuse, methods=["POST"])
+    with TestClient(app, raise_server_exceptions=False) as client:
+        session_id = signed_up(client, sql)
+        _slide_due(sql, session_id)
+        before = _session(sql, session_id)
+
+        response = client.post("/api/test-slide-refuse")
+
+    assert_not_logged_in(response)
+    assert "set-cookie" not in response.headers
+    # The slide itself ran and was committed with the refusal.
+    assert _session(sql, session_id).last_seen_at > before.last_seen_at
 
 
 def test_a_validation_error_after_a_slide_rolls_it_back_and_sets_no_cookie(
