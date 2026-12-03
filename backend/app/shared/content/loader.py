@@ -6,8 +6,9 @@ item through `check_item`, computes each version's fingerprint, and raises
 `collect_content(root)` returns what loaded and the errors instead; the content
 check and `cli content fingerprint` use it.
 
-Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml` and
-`events/<id>.yaml`, one file per item with the file stem equal to the item id.
+Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
+`events/<id>.yaml` and `texts/<id>.yaml`, one file per item with the file stem equal
+to the item id.
 """
 
 from collections.abc import Iterable
@@ -17,7 +18,13 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.shared.content.check import CheckContext, Kind, check_item, parse_item
+from app.shared.content.check import (
+    CheckContext,
+    Kind,
+    check_item,
+    missing_text_keys,
+    parse_item,
+)
 from app.shared.content.fingerprint import fingerprint
 from app.shared.content.yaml_io import load_yaml
 from app.shared.engine.content_model import (
@@ -29,11 +36,12 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     LibraryVersion,
     Lists,
+    TextItem,
     version_key,
 )
 
 CONFIG_FILES = {"manifest.yaml", "figures.yaml"}
-LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events"}
+LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events", "texts"}
 # Files the OS or an editor leaves behind; never content.
 OS_FILES = {"thumbs.db", "desktop.ini"}
 
@@ -155,7 +163,7 @@ def _load_config(
     return ConfigVersion(name=name, manifest=manifest, figures=figures, fingerprint=computed)
 
 
-def _event_files(collector: _Collector, folder: Path) -> list[Path]:
+def _item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
     if not folder.is_dir():
         collector.add(folder, ["missing"])
         return []
@@ -166,8 +174,41 @@ def _event_files(collector: _Collector, folder: Path) -> list[Path]:
         if path.is_file() and path.suffix == ".yaml":
             files.append(path)
         else:
-            collector.add(path, ["isn't an event file (<id>.yaml)"])
+            collector.add(path, [f"isn't {what} file (<id>.yaml)"])
     return files
+
+
+def _checked_items(
+    collector: _Collector, kind: Kind, raws: dict[Path, Any], ctx: CheckContext
+) -> list[Any]:
+    """Each file through `check_item`; an item whose id isn't its file stem is left out."""
+    items = []
+    for path, raw in raws.items():
+        if raw is None:
+            if not collector.errors_for(path):
+                collector.add(path, ["is empty"])
+            continue
+        checked, errors = check_item(kind, raw, ctx)
+        collector.add(path, errors)
+        if checked is not None:
+            item: Any = checked  # an event or a text: both have an id
+            item_id = item.id
+            if item_id != path.stem:
+                collector.add(path, [f"id: {item_id!r} doesn't match the file name {path.stem!r}"])
+                continue
+            items.append(item)
+    return items
+
+
+def _parsed(kind: Kind, raws: dict[Path, Any], model: type[Any]) -> dict[str, Any]:
+    """The schema pass: every item that parses, by id, for the reference checks."""
+    parsed: dict[str, Any] = {}
+    for raw in raws.values():
+        item: Any
+        item, _ = parse_item(kind, raw)
+        if isinstance(item, model):
+            parsed.setdefault(item.id, item)
+    return parsed
 
 
 def _load_library(
@@ -198,37 +239,34 @@ def _load_library(
     if not isinstance(lists, Lists):
         lists = None
 
-    # The schema pass gives check_item the library's other events to check references.
-    files = _event_files(collector, folder / "events")
-    raws: dict[Path, Any] = {path: collector.read(path) for path in files}
-    parsed: dict[str, Event] = {}
-    for raw in raws.values():
-        event, _ = parse_item("event", raw)
-        if isinstance(event, Event):
-            parsed.setdefault(event.id, event)
+    # The schema pass gives check_item the library's other items to check references.
+    event_raws = {
+        path: collector.read(path) for path in _item_files(collector, folder / "events", "an event")
+    }
+    texts_folder = folder / "texts"
+    text_files = _item_files(collector, texts_folder, "a text")
+    text_raws = {path: collector.read(path) for path in text_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
-    ctx = CheckContext(lists=lists, figures=figures, events=parsed)
+    ctx = CheckContext(
+        lists=lists,
+        figures=figures,
+        events=_parsed("event", event_raws, Event),
+        texts=_parsed("text", text_raws, TextItem),
+    )
 
-    events: list[Event] = []
-    for path, raw in raws.items():
-        if raw is None:
-            if not collector.errors_for(path):
-                collector.add(path, ["is empty"])
-            continue
-        item, errors = check_item("event", raw, ctx)
-        collector.add(path, errors)
-        if isinstance(item, Event):
-            if item.id != path.stem:
-                collector.add(path, [f"id: {item.id!r} doesn't match the file name {path.stem!r}"])
-                continue
-            events.append(item)
+    events: list[Event] = _checked_items(collector, "event", event_raws, ctx)
+    texts: list[TextItem] = _checked_items(collector, "text", text_raws, ctx)
+    if texts_folder.is_dir():
+        collector.add(texts_folder, missing_text_keys(ctx.texts))
 
     if not isinstance(manifest, LibraryManifest) or lists is None:
         return None
     events.sort(key=lambda event: event.id)
+    texts.sort(key=lambda text: text.id)
     items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
     items += [("event", event.id, event) for event in events]
+    items += [("text", text.id, text) for text in texts]
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
@@ -239,6 +277,7 @@ def _load_library(
         manifest=manifest,
         lists=lists,
         events={event.id: event for event in events},
+        texts={text.id: text for text in texts},
         fingerprint=computed,
     )
 

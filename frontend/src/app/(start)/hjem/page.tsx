@@ -1,5 +1,5 @@
-// /hjem: a placeholder in Epic 1 (spec 1.3). It checks the session once with GET /api/game;
-// Story 2.2 builds the real month hub here.
+// /hjem: the game root (spec 2.2, AD-17). HjemStatus loads the game with GET /api/game and
+// shows the gate gateFor picks: the start, a setup step, or the hub (Story 2.6).
 import type { Metadata } from "next";
 import { AppShell } from "@/shared/ui/AppShell/AppShell";
 import { HjemStatus } from "./HjemStatus";

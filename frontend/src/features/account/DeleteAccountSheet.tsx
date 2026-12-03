@@ -7,7 +7,13 @@
 // a 401 means the user is gone (`/`, no message); otherwise the sheet says so and the submit
 // reads «Prøv igjen» for as long as the menu is mounted.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { deleteAccount, getGame, type ApiResult } from "@/shared/api/client";
+import {
+  deleteAccount,
+  getGame,
+  type ApiResult,
+  type ErrorEnvelope,
+  type GameErrorEnvelope,
+} from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
@@ -27,7 +33,7 @@ type DeleteAccountSheetProps = {
   onGone: (href: string) => void;
 };
 
-function isNotLoggedIn(result: ApiResult<unknown>): boolean {
+function isNotLoggedIn(result: ApiResult<unknown, ErrorEnvelope | GameErrorEnvelope>): boolean {
   return result.kind === "refused" && result.status === 401;
 }
 

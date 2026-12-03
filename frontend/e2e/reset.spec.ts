@@ -100,7 +100,7 @@ test("a link sets a new password, lands on /hjem and logs every other browser ou
 }) => {
   const other = await newLoggedInPage(browser, FIRST_PASSWORD);
   await other.goto("/hjem");
-  await expect(other.getByText("Du er logget inn.")).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   const link = cliLink(email);
   await page.goto(link);
@@ -111,7 +111,7 @@ test("a link sets a new password, lands on /hjem and logs every other browser ou
   await field(page, "password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Lagre passordet" }).click();
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   await other.goto("/hjem");
   await expect(other).toHaveURL(LOGGED_OUT_URL);
@@ -167,7 +167,7 @@ test("a link from the [email:mock] log line sets a new password and lands on /hj
   await field(page, "password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Lagre passordet" }).click();
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 });
 
 test("a link without a token says it is incomplete, with no field", async ({ page }) => {

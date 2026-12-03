@@ -7,10 +7,10 @@ an amount is an `int` and never a float, a string or a bool. Rates and weights a
 game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
-This story's schema covers regular events and `lists.yaml` (PRD addendum «Event
-schema», «Fixed lists»). Crisis events, the card warning, activities, messages,
-open options, texts, expenses and typed option effects come with the stories that
-use them.
+The schema covers regular events, `lists.yaml` and the texts of kind `start` (PRD
+addendum «Event schema», «Fixed lists», «Text schema»). Crisis events, the card
+warning, activities, messages, open options, the other text kinds, expenses and
+typed option effects come with the stories that use them.
 """
 
 import re
@@ -89,6 +89,9 @@ class ContentModel(BaseModel):
 
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
+TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
+# A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
+TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
 NO_LK20 = "none"
 
@@ -166,6 +169,10 @@ class ConfigFigures(ContentModel):
     price_cinema: Figure[int]
     price_bowling: Figure[int]
     price_shopping_trip: Figure[int]
+    # Life goals (rule 13, FR-9): each goal's target.
+    goal_target_save_big: Figure[int]
+    goal_buffer_debt_free: Figure[int]
+    experience_price: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -195,6 +202,9 @@ class ConfigFigures(ContentModel):
         offset = self.wellbeing_band_offset.value
         if offset < 1 or self.wellbeing_threshold.value + offset > 100:
             raise ValueError("wellbeing_band_offset must be >= 1, and threshold + offset <= 100")
+        for name in ("goal_target_save_big", "goal_buffer_debt_free", "experience_price"):
+            if getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be 1 or more")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         for name, figure in self:
@@ -452,6 +462,37 @@ class Event(ContentModel):
         return {change.flag for option in self.options for change in option.flags_set}
 
 
+TextKind = Literal["start"]
+# Every key the engine asks for, by kind; the loader fails a library that lacks one.
+REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
+    "start": (
+        "heading",
+        "question",
+        *(f"goal_name.{goal}" for goal in get_args(LifeGoal)),
+        *(f"goal_meaning.{goal}" for goal in get_args(LifeGoal)),
+    ),
+}
+# The placeholders a kind may use: the ones its view fills in (AD-13).
+TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {"start": frozenset({"nickname"})}
+
+
+class TextItem(ContentModel):
+    """One text in `texts/` (PRD addendum «Text schema»). `Text` is the string type, so
+    the item is a `TextItem`."""
+
+    id: TextId
+    version: int = Field(ge=1)
+    kind: TextKind
+    key: TextKey
+    placeholders: list[Name] = []
+    text: Text
+
+    @model_validator(mode="after")
+    def _no_duplicates(self) -> Self:
+        _unique(self.placeholders, "placeholder")
+        return self
+
+
 # --- loaded versions ----------------------------------------------------------------
 
 _VERSION = re.compile(r"^(test-)?v([1-9][0-9]*)$")
@@ -503,15 +544,24 @@ class LibraryVersion(_Loaded):
     lists: Lists
     # Keyed and ordered by content id (AD-6).
     events: dict[str, Event]
+    texts: dict[str, TextItem]
     fingerprint: str
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
-        if list(self.events) != sorted(self.events):
-            raise ValueError("events must be ordered by id")
-        if any(key != event.id for key, event in self.events.items()):
-            raise ValueError("events must be keyed by their id")
+        for kind, items in (("events", self.events), ("texts", self.texts)):
+            if list(items) != sorted(items):
+                raise ValueError(f"{kind} must be ordered by id")
+            if any(key != item.id for key, item in items.items()):
+                raise ValueError(f"{kind} must be keyed by their id")
         return self
+
+    def text(self, kind: str, key: str) -> TextItem:
+        """The one lookup for a text; a missing (kind, key) is `ContentIdMissing`."""
+        for item in self.texts.values():
+            if item.kind == kind and item.key == key:
+                return item
+        raise ContentIdMissing("text", f"{kind}:{key}", self.name)
 
     def event(self, id: str) -> Event:
         """The one lookup for an event id; a missing id is `ContentIdMissing`."""

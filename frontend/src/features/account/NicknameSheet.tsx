@@ -9,8 +9,10 @@ import {
   changeNickname,
   getGame,
   type ApiResult,
+  type ErrorEnvelope,
   type FieldCode,
-  type GameView,
+  type GameApiResult,
+  type GameErrorEnvelope,
 } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
@@ -25,12 +27,12 @@ type NicknameSheetProps = {
   onClose: () => void;
   /** The change is stored. `saved` is what the server stores for the typed value; `game` is
    *  the GET /api/game that showed it, if one already did. */
-  onSaved: (saved: string, game: ApiResult<GameView> | null) => void;
+  onSaved: (saved: string, game: GameApiResult | null) => void;
   /** A 401: the session is gone. */
   onLoggedOut: () => void;
 };
 
-function isNotLoggedIn(result: ApiResult<unknown>): boolean {
+function isNotLoggedIn(result: ApiResult<unknown, ErrorEnvelope | GameErrorEnvelope>): boolean {
   return result.kind === "refused" && result.status === 401;
 }
 
@@ -121,7 +123,7 @@ export function NicknameSheet({
         finish();
         return;
       }
-      if (game.kind === "ok" && game.data.nickname === stored(typed)) {
+      if (game.kind === "ok" && game.data.state.nickname === stored(typed)) {
         finish();
         onSaved(stored(typed), game);
         return;

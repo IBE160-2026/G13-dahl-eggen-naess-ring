@@ -15,15 +15,18 @@ from pydantic import BaseModel, ValidationError
 
 from app.shared.engine.content_model import (
     NO_LK20,
+    REQUIRED_TEXT_KEYS,
+    TEXT_KIND_PLACEHOLDERS,
     ConfigFigures,
     ConfigManifest,
     Event,
     LibraryManifest,
     Lists,
+    TextItem,
     text_marker,
 )
 
-Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event"]
+Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event", "text"]
 
 MODELS: dict[Kind, type[BaseModel]] = {
     "config_manifest": ConfigManifest,
@@ -31,6 +34,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "library_manifest": LibraryManifest,
     "lists": Lists,
     "event": Event,
+    "text": TextItem,
 }
 
 # A four-digit year, or a Norwegian month name, in game text (AD-7, AD-13).
@@ -61,6 +65,7 @@ class CheckContext:
     # The library's named config, for the amounts its events cite.
     figures: ConfigFigures | None = None
     events: Mapping[str, Event] = field(default_factory=dict)
+    texts: Mapping[str, TextItem] = field(default_factory=dict)
 
 
 def _location(loc: tuple[int | str, ...]) -> str:
@@ -244,6 +249,42 @@ def _boomerang_errors(event: Event, events: Mapping[str, Event]) -> list[str]:
     return []
 
 
+def _text_item_errors(item: TextItem, texts: Mapping[str, TextItem]) -> list[str]:
+    """A text's placeholders: declared = used, and only those its kind supplies (AD-13);
+    and its (kind, key) is used once in the library."""
+    errors = []
+    used = {_placeholder_name(token) for token in PLACEHOLDER.findall(item.text)}
+    declared = set(item.placeholders)
+    if used != declared:
+        errors.append(f"placeholders: declares {sorted(declared)} but the text uses {sorted(used)}")
+    allowed = TEXT_KIND_PLACEHOLDERS.get(item.kind, frozenset())
+    for name in sorted(declared | used):
+        if name not in allowed:
+            errors.append(
+                f"placeholders: kind {item.kind!r} can't use {{{name}}} "
+                f"(allowed: {', '.join(sorted(allowed)) or 'none'})"
+            )
+    others = sorted(
+        other.id
+        for other in texts.values()
+        if other.id != item.id and (other.kind, other.key) == (item.kind, item.key)
+    )
+    if others:
+        errors.append(f"key: {item.kind} {item.key!r} is also the key of {', '.join(others)}")
+    return errors
+
+
+def missing_text_keys(texts: Mapping[str, TextItem]) -> list[str]:
+    """Every key the engine asks for that the library has no text for."""
+    present = {(item.kind, item.key) for item in texts.values()}
+    return [
+        f"kind {kind!r} has no text with the key {key!r}"
+        for kind, keys in REQUIRED_TEXT_KEYS.items()
+        for key in keys
+        if (kind, key) not in present
+    ]
+
+
 def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | None, list[str]]:
     """Check one item: its schema, then names, references and the year and month rule."""
     item, errors = parse_item(kind, raw)
@@ -259,4 +300,7 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Lists):
         errors += _text_errors(item, item)
+    elif isinstance(item, TextItem):
+        errors += _text_item_errors(item, ctx.texts)
+        errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

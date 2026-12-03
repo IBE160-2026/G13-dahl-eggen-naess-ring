@@ -1,0 +1,99 @@
+{
+  "schema": {
+    "$defs": {
+      "GameCore": {
+        "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
+        "properties": {
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "current_month": {
+            "title": "Current Month",
+            "type": "integer"
+          },
+          "library_version": {
+            "title": "Library Version",
+            "type": "string"
+          },
+          "plan_version": {
+            "default": 0,
+            "title": "Plan Version",
+            "type": "integer"
+          },
+          "playthrough_id": {
+            "format": "uuid",
+            "title": "Playthrough Id",
+            "type": "string"
+          },
+          "state_schema": {
+            "title": "State Schema",
+            "type": "integer"
+          },
+          "state_version": {
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "completed",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playthrough_id",
+          "status",
+          "current_month",
+          "state_version",
+          "config_version",
+          "library_version",
+          "state_schema"
+        ],
+        "title": "GameCore",
+        "type": "object"
+      },
+      "LifeSection": {
+        "description": "The player's life goal, set by the start (FR-9). The avatar comes with Story 2.4.",
+        "properties": {
+          "life_goal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "save_big",
+                  "debt_free",
+                  "experience"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Life Goal"
+          }
+        },
+        "title": "LifeSection",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "core": {
+        "$ref": "#/$defs/GameCore"
+      },
+      "life": {
+        "$ref": "#/$defs/LifeSection"
+      }
+    },
+    "required": [
+      "core"
+    ],
+    "title": "GameState",
+    "type": "object"
+  },
+  "state_schema": 1
+}

@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     login_failure_limit: int = Field(default=10, ge=1)
     login_failure_window_minutes: int = Field(default=15, ge=1)
     login_pause_minutes: int = Field(default=15, ge=1)
+    # Game client times (AD-13, AD-18), sent in every game response: the gap since the
+    # last action that shows the recap (FR-16), when «Prøver fortsatt …» shows (FR-6),
+    # and the idle time after which the client fetches before the next input (FR-8).
+    recap_threshold_s: int = Field(default=3600, ge=1)
+    saving_notice_s: int = Field(default=5, ge=1)
+    idle_refetch_s: int = Field(default=300, ge=1)
     # Reset links (FR-3, AD-10): how long a link lives, and the requests that pass per
     # address in the last minute and the last rolling 24 hours. More are held back.
     reset_link_minutes: int = Field(default=60, ge=1)

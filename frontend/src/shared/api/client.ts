@@ -1,17 +1,22 @@
 // The only code that talks to the server (AD-18). Types come from schema.d.ts, which
 // `npm run api:types` generates from the committed openapi.json; never write them by hand.
-// Account calls are never retried: a lost response is handled by the caller (AD-18).
+// Account calls are never retried: a lost response is handled by the caller (AD-18). No game
+// request is retried yet either; retries with the same request_id come with Story 2.8.
 import createClient, { type Client } from "openapi-fetch";
 import { beginRequest } from "./reset";
 import type { components, paths } from "./schema";
+import { acceptEnvelope, setChrome, type GameEnvelope } from "./store";
 
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
 export type FieldCode = components["schemas"]["FieldCode"];
 export type SignUpBody = components["schemas"]["SignUpRequest"];
 export type LogInBody = components["schemas"]["LogInRequest"];
+export type GameErrorEnvelope = components["schemas"]["GameErrorEnvelope"];
+export type GameRequest = components["schemas"]["GameRequest"];
+export type GameAction = GameRequest["action"];
+export type { GameEnvelope, PlayerView } from "./store";
 export type NicknameBody = components["schemas"]["NicknameRequest"];
 export type DeleteAccountBody = components["schemas"]["DeleteAccountRequest"];
-export type GameView = components["schemas"]["GameView"];
 export type ResetRequestBody = components["schemas"]["ResetRequest"];
 export type ResetRequested = components["schemas"]["ResetRequested"];
 export type ResetCompleteBody = components["schemas"]["ResetComplete"];
@@ -25,11 +30,14 @@ export type ResetBy = ResetRequested["reset_by"];
  * - `aborted`: reset() ran, or the caller's own signal aborted, while the request was out;
  *   ignore the result.
  */
-export type ApiResult<T> =
+export type ApiResult<T, E extends ErrorEnvelope | GameErrorEnvelope = ErrorEnvelope> =
   | { kind: "ok"; data: T }
-  | { kind: "refused"; status: number; error: ErrorEnvelope }
+  | { kind: "refused"; status: number; error: E }
   | { kind: "transport" }
   | { kind: "aborted" };
+
+/** What a game call (`getGame`, `postAction`) answers. */
+export type GameApiResult = ApiResult<GameEnvelope, GameErrorEnvelope>;
 
 const TRANSPORT_CODES: ReadonlySet<string> = new Set(["unavailable", "internal_error"]);
 
@@ -44,7 +52,7 @@ function api(): Client<paths> {
   return client;
 }
 
-function isEnvelope(value: unknown): value is ErrorEnvelope {
+function isEnvelope<E>(value: unknown): value is E {
   if (typeof value !== "object" || value === null) return false;
   const { code, message } = value as { code?: unknown; message?: unknown };
   return typeof code === "string" && typeof message === "string";
@@ -68,10 +76,10 @@ function eitherSignal(first: AbortSignal, second: AbortSignal): AbortSignal {
 
 /** Sends one request in the current epoch. `external` lets the caller abort it too (the
  *  entry check, AD-18); reset() always can. */
-async function send<T>(
+async function send<T, E extends ErrorEnvelope | GameErrorEnvelope = ErrorEnvelope>(
   call: (signal: AbortSignal) => Promise<Sent<T>>,
   external?: AbortSignal,
-): Promise<ApiResult<T>> {
+): Promise<ApiResult<T, E>> {
   const request = beginRequest();
   const aborted = () => request.stale() || external?.aborted === true;
   try {
@@ -80,7 +88,7 @@ async function send<T>(
     const { data, error, response } = await call(signal);
     if (aborted()) return { kind: "aborted" };
     if (response.ok) return { kind: "ok", data: data as T };
-    if (isEnvelope(error) && !TRANSPORT_CODES.has(error.code)) {
+    if (isEnvelope<E>(error) && !TRANSPORT_CODES.has(error.code)) {
       return { kind: "refused", status: response.status, error };
     }
     return { kind: "transport" };
@@ -138,7 +146,25 @@ export function completeReset(body: ResetCompleteBody): Promise<ApiResult<undefi
 }
 
 /** `GET /api/game`: the game, or `401 not_logged_in`. Also the session check (AD-18).
+ *  Every `200` goes into the game store, the entry check's and login's included.
  *  `signal` lets the entry check be cancelled when a form is submitted. */
-export function getGame(signal?: AbortSignal): Promise<ApiResult<GameView>> {
-  return send((inner) => api().GET("/api/game", { signal: inner }), signal);
+export async function getGame(signal?: AbortSignal): Promise<GameApiResult> {
+  const result = await send<GameEnvelope, GameErrorEnvelope>(
+    (inner) => api().GET("/api/game", { signal: inner }),
+    signal,
+  );
+  if (result.kind === "ok") {
+    acceptEnvelope(result.data);
+    // A fresh game replaces any earlier refusal or network line.
+    setChrome(null);
+  }
+  return result;
+}
+
+/** `POST /api/game/actions`: one game request, sent once (AD-4). Only sendAction in
+ *  ./game.ts calls it; it decides what the answer does to the store. */
+export function postAction(body: GameRequest): Promise<GameApiResult> {
+  return send<GameEnvelope, GameErrorEnvelope>((signal) =>
+    api().POST("/api/game/actions", { body, signal }),
+  );
 }

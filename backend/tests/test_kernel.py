@@ -1,0 +1,94 @@
+"""The built kernel against its golden files (AD-21, AD-5).
+
+- `kernel_order.txt` lists every registration with its order and owner. A PR that
+  adds a registration updates it: `uv run python -m tests.test_kernel` rewrites both.
+- `state_schema.json` is the composed state document's JSON schema with its
+  `STATE_SCHEMA`. A change to the composed shape needs `STATE_SCHEMA` raised and an
+  upgrade step in `shared/engine/state.py`, then the file rewritten.
+"""
+
+import dataclasses
+import json
+import uuid
+from pathlib import Path
+
+from app.registry import build_kernel
+from app.shared.engine.actions import StartAction
+from app.shared.engine.context import KernelContext
+from app.shared.engine.facts import merged_facts
+from app.shared.engine.kernel import Kernel
+from app.shared.engine.pipeline import check_sections
+from app.shared.engine.state import STATE_SCHEMA, UPGRADES, new_state
+from app.shared.tests.engine_fixtures import content_set
+
+HERE = Path(__file__).resolve().parent
+ORDER = HERE / "kernel_order.txt"
+SCHEMA = HERE / "state_schema.json"
+
+
+def order_text(kernel: Kernel) -> str:
+    return "\n".join(kernel.order_lines()) + "\n"
+
+
+def schema_text(kernel: Kernel) -> str:
+    data = {"state_schema": STATE_SCHEMA, "schema": kernel.state_type.model_json_schema()}
+    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def test_kernel_order_matches_the_golden_file() -> None:
+    assert ORDER.read_text(encoding="utf-8") == order_text(build_kernel()), (
+        "kernel_order.txt is stale: run `uv run python -m tests.test_kernel`"
+    )
+
+
+def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
+    """A new kernel field whose entries carry an `order` must be added to `order_lines()`,
+    or its run order would change unseen (AD-21; carried over from Story 1.7's check)."""
+    kernel = build_kernel()
+    listed = {"sections", "start_hooks", "facts", "on_account_deleted", "daily_jobs"}
+    ordered = {
+        field.name
+        for field in dataclasses.fields(kernel)
+        if isinstance(getattr(kernel, field.name), tuple)
+        and any(hasattr(entry, "order") for entry in getattr(kernel, field.name))
+    }
+    assert ordered <= listed
+
+
+def test_state_schema_matches_the_golden_file() -> None:
+    golden = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    current = json.loads(schema_text(build_kernel()))
+    assert golden["schema"] == current["schema"] or golden["state_schema"] < STATE_SCHEMA, (
+        "the composed state changed without a STATE_SCHEMA step: raise STATE_SCHEMA, add the "
+        "upgrade to shared/engine/state.py, then run `uv run python -m tests.test_kernel`"
+    )
+    assert golden == current, "state_schema.json is stale: run `uv run python -m tests.test_kernel`"
+
+
+def test_one_upgrade_step_per_schema_version() -> None:
+    assert len(UPGRADES) == STATE_SCHEMA - 1
+
+
+def test_every_start_hook_writes_only_its_owners_section() -> None:
+    kernel = build_kernel()
+    content = content_set()
+    action = StartAction(type="start", life_goal="save_big", library_version="v1")
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    for hook in kernel.start_hooks:
+        ctx = KernelContext(
+            content=content.libraries["v1"],
+            config=content.configs["v1"],
+            facts=merged_facts(state, kernel),
+        )
+        after = hook.on_start(state, action, ctx)
+        check_sections(kernel, state, after, hook.owner)
+        state = after
+
+
+if __name__ == "__main__":
+    kernel = build_kernel()
+    ORDER.write_text(order_text(kernel), encoding="utf-8")
+    SCHEMA.write_text(schema_text(kernel), encoding="utf-8")
+    print(f"wrote {ORDER.name} and {SCHEMA.name}")

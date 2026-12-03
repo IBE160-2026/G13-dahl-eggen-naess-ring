@@ -17,7 +17,9 @@ import {
   logOut,
   logOutEverywhere,
   type ApiResult,
-  type GameView,
+  type ErrorEnvelope,
+  type GameApiResult,
+  type GameErrorEnvelope,
 } from "@/shared/api/client";
 import { reset } from "@/shared/api/reset";
 import { Button } from "@/shared/ui/Button/Button";
@@ -41,7 +43,7 @@ const SEND: Record<Logout, () => Promise<ApiResult<undefined>>> = {
   everywhere: logOutEverywhere,
 };
 
-function isNotLoggedIn(result: ApiResult<unknown>): boolean {
+function isNotLoggedIn(result: ApiResult<unknown, ErrorEnvelope | GameErrorEnvelope>): boolean {
   return result.kind === "refused" && result.status === 401;
 }
 
@@ -62,7 +64,7 @@ export function MenuActions() {
     if (started.current) return;
     started.current = true;
     void getGame().then((result) => {
-      if (result.kind === "ok") setNickname(result.data.nickname);
+      if (result.kind === "ok") setNickname(result.data.state.nickname);
       if (isNotLoggedIn(result)) {
         reset();
         router.replace(LOGGED_OUT_HREF);
@@ -76,12 +78,12 @@ export function MenuActions() {
   }
 
   /** A later GET /api/game: its nickname updates the row, and a 401 ends the page. */
-  function applyGame(result: ApiResult<GameView>) {
-    if (result.kind === "ok") setNickname(result.data.nickname);
+  function applyGame(result: GameApiResult) {
+    if (result.kind === "ok") setNickname(result.data.state.nickname);
     if (isNotLoggedIn(result)) loggedOut();
   }
 
-  function nicknameSaved(saved: string, game: ApiResult<GameView> | null) {
+  function nicknameSaved(saved: string, game: GameApiResult | null) {
     setNicknameOpen(false);
     // The stored form of what was typed, so the row matches the announcement even if the
     // refetch fails; the refetch's nickname then wins.

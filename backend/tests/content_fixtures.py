@@ -2,8 +2,8 @@
 
 Tests never read `content/config/v1` or `content/library/v1`, so each test writes
 the tree it needs: config `v1` and `test-v1`, and library `v1` with three events
-(a free-standing event and a boomerang pair). Edit the dicts before `write()` to
-plant a problem.
+(a free-standing event and a boomerang pair) and the texts of kind `start`. Edit the
+dicts before `write()` to plant a problem.
 """
 
 from copy import deepcopy
@@ -32,6 +32,9 @@ _VALUES: dict[str, Any] = {
     },
     "wellbeing_threshold": 50,
     "wellbeing_band_offset": 10,
+    "goal_target_save_big": 100000,
+    "goal_buffer_debt_free": 30000,
+    "experience_price": 60000,
     "check_min_regular_events": 2,
     "check_min_events_per_year": 1,
     "check_min_boomerang_pairs": 1,
@@ -119,6 +122,39 @@ def events() -> dict[str, dict[str, Any]]:
     }
 
 
+# The start texts (kind, key, text), test wording so no test depends on the play library.
+START_TEXTS: list[tuple[str, str]] = [
+    ("heading", "Hei, {nickname}"),
+    ("question", "Hva er målet?"),
+    ("goal_name.save_big", "Spare stort"),
+    ("goal_meaning.save_big", "Spart ved 20"),
+    ("goal_name.debt_free", "Uten gjeld"),
+    ("goal_meaning.debt_free", "Buffer og ingen gjeld"),
+    ("goal_name.experience", "Opplevelse"),
+    ("goal_meaning.experience", "En lang tur"),
+]
+
+
+def text(id: str, key: str, value: str, **extra: Any) -> dict[str, Any]:
+    placeholders = ["nickname"] if "{nickname}" in value else []
+    base: dict[str, Any] = {
+        "id": id,
+        "version": 1,
+        "kind": "start",
+        "key": key,
+        "placeholders": placeholders,
+        "text": value,
+    }
+    return base | extra
+
+
+def texts() -> dict[str, dict[str, Any]]:
+    return {
+        f"T-{index:03d}": text(f"T-{index:03d}", key, value)
+        for index, (key, value) in enumerate(START_TEXTS, start=1)
+    }
+
+
 class Tree:
     """A content tree as plain data; `write()` puts it on disk under `root`."""
 
@@ -133,6 +169,7 @@ class Tree:
                 "manifest": {"config": "v1", "frozen": False},
                 "lists": lists(),
                 "events": events(),
+                "texts": texts(),
             }
         }
 
@@ -152,6 +189,9 @@ class Tree:
             (folder / "events").mkdir(parents=True, exist_ok=True)
             for stem, item in library["events"].items():
                 dump(folder / "events" / f"{stem}.yaml", item)
+            (folder / "texts").mkdir(parents=True, exist_ok=True)
+            for stem, item in library.get("texts", {}).items():
+                dump(folder / "texts" / f"{stem}.yaml", item)
         return self.root
 
 

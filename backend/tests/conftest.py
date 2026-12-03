@@ -4,8 +4,8 @@ The database tests run against Postgres 17 with the migrated schema, in a
 dedicated database `<db>_test` next to the one `DATABASE_URL` names. It is
 dropped, created and migrated once per test session.
 
-The app gets its content from the `content` fixture, empty unless a test module
-overrides it, so no test reads the play library (AD-7).
+The app gets its content from the `content` fixture: a small tree written once per
+session by `tests.content_fixtures.Tree`, so no test reads the play library (AD-7).
 """
 
 import asyncio
@@ -22,9 +22,11 @@ from sqlalchemy.engine import make_url
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
+from tests.content_fixtures import Tree
 
 SETTINGS_ENV = (
     "APP_ENV",
@@ -44,6 +46,9 @@ SETTINGS_ENV = (
     "LOGIN_FAILURE_LIMIT",
     "LOGIN_FAILURE_WINDOW_MINUTES",
     "LOGIN_PAUSE_MINUTES",
+    "RECAP_THRESHOLD_S",
+    "SAVING_NOTICE_S",
+    "IDLE_REFETCH_S",
     "RESET_LINK_MINUTES",
     "RESET_PER_ADDRESS_PER_MINUTE",
     "RESET_PER_ADDRESS_PER_DAY",
@@ -104,9 +109,9 @@ def settings(database_url: str) -> Settings:
     )
 
 
-@pytest.fixture
-def content() -> ContentSet:
-    return ContentSet(configs={}, libraries={})
+@pytest.fixture(scope="session")
+def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
+    return load_content(Tree(tmp_path_factory.mktemp("content")).write())
 
 
 @pytest.fixture

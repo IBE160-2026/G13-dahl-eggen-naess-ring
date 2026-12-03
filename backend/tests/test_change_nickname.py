@@ -69,7 +69,8 @@ def test_a_valid_nickname_is_trimmed_stored_and_in_the_game_view(
     assert user_row(sql, email).nickname == "Mak"
     game = client.get("/api/game")
     assert game.status_code == 200
-    assert game.json() == {"status": "none", "nickname": "Mak"}
+    assert game.json()["state"]["status"] == "none"
+    assert game.json()["state"]["nickname"] == "Mak"
 
 
 def test_another_device_sees_the_new_nickname(client: TestClient) -> None:
@@ -79,7 +80,8 @@ def test_another_device_sees_the_new_nickname(client: TestClient) -> None:
     client.cookies.clear()
     login = {"email": email, "password": PASSWORD, "stay_logged_in": False}
     assert client.post("/api/session", json=login).status_code == 204
-    assert client.get("/api/game").json() == {"status": "none", "nickname": "Mak"}
+    assert client.get("/api/game").json()["state"]["status"] == "none"
+    assert client.get("/api/game").json()["state"]["nickname"] == "Mak"
 
 
 def test_combining_letters_are_stored_as_nfc(client: TestClient, sql: SqlRunner) -> None:
@@ -110,7 +112,8 @@ def test_only_the_callers_nickname_changes(client: TestClient, sql: SqlRunner) -
     client.cookies.clear()
     login = {"email": other, "password": PASSWORD, "stay_logged_in": False}
     assert client.post("/api/session", json=login).status_code == 204
-    assert client.get("/api/game").json() == {"status": "none", "nickname": OLD}
+    assert client.get("/api/game").json()["state"]["status"] == "none"
+    assert client.get("/api/game").json()["state"]["nickname"] == OLD
 
 
 def test_unknown_fields_are_ignored(client: TestClient, sql: SqlRunner) -> None:
@@ -209,7 +212,7 @@ def test_an_invalid_nickname_is_refused_and_the_row_unchanged(
     response = change(client, {"nickname": nickname})
     assert_refusal(response, 422, ErrorCode.invalid_input, [{"field": "nickname", "code": code}])
     assert user_row(sql, email).nickname == OLD
-    assert client.get("/api/game").json()["nickname"] == OLD
+    assert client.get("/api/game").json()["state"]["nickname"] == OLD
 
 
 @pytest.mark.parametrize(
@@ -271,7 +274,8 @@ def test_the_game_view_carries_the_nickname(client: TestClient) -> None:
     signed_up(client, nickname="Åse Marie")
     game = client.get("/api/game")
     assert game.status_code == 200
-    assert game.json() == {"status": "none", "nickname": "Åse Marie"}
+    assert game.json()["state"]["status"] == "none"
+    assert game.json()["state"]["nickname"] == "Åse Marie"
 
 
 def test_the_game_view_without_a_session_is_not_logged_in(client: TestClient) -> None:

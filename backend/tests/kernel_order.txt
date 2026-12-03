@@ -1,6 +1,13 @@
-# AD-21's golden file: every ordered registration in build_kernel(), as
-# <Kernel field> <order> <owner>, in run order. tests/test_kernel_order.py compares it.
-daily_jobs 10 account
-daily_jobs 20 account
-daily_jobs 30 account
-daily_jobs 40 account
+slice account
+slice life
+section core order=0 owner=kernel
+section life order=20 owner=life
+action start owner=kernel
+start_hook order=20 owner=life app.features.life.engine.start.on_start
+fact life_goal order=20 owner=life
+view_part life owner=life LifePart
+view_part start owner=life StartPart
+daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions
+daily_job account.expired_reset_links order=20 owner=account app.features.account.jobs.delete_expired_reset_links
+daily_job account.old_attempts order=30 owner=account app.features.account.jobs.delete_old_attempts
+daily_job account.inactive_accounts order=40 owner=account app.features.account.jobs.delete_inactive_accounts

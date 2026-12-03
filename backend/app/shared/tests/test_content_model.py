@@ -17,6 +17,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     Lists,
     Option,
+    TextItem,
     WellbeingWeights,
 )
 
@@ -156,6 +157,7 @@ def test_valid_figures_load() -> None:
         ({"wellbeing_threshold": 95, "wellbeing_band_offset": 10}, r"threshold \+ offset"),
         ({"start_year": 0}, "start_year"),
         ({"check_min_regular_events": 0}, "check_min_regular_events must be 1 or more"),
+        ({"experience_price": 0}, "experience_price must be 1 or more"),
         ({"active_months": [1, 7]}, "more than two quiet months"),
         # Without January, November to March are quiet over the turn of the year.
         ({"active_months": [4, 7, 10]}, "more than two quiet months"),
@@ -254,13 +256,33 @@ def test_lists_refuse_duplicates() -> None:
 
 def _library() -> LibraryVersion:
     item = Event.model_validate(event())
+    text = TextItem(id="T-001", version=1, kind="start", key="question", text="Hva vil du?")
     return LibraryVersion(
         name="v1",
         manifest=LibraryManifest(config="v1", frozen=False),
         lists=Lists(flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[]),
         events={item.id: item},
+        texts={text.id: text},
         fingerprint="0" * 64,
     )
+
+
+def test_text_lookup_finds_the_text_by_kind_and_key() -> None:
+    assert _library().text("start", "question").text == "Hva vil du?"
+
+
+def test_missing_text_is_content_id_missing() -> None:
+    with pytest.raises(ContentIdMissing) as raised:
+        _library().text("start", "heading")
+    assert (raised.value.kind, raised.value.id) == ("text", "start:heading")
+
+
+@pytest.mark.parametrize("key", ["Heading", "goal_name.", "a.b.c", "goal-name"])
+def test_text_key_pattern(key: str) -> None:
+    with pytest.raises(ValidationError):
+        TextItem.model_validate(
+            {"id": "T-001", "version": 1, "kind": "start", "key": key, "text": "x"}
+        )
 
 
 def test_event_lookup_finds_the_event() -> None:

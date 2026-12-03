@@ -1,14 +1,15 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiResult, GameView } from "@/shared/api/client";
+import type { ApiResult, GameApiResult } from "@/shared/api/client";
+import { NONE_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import { NewPasswordForm, tokenFromHash } from "./NewPasswordForm";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const completeReset = vi.fn<(body: unknown) => Promise<ApiResult<undefined>>>();
-const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
+const getGame = vi.fn<() => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", () => ({
   completeReset: (body: unknown) => completeReset(body),
   getGame: () => getGame(),
@@ -237,7 +238,7 @@ describe("NewPasswordForm: a lost response", () => {
   it("asks GET /api/game once, and a 200 means the reset worked", async () => {
     const user = userEvent.setup();
     completeReset.mockResolvedValue({ kind: "transport" });
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none", nickname: "Mak" } });
+    getGame.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     render(<NewPasswordForm />);
     await typeAndSave(user);
 

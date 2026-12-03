@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Node's own fetch, Request and AbortSignal: jsdom's AbortSignal can't go into Node's Request.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NONE_ENVELOPE, SETUP_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import {
   changeNickname,
   completeReset,
@@ -9,10 +10,12 @@ import {
   logIn,
   logOut,
   logOutEverywhere,
+  postAction,
   requestReset,
   signUp,
 } from "./client";
 import { reset } from "./reset";
+import { getSnapshot, setChrome } from "./store";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 
@@ -22,6 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  reset();
   fetchMock.mockReset();
   vi.unstubAllGlobals();
 });
@@ -167,16 +171,50 @@ describe("the API client", () => {
     const check = getGame(controller.signal);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     controller.abort();
-    answer(json(200, { status: "none" }));
+    answer(json(200, NONE_ENVELOPE));
     expect(await check).toEqual({ kind: "aborted" });
 
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     expect(await logOut()).toEqual({ kind: "ok", data: undefined });
   });
 
-  it("returns the game on a 200", async () => {
-    fetchMock.mockResolvedValue(json(200, { status: "none", nickname: "Mak" }));
-    expect(await getGame()).toEqual({ kind: "ok", data: { status: "none", nickname: "Mak" } });
+  it("returns the game on a 200 and puts it in the game store", async () => {
+    fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
+    expect(await getGame()).toEqual({ kind: "ok", data: NONE_ENVELOPE });
+    expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+  });
+
+  it("clears an earlier chrome line when a fresh game arrives", async () => {
+    setChrome("Fikk ikke kontakt med LifeMode.");
+    fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
+    await getGame();
+    expect(getSnapshot().chrome).toBeNull();
+  });
+
+  it("leaves the store alone on a refusal", async () => {
+    fetchMock.mockResolvedValue(json(401, { code: "not_logged_in", message: "x", state: null }));
+    expect((await getGame()).kind).toBe("refused");
+    expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("posts a game action once, and doesn't touch the store itself", async () => {
+    const body = {
+      request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      playthrough_id: null,
+      month: 1,
+      action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+    };
+    fetchMock.mockResolvedValue(json(500, { code: "internal_error", message: "x" }));
+    expect(await postAction(body)).toEqual({ kind: "transport" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("http://lifemode.test/api/game/actions");
+    expect(await request.json()).toEqual(body);
+
+    fetchMock.mockResolvedValue(json(200, SETUP_ENVELOPE));
+    expect(await postAction(body)).toEqual({ kind: "ok", data: SETUP_ENVELOPE });
+    expect(getSnapshot().envelope).toBeNull();
   });
 
   it("sends the nickname change as PATCH /api/account", async () => {
@@ -279,7 +317,7 @@ describe("the API client", () => {
     const pending = getGame();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     reset();
-    answer(json(200, { status: "none" }));
+    answer(json(200, NONE_ENVELOPE));
     expect(await pending).toEqual({ kind: "aborted" });
   });
 });

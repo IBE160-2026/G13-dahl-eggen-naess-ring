@@ -112,6 +112,13 @@ button {
   box-shadow: 0 0 0 6px var(--color-coral) !important;
 }
 
+/* A screen's h1 takes focus from the focus manager (AD-17) so screen readers start there;
+   it isn't a control, so it shows no ring (the mockup's focused headings do the same). */
+h1[tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 /* Inputs use the outline without the halo. */
 input:focus-visible,
 select:focus-visible,

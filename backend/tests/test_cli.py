@@ -3,8 +3,11 @@
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app import cli
+from tests.conftest import SqlRunner
+from tests.helpers import start_life
 
 COMMITTED = Path(__file__).resolve().parents[2] / "openapi.json"
 
@@ -40,3 +43,44 @@ def test_openapi_writes_the_committed_schema(cli_env: pytest.MonkeyPatch, tmp_pa
     output = tmp_path / "openapi.json"
     assert cli.main(["openapi", "--output", str(output)]) == 0
     assert output.read_text(encoding="utf-8") == COMMITTED.read_text(encoding="utf-8")
+
+
+def _game_rows(sql: SqlRunner) -> tuple[int, int]:
+    played = sql("SELECT count(*) FROM playthroughs")[0][0]
+    logged = sql("SELECT count(*) FROM action_log")[0][0]
+    return played, logged
+
+
+def test_clear_game_data_empties_both_tables_and_keeps_accounts(
+    cli_env: pytest.MonkeyPatch, client: TestClient, sql: SqlRunner
+) -> None:
+    started = start_life(client)
+    assert started.status_code == 200
+    users_before = sql("SELECT count(*) FROM users")[0][0]
+    assert _game_rows(sql) >= (1, 1)
+
+    assert cli.main(["clear-game-data"]) == 0
+
+    assert _game_rows(sql) == (0, 0)
+    assert sql("SELECT count(*) FROM users")[0][0] == users_before
+
+
+def test_clear_game_data_refuses_in_playtest_without_yes(
+    cli_env: pytest.MonkeyPatch,
+    client: TestClient,
+    sql: SqlRunner,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert start_life(client).status_code == 200
+    cli_env.setenv("APP_ENV", "playtest")
+    cli_env.setenv("PUBLIC_BASE_URL", "https://lifemode.example")
+    cli_env.setenv("JWT_SECRET", "j" * 32)
+    cli_env.setenv("HASH_SECRET", "h" * 32)
+    before = _game_rows(sql)
+
+    assert cli.main(["clear-game-data"]) == 1
+    assert "--yes" in capsys.readouterr().err
+    assert _game_rows(sql) == before
+
+    assert cli.main(["clear-game-data", "--yes"]) == 0
+    assert _game_rows(sql) == (0, 0)

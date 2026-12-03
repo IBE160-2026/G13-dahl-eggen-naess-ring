@@ -9,8 +9,8 @@
 - `python -m app.cli content check [--root <path>]`: the content check (FR-58, AD-7).
 - `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
   for the manifest of a version being frozen (AD-7).
-
-`cli clear-game-data` comes with the `playthroughs` table (Story 2.2).
+- `python -m app.cli clear-game-data [--yes]`: delete every playthrough and action log
+  row; accounts are kept (AD-7, #123). Outside `local`/`ci` it needs `--yes`.
 """
 
 import argparse
@@ -140,6 +140,33 @@ def content_fingerprint(root: Path) -> int:
     return 1 if result.errors else 0
 
 
+async def _clear_game_data(database_url: str) -> tuple[int, int]:
+    engine = create_null_pool_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            logged = await connection.execute(text("DELETE FROM action_log"))
+            played = await connection.execute(text("DELETE FROM playthroughs"))
+            return played.rowcount, logged.rowcount
+    finally:
+        await engine.dispose()
+
+
+def clear_game_data(yes: bool) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    if settings.app_env not in ("local", "ci") and not yes:
+        print(
+            f"clear-game-data deletes every playthrough in {settings.app_env}; "
+            "run it again with --yes to go ahead",
+            file=sys.stderr,
+        )
+        return 1
+    played, logged = asyncio.run(_clear_game_data(settings.database_url))
+    logger.info("game data cleared", extra={"playthroughs": played, "action_log": logged})
+    print(f"deleted {played} playthroughs and {logged} action log rows")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -164,7 +191,14 @@ def main(argv: list[str] | None = None) -> int:
         sub = content_commands.add_parser(name, help=summary)
         sub.add_argument("--root", type=Path, default=CONTENT_ROOT)
 
+    clear = commands.add_parser(
+        "clear-game-data", help="delete every playthrough and action log row"
+    )
+    clear.add_argument("--yes", action="store_true", help="required outside local and ci")
+
     args = parser.parse_args(argv)
+    if args.command == "clear-game-data":
+        return clear_game_data(args.yes)
     if args.command == "schema":
         return schema_wait() if args.schema_command == "wait" else schema_upgrade()
     if args.command == "reset-link":

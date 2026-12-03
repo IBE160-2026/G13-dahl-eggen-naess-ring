@@ -1,13 +1,14 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiResult, GameView } from "@/shared/api/client";
+import type { ApiResult, GameApiResult } from "@/shared/api/client";
+import { NONE_VIEW, envelope } from "@/shared/test/fixtures/envelopes";
 import { MenuActions } from "./MenuActions";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
-const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
+const getGame = vi.fn<() => Promise<GameApiResult>>();
 const logOut = vi.fn<() => Promise<ApiResult<undefined>>>();
 const logOutEverywhere = vi.fn<() => Promise<ApiResult<undefined>>>();
 const changeNickname = vi.fn<(body: { nickname: string }) => Promise<ApiResult<undefined>>>();
@@ -28,8 +29,8 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
 }));
 
-function game(nickname: string): ApiResult<GameView> {
-  return { kind: "ok", data: { status: "none", nickname } };
+function game(nickname: string): GameApiResult {
+  return { kind: "ok", data: envelope({ ...NONE_VIEW, nickname }) };
 }
 
 const OK_GAME = game("Mak");
@@ -257,7 +258,7 @@ describe("/meny: the «Kallenavn» row", () => {
 
   it("has no value and can't be opened until GET /api/game answers", async () => {
     const user = userEvent.setup();
-    let answer: (value: ApiResult<GameView>) => void = () => {};
+    let answer: (value: GameApiResult) => void = () => {};
     getGame.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     render(<MenuActions />);
     const row = nicknameRow();
