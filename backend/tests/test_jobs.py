@@ -337,6 +337,63 @@ def test_the_runner_releases_every_lock(
     assert asyncio.run(held_after_run()) == 0
 
 
+def test_a_failing_unlock_invalidates_the_connection_and_frees_the_lock(
+    database_url: str,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """When the unlock itself fails, the connection that may still hold the lock must never
+    go back to the pool, or later runs in this process would skip the job (#198)."""
+    name = f"test.unlock_{uuid.uuid4().hex[:8]}"
+
+    async def ok(session: Any, now: datetime, kernel: Kernel, settings: Any) -> None:
+        return None
+
+    builder = KernelBuilder()
+    builder.add_slice("test")
+    builder.add_daily_job(name, 5, ok)
+    kernel = builder.build()
+    # A real statement on the real connection that fails: an unknown function.
+    monkeypatch.setattr(
+        runner, "_UNLOCK", text("SELECT no_such_unlock(:lock_class, hashtext(:name))")
+    )
+    held = text(
+        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'"
+        " AND classid = :c AND objid = hashtext(:n)::oid"
+    )
+    caplog.set_level(logging.INFO, logger="app.jobs")
+
+    async def held_after_run() -> int:
+        engine = create_app_engine(database_url, settings.db_pool_size)
+        try:
+            await run_jobs_once(
+                engine, create_sessionmaker(engine), kernel, settings, datetime.now(UTC)
+            )
+            # The pool is still alive, so a pooled connection would still hold the lock. A
+            # closed one's backend may take a moment to exit and drop it.
+            count = 1
+            for _ in range(50):
+                async with engine.connect() as connection:
+                    count = int(
+                        await connection.scalar(held, {"c": JOB_LOCK_CLASS, "n": name}) or 0
+                    )
+                if count == 0:
+                    break
+                await asyncio.sleep(0.1)
+            return count
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(held_after_run()) == 0
+    failed = [r for r in caplog.records if r.getMessage() == "job failed"]
+    assert [r.__dict__["job"] for r in failed] == [name]
+    assert [r.getMessage() for r in caplog.records if r.__dict__.get("job") == name] == [
+        "job done",
+        "job failed",
+    ]
+
+
 def test_a_failing_job_is_logged_and_the_others_still_run(
     database_url: str,
     settings: Settings,
