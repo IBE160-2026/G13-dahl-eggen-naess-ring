@@ -16,7 +16,7 @@ context:
 
 **Problem:** A logged-in player can't change their password; FR-4 promises it, with the current password, the FR-1 length rules and every other device logged out.
 
-**Approach:** Add `PUT /api/account/password` (`{current_password, new_password}`) in `account/api.py`. It reuses Story 1.7's caller read, three-state login counter and limit path, then sets the new hash, deletes the user's other sessions and unused reset links, and keeps this device logged in. `/meny` gets the mockup's «Endre passord» row and sheet.
+**Approach:** Add `PUT /api/account/password` (`{current_password, new_password}`) in `account/api.py`. It reuses Story 1.7's caller read, three-state login counter and limit path, then sets the new hash, deletes the user's sessions and unused reset links, and keeps this device logged in on a new session and cookie. `/meny` gets the mockup's «Endre passord» row and sheet.
 
 Cites: FR-4, FR-1, FR-2, FR-3; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-18; UX-DR33, the State Pattern "Password wrong". Slice: `account`. Issue #123. Built on Story 1.7 (branch `story/1.7-slett-bruker`, PR #201).
 
@@ -29,7 +29,7 @@ Cites: FR-4, FR-1, FR-2, FR-3; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-18; UX-DR33,
   2. `password_error(new_password)` → `422 invalid_input` with `too_short`/`too_long` on `new_password`. Nothing counted, since the current password isn't checked.
   3. `count_login_failure` for (address, network). `paused` → `_end_this_session`, `401`, no bcrypt.
   4. Verify `current_password` (threadpool). Wrong at `at_limit` → `_end_this_session`, `401`. Wrong otherwise → `403 wrong_password` with `fields: [{field: "current_password", code: "wrong_password"}]`.
-  5. Right → hash `new_password` (threadpool). Only then the request session: lock `users FOR UPDATE`, re-read this session (`401` if gone), update `password_hash`, delete the user's other sessions, delete their `reset_links`, delete the pair's `login_failed` rows. `204`; the cookie is unchanged.
+  5. Right → hash `new_password` (threadpool). Only then the request session: lock `users FOR UPDATE`, re-read this session (`401` if gone), update `password_hash`, delete all the user's sessions (this one too), create a new session for this device with its `stay_logged_in`, delete their `reset_links`, delete the pair's `login_failed` rows. `204` with the new session's cookie (changed in the code review of PR #207).
 - Refusals log `code` and `user_id` only, with their own message («password change refused»); success logs «password changed» with `user_id`. Never the password or email.
 - **`/meny`:** a row «Endre passord» (`lock` icon, chevron, `aria-haspopup="dialog"`) right after «Kallenavn». It locks while any menu flight is pending.
 - **Sheet** «Endre passord» (mockup sheet `passord`):
@@ -52,13 +52,16 @@ Cites: FR-4, FR-1, FR-2, FR-3; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-18; UX-DR33,
 - **The path is `PUT /api/account/password`.** The planning docs name none; a separate resource keeps `PATCH /api/account` to the nickname.
 - **The row reads «Endre passord», as in the mockup and the 1.7 spec.** `epics.md`'s «Bytt passord» changes to match.
 - **The new password is checked before the count,** so a too-short one costs neither a count nor bcrypt.
-- **A lost answer shows only the transport message.** No `GET` can tell whether the password changed; a retry after a lost success gets «Feil passord.», which is accepted.
+- **A lost answer shows only the transport message.** No `GET` can tell whether the password changed. A lost success has replaced this device's session, so a retry gets `401` and the login screen, where the new password works (changed in the code review of PR #207; it was «Feil passord.»).
+
+**Decisions (2026-12-03, code review of PR #207, approved by the team):**
+- **The session rotates on a change.** This device gets a new session row and cookie, and the old one is deleted with the others. A cookie copied from this device then stops working too, as OWASP's session guidance asks after a credential change. Accepted cost: after a lost success this device is logged out on its next action.
 
 ## I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Change | right current, new 8+ chars; 2 devices; a reset link | 204; new password works, old doesn't; this session kept, the other gone; link gone; nickname unchanged | N/A |
+| Change | right current, new 8+ chars; 2 devices; a reset link | 204 with a new cookie; new password works, old doesn't; this device logged in on a new session, its old cookie and the other device refused; link gone; nickname unchanged | N/A |
 | Wrong current | 1st wrong | 403 `wrong_password` on `current_password`; hash unchanged; one `login_failed` row | N/A |
 | Limit reached | 9 earlier failures, wrong again | 401; this session deleted, others kept; login for the address from here → 429 | N/A |
 | Paused | pair paused, right current | 401; this session deleted; hash unchanged | N/A |
@@ -101,14 +104,43 @@ Cites: FR-4, FR-1, FR-2, FR-3; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-18; UX-DR33,
 - Given a clean checkout and `docker compose up --build`, when a player changes their password in `/meny`, then this device stays logged in, the other is logged out, and only the new password logs in.
 - Given a PR, when CI runs, then ruff, lint-imports, pytest, the openapi staleness check, `api:check`, ESLint, stylelint, tsc, Vitest and Playwright (three browsers) pass, with no serious or critical axe finding on `/meny` with the sheet open.
 
+### Review Findings
+
+Code review of PR #207 (2026-12-03): Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. 20 raw findings: 7 patch (one by the team's call, from the rejected list), 1 defer, 12 rejected. Edge Case Hunter found nothing. All patches applied.
+
+- [x] [Review][Patch] No test shows another user's unused reset link survives a change: dropping the `ResetLink.user_id` filter would pass every test. Give the stranger in `test_only_the_callers_password_changes` a link and assert it is still there after the `204`, as `test_logout.py` does [backend/tests/test_change_password.py:129]
+- [x] [Review][Patch] `epics.md` says too-long was «added in Story 1.10», but Story 1.10's separate AC «Given a new password over 128 characters» already covered it before this PR. Drop the parenthetical or point at that AC [.docs/planning-artifacts/epics.md:864]
+- [x] [Review][Patch] EXPERIENCE.md has no state row for a password change on 26: the «Passordet er endret.» announcement on `/meny` lives only in the spec and the epic context. Add a «Password changed» row beside «User deleted», as the 1.7 review did [.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/EXPERIENCE.md:213]
+- [x] [Review][Patch] The new `deferred-work.md` entry repeats the Story 1.5 `log_in` lock entry. Add the password-change trigger to that entry, as Story 1.7 did, so #185 has one record [.docs/implementation-artifacts/deferred-work.md:73]
+- [x] [Review][Patch] `DeleteAccountSheet`'s props still say the flight is «a logout or a delete»; the password change now shares it (the new sheet's and `MenuActions`' comments were updated) [frontend/src/features/account/DeleteAccountSheet.tsx:26]
+- [x] [Review][Patch] axe runs only on the empty sheet; the «Feil passord.» state (`aria-invalid`, the error text) is never checked, though the AC asks for no serious finding with the sheet open. Run `expectNoSeriousAxeFindings` after the 403 [frontend/e2e/change-password.spec.ts:95]
+- [x] [Review][Patch] This device's session is not rotated on a change, so a cookie copied from it survives. First rejected because the fix edits the frozen Always; the team chose to renegotiate the spec (see Spec Change Log). Delete every session, create a new one with this device's `stay_logged_in`, send its cookie [backend/app/features/account/api.py:489]
+- [x] [Review][Defer] A locked submit or row has `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls [frontend/src/features/account/ChangePasswordSheet.tsx:220] — deferred: pre-existing; `DeleteAccountSheet`, `NicknameSheet` and the `MenuActions` rows do the same, so it is fixed once for all of them
+
+**Rejected:**
+- AA: Pydantic's `missing`/`wrong_type` 422s are not logged as «password change refused» — low: the same as 1.7's deletion; logging them needs a custom validation handler, and no one reads those lines.
+- AA: a malformed body without a session gets 422, not 401 — low: already rejected as build triage #5; changing it adds surface.
+- AA: AC 2 (CI green) not shown after the rebase — false: Backend, Frontend and the Compose smoke test pass on `a13584c`.
+- AA: all reset links are deleted, not only unused ones — false: `reset_api` deletes a link when it is used, so every remaining link is unused.
+- AA: «Logg:» commits on the story branch lack `Story 1.10:` — false: «Logg:» is the `sesjonslogg` skill's convention, used throughout `main`.
+- AA: spec `done` vs sprint `review` — false: expected until this review sets the status.
+- BH: no test sends the old reset token after a change — false: reset-complete only accepts a token found in `reset_links` (`reset_api.py:260`), and the test asserts the user has none.
+- BH: the lock-order test skips every `auth_attempts` statement — false: `cleared = max(...)` and `links < cleared` fail if the clear moves above the lock.
+- BH: no guidance after a lost answer — rejected: the fix edits the frozen Decision («A lost answer shows only the transport message»).
+- BH: no email to the player, no reason given — rejected: the fix edits the frozen Never.
+- BH: fallback branches (a 422 naming no known field, a 403 without the field) untested — low: this backend never sends either.
+- BH: focus after a successful change untested — false: the shared `Sheet` returns focus to the opener on close (`Sheet.tsx:74`).
+
 ## Implementation Notes
 
 - `api.py`: `_refuse_deletion` became `_refuse_for(message, …)`, with `_refuse_deletion` and `_refuse_password_change` as thin wrappers; `_end_this_session` takes the log message. The lock-and-re-read and the clearing of the pair's failures are shared helpers (`_lock_and_reread`, `_clear_failures`) used by both the deletion and the change.
-- The new route doesn't use the auth dependency (as 1.7's deletion), so nothing slides or re-issues the cookie: a `204` carries no `Set-Cookie`.
+- The new route doesn't use the auth dependency (as 1.7's deletion), so nothing slides the old cookie. Since the code review of PR #207 a `204` carries the new session's `Set-Cookie`, made by `create_session` and `set_session_cookie` as on sign-up and login.
 - `ChangePasswordSheet.tsx` announces field errors only when the sheet was closed while the request was out; the envelope's message and the transport message are always shown in the sheet and announced, as in `DeleteAccountSheet`.
 - The e2e checks «the other device's next action goes to the login screen» by opening `/meny` on the other context.
 
 ## Spec Change Log
+
+- **2026-12-03, code review of PR #207:** the frozen Approach, Always step 5, the lost-answer Decision and the matrix's Change row changed from «the cookie is unchanged» to session rotation. Trigger: Blind Hunter noted that a cookie copied from this device survived the change. The team chose rotation over recording the old behaviour, since FR-4 and the spine say nothing about it and the cost is small. Effect: one new Decision, `api.py` creates a new session, and EXPERIENCE.md's «Password changed» row says a retry after a lost success shows Log in.
 
 ## Review Triage Log
 

@@ -5,7 +5,8 @@
 // `required`; both passwords are the server's to check (AD-13). The change shares the menu's
 // one flight with the logouts and the deletion and is never retried by itself (AD-18). No GET
 // can tell whether a lost change went through, so a lost answer only shows the transport
-// message, with the fields kept; a retry after a lost success gets «Feil passord.».
+// message, with the fields kept. A success replaces this device's session, so a retry after
+// a lost success finds the old cookie gone and gets the 401's login screen.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { changePassword } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";

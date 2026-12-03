@@ -96,6 +96,8 @@ test("a wrong current password is refused; the right one logs the other device o
   await expect(current(page)).toHaveAttribute("aria-invalid", "true");
   await expect(current(page)).toBeFocused();
   await expect(sheet(page)).toBeVisible();
+  // The error state too: the danger text, `aria-invalid` and the linked message.
+  await expectNoSeriousAxeFindings(page);
 
   await current(page).fill(PASSWORD);
   await submit(page).click();

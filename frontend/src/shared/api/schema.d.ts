@@ -63,10 +63,11 @@ export interface paths {
         /**
          * Change Password
          * @description Change the player's password with the current one (FR-4). This device stays
-         *     logged in; every other session and every unused reset link goes.
+         *     logged in on a new session and cookie; every old session, this one included, and
+         *     every unused reset link goes, so a copied cookie stops working too.
          *
          *     Never `429`: at the login limit the answer is `401` and this session ends, as on
-         *     deletion. The cookie is left as it is.
+         *     deletion.
          */
         put: operations["change_password_api_account_password_put"];
         post?: never;

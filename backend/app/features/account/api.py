@@ -116,6 +116,7 @@ class _Caller:
     user_id: uuid.UUID
     email: str
     password_hash: str
+    stay_logged_in: bool
 
 
 def _limits(settings: Settings) -> Limits:
@@ -162,14 +163,19 @@ async def _read_caller(
     async with sessionmaker() as read, read.begin():
         row = (
             await read.execute(
-                select(UserSession.user_id, User.email, User.password_hash)
+                select(
+                    UserSession.user_id,
+                    User.email,
+                    User.password_hash,
+                    UserSession.stay_logged_in,
+                )
                 .join(User, User.id == UserSession.user_id)
                 .where(UserSession.id == session_id, UserSession.expires_at > datetime.now(UTC))
             )
         ).one_or_none()
     if row is None:
         raise not_logged_in()
-    return _Caller(session_id, row.user_id, row.email, row.password_hash)
+    return _Caller(session_id, row.user_id, row.email, row.password_hash, row.stay_logged_in)
 
 
 async def _end_this_session(db: AsyncSession, caller: _Caller, message: str) -> AppError:
@@ -430,15 +436,17 @@ def build_account_router() -> APIRouter:
     async def change_password(
         body: ChangePasswordRequest,
         request: Request,
+        response: Response,
         db: DbSession,
         sessionmaker: Sessionmaker,
         settings: AppSettings,
     ) -> None:
         """Change the player's password with the current one (FR-4). This device stays
-        logged in; every other session and every unused reset link goes.
+        logged in on a new session and cookie; every old session, this one included, and
+        every unused reset link goes, so a copied cookie stops working too.
 
         Never `429`: at the login limit the answer is `401` and this session ends, as on
-        deletion. The cookie is left as it is.
+        deletion.
         """
         caller = await _read_caller(request, sessionmaker, settings)
         # The new password is checked first, so a too-short one costs neither a count nor
@@ -478,13 +486,17 @@ def build_account_router() -> APIRouter:
             .values(password_hash=password_hash)
             .execution_options(synchronize_session=False)
         )
-        await db.execute(
-            delete(UserSession).where(
-                UserSession.user_id == caller.user_id, UserSession.id != caller.session_id
-            )
+        await db.execute(delete(UserSession).where(UserSession.user_id == caller.user_id))
+        session, token = await create_session(
+            db,
+            user_id=caller.user_id,
+            stay_logged_in=caller.stay_logged_in,
+            now=datetime.now(UTC),
+            settings=settings,
         )
         await db.execute(delete(ResetLink).where(ResetLink.user_id == caller.user_id))
         await _clear_failures(db, address, network)
+        set_session_cookie(response, token, session, settings)
         logger.info("password changed", extra={"user_id": str(caller.user_id)})
 
     return router

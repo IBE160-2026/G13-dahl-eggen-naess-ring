@@ -26,7 +26,16 @@ from app.shared.api.errors import ErrorCode
 from app.shared.api.logging import JsonFormatter
 from app.shared.engine.content_model import ContentSet
 from tests.conftest import SqlRunner
-from tests.helpers import PASSWORD, assert_refusal, sessions_of, sign_up_body, unique_ip, user_row
+from tests.helpers import (
+    PASSWORD,
+    assert_refusal,
+    cookie_attributes,
+    sessions_of,
+    set_cookie,
+    sign_up_body,
+    unique_ip,
+    user_row,
+)
 from tests.test_delete_account import (
     LIMIT,
     WRONG,
@@ -37,7 +46,7 @@ from tests.test_delete_account import (
     limited_settings,
     new_user,
 )
-from tests.test_logout import as_device, device
+from tests.test_logout import _unused_link, as_device, device
 
 NEW = "nytt sterkt passord 7"
 
@@ -101,6 +110,7 @@ def test_a_change_keeps_this_device_and_ends_the_others_and_the_reset_link(
 ) -> None:
     email, user_id = new_user(client, sql)
     this_session = sessions_of(sql, user_id)[0].id
+    old_cookie = {"cookie": f"{SESSION_COOKIE}={client.cookies[SESSION_COOKIE]}"}
     other = device(client, email)
     assert client.post("/api/password-reset", json={"email": email}).status_code == 200
     assert len(sessions_of(sql, user_id)) == 2
@@ -113,8 +123,19 @@ def test_a_change_keeps_this_device_and_ends_the_others_and_the_reset_link(
 
     assert response.status_code == 204
     assert response.content == b""
-    assert "set-cookie" not in response.headers
-    assert [row.id for row in sessions_of(sql, user_id)] == [this_session]
+    # This device goes on with a new session and cookie (session rotation, changed in the
+    # code review of PR #207); its old cookie stops working like the other device's.
+    header = set_cookie(response)
+    assert "max-age" not in cookie_attributes(header)
+    # `device()` put the old cookie back without a domain, so the jar now holds it beside
+    # the new one; keep only the new one, as a browser would.
+    client.cookies.clear()
+    client.cookies.set(SESSION_COOKIE, header.split(";")[0].partition("=")[2])
+    sessions = sessions_of(sql, user_id)
+    assert len(sessions) == 1
+    assert sessions[0].id != this_session
+    assert sessions[0].stay_logged_in is False
+    assert_not_logged_in(as_device(client, old_cookie, "GET", "/api/game"))
     assert reset_links(sql, user_id) == []
     assert user_row(sql, email).nickname == nickname
     after = client.get("/api/game")
@@ -126,14 +147,33 @@ def test_a_change_keeps_this_device_and_ends_the_others_and_the_reset_link(
     assert logs_in(client, email, NEW) == 204
 
 
+def test_a_change_keeps_stay_logged_in(client: TestClient, sql: SqlRunner, ip: str) -> None:
+    """The new session keeps this device's «Forbli innlogget» choice and its cookie's
+    Max-Age."""
+    body = sign_up_body(stay_logged_in=True)
+    assert client.post("/api/account", json=body).status_code == 204
+    user_id = user_row(sql, body["email"]).id
+
+    response = change_password(client, ip)
+
+    assert response.status_code == 204
+    assert "max-age" in cookie_attributes(set_cookie(response))
+    [session] = sessions_of(sql, user_id)
+    assert session.stay_logged_in is True
+    assert client.get("/api/game").status_code == 200
+
+
 def test_only_the_callers_password_changes(client: TestClient, sql: SqlRunner, ip: str) -> None:
     stranger, stranger_id = new_user(client, sql)
     before = password_hash(sql, stranger)
+    _unused_link(client, sql, stranger_id)
     client.cookies.clear()
     new_user(client, sql)
     assert change_password(client, ip).status_code == 204
     assert password_hash(sql, stranger) == before
     assert len(sessions_of(sql, stranger_id)) == 1
+    # Only the caller's reset links go; the stranger's unused one stays.
+    assert len(reset_links(sql, stranger_id)) == 1
 
 
 def test_a_change_locks_the_user_before_it_writes(
