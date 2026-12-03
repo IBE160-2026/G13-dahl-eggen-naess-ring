@@ -66,6 +66,17 @@ MONTH_NAMES = (
     "desember",
 )
 MONTH = re.compile(r"\b(" + "|".join(MONTH_NAMES) + r")\b", re.IGNORECASE)
+# A typed-in amount in game text (#194, PRD addendum): digits with «kr», «krone(r)» or
+# «NOK» on either side, or digits grouped in thousands by a space, a no-break space or a
+# dot («100 000», «12.800»). A bare number («når du fyller 20») is not an amount. «NOK»
+# is matched in capitals only, since «nok» is a Norwegian word.
+_GROUP = r"[ \u00a0\u202f.]"
+_KRONER = r"(?:[Kk]roner?|[Kk]r\b\.?|NOK\b)"
+AMOUNT = re.compile(
+    rf"\d+(?:{_GROUP}\d{{3}})*\s*{_KRONER}"
+    rf"|(?<!\w){_KRONER}\s*\d+(?:{_GROUP}\d{{3}})*"
+    rf"|\b\d{{1,3}}(?:{_GROUP}\d{{3}})+\b"
+)
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 
 
@@ -151,6 +162,14 @@ def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
         stripped = PLACEHOLDER.sub(
             lambda m: " " if _placeholder_name(m.group(1)) in listed else m.group(0), text
         )
+        amount = AMOUNT.search(stripped)
+        if amount:
+            errors.append(
+                f"{where}: game text can't write an amount ({amount.group(0).strip()!r}); "
+                "the engine writes amounts through a placeholder"
+            )
+            # «2000 kr» is an amount, not a year: one clear message, not two.
+            stripped = AMOUNT.sub(" ", stripped)
         if YEAR.search(stripped):
             errors.append(
                 f"{where}: game text can't write a year (a number 1900-2099 counts as one); "
@@ -405,7 +424,8 @@ def missing_text_keys(texts: Mapping[str, TextItem]) -> list[str]:
 
 
 def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | None, list[str]]:
-    """Check one item: its schema, then names, references and the year and month rule."""
+    """Check one item: its schema, then names, references and the year, month and amount
+    rules."""
     item, errors = parse_item(kind, raw)
     if item is None:
         return None, errors

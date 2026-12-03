@@ -117,9 +117,53 @@ def test_year_and_month_name_in_game_text_fail(tree: Tree) -> None:
     ]
 
 
-def test_an_amount_that_looks_like_a_year_fails_with_a_clear_message(tree: Tree) -> None:
+def amount(written: str) -> str:
+    return (
+        f"game text can't write an amount ({written!r}); "
+        "the engine writes amounts through a placeholder"
+    )
+
+
+def test_an_amount_that_looks_like_a_year_fails_once_as_an_amount(tree: Tree) -> None:
     tree.library["events"]["E-001"]["text"] = "Det koster 2000 kr."
-    assert errors_of(tree) == [f"library/v1/events/E-001.yaml: text: {YEAR}"]
+    assert errors_of(tree) == [f"library/v1/events/E-001.yaml: text: {amount('2000 kr.')}"]
+
+
+@pytest.mark.parametrize(
+    ("written", "found"),
+    [
+        ("Spar 100 000 kr i år.", "100 000 kr"),
+        ("Det koster NOK 500.", "NOK 500"),
+        ("Du får 500 kroner.", "500 kroner"),
+        ("Lånet er på 12.800.", "12.800"),
+        ("Hun skylder deg kr 300.", "kr 300"),
+        ("Prisen er 4\u00a0500.", "4\u00a0500"),
+    ],
+)
+def test_an_amount_in_an_event_text_fails_naming_item_and_field(
+    tree: Tree, written: str, found: str
+) -> None:
+    tree.library["events"]["E-001"]["options"][1]["text"] = written
+    assert errors_of(tree) == [f"library/v1/events/E-001.yaml: options[1].text: {amount(found)}"]
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["Når du fyller 20, flytter du ut.", "Du får {amount} kr.", "Det er nok 3 ganger nå."],
+)
+def test_bare_numbers_and_amount_placeholders_pass(tree: Tree, written: str) -> None:
+    tree.library["events"]["E-001"]["text"] = written
+    assert errors_of(tree) == []
+
+
+def test_the_amount_rule_covers_start_texts(tree: Tree) -> None:
+    tree.library["texts"]["T-002"]["text"] = "Kan du spare 50 000 kr?"
+    assert errors_of(tree) == [f"library/v1/texts/T-002.yaml: text: {amount('50 000 kr')}"]
+
+
+def test_the_amount_rule_covers_lists_texts(tree: Tree) -> None:
+    tree.library["lists"]["senders"][0]["name"] = "Banken 500 kr"
+    assert errors_of(tree) == [f"library/v1/lists.yaml: senders[0].name: {amount('500 kr')}"]
 
 
 @pytest.mark.parametrize("field", ["tip", "ending_text"])
