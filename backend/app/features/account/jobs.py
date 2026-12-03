@@ -55,9 +55,9 @@ async def delete_inactive_accounts(
 ) -> None:
     """Accounts with no activity for `ACCOUNT_INACTIVE_MONTHS` (NFR-3 item 5).
 
-    Activity is `last_active_at` (any authenticated request) or a session's
-    `last_seen_at` (a fresh login writes only that). `delete_account` checks both again
-    after the user's lock, so an account active since the candidates were read stays.
+    Activity is `last_active_at` (a login, or an authenticated request that slides its
+    session) or a session's `last_seen_at`. `delete_account` checks both again after the
+    user's lock, so an account active since the candidates were read stays.
     """
     # Calendar months in Postgres, not by hand.
     cutoff: datetime = await session.scalar(

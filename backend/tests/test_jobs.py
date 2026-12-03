@@ -201,12 +201,40 @@ def test_the_inactivity_limit_comes_from_settings(
 def test_a_fresh_session_counts_as_activity(
     database_url: str, settings: Settings, client: TestClient, sql: SqlRunner
 ) -> None:
-    """A login writes only its session's `last_seen_at`, never `last_active_at`."""
+    """A session's `last_seen_at` keeps the account even with an old `last_active_at`."""
     now = datetime.now(UTC)
     _, user_id = new_user(client, sql)
     make_inactive(sql, user_id, now, "13 months")
     sql("UPDATE sessions SET last_seen_at = :now WHERE user_id = :id", now=now, id=user_id)
     run_jobs(database_url, build_kernel(), settings, now)
+    assert exists(sql, user_id)
+
+
+def test_a_short_login_keeps_the_account_after_its_session_is_gone(
+    database_url: str, settings: Settings, client: TestClient, sql: SqlRunner
+) -> None:
+    """A login after 13 months, left within the slide's minute: the session expires and the
+    first job deletes it, but the login wrote `last_active_at`, so the account stays."""
+    now = datetime.now(UTC)
+    body = sign_up_body()
+    client.cookies.clear()
+    assert client.post("/api/account", json=body).status_code == 204
+    user_id = user_row(sql, body["email"]).id
+    make_inactive(sql, user_id, now, "13 months")
+    client.cookies.clear()
+    login = {"email": body["email"], "password": body["password"], "stay_logged_in": False}
+    assert client.post("/api/session", json=login).status_code == 204
+    client.cookies.clear()
+    sql(
+        "UPDATE sessions SET expires_at = CAST(:now AS timestamptz) - interval '1 minute'"
+        " WHERE user_id = :id",
+        now=now,
+        id=user_id,
+    )
+
+    run_jobs(database_url, build_kernel(), settings, now)
+
+    assert sql("SELECT id FROM sessions WHERE user_id = :id", id=user_id) == []
     assert exists(sql, user_id)
 
 
@@ -284,11 +312,29 @@ def test_a_job_whose_lock_is_held_elsewhere_is_skipped(
 
 
 def test_the_runner_releases_every_lock(
-    database_url: str, settings: Settings, stale: dict[str, Any], sql: SqlRunner
+    database_url: str, settings: Settings, stale: dict[str, Any]
 ) -> None:
-    run_jobs(database_url, build_kernel(), settings, stale["now"])
-    held = sql("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = :c", c=7001)
-    assert held[0][0] == 0
+    """Counted while the engine and its pooled connections still live: closing a connection
+    drops its session-level locks by itself, so a count after `dispose()` proves nothing."""
+
+    async def held_after_run() -> int:
+        engine = create_app_engine(database_url, settings.db_pool_size)
+        try:
+            await run_jobs_once(
+                engine, create_sessionmaker(engine), build_kernel(), settings, stale["now"]
+            )
+            async with engine.connect() as connection:
+                count = await connection.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = :c"
+                    ),
+                    {"c": JOB_LOCK_CLASS},
+                )
+            return int(count or 0)
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(held_after_run()) == 0
 
 
 def test_a_failing_job_is_logged_and_the_others_still_run(

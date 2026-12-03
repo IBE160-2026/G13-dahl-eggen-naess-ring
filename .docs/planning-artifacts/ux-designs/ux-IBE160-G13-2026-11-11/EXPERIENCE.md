@@ -210,6 +210,7 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Amount refused | 17 and amount sheets | On the server's NFR-7 amount refusal, the field keeps what was typed and gets the same marking. Zero or below: «Skriv et beløp over 0 kr.» Outside the range: «Velg et beløp fra 1 kr til 12 300 kr.», with `min` and `max` from the view. Not in steps (the loan, and the card's fixed amount in 100 kr steps under FR-26): «Velg et beløp i steg på 1 000 kr.», with `step` from the view. The game is unchanged, and the view that comes with the refusal updates the hint (NFR-7). |
 | No amount possible | 17 and amount sheets | When the view's `max` is below `min`, no amount is valid, so no field opens. The action stays visible but locked, as Locked controls says, with the reason as its description: «Du har ingen penger å flytte herfra.» (the source is empty), «Årets BSU-tak er brukt opp.» (FR-22, NFR-7), «Du skylder ingenting på kortet.» (no card balance for an extra payment). The next view unlocks it when an amount becomes possible. |
 | Password wrong | 26 | Change password and delete user: «Feil passord.» on the current-password field, focus there (FR-4, FR-44). |
+| User deleted | 26 → 01 | After a confirmed deletion the app goes to the first screen and the live region says «Brukeren er slettet.» (polite), so a screen-reader user hears that it worked (FR-44; added in the Story 1.7 review). |
 | Crisis | 21 | Up to three steps, each with a way out, never a dead end. |
 | Ending | 25 | Real win, hollow win, goal not reached (never framed as failure), loss. |
 

@@ -63,10 +63,15 @@ async def _run_job(
 ) -> None:
     key = {"lock_class": JOB_LOCK_CLASS, "name": job.name}
     async with engine.connect() as lock:
-        got = await lock.scalar(_LOCK, key)
-        # End the implicit transaction: the lock is session-level and outlives it, and the
-        # connection must not sit idle in a transaction for the whole run.
-        await lock.commit()
+        try:
+            got = await lock.scalar(_LOCK, key)
+            # End the implicit transaction: the lock is session-level and outlives it, and the
+            # connection must not sit idle in a transaction for the whole run.
+            await lock.commit()
+        except BaseException:
+            # The lock may have been taken before the failure: never pool this connection.
+            await lock.invalidate()
+            raise
         if not got:
             logger.info("job skipped", extra={"job": job.name})
             return

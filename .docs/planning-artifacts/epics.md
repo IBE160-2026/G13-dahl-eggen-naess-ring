@@ -785,7 +785,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 **Given** the backend is running
 **When** the daily jobs run at their fixed UTC hour, each under an advisory lock
 **Then** accounts with no activity for 12 months (settings) are deleted through `delete_account`, and expired sessions, expired reset links and attempt rows older than 24 hours are deleted, all as idempotent deletes (Jobs convention)
-**And** a session's `last_seen_at` counts as activity beside `last_active_at`, since a fresh login writes only its session (changed in Story 1.7)
+**And** a login writes `last_active_at` too, so a visit shorter than one slide counts as activity even after its session expires, and a session's `last_seen_at` counts beside it (changed in Story 1.7)
 
 ### Story 1.8: Let only invited testers sign up in the playtest
 

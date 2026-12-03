@@ -624,12 +624,13 @@ describe("/meny: the «Slett bruker» sheet", () => {
     expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "limt inn passord" });
   });
 
-  it("a 204 resets and goes to the first screen", async () => {
+  it("a 204 announces «Brukeren er slettet.», resets and goes to the first screen", async () => {
     const user = userEvent.setup();
     deleteAccount.mockResolvedValue(OK);
     await renderMenu();
     await confirmDelete(user, await openDelete(user));
     expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "riktig hest" });
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Brukeren er slettet.");
     expect(reset).toHaveBeenCalledOnce();
     expect(replace).toHaveBeenCalledExactlyOnceWith("/");
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
@@ -834,5 +835,21 @@ describe("/meny: the «Slett bruker» sheet", () => {
     await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
     const again = await openDelete(user);
     expect(within(again).queryByText("Melding fra serveren.")).toBeNull();
+  });
+
+  it("after a lost delete, a later refusal's message is still cleared on reopening", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValueOnce({ kind: "transport" });
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    deleteAccount.mockResolvedValueOnce(refused(500, "internal_error"));
+    await confirmDelete(user, sheet, "riktig hest", "Prøv igjen");
+    expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    const again = await openDelete(user);
+    expect(within(again).queryByText("Melding fra serveren.")).toBeNull();
+    expect(submit(again, "Prøv igjen")).toBeInTheDocument();
   });
 });

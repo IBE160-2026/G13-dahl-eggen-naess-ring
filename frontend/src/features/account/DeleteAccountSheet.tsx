@@ -17,7 +17,7 @@ import {
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE, WRONG_PASSWORD } from "./messages";
+import { ACCOUNT_DELETED, LOGGED_OUT_HREF, TRANSPORT_MESSAGE, WRONG_PASSWORD } from "./messages";
 import styles from "./AccountForm.module.css";
 
 type DeleteAccountSheetProps = {
@@ -62,15 +62,15 @@ export function DeleteAccountSheet({
     openRef.current = open;
   }, [open]);
 
-  // Each opening starts with an empty field, no field error and no notice; after a transport
-  // failure its message stays with «Prøv igjen».
+  // Each opening starts with an empty field, no field error and no notice; only the transport
+  // failure's message stays, with «Prøv igjen». A later refusal's notice is cleared like any.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open && !locked) {
       setPassword("");
       setWrong(false);
-      if (!lost) setNotice(null);
+      if (notice !== TRANSPORT_MESSAGE) setNotice(null);
     }
   }
 
@@ -96,7 +96,9 @@ export function DeleteAccountSheet({
     const result = await deleteAccount({ password });
 
     if (result.kind === "ok") {
-      // Stays claimed: the page is leaving, and a second press must send nothing.
+      // Stays claimed: the page is leaving, and a second press must send nothing. The root
+      // layout's live region outlives the navigation, so the confirmation is read on `/`.
+      announce(ACCOUNT_DELETED);
       onGone("/");
       return;
     }
