@@ -8,7 +8,8 @@ check and `cli content fingerprint` use it.
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml` and `texts/<id>.yaml`, one file per item with the file stem equal
-to the item id.
+to the item id. A library holds exactly one gift event (`type: gift`), checked here so
+startup fails, never a request.
 """
 
 from collections.abc import Iterable
@@ -22,6 +23,7 @@ from app.shared.content.check import (
     CheckContext,
     Kind,
     check_item,
+    gift_count_errors,
     missing_text_keys,
     parse_item,
 )
@@ -33,6 +35,7 @@ from app.shared.engine.content_model import (
     ConfigVersion,
     ContentSet,
     Event,
+    GiftEvent,
     LibraryManifest,
     LibraryVersion,
     Lists,
@@ -200,7 +203,9 @@ def _checked_items(
     return items
 
 
-def _parsed(kind: Kind, raws: dict[Path, Any], model: type[Any]) -> dict[str, Any]:
+def _parsed(
+    kind: Kind, raws: dict[Path, Any], model: type[Any] | tuple[type[Any], ...]
+) -> dict[str, Any]:
     """The schema pass: every item that parses, by id, for the reference checks."""
     parsed: dict[str, Any] = {}
     for raw in raws.values():
@@ -251,12 +256,15 @@ def _load_library(
     ctx = CheckContext(
         lists=lists,
         figures=figures,
-        events=_parsed("event", event_raws, Event),
+        events=_parsed("event", event_raws, (Event, GiftEvent)),
         texts=_parsed("text", text_raws, TextItem),
     )
 
-    events: list[Event] = _checked_items(collector, "event", event_raws, ctx)
+    events: list[Event | GiftEvent] = _checked_items(collector, "event", event_raws, ctx)
     texts: list[TextItem] = _checked_items(collector, "text", text_raws, ctx)
+    # Counted only when every event parsed, so a broken gift file isn't also "no gift".
+    if (folder / "events").is_dir() and len(ctx.events) == len(event_raws):
+        collector.add(folder / "events", gift_count_errors(ctx.events))
     if texts_folder.is_dir():
         collector.add(texts_folder, missing_text_keys(ctx.texts))
 

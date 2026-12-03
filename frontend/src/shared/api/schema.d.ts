@@ -191,6 +191,40 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Calendar
+         * @description The open month on the calendar (FR-46a): the timeline's heading and segments.
+         */
+        Calendar: {
+            /** Month */
+            month: number;
+            /** Calendar Month */
+            calendar_month: number;
+            /** Year */
+            year: number;
+            /** Age */
+            age: number;
+            /** Month Name */
+            month_name: string;
+            /** Meta */
+            meta: string;
+            /** Heading */
+            heading: string;
+            /** Month Labels */
+            month_labels: string[];
+        };
+        /** ChipView */
+        ChipView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "saved" | "spent";
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * ClientTimes
          * @description Seconds: when «Prøver fortsatt …» shows (FR-6), and the idle refetch (FR-8).
          */
@@ -212,7 +246,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "reset_link_invalid" | "wrong_password";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "invalid_option" | "reset_link_invalid" | "wrong_password";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -254,7 +288,7 @@ export interface components {
         };
         /**
          * GameErrorEnvelope
-         * @description A game refusal; `state` is the current view on `409` and `422 request_id_reused`, else null.
+         * @description A game refusal; `state` is the current view on `409`, `422 request_id_reused` and `422 invalid_option`, else null.
          */
         GameErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -276,7 +310,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["StartAction"];
+            action: components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
         };
         /**
          * GameResult
@@ -287,6 +321,45 @@ export interface components {
             result_id: string | null;
             /** Replayed */
             replayed: boolean;
+        };
+        /**
+         * GiftChoiceAction
+         * @description Answer the pengegave with the option at index `option` of the gift event.
+         */
+        GiftChoiceAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "gift_choice";
+            /** Option */
+            option: number;
+        };
+        /** GiftOptionView */
+        GiftOptionView: {
+            /** Option */
+            option: number;
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+        };
+        /**
+         * GiftPart
+         * @description Surface 07: the drawn gift and the options it shows (FR-11).
+         */
+        GiftPart: {
+            /** Amount */
+            amount: number;
+            /** Heading */
+            heading: string;
+            /** Question */
+            question: string;
+            scene: components["schemas"]["SceneView"];
+            /** Options */
+            options: components["schemas"]["GiftOptionView"][];
         };
         /** HealthOk */
         HealthOk: {
@@ -330,6 +403,16 @@ export interface components {
             /** Nickname */
             nickname: string;
         };
+        /** OutcomeView */
+        OutcomeView: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down" | "same";
+            /** Text */
+            text: string;
+        };
         /** PlayerView */
         PlayerView: {
             /**
@@ -350,6 +433,10 @@ export interface components {
             pending: "none" | "setup_avatar" | "setup_gift" | "event" | "crisis_step";
             /** Nickname */
             nickname: string;
+            calendar: components["schemas"]["Calendar"] | null;
+            /** Results */
+            results: components["schemas"]["ResultView"][];
+            gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             start: components["schemas"]["StartPart"] | null;
         };
@@ -381,6 +468,31 @@ export interface components {
              * @enum {string}
              */
             reset_by: "email" | "team";
+        };
+        /**
+         * ResultView
+         * @description One entry of the open month's results, rendered (surface 13).
+         */
+        ResultView: {
+            /** Id */
+            id: string;
+            /** Heading */
+            heading: string;
+            scene: components["schemas"]["SceneView"];
+            /** Chips */
+            chips: components["schemas"]["ChipView"][];
+            /** Outcomes */
+            outcomes: components["schemas"]["OutcomeView"][];
+        };
+        /**
+         * SceneView
+         * @description The mirror's text alternative and its Kalam marker (UX-DR7).
+         */
+        SceneView: {
+            /** Alt */
+            alt: string;
+            /** Marker */
+            marker: string;
         };
         /**
          * SignUpRequest
@@ -895,7 +1007,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`: the turn or the game has moved on. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -904,7 +1016,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), or `request_id_reused`. */
+            /** @description `invalid_input` (state null), `request_id_reused` or `invalid_option`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -955,7 +1067,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`: the turn or the game has moved on. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -964,7 +1076,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), or `request_id_reused`. */
+            /** @description `invalid_input` (state null), `request_id_reused` or `invalid_option`. */
             422: {
                 headers: {
                     [name: string]: unknown;

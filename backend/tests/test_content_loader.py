@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI, Request
@@ -44,18 +45,20 @@ def test_valid_tree_starts_the_app_with_every_version(
     for version in [*content.configs.values(), *content.libraries.values()]:
         assert len(version.fingerprint) == 64
     library = content.libraries["v1"]
-    assert list(library.events) == ["E-001", "E-002", "E-003"]
+    assert list(library.events) == ["E-000", "E-001", "E-002", "E-003"]
     assert library.event("E-002").boomerang is not None
+    assert library.gift_event().id == "E-000"
+    assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 9)]
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 17)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
 
 def test_events_come_back_sorted_by_id(tree: Tree) -> None:
     items = tree.library["events"]
-    tree.library["events"] = {k: items[k] for k in ("E-003", "E-001", "E-002")}
+    tree.library["events"] = {k: items[k] for k in ("E-003", "E-001", "E-000", "E-002")}
     library = load_content(tree.write()).libraries["v1"]
-    assert list(library.events) == ["E-001", "E-002", "E-003"]
+    assert list(library.events) == ["E-000", "E-001", "E-002", "E-003"]
 
 
 def test_versions_are_ordered_by_number_and_test_versions_are_never_candidates(
@@ -418,10 +421,10 @@ def test_fingerprint_ignores_a_citation_edit(tree: Tree) -> None:
 
 
 def test_two_texts_with_one_kind_and_key_fail(tree: Tree) -> None:
-    tree.library["texts"]["T-009"] = text("T-009", "question", "Hva nå?")
+    tree.library["texts"]["T-099"] = text("T-099", "question", "Hva nå?")
     assert errors_of(tree) == [
-        "library/v1/texts/T-002.yaml: key: start 'question' is also the key of T-009",
-        "library/v1/texts/T-009.yaml: key: start 'question' is also the key of T-002",
+        "library/v1/texts/T-002.yaml: key: start 'question' is also the key of T-099",
+        "library/v1/texts/T-099.yaml: key: start 'question' is also the key of T-002",
     ]
 
 
@@ -447,8 +450,8 @@ def test_start_texts_may_use_only_the_nickname(tree: Tree) -> None:
         "T-002", "question", "Hva skjer i {month}?", placeholders=["month"]
     )
     assert errors_of(tree) == [
-        "library/v1/texts/T-002.yaml: placeholders: kind 'start' can't use {month} "
-        "(allowed: nickname)"
+        "library/v1/texts/T-002.yaml: placeholders: kind 'start' can't use {month} in "
+        "'question' (allowed: nickname)"
     ]
 
 
@@ -456,9 +459,15 @@ def test_texts_fall_under_the_year_rule_and_the_fixed_lists(tree: Tree) -> None:
     tree.library["texts"]["T-002"]["text"] = "Hva vil du ha klart i 2030?"
     tree.library["lists"]["placeholders"] = ["month"]
     errors = errors_of(tree)
-    assert "library/v1/texts/T-002.yaml: text: game text can't write a year" in errors[1]
-    assert errors[0] == (
+    assert any(
+        e.startswith("library/v1/texts/T-002.yaml: text: game text can't write a year")
+        for e in errors
+    )
+    assert (
         "library/v1/texts/T-001.yaml: text: the placeholder {nickname} isn't in lists.yaml"
+    ) in errors
+    assert "library/v1/texts/T-009.yaml: text: the placeholder {amount} isn't in lists.yaml" in (
+        errors
     )
 
 
@@ -485,6 +494,24 @@ def test_a_placeholder_change_changes_the_fingerprint(tree: Tree) -> None:
     tree.library["texts"]["T-001"]["text"] = "Hei, {nickname}"
     tree.library["texts"]["T-001"]["placeholders"] = ["nickname"]
     assert load_content(tree.write()).libraries["v1"].fingerprint != before
+
+
+def test_a_missing_result_key_fails(tree: Tree) -> None:
+    gone = next(k for k, t in tree.library["texts"].items() if t["key"] == "outcome.room_same")
+    del tree.library["texts"][gone]
+    assert errors_of(tree) == [
+        "library/v1/texts: kind 'result' has no text with the key 'outcome.room_same'"
+    ]
+
+
+def test_a_text_key_may_use_only_its_own_placeholders(tree: Tree) -> None:
+    # `before` is a result placeholder, but the spent chip has only an amount.
+    key = next(k for k, t in tree.library["texts"].items() if t["key"] == "chip.spent")
+    tree.library["texts"][key] = text(key, "chip.spent", "{before} brukt", "result")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'result' can't use {{before}} in "
+        "'chip.spent' (allowed: amount)"
+    ]
 
 
 def test_a_library_without_texts_fails(tree: Tree) -> None:
@@ -536,3 +563,140 @@ def test_missing_id_in_a_request_is_internal_error_with_one_log_line(
     record = errors[0].__dict__
     assert record["code"] == "content_id_missing"
     assert (record["kind"], record["content_id"], record["version"]) == ("event", "E-999", "v1")
+
+
+# --- the gift event (FR-11, Story 2.3) -------------------------------------------------------
+
+
+def test_a_library_without_a_gift_event_fails(tree: Tree) -> None:
+    del tree.library["events"]["E-000"]
+    assert errors_of(tree) == [
+        "library/v1/events: the library has no gift event (type: gift); it needs exactly one"
+    ]
+
+
+def test_a_library_with_two_gift_events_fails(tree: Tree) -> None:
+    tree.library["events"]["E-004"] = tree.library["events"]["E-000"] | {"id": "E-004"}
+    assert errors_of(tree) == [
+        "library/v1/events: the library has 2 gift events (E-000, E-004); it needs exactly one"
+    ]
+
+
+def test_a_gift_share_out_of_range_fails(tree: Tree) -> None:
+    tree.library["events"]["E-000"]["options"][1]["spend_pct"] = 60
+    assert errors_of(tree) == [
+        "library/v1/events/E-000.yaml: options[1]: a save option's save_pct + spend_pct must "
+        "be 1-100"
+    ]
+
+
+def test_a_gift_option_cant_be_both_kinds(tree: Tree) -> None:
+    tree.library["events"]["E-000"]["options"][2]["save_pct"] = 10
+    assert errors_of(tree) == [
+        "library/v1/events/E-000.yaml: options[2]: an option is a save option (shares) or a "
+        "purchase (price), not both"
+    ]
+
+
+def test_a_gift_price_must_equal_a_cited_figure(tree: Tree) -> None:
+    tree.library["events"]["E-000"]["options"][2]["price"] = 9000
+    assert errors_of(tree) == [
+        "library/v1/events/E-000.yaml: options[2].price: 9000 isn't the value of a cited param "
+        "(price_phone_new, price_phone_newest, price_clothes_wardrobe, price_language_trip, "
+        "price_gaming_pc)"
+    ]
+
+
+def test_every_gift_amount_must_show_two_to_four_options(tree: Tree) -> None:
+    # Without the gaming PC, a gift of 20 000-30 000 shows three options: still fine.
+    options = tree.library["events"]["E-000"]["options"]
+    del options[6]
+    assert errors_of(tree) == []
+    # Without the trip and the half-and-half, 20 000-30 000 shows only «save all».
+    del options[5]
+    del options[1]
+    assert errors_of(tree) == [
+        f"library/v1/events/E-000.yaml: options: a gift of {amount} shows 1 options (needs 2-4)"
+        for amount in range(20000, 30001, 1000)
+    ]
+
+
+def test_a_shown_purchase_must_be_affordable(tree: Tree) -> None:
+    tree.library["events"]["E-000"]["options"][3]["shown_from"] = 15000
+    errors = errors_of(tree)
+    assert errors == [
+        "library/v1/events/E-000.yaml: options: a gift of 15000 shows 5 options (needs 2-4)",
+        "library/v1/events/E-000.yaml: options[3].price: 15990 is more than a gift of 15000 it "
+        "is shown for",
+    ]
+
+
+def _gift(tree: Tree) -> dict[str, Any]:
+    gift: dict[str, Any] = tree.library["events"]["E-000"]
+    return gift
+
+
+GIFT = "library/v1/events/E-000.yaml"
+
+
+def test_a_gift_mechanism_must_be_in_the_lists(tree: Tree) -> None:
+    _gift(tree)["mechanisms"] = ["no_such_mechanism"]
+    assert errors_of(tree) == [
+        f"{GIFT}: mechanisms: 'no_such_mechanism' isn't a mechanism in lists.yaml"
+    ]
+
+
+def test_a_year_in_a_gift_result_fails(tree: Tree) -> None:
+    _gift(tree)["options"][0]["result"] = "Du sparte alt i 2027."
+    errors = errors_of(tree)
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{GIFT}: options[0].result: game text can't write a year")
+
+
+def test_a_purchase_needs_its_whole_range(tree: Tree) -> None:
+    del _gift(tree)["options"][2]["shown_to"]
+    assert errors_of(tree) == [
+        f"{GIFT}: options[2]: a purchase needs price, shown_from and shown_to"
+    ]
+
+
+def test_a_purchase_range_must_run_upward(tree: Tree) -> None:
+    _gift(tree)["options"][2] |= {"shown_from": 15000, "shown_to": 10000}
+    assert errors_of(tree) == [f"{GIFT}: options[2]: a purchase needs shown_from <= shown_to"]
+
+
+def test_gift_purchases_need_a_source(tree: Tree) -> None:
+    _gift(tree)["source"] = []
+    assert errors_of(tree) == [
+        f"{GIFT}: (top): a gift event with purchases needs a source for their prices"
+    ]
+
+
+def test_the_gift_title_can_use_no_placeholder(tree: Tree) -> None:
+    _gift(tree)["title"] = "Hva gjør du, {nickname}?"
+    assert errors_of(tree) == [
+        f"{GIFT}: title: the gift event can't use {{nickname}} here (allowed: none)"
+    ]
+
+
+def test_a_gift_option_result_can_use_no_placeholder(tree: Tree) -> None:
+    _gift(tree)["options"][1]["result"] = "Du sparte {amount}."
+    assert errors_of(tree) == [
+        f"{GIFT}: options[1].result: the gift event can't use {{amount}} here (allowed: none)"
+    ]
+
+
+def test_a_gift_marker_is_at_most_sixteen_characters(tree: Tree) -> None:
+    _gift(tree)["options"][0]["marker"] = "A" * 17
+    errors = errors_of(tree)
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{GIFT}: options[0].marker: String should have at most 16")
+
+
+def test_the_gift_event_never_counts_toward_the_size_gates(tree: Tree) -> None:
+    from app.shared.content.check_runner import size_gates
+
+    content = load_content(tree.write())
+    gates = size_gates(content.libraries["v1"], content.configs["v1"].figures)
+    assert gates[0].gate == "regular events"
+    assert gates[0].actual == 3

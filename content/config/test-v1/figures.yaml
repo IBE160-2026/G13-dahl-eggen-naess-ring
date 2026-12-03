@@ -196,6 +196,45 @@ price_shopping_trip:
   seen: 2026-11-12
   status: sourced
 
+# --- prices the pengegave's purchases cite (FR-11, Story 2.3) ------------------------
+# The game text names no brands (#104); only these sources do. The content lead checks
+# them before the playtest.
+
+price_phone_new:
+  value: 9490
+  rule_set_row: Pengegave purchases
+  source: "Apple Norway's price for the cheapest new iPhone (17e), from Tek.no «Apple skrur opp iPhone-prisene», 12 Sept 2026"
+  seen: 2026-12-03
+  status: sourced
+
+price_phone_newest:
+  value: 15990
+  rule_set_row: Pengegave purchases
+  source: "Apple Norway's price for the newest iPhone (18 Pro), from Tek.no «Apple skrur opp iPhone-prisene», 12 Sept 2026"
+  seen: 2026-12-03
+  status: sourced
+
+price_clothes_wardrobe:
+  value: 4120
+  rule_set_row: Pengegave purchases
+  source: "SIFO referansebudsjett 2026, clothes and shoes for ages 14-17: NOK 1,030 a month × 4 (the research behind price_shopping_trip)"
+  seen: 2026-12-03
+  status: assumption
+
+price_language_trip:
+  value: 12800
+  rule_set_row: Pengegave purchases
+  source: "Språkreisebyrået AS on kursagenten.no: two weeks of English for young people in London from NOK 12,800. Read from search results only (the page refused the fetch); whether the flight is included isn't confirmed"
+  seen: 2026-12-03
+  status: partly_sourced
+
+price_gaming_pc:
+  value: 18495
+  rule_set_row: Pengegave purchases
+  source: "Prisjakt, the cheapest ready-built desktop with an RTX 5060: NOK 18,495; six such desktops cost NOK 18,495-26,047, median 23,466 (prisjakt.no/s/gaming-pc-5060/)"
+  seen: 2026-12-03
+  status: sourced
+
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------
 # Not Rule Set rows: PRD FR-17 sets them as configuration.
 

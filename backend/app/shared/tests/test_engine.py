@@ -122,6 +122,10 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
     kernel = _kernel()
     assert [(s.name, s.owner) for s in kernel.sections] == [
         ("core", "kernel"),
+        ("draws", "kernel"),
+        ("ledger", "kernel"),
+        ("choices", "kernel"),
+        ("results", "kernel"),
         ("notes", "notes"),
         ("other", "other"),
     ]
@@ -184,17 +188,20 @@ def _core(status: str = "active") -> GameCore:
 
 
 @pytest.mark.parametrize(
-    ("core", "goal", "expected"),
+    ("core", "goal", "gift_done", "expected"),
     [
-        (None, None, "none"),
-        (_core(), "save_big", "setup_gift"),
-        (_core(), None, "none"),
-        (_core("ended"), "save_big", "none"),
-        (_core("completed"), "experience", "none"),
+        (None, None, False, "none"),
+        (_core(), "save_big", False, "setup_gift"),
+        (_core(), "save_big", True, "none"),
+        (_core(), None, False, "none"),
+        (_core("ended"), "save_big", False, "none"),
+        (_core("completed"), "experience", False, "none"),
     ],
 )
-def test_pending_precedence(core: GameCore | None, goal: str | None, expected: str) -> None:
-    assert pending_for(core, {"life_goal": goal}) == expected
+def test_pending_precedence(
+    core: GameCore | None, goal: str | None, gift_done: bool, expected: str
+) -> None:
+    assert pending_for(core, {"life_goal": goal, "gift_done": gift_done}) == expected
 
 
 # --- view --------------------------------------------------------------------------------
@@ -209,6 +216,8 @@ def test_view_without_a_state_has_no_playthrough() -> None:
         "plan_version": 0,
         "pending": "none",
         "nickname": "Mak",
+        "calendar": None,
+        "results": [],
     }
 
 

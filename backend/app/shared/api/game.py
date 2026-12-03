@@ -5,8 +5,9 @@ client_times}`, where `state` is the player view. The action route reads the raw
 and validates it with `kernel.game_request_type` in strict JSON mode: unknown fields
 are ignored, and a missing field, a `null` or another type is `422 invalid_input`
 with `state: null`, its field paths without the union tag (`action.life_goal`). The
-pipeline's refusals (`409`, `422 request_id_reused`) carry the current view in
-`state`, so both routes declare `GameErrorEnvelope`. No `GET` writes game state.
+pipeline's refusals (`409`, `422 request_id_reused`, `422 invalid_option`) carry the
+current view in `state`, so both routes declare `GameErrorEnvelope`. No `GET` writes
+game state.
 """
 
 from datetime import UTC, datetime
@@ -80,8 +81,8 @@ def build_game_router(kernel: Kernel) -> APIRouter:
     )
     error_type = create_model(
         "GameErrorEnvelope",
-        __doc__="A game refusal; `state` is the current view on `409` and "
-        "`422 request_id_reused`, else null.",
+        __doc__="A game refusal; `state` is the current view on `409`, "
+        "`422 request_id_reused` and `422 invalid_option`, else null.",
         code=(ErrorCode, ...),
         message=(str, ...),
         state=(view_type | None, None),
@@ -93,11 +94,12 @@ def build_game_router(kernel: Kernel) -> APIRouter:
         401: {"model": error_type, "description": "`not_logged_in`: no valid session."},
         409: {
             "model": error_type,
-            "description": "`game_changed`, `wrong_month`: the turn or the game has moved on.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the "
+            "game has moved on.",
         },
         422: {
             "model": error_type,
-            "description": "`invalid_input` (state null), or `request_id_reused`.",
+            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
         },
         500: {
             "model": error_type,

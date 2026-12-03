@@ -2,32 +2,36 @@
 
 // The game root on /hjem (AD-17, AD-18). One GET /api/game on entry fills the game store;
 // gateFor picks the screen from the latest envelope, and the one focus manager handles
-// focus, the title and the announcement when the gate changes. The start and setup gates
-// are full-screen; the hub keeps Epic 1's body until Story 2.6. A 401 resets the client
+// focus, the title and the announcement when the gate changes. The start, setup and result
+// gates are full-screen; the hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
+// result closes it in the store, which leads to the gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
 // transport failure asks the player to check the network.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
-import { SetupPlaceholder, SETUP_TITLE } from "@/features/life/SetupPlaceholder";
 import { getGame } from "@/shared/api/client";
 import { useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE } from "@/shared/api/messages";
 import { reset } from "@/shared/api/reset";
+import { closeResult } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
-import { gateFor, type Gate } from "@/shared/gates/gateFor";
+import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 
-const TITLES: Record<Gate, string> = {
+// The result gate's title is its heading, set below.
+const TITLES: Record<Exclude<Gate, "result">, string> = {
   start: LIFE_GOAL_TITLE,
-  setup: SETUP_TITLE,
+  setup: GIFT_TITLE,
   hub: "Hjem",
 };
 
 export function HjemStatus() {
   const router = useRouter();
-  const { envelope, pending, chrome } = useGame();
+  const { envelope, session, pending, chrome } = useGame();
   const [failure, setFailure] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -57,16 +61,23 @@ export function HjemStatus() {
   }
 
   const view = envelope.state;
-  let gate = gateFor(envelope);
-  // A start gate needs the start texts; the server always sends them with it.
+  let gate = gateFor(envelope, session);
+  // A start gate needs the start texts and a setup gate its gift; the server always sends
+  // them with it.
   if (gate === "start" && !view.start) gate = "hub";
+  if (gate === "setup" && !view.gift) gate = "hub";
+  const result = gate === "result" ? shownResultOf(envelope, session) : null;
+  const title = result ? result.heading : TITLES[gate === "result" ? "hub" : gate];
+  const gateKey = result ? `result:${result.id}` : gate;
 
   return (
-    <FocusManager gateKey={gate} title={TITLES[gate]} message={chrome}>
+    <FocusManager gateKey={gateKey} title={title} message={chrome}>
       {gate === "start" && view.start ? (
         <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
-      ) : gate === "setup" ? (
-        <SetupPlaceholder view={view} chrome={chrome} />
+      ) : gate === "setup" && view.gift ? (
+        <GiftScreen view={view} gift={view.gift} pending={pending} chrome={chrome} />
+      ) : result ? (
+        <ResultView result={result} calendar={view.calendar} onContinue={closeResult} />
       ) : (
         <div className={styles.view}>
           <h1 tabIndex={-1}>Hjem</h1>

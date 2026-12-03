@@ -15,9 +15,11 @@ from pathlib import Path
 from app.registry import build_kernel
 from app.shared.engine.actions import StartAction
 from app.shared.engine.context import KernelContext
+from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import Kernel
-from app.shared.engine.pipeline import check_sections
+from app.shared.engine.ledger import open_month
+from app.shared.engine.pipeline import apply, check_sections
 from app.shared.engine.state import STATE_SCHEMA, UPGRADES, new_state
 from app.shared.tests.engine_fixtures import content_set
 
@@ -76,15 +78,45 @@ def test_every_start_hook_writes_only_its_owners_section() -> None:
     state = new_state(
         kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
+    state = open_month(state, 1)  # as the pipeline does before the hooks (AD-9)
     for hook in kernel.start_hooks:
         ctx = KernelContext(
             content=content.libraries["v1"],
             config=content.configs["v1"],
             facts=merged_facts(state, kernel),
+            draws=Draws(seed=7),
         )
         after = hook.on_start(state, action, ctx)
         check_sections(kernel, state, after, hook.owner)
         state = after
+
+
+# One valid action per slice member, applied to a started state (AD-21).
+HANDLER_ACTIONS = {"gift_choice": {"type": "gift_choice", "option": 0}}
+
+
+def test_every_action_handler_writes_only_its_owners_section() -> None:
+    kernel = build_kernel()
+    content = content_set()
+    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    handled = [a for a in kernel.actions if a.handler is not None]
+    assert sorted(a.type for a in handled) == sorted(HANDLER_ACTIONS)
+    for registration in handled:
+        state = new_state(
+            kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+        )
+        state = apply(state, start, content, 7, kernel)
+        action = registration.model.model_validate(HANDLER_ACTIONS[registration.type])
+        ctx = KernelContext(
+            content=content.libraries["v1"],
+            config=content.configs["v1"],
+            facts=merged_facts(state, kernel),
+            draws=Draws(seed=7),
+        )
+        assert registration.handler is not None
+        after = registration.handler(state, action, ctx)
+        check_sections(kernel, state, after, registration.owner)
+        assert after != state
 
 
 if __name__ == "__main__":

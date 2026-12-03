@@ -1,0 +1,99 @@
+"""The pengegave choice (FR-11, AG-25): the `gift_choice` action and its handler. Pure.
+
+The gift event's options are candidates, and one eligibility check decides which a
+player sees for the drawn amount: a save option always, a purchase only when the gift
+is in its range and covers its price. Today the candidates come from content; in V2
+the AI game master may propose them, and the same check still decides.
+
+The handler refuses before it changes anything: `already_chosen` when `pending` isn't
+`setup_gift`, `invalid_option` for an index outside the list (no negative indexing) or
+an option not eligible now. Then it records the choice, moves the money through the
+ledger under the choice's cause, appends the result and marks the gift done.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.features.life.engine.section import LifeSection
+from app.shared.engine import ledger
+from app.shared.engine.actions import ActionModel
+from app.shared.engine.choices import record_choice
+from app.shared.engine.content_model import GiftEvent
+from app.shared.engine.context import KernelContext
+from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.results import append_result
+from app.shared.engine.state import GameCore, section, with_section
+from app.shared.engine.view import pending_for
+
+
+class GiftChoiceAction(ActionModel):
+    """Answer the pengegave with the option at index `option` of the gift event."""
+
+    type: Literal["gift_choice"]
+    option: int
+
+
+def eligible_gift_options(event: GiftEvent, amount: int) -> list[int]:
+    """The indexes of the options a gift of `amount` shows, in content order."""
+    eligible = []
+    for index, option in enumerate(event.options):
+        saved, spent = option.split(amount)
+        if option.shown_for(amount) and saved + spent <= amount:
+            eligible.append(index)
+    return eligible
+
+
+def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: KernelContext) -> S:
+    core = section(state, GameCore)
+    if pending_for(core, ctx.facts) != "setup_gift":
+        raise ActionRefused("already_chosen")
+    life = section(state, LifeSection)
+    amount = life.gift_amount
+    if amount is None:
+        raise ValueError("the start stores the pengegave before setup_gift is pending")
+    event = ctx.content.gift_event()
+    index = action.option
+    if not 0 <= index < len(event.options) or index not in eligible_gift_options(event, amount):
+        raise ActionRefused("invalid_option")
+    option = event.options[index]
+    saved, spent = option.split(amount)
+
+    state, seq = record_choice(
+        state,
+        month=core.current_month,
+        event_id=event.id,
+        event_version=event.version,
+        option=index,
+        stress=option.stress,
+        social=option.social,
+    )
+    before = section(state, LedgerSection)
+    cause = ledger.choice_cause(seq)
+    if saved:
+        state = ledger.transfer(
+            state,
+            saved,
+            source="current",
+            target="savings",
+            cause=cause,
+            flow_class="internal",
+            part="transfer",
+        )
+    if spent:
+        state = ledger.pay(state, spent, cause=cause, flow_class="out", part="purchases")
+    after = section(state, LedgerSection)
+    state, _ = append_result(
+        state,
+        choice=seq,
+        event_id=event.id,
+        option=index,
+        saved=saved,
+        spent=spent,
+        current_before=before.current.amount,
+        current_after=after.current.amount,
+        savings_before=before.savings.amount,
+        savings_after=after.savings.amount,
+    )
+    return with_section(state, life.model_copy(update={"gift_done": True}))

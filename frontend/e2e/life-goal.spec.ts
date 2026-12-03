@@ -1,7 +1,7 @@
-// Surface 05 «Livsmål» and the placeholder setup gate (spec 2.2), in all three browsers
-// against the compose stack: sign up, see the three goals, pick one and confirm, then see
-// the setup gate. Each gate is checked at every width with axe, for horizontal scroll and
-// for the one live region.
+// Surface 05 «Livsmål» (spec 2.2), in all three browsers against the compose stack: sign
+// up, see the three goals, pick one and confirm, then land on the setup gate's pengegave
+// (spec 2.3; its own flow is in gift.spec.ts). Each gate is checked at every width with
+// axe, for horizontal scroll and for the one live region.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -53,11 +53,10 @@ test("a new player picks a life goal and starts a life", async ({ page, baseURL 
   await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
   await confirm.click();
 
-  const started = page.getByRole("heading", { level: 1, name: "Livet ditt har startet" });
+  const started = page.getByRole("heading", { level: 1, name: /^Du har fått / });
   await expect(started).toBeFocused();
-  await expect(page).toHaveTitle("Livet ditt har startet · LifeMode");
-  await expect(page.getByText("Spare til noe stort")).toBeVisible();
-  await expect(page.getByText("Pengegaven kommer i neste versjon.")).toBeVisible();
+  await expect(page).toHaveTitle("Pengegave · LifeMode");
+  await expect(page.getByText("Hva gjør du med pengegaven?")).toBeVisible();
   await checkEveryWidth(page);
 
   // A reload or another visit lands on the same gate: the server holds the game.

@@ -1,7 +1,8 @@
 // The game client (AD-18): the store's hook and the one way to send a game action.
 // sendAction is single-flight: while a request is out, every game control is locked and
 // reads «Lagrer …». It builds {request_id, playthrough_id, month, action} from the view the
-// player acted on, with a new request_id per action. Nothing is retried in this story.
+// player acted on, with a new request_id per action. An answer naming a result opens the
+// result gate. Nothing is retried in this story.
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { getGame, postAction, type GameAction, type PlayerView } from "./client";
@@ -32,10 +33,11 @@ export type SendOutcome =
 
 let inFlight = false;
 
-function monthFor(action: GameAction): number {
-  // A start opens month 1 (AD-4). Later actions send the view's current month.
+function monthFor(action: GameAction, shown: PlayerView): number {
+  // A start opens month 1 (AD-4). Later actions send the month of the view acted on.
   if (action.type === "start") return 1;
-  throw new Error(`no month rule for ${String((action as { type: unknown }).type)}`);
+  if (shown.calendar) return shown.calendar.month;
+  throw new Error(`no month to send ${action.type} with`);
 }
 
 export async function sendAction(action: GameAction, shown: PlayerView): Promise<SendOutcome> {
@@ -48,11 +50,12 @@ export async function sendAction(action: GameAction, shown: PlayerView): Promise
     const result = await postAction({
       request_id: crypto.randomUUID(),
       playthrough_id: shown.playthrough_id,
-      month: monthFor(action),
+      month: monthFor(action, shown),
       action,
     });
     if (result.kind === "ok") {
-      acceptEnvelope(result.data);
+      // A result to show (replayed or not) opens the result gate in the same update.
+      acceptEnvelope(result.data, result.data.result?.result_id ?? null);
       return "sent";
     }
     if (result.kind === "aborted") return "aborted";
@@ -68,10 +71,14 @@ export async function sendAction(action: GameAction, shown: PlayerView): Promise
     const view = result.error.state;
     if (view) {
       acceptView(view);
+      // Another playthrough: another device. game_changed on the same one: newer figures
+      // (Story 2.2). Every other refusal (already_chosen, invalid_option, …) says its own.
       const message =
         view.playthrough_id !== shown.playthrough_id
           ? OTHER_DEVICE_MESSAGE
-          : FIGURES_CHANGED_MESSAGE;
+          : result.error.code === "game_changed"
+            ? FIGURES_CHANGED_MESSAGE
+            : result.error.message;
       setChrome(message);
       announce(message);
       return "refused";

@@ -1,0 +1,55 @@
+/* The mirror scene (DESIGN: {components.scene}; mockup lines 153-166). The wide wall
+   behind the art is `scene-wall`, so a wider box than the art's 362/470 reads as one room. */
+.scene {
+  /* The light on the wall; the wide room scene (Epic 8) sets it to scene-wall. */
+  --sc-beam: var(--sc-wall-lit);
+
+  position: relative;
+  width: 100%;
+  max-height: 480px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--sc-wall);
+  box-shadow: var(--elevation-resting);
+  aspect-ratio: 362 / 470;
+}
+
+.inner {
+  position: relative;
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  aspect-ratio: 362 / 470;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* On the mirror's top right, inside the glass: at most 27 % of the art's width. */
+.marker {
+  position: absolute;
+  top: 9%;
+  left: 46%;
+  max-width: 27%;
+  color: var(--color-ink);
+  font-family: var(--font-marker-family);
+  font-size: var(--font-marker-size);
+  font-weight: var(--font-marker-weight);
+  line-height: var(--font-marker-line-height);
+  overflow-wrap: break-word;
+}
+
+.markerSmall {
+  font-family: var(--font-marker-small-family);
+  font-size: var(--font-marker-small-size);
+  font-weight: var(--font-marker-small-weight);
+
+  /* Kalam's ascent and descent take about 1.6em: at the small size two lines hold them,
+     so nothing spills past the box (DESIGN «Marker fit»). */
+  line-height: var(--font-marker-small-line-height);
+}

@@ -1,0 +1,333 @@
+"""The kernel's draws, ledger, choices and results (AD-6, AD-9, AD-13; Story 2.3).
+
+Test states are built from a stub kernel; the pengegave itself is tested in the `life`
+slice and the real kernel in `backend/tests/test_kernel.py`.
+"""
+
+import uuid
+from typing import Any, Literal
+
+import pytest
+from pydantic import BaseModel, ConfigDict
+
+from app.shared.engine import ledger
+from app.shared.engine.actions import ActionModel, StartAction
+from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.context import KernelContext
+from app.shared.engine.draws import Draws, DrawStore, draw_index, pengegave_key, store_key
+from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
+from app.shared.engine.ledger import (
+    LedgerError,
+    LedgerSection,
+    choice_cause,
+    largest_remainder,
+    system_cause,
+)
+from app.shared.engine.pipeline import apply
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.results import ResultsSection, append_result, result_ids
+from app.shared.engine.state import GameCore, new_state, section, with_section
+from app.shared.tests.engine_fixtures import content_set
+
+GIFT = system_cause("pengegave")
+
+
+class Notes(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    note: str = ""
+
+
+class Poke(ActionModel):
+    type: Literal["poke"]
+    target: Literal["notes", "core", "ledger", "draws"]
+
+
+def _poke(state: Any, action: Poke, ctx: KernelContext) -> Any:
+    if action.target == "notes":
+        return with_section(state, Notes(note="poked"))
+    if action.target == "core":
+        core = section(state, GameCore)
+        return with_section(state, core.model_copy(update={"current_month": 9}))
+    if action.target == "draws":
+        state, _ = ctx.draws.draw(state, 1, "poke:test", 6)
+        return state
+    return ledger.receive(state, 5, cause=system_cause("poke"), flow_class="in", part="other")
+
+
+def _kernel(*, owner: str = "notes") -> Kernel:
+    builder = KernelBuilder()
+    builder.add_slice("notes")
+    builder.add_state_section("notes", Notes, 10)
+    if owner != "notes":
+        builder.add_slice(owner)
+    builder.add_action(Poke, _poke)
+    return builder.build()
+
+
+def _fresh(kernel: Kernel) -> Any:
+    return new_state(kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1")
+
+
+def _started(kernel: Kernel, seed: int = 7) -> Any:
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    return apply(state, start, content_set(), seed, kernel)
+
+
+def _with_money(current: int = 0) -> Any:
+    state = _started(_kernel())
+    if current:
+        state = ledger.receive(state, current, cause=GIFT, flow_class="in", part="other")
+    return state
+
+
+def _total(balance: ledger.Balance) -> int:
+    return sum(balance.parts.values())
+
+
+# --- draws ---------------------------------------------------------------------------------
+
+
+def test_a_draw_depends_on_seed_month_and_key_alone() -> None:
+    assert draw_index(42, 1, "pengegave:start", 21) == draw_index(42, 1, "pengegave:start", 21)
+    many = {draw_index(seed, 1, pengegave_key(), 1_000_000) for seed in range(20)}
+    assert len(many) > 15
+
+
+def test_every_pengegave_amount_is_reachable() -> None:
+    hits = {draw_index(seed, 1, pengegave_key(), 21) for seed in range(2000)}
+    assert hits == set(range(21))
+
+
+def test_a_draw_is_stored_and_read_back() -> None:
+    state = _with_money()
+    draws = Draws(seed=11)
+    state, first = draws.draw(state, 1, "test:x", 5, value=lambda i: 100 + i)
+    assert section(state, DrawStore).values == {store_key(1, "test:x"): first}
+    # Another seed reads the stored result: the store wins over a new draw.
+    again, second = Draws(seed=999).draw(state, 1, "test:x", 5, value=lambda i: 100 + i)
+    assert second == first
+    assert again is state
+
+
+def test_a_pre_filled_store_fixes_the_result() -> None:
+    state = with_section(_with_money(), DrawStore(values={"1:test:x": 4242}))
+    _, result = Draws(seed=1).draw(state, 1, "test:x", 5)
+    assert result == 4242
+
+
+def test_a_draw_needs_an_outcome() -> None:
+    with pytest.raises(ValueError):
+        draw_index(1, 1, "k", 0)
+
+
+# --- largest remainder -------------------------------------------------------------------------
+
+
+def test_the_prd_example_splits_113_into_75_and_38() -> None:
+    weights = {system_cause("wage"): 4000, choice_cause(1): 2000}
+    assert largest_remainder(113, weights) == {"system:wage": 75, "choice:1": 38}
+
+
+def test_a_tie_goes_to_the_earliest_cause() -> None:
+    weights = {choice_cause(2): 1, choice_cause(1): 1, system_cause("b"): 1}
+    # 2 kroner over three equal causes: system first, then choice 1.
+    assert largest_remainder(2, weights) == {"system:b": 1, "choice:1": 1, "choice:2": 0}
+
+
+@pytest.mark.parametrize("total", [0, 1, 7, 113, 9999])
+def test_shares_always_sum_to_the_total(total: int) -> None:
+    weights = {system_cause("a"): 3, choice_cause(1): 7, choice_cause(3): 11}
+    assert sum(largest_remainder(total, weights).values()) == total
+
+
+def test_largest_remainder_refuses_an_empty_weight() -> None:
+    with pytest.raises(LedgerError):
+        largest_remainder(5, {system_cause("a"): 0})
+
+
+def test_an_unknown_cause_is_a_ledger_error() -> None:
+    with pytest.raises(LedgerError):
+        ledger.cause_order("request:abc")
+
+
+# --- ledger calls --------------------------------------------------------------------------------
+
+
+def test_the_start_opens_month_one_with_empty_totals_and_results() -> None:
+    state = _started(_kernel())
+    assert section(state, LedgerSection).month == 1
+    assert section(state, LedgerSection).totals == {}
+    assert section(state, ResultsSection) == ResultsSection(month=1, entries=[])
+
+
+def test_receive_pay_and_transfer_keep_parts_summing_to_the_balance() -> None:
+    state = _with_money(10000)
+    state = ledger.transfer(
+        state,
+        4000,
+        source="current",
+        target="savings",
+        cause=choice_cause(1),
+        flow_class="internal",
+        part="transfer",
+    )
+    state = ledger.pay(state, 3000, cause=choice_cause(1), flow_class="out", part="purchases")
+    book = section(state, LedgerSection)
+    assert book.current == ledger.Balance(amount=3000, parts={"system:pengegave": 3000})
+    assert book.savings == ledger.Balance(amount=4000, parts={"choice:1": 4000})
+    assert _total(book.current) == book.current.amount
+    assert book.totals == {
+        "in": {"other": 10000},
+        "internal": {"transfer": 4000},
+        "out": {"purchases": 3000},
+    }
+    # Only in and out count toward a choice's money (AD-9).
+    assert book.choice_money == {"choice:1": -3000}
+
+
+def test_a_payment_reduces_parts_by_largest_remainder() -> None:
+    state = _with_money()
+    state = ledger.receive(state, 4000, cause=system_cause("wage"), flow_class="in", part="wage")
+    state = ledger.receive(state, 2000, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.pay(state, 113, cause=choice_cause(2), flow_class="out", part="spending")
+    parts = section(state, LedgerSection).current.parts
+    assert parts == {"system:wage": 4000 - 75, "choice:1": 2000 - 38}
+
+
+def test_in_minus_out_equals_the_change_in_both_accounts() -> None:
+    state = _with_money()
+    before = section(state, LedgerSection)
+    state = ledger.receive(state, 18000, cause=GIFT, flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        9000,
+        source="current",
+        target="savings",
+        cause=choice_cause(1),
+        flow_class="internal",
+        part="transfer",
+    )
+    state = ledger.pay(state, 4120, cause=choice_cause(1), flow_class="out", part="purchases")
+    after = section(state, LedgerSection)
+    flows = sum(after.totals["in"].values()) - sum(after.totals["out"].values())
+    change = (after.current.amount + after.savings.amount) - (
+        before.current.amount + before.savings.amount
+    )
+    assert flows == change
+
+
+def test_an_overdraw_is_a_ledger_error() -> None:
+    state = _with_money(100)
+    with pytest.raises(LedgerError, match="can't take 101"):
+        ledger.pay(state, 101, cause=choice_cause(1), flow_class="out", part="purchases")
+
+
+@pytest.mark.parametrize("amount", [0, -5])
+def test_a_zero_or_negative_amount_is_a_ledger_error(amount: int) -> None:
+    with pytest.raises(LedgerError):
+        ledger.receive(_with_money(), amount, cause=GIFT, flow_class="in", part="other")
+
+
+def test_a_flow_class_and_part_must_match() -> None:
+    with pytest.raises(LedgerError, match="out/other"):
+        ledger.pay(_with_money(100), 5, cause=GIFT, flow_class="out", part="other")
+
+
+def test_a_ledger_call_before_the_start_is_a_ledger_error() -> None:
+    kernel = _kernel()
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    with pytest.raises(LedgerError, match="no month is open"):
+        ledger.receive(state, 5, cause=GIFT, flow_class="in", part="other")
+
+
+def test_opening_a_month_resets_totals_and_results_but_keeps_balances() -> None:
+    state = _with_money(500)
+    state, _ = append_result(
+        state,
+        choice=1,
+        event_id="E-000",
+        option=0,
+        saved=0,
+        spent=0,
+        current_before=500,
+        current_after=500,
+        savings_before=0,
+        savings_after=0,
+    )
+    state = ledger.open_month(state, 2)
+    book = section(state, LedgerSection)
+    assert (book.month, book.totals, book.current.amount) == (2, {}, 500)
+    assert result_ids(state) == []
+
+
+# --- choices and results ------------------------------------------------------------------------
+
+
+def test_choices_get_sequence_numbers_and_results_month_ids() -> None:
+    state = _with_money()
+    state, first = record_choice(
+        state, month=1, event_id="E-000", event_version=1, option=0, stress=-2, social=-2
+    )
+    state, second = record_choice(
+        state, month=1, event_id="E-001", event_version=1, option=1, stress=0, social=1
+    )
+    assert (first, second) == (1, 2)
+    assert section(state, ChoicesSection).next_seq == 3
+    entry = dict(
+        choice=1,
+        event_id="E-000",
+        option=0,
+        saved=1,
+        spent=0,
+        current_before=1,
+        current_after=0,
+        savings_before=0,
+        savings_after=1,
+    )
+    state, a = append_result(state, **entry)
+    state, b = append_result(state, **entry)
+    assert (a, b) == ("1-1", "1-2")
+
+
+def test_an_engine_refusal_has_a_known_code_and_tag() -> None:
+    assert (ActionRefused("already_chosen").tag, ActionRefused("invalid_option").tag) == (
+        "turn",
+        "input",
+    )
+    with pytest.raises(ValueError):
+        ActionRefused("no_such_code")
+
+
+# --- handlers (AD-21) ----------------------------------------------------------------------------
+
+
+def test_a_slice_action_needs_a_handler() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("notes")
+    with pytest.raises(KernelError, match="needs a handler"):
+        builder.add_action(Poke)
+
+
+@pytest.mark.parametrize("target", ["notes", "ledger", "draws"])
+def test_a_handler_writes_its_own_section_and_the_kernel_functions(target: str) -> None:
+    kernel = _kernel()
+    state = _started(kernel)
+    after = apply(state, Poke(type="poke", target=target), content_set(), 7, kernel)  # type: ignore[arg-type]
+    assert after != state
+
+
+def test_a_handler_that_writes_core_is_refused() -> None:
+    kernel = _kernel()
+    with pytest.raises(KernelError, match="changed the section 'core' owned by 'kernel'"):
+        apply(_started(kernel), Poke(type="poke", target="core"), content_set(), 7, kernel)
+
+
+def test_a_handler_that_writes_another_slices_section_is_refused() -> None:
+    kernel = _kernel(owner="intruder")
+    with pytest.raises(KernelError, match="changed the section 'notes' owned by 'notes'"):
+        apply(_started(kernel), Poke(type="poke", target="notes"), content_set(), 7, kernel)

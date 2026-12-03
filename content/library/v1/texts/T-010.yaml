@@ -1,0 +1,7 @@
+# Surface 07 (FR-11, UX-DR7): the mirror's text alternative. The marker is the nickname.
+id: T-010
+version: 1
+kind: gift
+key: scene_alt
+placeholders: [nickname]
+text: "Speilet: {nickname} har fått en pengegave."

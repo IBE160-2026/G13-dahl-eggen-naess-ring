@@ -1,0 +1,61 @@
+/* Event options (DESIGN: Event option; mockup lines 174-176 and 434-437). */
+.options {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.option:hover {
+  background: var(--color-option-selected);
+  transform: translateY(-2px);
+}
+
+.amount {
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.option[aria-disabled="true"],
+.option[aria-disabled="true"]:hover {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.option.saving[aria-disabled="true"] {
+  color: var(--color-ink);
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+
+  .option:hover {
+    transform: none;
+  }
+}

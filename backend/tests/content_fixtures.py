@@ -1,9 +1,10 @@
 """Small content trees written to a temporary folder (AD-7).
 
 Tests never read `content/config/v1` or `content/library/v1`, so each test writes
-the tree it needs: config `v1` and `test-v1`, and library `v1` with three events
-(a free-standing event and a boomerang pair) and the texts of kind `start`. Edit the
-dicts before `write()` to plant a problem.
+the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
+`E-000` (as in the engine fixtures), three regular events (a free-standing event and a
+boomerang pair) and the texts of kinds `start`, `gift` and `result`. Edit the dicts
+before `write()` to plant a problem.
 """
 
 from copy import deepcopy
@@ -14,10 +15,12 @@ from typing import Any
 import yaml
 
 from app.shared.engine.content_model import ConfigFigures
+from app.shared.tests.engine_fixtures import GIFT_TEXTS, PRICES, gift_event, placeholders_in
 
 SEEN = date(2026, 11, 29)
 
 _VALUES: dict[str, Any] = {
+    **PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -42,7 +45,7 @@ _VALUES: dict[str, Any] = {
 
 
 def figures() -> dict[str, Any]:
-    """One entry per config field; prices are 100."""
+    """One entry per config field; prices are 100 except the pengegave's."""
     out: dict[str, Any] = {}
     for name in ConfigFigures.model_fields:
         out[name] = {
@@ -65,7 +68,7 @@ def lists() -> dict[str, Any]:
         "mechanisms": ["everyday_spending", "fixed_costs"],
         "senders": [{"id": "emma", "kind": "friend", "name": "Emma"}],
         "lk20_codes": ["MAT01-06", "SAF01-05"],
-        "placeholders": ["month", "nickname"],
+        "placeholders": ["month", "nickname", "amount", "before", "after", "marker"],
     }
 
 
@@ -92,6 +95,7 @@ def event(id: str, **extra: Any) -> dict[str, Any]:
 
 def events() -> dict[str, dict[str, Any]]:
     return {
+        "E-000": gift_event(),
         "E-001": event("E-001"),
         "E-002": event(
             "E-002",
@@ -135,23 +139,23 @@ START_TEXTS: list[tuple[str, str]] = [
 ]
 
 
-def text(id: str, key: str, value: str, **extra: Any) -> dict[str, Any]:
-    placeholders = ["nickname"] if "{nickname}" in value else []
+def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "id": id,
         "version": 1,
-        "kind": "start",
+        "kind": kind,
         "key": key,
-        "placeholders": placeholders,
+        "placeholders": placeholders_in(value),
         "text": value,
     }
     return base | extra
 
 
 def texts() -> dict[str, dict[str, Any]]:
+    rows = [("start", key, value) for key, value in START_TEXTS] + GIFT_TEXTS
     return {
-        f"T-{index:03d}": text(f"T-{index:03d}", key, value)
-        for index, (key, value) in enumerate(START_TEXTS, start=1)
+        f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
+        for index, (kind, key, value) in enumerate(rows, start=1)
     }
 
 

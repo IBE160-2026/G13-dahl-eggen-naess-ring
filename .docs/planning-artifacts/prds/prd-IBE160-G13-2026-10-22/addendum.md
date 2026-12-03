@@ -103,7 +103,7 @@ Flag gating raises overlap and different choices lower it, so the seeded content
 | Field | Content | Checked |
 |---|---|---|
 | id, version | Unique text ID, and a whole-number version (NFR-4) | ID unique; version rises on any change to a non-text field. A text-only correction keeps it (NFR-4) |
-| type, trigger | Regular, crisis, or card warning. A crisis event also names its rule 8 trigger. Crisis events and the card warning have extra fields (see their schemas below) | Every trigger is covered at each age where it can occur |
+| type, trigger | Regular, gift, crisis, or card warning. A crisis event also names its rule 8 trigger. The gift event, crisis events and the card warning have extra fields (see their schemas below) | Every trigger is covered at each age where it can occur |
 | mechanism | One or more from the fixed list | Names exist |
 | age range | From and to, in years and months, within 15y0m-19y11m | From ≤ to |
 | requires flags, blocks flags | Lists of flag names | Names exist in the flag list |
@@ -132,6 +132,14 @@ An option can also have a type with its own values:
 **What the content check enforces on options:** every option states its wellbeing effect; every regular event has an option with no cost; every crisis event includes an option to ask family and an option to ignore the crisis; values stay inside the limits above; no option carries its own loan terms.
 
 Unexpected expenses are a separate list, each with a kind, an amount, the flags it needs, and a source.
+
+**The gift event (`type: gift`, FR-11; added in Story 2.3).** Every library has exactly one: the pengegave, the only event every playthrough shares. It lives in `events/` and its id sorts first. It has id, version, mechanism, teaching point, LK20 code and source as above, plus:
+- `title`: the question («Hva gjør du med pengegaven?»), and `text`: the heading, where the engine fills in the drawn amount (`{amount}`)
+- 2-8 candidate options, each with its text, its stress and social effects, a result heading (`result`) and the Kalam word on the mirror (`marker`, never an amount), and optionally a tip. An option is one of two kinds:
+  - a save option: `save_pct` to savings and `spend_pct` spent, whole numbers with a sum of 1-100, as shares of the drawn gift rounded down; the rest stays in the current account. Always shown
+  - a purchase: a fixed `price` that equals a cited parameter, shown only for gifts from `shown_from` to `shown_to`
+
+It has no age range, flags, sender or boomerang, and the selection step never draws it (Story 2.6). Regular-event checks and counts skip it. **The content check enforces:** exactly one gift event; each option is one kind or the other; every gift amount the configuration can draw shows 2-4 options; every shown price is at most the gift (no option is ever locked on the gift screen); every price equals a cited parameter. One eligibility check in the engine decides which candidates a player sees, so a generator in V2 can propose candidates and the same check still decides.
 
 The offers in FR-18 are offer messages (below), so events have no `milestone` field (P4).
 
@@ -236,9 +244,9 @@ One item per open option in `options/`, referenced by id from its offer message 
 | Field | Content | Checked |
 |---|---|---|
 | id, version | As for events | As for events |
-| kind | Ending text (FR-42), system cause (FR-36), example purchase (month summary), disclosure D1-D26 (FR-40), teaser (FR-18), or start (the start screens' texts, FR-9; added in Story 2.2) | Kind exists |
-| key | What the text is for: a mechanism and a sign for ending texts, a cause id, a D-number, the option a teaser names, or for kind start `heading`, `question`, and `goal_name.<goal>` and `goal_meaning.<goal>` for each life goal | Every key the engine can ask for has exactly one text: every mechanism with both signs, every system cause, D1-D26, every FR-18 row, and every start key. A (kind, key) pair is used once |
-| placeholders | The placeholders the text uses, from the fixed list | Only listed placeholders, and exactly the ones the text uses. Kind start may use only the nickname: the engine writes each goal's target beside its name, so a meaning holds no amount. After the freeze, a text-only correction can't add a placeholder (AD-7) |
+| kind | Ending text (FR-42), system cause (FR-36), example purchase (month summary), disclosure D1-D26 (FR-40), teaser (FR-18), start (the start screens' texts, FR-9; added in Story 2.2), or gift and result (the pengegave screen and the result screen; added in Story 2.3) | Kind exists |
+| key | What the text is for: a mechanism and a sign for ending texts, a cause id, a D-number, the option a teaser names, for kind start `heading`, `question`, and `goal_name.<goal>` and `goal_meaning.<goal>` for each life goal, for kind gift `option_saved` and `scene_alt`, and for kind result `chip.saved`, `chip.spent`, `outcome.current`, `outcome.savings`, `outcome.room_same` and `scene_alt` | Every key the engine can ask for has exactly one text: every mechanism with both signs, every system cause, D1-D26, every FR-18 row, and every start, gift and result key. A (kind, key) pair is used once |
+| placeholders | The placeholders the text uses, from the fixed list | Only listed placeholders, and exactly the ones the text uses. Kind start may use only the nickname: the engine writes each goal's target beside its name, so a meaning holds no amount. Each gift and result key uses only its own: `option_saved`, `chip.saved` and `chip.spent` the amount; gift `scene_alt` the nickname; `outcome.current` and `outcome.savings` before and after; `outcome.room_same` none; result `scene_alt` the marker. After the freeze, a text-only correction can't add a placeholder (AD-7) |
 | text | Norwegian | No typed-in amounts; no alcohol or tobacco (NFR-8) |
 
 ### Unexpected expense schema (FR-24)

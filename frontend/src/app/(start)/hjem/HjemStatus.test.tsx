@@ -8,10 +8,13 @@ import {
   HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
+  RESULT_ENVELOPE,
   SETUP_ENVELOPE,
   SETUP_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
+
+const GIFT_HEADING = "Du har fått 18\u00a0000\u00a0kr";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -100,7 +103,7 @@ describe("/hjem, the game root", () => {
     expect(getGameAnswer).toHaveBeenCalledOnce();
   });
 
-  it("after a confirmed goal: focus on «Livet ditt har startet», the title, an announcement", async () => {
+  it("after a confirmed goal: focus on the gift heading, the title, an announcement", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     let answer: (result: GameApiResult) => void = () => {};
@@ -113,24 +116,96 @@ describe("/hjem, the game root", () => {
     expect(screen.getByRole("button", { name: "Lagrer …" })).toHaveFocus();
 
     await act(async () => answer({ kind: "ok", data: SETUP_ENVELOPE }));
-    const heading = await screen.findByRole("heading", {
-      level: 1,
-      name: "Livet ditt har startet",
-    });
+    const heading = await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
     expect(heading).toHaveFocus();
-    expect(document.title).toBe("Livet ditt har startet · LifeMode");
-    expect(announce).toHaveBeenLastCalledWith("Livet ditt har startet");
-    expect(screen.getByText("Spare til noe stort")).toBeInTheDocument();
-    expect(screen.getByText("Pengegaven kommer i neste versjon.")).toBeInTheDocument();
+    expect(document.title).toBe("Pengegave · LifeMode");
+    expect(announce).toHaveBeenLastCalledWith(GIFT_HEADING);
+    expect(screen.getByText("Hva gjør du med pengegaven?")).toBeInTheDocument();
   });
 
-  it("goes straight to the setup gate for a started life", async () => {
+  it("goes straight to the gift for a started life: one image, options as buttons", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     render(<HjemStatus />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Livet ditt har startet" }),
-    ).toHaveFocus();
+    expect(await screen.findByRole("heading", { level: 1, name: GIFT_HEADING })).toHaveFocus();
     expect(announce).not.toHaveBeenCalled();
+    const images = screen.getAllByRole("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAccessibleName("Speilet: Mak har fått en pengegave.");
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    expect(
+      screen.getByRole("button", { name: /Sett alt på sparekontoen.*18\u00a0000\u00a0kr spart/ }),
+    ).toBeInTheDocument();
+    // The timeline is inert: nothing in it is focusable, and «Meny» is the only link.
+    expect(screen.getByTestId("timeline")).toHaveAttribute("inert");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("a choice: one request on a double tap, «Lagrer …», then the result with focus", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
+
+    const half = screen.getByRole("button", { name: /Spar halvparten/ });
+    await user.click(half);
+    await user.click(half);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      month: 1,
+      action: { type: "gift_choice", option: 1 },
+    });
+    expect(half).toHaveTextContent("Lagrer …");
+    expect(half).toHaveFocus();
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+
+    // No render shows the hub between the choice and the result.
+    const hubSeen = vi.fn();
+    const { subscribe } = await import("@/shared/api/store");
+    const stop = subscribe(() => {
+      if (screen.queryByText("Du er logget inn.")) hubSeen();
+    });
+    await act(async () => answer({ kind: "ok", data: RESULT_ENVELOPE }));
+    stop();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Du sparte halvparten." });
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe("Du sparte halvparten. · LifeMode");
+    expect(announce).toHaveBeenLastCalledWith("Du sparte halvparten.");
+    expect(announce.mock.calls.filter(([m]) => m === "Du sparte halvparten.")).toHaveLength(1);
+    expect(hubSeen).not.toHaveBeenCalled();
+    expect(screen.queryByText("Du er logget inn.")).toBeNull();
+    const changes = screen.getByRole("list", { name: "Hva endret seg" });
+    expect(changes.querySelectorAll("li")).toHaveLength(3);
+
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    await expectHub();
+    expect(announce).toHaveBeenLastCalledWith("Hjem");
+  });
+
+  it("a refusal on the gift shows the server's message under the options", async () => {
+    const message = "Det valget finnes ikke her. Velg et av alternativene du ser.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "invalid_option", message, state: SETUP_VIEW },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: GIFT_HEADING })).toBeInTheDocument();
+    expect(announce).toHaveBeenLastCalledWith(message);
+  });
+
+  it("a reload after the choice shows no result gate", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    render(<HjemStatus />);
+    await expectHub();
   });
 
   it("a 409 for newer figures keeps the start gate and shows the figures line", async () => {
@@ -146,19 +221,16 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(FIGURES_CHANGED_MESSAGE);
   });
 
-  it("a 409 naming a life started elsewhere shows the setup gate with the device line", async () => {
+  it("a 409 naming a life started elsewhere shows the gift with the device line", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     postAction.mockResolvedValue(gameChanged(SETUP_VIEW));
     render(<HjemStatus />);
     await confirmGoal();
 
-    const heading = await screen.findByRole("heading", {
-      level: 1,
-      name: "Livet ditt har startet",
-    });
+    const heading = await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
     expect(heading).toHaveFocus();
     expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
-    expect(announce).toHaveBeenLastCalledWith(`Livet ditt har startet. ${OTHER_DEVICE_MESSAGE}`);
+    expect(announce).toHaveBeenLastCalledWith(`${GIFT_HEADING}. ${OTHER_DEVICE_MESSAGE}`);
   });
 
   it("resets the client and goes to the login page with ?utlogget=1 on a 401", async () => {
