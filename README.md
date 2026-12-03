@@ -32,6 +32,7 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 - Stopp: `Ctrl+C`, eller `docker compose down` hvis du startet med `docker compose up -d`.
 - Nullstill databasen: `docker compose down -v` sletter alle data. Neste `docker compose up` starter tomt.
 - Opptatt port: `PORT=9090 docker compose up` gir appen på <http://localhost:9090>. Er port 5432 opptatt av en annen Postgres, setter du `DB_PORT=5433`.
+- Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 
@@ -55,6 +56,14 @@ APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432
 ```
 
 `autogenerate=True` sammenligner modellene med databasen og trenger derfor `APP_ENV` og `DATABASE_URL` (og en database på nyeste migrering, `python -m app.cli schema upgrade`). Uten den lager kommandoen en tom revisjon. Filen havner i `backend/migrations/versions/`.
+
+Innholdet (spilltall og hendelser) ligger som YAML i [`content/`](content/). Innholdssjekken leser alle versjonene og feiler på alle skjemafeil. Minstekravene til biblioteket (FR-17) gir bare advarsler så lenge versjonen ikke er frosset:
+
+```sh
+cd backend
+uv run python -m app.cli content check
+uv run python -m app.cli content fingerprint   # fingeravtrykket til manifestet når en versjon fryses
+```
 
 Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
 

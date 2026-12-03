@@ -44,6 +44,17 @@ services:
       LOGIN_FAILURE_LIMIT: "10"
       LOGIN_FAILURE_WINDOW_MINUTES: "15"
       LOGIN_PAUSE_MINUTES: "15"
+      RESET_LINK_MINUTES: "60"
+      RESET_PER_ADDRESS_PER_MINUTE: "1"
+      RESET_PER_ADDRESS_PER_DAY: "5"
+      RESET_DAILY_CAP: "80"
+      # Unset locally: reset emails go to the backend log as `[email:mock]` (AD-11).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: "LifeMode <ikke-svar@lifemode.invalid>"
+      # The daily cleanup jobs run at 03:00 UTC (Story 1.7).
+      JOBS_ENABLED: "true"
+      JOBS_HOUR_UTC: "3"
+      ACCOUNT_INACTIVE_MONTHS: "12"
       PLAYTEST_RECORDS: ${PLAYTEST_RECORDS:-false}
     depends_on:
       db:

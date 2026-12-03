@@ -1,10 +1,11 @@
-// Buttons (DESIGN: Buttons). Primary, secondary and CTA are pills with a 2px ink border;
+// Buttons (DESIGN: Buttons). Primary, secondary, CTA and danger are pills with a 2px ink
+// border; danger is the white pill with danger-red text (mockup `.btn.danger`, «Slett bruker»);
 // ghost is underlined text. With `href` it renders a link (next/link), otherwise a button.
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import styles from "./Button.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "cta" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "cta" | "danger" | "ghost";
 
 type CommonProps = {
   variant?: ButtonVariant;

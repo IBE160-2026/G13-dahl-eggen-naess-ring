@@ -4,8 +4,10 @@ For every HTTP request it writes exactly one JSON access line (server request id
 method, path without the query string, status, `duration_ms`; never the client
 address), adds `Cache-Control: no-store` to every `/api` response, and turns an
 unhandled exception into the `500 internal_error` envelope with one traceback line.
-It sits inside Starlette's ServerErrorMiddleware, so that never sees the exception
-and nothing logs the traceback twice.
+A `ContentIdMissing` gets the same answer, and its one log line names the id and the
+command that clears the game data (#123). It sits inside Starlette's
+ServerErrorMiddleware, so that never sees the exception and nothing logs the
+traceback twice.
 """
 
 import json
@@ -17,6 +19,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.shared.api.errors import ErrorCode, envelope
+from app.shared.engine.content_model import ContentIdMissing
 
 access_logger = logging.getLogger("app.access")
 error_logger = logging.getLogger("app.errors")
@@ -54,10 +57,23 @@ class AccessMiddleware:
 
         try:
             await self.app(scope, receive, send_wrapper)
-        except Exception:
-            error_logger.exception(
-                "unhandled exception", extra={"request_id": request_id, "path": path}
-            )
+        except Exception as exc:
+            if isinstance(exc, ContentIdMissing):
+                error_logger.exception(
+                    str(exc),
+                    extra={
+                        "request_id": request_id,
+                        "path": path,
+                        "code": "content_id_missing",
+                        "kind": exc.kind,
+                        "content_id": exc.id,
+                        "version": exc.version,
+                    },
+                )
+            else:
+                error_logger.exception(
+                    "unhandled exception", extra={"request_id": request_id, "path": path}
+                )
             if not response_started:
                 await self._send_internal_error(send_wrapper)
             status = 500

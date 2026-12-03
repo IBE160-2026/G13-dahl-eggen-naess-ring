@@ -18,6 +18,7 @@ from app.registry import build_kernel
 from app.settings import Settings
 from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.api.logging import JsonFormatter
+from app.shared.engine.content_model import ContentSet
 
 
 def access_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -37,13 +38,15 @@ def test_health_ok(client: TestClient) -> None:
     assert response.headers["cache-control"] == "no-store"
 
 
-def test_health_db_unreachable(caplog: pytest.LogCaptureFixture, database_url: str) -> None:
+def test_health_db_unreachable(
+    caplog: pytest.LogCaptureFixture, database_url: str, content: ContentSet
+) -> None:
     # Nothing listens on port 1, so the connection is refused at once.
     settings = Settings(  # type: ignore[call-arg]
         app_env="ci", database_url="postgresql://nobody:nothing@127.0.0.1:1/none"
     )
     caplog.set_level(logging.INFO)
-    with TestClient(create_app(build_kernel(), settings)) as client:
+    with TestClient(create_app(build_kernel(), settings, content)) as client:
         response = client.get("/api/health")
     assert response.status_code == 503
     assert_envelope(response.json(), ErrorCode.unavailable)

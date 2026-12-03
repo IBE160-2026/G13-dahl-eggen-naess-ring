@@ -1,4 +1,4 @@
-// Surface 02 «Lag bruker», /personvern and the /hjem placeholder (spec 1.3), in all three
+// Surface 02 «Lag bruker», /personvern and the landing on /hjem (spec 1.3; the life-goal gate since 2.2), in all three
 // browsers against the compose stack. Each run uses fresh addresses. Every request comes from
 // one network, so the specs sign up as few times as they can (60 an hour, FR-1).
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -61,12 +61,12 @@ test("a new player signs up, checks the address, and lands on /hjem logged in", 
   await page.getByRole("button", { name: "Lag bruker" }).click();
 
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page).toHaveTitle("Hjem · LifeMode");
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page).toHaveTitle("Livsmål · LifeMode");
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });

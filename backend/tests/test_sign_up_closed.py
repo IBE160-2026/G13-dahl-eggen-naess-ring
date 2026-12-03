@@ -17,15 +17,16 @@ from sqlalchemy.exc import DBAPIError
 
 from app.features.playtest.guard import sign_up_guard
 from app.main import create_app
-from app.registry import build_kernel
+from app.registry import SLICES, build_kernel
 from app.settings import Settings
 from app.shared.api.auth import hmac_key
 from app.shared.api.email import normalize_email
 from app.shared.api.errors import AppError, ErrorCode, FieldCode, FieldError
 from app.shared.api.logging import JsonFormatter
-from app.shared.engine.kernel import Kernel, SignUpGuardEntry
+from app.shared.engine.content_model import ContentSet
+from app.shared.engine.kernel import Kernel, KernelBuilder, SignUpGuard
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
-from tests.conftest import TEST_LOGIN_FAILURE_LIMIT, TEST_SIGN_UP_LIMIT, SqlRunner
+from tests.conftest import SqlRunner
 from tests.helpers import (
     assert_refusal,
     sessions_of,
@@ -48,19 +49,17 @@ def tester_codes(sql: SqlRunner) -> Iterator[None]:
     sql("DELETE FROM tester_codes")
 
 
-def playtest_settings(database_url: str) -> Settings:
-    return Settings(  # type: ignore[call-arg]
-        app_env="ci",
-        database_url=database_url,
-        sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT,
-        login_failure_limit=TEST_LOGIN_FAILURE_LIMIT,
-        playtest_records=True,
-    )
+@pytest.fixture
+def playtest_settings(settings: Settings) -> Settings:
+    """The test settings with the playtest switch on."""
+    return settings.model_copy(update={"playtest_records": True})
 
 
 @pytest.fixture
-def playtest_client(database_url: str, tester_codes: None) -> Iterator[TestClient]:
-    app = create_app(build_kernel(), playtest_settings(database_url))
+def playtest_client(
+    playtest_settings: Settings, content: ContentSet, tester_codes: None
+) -> Iterator[TestClient]:
+    app = create_app(build_kernel(), playtest_settings, content)
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
 
@@ -161,7 +160,7 @@ def test_invalid_email_is_invalid_email(playtest_client: TestClient) -> None:
 
 
 def test_a_refusal_still_counts_and_changes_no_user(
-    client: TestClient, playtest_client: TestClient, sql: SqlRunner, database_url: str
+    client: TestClient, playtest_client: TestClient, sql: SqlRunner, playtest_settings: Settings
 ) -> None:
     body = sign_up_body()
     assert client.post("/api/account", json=body).status_code == 204
@@ -176,7 +175,7 @@ def test_a_refusal_still_counts_and_changes_no_user(
     )
     assert_refusal(response, 403, ErrorCode.sign_up_closed, CLOSED_FIELDS)
 
-    key = hmac_key(playtest_settings(database_url), f"net:{ip}")
+    key = hmac_key(playtest_settings, f"net:{ip}")
     rows = sql("SELECT kind FROM auth_attempts WHERE network_key = :key", key=key)
     assert [row.kind for row in rows] == ["sign_up"]
     assert user_row(sql, body["email"]) == before
@@ -196,22 +195,40 @@ async def _closed(session: object, normalized_email: str) -> Exception | None:
     )
 
 
-def _client_with(database_url: str, *guards: SignUpGuardEntry) -> TestClient:
-    kernel = Kernel(slices=("account",), sign_up_guards=guards)
-    app = create_app(kernel, playtest_settings(database_url))
+def kernel_with_guards(*guards: tuple[int, SignUpGuard]) -> Kernel:
+    """The real kernel without the playtest slice, plus these guards from a test slice."""
+    builder = KernelBuilder()
+    for name, contribute in SLICES:
+        if name != "playtest":
+            builder.add_slice(name)
+            contribute(builder)
+    builder.add_slice("test")
+    for order, guard in guards:
+        builder.add_sign_up_guard(order, guard)
+    return builder.build()
+
+
+def _client_with(
+    settings: Settings, content: ContentSet, *guards: tuple[int, SignUpGuard]
+) -> TestClient:
+    app = create_app(kernel_with_guards(*guards), settings, content)
     return TestClient(app, raise_server_exceptions=False)
 
 
-def test_a_guard_returning_another_exception_is_a_500(database_url: str, sql: SqlRunner) -> None:
+def test_a_guard_returning_another_exception_is_a_500(
+    playtest_settings: Settings, content: ContentSet, sql: SqlRunner
+) -> None:
     body = sign_up_body()
-    with _client_with(database_url, SignUpGuardEntry(10, "test", _bad_guard)) as client:
+    with _client_with(playtest_settings, content, (10, _bad_guard)) as client:
         response = client.post("/api/account", json=body)
     assert response.status_code == 500
     assert response.json()["code"] == "internal_error"
     assert user_count(sql, body["email"]) == 0
 
 
-def test_the_first_refusal_wins_and_later_guards_do_not_run(database_url: str) -> None:
+def test_the_first_refusal_wins_and_later_guards_do_not_run(
+    playtest_settings: Settings, content: ContentSet
+) -> None:
     ran: list[str] = []
 
     async def first(session: object, normalized_email: str) -> Exception | None:
@@ -226,23 +243,15 @@ def test_the_first_refusal_wins_and_later_guards_do_not_run(database_url: str) -
         ran.append("refusing")
         return await _closed(session, normalized_email)
 
-    guards = (
-        SignUpGuardEntry(10, "test", first),
-        SignUpGuardEntry(20, "test", refusing),
-        SignUpGuardEntry(30, "test", last),
-    )
-    with _client_with(database_url, *guards) as client:
+    guards = ((10, first), (20, refusing), (30, last))
+    with _client_with(playtest_settings, content, *guards) as client:
         response = client.post("/api/account", json=sign_up_body())
     assert_refusal(response, 403, ErrorCode.sign_up_closed, CLOSED_FIELDS)
     assert ran == ["first", "refusing"]
 
 
-def test_the_switch_off_runs_no_guard(database_url: str, sql: SqlRunner) -> None:
-    settings = Settings(  # type: ignore[call-arg]
-        app_env="ci", database_url=database_url, sign_up_limit_per_hour=TEST_SIGN_UP_LIMIT
-    )
-    kernel = Kernel(slices=("account",), sign_up_guards=(SignUpGuardEntry(10, "t", _bad_guard),))
-    with TestClient(create_app(kernel, settings)) as client:
+def test_the_switch_off_runs_no_guard(settings: Settings, content: ContentSet) -> None:
+    with _client_with(settings, content, (10, _bad_guard)) as client:
         assert client.post("/api/account", json=sign_up_body()).status_code == 204
 
 

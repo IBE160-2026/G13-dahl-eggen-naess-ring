@@ -1,0 +1,13 @@
+"""The `life` slice's section of the state (AD-21). Pure."""
+
+from pydantic import BaseModel, ConfigDict
+
+from app.shared.engine.content_model import LifeGoal
+
+
+class LifeSection(BaseModel):
+    """The player's life goal, set by the start (FR-9). The avatar comes with Story 2.4."""
+
+    model_config = ConfigDict(frozen=True)
+
+    life_goal: LifeGoal | None = None

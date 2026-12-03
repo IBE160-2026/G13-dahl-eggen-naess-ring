@@ -8,6 +8,7 @@ from collections.abc import Callable
 # Base.metadata for Alembic and the foreign-key walk (AD-3).
 # tests/test_layout.py fails when a slice's models.py is not imported.
 from app.features.account import contrib as account_contrib
+from app.features.account import models as account_models  # noqa: F401
 from app.features.life import contrib as life_contrib
 from app.features.playtest import contrib as playtest_contrib
 from app.features.playtest import models as playtest_models  # noqa: F401

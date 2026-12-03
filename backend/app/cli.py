@@ -3,6 +3,14 @@
 - `python -m app.cli schema wait`: wait until the database answers.
 - `python -m app.cli schema upgrade`: run the Alembic migrations to head (AD-3).
 - `python -m app.cli openapi --output <path>`: write the OpenAPI schema (AD-13).
+- `python -m app.cli reset-link <email>`: print a one-time reset link for the user
+  (FR-3, NFR-11). The team uses it in the playtest, where no email is sent. Neither the
+  address nor the link is ever logged (NFR-3).
+- `python -m app.cli content check [--root <path>]`: the content check (FR-58, AD-7).
+- `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
+  for the manifest of a version being frozen (AD-7).
+- `python -m app.cli clear-game-data [--yes]`: delete every playthrough and action log
+  row; accounts are kept (AD-7, #123). Outside `local`/`ci` it needs `--yes`.
 - Every command a slice registers in the kernel (`add_cli_command`, AD-21), e.g.
   `python -m app.cli playtest ...` (Story 1.8).
 """
@@ -12,23 +20,33 @@ import asyncio
 import logging
 import sys
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from alembic import command
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from app.features.account.reset_links import create_reset_link
+from app.features.account.validation import is_valid_email, normalize_email
 from app.main import create_app
 from app.registry import build_kernel
-from app.settings import get_settings
+from app.settings import Settings, get_settings
 from app.shared.api.logging import configure_logging
 from app.shared.api.schema import render_openapi
-from app.shared.persistence.db import create_null_pool_engine
+from app.shared.content.check_runner import run_content_check
+from app.shared.content.loader import collect_content
+from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.content_model import ContentSet
+from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
+from app.shared.persistence.models import User
 from migrations.config import make_alembic_config
 
 logger = logging.getLogger("app.cli")
 
 WAIT_ATTEMPTS = 60
 WAIT_INTERVAL_S = 1.0
+NO_SUCH_USER = "Ingen bruker med den e-posten."
+NO_BASE_URL = "PUBLIC_BASE_URL må være satt for å lage en lenke."
 
 
 async def _database_error(database_url: str) -> str | None:
@@ -73,8 +91,81 @@ def schema_upgrade() -> int:
 
 
 def openapi(output: Path) -> int:
-    app = create_app(build_kernel())
+    # The schema doesn't depend on content, so it is written without loading any.
+    app = create_app(build_kernel(), content=ContentSet(configs={}, libraries={}))
     output.write_text(render_openapi(app), encoding="utf-8")
+    return 0
+
+
+async def _reset_link(settings: Settings, email: str) -> str | None:
+    """A new link for the user with this normalized address, or None when there is none."""
+    engine = create_null_pool_engine(settings.database_url)
+    try:
+        async with create_sessionmaker(engine)() as db, db.begin():
+            user_id = await db.scalar(select(User.id).where(User.email == email))
+            if user_id is None:
+                return None
+            return await create_reset_link(db, user_id, datetime.now(UTC), settings)
+    finally:
+        await engine.dispose()
+
+
+def reset_link(raw_email: str) -> int:
+    """Prints the link to stdout, or a refusal to stderr. Logs nothing about either."""
+    settings = get_settings()
+    if not settings.public_base_url:
+        print(NO_BASE_URL, file=sys.stderr)
+        return 1
+    email = normalize_email(raw_email)
+    # A malformed address (NUL, a lone surrogate) never reaches Postgres.
+    link = asyncio.run(_reset_link(settings, email)) if is_valid_email(email) else None
+    if link is None:
+        print(NO_SUCH_USER, file=sys.stderr)
+        return 1
+    print(link)
+    return 0
+
+
+def content_check(root: Path) -> int:
+    report = run_content_check(root)
+    for line in report.lines():
+        print(line)
+    return 0 if report.ok else 1
+
+
+def content_fingerprint(root: Path) -> int:
+    result = collect_content(root)
+    for version, value in result.fingerprints.items():
+        print(f"{version} {value}")
+    for error in result.errors:
+        print(f"ERROR {error}", file=sys.stderr)
+    return 1 if result.errors else 0
+
+
+async def _clear_game_data(database_url: str) -> tuple[int, int]:
+    engine = create_null_pool_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            logged = await connection.execute(text("DELETE FROM action_log"))
+            played = await connection.execute(text("DELETE FROM playthroughs"))
+            return played.rowcount, logged.rowcount
+    finally:
+        await engine.dispose()
+
+
+def clear_game_data(yes: bool) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    if settings.app_env not in ("local", "ci") and not yes:
+        print(
+            f"clear-game-data deletes every playthrough in {settings.app_env}; "
+            "run it again with --yes to go ahead",
+            file=sys.stderr,
+        )
+        return 1
+    played, logged = asyncio.run(_clear_game_data(settings.database_url))
+    logger.info("game data cleared", extra={"playthroughs": played, "action_log": logged})
+    print(f"deleted {played} playthroughs and {logged} action log rows")
     return 0
 
 
@@ -90,6 +181,23 @@ def main(argv: list[str] | None = None) -> int:
     openapi_parser = commands.add_parser("openapi", help="write the OpenAPI schema")
     openapi_parser.add_argument("--output", type=Path, required=True)
 
+    reset_parser = commands.add_parser("reset-link", help="print a one-time reset link")
+    reset_parser.add_argument("email")
+
+    content = commands.add_parser("content", help="game content (AD-7)")
+    content_commands = content.add_subparsers(dest="content_command", required=True)
+    for name, summary in (
+        ("check", "run the content check (FR-58)"),
+        ("fingerprint", "print each version's fingerprint"),
+    ):
+        sub = content_commands.add_parser(name, help=summary)
+        sub.add_argument("--root", type=Path, default=CONTENT_ROOT)
+
+    clear = commands.add_parser(
+        "clear-game-data", help="delete every playthrough and action log row"
+    )
+    clear.add_argument("--yes", action="store_true", help="required outside local and ci")
+
     # The slices' own commands, registered in the kernel (AD-21).
     registered = {entry.name: entry for entry in build_kernel().cli_commands}
     for entry in registered.values():
@@ -100,8 +208,16 @@ def main(argv: list[str] | None = None) -> int:
         settings = get_settings()
         configure_logging(settings.log_level)
         return registered[args.command].run(args, settings)
+    if args.command == "clear-game-data":
+        return clear_game_data(args.yes)
     if args.command == "schema":
         return schema_wait() if args.schema_command == "wait" else schema_upgrade()
+    if args.command == "reset-link":
+        return reset_link(args.email)
+    if args.command == "content":
+        if args.content_command == "check":
+            return content_check(args.root)
+        return content_fingerprint(args.root)
     return openapi(args.output)
 
 

@@ -1,7 +1,8 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiResult, GameView } from "@/shared/api/client";
+import type { ApiResult, GameApiResult } from "@/shared/api/client";
+import { NONE_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import { PRIVACY_ITEMS } from "./privacy";
 import { SignUpForm } from "./SignUpForm";
 
@@ -9,7 +10,7 @@ const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const signUp = vi.fn<() => Promise<ApiResult<undefined>>>();
-const getGame = vi.fn<() => Promise<ApiResult<GameView>>>();
+const getGame = vi.fn<() => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", () => ({
   signUp: (...args: unknown[]) => signUp(...(args as [])),
   getGame: () => getGame(),
@@ -278,7 +279,7 @@ describe("SignUpForm: a lost response", () => {
   it("asks GET /api/game once, and a 200 means the user was made", async () => {
     const user = userEvent.setup();
     signUp.mockResolvedValue({ kind: "transport" });
-    getGame.mockResolvedValue({ kind: "ok", data: { status: "none" } });
+    getGame.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     render(<SignUpForm />);
     await fillAndContinue(user);
     await user.click(screen.getByRole("button", { name: "Lag bruker" }));

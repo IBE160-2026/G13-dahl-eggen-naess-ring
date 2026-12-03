@@ -1,6 +1,8 @@
 // The page session's epoch (AD-18). reset() aborts every request in flight and starts a new
 // epoch, so no response to a request sent before it is used after it. Logout, deletion and a
-// completed sign-up or reset call it. The game store (Story 2.2) will be cleared here too.
+// completed sign-up or reset call it, and so does a 401 on a game route. It clears the game
+// store too, so nothing from an earlier player shows.
+import { clearStore } from "./store";
 
 let epoch = 0;
 const inFlight = new Set<AbortController>();
@@ -31,4 +33,5 @@ export function reset(): void {
   for (const controller of inFlight) controller.abort();
   inFlight.clear();
   epoch += 1;
+  clearStore();
 }

@@ -1,7 +1,7 @@
 // The player information (NFR-3, #125): the one source for both the short version on
 // /ny-bruker («Dette lagrer vi») and the full page /personvern. Built from the PRD's NFR-3
-// list, items 1-9 in order. The 12-month deletion of inactive accounts is left out until its
-// daily job is built (NFR-3: the information doesn't promise it before then).
+// list, items 1-9 in order. Item 5 promises the 12-month deletion of inactive accounts, which
+// Story 1.7's daily job carries out (NFR-3).
 // The group writes the final wording; change it here and both places follow.
 
 export type PrivacyItem = {
@@ -37,7 +37,7 @@ export const PRIVACY_ITEMS: readonly PrivacyItem[] = [
   },
   {
     title: "Hvor lenge vi lagrer det",
-    short: "Vi lagrer det til du sletter brukeren.",
+    short: "Vi lagrer det til du sletter brukeren, eller til du ikke har spilt på 12 måneder.",
     more: "I testperioden sletter vi alt når analysen er ferdig, senest ved innleveringen i desember.",
   },
   {

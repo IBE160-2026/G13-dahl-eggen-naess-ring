@@ -236,9 +236,9 @@ One item per open option in `options/`, referenced by id from its offer message 
 | Field | Content | Checked |
 |---|---|---|
 | id, version | As for events | As for events |
-| kind | Ending text (FR-42), system cause (FR-36), example purchase (month summary), disclosure D1-D26 (FR-40), or teaser (FR-18) | Kind exists |
-| key | What the text is for: a mechanism and a sign for ending texts, a cause id, a D-number, or the option a teaser names | Every key the engine can ask for has exactly one text: every mechanism with both signs, every system cause, D1-D26, and every FR-18 row |
-| placeholders | The placeholders the text uses, from the fixed list | Only listed placeholders. After the freeze, a text-only correction can't add a placeholder (AD-7) |
+| kind | Ending text (FR-42), system cause (FR-36), example purchase (month summary), disclosure D1-D26 (FR-40), teaser (FR-18), or start (the start screens' texts, FR-9; added in Story 2.2) | Kind exists |
+| key | What the text is for: a mechanism and a sign for ending texts, a cause id, a D-number, the option a teaser names, or for kind start `heading`, `question`, and `goal_name.<goal>` and `goal_meaning.<goal>` for each life goal | Every key the engine can ask for has exactly one text: every mechanism with both signs, every system cause, D1-D26, every FR-18 row, and every start key. A (kind, key) pair is used once |
+| placeholders | The placeholders the text uses, from the fixed list | Only listed placeholders, and exactly the ones the text uses. Kind start may use only the nickname: the engine writes each goal's target beside its name, so a meaning holds no amount. After the freeze, a text-only correction can't add a placeholder (AD-7) |
 | text | Norwegian | No typed-in amounts; no alcohol or tobacco (NFR-8) |
 
 ### Unexpected expense schema (FR-24)

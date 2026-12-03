@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from app.main import create_app, make_app
 from app.registry import build_kernel
 from app.settings import MIN_SECRET_BYTES, PLACEHOLDER_SECRET, Settings, get_settings
+from app.shared.engine.content_model import ContentSet
 
 ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
 DB = "postgresql://u:p@localhost:5432/lifemode"
@@ -151,10 +152,37 @@ def test_env_example_placeholders_equal_the_constant() -> None:
     assert len(PLACEHOLDER_SECRET.encode()) >= MIN_SECRET_BYTES
 
 
-def test_app_pool_size_comes_from_settings_with_no_overflow() -> None:
+def test_app_pool_size_comes_from_settings_with_no_overflow(content: ContentSet) -> None:
     settings = Settings(app_env="ci", database_url=DB, db_pool_size=3)  # type: ignore[call-arg]
-    app = create_app(build_kernel(), settings)
+    app = create_app(build_kernel(), settings, content)
     pool = app.state.engine.pool
     assert pool.size() == 3
     assert pool._max_overflow == 0  # no public accessor for the configured overflow
     assert pool.overflow() == -3  # nothing checked out, and overflow can't go above 0
+
+
+def test_job_settings_have_the_prd_defaults(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", DB)
+    settings = get_settings()
+    assert (settings.jobs_enabled, settings.jobs_hour_utc) == (True, 3)
+    assert settings.account_inactive_months == 12
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("JOBS_HOUR_UTC", "-1"),
+        ("JOBS_HOUR_UTC", "24"),
+        ("ACCOUNT_INACTIVE_MONTHS", "0"),
+        ("ACCOUNT_INACTIVE_MONTHS", "1201"),
+    ],
+)
+def test_job_settings_refuse_out_of_range_values(
+    clean_env: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", DB)
+    clean_env.setenv(name, value)
+    with pytest.raises(ValidationError, match=name.lower()):
+        get_settings()

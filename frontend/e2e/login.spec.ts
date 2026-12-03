@@ -55,7 +55,7 @@ test("«Logg ut» lands on the first screen, and logging in again lands on /hjem
 }) => {
   await logInWithForm(page);
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   await page.getByRole("link", { name: "Meny" }).click();
   await expect(page).toHaveURL(/\/meny$/);
@@ -69,7 +69,7 @@ test("«Logg ut» lands on the first screen, and logging in again lands on /hjem
 
   await logInWithForm(page);
   await expect(page).toHaveURL(/\/hjem$/);
-  await expect(page.getByText("Du er logget inn.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 });
 
 test("a logged-in visit to /, /logg-inn or /ny-bruker ends on /hjem", async ({ page }) => {
@@ -77,7 +77,7 @@ test("a logged-in visit to /, /logg-inn or /ny-bruker ends on /hjem", async ({ p
   for (const path of ["/", "/logg-inn", "/ny-bruker"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/hjem$/);
-    await expect(page.getByText("Du er logget inn.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
   }
 });
 
@@ -85,7 +85,7 @@ test("«Logg ut på alle enheter» leaves every browser on the login screen", as
   const here = await newLoggedInPage(browser);
   const other = await newLoggedInPage(browser);
   await other.goto("/hjem");
-  await expect(other.getByText("Du er logget inn.")).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
 
   await here.goto("/meny");
   await here.getByRole("button", { name: "Logg ut på alle enheter" }).click();

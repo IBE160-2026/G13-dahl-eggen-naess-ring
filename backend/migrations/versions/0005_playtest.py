@@ -3,8 +3,8 @@
 `tester_codes` has no link to `users` by design. Its UNIQUE on `code` is deferred
 to commit, so a reload can move a code to another address or swap two.
 
-Revision ID: 0003
-Revises: 0002
+Revision ID: 0005
+Revises: 0004
 Create Date: 2026-12-02
 """
 
@@ -15,8 +15,8 @@ from alembic import op
 
 from migrations.rls import enable_rls
 
-revision: str = "0003"
-down_revision: str | None = "0002"
+revision: str = "0005"
+down_revision: str | None = "0004"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

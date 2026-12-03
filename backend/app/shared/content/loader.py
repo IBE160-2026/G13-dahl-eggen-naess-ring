@@ -1,0 +1,324 @@
+"""Loads every content version into the content model at startup (AD-7).
+
+`load_content(root)` reads `config/<version>/` and `library/<version>/`, checks every
+item through `check_item`, computes each version's fingerprint, and raises
+`ContentLoadError` with every error it found, so a broken file stops startup.
+`collect_content(root)` returns what loaded and the errors instead; the content
+check and `cli content fingerprint` use it.
+
+Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
+`events/<id>.yaml` and `texts/<id>.yaml`, one file per item with the file stem equal
+to the item id.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
+from app.shared.content.check import (
+    CheckContext,
+    Kind,
+    check_item,
+    missing_text_keys,
+    parse_item,
+)
+from app.shared.content.fingerprint import fingerprint
+from app.shared.content.yaml_io import load_yaml
+from app.shared.engine.content_model import (
+    ConfigFigures,
+    ConfigManifest,
+    ConfigVersion,
+    ContentSet,
+    Event,
+    LibraryManifest,
+    LibraryVersion,
+    Lists,
+    TextItem,
+    version_key,
+)
+
+CONFIG_FILES = {"manifest.yaml", "figures.yaml"}
+LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events", "texts"}
+# Files the OS or an editor leaves behind; never content.
+OS_FILES = {"thumbs.db", "desktop.ini"}
+
+
+def _ignored(path: Path) -> bool:
+    """Hidden files (`.DS_Store`, `.gitkeep`, ...) and OS files are skipped."""
+    return path.name.startswith(".") or path.name.lower() in OS_FILES
+
+
+class ContentLoadError(Exception):
+    """The content didn't load; `errors` lists every problem, each with its file."""
+
+    def __init__(self, errors: list[str]) -> None:
+        self.errors = errors
+        lines = "\n".join(f"  {error}" for error in errors)
+        super().__init__(f"content failed to load ({len(errors)} errors):\n{lines}")
+
+
+@dataclass
+class LoadResult:
+    """What loaded, and every error. A version with an error is left out of `content`."""
+
+    content: ContentSet
+    errors: list[str] = field(default_factory=list)
+    # Every computed fingerprint, also for a version with an error (`cli content fingerprint`).
+    fingerprints: dict[str, str] = field(default_factory=dict)
+
+
+class _Collector:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.errors: list[str] = []
+
+    def where(self, path: Path) -> str:
+        try:
+            return path.relative_to(self.root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    def add(self, path: Path, messages: Iterable[str]) -> int:
+        before = len(self.errors)
+        self.errors += [f"{self.where(path)}: {message}" for message in messages]
+        return len(self.errors) - before
+
+    def read(self, path: Path) -> Any:
+        if not path.is_file():
+            self.add(path, ["missing"])
+            return None
+        data, errors = load_yaml(path)
+        self.add(path, errors)
+        return data
+
+    def item(self, path: Path, kind: Kind, ctx: CheckContext) -> Any:
+        raw = self.read(path)
+        if raw is None:
+            if path.is_file() and not self.errors_for(path):
+                self.add(path, ["is empty"])
+            return None
+        item, errors = check_item(kind, raw, ctx)
+        self.add(path, errors)
+        return item
+
+    def errors_for(self, path: Path) -> bool:
+        prefix = f"{self.where(path)}: "
+        return any(error.startswith(prefix) for error in self.errors)
+
+
+def _version_dirs(collector: _Collector, folder: Path) -> list[tuple[str, Path]]:
+    if not folder.is_dir():
+        collector.add(folder, ["missing"])
+        return []
+    found = []
+    for path in folder.iterdir():
+        if _ignored(path):
+            continue
+        key = version_key(path.name)
+        if not path.is_dir() or key is None:
+            collector.add(path, ["isn't a version folder (vN or test-vN)"])
+            continue
+        found.append((key, path.name, path))
+    return [(name, path) for _, name, path in sorted(found)]
+
+
+def _unexpected(collector: _Collector, folder: Path, allowed: set[str]) -> None:
+    for path in sorted(folder.iterdir()):
+        if path.name not in allowed and not _ignored(path):
+            collector.add(path, [f"isn't expected here (expected: {', '.join(sorted(allowed))})"])
+
+
+def _check_frozen(
+    collector: _Collector, folder: Path, manifest: ConfigManifest | LibraryManifest, computed: str
+) -> None:
+    if manifest.frozen and manifest.fingerprint != computed:
+        collector.add(
+            folder / "manifest.yaml",
+            [
+                f"fingerprint: the version is frozen and its fingerprint is "
+                f"{manifest.fingerprint!r}, but the content gives {computed!r}; a frozen version "
+                "allows text-only edits, so make a new version folder for this change"
+            ],
+        )
+
+
+def _load_config(
+    collector: _Collector, name: str, folder: Path, fingerprints: dict[str, str]
+) -> ConfigVersion | None:
+    before = len(collector.errors)
+    _unexpected(collector, folder, CONFIG_FILES)
+    ctx = CheckContext()
+    manifest = collector.item(folder / "manifest.yaml", "config_manifest", ctx)
+    figures = collector.item(folder / "figures.yaml", "figures", ctx)
+    if not isinstance(manifest, ConfigManifest) or not isinstance(figures, ConfigFigures):
+        return None
+    computed = fingerprint(manifest, [("figures", "figures", figures)])
+    fingerprints[f"config/{name}"] = computed
+    _check_frozen(collector, folder, manifest, computed)
+    if len(collector.errors) > before:
+        return None
+    return ConfigVersion(name=name, manifest=manifest, figures=figures, fingerprint=computed)
+
+
+def _item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
+    if not folder.is_dir():
+        collector.add(folder, ["missing"])
+        return []
+    files = []
+    for path in sorted(folder.iterdir()):
+        if _ignored(path):
+            continue
+        if path.is_file() and path.suffix == ".yaml":
+            files.append(path)
+        else:
+            collector.add(path, [f"isn't {what} file (<id>.yaml)"])
+    return files
+
+
+def _checked_items(
+    collector: _Collector, kind: Kind, raws: dict[Path, Any], ctx: CheckContext
+) -> list[Any]:
+    """Each file through `check_item`; an item whose id isn't its file stem is left out."""
+    items = []
+    for path, raw in raws.items():
+        if raw is None:
+            if not collector.errors_for(path):
+                collector.add(path, ["is empty"])
+            continue
+        checked, errors = check_item(kind, raw, ctx)
+        collector.add(path, errors)
+        if checked is not None:
+            item: Any = checked  # an event or a text: both have an id
+            item_id = item.id
+            if item_id != path.stem:
+                collector.add(path, [f"id: {item_id!r} doesn't match the file name {path.stem!r}"])
+                continue
+            items.append(item)
+    return items
+
+
+def _parsed(kind: Kind, raws: dict[Path, Any], model: type[Any]) -> dict[str, Any]:
+    """The schema pass: every item that parses, by id, for the reference checks."""
+    parsed: dict[str, Any] = {}
+    for raw in raws.values():
+        item: Any
+        item, _ = parse_item(kind, raw)
+        if isinstance(item, model):
+            parsed.setdefault(item.id, item)
+    return parsed
+
+
+def _load_library(
+    collector: _Collector,
+    name: str,
+    folder: Path,
+    configs: dict[str, ConfigVersion],
+    config_names: set[str],
+    fingerprints: dict[str, str],
+) -> LibraryVersion | None:
+    before = len(collector.errors)
+    _unexpected(collector, folder, LIBRARY_ENTRIES)
+    empty = CheckContext()
+    manifest = collector.item(folder / "manifest.yaml", "library_manifest", empty)
+    if isinstance(manifest, LibraryManifest):
+        named = version_key(manifest.config)
+        is_test_library = bool((version_key(name) or (False, 0))[0])
+        if named is not None and named[0] and not is_test_library:
+            collector.add(
+                folder / "manifest.yaml",
+                [f"config: a library can't name a test config ({manifest.config!r})"],
+            )
+        elif manifest.config not in config_names:
+            collector.add(
+                folder / "manifest.yaml", [f"config: there is no config {manifest.config!r}"]
+            )
+    lists = collector.item(folder / "lists.yaml", "lists", empty)
+    if not isinstance(lists, Lists):
+        lists = None
+
+    # The schema pass gives check_item the library's other items to check references.
+    event_raws = {
+        path: collector.read(path) for path in _item_files(collector, folder / "events", "an event")
+    }
+    texts_folder = folder / "texts"
+    text_files = _item_files(collector, texts_folder, "a text")
+    text_raws = {path: collector.read(path) for path in text_files}
+    config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
+    figures = config.figures if config is not None else None
+    ctx = CheckContext(
+        lists=lists,
+        figures=figures,
+        events=_parsed("event", event_raws, Event),
+        texts=_parsed("text", text_raws, TextItem),
+    )
+
+    events: list[Event] = _checked_items(collector, "event", event_raws, ctx)
+    texts: list[TextItem] = _checked_items(collector, "text", text_raws, ctx)
+    if texts_folder.is_dir():
+        collector.add(texts_folder, missing_text_keys(ctx.texts))
+
+    if not isinstance(manifest, LibraryManifest) or lists is None:
+        return None
+    events.sort(key=lambda event: event.id)
+    texts.sort(key=lambda text: text.id)
+    items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
+    items += [("event", event.id, event) for event in events]
+    items += [("text", text.id, text) for text in texts]
+    computed = fingerprint(manifest, items)
+    fingerprints[f"library/{name}"] = computed
+    _check_frozen(collector, folder, manifest, computed)
+    if len(collector.errors) > before or manifest.config not in configs:
+        return None
+    return LibraryVersion(
+        name=name,
+        manifest=manifest,
+        lists=lists,
+        events={event.id: event for event in events},
+        texts={text.id: text for text in texts},
+        fingerprint=computed,
+    )
+
+
+def collect_content(root: Path) -> LoadResult:
+    """Load every version under `root`, collecting every error instead of raising."""
+    collector = _Collector(root)
+    fingerprints: dict[str, str] = {}
+    if not root.is_dir():
+        collector.add(root, ["the content folder is missing"])
+        return LoadResult(ContentSet(configs={}, libraries={}), collector.errors)
+    _unexpected(collector, root, {"config", "library"})
+
+    config_dirs = _version_dirs(collector, root / "config")
+    configs: dict[str, ConfigVersion] = {}
+    for name, folder in config_dirs:
+        config = _load_config(collector, name, folder, fingerprints)
+        if config is not None:
+            configs[name] = config
+
+    config_names = {name for name, _ in config_dirs}
+    library_dirs = _version_dirs(collector, root / "library")
+    libraries: dict[str, LibraryVersion] = {}
+    for name, folder in library_dirs:
+        library = _load_library(collector, name, folder, configs, config_names, fingerprints)
+        if library is not None:
+            libraries[name] = library
+
+    # A game needs a play version of each; test-vN folders don't count.
+    for kind, dirs in (("config", config_dirs), ("library", library_dirs)):
+        plays = [name for name, _ in dirs if not (version_key(name) or (True, 0))[0]]
+        if (root / kind).is_dir() and not plays:
+            collector.add(root / kind, ["has no play version (a vN folder)"])
+
+    content = ContentSet(configs=configs, libraries=libraries)
+    return LoadResult(content, collector.errors, fingerprints)
+
+
+def load_content(root: Path) -> ContentSet:
+    """Every version under `root`, or `ContentLoadError` with every error."""
+    result = collect_content(root)
+    if result.errors:
+        raise ContentLoadError(result.errors)
+    return result.content

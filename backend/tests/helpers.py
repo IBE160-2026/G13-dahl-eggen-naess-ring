@@ -61,3 +61,34 @@ def assert_refusal(response: Any, status: int, code: ErrorCode, fields: list[dic
     body = response.json()
     assert body == {"code": code.value, "message": MESSAGES[code], "state": None, "fields": fields}
     assert "set-cookie" not in response.headers
+
+
+# --- game -------------------------------------------------------------------------------
+
+
+def sign_up(client: Any, **overrides: Any) -> dict[str, Any]:
+    """Signs up a new user on `client` (the cookie stays on it) and returns the body."""
+    body = sign_up_body(**overrides)
+    response = client.post("/api/account", json=body)
+    assert response.status_code == 204, response.text
+    return body
+
+
+def start_body(
+    library_version: str, life_goal: str = "save_big", **overrides: Any
+) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": None,
+        "month": 1,
+        "action": {"type": "start", "life_goal": life_goal, "library_version": library_version},
+    }
+    body.update(overrides)
+    return body
+
+
+def start_life(client: Any, life_goal: str = "save_big") -> Any:
+    """Signs up a new user and starts a life with the versions the view shows."""
+    sign_up(client)
+    shown = client.get("/api/game").json()["state"]["start"]["library_version"]
+    return client.post("/api/game/actions", json=start_body(shown, life_goal))

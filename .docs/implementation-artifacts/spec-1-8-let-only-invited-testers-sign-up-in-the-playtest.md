@@ -115,6 +115,12 @@ Cites: FR-50, FR-1, FR-44 (only `is_test` for 10.1/10.2); NFR-3, NFR-7, NFR-11; 
 - `mark-test` reads the users `FOR UPDATE` before the `UPDATE` (AD-4: `users` first). `codes.py` reports every problem in the file, not just the first.
 - A test with a 200 ms `lock_timeout` shows the guard's `FOR SHARE` holds the row against a concurrent delete.
 - Checked locally on 2026-12-02: backend ruff, format, lint-imports (4 contracts kept) and pytest (298 passed). Frontend lint, format, stylelint, tsc, `tokens:check`, `api:check`, Vitest (110) and `lint:selftest` (23) all passed. Playwright passed in Chromium and Firefox. Some WebKit tests failed on Windows, including `first-screen.spec.ts`, which this story doesn't touch. CI on Linux decides.
+- Merged `main` on 2026-12-03, after Stories 1.5, 1.6, 1.7, 1.10 and 2.2:
+  - **Migration:** renumbered to `0005_playtest` (`down_revision = "0004"`), after 1.5's `0003_reset_links` and 2.2's `0004_game`. This closes #192.
+  - **Kernel:** the sign-up guards and CLI commands now sit in 2.2's and 1.7's kernel. They use its `_slice_owner()`, and `order_lines()` lists them in `kernel_order.txt`. Main's `tests/test_kernel.py` covers the golden file and the check that every ordered field is listed, so this branch's `tests/test_kernel_order.py` was removed and `sign_up_guards` added to that check's list.
+  - **Deletion:** `delete_account` (1.7) passed `is_test=False` until this column existed. It now reads `users.is_test` and passes it to the on-account-deleted hooks, with a test in `test_delete_account.py`.
+  - **Tests:** the sign-up-closed tests build their kernel with `KernelBuilder` and use main's `settings` and `content` fixtures.
+  - **Checks run locally:** pytest (656 passed), ruff, format, lint-imports, every frontend check, Vitest (236) and `lint:selftest` (23).
 
 ## Spec Change Log
 
