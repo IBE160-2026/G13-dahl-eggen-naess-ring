@@ -17,7 +17,13 @@ import {
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { ACCOUNT_DELETED, LOGGED_OUT_HREF, TRANSPORT_MESSAGE, WRONG_PASSWORD } from "./messages";
+import {
+  ACCOUNT_DELETED,
+  LOGGED_OUT_HREF,
+  TRANSPORT_MESSAGE,
+  WAITING_FOR_ANSWER,
+  WRONG_PASSWORD,
+} from "./messages";
 import styles from "./AccountForm.module.css";
 
 type DeleteAccountSheetProps = {
@@ -79,6 +85,8 @@ export function DeleteAccountSheet({
   }, [focusField]);
 
   const id = (name: string) => `${ids}-${name}`;
+  // The status line (#210): only in the open sheet, while a request is out.
+  const waiting = open && locked;
 
   function showNotice(message: string) {
     setNotice(message);
@@ -178,6 +186,7 @@ export function DeleteAccountSheet({
             block
             className={styles.pending}
             aria-disabled={locked ? "true" : undefined}
+            aria-describedby={waiting ? id("status") : undefined}
           >
             {lost ? "Prøv igjen" : "Slett bruker"}
           </Button>
@@ -185,6 +194,11 @@ export function DeleteAccountSheet({
             Avbryt
           </Button>
         </div>
+        {waiting && (
+          <p id={id("status")} className={styles.meta}>
+            {WAITING_FOR_ANSWER}
+          </p>
+        )}
       </form>
     </Sheet>
   );

@@ -88,6 +88,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Why the rows are locked, while a request is out (#210): a meta line under the rows, so it
+   never pushes a row away from the finger that pressed it. */
+.status {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
 .failed {
   display: grid;
   gap: var(--space-3);

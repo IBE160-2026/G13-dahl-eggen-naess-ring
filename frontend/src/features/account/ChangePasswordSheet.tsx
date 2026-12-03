@@ -12,7 +12,7 @@ import { changePassword } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { TRANSPORT_MESSAGE, WRONG_PASSWORD, fieldMessage } from "./messages";
+import { TRANSPORT_MESSAGE, WAITING_FOR_ANSWER, WRONG_PASSWORD, fieldMessage } from "./messages";
 import styles from "./AccountForm.module.css";
 
 type Field = "current_password" | "new_password";
@@ -81,6 +81,8 @@ export function ChangePasswordSheet({
   }, [focus]);
 
   const id = (name: string) => `${ids}-${name}`;
+  // The status line (#210): only in the open sheet, while a request is out.
+  const waiting = open && locked;
 
   function showNotice(message: string) {
     setNotice(message);
@@ -219,6 +221,7 @@ export function ChangePasswordSheet({
             block
             className={styles.pending}
             aria-disabled={locked ? "true" : undefined}
+            aria-describedby={waiting ? id("status") : undefined}
           >
             Endre passord
           </Button>
@@ -226,6 +229,11 @@ export function ChangePasswordSheet({
             Avbryt
           </Button>
         </div>
+        {waiting && (
+          <p id={id("status")} className={styles.meta}>
+            {WAITING_FOR_ANSWER}
+          </p>
+        )}
       </form>
     </Sheet>
   );
