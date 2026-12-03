@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NONE_ENVELOPE, SETUP_ENVELOPE } from "@/shared/test/fixtures/envelopes";
 import { getGame, logIn, logOut, logOutEverywhere, postAction, signUp } from "./client";
 import { reset } from "./reset";
-import { getSnapshot } from "./store";
+import { getSnapshot, setChrome } from "./store";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 
@@ -134,6 +134,13 @@ describe("the API client", () => {
     fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
     expect(await getGame()).toEqual({ kind: "ok", data: NONE_ENVELOPE });
     expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+  });
+
+  it("clears an earlier chrome line when a fresh game arrives", async () => {
+    setChrome("Fikk ikke kontakt med LifeMode.");
+    fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
+    await getGame();
+    expect(getSnapshot().chrome).toBeNull();
   });
 
   it("leaves the store alone on a refusal", async () => {

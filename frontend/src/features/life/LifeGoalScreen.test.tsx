@@ -44,6 +44,32 @@ describe("the life-goal screen", () => {
     expect(within(group).getByText("Spart når du er 20")).toBeInTheDocument();
   });
 
+  it("can be tabbed through: Meny, the goal group, then the locked confirm with its reason", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("radio", { name: /Spare til noe stort/ })).toHaveFocus();
+    await user.tab();
+    const locked = screen.getByRole("button", { name: "Start som 15-åring" });
+    expect(locked).toHaveFocus();
+    expect(locked).toHaveAttribute("aria-disabled", "true");
+    expect(locked).toHaveAccessibleDescription("Velg et livsmål først.");
+
+    // Back into the group (with none picked, Shift+Tab lands on the last goal), pick it
+    // with the keyboard, and the confirm unlocks.
+    await user.tab({ shift: true });
+    const last = screen.getByRole("radio", { name: /En stor opplevelse/ });
+    expect(last).toHaveFocus();
+    await user.keyboard(" ");
+    expect(last).toBeChecked();
+    await user.tab();
+    const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
+    expect(confirm).toHaveFocus();
+    expect(confirm).not.toHaveAttribute("aria-disabled");
+  });
+
   it("locks confirm with «Velg et livsmål først.» until a goal is picked", async () => {
     const user = userEvent.setup();
     show();

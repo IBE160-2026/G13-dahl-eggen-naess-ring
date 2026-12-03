@@ -76,7 +76,7 @@ context:
   - Envelope: `{result?, state, server_time, recap_threshold, client_times}`, from the new settings `recap_threshold_s` 3600, `saving_notice_s` 5 and `idle_refetch_s` 300.
 - **Frontend:**
   - Only `shared/api/` talks to the server, and `reset()` clears the store.
-  - `sendAction` makes a new `crypto.randomUUID()` per action and is single-flight. While it is pending, the confirm button reads «Lagrer …» and keeps focus, every control is `aria-disabled`, radio changes are ignored, and «Lagrer …» is announced.
+  - `sendAction` makes a new `crypto.randomUUID()` per action and is single-flight. While it is pending, the confirm button reads «Lagrer …» and keeps focus, every game control (the options and the confirm) is `aria-disabled`, radio changes are ignored, and «Lagrer …» is announced. Navigation such as «Meny» stays live (EXPERIENCE.md's Saving row: "every option is locked"; renegotiated by the human, 2026-12-03, review 2 of PR #196).
   - Before a goal is picked, the confirm button is a `LockedButton` with the reason «Velg et livsmål først.».
   - A gate change moves focus to the new `h1`, sets `document.title` («Livsmål · LifeMode», «Livet ditt har startet · LifeMode») and calls `announce()`. The first gate after «Laster …» sets the title and focus without announcing. Nothing re-renders a focused control without restoring its focus.
 
@@ -238,6 +238,42 @@ Code review 2 (2026-12-03), PR #196, backend chunk (backend, content, `.env.exam
 - AA: the Code Map's `run_game_request` signature lacks `session_id`. Rejected because the fix edits the spec under review.
 - AA: start versions are worked out again on every request (false). It is a pure function over unchanging inputs, and the "one shell function" rule holds.
 - AA: `add_action` is not restricted to the kernel (low). Already rejected as BH2 in Review 1.
+
+Code review 2 (2026-12-03), PR #196, frontend chunk (`frontend/`, generated `schema.d.ts` excluded). Same four layers. All three ACs are implemented.
+
+- [x] [Review][Decision] «Meny» stays live while the start is saving — The frozen constraint says "while it is pending … every control is `aria-disabled`", but `LifeGoalScreen`'s header link to `/meny` is neither disabled nor guarded; only the radios and the confirm are. Review 1 rejected this as BH13 (harmless: `finally` unlocks and the store takes the answer) without amending the spec, so the code and the frozen spec still disagree (AA+EC). Choose: lock the link while pending, or renegotiate the constraint ("every game control") and record why. **Resolved (human, 2026-12-03): the constraint is renegotiated.** The sources lock the options, not navigation (EXPERIENCE.md:175 "every option is locked"; epics.md:946 "the controls are locked"). Locking «Meny» wouldn't prevent leaving mid-save anyway (back, reload, closing the tab), and leaving is safe: `sendAction` runs at module level and the store takes the answer, `/hjem` refetches on mount, the pipeline's user lock orders a start against logout or deletion, and a re-click is refused with `409`. The one wart, a screen remounted during a pending save showing the pick-first lock instead of «Lagrer …», is deferred to Story 2.8, where saves get long.
+- [x] [Review][Patch] The hub gate lost its only test, and the `start`-without-`start`-part fallback has none. Render `HjemStatus` with `envelope(HUB_VIEW)` (h1 «Hjem» focused, title «Hjem · LifeMode», «Du er logget inn.», `Meny` → `/meny`) and with `{...NONE_VIEW, start: null}` (VG) [frontend/src/app/(start)/hjem/HjemStatus.tsx:62]
+- [x] [Review][Patch] No test tabs through the life-goal screen (AC1 "when I tab through it"). Add a keyboard test: Tab reaches the radio group, then the locked confirm with its reason «Velg et livsmål først.» (AA+BH) [frontend/src/features/life/LifeGoalScreen.test.tsx]
+- [x] [Review][Patch] The chrome line outlives a fresh `GET /api/game`: after a transport failure on confirm, «Meny» and back, the new envelope arrives but «Fikk ikke kontakt …» stays, because only `sendAction` clears `chrome`. Clear it in `getGame`'s `ok` path (VG+BH+EC) [frontend/src/shared/api/client.ts:124]
+- [x] [Review][Patch] `/hjem/page.tsx`'s header still says "a placeholder in Epic 1 … Story 2.2 builds the real month hub here". Describe the game root (BH) [frontend/src/app/(start)/hjem/page.tsx:1]
+- [x] [Review][Patch] `OptionRadio` uses `styles.title`, which the CSS module doesn't define. Remove the dead class (BH) [frontend/src/shared/ui/OptionRadio/OptionRadio.tsx:63]
+- [x] [Review][Patch] The fixture's `NBSP` is a literal U+00A0. Write it as `" "`, as `LifeGoalScreen.test.tsx` does (BH) [frontend/src/shared/test/fixtures/envelopes.ts:5]
+- [x] [Review][Defer] A checked option radio may be indistinguishable in forced-colors mode [frontend/src/shared/ui/OptionRadio/OptionRadio.module.css] — deferred: unverified, medium if true. `.input` uses `appearance: none` and draws the checked dot as a `radial-gradient` background with a border-colour change, and there is no `@media (forced-colors: active)` rule. Settle it by emulating forced colors (Chrome DevTools → Rendering) or with Windows High Contrast, and check that a picked goal is visible (BH)
+
+**Rejected (23):**
+- AA: a `start` gate with no `start` part falls back to the hub (low). The server always sends `start` with `status` `none`/`ended`, so it is unreachable. Its test is the patch above.
+- AA: `gateFor` names `setup_gift`/`setup_avatar` instead of matching `setup_*` (low). That is equal to the schema today, and Story 2.4 touches it.
+- AA: a `409` replaces only `state`, not the whole envelope (low). The refusal body carries only the view, and a held `result` is `{null, …}` in this build.
+- AA: the store is in `store.ts`, not `game.ts`. Rejected because the fix edits the spec under review.
+- AA+BH: no real double click through the UI (low). Single-flight is unit-tested (`game.test.ts`), and `confirm()` also returns early while `pending`.
+- AA: a `401` on the start routes from an unmounted screen (false). `useRouter()` returns Next's context-stable router instance, which still works after the screen unmounts.
+- AA+BH+EC: the other-device line is announced twice (low). It needs two devices, and the fix adds a branch in `sendAction`.
+- VG+BH+EC: `/hjem` hides its own `GET` failure when the store already holds an envelope (low). Showing a failed refresh over a held game is the offline bar's job, deferred to Story 2.8 by this spec.
+- BH: a lost start response, then a re-click, says «annen enhet» (low). The outcome is correct (the life started), and same-`request_id` retries come with Story 2.8.
+- BH: the gate header is duplicated, and `SetupPlaceholder` reuses `LifeGoalScreen.module.css` (low). It is a refactor, and Story 2.3 replaces the placeholder's body.
+- BH: `/hjem`'s static `metadata.title` «Hjem» shows until hydration (low). `FocusManager` sets the gate's title on the first gate. The stale comment is the patch above.
+- BH: e2e doesn't check the announcement or the single `POST` (low). Vitest covers both. The Tab path is the patch above.
+- BH: the `isEnvelope` type guard narrows to `GameErrorEnvelope` without checking `state` (low). `sendAction`'s `if (view)` already handles `undefined`.
+- BH: the `aborted` outcome and a `409` after a cleared store are untested (low). Only `reset()` aborts, and none of its callers run mid-start (EC6 in Review 1).
+- BH: `life-goal.spec.ts` adds sign-ups without noting the shared hourly budget (low). That is 3 sign-ups, far below the limit.
+- EC: the picked goal survives a figures `409` and may name a dropped goal (false). Goals are the code's `LifeGoal` Literal, so a library can't drop one (BH14 in Review 1).
+- EC: `crypto.randomUUID` is missing outside a secure context (low). Same as EC4 in Review 1.
+- EC: `monthFor` throws for other action types (false). `GameAction` has only `start` in this build.
+- EC: a hanging `postAction` keeps «Lagrer …» forever (low). Timeouts, retries and «Prøver fortsatt …» are deferred to Story 2.8.
+- EC: a refetch refused with a non-401 code returns `refetched` silently (low). The spec defines this path, and adding a message changes the spec.
+- EC: the chrome line ignores the refusal code (low). Same as VG2-o2/BH4 in Review 1.
+- EC: a late mount `GET` can overwrite a newer envelope (low). Stale-response ordering is deferred to Story 2.8 by this spec.
+- EC: `gateFor` sends `completed` to `hub` (false). Same as EC2 in Review 1.
 
 ## Design Notes
 

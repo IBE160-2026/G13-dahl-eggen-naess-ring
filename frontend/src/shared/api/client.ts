@@ -5,7 +5,7 @@
 import createClient, { type Client } from "openapi-fetch";
 import { beginRequest } from "./reset";
 import type { components, paths } from "./schema";
-import { acceptEnvelope, type GameEnvelope } from "./store";
+import { acceptEnvelope, setChrome, type GameEnvelope } from "./store";
 
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
 export type FieldCode = components["schemas"]["FieldCode"];
@@ -121,7 +121,11 @@ export async function getGame(signal?: AbortSignal): Promise<GameApiResult> {
     (inner) => api().GET("/api/game", { signal: inner }),
     signal,
   );
-  if (result.kind === "ok") acceptEnvelope(result.data);
+  if (result.kind === "ok") {
+    acceptEnvelope(result.data);
+    // A fresh game replaces any earlier refusal or network line.
+    setChrome(null);
+  }
   return result;
 }
 

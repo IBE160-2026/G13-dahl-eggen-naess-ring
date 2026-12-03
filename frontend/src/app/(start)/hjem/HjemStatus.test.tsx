@@ -5,10 +5,12 @@ import { TRANSPORT_MESSAGE } from "@/features/account/messages";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import { FIGURES_CHANGED_MESSAGE, OTHER_DEVICE_MESSAGE } from "@/shared/api/messages";
 import {
+  HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
   SETUP_ENVELOPE,
   SETUP_VIEW,
+  envelope,
 } from "@/shared/test/fixtures/envelopes";
 
 const replace = vi.fn();
@@ -65,7 +67,28 @@ afterEach(() => {
   announce.mockReset();
 });
 
+async function expectHub(): Promise<void> {
+  const heading = await screen.findByRole("heading", { level: 1, name: "Hjem" });
+  expect(heading).toHaveFocus();
+  expect(document.title).toBe("Hjem · LifeMode");
+  expect(screen.getByText("Du er logget inn.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+}
+
 describe("/hjem, the game root", () => {
+  it("keeps Epic 1's hub body until Story 2.6: «Hjem» with focus and title, and Meny", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    render(<HjemStatus />);
+    await expectHub();
+  });
+
+  it("falls back to the hub when a start view comes without the start texts", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope({ ...NONE_VIEW, start: null }) });
+    render(<HjemStatus />);
+    await expectHub();
+    expect(screen.queryByRole("group", { name: "Livsmål" })).not.toBeInTheDocument();
+  });
+
   it("shows «Laster …», then the life-goal gate with title and focus, unannounced", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     render(<HjemStatus />);

@@ -2,7 +2,7 @@
 // returns. Story 2.9 replaces them with views dumped from the seed states (AD-20).
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
 
-const NBSP = " ";
+const NBSP = "\u00a0";
 
 export const PLAYTHROUGH_ID = "6f1c2b9e-3d4a-4b5c-8d7e-9f0a1b2c3d4e";
 

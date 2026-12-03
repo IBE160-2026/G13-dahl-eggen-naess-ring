@@ -3,7 +3,7 @@
 // Surface 05, «Livsmål» (FR-9, UX-DR37; mockup V.start). A full-screen gate: the three
 // goals as option radio cards with the engine's texts and targets, and one confirm. The
 // confirm is locked until a goal is picked; while the start is saving, it reads «Lagrer …»
-// and keeps focus, and every control is aria-disabled (UX-DR21). Only this screen sends
+// and keeps focus, and every game control is aria-disabled; «Meny» stays live (UX-DR21). Only this screen sends
 // the start (AD-17). The avatar joins it in Story 2.4.
 import Link from "next/link";
 import { useRouter } from "next/navigation";

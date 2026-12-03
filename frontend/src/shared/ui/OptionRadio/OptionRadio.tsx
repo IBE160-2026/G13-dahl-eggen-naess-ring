@@ -60,7 +60,7 @@ export function OptionRadio({
       />
       <span className={styles.body}>
         <span className={styles.titleLine}>
-          <span className={styles.title}>{title}</span>
+          <span>{title}</span>
           {amount !== undefined && <span className={styles.amount}>{amount}</span>}
         </span>
         {meaning !== undefined && <span className={styles.meaning}>{meaning}</span>}
