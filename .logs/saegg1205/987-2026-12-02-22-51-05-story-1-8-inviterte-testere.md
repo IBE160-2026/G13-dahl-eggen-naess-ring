@@ -65,5 +65,11 @@ Gjøre PR #191 klar, slik at review fra en annen deltaker blir det eneste som gj
 - **CI på `2508a83`:** Backend, Frontend og Compose smoke test (med Playwright) passerte. WebKit-feilene fra i går var bare på Windows.
 - **PR #191:** beskrivelsen er oppdatert, og alle tre punktene i sjekklista er krysset av. Den kan merges uten konflikter, og venter bare på review.
 
+- **Manuell sjekk (#193):**
+  - Den lokale databasen hadde kjørt grenens gamle `0003`, så backenden stoppet på `0005`. Rettet uten å røre brukerne: fjernet `tester_codes` og `users.is_test`, satte versjonen til `0002` og migrerte på nytt. Dette gjaldt bare den lokale maskinen.
+  - Med `PLAYTEST_RECORDS=true` ble lista lastet med `load-codes -`. En ny lasting fjernet én adresse, som da hadde bruker men ikke sto på lista.
+  - Sjekket i Chromium (Playwright 1.65.1, kjørt av Claude fordi Chrome-utvidelsen ikke var koblet til). Alle tre radene er OK: tekst på e-postfeltet med fokus, ingen lenker og ingen ny bruker. Samme tekst for adressen med bruker, og den inviterte kom til `/hjem`.
+  - Commit `manual-checks.md` er pushet. PR #191 har «Closes #193», så issuet lukkes først når PR-en er reviewet og merget.
+
 ### Åpne punkter
-- Den manuelle sjekken av lukket påmelding med `PLAYTEST_RECORDS=true` er fortsatt ikke kjørt (#193).
+Ingen. Review av PR #191 fra en annen i gruppa gjenstår, og #192 og #193 lukkes ved merge.
