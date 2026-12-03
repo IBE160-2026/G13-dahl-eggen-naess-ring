@@ -2,7 +2,7 @@
 // browsers against the compose stack: sign up, pick a goal, see the gift, reload (same
 // amount), choose, see the result, «Fortsett» to the hub. Each gate is checked at every
 // width with axe, for horizontal scroll and for the one live region. The marker's fit is
-// checked at 320 px with a long nickname.
+// checked at 320 px with a long nickname and with one just wider than the box.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -73,7 +73,10 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({ p
   await expect(page).toHaveTitle("Du sparte hele pengegaven. · LifeMode");
   await expect(page.getByRole("list", { name: "Hva endret seg" })).toBeVisible();
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Spart.");
+  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Spart");
+  // The menu stays reachable over the result gate (AD-17).
+  await expect(page.getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();
@@ -87,13 +90,18 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({ p
 });
 
 test("a long nickname fits the mirror at 320 px", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
+  // Loaded wide and then narrowed, so the fit rule must run again on the resize.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await startLife(page, LONG_NICKNAME);
   const marker = page.getByTestId("scene-marker");
   await expect(marker).toHaveText(LONG_NICKNAME);
   await expect(page.getByRole("img")).toHaveAccessibleName(new RegExp(LONG_NICKNAME));
-  // Let the font load and the fit rule settle.
-  await page.evaluate(() => document.fonts.ready);
+  await page.setViewportSize({ width: 320, height: 800 });
+  // Let the font load and the fit rule settle after the resize.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
 
   const fit = await marker.evaluate((element) => {
     const box = element.getBoundingClientRect();
@@ -120,4 +128,30 @@ test("a long nickname fits the mirror at 320 px", async ({ page }) => {
   expect(fit.clippedX).toBe(false);
   expect(fit.clippedY).toBe(false);
   expect(fit.lines).toBeLessThanOrEqual(2.01);
+});
+
+test("a nickname wider than the mirror's box drops a size and stays whole", async ({ page }) => {
+  // «Maksimilian» is wider than the 27 % box at the marker size, where it would break
+  // inside the word. At marker-small it fits on one line.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await startLife(page, "Maksimilian");
+  const marker = page.getByTestId("scene-marker");
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      marker.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      }),
+    )
+    .toBe(1);
+  // A short name keeps the marker size.
+  const small = await marker.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  await startLife(page, "Mak");
+  await page.evaluate(() => document.fonts.ready);
+  const normal = await page
+    .getByTestId("scene-marker")
+    .evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(small).toBeLessThan(normal);
 });

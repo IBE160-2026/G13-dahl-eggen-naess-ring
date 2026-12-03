@@ -129,7 +129,7 @@ export const HUB_VIEW: PlayerView = {
     {
       id: RESULT_ID,
       heading: "Du sparte halvparten.",
-      scene: { alt: "Speilbildet smiler: Litt av begge.", marker: "Litt av begge" },
+      scene: { alt: "Speilbildet smiler: Litt av begge", marker: "Litt av begge" },
       chips: [
         { kind: "saved", amount: 9000, text: `9${NBSP}000${NBSP}kr på sparekontoen` },
         { kind: "spent", amount: -9000, text: `−9${NBSP}000${NBSP}kr brukt` },

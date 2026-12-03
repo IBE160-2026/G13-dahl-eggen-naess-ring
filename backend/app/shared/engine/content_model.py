@@ -523,6 +523,11 @@ class GiftOption(ContentModel):
             return True
         return self.shown_from <= amount <= self.shown_to
 
+    def eligible_for(self, amount: int) -> bool:
+        """The one eligibility rule: shown for the gift, and the gift covers it."""
+        saved, spent = self.split(amount)
+        return self.shown_for(amount) and saved + spent <= amount
+
     def split(self, amount: int) -> tuple[int, int]:
         """(saved, spent) for a gift of `amount`; shares are rounded down."""
         if self.price is not None:

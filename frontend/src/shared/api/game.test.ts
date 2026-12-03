@@ -146,19 +146,28 @@ describe("the gift choice and its result", () => {
 
   it("sends the shown calendar's month and opens the result in the same update", async () => {
     postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
-    const seen: unknown[] = [];
-    const stop = subscribe(() => seen.push(getSnapshot().session?.shownResult));
-    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    const seen: [string | undefined, string | null | undefined][] = [];
+    const stop = subscribe(() => {
+      const { envelope, session } = getSnapshot();
+      seen.push([envelope?.state.pending, session?.shownResult]);
+    });
+    // A game month that is neither 1 nor its calendar month, so the test tells them apart.
+    const shown = {
+      ...SETUP_VIEW,
+      calendar: { ...SETUP_VIEW.calendar!, month: 14, calendar_month: 2 },
+    };
+    expect(await sendAction(CHOICE, shown)).toBe("sent");
     stop();
     expect(postAction.mock.calls[0][0]).toMatchObject({
       playthrough_id: PLAYTHROUGH_ID,
-      month: 1,
+      month: 14,
       action: CHOICE,
     });
-    // The envelope and the result arrive together: no update has the hub view without it.
-    const accepted = seen.findIndex((value) => value === RESULT_ID);
-    expect(accepted).toBeGreaterThanOrEqual(0);
-    expect(seen.slice(0, accepted).every((value) => value === null)).toBe(true);
+    // The envelope and the result arrive together: no update has the answer's view
+    // (nothing pending) without the result.
+    const answered = seen.filter(([pending]) => pending === "none");
+    expect(answered.length).toBeGreaterThan(0);
+    expect(answered.every(([, result]) => result === RESULT_ID)).toBe(true);
     expect(getSnapshot().envelope).toEqual(RESULT_ENVELOPE);
   });
 

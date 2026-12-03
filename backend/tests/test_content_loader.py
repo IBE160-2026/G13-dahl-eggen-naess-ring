@@ -607,6 +607,17 @@ def test_a_gift_price_must_equal_a_cited_figure(tree: Tree) -> None:
     ]
 
 
+def test_a_citation_doesnt_exempt_a_gift_price(tree: Tree) -> None:
+    gift = tree.library["events"]["E-000"]
+    gift["source"].append({"citation": "A shop window", "seen": date(2026, 12, 3)})
+    gift["options"][2]["price"] = 9000
+    assert errors_of(tree) == [
+        "library/v1/events/E-000.yaml: options[2].price: 9000 isn't the value of a cited param "
+        "(price_phone_new, price_phone_newest, price_clothes_wardrobe, price_language_trip, "
+        "price_gaming_pc)"
+    ]
+
+
 def test_every_gift_amount_must_show_two_to_four_options(tree: Tree) -> None:
     # Without the gaming PC, a gift of 20 000-30 000 shows three options: still fine.
     options = tree.library["events"]["E-000"]["options"]

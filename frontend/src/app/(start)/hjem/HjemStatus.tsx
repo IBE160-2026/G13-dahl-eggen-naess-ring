@@ -6,7 +6,8 @@
 // gates are full-screen; the hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
 // result closes it in the store, which leads to the gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
-// transport failure asks the player to check the network.
+// transport failure asks the player to check the network. A refusal that lands on the hub
+// (a choice already made in another tab) shows its line there.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -82,6 +83,7 @@ export function HjemStatus() {
         <div className={styles.view}>
           <h1 tabIndex={-1}>Hjem</h1>
           <p>Du er logget inn.</p>
+          {chrome && <p>{chrome}</p>}
           <p>
             <Link href="/meny">Meny</Link>
           </p>

@@ -15,14 +15,21 @@ from app.features.life.engine.gift import GiftChoiceAction, eligible_gift_option
 from app.features.life.engine.section import LifeSection
 from app.shared.engine.actions import StartAction
 from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.draws import DrawStore, draw_index, pengegave_key
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import new_state, section, with_section
-from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set, expected_gift_options
+from app.shared.engine.view import calendar_for, view
+from app.shared.tests.engine_fixtures import (
+    config,
+    content_set,
+    expected_gift_options,
+    gift_event,
+    library,
+)
 
 AMOUNTS = range(10000, 30001, 1000)
 SAVE_ALL, HALF, PHONE, NEWEST, CLOTHES, TRIP, PC = range(7)
@@ -123,6 +130,18 @@ def test_the_calendar_comes_from_the_config(kernel: Kernel) -> None:
     assert calendar.month_labels[0] == "jan" and len(calendar.month_labels) == 12
 
 
+@pytest.mark.parametrize(
+    ("month", "heading"),
+    [
+        (12, "Desember · 15 år · 2026"),
+        (13, "Januar · 16 år · 2027"),
+        (60, "Desember · 19 år · 2030"),
+    ],
+)
+def test_the_calendar_turns_the_year_after_december(month: int, heading: str) -> None:
+    assert calendar_for(month, config()).heading == heading
+
+
 # --- the choice ----------------------------------------------------------------------------------
 
 
@@ -211,4 +230,23 @@ def test_a_missing_or_ineligible_option_is_invalid(
 ) -> None:
     with pytest.raises(ActionRefused) as refused:
         _choose(kernel, _started(kernel, amount), option)
+    assert refused.value.code == "invalid_option"
+
+
+def test_a_purchase_the_gift_cant_cover_is_left_out_and_refused(kernel: Kernel) -> None:
+    # The newest phone (15 990 kr) is in range for a gift of 15 000 kr, but not affordable.
+    gift = gift_event()
+    gift["options"][NEWEST]["shown_from"] = 15000
+    content = ContentSet(configs={"v1": config()}, libraries={"v1": library(gift=gift)})
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": 15000}))
+    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    state = apply(state, start, content, 12345, kernel)
+
+    shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1")).gift
+    assert [option.option for option in shown.options] == [SAVE_ALL, HALF, PHONE, CLOTHES]
+    with pytest.raises(ActionRefused) as refused:
+        apply(state, GiftChoiceAction(type="gift_choice", option=NEWEST), content, 12345, kernel)
     assert refused.value.code == "invalid_option"

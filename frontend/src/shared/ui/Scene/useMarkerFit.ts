@@ -1,8 +1,8 @@
 "use client";
 
 // The marker's fit rule (UX-DR7): Kalam at the `marker` size, unless the text needs more
-// than two lines or overflows its 27 % box; then `marker-small`. Words break with
-// `overflow-wrap: break-word` and are never cut off. The class is set on the element
+// than two lines or holds a word wider than its 27 % box; then `marker-small`. A word still
+// too wide there breaks with `overflow-wrap: break-word` and is never cut off. The class is set on the element
 // directly, so measuring never waits for a render.
 import { useLayoutEffect, type RefObject } from "react";
 
@@ -13,7 +13,11 @@ function fits(element: HTMLElement): boolean {
   // Lines are counted from the box, not the scroll height: Kalam's glyphs reach past a
   // line-height of 1 without adding a line.
   const tooTall = lineHeight > 0 && element.clientHeight > MAX_LINES * lineHeight + 1;
+  // A word wider than the box only shows when it may not break: `break-word` would
+  // otherwise split it and keep the scroll width inside the box.
+  element.style.overflowWrap = "normal";
   const tooWide = element.scrollWidth > element.clientWidth + 1;
+  element.style.overflowWrap = "";
   return !tooTall && !tooWide;
 }
 
@@ -26,11 +30,17 @@ export function useMarkerFit(ref: RefObject<HTMLElement | null>, text: string, s
       if (!fits(element)) element.classList.add(small);
     };
     check();
+    // Kalam may load after the first measure; a check after cleanup is dropped.
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) check();
+    });
     // The scene scales with the window; the box and the fit change with it.
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(check);
-    if (element.parentElement) observer.observe(element.parentElement);
-    void document.fonts?.ready.then(check);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    if (observer && element.parentElement) observer.observe(element.parentElement);
+    return () => {
+      live = false;
+      observer?.disconnect();
+    };
   }, [ref, text, small]);
 }

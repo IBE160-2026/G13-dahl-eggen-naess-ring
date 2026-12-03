@@ -189,7 +189,7 @@ context:
   - Set `shownResult` on success.
   - Add `closeResult()`.
 - `frontend/src/shared/gates/gateFor.ts`: `Gate` adds `result`.
-- `frontend/src/features/life/GiftScreen.tsx` (+ `.module.css`) replaces `SetupPlaceholder.tsx`, which is deleted, along with its header, meny link and chrome line.
+- `frontend/src/features/life/GiftScreen.tsx` (+ `.module.css`) replaces `SetupPlaceholder.tsx`, which is deleted. `GiftScreen` keeps the placeholder's header, «Meny» link and chrome line (changed in Review 1, see the Spec Change Log).
 - `frontend/src/app/(start)/hjem/HjemStatus.tsx`:
   - `TITLES.setup` is «Pengegave», and `TITLES.result` is the entry's heading.
   - Render `GiftScreen` for `setup` and `ResultView` for `result`.
@@ -255,13 +255,19 @@ Choices made while building, where the spec left room or the code had to differ 
 - The ledger raises `LedgerError` on an amount ≤ 0 as well as on an overdraw; callers skip zero amounts, so it never fires in play.
 - The loader counts gift events only when every event file parsed, so a broken gift file reports its schema error, not also "no gift event".
 - `TEXT_KEY_PLACEHOLDERS` in `content_model.py` holds the per-key placeholder rule; `allowed_placeholders(kind, key)` is the one lookup.
-- Scene colours: the poster dot and the blush use a new `scene-accent` (the mockup's coral) instead of `scene-phone`, so a phone room layer can't recolour them. `--sc-beam` isn't a token: `Scene.module.css` sets it to `var(--sc-wall-lit)`. The room-layer groups (moped, helmet, crack, note) are left out of `art.tsx` until Epic 8.
+- Scene colours: the poster dot and the blush use a new `scene-accent` (the mockup's coral) instead of `scene-phone`, so a phone room layer can't recolour them. `--sc-beam` isn't a token: `Scene.module.css` sets it to `var(--sc-wall-lit)`, and to `var(--sc-wall)` when the scene box is wider than the art. The room-layer groups (moped, helmet, crack, note) are left out of `art.tsx` until Epic 8.
 - Marker fit: lines are counted from the box height, not `scrollHeight`, because Kalam's ascent and descent (about 1.6em) spill past a line-height of 1. `marker-small` got `lineHeight: 1.6` in DESIGN.md so two small lines hold the glyphs and the e2e's `scrollHeight <= clientHeight` holds.
 - Chip text is one engine string, so the amount isn't bold as in the mockup. The current-account line shows for «Sett alt på sparekontoen» too (the mockup leaves it out), because the spec's rule leaves out only unchanged balances.
 - `HjemStatus` falls back to the hub if a setup gate comes without its `gift` part (as it already did for a start gate without `start`).
 - Local rows from Story 2.2 lack the new sections' data (no pengegave): clear them with `python -m app.cli clear-game-data`.
+- Review 2 (2026-12-03) changed four things the text above doesn't say: surface 13 has the top bar with «Meny» (AD-17; the mockup has none), as surface 07 got in Review 1; the hub shows a refusal's line when a refusal lands there (`already_chosen`); `T-016` has no full stop after the marker; and the clothes option reads «Handle nye klær».
 
 ## Spec Change Log
+
+- **2026-12-03, Review 1 (E7):** the Code Map said `GiftScreen` drops the placeholder's header, «Meny» link and chrome line, as the mockup's `V.gave` has none. `GiftScreen` keeps them, because AD-17 keeps `/meny` reachable over a full-screen gate. The Code Map line was corrected in Review 2.
+- **2026-12-03, Review 1 (E4, B2):** a refusal with a view shows the server's own message. Only `game_changed` shows the figures line, and another playthrough the device line (`game.ts`).
+- **2026-12-03, Review 2 (code review of PR #209):** surface 13 has the same top bar with «Meny» (AD-17), decided by the human. The hub shows a refusal's line when a refusal lands there. `T-016` has no full stop after the marker, and the clothes option reads «Handle nye klær», decided by the human. Gift prices are never exempt from the cited-figure check.
+- **2026-12-03, after Review 2 (issues #211, #212):** the marker also drops to `marker-small` when one word is wider than the 27 % box; before, `break-word` hid that and only the two-line rule fired. The beam goes out when the scene box is wider than the art (a container query at 371 px), where it ended in a hard edge on the wall; the mockup turns it off from 768 px.
 
 ## Review Triage Log
 
@@ -286,6 +292,65 @@ Review 1 (2026-12-03): blind hunter (B), edge-case hunter (E) and verification g
 | B12 | The «Spar halvparten» button shows only the spent half | false | It matches the mockup (`−9 250 kr`) and the spec's `amount` rule | reject |
 | B13 | The spec says `in-review` while the sprint status says `in-progress` | false | Step 5 of the build syncs the sprint status | reject |
 
+### Review Findings
+
+Review 2 (2026-12-03), PR #209, backend and content chunk: blind hunter (B), edge-case hunter (E), verification gap (V) and acceptance auditor (A). The frontend chunk is reviewed in a separate run.
+
+- [x] [Review][Patch] «Handle klær til skolestart» is offered in January, since the pengegave always arrives in month 1. Decided by the human on 2026-12-03 (review 2): rename to «Handle nye klær» in `E-000.yaml` and in the option table. Low. (B) [content/library/v1/events/E-000.yaml]
+- [x] [Review][Patch] A free-text citation in the gift event's `source` switches off the price-equals-cited-figure check: `_amount_errors` returns `[]` when any source has no param, and `GiftEvent._rules` only needs a non-empty `source`. Gift purchases should require param sources and never be exempt; add a loader test. Medium. (B, E, A) [backend/app/shared/content/check.py:236]
+- [x] [Review][Patch] The affordability half of `eligible_gift_options` (`saved + spent <= amount`) has no test: deleting the clause passes every test, and an unaffordable in-range purchase would then reach `ledger.pay` and answer 500. Add one test with an in-range purchase the gift can't cover, asserting the view's options and the `invalid_option` refusal. Medium. (V, A) [backend/app/features/life/engine/gift.py:43]
+- [x] [Review][Patch] The eligibility rule is written twice (`eligible_gift_options` and `_gift_errors`), against the decision "one eligibility check". Put the predicate on `GiftOption` and call it from both, so the content check and the game can't drift. Low. (B, A) [backend/app/features/life/engine/gift.py:43, backend/app/shared/content/check.py:268]
+- [x] [Review][Patch] `T-016` ends in a full stop after `{marker}`, so the markers «England!» and «Ny mobil!» give the alt text «Speilbildet smiler: England!.». Drop the full stop in `T-016`. Low. (B) [content/library/v1/texts/T-016.yaml:7]
+- [x] [Review][Patch] `calendar_for` is only tested for month 1; `month // 12` in place of `divmod(month - 1, 12)` would pass. Add a parametrized test for months 12, 13 and 60. Low. (V) [backend/app/shared/engine/view.py]
+
+**Rejected**
+
+- Story 2.2 rows get stuck and `gift_choice` answers 500 (B, E, V) — low: real, but the frozen Decisions chose no state upgrade and `clear-game-data`, and the PR checklist says so. Same verdict as Review 1 (E3, B4).
+- `check_sections` lets a slice write kernel sections (B) — false: that's AD-21 and the frozen decision. Same as Review 1 (B3).
+- Purchase prices are charged from the event YAML, not the pinned config (B) — low: the check ties each price to a cited figure; `price_param` would change the approved schema. Same as Review 1 (B10).
+- A purchase range no amount can draw is dead content (B) — low: v1 is correct and the fix is a new check. Same as Review 1 (B9).
+- `already_chosen` for every state that isn't `setup_gift` (B) — false: in this build the only other states come after the choice. Story 2.4 owns the rows it adds. Same as Review 1 (B5).
+- `receive`/`pay`/`transfer` accept a flow class of the wrong direction, and `open_month` accepts any month (B, E) — low: the only caller passes the right classes, and the fix adds guards for calls nothing makes.
+- «Spar halvparten, bruk resten» spends half on nothing and the button shows only the spent half (B) — false: that's the decided option (save 50 %, spend 50 %) and the mockup's `amount`. Same as Review 1 (B12).
+- `GiftOption.tip` is unused (B) — false: the spec's schema lists `tip?`.
+- `T-012` gives «−9 000 kr brukt», a minus plus "brukt" (B) — false: that's the UX form («−6 593 kr brukt», EXPERIENCE.md).
+- Two unverified prices ship in config v1 (B) — low: tracked in issue #208 and in the PR checklist.
+- Missing API tests: a resume after the choice, a reused request id, two concurrent choices (B) — low: the engine test covers the view after the choice, the reused-id test covers every action, and the second choice is tested in sequence; a concurrency test is a new harness for a path the row lock already serialises.
+- The view can't tell whether a result was seen (B) — false: the client keeps that (`shownResult`); it belongs to the frontend chunk.
+- `START_AGE` in `view.py`, no bounds in `calendar_for`, `month_labels` in every view (B) — low: one user today. Same as Review 1 (B11).
+- Small clean-ups: `MARKER_MAX_LENGTH`, `EVENT_TYPES`, the 18 500 example, unchecked pre-filled draws, draw-key ownership, `_replayed_result` parsing twice, `gift_event()` scanning (B) — low: no named harm.
+- `render_result` raises if a library is edited after the choice (E) — low: a playthrough pins its library version; only an unfrozen library on a developer machine can change under it.
+- Nothing requires `scene_alt` to contain `{marker}`/`{nickname}` or the heading `{amount}` (A) — low: v1's texts are right and the fix is a new check.
+- The seed-exclusion test wasn't extended and the view after the choice isn't checked for `stress`/`social` (A) — false: `test_after_the_choice_nothing_is_pending_and_the_result_is_shown` compares the whole result entry, and the new exclusion test covers the gift view.
+
+Review 2, frontend chunk (2026-12-03): the same four reviewers on `frontend/` (without the generated `schema.d.ts`).
+
+- [x] [Review][Patch] The result gate (surface 13) had no «Meny» link, so `/meny` and logging out couldn't be reached there (AD-17). Decided by the human on 2026-12-03 (review 2): `ResultView` gets the same top bar with «Meny» as surfaces 05 and 07, although the mockup's `V.resultat` has no header. Medium. (B, E) [frontend/src/shared/ui/ResultView/ResultView.tsx]
+- [x] [Review][Patch] An `already_chosen` refusal moves the player to the hub, and the hub body shows no chrome line, so «Du har allerede valgt her.» is announced but never visible (the Decisions say a refusal on surface 07 is visible as well as announced). Show the chrome line on the hub, with a test. Medium. (B, E, A) [frontend/src/app/(start)/hjem/HjemStatus.tsx:83]
+- [x] [Review][Patch] The two "no hub render in between" tests can't fail: `HjemStatus.test.tsx` looks at the DOM from a store listener, which runs before React renders, and `game.test.ts` records only `shownResult`, so an envelope-then-result update in two steps passes. Watch the DOM with a `MutationObserver`, and record the view's `pending` with `shownResult` at each emit. Medium. (B, E, A) [frontend/src/app/(start)/hjem/HjemStatus.test.tsx:166, frontend/src/shared/api/game.test.ts:147]
+- [x] [Review][Patch] No test sends a 401 to a gift choice: deleting the `logged-out` route in `GiftScreen.choose` passes every test and leaves the player on «Laster …». Add the case. Medium. (V) [frontend/src/features/life/GiftScreen.tsx:41]
+- [x] [Review][Patch] The marker's re-fit on resize is never exercised: the e2e sets 320 px before the page loads. Load wide, then narrow to 320 px before measuring. Medium. (V) [frontend/e2e/gift.spec.ts:95]
+- [x] [Review][Patch] «sends the shown calendar's month» can't tell the calendar's month from a constant 1 or from `calendar_month`: every fixture has month 1. Use a view with `month: 14`, `calendar_month: 2`. Low. (V) [frontend/src/shared/api/game.test.ts:147]
+- [x] [Review][Patch] No test checks that only the chosen option reads «Lagrer …»: `saving={pending}` would pass. Assert that another option keeps its amount. Low. (V) [frontend/src/app/(start)/hjem/HjemStatus.test.tsx:160]
+- [x] [Review][Patch] `useMarkerFit` skips the font-load re-check when `ResizeObserver` is missing, and the re-check can run after unmount or a text change. Start it before the early return and drop it on cleanup. Low. (B, E) [frontend/src/shared/ui/Scene/useMarkerFit.ts:30]
+- [x] [Review][Defer] A setup gate without a gift falls back to the hub, untested and with no way on [frontend/src/app/(start)/hjem/HjemStatus.tsx:68] — deferred: not reachable in this build, since the engine sends `setup_gift` only with a gift; Story 2.4 adds `setup_avatar` and replaces the branch. (B, E, V)
+
+**Rejected (frontend chunk)**
+
+- The width half of the marker-fit rule can't fire, since `overflow-wrap: break-word` keeps `scrollWidth` within the box (A) — maybe-false, low: it needs a browser measurement with an 8–12 character nickname at 320 px, and the fix depends on whether mid-word breaking at 22 px is wanted.
+- The beam isn't switched off on wide screens as in the mockup (A) — maybe-false, low: not confirmed visually; the Implementation Notes record the `wall-lit` choice and leave the wide case to Epic 8. Worth a look at 900 and 1280 px.
+- The Code Map still says the header and Meny link are deleted, and the Spec Change Log is empty (A) — rejected by rule: the fix edits the spec under review. The change is in the Review 1 triage log (E7, E4/B2).
+- `monthFor` throws when `calendar` is null (B, E) — false: every row's view has a calendar. Same as Review 1 (E6).
+- A refusal with an empty message shows nothing (B, E) — false: every `ErrorCode` has a message.
+- `shownResult` can go stale (B, E) — false: `gateFor` opens a result only when its id is in `view.results`, the server names a `result_id` only for an entry in the open month, and «Fortsett» clears it.
+- Duplicate React keys in `ResultView` and `Timeline` (B, E) — false: a result has at most one chip per kind, its outcome lines differ, and the twelve month labels are distinct.
+- The saved chip has a neutral key (B, E) — low: only one side needs a colour to tell them apart, and the auditor found the result view conforming to the mockup.
+- `gift.spec.ts` expects four buttons on a random gift (B) — false: every amount shows exactly four options (Design Notes).
+- The alt texts in the diff end in a full stop (A) — already fixed with the `T-016` patch above.
+- `EventOptions` has no group semantics, and `inert` hides the date on surface 07 (B) — low: the spec asks for the inert timeline; grouping is a new pattern for Story 2.5's events.
+- `Timeline` doesn't guard `calendar_month` or the label count, and `GiftScreen` doesn't guard an empty option list (E) — low: the engine sends twelve labels, months 1–12 and 2–4 options.
+- Clean-ups: duplicated artwork and hidden geometry in `art.tsx`, the copied top bar and raw pixel sizes, `gateFor` and `shownResultOf` doing one lookup twice, outcome icons, `Scene.test.tsx` rendering only `selfie`, thin marker-fit coverage, e2e helpers and text coupling, `data-testid` in production (B) — low: no named harm in this story.
+
 ## Design Notes
 
 The kernel owns balances, draws, choices and results because every slice reads them (spine line 38). `life` owns the gift because it owns the start and the events. So `life`'s handler changes kernel sections only through `ledger`/`draws`/`choices`/`results` functions. That's why `check_sections` keeps `core` closed but opens the other kernel sections.
@@ -298,7 +363,7 @@ The kernel owns balances, draws, choices and results because every slice reads t
 | Spar halvparten, bruk resten | all | save 50 %, spend 50 % | 0 / +2 | Du sparte halvparten. / Litt av begge | n/a |
 | Kjøp ny mobil | 10 000–15 000 | −9 490 | 0 / +3 | Du kjøpte ny mobil. / Ny mobil | `price_phone_new` 9 490: Apple Norway's price for the cheapest new iPhone (17e), from Tek.no «Apple skrur opp iPhone-prisene», 12 Sept 2026, `sourced` |
 | Kjøp den nyeste mobilen | 16 000–19 000 | −15 990 | 0 / +5 | Du kjøpte den nyeste mobilen. / Ny mobil! | `price_phone_newest` 15 990: Apple Norway's price for the newest iPhone (18 Pro), same Tek.no article, `sourced` |
-| Handle klær til skolestart | 10 000–15 000 | −4 120 | 0 / +4 | Du handlet nye klær. / Nye klær | `price_clothes_wardrobe` 4 120: SIFO's reference budget 2026, clothes and shoes for ages 14–17, 1 030 kr a month × 4 (the research behind `price_shopping_trip`), `assumption` |
+| Handle nye klær | 10 000–15 000 | −4 120 | 0 / +4 | Du handlet nye klær. / Nye klær | `price_clothes_wardrobe` 4 120: SIFO's reference budget 2026, clothes and shoes for ages 14–17, 1 030 kr a month × 4 (the research behind `price_shopping_trip`), `assumption` |
 | Språkreise til England i to uker | 16 000–30 000 | −12 800 | −2 / +6 | Du skal på språkreise! / England! | `price_language_trip` 12 800: Språkreisebyrået AS on kursagenten.no, two weeks of English for young people in London from 12 800 kr. Read from search results only (the page refused the fetch), and whether the flight is included isn't confirmed, so `partly_sourced` |
 | Kjøp gaming-PC | 20 000–30 000 | −18 495 | 0 / +4 | Du kjøpte en gaming-PC. / Ny PC | `price_gaming_pc` 18 495: Prisjakt, the cheapest ready-built desktop with an RTX 5060 at 18 495 kr; six such desktops cost 18 495–26 047 kr, median 23 466 (prisjakt.no/s/gaming-pc-5060/), `sourced` |
 

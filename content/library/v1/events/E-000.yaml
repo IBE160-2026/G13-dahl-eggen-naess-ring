@@ -49,7 +49,7 @@ options:
     social: 5
     result: Du kjøpte den nyeste mobilen.
     marker: Ny mobil!
-  - text: Handle klær til skolestart
+  - text: Handle nye klær
     price: 4120
     shown_from: 10000
     shown_to: 15000

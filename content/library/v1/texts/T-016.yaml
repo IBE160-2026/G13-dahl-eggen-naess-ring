@@ -4,4 +4,4 @@ version: 1
 kind: result
 key: scene_alt
 placeholders: [marker]
-text: "Speilbildet smiler: {marker}."
+text: "Speilbildet smiler: {marker}"

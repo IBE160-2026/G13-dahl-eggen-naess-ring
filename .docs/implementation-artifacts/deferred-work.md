@@ -81,3 +81,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-10-change-my-password.md`
   summary: Locked controls in `/meny` (the submits in `ChangePasswordSheet`, `DeleteAccountSheet` and `NicknameSheet`, and the `MenuActions` rows) set `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls.
   evidence: PR #207 review (Acceptance Auditor): `epic-1-context.md` says "a locked submit uses `aria-disabled` and stays focusable, with `aria-describedby` pointing at the reason". Pre-existing since Stories 1.6 and 1.7; Story 1.10 copied the pattern. Fix it once for every menu control.
+
+## Deferred from: code review of spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
+  summary: For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
+  evidence: PR #209 review (Blind Hunter, Edge Case Hunter, Verification Gap): `HjemStatus.tsx` has `if (gate === "setup" && !view.gift) gate = "hub"` and `SetupPlaceholder.tsx` is deleted. Not reachable in Story 2.3, since the engine sends `setup_gift` only with a gift.

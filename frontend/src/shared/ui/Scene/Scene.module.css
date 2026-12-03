@@ -1,10 +1,11 @@
 /* The mirror scene (DESIGN: {components.scene}; mockup lines 153-166). The wide wall
    behind the art is `scene-wall`, so a wider box than the art's 362/470 reads as one room. */
 .scene {
-  /* The light on the wall; the wide room scene (Epic 8) sets it to scene-wall. */
+  /* The light on the wall. */
   --sc-beam: var(--sc-wall-lit);
 
   position: relative;
+  container-type: inline-size;
   width: 100%;
   max-height: 480px;
   overflow: hidden;
@@ -20,6 +21,14 @@
   height: 100%;
   margin: 0 auto;
   aspect-ratio: 362 / 470;
+}
+
+/* A box wider than the art (480px high gives 370px) would cut the beam off in a hard edge
+   on the plain wall, so the beam goes out there (mockup: off from 768px). */
+@container (min-width: 371px) {
+  .inner {
+    --sc-beam: var(--sc-wall);
+  }
 }
 
 .art {

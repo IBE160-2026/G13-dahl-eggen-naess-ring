@@ -37,12 +37,7 @@ class GiftChoiceAction(ActionModel):
 
 def eligible_gift_options(event: GiftEvent, amount: int) -> list[int]:
     """The indexes of the options a gift of `amount` shows, in content order."""
-    eligible = []
-    for index, option in enumerate(event.options):
-        saved, spent = option.split(amount)
-        if option.shown_for(amount) and saved + spent <= amount:
-            eligible.append(index)
-    return eligible
+    return [index for index, option in enumerate(event.options) if option.eligible_for(amount)]
 
 
 def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: KernelContext) -> S:

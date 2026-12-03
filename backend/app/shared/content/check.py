@@ -234,9 +234,13 @@ def _option_amounts(event: Event | GiftEvent) -> Iterator[tuple[int, str, int]]:
 
 
 def _amount_errors(event: Event | GiftEvent, figures: ConfigFigures) -> list[str]:
-    """Every amount equals a cited param's value; an event with a citation is exempt."""
-    # A citation exempts the event; an unknown param is already its own error.
-    if any(ref.param not in ConfigFigures.model_fields for ref in event.source):
+    """Every amount equals a cited param's value; a regular event with a citation is exempt.
+
+    A gift event is never exempt: each purchase price is a config figure (FR-11).
+    """
+    # An unknown param is already its own error. A citation exempts a regular event only.
+    refs = [ref for ref in event.source if ref.param is not None or isinstance(event, Event)]
+    if any(ref.param not in ConfigFigures.model_fields for ref in refs):
         return []
     cited: set[int] = set()
     for ref in event.source:
@@ -249,7 +253,7 @@ def _amount_errors(event: Event | GiftEvent, figures: ConfigFigures) -> list[str
         if amount and amount not in cited:
             errors.append(
                 f"options[{index}].{name}: {amount} isn't the value of a cited param "
-                f"({', '.join(r.param or '' for r in event.source)})"
+                f"({', '.join(r.param for r in event.source if r.param)})"
             )
     return errors
 
@@ -278,11 +282,10 @@ def _gift_errors(event: GiftEvent, figures: ConfigFigures) -> list[str]:
                 f"(needs {GIFT_MIN_SHOWN}-{GIFT_MAX_SHOWN})"
             )
         for index, option in shown:
-            saved, spent = option.split(amount)
-            if saved + spent > amount:
+            if not option.eligible_for(amount):
                 errors.append(
-                    f"options[{index}].price: {spent} is more than a gift of {amount} it is "
-                    "shown for"
+                    f"options[{index}].price: {option.split(amount)[1]} is more than a gift of "
+                    f"{amount} it is shown for"
                 )
     return errors
 

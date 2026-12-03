@@ -162,15 +162,27 @@ describe("/hjem, the game root", () => {
     for (const button of screen.getAllByRole("button")) {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
+    // Only the chosen option reads «Lagrer …»; the others keep their amount.
+    expect(screen.getByRole("button", { name: /Sett alt på sparekontoen/ })).toHaveTextContent(
+      /18.000.kr spart/,
+    );
+    expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
 
-    // No render shows the hub between the choice and the result.
+    // No render shows the hub between the choice and the result: no node holding the
+    // hub's line is ever added, also not one that the next render removes again.
     const hubSeen = vi.fn();
-    const { subscribe } = await import("@/shared/api/store");
-    const stop = subscribe(() => {
-      if (screen.queryByText("Du er logget inn.")) hubSeen();
-    });
+    const look = (records: MutationRecord[]) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.textContent?.includes("Du er logget inn.")) hubSeen();
+        }
+      }
+    };
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true });
     await act(async () => answer({ kind: "ok", data: RESULT_ENVELOPE }));
-    stop();
+    look(observer.takeRecords());
+    observer.disconnect();
     const heading = await screen.findByRole("heading", { level: 1, name: "Du sparte halvparten." });
     expect(heading).toHaveFocus();
     expect(document.title).toBe("Du sparte halvparten. · LifeMode");
@@ -200,6 +212,35 @@ describe("/hjem, the game root", () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: GIFT_HEADING })).toBeInTheDocument();
     expect(announce).toHaveBeenLastCalledWith(message);
+  });
+
+  it("a choice already made elsewhere lands on the hub with the server's message", async () => {
+    const message = "Du har allerede valgt her.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "already_chosen", message, state: HUB_VIEW },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Hjem" })).toHaveFocus();
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it("a 401 on the gift choice resets the client and goes to the login page", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 401,
+      error: { code: "not_logged_in", message: "" },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+    expect(getSnapshot().envelope).toBeNull();
   });
 
   it("a reload after the choice shows no result gate", async () => {

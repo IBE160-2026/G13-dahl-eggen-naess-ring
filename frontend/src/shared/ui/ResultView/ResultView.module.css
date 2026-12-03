@@ -5,6 +5,32 @@
   margin: 0 auto;
 }
 
+/* The same top bar as surfaces 05 and 07. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.menu {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .heading {
   margin-top: var(--space-5);
 }

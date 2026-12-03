@@ -22,6 +22,9 @@ describe("ResultView", () => {
       items.map((item) => item.querySelector("[data-icon]")?.getAttribute("data-icon")),
     ).toEqual(["check", "down", "dash"]);
     expect(screen.getAllByRole("img")).toHaveLength(1);
+    // «Meny» is the only link: the menu stays reachable over the gate (AD-17).
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(screen.getByRole("img")).toHaveAccessibleName(RESULT.scene.alt);
   });
 

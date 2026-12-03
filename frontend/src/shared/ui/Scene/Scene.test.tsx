@@ -6,10 +6,10 @@ describe("Scene", () => {
   it.each(["selfie", "glad"] as const)(
     "the %s scene is one image named by its alt, which holds the marker",
     (art) => {
-      render(<Scene art={art} alt="Speilbildet smiler: Litt av begge." marker="Litt av begge" />);
+      render(<Scene art={art} alt="Speilbildet smiler: Litt av begge" marker="Litt av begge" />);
       const images = screen.getAllByRole("img");
       expect(images).toHaveLength(1);
-      expect(images[0]).toHaveAccessibleName("Speilbildet smiler: Litt av begge.");
+      expect(images[0]).toHaveAccessibleName("Speilbildet smiler: Litt av begge");
       expect(images[0].querySelector("svg")).toHaveAttribute("aria-hidden", "true");
       expect(screen.getByTestId("scene-marker")).toHaveTextContent("Litt av begge");
     },
