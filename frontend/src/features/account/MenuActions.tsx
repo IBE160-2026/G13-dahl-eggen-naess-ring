@@ -1,14 +1,14 @@
 "use client";
 
-// Surface 26, «Meny» (FR-1, FR-5, FR-44, UX-DR33; mockup V.meny). Story 1.4 builds the
+// Surface 26, «Meny» (FR-1, FR-4, FR-5, FR-44, UX-DR33; mockup V.meny). Story 1.4 builds the
 // information row and the two logouts, Story 1.6 the nickname row and its sheet, Story 1.7 the
-// «Slett bruker» row and its sheet; the password and new life rows come with their stories.
-// /meny is a game route: it checks the session once on load, and a 401 ends on the login page.
-// The same GET /api/game gives the nickname row its value; until it answers, the row is locked.
-// After a nickname change it is fetched once more. The logouts and the deletion share one
-// flight: while one is pending, every row is locked, and none is ever retried by itself
-// (AD-18). A lost answer is never taken as done: one GET /api/game decides, and only a 401
-// counts as logged out.
+// «Slett bruker» row and its sheet, Story 1.10 the «Endre passord» row and its sheet; the new
+// life row comes with its story. /meny is a game route: it checks the session once on load,
+// and a 401 ends on the login page. The same GET /api/game gives the nickname row its value;
+// until it answers, the row is locked. After a nickname change it is fetched once more. The
+// logouts, the deletion and the password change share one flight: while one is pending, every
+// row is locked, and none is ever retried by itself (AD-18). A lost logout or deletion is never
+// taken as done: one GET /api/game decides, and only a 401 counts as logged out.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +26,8 @@ import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
-import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE } from "./messages";
+import { LOGGED_OUT_HREF, PASSWORD_CHANGED, TRANSPORT_MESSAGE } from "./messages";
+import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { NicknameSheet } from "./NicknameSheet";
 import styles from "./MenuActions.module.css";
@@ -50,10 +51,11 @@ function isNotLoggedIn(result: ApiResult<unknown, ErrorEnvelope | GameErrorEnvel
 export function MenuActions() {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // The menu's one flight: a logout or the deletion (AD-18).
+  // The menu's one flight: a logout, the deletion or the password change (AD-18).
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [failed, setFailed] = useState<{ logout: Logout; message: string } | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [nicknameOpen, setNicknameOpen] = useState(false);
@@ -95,7 +97,7 @@ export function MenuActions() {
     else void getGame().then(applyGame);
   }
 
-  /** Claims the flight; false while a logout or the deletion is pending. */
+  /** Claims the flight; false while a logout, the deletion or a password change is pending. */
   function claim(): boolean {
     if (pendingRef.current) return false;
     pendingRef.current = true;
@@ -106,6 +108,12 @@ export function MenuActions() {
   function release() {
     pendingRef.current = false;
     setPending(false);
+  }
+
+  function passwordChanged() {
+    // This device stays logged in, on /meny (FR-4).
+    setPasswordOpen(false);
+    announce(PASSWORD_CHANGED);
   }
 
   /** The session is gone: after the deletion, `/`; otherwise where the sheet says. */
@@ -186,6 +194,21 @@ export function MenuActions() {
           </button>
         </li>
         <li>
+          <button
+            type="button"
+            className={styles.row}
+            aria-haspopup="dialog"
+            aria-disabled={locked}
+            onClick={() => {
+              if (!pendingRef.current) setPasswordOpen(true);
+            }}
+          >
+            <Icon name="lock" />
+            Endre passord
+            <Icon name="chev" size="sm" className={styles.end} />
+          </button>
+        </li>
+        <li>
           <Link
             href="/personvern"
             className={styles.row}
@@ -258,6 +281,16 @@ export function MenuActions() {
         nickname={nickname ?? ""}
         onClose={() => setNicknameOpen(false)}
         onSaved={nicknameSaved}
+        onLoggedOut={loggedOut}
+      />
+
+      <ChangePasswordSheet
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        locked={pending}
+        claim={claim}
+        release={release}
+        onChanged={passwordChanged}
         onLoggedOut={loggedOut}
       />
 

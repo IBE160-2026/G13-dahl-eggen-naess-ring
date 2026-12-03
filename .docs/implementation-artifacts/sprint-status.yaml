@@ -45,7 +45,7 @@ development_status:
   1-7-delete-my-user: done
   1-8-let-only-invited-testers-sign-up-in-the-playtest: backlog
   1-9-reach-the-app-in-the-playtest-environment: backlog
-  1-10-change-my-password: backlog
+  1-10-change-my-password: done
   epic-1-retrospective: optional
 
   epic-2: in-progress

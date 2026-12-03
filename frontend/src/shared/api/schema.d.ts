@@ -52,6 +52,31 @@ export interface paths {
         patch: operations["change_nickname_api_account_patch"];
         trace?: never;
     };
+    "/api/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Password
+         * @description Change the player's password with the current one (FR-4). This device stays
+         *     logged in on a new session and cookie; every old session, this one included, and
+         *     every unused reset link goes, so a copied cookie stops working too.
+         *
+         *     Never `429`: at the login limit the answer is `401` and this session ends, as on
+         *     deletion.
+         */
+        put: operations["change_password_api_account_password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -211,6 +236,16 @@ export interface components {
             heading: string;
             /** Month Labels */
             month_labels: string[];
+        };
+        /**
+         * ChangePasswordRequest
+         * @description Both required. Strict: a JSON `null` or another type is `wrong_type`.
+         */
+        ChangePasswordRequest: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
         };
         /** ChipView */
         ChipView: {
@@ -749,6 +784,64 @@ export interface operations {
                 };
             };
             /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_password_api_account_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `wrong_password`, with the current password's field code in `fields`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`: the new password is too short or too long, or a field is missing or not a string. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`, also when the playtest lacks X-Client-IP. */
             500: {
                 headers: {
                     [name: string]: unknown;

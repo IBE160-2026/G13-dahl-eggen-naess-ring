@@ -51,7 +51,7 @@
 
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
   summary: `log_in` (Story 1.4, `sessions_api.py`) never locks `users`, so a login with the old password that is mid-bcrypt when a reset or logout everywhere commits can insert a session afterwards; lock `users … FOR UPDATE` and re-check `password_hash` before creating the session.
-  evidence: Story 1.5 review (E8): the spine's "no session left alive after a completed reset" and FR-5's logout everywhere both assume no session is created concurrently; the window is the ~250 ms bcrypt. Pre-existing since Story 1.4.
+  evidence: Story 1.5 review (E8): the spine's "no session left alive after a completed reset" and FR-5's logout everywhere both assume no session is created concurrently; the window is the ~250 ms bcrypt. Pre-existing since Story 1.4. Story 1.7 (PR #201 review) adds a second trigger: a login mid-bcrypt when `DELETE /api/account` commits inserts a session for a deleted user, a foreign-key violation that gives `500 internal_error` and an `error` log line the daily monitoring alerts on. The same lock and re-check fixes it, answering `401` when the user is gone. Story 1.10 (build review, EC2) adds a third trigger: a login with the old password mid-bcrypt when `PUT /api/account/password` commits still creates a session, so another device stays logged in after the change, though FR-4 promises every other device logged out. The same lock and re-check fixes it.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-7-delete-my-user.md`
   summary: Test the job runner's path where `pg_advisory_unlock` fails, so the lock connection is invalidated and the next run takes the lock again.
@@ -75,3 +75,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
   summary: Story 2.6's selection step must never draw the gift event (`type: gift`, `E-000`); propose only `LibraryVersion.regular_events`.
   evidence: The gift event lives in `events/` beside the regular events (spec 2.3 Decisions); the content check already skips it in the regular counts. Added to Story 2.6's acceptance criteria in `epics.md`.
+
+## Deferred from: code review of spec-1-10-change-my-password (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-1-10-change-my-password.md`
+  summary: Locked controls in `/meny` (the submits in `ChangePasswordSheet`, `DeleteAccountSheet` and `NicknameSheet`, and the `MenuActions` rows) set `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls.
+  evidence: PR #207 review (Acceptance Auditor): `epic-1-context.md` says "a locked submit uses `aria-disabled` and stays focusable, with `aria-describedby` pointing at the reason". Pre-existing since Stories 1.6 and 1.7; Story 1.10 copied the pattern. Fix it once for every menu control.

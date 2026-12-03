@@ -4,7 +4,7 @@
 
 ## Goal
 
-Lay the foundation every later epic builds on, and give players a safe account. The epic scaffolds the whole repo: compose with Caddy, backend, Postgres and frontend, CI with the slice-boundary checks, Alembic with RLS, settings, logging, the error envelope and the frontend shell with tokens and shared primitives. On top of that, a player can create a user with email, password and nickname, log in and out (on one device or all of them), reset or change the password, change the nickname and delete the account. The app runs locally with one command and no secrets, so the examiner can grade it, and it also runs in the hosted playtest environment, where only invited testers can sign up. Stories 1.1-1.6 are done; 1.7-1.10 remain.
+Lay the foundation every later epic builds on, and give players a safe account. The epic scaffolds the whole repo: compose with Caddy, backend, Postgres and frontend, CI with the slice-boundary checks, Alembic with RLS, settings, logging, the error envelope and the frontend shell with tokens and shared primitives. On top of that, a player can create a user with email, password and nickname, log in and out (on one device or all of them), reset or change the password, change the nickname and delete the account. The app runs locally with one command and no secrets, so the examiner can grade it, and it also runs in the hosted playtest environment, where only invited testers can sign up.
 
 ## Stories
 
@@ -83,7 +83,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - `sessions` rows hold `id`, `user_id`, `created_at`, `last_seen_at`, `stay_logged_in` and `expires_at`.
   - The cookie holds an HS256 JWT (`sid`, `exp`). It is `httpOnly`, `SameSite=Lax`, and `Secure` outside `local`/`ci`.
   - One auth dependency checks both the JWT and the session row. The row is the authority. After the `users` lock, a session or user row that is gone answers `401 not_logged_in`.
-  - The dependency slides expiry at most once a minute and re-issues the cookie when it does. It is the only writer of `users.last_active_at`, which is NOT NULL.
+  - The dependency slides expiry at most once a minute and re-issues the cookie when it does. It writes `users.last_active_at`, which is NOT NULL; creating a session writes it too (changed in Story 1.7).
   - The client IP comes only from `X-Client-IP`, which Caddy overwrites. The network key is the IPv4 address or the IPv6 /64.
   - Reset links are stored as SHA-256 hashes, last 60 minutes, are used once, and a new link cancels older ones. The link format is `{PUBLIC_BASE_URL}/nytt-passord#token=…`, with the token in the fragment.
 - **One deletion path:** every deletion, by the player or by the inactivity job, goes through `delete_account(session, user_id, kernel)` in `features/account`.
@@ -94,6 +94,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 - **Lock order (AD-4):** state-changing transactions lock `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record. This applies to deletion, password change, logout everywhere and reset. There is one `AsyncSession` per request, and the dependency commits or closes it. Handlers never call commit or rollback. Expected conflicts use `INSERT … ON CONFLICT DO NOTHING RETURNING`. The one exception: counting an auth attempt (AD-10) runs in its own short transaction from the same pool, committed before validation and password hashing and before the request session touches the database, so the per-key advisory lock is held only for the count and the insert (changed in Story 1.3 review). The dependency also commits on an `AppError` refusal; raise every refusal before the first write.
 - **Attempt counting:** `auth_attempts` holds `kind`, `address_key` (nullable), `network_key` and `created_at`. Both keys come from the one auth key function.
   - Deleting the account is `DELETE /api/account` with `{password}`. It reads the session and user in a short transaction of its own before counting, so it holds one pool connection at a time; Story 1.10 reuses this (changed in Story 1.7).
+  - Changing the password is `PUT /api/account/password` with `{current_password, new_password}`. It reads the caller the same way, checks the new password's length before counting (a too-short one is `422` with nothing counted), then counts and checks the current password as deletion does. On success it locks `users`, re-reads this session, sets the hash, deletes every session of the user, this one included, then gives this device a new session and cookie (session rotation, so a copied cookie stops working too; changed in the code review of PR #207), and deletes the unused reset links and the pair's failures (changed in Story 1.10).
 - **Email (AD-11):** one module chooses the sender:
   - Resend when `RESEND_API_KEY` is set
   - the `[email:mock]` log stand-in in `local`/`ci`
@@ -124,7 +125,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
     - accounts with 12 months without activity (from settings), through `delete_account`; the job re-reads `last_active_at` after the `users` lock
     - expired sessions and expired reset links
     - `auth_attempts` rows older than 24 hours
-  - Only the auth dependency writes `users.last_active_at` (NOT NULL). "Activity" means any authenticated request, or a session's `last_seen_at`, since a fresh login writes only its session (changed in Story 1.7).
+  - The auth dependency's slide and session creation write `users.last_active_at` (NOT NULL). "Activity" means a login, any authenticated request, or a session's `last_seen_at` (changed in Story 1.7).
 - **Frontend (AD-17 to AD-20):**
   - Only `shared/api/` calls `fetch`. API types are generated, never written by hand.
   - `reset()` runs after logout, deletion and a completed sign-up or reset. It aborts requests in flight and clears the store.
@@ -145,6 +146,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - 03 `/logg-inn`
   - 04 `/glemt-passord`
   - 26 `/meny`, its own route so its sheets stay one level deep. White 56 px rows with an icon, a label and a value or chevron, for nickname, password, the player information, new life, log out, log out on all devices and delete user; a row shows only when its feature is built. «Slett bruker» uses danger red text; the danger colour is reserved for that, «Si opp jobben» and form errors.
+  - `/meny`'s password row reads «Endre passord» (`lock` icon, chevron) right after «Kallenavn». Its sheet holds «Passordet du har nå», «Nytt passord», the hint «Minst 8 tegn. Andre enheter logges ut.», «Endre passord» and «Avbryt». It shares the menu's single flight; a `204` closes it and announces «Passordet er endret.» on `/meny`, and a lost answer shows only the transport message, since no `GET` can tell whether the password changed (changed in Story 1.10).
   - 29 `/nytt-passord`, which reads the token, strips it from the address bar and validates it only on submit
 - **Form errors:**
   - All errors show at once, with `aria-invalid`, linked messages and focus on the first error.
@@ -154,7 +156,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 - **Delete flow:** a confirmation, then the current password.
   - The password field uses `autocomplete="current-password"`, and paste works.
   - A wrong password shows «Feil passord.» on that field, with `aria-invalid`, the message linked, and focus on the field.
-  - On success, every device is logged out and the player lands on `/`.
+  - On success, every device is logged out, the player lands on `/`, and the live region says «Brukeren er slettet.» (EXPERIENCE: User deleted; changed in Story 1.7).
   - A lost response shows «Prøv igjen».
 - **Logged out elsewhere:** the next action shows the login screen with «Du ble logget ut. Logg inn igjen for å spille videre.»
 - **Shared primitives** from Story 1.2:

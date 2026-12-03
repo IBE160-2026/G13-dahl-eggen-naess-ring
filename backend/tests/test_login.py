@@ -85,8 +85,8 @@ def test_login_makes_a_session_with_a_browser_session_cookie(
     newest = max(sessions, key=lambda row: row.created_at)
     assert newest.stay_logged_in is False
     assert (newest.expires_at - newest.created_at).total_seconds() == 30 * 60
-    # No last_active_at write at login: only the session check writes it.
-    assert user_row(sql, body["email"]).last_active_at == user.last_active_at
+    # A login marks the user active, so a visit shorter than a slide still counts (Story 1.7).
+    assert user_row(sql, body["email"]).last_active_at == newest.created_at
     assert failures(sql, settings, body["email"]) == 0
 
     assert client.get("/api/game").status_code == 200

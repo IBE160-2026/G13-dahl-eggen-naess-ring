@@ -534,7 +534,8 @@ def test_complete_sets_the_password_and_logs_every_other_device_out(
     after = user_row(sql, body["email"])
     assert after.password_hash != before.password_hash
     assert after.nickname == before.nickname
-    assert after.last_active_at == before.last_active_at
+    # The new session marks the user active, as a login does (Story 1.7).
+    assert after.last_active_at == sessions[0].created_at
     assert links_of(sql, before.id) == []
 
     assert client.get("/api/game").status_code == 200
