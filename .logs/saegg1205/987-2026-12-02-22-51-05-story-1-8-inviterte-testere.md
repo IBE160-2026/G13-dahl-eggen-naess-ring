@@ -44,3 +44,26 @@ Hente siste `main` og ta en ledig story. myggsaa har 2.2 og sarahnaess har 1.5. 
 ### Åpne punkter
 - Migreringen `0003` kolliderer med Story 1.5. Den som merger sist, gir sin migrering nummer `0004` (#192).
 - Den manuelle sjekken av lukket påmelding med `PLAYTEST_RECORDS=true` står i `frontend/e2e/manual-checks.md` og er ikke kjørt (#193).
+
+## 2026-12-03 kl. 22:11 — saegg1205
+
+### Oppgave
+Gjøre PR #191 klar, slik at review fra en annen deltaker blir det eneste som gjenstår. Natt til i dag ble 1.5, 1.6, 1.7, 1.10 og 2.2 merget inn i `main`. Det ga konflikter i 14 filer, og CI hadde aldri kjørt.
+
+### Plan
+- Sikkerhetskopi av grenen i `backup/story-1.8-pre-merge`, deretter merge av `origin/main` uten commit.
+- Løse konfliktene, gi migreringen nytt nummer, lage de genererte filene på nytt og kjøre alle sjekkene.
+- Vise løsningen før commit og push, og følge CI til den var grønn.
+
+### Resultat
+- **Merge-commit `2508a83`, pushet til `story/1.8-inviterte-testere`.**
+- **Migreringen** heter nå `0005_playtest` og bygger videre på `0004_game`. PR-en lukker #192 ved merge.
+- **Kjernen:** sign-up-vaktene og CLI-kommandoene er flyttet inn i kjernen fra 2.2 og 1.7 (`_slice_owner()` og `order_lines()`), og `kernel_order.txt` er laget på nytt. Grenens `test_kernel_order.py` er fjernet, fordi `tests/test_kernel.py` på `main` dekker det samme.
+- **Sletting:** `delete_account` (1.7) sendte alltid `is_test=False`. Nå sender den den ekte verdien fra `users.is_test`, med en ny test i `test_delete_account.py`.
+- **Tester:** testene for lukket påmelding bruker fixturene fra `main` og bygger kjernen med `KernelBuilder`.
+- **Verifisert lokalt:** pytest (656 passerte), ruff, format og lint-imports, alle frontend-sjekkene, Vitest (236) og `lint:selftest` (23).
+- **CI på `2508a83`:** Backend, Frontend og Compose smoke test (med Playwright) passerte. WebKit-feilene fra i går var bare på Windows.
+- **PR #191:** beskrivelsen er oppdatert, og alle tre punktene i sjekklista er krysset av. Den kan merges uten konflikter, og venter bare på review.
+
+### Åpne punkter
+- Den manuelle sjekken av lukket påmelding med `PLAYTEST_RECORDS=true` er fortsatt ikke kjørt (#193).
