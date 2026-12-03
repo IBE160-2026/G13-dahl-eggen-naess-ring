@@ -850,6 +850,8 @@ So that testers can reach it at one address and we know the hosting assumptions 
 
 **Slice:** `account`
 
+**Route (added in Story 1.10):** `PUT /api/account/password` with the JSON body `{current_password, new_password}`, so `PATCH /api/account` stays the nickname change. It reuses Story 1.7's caller read, wrong-password counting and limit path, and checks the new password's length before counting, so a too-short one costs neither a count nor bcrypt. On success this device goes on with a new session and cookie, so a copied cookie stops working too (changed in the code review of PR #207). The menu row reads «Endre passord», as in the mockup (changed in Story 1.10).
+
 As a player,
 I want to change my password from the menu,
 So that I can keep my account safe (FR-4).
@@ -857,7 +859,7 @@ So that I can keep my account safe (FR-4).
 **Acceptance Criteria:**
 
 **Given** I am in `/meny`
-**When** I open «Bytt passord» and enter my current password and a new one of at least the FR-1 minimum
+**When** I open «Endre passord» and enter my current password and a new one of at least the FR-1 minimum
 **Then** the old password stops working at once, my other devices are logged out, this device stays logged in, and the game is unchanged
 **And** a wrong current password gives `403 wrong_password` on that field, and a too-short one gives `422 invalid_input`
 **And** the sheet is one level deep, single-flight with its submit locked while saving, and never retried automatically (AD-18)

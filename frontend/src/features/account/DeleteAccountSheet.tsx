@@ -23,9 +23,9 @@ import styles from "./AccountForm.module.css";
 type DeleteAccountSheetProps = {
   open: boolean;
   onClose: () => void;
-  /** Whether a logout or a delete is pending: the submit shows locked. */
+  /** Whether a menu flight is pending: the submit shows locked. */
   locked: boolean;
-  /** Claims the menu's one flight; false while a logout or a delete is pending. */
+  /** Claims the menu's one flight; false while a logout, a deletion or a change is pending. */
   claim: () => boolean;
   /** Frees the flight again. */
   release: () => void;

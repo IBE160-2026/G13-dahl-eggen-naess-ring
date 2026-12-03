@@ -94,6 +94,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 - **Lock order (AD-4):** state-changing transactions lock `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record. This applies to deletion, password change, logout everywhere and reset. There is one `AsyncSession` per request, and the dependency commits or closes it. Handlers never call commit or rollback. Expected conflicts use `INSERT … ON CONFLICT DO NOTHING RETURNING`. The one exception: counting an auth attempt (AD-10) runs in its own short transaction from the same pool, committed before validation and password hashing and before the request session touches the database, so the per-key advisory lock is held only for the count and the insert (changed in Story 1.3 review). The dependency also commits on an `AppError` refusal; raise every refusal before the first write.
 - **Attempt counting:** `auth_attempts` holds `kind`, `address_key` (nullable), `network_key` and `created_at`. Both keys come from the one auth key function.
   - Deleting the account is `DELETE /api/account` with `{password}`. It reads the session and user in a short transaction of its own before counting, so it holds one pool connection at a time; Story 1.10 reuses this (changed in Story 1.7).
+  - Changing the password is `PUT /api/account/password` with `{current_password, new_password}`. It reads the caller the same way, checks the new password's length before counting (a too-short one is `422` with nothing counted), then counts and checks the current password as deletion does. On success it locks `users`, re-reads this session, sets the hash, deletes every session of the user, this one included, then gives this device a new session and cookie (session rotation, so a copied cookie stops working too; changed in the code review of PR #207), and deletes the unused reset links and the pair's failures (changed in Story 1.10).
 - **Email (AD-11):** one module chooses the sender:
   - Resend when `RESEND_API_KEY` is set
   - the `[email:mock]` log stand-in in `local`/`ci`
@@ -145,6 +146,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
   - 03 `/logg-inn`
   - 04 `/glemt-passord`
   - 26 `/meny`, its own route so its sheets stay one level deep. White 56 px rows with an icon, a label and a value or chevron, for nickname, password, the player information, new life, log out, log out on all devices and delete user; a row shows only when its feature is built. «Slett bruker» uses danger red text; the danger colour is reserved for that, «Si opp jobben» and form errors.
+  - `/meny`'s password row reads «Endre passord» (`lock` icon, chevron) right after «Kallenavn». Its sheet holds «Passordet du har nå», «Nytt passord», the hint «Minst 8 tegn. Andre enheter logges ut.», «Endre passord» and «Avbryt». It shares the menu's single flight; a `204` closes it and announces «Passordet er endret.» on `/meny`, and a lost answer shows only the transport message, since no `GET` can tell whether the password changed (changed in Story 1.10).
   - 29 `/nytt-passord`, which reads the token, strips it from the address bar and validates it only on submit
 - **Form errors:**
   - All errors show at once, with `aria-invalid`, linked messages and focus on the first error.
@@ -154,7 +156,7 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 - **Delete flow:** a confirmation, then the current password.
   - The password field uses `autocomplete="current-password"`, and paste works.
   - A wrong password shows «Feil passord.» on that field, with `aria-invalid`, the message linked, and focus on the field.
-  - On success, every device is logged out and the player lands on `/`.
+  - On success, every device is logged out, the player lands on `/`, and the live region says «Brukeren er slettet.» (EXPERIENCE: User deleted; changed in Story 1.7).
   - A lost response shows «Prøv igjen».
 - **Logged out elsewhere:** the next action shows the login screen with «Du ble logget ut. Logg inn igjen for å spille videre.»
 - **Shared primitives** from Story 1.2:

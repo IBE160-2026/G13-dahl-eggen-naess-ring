@@ -277,11 +277,16 @@ def test_failures_spread_wider_than_the_window_are_not_at_the_limit(
 
 
 def test_while_paused_even_the_right_password_ends_this_session(
-    limited_client: TestClient, limited: Settings, sql: SqlRunner, ip: str
+    limited_client: TestClient,
+    limited: Settings,
+    sql: SqlRunner,
+    ip: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     email, user_id = new_user(limited_client, sql)
     other = device(limited_client, email)
     insert_failures(sql, limited, email, ip, [10 * s for s in range(1, LIMIT + 1)])
+    caplog.set_level(logging.INFO)
 
     response = delete_account(limited_client, ip)
 
@@ -290,6 +295,9 @@ def test_while_paused_even_the_right_password_ends_this_session(
     assert len(sessions_of(sql, user_id)) == 1
     assert as_device(limited_client, other, "GET", "/api/game").status_code == 200
     assert failures(sql, limited, email, ip) == LIMIT  # a paused request inserts nothing
+    refusals = [r for r in caplog.records if r.getMessage() == "account deletion refused"]
+    assert [r.__dict__["code"] for r in refusals] == ["not_logged_in"]
+    assert not [r for r in caplog.records if r.getMessage() == "password change refused"]
 
 
 def test_at_the_limit_the_right_password_still_deletes(
