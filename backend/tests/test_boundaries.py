@@ -3,9 +3,9 @@
 It copies `app/`, `pyproject.toml` and the nested `ruff.toml` files to a temporary
 folder and checks that the copy lints clean. In a second copy it creates the slice
 modules the contracts name but no slice has yet, plants one violation per
-forbidden target of each import-linter contract plus the banned dynamic imports
-and clock calls, and asserts that each one is reported under its own contract, or
-as ruff's TID251. Ruff cannot ban the bare `__import__` builtin by name, so an
+forbidden target of each import-linter contract plus the banned dynamic imports,
+clock calls and random-id calls, and asserts that each one is reported under its
+own contract, or as ruff's TID251. Ruff cannot ban the bare `__import__` builtin by name, so an
 AST check here covers it, on `app/` and on the planted copy.
 """
 
@@ -34,7 +34,29 @@ KERNEL_SHELL_TARGETS = (
     "app.shared.api",
     "app.shared.jobs",
 )
-EXTERNAL_TARGETS = ("sqlalchemy", "fastapi", "httpx", "random", "secrets", "time", "os")
+EXTERNAL_TARGETS = (
+    "sqlalchemy",
+    "asyncpg",
+    "alembic",
+    "fastapi",
+    "starlette",
+    "httpx",
+    "pydantic_settings",
+    "random",
+    "secrets",
+    "time",
+    "os",
+    "subprocess",
+    "socket",
+    "threading",
+    "asyncio",
+    "pathlib",
+    "shutil",
+    "tempfile",
+    "urllib",
+    "http",
+    "logging",
+)
 
 # Banned under app/ (app/ruff.toml), and so also in every engine's ruff.toml.
 APP_BANNED = {
@@ -47,12 +69,15 @@ APP_BANNED = {
     "runpy": "import runpy\n",
     "sys.modules": "import sys\n\nsys.modules.get('json')\n",
 }
-# Banned only in the engines.
+# Banned only in the engines: the clock and random ids.
 ENGINE_BANNED = {
     "datetime.datetime.now": "import datetime\n\ndatetime.datetime.now()\n",
     "datetime.datetime.today": "import datetime\n\ndatetime.datetime.today()\n",
     "datetime.datetime.utcnow": "import datetime\n\ndatetime.datetime.utcnow()\n",
     "datetime.date.today": "import datetime\n\ndatetime.date.today()\n",
+    # Random ids: `uuid` itself stays allowed, for its `UUID` type (#168).
+    "uuid.uuid1": "import uuid\n\nuuid.uuid1()\n",
+    "uuid.uuid4": "from uuid import uuid4\n\nuuid4()\n",
 }
 ENGINE_PACKAGES = ("app.shared.engine", *(f"app.features.{s}.engine" for s in SLICES))
 # The dynamic-import bans: in every engine, and in app.shared as the non-engine case.
