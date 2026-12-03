@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`: the turn or the game has moved on.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on.",
             "content": {
               "application/json": {
                 "schema": {
@@ -572,7 +572,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), or `request_id_reused`.",
+            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`: the turn or the game has moved on.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on.",
             "content": {
               "application/json": {
                 "schema": {
@@ -644,7 +644,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), or `request_id_reused`.",
+            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -669,6 +669,58 @@
   },
   "components": {
     "schemas": {
+      "Calendar": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "calendar_month": {
+            "type": "integer",
+            "title": "Calendar Month"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "month_name": {
+            "type": "string",
+            "title": "Month Name"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "month_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Month Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "calendar_month",
+          "year",
+          "age",
+          "month_name",
+          "meta",
+          "heading",
+          "month_labels"
+        ],
+        "title": "Calendar",
+        "description": "The open month on the calendar (FR-46a): the timeline's heading and segments."
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -687,6 +739,33 @@
         ],
         "title": "ChangePasswordRequest",
         "description": "Both required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "ChipView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "spent"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "text"
+        ],
+        "title": "ChipView"
       },
       "ClientTimes": {
         "properties": {
@@ -736,6 +815,8 @@
           "game_changed",
           "wrong_month",
           "request_id_reused",
+          "already_chosen",
+          "invalid_option",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed"
@@ -902,7 +983,7 @@
           "message"
         ],
         "title": "GameErrorEnvelope",
-        "description": "A game refusal; `state` is the current view on `409` and `422 request_id_reused`, else null."
+        "description": "A game refusal; `state` is the current view on `409`, `422 request_id_reused` and `422 invalid_option`, else null."
       },
       "GameRequest": {
         "properties": {
@@ -930,11 +1011,15 @@
           "action": {
             "discriminator": {
               "mapping": {
+                "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "start": "#/components/schemas/StartAction"
               },
               "propertyName": "type"
             },
             "oneOf": [
+              {
+                "$ref": "#/components/schemas/GiftChoiceAction"
+              },
               {
                 "$ref": "#/components/schemas/StartAction"
               }
@@ -976,6 +1061,90 @@
         ],
         "title": "GameResult",
         "description": "A reference to an entry in the state's results, never rendered text (AD-13)."
+      },
+      "GiftChoiceAction": {
+        "description": "Answer the pengegave with the option at index `option` of the gift event.",
+        "properties": {
+          "type": {
+            "const": "gift_choice",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "GiftChoiceAction",
+        "type": "object"
+      },
+      "GiftOptionView": {
+        "properties": {
+          "option": {
+            "type": "integer",
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "text",
+          "amount",
+          "amount_text"
+        ],
+        "title": "GiftOptionView"
+      },
+      "GiftPart": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/GiftOptionView"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "heading",
+          "question",
+          "scene",
+          "options"
+        ],
+        "title": "GiftPart",
+        "description": "Surface 07: the drawn gift and the options it shows (FR-11)."
       },
       "HealthOk": {
         "properties": {
@@ -1071,6 +1240,29 @@
         "title": "NicknameRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "OutcomeView": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "same"
+            ],
+            "title": "Direction"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "text"
+        ],
+        "title": "OutcomeView"
+      },
       "PlayerView": {
         "properties": {
           "status": {
@@ -1118,6 +1310,33 @@
             "type": "string",
             "title": "Nickname"
           },
+          "calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Calendar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultView"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "life": {
             "anyOf": [
               {
@@ -1147,6 +1366,9 @@
           "plan_version",
           "pending",
           "nickname",
+          "calendar",
+          "results",
+          "gift",
           "life",
           "start"
         ],
@@ -1202,6 +1424,64 @@
         ],
         "title": "ResetRequested",
         "description": "Who gives the player the link: an email, or the team in the playtest (AD-11)."
+      },
+      "ResultView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/ChipView"
+            },
+            "type": "array",
+            "title": "Chips"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeView"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "heading",
+          "scene",
+          "chips",
+          "outcomes"
+        ],
+        "title": "ResultView",
+        "description": "One entry of the open month's results, rendered (surface 13)."
+      },
+      "SceneView": {
+        "properties": {
+          "alt": {
+            "type": "string",
+            "title": "Alt"
+          },
+          "marker": {
+            "type": "string",
+            "title": "Marker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alt",
+          "marker"
+        ],
+        "title": "SceneView",
+        "description": "The mirror's text alternative and its Kalam marker (UX-DR7)."
       },
       "SignUpRequest": {
         "properties": {

@@ -6,7 +6,11 @@
 - `run_game_request(...)`: every `POST /api/game/actions`. It locks `users`, then the
   user's `sessions`, then the playthrough row (AD-4's order), looks the `request_id`
   up in the current row's `action_log`, raises every refusal before its first write,
-  and appends the `action_log` row last. It never commits: the request session does.
+  and appends the `action_log` row last. A start inserts the row; every other action
+  goes through `_apply_action`, which refuses a missing or other row and a wrong month,
+  maps the engine's `ActionRefused` to its code and status, updates the row and logs
+  the action with the `result_id` of the entry it appended. It never commits: the
+  request session does.
 - `load_envelope(...)`: `GET /api/game`. It reads, never writes.
 
 Read paths and refusals read rows as data (Core selects), never ORM objects, because
@@ -21,7 +25,7 @@ from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import Row, insert, select
+from sqlalchemy import Row, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +35,8 @@ from app.shared.engine.actions import StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.kernel import Kernel
 from app.shared.engine.pipeline import apply
+from app.shared.engine.refusals import ActionRefused, RefusalTag
+from app.shared.engine.results import result_ids
 from app.shared.engine.state import GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.persistence.models import ActionLog, Playthrough, User, UserSession
@@ -39,6 +45,8 @@ logger = logging.getLogger("app.game")
 
 PLAYTHROUGHS = Playthrough.__table__
 ACTION_LOG = ActionLog.__table__
+# An engine refusal's tag gives its status (AD-13).
+REFUSAL_STATUS: dict[RefusalTag, int] = {"turn": 409, "input": 422}
 
 
 def start_versions(content: ContentSet, settings: Settings) -> tuple[str, str] | None:
@@ -99,6 +107,21 @@ def _view(
 ) -> BaseModel:
     state = load_state(kernel, row.state) if row is not None else None
     return view(state, content, kernel, nickname=nickname, start_versions=versions)
+
+
+def _bumped(state: BaseModel) -> BaseModel:
+    """The state with `state_version` raised, as every applied action does."""
+    core = section(state, GameCore)
+    return with_section(state, core.model_copy(update={"state_version": core.state_version + 1}))
+
+
+def _replayed_result(logged: Any, row: Row[Any], kernel: Kernel) -> dict[str, Any]:
+    """A replay's result: the stored `result_id` while that entry is still in the open
+    month's results, else null (AD-13). A start's log result is NULL."""
+    stored = logged.result.get("result_id") if logged.result else None
+    if stored is not None and stored not in result_ids(load_state(kernel, row.state)):
+        stored = None
+    return {"result_id": stored, "replayed": True}
 
 
 def _refuse(code: ErrorCode, status: int, current: BaseModel, user_id: uuid.UUID) -> AppError:
@@ -163,7 +186,7 @@ async def run_game_request(
     if row is not None:
         logged = (
             await db.execute(
-                select(ACTION_LOG.c.action).where(
+                select(ACTION_LOG.c.action, ACTION_LOG.c.result).where(
                     ACTION_LOG.c.playthrough_id == row.id,
                     ACTION_LOG.c.request_id == body.request_id,
                 )
@@ -172,10 +195,22 @@ async def run_game_request(
         if logged is not None:
             if logged.action != action_json:
                 raise _refuse(ErrorCode.request_id_reused, 422, current, user_id)
-            return GameAnswer(view=current, result={"result_id": None, "replayed": True})
+            return GameAnswer(view=current, result=_replayed_result(logged, row, kernel))
 
     if not isinstance(action, StartAction):
-        raise TypeError(f"no pipeline step for {type(action).__name__}")
+        return await _apply_action(
+            db,
+            user_id=user_id,
+            nickname=user.nickname,
+            row=row,
+            body=body,
+            action_json=action_json,
+            current=current,
+            content=content,
+            kernel=kernel,
+            versions=versions,
+            now=now,
+        )
     # A start: refused when any row exists (replacing an ended life is Story 4.6), when
     # the request names another playthrough, or when its versions aren't the ones shown.
     named_current = body.playthrough_id is None if row is None else body.playthrough_id == row.id
@@ -192,9 +227,7 @@ async def run_game_request(
         config_version=versions[1],
         library_version=versions[0],
     )
-    state = apply(state, action, content, seed, kernel)
-    core = section(state, GameCore)
-    state = with_section(state, core.model_copy(update={"state_version": core.state_version + 1}))
+    state = _bumped(apply(state, action, content, seed, kernel))
     columns = indexed_columns(state)
     await db.execute(
         insert(Playthrough).values(
@@ -226,4 +259,70 @@ async def run_game_request(
     return GameAnswer(
         view=view(state, content, kernel, nickname=user.nickname, start_versions=versions),
         result={"result_id": None, "replayed": False},
+    )
+
+
+async def _apply_action(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    nickname: str,
+    row: Row[Any] | None,
+    body: Any,
+    action_json: dict[str, Any],
+    current: BaseModel,
+    content: ContentSet,
+    kernel: Kernel,
+    versions: tuple[str, str],
+    now: datetime,
+) -> GameAnswer:
+    """Every registered action other than the start, on the user's current row."""
+    if row is None or body.playthrough_id != row.id:
+        raise _refuse(ErrorCode.game_changed, 409, current, user_id)
+    if body.month != row.current_month:
+        raise _refuse(ErrorCode.wrong_month, 409, current, user_id)
+    before = load_state(kernel, row.state)
+    try:
+        state = apply(before, body.action, content, row.seed, kernel)
+    except ActionRefused as refused:
+        code = ErrorCode(refused.code)
+        raise _refuse(code, REFUSAL_STATUS[refused.tag], current, user_id) from None
+
+    # Every refusal is above; the writes follow, the log row last.
+    state = _bumped(state)
+    known = set(result_ids(before))
+    appended = [entry_id for entry_id in result_ids(state) if entry_id not in known]
+    result_id = appended[-1] if appended else None
+    columns = indexed_columns(state)
+    del columns["id"]
+    await db.execute(
+        update(Playthrough)
+        .where(Playthrough.id == row.id)
+        .values(**columns, last_played_at=now, state=state.model_dump(mode="json"))
+    )
+    logged_id = await db.scalar(
+        pg_insert(ActionLog)
+        .values(
+            playthrough_id=row.id,
+            request_id=body.request_id,
+            month=body.month,
+            action=action_json,
+            result={"result_id": result_id},
+            state_version=columns["state_version"],
+            created_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=["playthrough_id", "request_id"])
+        .returning(ActionLog.id)
+    )
+    if logged_id is None:
+        # The row lock makes a second request with this id wait and then find the log
+        # row above; never commit if it happens anyway.
+        raise RuntimeError("the action_log insert conflicted under the playthrough lock")
+    logger.info(
+        "game action applied",
+        extra={"user_id": str(user_id), "action": action_json.get("type")},
+    )
+    return GameAnswer(
+        view=view(state, content, kernel, nickname=nickname, start_versions=versions),
+        result={"result_id": result_id, "replayed": False},
     )

@@ -25,7 +25,7 @@
 ## Deferred from: code review of spec-1-2-open-the-first-screen-on-any-device.md (2026-12-01)
 
 - The focus halo over `LockedButton` and `Button variant="cta"` box-shadows (review row B2, `!important` in `global.css`) has no browser test; add the Playwright focus-ring check in the first story that puts either on a page, beside the sheet focus check (#171).
-- No story owns adding the mirror-selfie scene and its stickers to surface 01 (spec 1.2 Decision says "Epic 8"; epics.md maps the scene, UX-DR7, to 2.3 and 8.1); name it in the story that builds the shared scene primitive (2.3).
+- No story owns adding the mirror-selfie scene and its stickers to surface 01 (spec 1.2 Decision says "Epic 8"; epics.md maps the scene, UX-DR7, to 2.3 and 8.1); name it in the story that builds the shared scene primitive (2.3). **Owned by Story 2.6** (decided by the human, 2026-12-03, in spec 2.3): Story 2.3 builds the `Scene` primitive in `shared/ui/`, and Story 2.6 puts it on surface 01 with the hub's stickers; added to 2.6's acceptance criteria in `epics.md`.
 
 ## Deferred from: code review of spec-1-3-create-a-user.md (2026-12-01)
 
@@ -70,8 +70,20 @@
   summary: For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
   evidence: `pending` lives in the game store and survives navigation, but the picked option is the screen's local state. Leaving via «Meny» mid-save and coming back shows `LifeGoalScreen` with locked radios and the pick-first `LockedButton` until the answer arrives. Invisible with millisecond saves; with 2.8's retries it can last seconds (review 2 of PR #196, decision on «Meny» staying live).
 
+## Deferred from: spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
+  summary: Story 2.6's selection step must never draw the gift event (`type: gift`, `E-000`); propose only `LibraryVersion.regular_events`.
+  evidence: The gift event lives in `events/` beside the regular events (spec 2.3 Decisions); the content check already skips it in the regular counts. Added to Story 2.6's acceptance criteria in `epics.md`.
+
 ## Deferred from: code review of spec-1-10-change-my-password (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-1-10-change-my-password.md`
   summary: Locked controls in `/meny` (the submits in `ChangePasswordSheet`, `DeleteAccountSheet` and `NicknameSheet`, and the `MenuActions` rows) set `aria-disabled` but no `aria-describedby` pointing at the reason, against the Epic 1 rule for locked controls.
   evidence: PR #207 review (Acceptance Auditor): `epic-1-context.md` says "a locked submit uses `aria-disabled` and stays focusable, with `aria-describedby` pointing at the reason". Pre-existing since Stories 1.6 and 1.7; Story 1.10 copied the pattern. Fix it once for every menu control.
+
+## Deferred from: code review of spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
+  summary: For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
+  evidence: PR #209 review (Blind Hunter, Edge Case Hunter, Verification Gap): `HjemStatus.tsx` has `if (gate === "setup" && !view.gift) gate = "hub"` and `SetupPlaceholder.tsx` is deleted. Not reachable in Story 2.3, since the engine sends `setup_gift` only with a gift.

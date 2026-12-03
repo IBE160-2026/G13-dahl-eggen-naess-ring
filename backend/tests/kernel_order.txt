@@ -2,10 +2,17 @@ slice account
 slice life
 slice playtest
 section core order=0 owner=kernel
+section draws order=1 owner=kernel
+section ledger order=2 owner=kernel
+section choices order=3 owner=kernel
+section results order=4 owner=kernel
 section life order=20 owner=life
+action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action start owner=kernel
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
+fact gift_done order=30 owner=life
+view_part gift owner=life GiftPart
 view_part life owner=life LifePart
 view_part start owner=life StartPart
 daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions

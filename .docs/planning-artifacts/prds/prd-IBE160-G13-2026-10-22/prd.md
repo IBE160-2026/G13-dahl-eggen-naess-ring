@@ -576,6 +576,7 @@ The game starts at age 15 with a pengegave drawn at random between NOK 10,000 an
 - The amount is drawn once per playthrough and stored, so it stays the same when the player resumes. Starting again draws a new amount.
 - **Resuming the start:** the playthrough starts when the player confirms a life goal, and the pengegave is drawn then. If play stops before the first real choice, the next login continues at the first step not done yet, and steps already done aren't asked again.
 - Engine tests can set a fixed amount.
+- **The options (decided 2026-12-03, Story 2.3):** the amount arrives in the current account. The choice is between candidate options from the content's one gift event, and one eligibility check in the engine decides which a player sees. Save options are always shown and move a share of the gift (rounded down) to savings, spend a share, or both; the rest stays in the current account. A purchase has a fixed, sourced price and is shown only for gifts in its range, never when the gift can't cover it. Every gift amount shows 2-4 options, none locked, and the mix (tech, clothes, travel) gives no player only gender-coded choices. In V2 the AI game master may propose candidates, and the same check still decides.
 - A new player reaches the first real choice within about 2 minutes of creating the user. This is checked in playtests, on the server, as SM-10 (FR-50). The time before the user is created isn't measured, because the game measures nothing in the browser (NFR-3).
 
 ### 5.4 Months, sessions, and events

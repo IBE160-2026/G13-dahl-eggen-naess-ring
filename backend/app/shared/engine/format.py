@@ -2,7 +2,8 @@
 
 Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212
 for minus, and «kr» after the number. `render` fills a content template's
-placeholders from named, already formatted parameters.
+placeholders from named, already formatted parameters. Month names are engine
+constants too: content never writes a month name or a year (AD-7, AD-13).
 """
 
 import re
@@ -11,6 +12,36 @@ from collections.abc import Mapping
 NBSP = "\u00a0"  # no-break space, the group separator
 MINUS = "\u2212"  # minus sign
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
+
+# The calendar's month names, January first: the timeline's heading and its 12 labels.
+MONTH_NAMES: tuple[str, ...] = (
+    "Januar",
+    "Februar",
+    "Mars",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+)
+MONTH_LABELS: tuple[str, ...] = (
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "mai",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "okt",
+    "nov",
+    "des",
+)
 
 
 def format_kroner(amount: int) -> str:

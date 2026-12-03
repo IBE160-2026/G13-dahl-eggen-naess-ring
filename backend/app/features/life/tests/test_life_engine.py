@@ -34,7 +34,7 @@ def _started(kernel: Kernel, goal: str = "experience") -> Any:
     return apply(state, action, content_set(), 12345, kernel)
 
 
-def test_the_start_hook_stores_the_goal_and_changes_only_the_life_section(
+def test_the_start_hook_stores_the_goal_and_changes_only_life_and_the_kernel_functions(
     kernel: Kernel,
 ) -> None:
     before = new_state(
@@ -49,8 +49,10 @@ def test_the_start_hook_stores_the_goal_and_changes_only_the_life_section(
         kernel,
     )
     assert section(after, LifeSection).life_goal == "save_big"
+    # The start opens month 1 (ledger, results), draws (draws) and stores the goal (life).
+    changed = {"life", "draws", "ledger", "results"}
     for registration in kernel.sections:
-        if registration.name != "life":
+        if registration.name not in changed:
             assert getattr(after, registration.name) == getattr(before, registration.name)
     assert section(after, GameCore) == section(before, GameCore)
 
