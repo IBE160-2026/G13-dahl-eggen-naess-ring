@@ -12,7 +12,7 @@ Etter at 2.3 (#209) og 1.8 (#191) var merget: lag en egen gren og løs de åpne 
 - Implementasjonen ble gjort av en underagent. Review med tre uavhengige lag: blind, edge case og hull i verifiseringen.
 
 ### Resultat
-- 14 commits på `herding/sesjonslogg-issues` (ikke pushet):
+- 14 commits på `herding/sesjonslogg-issues`, pushet. PR #217 lukker de sju issuene ved merge:
   - første runde: `19c2ffd`, `7da686b`, `ec94bcf`, `5bd13c2`, `98f3006`, `3ecf7f4`, `9ba2623`
   - rettinger etter review: `66151f8`, `6385765`, `44b71bd`, `215485b`, `5afc46d`, `2c3f659`
   - specen: `9831642`
