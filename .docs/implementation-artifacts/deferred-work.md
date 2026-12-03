@@ -52,3 +52,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-5-get-a-new-password-with-a-reset-link.md`
   summary: `log_in` (Story 1.4, `sessions_api.py`) never locks `users`, so a login with the old password that is mid-bcrypt when a reset or logout everywhere commits can insert a session afterwards; lock `users … FOR UPDATE` and re-check `password_hash` before creating the session.
   evidence: Story 1.5 review (E8): the spine's "no session left alive after a completed reset" and FR-5's logout everywhere both assume no session is created concurrently; the window is the ~250 ms bcrypt. Pre-existing since Story 1.4.
+
+- source_spec: `.docs/implementation-artifacts/spec-1-7-delete-my-user.md`
+  summary: Test the job runner's path where `pg_advisory_unlock` fails, so the lock connection is invalidated and the next run takes the lock again.
+  evidence: Story 1.7 review (C4): no test reaches `lock.invalidate()` in `backend/app/shared/jobs/runner.py`; removing it would return a lock-holding connection to the pool and later runs would skip the job.

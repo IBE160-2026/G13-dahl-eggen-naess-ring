@@ -1,0 +1,6 @@
+# AD-21's golden file: every ordered registration in build_kernel(), as
+# <Kernel field> <order> <owner>, in run order. tests/test_kernel_order.py compares it.
+daily_jobs 10 account
+daily_jobs 20 account
+daily_jobs 30 account
+daily_jobs 40 account

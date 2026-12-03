@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changeNickname,
   completeReset,
+  deleteAccount,
   getGame,
   logIn,
   logOut,
@@ -185,6 +186,33 @@ describe("the API client", () => {
     expect(request.method).toBe("PATCH");
     expect(request.url).toBe("http://lifemode.test/api/account");
     expect(await request.json()).toEqual({ nickname: " Mak " });
+  });
+
+  it("sends the deletion as DELETE /api/account with the password", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await deleteAccount({ password: "riktig hest" })).toEqual({
+      kind: "ok",
+      data: undefined,
+    });
+    const request = fetchMock.mock.calls[0][0];
+    expect(request.method).toBe("DELETE");
+    expect(request.url).toBe("http://lifemode.test/api/account");
+    expect(await request.json()).toEqual({ password: "riktig hest" });
+  });
+
+  it("gives a wrong password its refusal with the field code", async () => {
+    const error = {
+      code: "wrong_password",
+      message: "Feil passord.",
+      state: null,
+      fields: [{ field: "password", code: "wrong_password" }],
+    };
+    fetchMock.mockResolvedValue(json(403, error));
+    expect(await deleteAccount({ password: "feil" })).toEqual({
+      kind: "refused",
+      status: 403,
+      error,
+    });
   });
 
   it("gives an invalid nickname its refusal with the field code", async () => {

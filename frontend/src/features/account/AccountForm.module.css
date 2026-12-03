@@ -26,6 +26,12 @@
   gap: var(--space-4);
 }
 
+/* The delete sheet's two answers, stacked (mockup .ask). */
+.ask {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .field {
   min-width: 0;
 }

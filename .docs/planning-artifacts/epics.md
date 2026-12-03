@@ -757,7 +757,9 @@ So that I can be called what I like (FR-1).
 **Tier:** Core; the 12-month deletion job can be cut
 
 **Slice:** `account`
-**Extension points:** shell hooks (on-account-deleted: `delete_account` calls each registered hook as `hook(session, deleted)`; Story 10.1 registers `playtest`'s); jobs (the daily cleanup and inactivity jobs, run by `main.py`'s job runner)
+**Extension points:** shell hooks (on-account-deleted: `delete_account` calls each registered hook as `hook(session, deleted)`; Story 10.1 registers `playtest`'s); jobs (the daily cleanup and inactivity jobs, run by `main.py`'s job runner, each registered as `(name, order, run(session, now, kernel, settings))`; changed in Story 1.7: jobs get `settings` for their limits)
+
+**Route (added in Story 1.7):** `DELETE /api/account` with the JSON body `{password}`. It reads the session and user in a short transaction of its own before counting, so it holds one pool connection at a time (AD-4); Story 1.10 reuses this.
 
 As a player,
 I want to delete my user and everything stored about me,
@@ -783,6 +785,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 **Given** the backend is running
 **When** the daily jobs run at their fixed UTC hour, each under an advisory lock
 **Then** accounts with no activity for 12 months (settings) are deleted through `delete_account`, and expired sessions, expired reset links and attempt rows older than 24 hours are deleted, all as idempotent deletes (Jobs convention)
+**And** a session's `last_seen_at` counts as activity beside `last_active_at`, since a fresh login writes only its session (changed in Story 1.7)
 
 ### Story 1.8: Let only invited testers sign up in the playtest
 

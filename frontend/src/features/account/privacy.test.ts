@@ -17,8 +17,11 @@ describe("the player information", () => {
     for (const item of PRIVACY_ITEMS) expect(item.short.trim()).not.toBe("");
   });
 
-  it("does not promise the 12-month deletion before its job is built", () => {
-    const text = PRIVACY_ITEMS.map((item) => `${item.short} ${item.more ?? ""}`).join(" ");
-    expect(text).not.toMatch(/12 måneder/);
+  it("promises the 12-month deletion that the daily job carries out (NFR-3 item 5)", () => {
+    const howLong = PRIVACY_ITEMS.find((item) => item.title === "Hvor lenge vi lagrer det");
+    expect(howLong?.short).toBe(
+      "Vi lagrer det til du sletter brukeren, eller til du ikke har spilt på 12 måneder.",
+    );
+    expect(howLong?.short).toMatch(/12 måneder/);
   });
 });

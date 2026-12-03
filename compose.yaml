@@ -51,6 +51,10 @@ services:
       # Unset locally: reset emails go to the backend log as `[email:mock]` (AD-11).
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: "LifeMode <ikke-svar@lifemode.invalid>"
+      # The daily cleanup jobs run at 03:00 UTC (Story 1.7).
+      JOBS_ENABLED: "true"
+      JOBS_HOUR_UTC: "3"
+      ACCOUNT_INACTIVE_MONTHS: "12"
     depends_on:
       db:
         condition: service_healthy

@@ -24,6 +24,8 @@ FIELDS = (
     "kind",
     "content_id",
     "version",
+    # The daily job runner's job name (Story 1.7).
+    "job",
 )
 
 # Uvicorn's own loggers log through ours. Its access log stays off: our middleware

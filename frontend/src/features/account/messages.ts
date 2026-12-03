@@ -50,6 +50,9 @@ export const LOGIN_FAILED = "Feil e-post eller passord.";
 export const LOGIN_PAUSED = "Prøv igjen om en stund, eller lag nytt passord.";
 export const LOGGED_OUT_ELSEWHERE = "Du ble logget ut. Logg inn igjen for å spille videre.";
 
+/** Deleting the user (EXPERIENCE: Password wrong; FR-44): on the password field. */
+export const WRONG_PASSWORD = "Feil passord.";
+
 /** Where a game route sends a 401, and where logout everywhere lands (AD-18). */
 export const LOGGED_OUT_HREF = "/logg-inn?utlogget=1";
 

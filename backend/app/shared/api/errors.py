@@ -33,6 +33,7 @@ class ErrorCode(StrEnum):
     email_in_use = "email_in_use"
     rate_limited = "rate_limited"
     reset_link_invalid = "reset_link_invalid"
+    wrong_password = "wrong_password"
 
 
 class FieldCode(StrEnum):
@@ -43,6 +44,7 @@ class FieldCode(StrEnum):
     invalid_chars = "invalid_chars"
     invalid_email = "invalid_email"
     email_in_use = "email_in_use"
+    wrong_password = "wrong_password"
 
 
 MESSAGES: dict[ErrorCode, str] = {
@@ -58,6 +60,7 @@ MESSAGES: dict[ErrorCode, str] = {
     ),
     ErrorCode.rate_limited: "For mange forsøk herfra. Prøv igjen om en stund.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
+    ErrorCode.wrong_password: "Feil passord.",
 }
 
 # Who gives the player a reset link (AD-11): an email, or the team (the playtest).
