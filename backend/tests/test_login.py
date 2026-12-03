@@ -145,6 +145,62 @@ def test_an_unknown_address_checks_the_dummy_hash(
     assert DUMMY_HASH.startswith("$2b$12$")  # the same cost as a real hash
 
 
+# --- races with a password change or a deletion (#185, AD-4) -------------------
+
+
+def test_a_password_changed_while_bcrypt_runs_refuses_the_old_password(
+    client: TestClient, sql: SqlRunner, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The old password matched the hash read before the lock; the hash changes before the
+    session insert, so the login must not outlive the change."""
+    body = signed_up(client)
+    user = user_row(sql, body["email"])
+    real = sessions_api.verify_password
+
+    def change_then_verify(password: str, password_hash: str) -> bool:
+        sql("UPDATE users SET password_hash = :h WHERE id = :id", h=DUMMY_HASH, id=user.id)
+        return real(password, password_hash)
+
+    monkeypatch.setattr(sessions_api, "verify_password", change_then_verify)
+    before = len(sessions_of(sql, user.id))
+
+    response = client.post("/api/session", json=login_body(body["email"]))
+
+    wrong = client.post("/api/session", json=login_body(unique_email()))
+    assert_refusal(response, 401, ErrorCode.login_failed, [])
+    assert response.content == wrong.content
+    assert "set-cookie" not in response.headers
+    assert len(sessions_of(sql, user.id)) == before
+    assert failures(sql, settings, body["email"]) == 1
+
+
+def test_a_user_deleted_while_bcrypt_runs_is_login_failed_not_a_500(
+    client: TestClient,
+    sql: SqlRunner,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    body = signed_up(client)
+    user = user_row(sql, body["email"])
+    real = sessions_api.verify_password
+
+    def delete_then_verify(password: str, password_hash: str) -> bool:
+        sql("DELETE FROM users WHERE id = :id", id=user.id)
+        return real(password, password_hash)
+
+    monkeypatch.setattr(sessions_api, "verify_password", delete_then_verify)
+    caplog.set_level(logging.INFO)
+
+    response = client.post("/api/session", json=login_body(body["email"]))
+
+    assert_refusal(response, 401, ErrorCode.login_failed, [])
+    assert "set-cookie" not in response.headers
+    assert sessions_of(sql, user.id) == []
+    assert failures(sql, settings, body["email"]) == 1
+    assert [r for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+
 @pytest.mark.parametrize(
     "email", ["ola\ud800@eks.no", "ola\u0000@eks.no"], ids=["lone-surrogate", "nul"]
 )

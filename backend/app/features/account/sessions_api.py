@@ -3,9 +3,11 @@
 - `POST /api/session`: count -> look up -> bcrypt -> session -> cookie. Every
   attempt is counted as a failure up front, in its own short transaction committed
   before bcrypt (AD-4's exception), so the count stays exact under parallel guesses;
-  a successful login deletes the pair's failures again. A wrong password, an unknown
-  address and a malformed one all get the same `401 login_failed` after the same
-  bcrypt work, so a failed login never reveals whether an address has a user.
+  a successful login deletes the pair's failures again. After bcrypt the user is locked
+  and the hash re-read (AD-4): when it changed or the user is gone, the login is refused
+  like a wrong password. A wrong password, an unknown address and a malformed one all
+  get the same `401 login_failed` after the same bcrypt work, so a failed login never
+  reveals whether an address has a user.
 - `DELETE /api/session` ends this session; `DELETE /api/sessions` ends every session
   of the user and deletes the user's unused reset links (Story 1.5). Both use the
   non-sliding session check, so the response carries one `Set-Cookie`: the clear.
@@ -176,6 +178,15 @@ def build_session_router() -> APIRouter:
         password_hash = user.password_hash if user is not None else DUMMY_HASH
         matches = await run_in_threadpool(verify_password, body.password, password_hash)
         if user is None or not matches:
+            raise _refuse(AppError(ErrorCode.login_failed, 401, []))
+
+        # AD-4: lock the user, then re-read the hash bcrypt checked. A password change, a
+        # completed reset or a deletion may have held the lock while bcrypt ran; the old
+        # password must not outlive it. Same refusal, and the failure row stays.
+        locked_hash = await db.scalar(
+            select(User.password_hash).where(User.id == user.id).with_for_update()
+        )
+        if locked_hash != user.password_hash:
             raise _refuse(AppError(ErrorCode.login_failed, 401, []))
 
         await db.execute(

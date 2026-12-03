@@ -21,7 +21,7 @@ from sqlalchemy import event
 from app.features.account import api as account_api
 from app.main import create_app
 from app.settings import Settings
-from app.shared.api.auth import SESSION_COOKIE
+from app.shared.api.auth import DUMMY_HASH, SESSION_COOKIE
 from app.shared.api.errors import ErrorCode
 from app.shared.api.logging import JsonFormatter
 from app.shared.engine.content_model import ContentSet
@@ -383,6 +383,25 @@ def test_a_session_revoked_after_the_first_read_is_not_logged_in(
 
     assert_not_logged_in(change_password(client, ip))
     assert password_hash(sql, email) == before
+
+
+def test_a_hash_changed_after_the_first_read_is_not_overwritten(
+    client: TestClient, sql: SqlRunner, ip: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A concurrent change sets a new hash while bcrypt runs and keeps this session (#185):
+    the current password matched the old hash, so it may no longer be current."""
+    email, user_id = new_user(client, sql)
+    real = account_api.verify_password
+
+    def change_then_verify(password: str, hashed: str) -> bool:
+        sql("UPDATE users SET password_hash = :h WHERE id = :id", h=DUMMY_HASH, id=user_id)
+        return real(password, hashed)
+
+    monkeypatch.setattr(account_api, "verify_password", change_then_verify)
+
+    assert_not_logged_in(change_password(client, ip))
+    assert password_hash(sql, email) == DUMMY_HASH
+    assert len(sessions_of(sql, user_id)) == 1
 
 
 @pytest.mark.parametrize("field", ["current_password", "new_password"])
