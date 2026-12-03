@@ -82,7 +82,7 @@ Cites: FR-44, FR-2, FR-4; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-15, AD-18, AD-21;
 - **The route reads the session and user in their own short transaction before counting,** so it never holds two pool connections. Story 1.10 reuses this. The spine's AD-4 discipline line gets a note, «changed in Story 1.7».
 - **`is_test` comes from Story 1.8 (PR #191).** If #191 merges first, rebase and read `users.is_test` in the `RETURNING`. Otherwise `is_test=False`, which is true while no test users exist, and this PR's body names the change for #191.
 - **Jobs get `settings`:** `run(session, now, kernel, settings)`. The spine's and the epics' job signature are updated, «changed in Story 1.7».
-- **A fresh login counts as activity for the inactivity job,** through its session's `last_seen_at`, because login doesn't write `last_active_at`.
+- **A fresh login counts as activity for the inactivity job:** creating a session writes `last_active_at`, and a session's `last_seen_at` counts too (renegotiated in the PR #201 review, see the Spec Change Log).
 
 ## I/O & Edge-Case Matrix
 
@@ -144,6 +144,33 @@ Cites: FR-44, FR-2, FR-4; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-15, AD-18, AD-21;
 - Given a clean checkout and `docker compose up --build`, when a player deletes their user in `/meny`, then every device is logged out, the old login fails, and the same address can sign up again.
 - Given a PR, when CI runs, then ruff, lint-imports, pytest, the openapi staleness check, `api:check`, ESLint, stylelint, tsc, Vitest and Playwright (three browsers) pass, with no serious or critical axe finding on `/meny` with the sheet open.
 
+### Review Findings
+
+Code review of PR #201 (2026-12-03), after the build's own review (C1–C24 in the Review Triage Log).
+
+- [x] [Review][Patch] A short visit after 12 months doesn't keep the account — A login writes only its session's `last_seen_at` (`users.last_active_at` is written only when the auth dependency slides, at most once a minute). If the player leaves within that minute, the session expires, `account.expired_sessions` (order 10) deletes the row, and `account.inactive_accounts` (order 40), in the same run or the next, sees no fresh session and deletes the account. Decided (2026-12-03): login also writes `users.last_active_at` when it creates the session; update the spine (AD-10, the Sessions text, the Accounts and Jobs rows), `epics.md` and the Implementation Notes so the dependency is no longer called its only writer, and add a test where a login followed by session expiry and both jobs keeps the account (edge) [backend/app/features/account/sessions_api.py]
+- [x] [Review][Patch] Nothing confirms a deletion — A `204` calls `onGone("/")` with no `announce()` and no message, so a screen-reader user hears only a page change after an action that can't be undone. Decided (2026-12-03): announce a polite «Brukeren er slettet.» when the player lands on `/`; add the copy to this spec and UX-DR33 (EXPERIENCE.md), with a Vitest case (blind) [frontend/src/features/account/DeleteAccountSheet.tsx:94]
+- [x] [Review][Patch] `test_the_runner_releases_every_lock` counts `pg_locks` after the `run_jobs` helper has disposed the engine, and closing the connections drops session-level locks anyway, so removing `await lock.execute(_UNLOCK, key)` keeps every test green. In the app, a later run on another pooled connection would then skip the job every day with only an INFO line. Count the locks before `engine.dispose()`, or run `run_jobs_once` twice on one engine and assert no «job skipped» (verification-gap) [backend/tests/test_jobs.py:286]
+- [x] [Review][Patch] The job lock can leak before the `try`: if `await lock.commit()` raises after `pg_try_advisory_lock` returned true, the connection goes back to the pool still holding the lock and the invalidate path is never reached. Move the commit inside the guarded block, or invalidate on any error from the lock call onward (edge, acceptance) [backend/app/shared/jobs/runner.py:69]
+- [x] [Review][Patch] The spine's Accounts row still says the 12-month inactivity deletion uses `users.last_active_at` and that "play" means any authenticated request; the Jobs row now also counts a session's `last_seen_at`. Bring the Accounts row in line with whatever the first decision settles (acceptance, blind) [.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md:379]
+- [x] [Review][Patch] C11 is only half fixed: after a transport loss, `lost` stays true (as specified), so the reopen reset skips `setNotice(null)` for every later notice too. A loss, then a `500` or another refusal, then close and reopen shows the old server error. Clear the notice on open unless it is `TRANSPORT_MESSAGE`, with a Vitest case (edge, blind) [frontend/src/features/account/DeleteAccountSheet.tsx:67]
+- [x] [Review][Patch] `epic-1-context.md` now says "Stories 1.1-1.6 are done; 1.7-1.10 remain.", a status snapshot that goes stale when this PR merges; the sprint status is where status lives. Delete the sentence (blind) [.docs/implementation-artifacts/epic-1-context.md:7]
+- [x] [Review][Defer] A login that is mid-bcrypt when a deletion commits inserts a session for a deleted user: a foreign-key violation, `500 internal_error` and an `error` log line, which the daily monitoring alerts on [backend/app/features/account/sessions_api.py] — deferred: pre-existing, `log_in` never locks `users` (E8 in `deferred-work.md`, Story 1.5); deletion is a second trigger, added to that entry.
+
+**Rejected:**
+- (acceptance, blind) The spec says `status: 'done'` while sprint-status says `review`, and the PR-body task is unchecked — false: `done` is how the build workflow leaves a spec (1.5 and 1.6 too, and C21); the PR body meets the task.
+- (acceptance, blind) The paused branch skips bcrypt, `delete_account` also checks sessions' `last_seen_at`, and `cookie_session_id` was split out, with an empty Spec Change Log — low: the code is right and all three are in the Implementation Notes; the fix would edit this spec.
+- (blind) `lost` never resets, so «Prøv igjen» stays after a later `403` — false: the spec says the state "lasts while the menu is mounted".
+- (edge) A right password counted, then a `500` from `delete_account` or a hook, leaves the failure counted, and retries pile up — low: needs repeated 500s; login counts the same way, and C9 rejected the same race.
+- (blind) `DELETE /api/account` doesn't slide the session, and its session check is hand-written next to `existing_session` — low: the spec forbids `ExistingSession` here (one pool connection, AD-4); 30 minutes of retyping is unlikely; C13 left the shared helper to 1.10.
+- (blind) The job loop has no catch-up after a restart across 03:00 and no CLI trigger — low: the next day's run deletes the same rows (C16); a CLI command is new scope.
+- (blind) `auth_attempts` rows for the deleted address outlive the deletion, and the privacy text doesn't say so — low: the spec leaves `auth_attempts` alone on purpose; they are keyed by an HMAC, not the address, and the cleanup job removes them after 24 h.
+- (blind) `epics.md` Story 1.7 lacks the right-password-while-paused `401` and the lost-response `GET /api/game` — false: the AC already covers the limit ending the session and a lost response that is "not taken as done or failed"; the rest is spec detail.
+- (blind) The e2e test checks the other device only through the API, not the «Du ble logget ut» screen — low: the shared 401 handling isn't new here; a test-only gap.
+- (blind) Test helpers are imported from `tests.test_logout`, and `new_user`/`kernel_with` are duplicated with different cookie handling — low: test-only; a refactor.
+- (blind) Untested: no cookie with a malformed body (`422`), and a session row whose user is gone — low: `422` before `401` is FastAPI's normal body validation; the second state can't happen, since sessions go by cascade with the user.
+- (acceptance) The kernel docstring differs from 1.8's wording — low: the code lines match; 1.8's sentence names a CLI parser 1.7 doesn't have; a one-line merge conflict.
+
 ## Implementation Notes
 
 - **Paused skips bcrypt.** When the count is `paused`, the answer is the same `401` whatever the password is, so the route ends the session without running bcrypt. The order (read, count, bcrypt, request session) is unchanged for every other outcome.
@@ -154,6 +181,8 @@ Cites: FR-44, FR-2, FR-4; NFR-3, NFR-7; AD-4, AD-10, AD-13, AD-15, AD-18, AD-21;
 - **Local stack:** a compose volume migrated on the 1.8 branch has a different revision `0003` (`0003_playtest` vs `0003_reset_links`) and lacks `reset_links`. Playwright passed on a fresh volume. Both branches use the revision id `0003`, which 1.8 must resolve when it rebases.
 
 ## Spec Change Log
+
+- **2026-12-03, PR #201 code review (decided by the reviewer, SE):** login no longer writes only its session. `create_session` also writes `users.last_active_at`, because a visit shorter than one slide lost its only activity mark when `account.expired_sessions` deleted the expired session before `account.inactive_accounts` ran. The auth dependency is no longer the only writer (spine AD-10, Accounts and Jobs rows; `epics.md` Story 1.7; `epic-1-context.md`). Same review: a `204` on deletion announces «Brukeren er slettet.» (UX-DR33).
 
 ## Review Triage Log
 

@@ -9,8 +9,9 @@
 - A session is a `sessions` row plus the `lm_session` cookie: an HS256 JWT holding
   only `sid` and `exp`. `current_session` checks both, and the row is the authority.
   It slides the expiry at most once a minute, re-issues the cookie when it does, and
-  is the only writer of `users.last_active_at` (Story 1.4). A slide locks the user
-  first and re-reads the session, as the logouts do (AD-4). The logouts use the
+  writes `users.last_active_at` (Story 1.4). `create_session` writes it too, so a login
+  counts as activity even if the player leaves within the minute (Story 1.7). A slide
+  locks the user first and re-reads the session, as the logouts do (AD-4). The logouts use the
   non-sliding `existing_session`, so their response carries only the cookie's clear.
 """
 
@@ -141,7 +142,18 @@ async def create_session(
     now: datetime,
     settings: Settings,
 ) -> tuple[UserSession, str]:
-    """Adds a session row and returns it with its JWT (`sid`, `exp`)."""
+    """Adds a session row and returns it with its JWT (`sid`, `exp`).
+
+    It marks the user active first (`users.last_active_at`), so a login counts for the
+    inactivity job even after its session has expired and been deleted (Story 1.7). The
+    `users` row before `sessions`, as AD-4's lock order asks.
+    """
+    await db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(last_active_at=now)
+        .execution_options(synchronize_session=False)
+    )
     row = UserSession(
         id=uuid.uuid4(),
         user_id=user_id,

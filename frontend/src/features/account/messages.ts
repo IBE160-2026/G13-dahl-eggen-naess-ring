@@ -53,6 +53,8 @@ export const LOGGED_OUT_ELSEWHERE = "Du ble logget ut. Logg inn igjen for å spi
 
 /** Deleting the user (EXPERIENCE: Password wrong; FR-44): on the password field. */
 export const WRONG_PASSWORD = "Feil passord.";
+/** Deleting the user, after a 204 (FR-44, UX-DR33): announced as the player lands on `/`. */
+export const ACCOUNT_DELETED = "Brukeren er slettet.";
 
 /** Where a game route sends a 401, and where logout everywhere lands (AD-18). */
 export { LOGGED_OUT_HREF } from "@/shared/api/messages";
