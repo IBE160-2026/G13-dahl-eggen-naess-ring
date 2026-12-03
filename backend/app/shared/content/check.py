@@ -66,16 +66,23 @@ MONTH_NAMES = (
     "desember",
 )
 MONTH = re.compile(r"\b(" + "|".join(MONTH_NAMES) + r")\b", re.IGNORECASE)
-# A typed-in amount in game text (#194, PRD addendum): digits with «kr», «krone(r)» or
-# «NOK» on either side, or digits grouped in thousands by a space, a no-break space or a
-# dot («100 000», «12.800»). A bare number («når du fyller 20») is not an amount. «NOK»
-# is matched in capitals only, since «nok» is a Norwegian word.
+# A typed-in amount in game text (#194, PRD addendum): a number with «kr», «krone(r)» or
+# «NOK» on either side («500 kr», «KR 400», «NOK500», «3,50 kr»), also with a scale word
+# between («2 millioner kroner», «1,5 mill. kr», «3 tusen kroner»); a number with «,-»
+# («500,-»); digits grouped in thousands by a space, a no-break space or a dot
+# («100 000», «12.800»); or five or more digits in a row («250000»). A bare number («når du
+# fyller 20», «kl. 12.30») is not an amount. «kr» and «krone(r)» match in any case; «NOK»
+# in capitals only, since «nok» is a Norwegian word.
 _GROUP = r"[ \u00a0\u202f.]"
-_KRONER = r"(?:[Kk]roner?|[Kk]r\b\.?|NOK\b)"
+_NUMBER = rf"(?:\d{{1,3}}(?:{_GROUP}\d{{3}})+|\d+)(?:,\d+)?"
+_SCALE = r"(?:\s*(?:millioner|million|milliarder|milliard|mill\.?|mrd\.?|tusen))?"
+_KRONER = r"(?:(?i:kroner|krone)\b|(?i:kr)\b\.?|NOK(?![A-Za-z]))"
 AMOUNT = re.compile(
-    rf"\d+(?:{_GROUP}\d{{3}})*\s*{_KRONER}"
-    rf"|(?<!\w){_KRONER}\s*\d+(?:{_GROUP}\d{{3}})*"
+    rf"{_NUMBER}{_SCALE}\s*{_KRONER}"
+    rf"|(?<!\w){_KRONER}\s*{_NUMBER}"
+    rf"|{_NUMBER},-"
     rf"|\b\d{{1,3}}(?:{_GROUP}\d{{3}})+\b"
+    r"|\b\d{5,}\b"
 )
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 

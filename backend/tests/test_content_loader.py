@@ -138,6 +138,15 @@ def test_an_amount_that_looks_like_a_year_fails_once_as_an_amount(tree: Tree) ->
         ("Lånet er på 12.800.", "12.800"),
         ("Hun skylder deg kr 300.", "kr 300"),
         ("Prisen er 4\u00a0500.", "4\u00a0500"),
+        ("Den kostet 500,- på salg.", "500,-"),
+        ("Det koster NOK500.", "NOK500"),
+        ("Det koster KR 400.", "KR 400"),
+        ("Kr 200 er mye.", "Kr 200"),
+        ("Hun vant 2 millioner kroner.", "2 millioner kroner"),
+        ("Huset koster 1,5 mill. kr.", "1,5 mill. kr."),
+        ("Du får 3 tusen kroner.", "3 tusen kroner"),
+        ("Brusen koster 3,50 kr.", "3,50 kr."),
+        ("Lønna er 250000 i året.", "250000"),
     ],
 )
 def test_an_amount_in_an_event_text_fails_naming_item_and_field(
@@ -149,7 +158,14 @@ def test_an_amount_in_an_event_text_fails_naming_item_and_field(
 
 @pytest.mark.parametrize(
     "written",
-    ["Når du fyller 20, flytter du ut.", "Du får {amount} kr.", "Det er nok 3 ganger nå."],
+    [
+        "Når du fyller 20, flytter du ut.",
+        "Du får {amount} kr.",
+        "Det er nok 3 ganger nå.",
+        "Bussen går kl. 12.30.",
+        "Hun har 300 kroneis i fryseren.",
+        "Han er 17, og hun er 18.",
+    ],
 )
 def test_bare_numbers_and_amount_placeholders_pass(tree: Tree, written: str) -> None:
     tree.library["events"]["E-001"]["text"] = written
