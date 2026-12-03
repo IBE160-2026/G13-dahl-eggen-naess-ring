@@ -129,6 +129,7 @@ Cites: FR-2, FR-5 (FR-3 and FR-44 only as hooks for 1.5 and 1.7); NFR-2, NFR-3, 
 
 ## Spec Change Log
 
+- 2026-12-03 (hardening, #185): after bcrypt, login now locks the `users` row (`FOR UPDATE`, AD-4) and re-reads the password hash. If the hash changed or the user is gone, the login is refused like a wrong password (`401 login_failed`, the failure row kept), so an old password checked during a password change, a completed reset or a deletion can't create a session afterwards. A user deleted during bcrypt gave a 500 before.
 - 2026-12-03 (hardening, #184): E1 fixed. An `AppError` refusal after a slide now carries the re-issued cookie, because Epic 2's game endpoint refuses after the sliding dependency and the refusal commits the slide.
 - 2026-12-01 (review): the slide's `EXISTS (live session)` guard on the users UPDATE (Boundaries, Auth dependency) became a `users … FOR UPDATE` lock and a re-read of the session, as AD-4 says. The guard didn't hold under logout everywhere's lock (see Implementation Notes). Plain logout locks the user too.
 

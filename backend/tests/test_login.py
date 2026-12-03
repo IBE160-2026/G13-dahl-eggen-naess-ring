@@ -13,8 +13,9 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from app.features.account import sessions_api
 from app.main import create_app
@@ -172,6 +173,30 @@ def test_a_password_changed_while_bcrypt_runs_refuses_the_old_password(
     assert "set-cookie" not in response.headers
     assert len(sessions_of(sql, user.id)) == before
     assert failures(sql, settings, body["email"]) == 1
+
+
+def test_a_login_locks_the_user_before_clearing_failures_and_making_a_session(
+    app: FastAPI, client: TestClient
+) -> None:
+    """AD-4's order (#185): `users FOR UPDATE` and the hash re-read come before the
+    failures are cleared and the session row is inserted."""
+    body = signed_up(client)
+    statements: list[str] = []
+
+    def capture(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+        statements.append(" ".join(statement.split()).lower())
+
+    engine = app.state.engine.sync_engine
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        assert client.post("/api/session", json=login_body(body["email"])).status_code == 204
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    lock = next(i for i, s in enumerate(statements) if "from users" in s and "for update" in s)
+    clear = next(i for i, s in enumerate(statements) if s.startswith("delete from auth_attempts"))
+    insert = next(i for i, s in enumerate(statements) if s.startswith("insert into sessions"))
+    assert lock < clear < insert
 
 
 def test_a_user_deleted_while_bcrypt_runs_is_login_failed_not_a_500(

@@ -140,6 +140,8 @@ Code review of PR #207 (2026-12-03): Blind Hunter, Edge Case Hunter, Verificatio
 
 ## Spec Change Log
 
+- **2026-12-03, hardening (#185):** after the user's lock and the session re-read, `change_password` re-reads the password hash and answers `401 not_logged_in` if it is no longer the hash bcrypt checked, so a current password that stopped being current while bcrypt ran can't set a new one.
+
 - **2026-12-03, code review of PR #207:** the frozen Approach, Always step 5, the lost-answer Decision and the matrix's Change row changed from «the cookie is unchanged» to session rotation. Trigger: Blind Hunter noted that a cookie copied from this device survived the change. The team chose rotation over recording the old behaviour, since FR-4 and the spine say nothing about it and the cost is small. Effect: one new Decision, `api.py` creates a new session, and EXPERIENCE.md's «Password changed» row says a retry after a lost success shows Log in.
 
 ## Review Triage Log
