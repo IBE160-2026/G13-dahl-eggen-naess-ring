@@ -44,8 +44,8 @@ def check_sections(kernel: Kernel, before: BaseModel, after: BaseModel, owner: s
 
 
 def _start(state: BaseModel, action: StartAction, content: ContentSet, kernel: Kernel) -> BaseModel:
+    ctx = _context(state, content, kernel)  # once per step (AD-21)
     for hook in kernel.start_hooks:
-        ctx = _context(state, content, kernel)
         after = hook.on_start(state, action, ctx)
         check_sections(kernel, state, after, hook.owner)
         state = after

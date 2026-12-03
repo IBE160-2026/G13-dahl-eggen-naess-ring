@@ -8,8 +8,8 @@ placeholders from named, already formatted parameters.
 import re
 from collections.abc import Mapping
 
-NBSP = " "
-MINUS = "−"
+NBSP = "\u00a0"  # no-break space, the group separator
+MINUS = "\u2212"  # minus sign
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 
 

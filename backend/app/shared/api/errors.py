@@ -146,7 +146,9 @@ def _field_errors(exc: RequestValidationError) -> list[FieldError]:
         else:
             # Drop the source ("body", "query", "path", ...) and keep the field path.
             name = ".".join(loc[1:]) or (loc[0] if loc else "body")
-        code = FieldCode.missing if error.get("type") == "missing" else FieldCode.wrong_type
+        # A union member's left-out tag is a missing field, not a wrong type.
+        missing = error.get("type") in ("missing", "union_tag_not_found")
+        code = FieldCode.missing if missing else FieldCode.wrong_type
         item = FieldError(field=name, code=code)
         if item not in fields:
             fields.append(item)

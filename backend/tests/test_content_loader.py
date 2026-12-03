@@ -462,11 +462,28 @@ def test_texts_fall_under_the_year_rule_and_the_fixed_lists(tree: Tree) -> None:
     )
 
 
-def test_a_text_change_keeps_the_fingerprint_and_a_key_change_does_not(tree: Tree) -> None:
+def test_a_text_change_keeps_the_fingerprint_and_a_version_change_does_not(tree: Tree) -> None:
     before = load_content(tree.write()).libraries["v1"].fingerprint
     tree.library["texts"]["T-002"]["text"] = "Hva vil du egentlig?"
     assert load_content(tree.write()).libraries["v1"].fingerprint == before
     tree.library["texts"]["T-002"]["version"] = 2
+    assert load_content(tree.write()).libraries["v1"].fingerprint != before
+
+
+def test_a_text_key_change_changes_the_fingerprint(tree: Tree) -> None:
+    before = load_content(tree.write()).libraries["v1"].fingerprint
+    # Swap two goal names: every required key is still there, but each text moved.
+    texts = tree.library["texts"]
+    texts["T-003"]["key"], texts["T-005"]["key"] = texts["T-005"]["key"], texts["T-003"]["key"]
+    assert load_content(tree.write()).libraries["v1"].fingerprint != before
+
+
+def test_a_placeholder_change_changes_the_fingerprint(tree: Tree) -> None:
+    tree.library["texts"]["T-001"]["text"] = "Hei"
+    tree.library["texts"]["T-001"]["placeholders"] = []
+    before = load_content(tree.write()).libraries["v1"].fingerprint
+    tree.library["texts"]["T-001"]["text"] = "Hei, {nickname}"
+    tree.library["texts"]["T-001"]["placeholders"] = ["nickname"]
     assert load_content(tree.write()).libraries["v1"].fingerprint != before
 
 

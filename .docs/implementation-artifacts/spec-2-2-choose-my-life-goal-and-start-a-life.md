@@ -202,6 +202,43 @@ context:
 - Given a confirmed goal, when the response arrives, then focus is on «Livet ditt har startet», the title is «Livet ditt har startet · LifeMode», and the change is announced.
 - Given the repo content, when `content check` runs, then it exits 0, and the backend starts.
 
+### Review Findings
+
+Code review 2 (2026-12-03), PR #196, backend chunk (backend, content, `.env.example`, `.docs`; generated files excluded; frontend reviewed separately). Layers: Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG), Acceptance Auditor (AA). No acceptance criterion or frozen constraint is violated.
+
+- [x] [Review][Patch] The fingerprint test named for a key change only changes `version`. Change `key` (and separately `placeholders`) on a text and assert the library fingerprint differs (VG+EC+AA) [backend/tests/test_content_loader.py:465]
+- [x] [Review][Patch] Nothing checks that game refusals are logged with `user_id` and `code` (BH11's fix). Add a caplog test for a `409 game_changed` and a `422 request_id_reused`, modelled on `test_login.py:454` (VG+BH) [backend/app/shared/persistence/game.py:104]
+- [x] [Review][Patch] A left-out `action.type` is reported as `wrong_type`, not `missing`: pydantic raises `union_tag_not_found`, and `_field_errors` maps only `missing` to `missing`. Map `union_tag_not_found` too and add the row to the bad-body test (BH) [backend/app/shared/api/errors.py:149]
+- [x] [Review][Patch] The pipeline refuses an expired session (`expires_at > now`), but only a random session id is tested. Add a test for an existing, expired session → `401 not_logged_in`, `state: null`, nothing written (BH) [backend/tests/test_game_api.py:303]
+- [x] [Review][Patch] The reads-and-refusals test only asserts `status_code in (200, 409, 422)`. Assert each case's expected status and code, so a wrong refusal code fails it (AA) [backend/tests/test_game_api.py:357]
+- [x] [Review][Patch] The "view never holds the seed" engine tests can't fail today, because `apply` runs `del seed`. Add an API-level assertion that `str(row.seed)` is in neither the start response nor a later `GET /api/game` (BH) [backend/tests/test_game_api.py:144]
+- [x] [Review][Patch] `_start` builds a `KernelContext` per hook, while AD-21 and both docstrings say `apply()` builds it once per step. Build `ctx` once before the hook loop (AA) [backend/app/shared/engine/pipeline.py:48]
+- [x] [Review][Patch] `NBSP` and `MINUS` are literal U+00A0 and U+2212, which look like an ordinary space and hyphen in a diff. Write them as `" "` and `"−"` (BH) [backend/app/shared/engine/format.py:11]
+
+**Rejected (22):**
+- VG (other): `clear-game-data`'s row counts are dropped from the JSON log by the `FIELDS` allowlist (low). The counts still reach stdout through the `print`, and the fix widens the shared allowlist.
+- BH: replay compares only `action`, not `month`/`playthrough_id` (low). The spec defines a replay as equal `action`, and the client never reuses a `request_id`.
+- BH: `PlayerView` makes every part nullable (low). The frontend's null check is harmless, and the fix adds a registration parameter.
+- BH: no check for `start` text keys the engine never asks for (low). It needs an author typo the content review would see, and the fix adds a check.
+- BH: the text-kind tables are keyed by `str`, not `TextKind` (low). There is one kind, and the fix adds machinery.
+- BH+EC: `{nickname:x}` passes the check, but `render` leaves it as written (low). Same reasoning as EC7 in Review 1: it needs an author typo, and the fix adds a check.
+- BH: no DB `CHECK` on `playthroughs.status` and the counters (low). Only the pipeline writes them, and the fix adds constraints.
+- BH: `uq_action_log_playthrough_id` names only the first column (low). It is cosmetic (`ON CONFLICT DO NOTHING` never surfaces it), and renaming it in 0003 leaves schema drift on every local DB that already ran the migration.
+- BH: the current view is built on every POST before the checks (low). That is one extra pure view build, and the 500 case needs a deleted version folder (EC8 in Review 1).
+- BH: `GameAnswer.result` is an untyped dict (low). The response model validates it, and the fix is a refactor.
+- BH: `load_envelope`'s `nickname is None` → 401 path is untested (low). It is only reachable when the user row disappears mid-request, and that case is covered on the POST path by `test_a_gone_session_is_not_logged_in_after_the_locks`.
+- BH: the Code Map lists `check_runner.py`, but the diff doesn't touch it. Rejected because the fix edits the spec under review.
+- EC: `completed`/`ended` rows are a dead end on the start gate (false). Nothing completes or ends a life in this build (EC2/EC3 in Review 1).
+- EC: `state_schema` ≤ 0 runs the wrong upgrades (false). Only the pipeline writes the document, with `STATE_SCHEMA` = 1 (EC9 in Review 1).
+- EC: two sections with one model class (low). It is a developer mistake visible in `kernel_order.txt` (EC10 in Review 1).
+- EC: a section or hook registered before any `add_slice` stays owned by `KERNEL` (low). It is a developer mistake at registration, and the fix adds a guard.
+- EC: an action without a one-value `type` Literal raises `KeyError`, not `KernelError` (false). It fails loudly at startup either way (EC11 in Review 1).
+- EC: a `LifeGoal` member without a `GOAL_TARGETS` entry → `KeyError` (low). It fails loudly in development, and the fix adds a guard.
+- AA: `result` is sent as `null`, not left out (low). `result?` reads as optional, and the client types accept `null`.
+- AA: the Code Map's `run_game_request` signature lacks `session_id`. Rejected because the fix edits the spec under review.
+- AA: start versions are worked out again on every request (false). It is a pure function over unchanging inputs, and the "one shell function" rule holds.
+- AA: `add_action` is not restricted to the kernel (low). Already rejected as BH2 in Review 1.
+
 ## Design Notes
 
 One shell function, `start_versions`, feeds both the `none` view and the start check. A start whose `library_version` differs from what it returns now is refused, so a player never starts on figures they weren't shown.

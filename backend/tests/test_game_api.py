@@ -5,6 +5,8 @@ Each test signs up its own user, because the test database lives for the session
 """
 
 import asyncio
+import json
+import logging
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -27,7 +29,7 @@ from tests.conftest import SqlRunner
 from tests.helpers import sign_up, sign_up_body, start_body
 
 ACTIONS = "/api/game/actions"
-NBSP = " "
+NBSP = "\u00a0"
 
 
 def shown_version(client: TestClient) -> str:
@@ -124,7 +126,7 @@ def test_no_playthrough_answers_status_none_with_the_start_screen(
 
 
 def test_start_creates_the_playthrough_and_one_log_row(
-    started: dict[str, Any], sql: SqlRunner
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
 ) -> None:
     envelope = started["response"]
     assert envelope["result"] == {"result_id": None, "replayed": False}
@@ -145,6 +147,9 @@ def test_start_creates_the_playthrough_and_one_log_row(
     assert row.state["core"]["state_version"] == 1
     assert row.state["life"] == {"life_goal": "save_big"}
     assert "seed" not in str(row.state)
+    # The view never holds the seed: neither the start's answer nor a later read (AD-13).
+    assert str(row.seed) not in json.dumps(envelope)
+    assert str(row.seed) not in client.get("/api/game").text
     (log,) = sql("SELECT * FROM action_log WHERE playthrough_id = :id", id=row.id)
     body = started["body"]
     assert log.request_id == uuid.UUID(body["request_id"])
@@ -246,6 +251,10 @@ def _without_request_id(body: dict[str, Any]) -> dict[str, Any]:
             lambda b: b | {"action": b["action"] | {"type": "fly"}},
             [{"field": "action", "code": "wrong_type"}],
         ),
+        (
+            lambda b: b | {"action": {k: v for k, v in b["action"].items() if k != "type"}},
+            [{"field": "action", "code": "missing"}],
+        ),
         (lambda b: b | {"playthrough_id": 5}, [{"field": "playthrough_id", "code": "wrong_type"}]),
     ],
 )
@@ -300,12 +309,23 @@ def test_without_a_play_library_the_game_routes_are_internal_error(settings: Set
             assert_game_refusal(response, 500, ErrorCode.internal_error, None)
 
 
-def test_a_gone_session_is_not_logged_in_after_the_locks(
-    app: FastAPI, client: TestClient, sql: SqlRunner, database_url: str
+@pytest.mark.parametrize("session", ["gone", "expired"])
+def test_a_gone_or_expired_session_is_not_logged_in_after_the_locks(
+    app: FastAPI, client: TestClient, sql: SqlRunner, database_url: str, session: str
 ) -> None:
     """The pipeline re-reads the session after locking the user (AD-4)."""
     account = sign_up(client)
     (user,) = sql("SELECT id FROM users WHERE email = :e", e=account["email"])
+    if session == "gone":
+        session_id = uuid.uuid4()
+    else:
+        # The user's real session, expired after the route's own check would have passed.
+        (expired,) = sql(
+            "UPDATE sessions SET expires_at = now() - interval '1 second' "
+            "WHERE user_id = :u RETURNING id",
+            u=user.id,
+        )
+        session_id = expired.id
     body = app.state.kernel.game_request_type.model_validate(
         start_body("v1") | {"request_id": uuid.uuid4()}, strict=False
     )
@@ -318,7 +338,7 @@ def test_a_gone_session_is_not_logged_in_after_the_locks(
                     await run_game_request(
                         db,
                         user_id=user.id,
-                        session_id=uuid.uuid4(),
+                        session_id=session_id,
                         body=body,
                         content=app.state.content,
                         kernel=app.state.kernel,
@@ -339,28 +359,64 @@ def test_a_gone_session_is_not_logged_in_after_the_locks(
 
 
 @pytest.mark.parametrize(
-    "request_",
+    ("request_", "status", "code"),
     [
-        lambda c, s: c.get("/api/game"),
-        lambda c, s: c.post(ACTIONS, json=s["body"]),
-        lambda c, s: c.post(
-            ACTIONS, json=s["body"] | {"action": s["body"]["action"] | {"life_goal": "debt_free"}}
+        (lambda c, s: c.get("/api/game"), 200, None),
+        (lambda c, s: c.post(ACTIONS, json=s["body"]), 200, None),
+        (
+            lambda c, s: c.post(
+                ACTIONS,
+                json=s["body"] | {"action": s["body"]["action"] | {"life_goal": "debt_free"}},
+            ),
+            422,
+            "request_id_reused",
         ),
-        lambda c, s: c.post(ACTIONS, json=start_body("v1")),
-        lambda c, s: c.post(ACTIONS, json=start_body("v0")),
-        lambda c, s: c.post(ACTIONS, json=start_body("v1", playthrough_id=str(uuid.uuid4()))),
-        lambda c, s: c.post(ACTIONS, json=start_body("v1", month=7)),
-        lambda c, s: c.post(ACTIONS, json=start_body("v1", month="1")),
+        (lambda c, s: c.post(ACTIONS, json=start_body("v1")), 409, "game_changed"),
+        (lambda c, s: c.post(ACTIONS, json=start_body("v0")), 409, "game_changed"),
+        (
+            lambda c, s: c.post(ACTIONS, json=start_body("v1", playthrough_id=str(uuid.uuid4()))),
+            409,
+            "game_changed",
+        ),
+        # The row exists, so the start is game_changed before the month is looked at.
+        (lambda c, s: c.post(ACTIONS, json=start_body("v1", month=7)), 409, "game_changed"),
+        (lambda c, s: c.post(ACTIONS, json=start_body("v1", month="1")), 422, "invalid_input"),
     ],
     ids=["get", "replay", "reused", "row-exists", "stale", "unknown-id", "month", "bad-body"],
 )
 def test_reads_and_refusals_leave_the_row_and_log_unchanged(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner, request_: Any
+    client: TestClient,
+    started: dict[str, Any],
+    sql: SqlRunner,
+    request_: Any,
+    status: int,
+    code: str | None,
 ) -> None:
     before = game_rows(sql, started["account"]["email"])
     response = request_(client, started)
-    assert response.status_code in (200, 409, 422)
+    assert response.status_code == status, response.text
+    assert response.json().get("code") == code
     assert game_rows(sql, started["account"]["email"]) == before
+
+
+def test_game_refusals_are_logged_with_the_user_and_the_code(
+    client: TestClient,
+    started: dict[str, Any],
+    sql: SqlRunner,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The spine's Errors row: refusals are logged with `user_id` and `code`."""
+    (user,) = sql("SELECT id FROM users WHERE email = :e", e=started["account"]["email"])
+    caplog.set_level(logging.INFO)
+    reused = started["body"] | {"action": started["body"]["action"] | {"life_goal": "debt_free"}}
+    assert client.post(ACTIONS, json=start_body("v0")).status_code == 409
+    assert client.post(ACTIONS, json=reused).status_code == 422
+
+    refusals = [r for r in caplog.records if r.getMessage() == "game request refused"]
+    assert [(r.__dict__["user_id"], r.__dict__["code"]) for r in refusals] == [
+        (str(user.id), "game_changed"),
+        (str(user.id), "request_id_reused"),
+    ]
 
 
 # --- the pipeline's write order ----------------------------------------------------------------
