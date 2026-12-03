@@ -194,8 +194,8 @@ price_shopping_trip:
   status: sourced
 
 # --- prices the pengegave's purchases cite (FR-11, Story 2.3) ------------------------
-# The game text names no brands (#104); only these sources do. The content lead checks
-# them before the playtest.
+# The game text names no brands (#104); only these sources do. The content lead checked
+# them on 2026-12-03 (#208): the clothes budget and the trip price stay as they are.
 
 price_phone_new:
   value: 9490
@@ -214,14 +214,14 @@ price_phone_newest:
 price_clothes_wardrobe:
   value: 4120
   rule_set_row: Pengegave purchases
-  source: "SIFO referansebudsjett 2026, clothes and shoes for ages 14-17: NOK 1,030 a month × 4 (the research behind price_shopping_trip)"
+  source: "SIFO referansebudsjett 2026, clothes and shoes for ages 14-17: NOK 1,030 a month × 4 (the research behind price_shopping_trip). The content lead accepted about NOK 4,000 as the budget on 2026-12-03: clothes cost what the buyer chooses"
   seen: 2026-12-03
   status: assumption
 
 price_language_trip:
   value: 12800
   rule_set_row: Pengegave purchases
-  source: "Språkreisebyrået AS on kursagenten.no: two weeks of English for young people in London from NOK 12,800. Read from search results only (the page refused the fetch); whether the flight is included isn't confirmed"
+  source: "Språkreisebyrået AS on kursagenten.no: two weeks of English for young people in London from NOK 12,800. Read from search results only (the page refused the fetch); whether the flight is included isn't confirmed. The content lead accepted the price on 2026-12-03: language trips cost about NOK 12,000-30,000"
   seen: 2026-12-03
   status: partly_sourced
 
