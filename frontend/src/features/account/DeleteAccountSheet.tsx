@@ -106,8 +106,9 @@ export function DeleteAccountSheet({
     if (result.kind === "ok") {
       // Stays claimed: the page is leaving, and a second press must send nothing. The root
       // layout's live region outlives the navigation, so the confirmation is read on `/`.
-      announce(ACCOUNT_DELETED);
+      // It goes after onGone: its reset() empties the region (Story 2.10).
       onGone("/");
+      announce(ACCOUNT_DELETED);
       return;
     }
     if (result.kind === "aborted") {

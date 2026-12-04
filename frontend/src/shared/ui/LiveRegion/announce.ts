@@ -27,3 +27,10 @@ export function announce(message: string): void {
   if (region) write(message);
   else pending = message;
 }
+
+/** Empties the region and drops a message not yet written. reset() calls it, so the last
+ *  player's words (a gift amount, a result) never stay on a shared PC (Story 2.10). */
+export function clearAnnouncements(): void {
+  pending = null;
+  if (region) region.textContent = "";
+}

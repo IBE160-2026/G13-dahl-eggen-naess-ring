@@ -37,6 +37,7 @@ vi.mock("@/shared/api/client", async () => {
 const announce = vi.fn<(message: string) => void>();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
+  clearAnnouncements: () => {},
 }));
 
 const { HjemStatus } = await import("./HjemStatus");

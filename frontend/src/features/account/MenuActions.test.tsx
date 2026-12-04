@@ -732,6 +732,8 @@ describe("/meny: the «Slett bruker» sheet", () => {
     expect(reset).toHaveBeenCalledOnce();
     expect(replace).toHaveBeenCalledExactlyOnceWith("/");
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+    // reset() empties the live region, so the confirmation must come after it (Story 2.10).
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(announce.mock.invocationCallOrder[0]);
   });
 
   it("a 403 wrong_password shows «Feil passord.» on the field, focuses it and keeps the sheet", async () => {
