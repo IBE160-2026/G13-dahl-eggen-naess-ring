@@ -5,9 +5,10 @@ player sees for the drawn amount: a save option always, a purchase only when the
 is in its range and covers its price. Today the candidates come from content; in V2
 the AI game master may propose them, and the same check still decides.
 
-The handler refuses before it changes anything: `already_chosen` when `pending` isn't
-`setup_gift`, `invalid_option` for an index outside the list (no negative indexing) or
-an option not eligible now. Then it records the choice, moves the money through the
+The handler refuses before it changes anything: `wrong_step` while the look step is
+still open, `already_chosen` when `pending` is otherwise not `setup_gift`,
+`invalid_option` for an index outside the list (no negative indexing) or an option not
+eligible now. Then it records the choice, moves the money through the
 ledger under the choice's cause, appends the result and marks the gift done.
 """
 
@@ -42,7 +43,10 @@ def eligible_gift_options(event: GiftEvent, amount: int) -> list[int]:
 
 def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: KernelContext) -> S:
     core = section(state, GameCore)
-    if pending_for(core, ctx.facts) != "setup_gift":
+    pending = pending_for(core, ctx.facts)
+    if pending == "setup_avatar":
+        raise ActionRefused("wrong_step")
+    if pending != "setup_gift":
         raise ActionRefused("already_chosen")
     life = section(state, LifeSection)
     amount = life.gift_amount

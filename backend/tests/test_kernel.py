@@ -3,8 +3,11 @@
 - `kernel_order.txt` lists every registration with its order and owner. A PR that
   adds a registration updates it: `uv run python -m tests.test_kernel` rewrites both.
 - `state_schema.json` is the composed state document's JSON schema with its
-  `STATE_SCHEMA`. A change to the composed shape needs `STATE_SCHEMA` raised and an
-  upgrade step in `shared/engine/state.py`, then the file rewritten.
+  `STATE_SCHEMA`. A new field with a default reads every stored document as before, so
+  it needs no `STATE_SCHEMA` step: rewrite the file (AD-21). Any other change to the
+  composed shape (a renamed, removed or retyped field, or a new one with no default)
+  needs `STATE_SCHEMA` raised and an upgrade step in `shared/engine/state.py`, then the
+  file rewritten.
 """
 
 import dataclasses
@@ -68,8 +71,9 @@ def test_state_schema_matches_the_golden_file() -> None:
     golden = json.loads(SCHEMA.read_text(encoding="utf-8"))
     current = json.loads(schema_text(build_kernel()))
     assert golden["schema"] == current["schema"] or golden["state_schema"] < STATE_SCHEMA, (
-        "the composed state changed without a STATE_SCHEMA step: raise STATE_SCHEMA, add the "
-        "upgrade to shared/engine/state.py, then run `uv run python -m tests.test_kernel`"
+        "the composed state changed: a new field with a default needs no STATE_SCHEMA step, "
+        "so run `uv run python -m tests.test_kernel`; any other shape change needs "
+        "STATE_SCHEMA raised and an upgrade in shared/engine/state.py first"
     )
     assert golden == current, "state_schema.json is stale: run `uv run python -m tests.test_kernel`"
 
@@ -98,8 +102,13 @@ def test_every_start_hook_writes_only_its_owners_section() -> None:
         state = after
 
 
-# One valid action per slice member, applied to a started state (AD-21).
-HANDLER_ACTIONS = {"gift_choice": {"type": "gift_choice", "option": 0}}
+# One valid action per slice member, applied to a started state (AD-21), after the
+# actions listed before it: the gift comes after the look (Story 2.4).
+LOOK = {"type": "avatar_choice", "look": "look-1"}
+HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = {
+    "avatar_choice": ([], LOOK),
+    "gift_choice": ([LOOK], {"type": "gift_choice", "option": 0}),
+}
 
 
 def test_every_action_handler_writes_only_its_owners_section() -> None:
@@ -113,7 +122,11 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
         )
         state = apply(state, start, content, 7, kernel)
-        action = registration.model.model_validate(HANDLER_ACTIONS[registration.type])
+        before, member = HANDLER_ACTIONS[registration.type]
+        for earlier in before:
+            model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+            state = apply(state, model.model_validate(earlier), content, 7, kernel)
+        action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],
             config=content.configs["v1"],

@@ -34,4 +34,18 @@ describe("ResultView", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Fortsett" }));
     expect(onContinue).toHaveBeenCalledOnce();
   });
+
+  it("dresses the mirror figure in the view's look, and in look-1 without one", () => {
+    const { unmount } = render(
+      <ResultView result={RESULT} calendar={null} look="look-4" onContinue={() => {}} />,
+    );
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-4-hoodie)",
+    );
+    unmount();
+    render(<ResultView result={RESULT} calendar={null} onContinue={() => {}} />);
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-1-hoodie)",
+    );
+  });
 });

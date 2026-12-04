@@ -1,0 +1,8 @@
+# Surface 06 (FR-10, UX-DR7): the mirror's text alternative. The marker is the nickname.
+# No colour: the preview recolours the figure in the browser before the look is saved.
+id: T-018
+version: 1
+kind: avatar
+key: scene_alt
+placeholders: [nickname]
+text: "Speilet: {nickname} ser seg selv."

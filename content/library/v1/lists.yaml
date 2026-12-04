@@ -1,6 +1,6 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds, avatar looks, expense kinds,
-# room layers, crisis actions, open option kinds and conditions.
+# that isn't here. Later stories add activity kinds, expense kinds, room layers, crisis
+# actions, open option kinds and conditions.
 
 # Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
 # content may require or block them, never set or clear them (AD-16).
@@ -59,3 +59,15 @@ placeholders:
   - before
   - after
   - marker
+
+# The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
+# `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.
+# The name is what a screen reader says and what shows under the swatches, so the
+# pick never rests on colour alone.
+looks:
+  - {id: look-1, name: Blå genser}
+  - {id: look-2, name: Gul genser}
+  - {id: look-3, name: Grønn genser}
+  - {id: look-4, name: Lilla genser}
+  - {id: look-5, name: Svart genser}
+  - {id: look-6, name: Rød genser}

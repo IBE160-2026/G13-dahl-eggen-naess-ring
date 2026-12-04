@@ -143,6 +143,19 @@ GIFT_TEXTS: list[tuple[str, str, str]] = [
 ]
 
 
+# (kind, key, text) of the avatar step's texts (surface 06), test wording.
+AVATAR_TEXTS: list[tuple[str, str, str]] = [
+    ("avatar", "heading", "Hvem er du?"),
+    ("avatar", "scene_alt", "Speil av {nickname}"),
+]
+
+# The six preset looks of `lists.yaml`, test names.
+LOOKS: list[dict[str, str]] = [
+    {"id": f"look-{n}", "name": name}
+    for n, name in enumerate(("Blå", "Gul", "Grønn", "Lilla", "Svart", "Rød"), start=1)
+]
+
+
 def expected_gift_options(amount: int) -> list[int]:
     """The option indexes a gift of `amount` shows: the Design Notes table of spec 2.3,
     for v1's E-000 and this fixture alike (save all, half, then two purchases)."""
@@ -217,7 +230,7 @@ def library(
     frozen: bool = False,
     gift: dict[str, Any] | None = None,
 ) -> LibraryVersion:
-    rows = [("start", key, text) for key, text in START_TEXTS.items()] + GIFT_TEXTS
+    rows = [("start", key, text) for key, text in START_TEXTS.items()] + GIFT_TEXTS + AVATAR_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -239,6 +252,7 @@ def library(
             senders=[],
             lk20_codes=["SAF01-05"],
             placeholders=["nickname", "amount", "before", "after", "marker"],
+            looks=deepcopy(LOOKS),
         ),
         events={event.id: event},
         texts=texts,

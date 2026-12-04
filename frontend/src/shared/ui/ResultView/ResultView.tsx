@@ -1,7 +1,8 @@
 // A choice's result (surface 13; mockup V.resultat): the timeline, the glad mirror with
 // the option's marker, the heading, the money chips and the list «Hva endret seg», then
 // «Fortsett». «Meny» stays a live link over the gate, as on surfaces 05 and 07 (AD-17).
-// Every text and amount comes from the engine. The chips get no
+// Every text and amount comes from the engine; the mirror figure wears the view's look.
+// The chips get no
 // `role="status"`: the gate change announces the heading in the one live region.
 import Link from "next/link";
 import type { components } from "@/shared/api/schema";
@@ -21,10 +22,12 @@ const OUTCOME_ICONS = { up: "check", down: "down", same: "dash" } as const;
 type ResultViewProps = {
   result: ResultEntry;
   calendar: Calendar | null;
+  /** The view's look (`view.life.look`); the scene falls back to `look-1`. */
+  look?: string;
   onContinue: () => void;
 };
 
-export function ResultView({ result, calendar, onContinue }: ResultViewProps) {
+export function ResultView({ result, calendar, look, onContinue }: ResultViewProps) {
   return (
     <div className={styles.result}>
       <header className={styles.top}>
@@ -37,7 +40,7 @@ export function ResultView({ result, calendar, onContinue }: ResultViewProps) {
         </Link>
       </header>
       {calendar && <Timeline calendar={calendar} />}
-      <Scene art="glad" alt={result.scene.alt} marker={result.scene.marker} />
+      <Scene art="glad" alt={result.scene.alt} marker={result.scene.marker} look={look} />
       <h1 tabIndex={-1} className={styles.heading}>
         {result.heading}
       </h1>

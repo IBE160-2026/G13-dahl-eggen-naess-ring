@@ -8,8 +8,9 @@ game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
-`lists.yaml` and the texts of kinds `start`, `gift` and `result` (PRD addendum «Event
-schema», «Fixed lists», «Text schema»). Crisis events, the card
+`lists.yaml` with the six avatar looks (Story 2.4) and the texts of kinds `start`,
+`avatar`, `gift` and `result` (PRD addendum «Event schema», «Fixed lists», «Text
+schema»). Crisis events, the card
 warning, activities, messages, open options, the other text kinds, expenses and
 typed option effects come with the stories that use them.
 """
@@ -93,6 +94,9 @@ EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
+# An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
+LookId = Annotated[str, StringConstraints(pattern=r"^look-[1-6]$")]
+LOOK_COUNT = 6
 Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
 NO_LK20 = "none"
 
@@ -256,6 +260,14 @@ class ListedSender(ContentModel):
     name: Text
 
 
+class ListedLook(ContentModel):
+    """One preset avatar look (FR-10): its id and the name a screen reader says."""
+
+    id: LookId
+    # The spoken name, «Blå genser»; the colour itself is DESIGN's `scene-look-N-*`.
+    name: Text
+
+
 class Lists(ContentModel):
     """`lists.yaml`: the names every schema refers to (PRD addendum «Fixed lists»)."""
 
@@ -264,6 +276,8 @@ class Lists(ContentModel):
     senders: list[ListedSender]
     lk20_codes: list[Lk20Code]
     placeholders: list[Name]
+    # Exactly six, `look-1`..`look-6` in order (FR-10, UX-DR37).
+    looks: list[ListedLook]
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -274,6 +288,11 @@ class Lists(ContentModel):
         _unique(self.placeholders, "placeholder")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
+        ids = [look.id for look in self.looks]
+        _unique(ids, "look")
+        expected = [f"look-{n}" for n in range(1, LOOK_COUNT + 1)]
+        if ids != expected:
+            raise ValueError(f"looks must be exactly {expected}, in that order")
         return self
 
     @property
@@ -572,7 +591,7 @@ class GiftEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
 
 
-TextKind = Literal["start", "gift", "result"]
+TextKind = Literal["start", "avatar", "gift", "result"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -581,6 +600,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *(f"goal_name.{goal}" for goal in get_args(LifeGoal)),
         *(f"goal_meaning.{goal}" for goal in get_args(LifeGoal)),
     ),
+    # Surface 06: the heading and the mirror's text alternative.
+    "avatar": ("heading", "scene_alt"),
     # Surface 07: an all-saved option's amount, and the mirror's text alternative.
     "gift": ("option_saved", "scene_alt"),
     # Surface 13: the chips, the outcome lines and the mirror's text alternative.
@@ -596,11 +617,14 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "start": frozenset({"nickname"}),
+    "avatar": frozenset({"nickname"}),
     "gift": frozenset({"amount", "nickname"}),
     "result": frozenset({"amount", "before", "after", "marker"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
+    ("avatar", "heading"): frozenset(),
+    ("avatar", "scene_alt"): frozenset({"nickname"}),
     ("gift", "option_saved"): frozenset({"amount"}),
     ("gift", "scene_alt"): frozenset({"nickname"}),
     ("result", "chip.saved"): frozenset({"amount"}),
@@ -710,6 +734,10 @@ class LibraryVersion(_Loaded):
         if event is None:
             raise ContentIdMissing("event", id, self.name)
         return event
+
+    def look_ids(self) -> list[str]:
+        """The preset looks' ids, `look-1`..`look-6` (FR-10)."""
+        return [look.id for look in self.lists.looks]
 
     def gift_event(self) -> GiftEvent:
         """The pengegave event; any count other than one is `ContentIdMissing`."""
