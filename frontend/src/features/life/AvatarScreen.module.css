@@ -58,7 +58,7 @@
   gap: var(--space-3);
 }
 
-@media (min-width: 390px) {
+@media (width >= 390px) {
   .looks {
     grid-template-columns: repeat(6, 48px);
   }

@@ -143,5 +143,5 @@ The look lives in `life` (the spine's slice map puts the avatar there) and is st
 - `cd backend && uv run ruff check && uv run ruff format --check && uv run lint-imports --no-cache` -- expected: clean.
 - `cd backend && uv run python -m app.cli content check` -- expected: exit 0.
 - `cd backend && uv run pytest` (compose db up, `APP_ENV=ci`) -- expected: all pass.
-- `cd frontend && npm run tokens:check && npm run lint && npm run typecheck && npm test && npm run api:check` -- expected: clean.
+- `cd frontend && npm run lint && npm run lint:selftest && npm run format:check && npm run stylelint && npm run typecheck && npm run tokens:check && npm run api:check && npm test` (every step of the CI frontend job) -- expected: clean.
 - `docker compose up -d --build --wait && cd frontend && npx playwright test e2e/avatar.spec.ts e2e/gift.spec.ts e2e/life-goal.spec.ts` -- expected: pass.
