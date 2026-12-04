@@ -41,4 +41,18 @@ describe("Scene", () => {
       expect(container.querySelector(`[clip-path="url(#${id})"]`)).not.toBeNull();
     }
   });
+
+  it.each([
+    ["look-3", "look-3"],
+    ["look-6", "look-6"],
+    [undefined, "look-1"],
+    ["look-7", "look-1"],
+    ["", "look-1"],
+  ] as const)("look %s sets the hoodie vars of %s on the scene root", (look, shown) => {
+    render(<Scene art="selfie" alt="Speilet" marker="Mak" look={look} />);
+    const root = screen.getByTestId("scene");
+    expect(root.style.getPropertyValue("--sc-hoodie")).toBe(`var(--sc-${shown}-hoodie)`);
+    expect(root.style.getPropertyValue("--sc-hoodie-shade")).toBe(`var(--sc-${shown}-shade)`);
+    expect(root.style.getPropertyValue("--sc-hoodie-line")).toBe("");
+  });
 });

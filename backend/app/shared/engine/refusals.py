@@ -14,8 +14,10 @@ RefusalTag = Literal["turn", "input"]
 
 REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
     {
-        # The step was already done, or isn't the current one (409).
+        # The step was already done, or is past (409).
         "already_chosen": "turn",
+        # The step isn't open yet: an earlier setup step comes first (409).
+        "wrong_step": "turn",
         # An option that isn't there, or not open for this player now (422).
         "invalid_option": "input",
     }

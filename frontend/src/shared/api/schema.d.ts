@@ -216,6 +216,32 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AvatarChoiceAction
+         * @description Pick the preset look `look` (`look-1`..`look-6`).
+         */
+        AvatarChoiceAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "avatar_choice";
+            /** Look */
+            look: string;
+        };
+        /**
+         * AvatarPart
+         * @description Surface 06: the six preset looks (FR-10).
+         */
+        AvatarPart: {
+            /** Heading */
+            heading: string;
+            scene: components["schemas"]["SceneView"];
+            /** Looks */
+            looks: components["schemas"]["LookView"][];
+            /** Selected */
+            selected: string;
+        };
+        /**
          * Calendar
          * @description The open month on the calendar (FR-46a): the timeline's heading and segments.
          */
@@ -281,7 +307,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "invalid_option" | "reset_link_invalid" | "wrong_password" | "sign_up_closed";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "reset_link_invalid" | "wrong_password" | "sign_up_closed";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -345,7 +371,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
         };
         /**
          * GameResult
@@ -417,6 +443,8 @@ export interface components {
         /** LifePart */
         LifePart: {
             goal: components["schemas"]["LifeGoalView"] | null;
+            /** Look */
+            look: string;
         };
         /**
          * LogInRequest
@@ -429,6 +457,13 @@ export interface components {
             password: string;
             /** Stay Logged In */
             stay_logged_in: boolean;
+        };
+        /** LookView */
+        LookView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NicknameRequest
@@ -471,6 +506,7 @@ export interface components {
             calendar: components["schemas"]["Calendar"] | null;
             /** Results */
             results: components["schemas"]["ResultView"][];
+            avatar: components["schemas"]["AvatarPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             start: components["schemas"]["StartPart"] | null;
@@ -1109,7 +1145,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1169,7 +1205,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first. */
             409: {
                 headers: {
                     [name: string]: unknown;

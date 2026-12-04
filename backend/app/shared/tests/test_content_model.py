@@ -20,6 +20,7 @@ from app.shared.engine.content_model import (
     TextItem,
     WellbeingWeights,
 )
+from app.shared.tests.engine_fixtures import LOOKS
 
 
 def option(**extra: Any) -> dict[str, Any]:
@@ -246,9 +247,33 @@ def test_lists_refuse_duplicates() -> None:
         "senders": [],
         "lk20_codes": [],
         "placeholders": [],
+        "looks": LOOKS,
     }
     with pytest.raises(ValidationError, match="listed twice"):
         Lists.model_validate(lists)
+
+
+def test_lists_name_exactly_six_looks_in_order() -> None:
+    base: dict[str, Any] = {
+        "flags": [],
+        "mechanisms": [],
+        "senders": [],
+        "lk20_codes": [],
+        "placeholders": [],
+    }
+    assert [look.id for look in Lists.model_validate(base | {"looks": LOOKS}).looks] == [
+        f"look-{n}" for n in range(1, 7)
+    ]
+    assert Lists.model_validate(base | {"looks": LOOKS}).looks[0].name == "Blå"
+    for looks, message in (
+        (LOOKS[:5], "exactly"),
+        ([*LOOKS[:5], LOOKS[0]], "listed twice"),
+        ([LOOKS[1], LOOKS[0], *LOOKS[2:]], "exactly"),
+        ([*LOOKS[:5], {"id": "look-7", "name": "Hvit"}], "look-"),
+        ([*LOOKS[:5], {"id": "look_6", "name": "Rød"}], "look-"),
+    ):
+        with pytest.raises(ValidationError, match=message):
+            Lists.model_validate(base | {"looks": looks})
 
 
 # --- lookup ---------------------------------------------------------------------------------
@@ -260,7 +285,9 @@ def _library() -> LibraryVersion:
     return LibraryVersion(
         name="v1",
         manifest=LibraryManifest(config="v1", frozen=False),
-        lists=Lists(flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[]),
+        lists=Lists(
+            flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[], looks=LOOKS
+        ),
         events={item.id: item},
         texts={text.id: text},
         fingerprint="0" * 64,

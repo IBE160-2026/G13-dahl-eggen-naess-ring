@@ -17,25 +17,56 @@ PLACEHOLDER_SECRET = "change-me-placeholder-not-a-real-secret-0000"
 
 MIN_SECRET_BYTES = 32
 LOCAL_ORIGIN = re.compile(r"^http://localhost:[0-9]{1,5}$")
+# A browser origin (AD-12): lower-case host, optional port, no path, query or user.
+_LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+HTTPS_ORIGIN = re.compile(rf"https://{_LABEL}(?:\.{_LABEL})*(?::(?P<port>[0-9]{{1,5}}))?")
 
 _ASYNC_SCHEME = "postgresql+asyncpg"
 _ACCEPTED_SCHEMES = {"postgres", "postgresql", _ASYNC_SCHEME}
+# libpq's sslmode values, which asyncpg's `ssl` also takes.
+SSL_MODES = ("disable", "allow", "prefer", "require", "verify-ca", "verify-full")
 
 
 def normalize_database_url(url: str) -> str:
-    """Return the URL with the asyncpg driver and asyncpg's `ssl=` parameter name."""
+    """Return the URL with the asyncpg driver and asyncpg's `ssl=` parameter name.
+
+    SQLAlchemy hands every query parameter to asyncpg as an argument, so a libpq-only one
+    (`channel_binding`, `connect_timeout`, `options` …) would stop the startup with a
+    driver error. Only `sslmode` or `ssl` is accepted, once, with a libpq sslmode value.
+    """
     parts = urlsplit(url)
     if parts.scheme not in _ACCEPTED_SCHEMES:
         raise ValueError(f"DATABASE_URL must be a PostgreSQL URL, not {parts.scheme!r}")
-    query = [
-        ("ssl" if key == "sslmode" else key, value)
-        for key, value in parse_qsl(parts.query, keep_blank_values=True)
-    ]
+    params = parse_qsl(parts.query, keep_blank_values=True)
+    names = [key for key, _ in params]
+    for key in names:
+        if key not in ("sslmode", "ssl"):
+            raise ValueError(
+                f"DATABASE_URL has the parameter {key!r}; only sslmode or ssl is accepted"
+            )
+    if len(names) > 1:
+        raise ValueError("DATABASE_URL may give sslmode or ssl once, not both or twice")
+    query = []
+    for _, value in params:
+        if value not in SSL_MODES:
+            raise ValueError(f"DATABASE_URL's sslmode or ssl must be one of {' '.join(SSL_MODES)}")
+        query.append(("ssl", value))
     return urlunsplit((_ASYNC_SCHEME, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
 
+def is_https_origin(url: str) -> bool:
+    """`https://host[:port]` exactly as a browser sends it in `Origin` (AD-12)."""
+    match = HTTPS_ORIGIN.fullmatch(url)
+    if match is None:
+        return False
+    port = match.group("port")
+    return port is None or 1 <= int(port) <= 65535
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore", frozen=True)
+    # A refusal never echoes its input: DATABASE_URL holds a password, and the secrets are
+    # secrets (NFR-3).
+    model_config = SettingsConfigDict(extra="ignore", frozen=True, hide_input_in_errors=True)
 
     # No default: startup refuses without it (AD-14).
     app_env: Literal["local", "ci", "playtest"]
@@ -113,6 +144,11 @@ class Settings(BaseSettings):
         if self.app_env not in ("local", "ci"):
             if not self.public_base_url:
                 raise ValueError(f"PUBLIC_BASE_URL is required in {self.app_env}")
+            if not is_https_origin(self.public_base_url):
+                raise ValueError(
+                    f"PUBLIC_BASE_URL must be an origin, https://host[:port] with no path, "
+                    f"in {self.app_env}"
+                )
             for name in ("jwt_secret", "hash_secret"):
                 secret: str = getattr(self, name)
                 if secret == PLACEHOLDER_SECRET:

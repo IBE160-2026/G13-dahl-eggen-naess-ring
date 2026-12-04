@@ -11,9 +11,11 @@ function uniqueEmail(who: string): string {
   return `e2e.shared.${who}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@eksempel.no`;
 }
 
-/** Picks a goal on the start screen and waits for the pengegave's focused heading. */
+/** Picks a goal and a look (Story 2.4) and waits for the pengegave's focused heading. */
 async function reachTheGift(page: Page) {
   await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
+  await page.getByRole("button", { name: /Velg utseende/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" })).toBeFocused();
   await page.getByRole("button", { name: /Start som 15-åring/ }).click();
   const heading = page.getByRole("heading", { level: 1, name: /^Du har fått / });
   await expect(heading).toBeFocused();

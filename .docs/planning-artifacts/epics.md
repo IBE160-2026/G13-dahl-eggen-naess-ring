@@ -1148,7 +1148,7 @@ So that I never lose a choice or make one twice (FR-6, FR-7, FR-8).
 **Given** I played on another device
 **When** I come back to this tab, or make my next input after `idle_refetch_s`
 **Then** the client fetches `GET /api/game` first, and if (`playthrough_id`, `state_version`) changed it drops my input and shows «Spillet ble oppdatert på en annen enhet.»
-**And** a turn refusal (`wrong_month`, `already_chosen`, and `plan_changed` once Story 6.1 adds the plan) shows the same notice with the current view, and an older response never replaces a newer one (client sequence numbers)
+**And** a turn refusal (`wrong_month`, `already_chosen`, `wrong_step` from Story 2.4, and `plan_changed` once Story 6.1 adds the plan) shows the same notice with the current view, and an older response never replaces a newer one (client sequence numbers)
 
 **Given** the game client
 **When** its unit tests and a two-browser Playwright test run

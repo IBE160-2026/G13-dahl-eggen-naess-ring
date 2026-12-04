@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 
 from app.shared.api.errors import MESSAGES, ErrorCode
 from tests.conftest import SqlRunner
-from tests.helpers import PASSWORD, gift_body, sign_up_body, start_body, unique_ip
+from tests.helpers import PASSWORD, avatar_body, gift_body, sign_up_body, start_body, unique_ip
 
 ACTIONS = "/api/game/actions"
 NEW_PASSWORD = "et helt annet passord"
@@ -173,13 +173,14 @@ def test_a_request_id_the_other_player_used_is_applied_to_my_own_game(
 ) -> None:
     a, b = two
     assert a.playthrough_id is not None and b.playthrough_id is not None
-    used = gift_body(a.playthrough_id, 0)
+    # The look is each game's first step since Story 2.4.
+    used = avatar_body(a.playthrough_id, "look-2")
     with playing_as(client, a) as c:
         assert c.post(ACTIONS, json=used).status_code == 200
     before_a = footprint(sql, a)
     with playing_as(client, b) as c:
         response = c.post(
-            ACTIONS, json=gift_body(b.playthrough_id, 1, request_id=used["request_id"])
+            ACTIONS, json=avatar_body(b.playthrough_id, "look-3", request_id=used["request_id"])
         )
 
     assert response.status_code == 200, response.text
@@ -191,9 +192,9 @@ def test_a_request_id_the_other_player_used_is_applied_to_my_own_game(
         "SELECT playthrough_id, action FROM action_log WHERE request_id = :r ORDER BY id",
         r=uuid.UUID(used["request_id"]),
     )
-    assert [(str(r.playthrough_id), r.action["option"]) for r in logged] == [
-        (a.playthrough_id, 0),
-        (b.playthrough_id, 1),
+    assert [(str(r.playthrough_id), r.action["look"]) for r in logged] == [
+        (a.playthrough_id, "look-2"),
+        (b.playthrough_id, "look-3"),
     ]
 
 
