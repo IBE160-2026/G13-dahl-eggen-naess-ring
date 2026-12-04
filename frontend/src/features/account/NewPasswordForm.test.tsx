@@ -103,6 +103,8 @@ describe("NewPasswordForm: saving", () => {
     expect(announce).toHaveBeenCalledExactlyOnceWith("Passordet er endret.");
     expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+    // reset() empties the live region (Story 2.10), so the confirmation must come after it.
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(announce.mock.invocationCallOrder[0]);
   });
 
   it("is single-flight: a second press while pending sends nothing", async () => {

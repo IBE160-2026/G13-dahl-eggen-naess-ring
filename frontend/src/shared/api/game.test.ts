@@ -27,6 +27,7 @@ vi.mock("./client", () => ({
 const announce = vi.fn<(message: string) => void>();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
+  clearAnnouncements: () => {},
 }));
 
 const { sendAction, useGame } = await import("./game");
@@ -222,6 +223,33 @@ describe("the game store", () => {
     acceptEnvelope(SETUP_ENVELOPE);
     expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID, shownResult: null });
     expect(getSnapshot().session).not.toBe(before);
+  });
+
+  it("on a shared PC, the first player's late answer never reaches the next player", async () => {
+    // Story 2.10 (AD-18). Player A chose in the gift; A logs out before the answer; B logs
+    // in. The client answers `aborted` for a request sent before reset() (client.test.ts,
+    // «ignores an answer that arrives after reset()»), so the mock answers that here.
+    acceptEnvelope(SETUP_ENVELOPE);
+    let answerA: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answerA = resolve)));
+    const sent = sendAction({ type: "gift_choice", option: 0 }, SETUP_VIEW);
+    await vi.waitFor(() => expect(postAction).toHaveBeenCalledOnce());
+
+    reset(); // A's «Logg ut»
+    const announcedBefore = announce.mock.calls.length;
+    const bEnvelope = envelope({ ...NONE_VIEW, nickname: "Bent" });
+    acceptEnvelope(bEnvelope); // B's GET /api/game after the login
+    answerA({ kind: "aborted" });
+
+    expect(await sent).toBe("aborted");
+    // Nothing from A's request is announced to B.
+    expect(announce.mock.calls.length).toBe(announcedBefore);
+    expect(getSnapshot()).toEqual({
+      envelope: bEnvelope,
+      session: { playthroughId: null, shownResult: null },
+      pending: false,
+      chrome: null,
+    });
   });
 
   it("useGame re-renders with each change", () => {

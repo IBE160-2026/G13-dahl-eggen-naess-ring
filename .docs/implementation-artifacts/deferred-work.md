@@ -108,3 +108,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
   summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues-3`, #224.) Story 2.8's list of turn refusals that get the other-device notice (`wrong_month`, `already_chosen`, later `plan_changed`) doesn't include `wrong_step`, added in Story 2.4.
   evidence: `epics.md:1151`. `wrong_step` comes from a stale tab (a `gift_choice` while `setup_avatar` is pending) and today shows the server's own line. Story 2.8 owns the notice and can add it there.
+
+## Deferred from: code review of spec-2-10-see-only-my-own-game.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-10-see-only-my-own-game.md`
+  summary: `epic-2-context.md` still tells Story 2.4 to replace the old branch and decide how, although 2.4 is done (#223).
+  evidence: `epic-2-context.md:36`. It is an agent-context file, so it is updated when Epic 2's context is next refreshed.

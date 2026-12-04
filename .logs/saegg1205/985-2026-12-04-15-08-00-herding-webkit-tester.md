@@ -20,7 +20,22 @@ Grenen `herding/webkit-tester` fra `main`, seks commits:
 - `811cf77` `test.slow(browserName === "webkit")` for `reset.spec.ts:97`, `login.spec.ts:132` og `change-password.spec.ts:80` (gikk over 30 s), og venting på hydrering før utfylling i `login`- og `reset`-specen.
 - `3c98ee9` og `fe2e538`: specen, med triage-loggen fra reviewen (28 funn: 11 rettet, 6 avvist, 1 falsk etter probe i tre nettlesere).
 - Verifisert: lint, format, typecheck, Vitest (295 tester med Story 2.10, 292 på grenen alene) og hele e2e-pakken med `--workers=2 --retries=0`: 156 passed. E2e ble kjørt med begge grenenes endringer samlet, før oppdelingen.
-- PR-en lukker #204, #215 og #200.
+- PR-en lukket først #204, #215 og #200. #200 ble tatt ut igjen (se under).
+
+### Resultat, kl. 18:50: PR, merge av main og code review før merge
+- PR #229 åpnet. `ac2aad6` merget `main` inn (Story 2.4), og etter det trengte to tester endring:
+  - `a4d0c56`: avatar-testen hopper over «Meny»-lenken bare i WebKit på Windows (#204)
+  - `50cbce9`: pengegavetesten får `test.slow` i WebKit, siden avatar-steget gjør den lengre
+- `bc7a501`: #200 ble tatt ut av «Closes». `sign-up.spec.ts:81` får av og til «Page crashed» i Firefox, bare lokalt på Windows, og bare når testen venter på hydrering. Funnene står i #200.
+- Code review før merge med fire lag (blind, edge, verification, acceptance) som subagenter. Det ga 8 rettelser, 1 utsatt (#200) og 9 avvist. Triagen står i specen under «Review Findings».
+- `9b5b48b` rettet funnene:
+  - Fokusmanageren sammenligner tittelen slik `document.title` leser den tilbake. Før kunne en overskrift med dobbelt mellomrom gi en evig løkke som hengte siden. En ny Vitest-test bekrefter feilen: uten rettelsen ble tittelen skrevet over 20 ganger.
+  - Firefox-toleransen for ringen gjelder bare på Windows, så CI krever 3px igjen.
+  - POST-testen krever 200, adresse uten query og skjemaet tilbake.
+  - Breddetesten venter på hydrering, og kommentarene viser til #200.
+  - Frakoblingstesten sjekker selve head-observatøren.
+- PR-beskrivelsen har fått kravene NFR-3, NFR-2 og AD-17.
+- Verifisert på grenen alene: lint, format, typecheck, Vitest (294 tester) og hele e2e-pakken med `--workers=2 --retries=0`: 156 passed. CI på PR #229 var grønn før rettelsene.
 
 ### Åpne punkter
-Ingen.
+- Firefox krasjer av og til i `sign-up.spec.ts:81` lokalt på Windows (#200).

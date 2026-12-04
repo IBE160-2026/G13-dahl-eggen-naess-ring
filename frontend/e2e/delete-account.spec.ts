@@ -85,6 +85,7 @@ test("a wrong password is refused; the right one deletes the user everywhere", a
   await field(page).fill(PASSWORD);
   await sheet(page).getByRole("button", { name: "Slett bruker" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('[aria-live="polite"]')).toContainText("Brukeren er slettet.");
 
   expect((await page.request.get("/api/game")).status()).toBe(401);
   expect((await other.request.get("/api/game")).status()).toBe(401);
