@@ -8,13 +8,14 @@
 // `avatar_choice` (AD-4). The picked look's name shows under the swatches, so the pick
 // never rests on colour alone. While it saves, the confirm reads «Lagrer …» and keeps
 // focus, and every look is aria-disabled with changes ignored; «Meny» stays live (AD-17).
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { sendAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, SAVING_MESSAGE } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import styles from "./AvatarScreen.module.css";
@@ -54,15 +55,7 @@ export function AvatarScreen({ view, avatar, pending, chrome }: AvatarScreenProp
 
   return (
     <div className={styles.screen}>
-      <header className={styles.top}>
-        <span className={styles.wordmark}>
-          <Icon name="logo" size="lg" />
-          LifeMode
-        </span>
-        <Link href="/meny" className={styles.menu}>
-          Meny
-        </Link>
-      </header>
+      <GateTop />
       <Scene art="selfie" alt={avatar.scene.alt} marker={avatar.scene.marker} look={look} />
       <h1 tabIndex={-1} className={styles.heading}>
         {avatar.heading}
@@ -96,14 +89,8 @@ export function AvatarScreen({ view, avatar, pending, chrome }: AvatarScreenProp
         )}
       </fieldset>
       <div className={styles.actions}>
-        {chrome && <p className={styles.chrome}>{chrome}</p>}
-        <Button
-          variant="primary"
-          block
-          aria-disabled={pending ? "true" : undefined}
-          className={pending ? styles.saving : undefined}
-          onClick={confirm}
-        >
+        {chrome && <ChromeLine>{chrome}</ChromeLine>}
+        <Button variant="primary" block saving={pending} onClick={confirm}>
           {pending ? (
             SAVING_MESSAGE
           ) : (

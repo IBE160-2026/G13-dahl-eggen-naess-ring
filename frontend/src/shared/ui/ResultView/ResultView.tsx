@@ -4,9 +4,9 @@
 // Every text and amount comes from the engine; the mirror figure wears the view's look.
 // The chips get no
 // `role="status"`: the gate change announces the heading in the one live region.
-import Link from "next/link";
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
+import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline, type Calendar } from "@/shared/ui/Timeline/Timeline";
@@ -30,15 +30,7 @@ type ResultViewProps = {
 export function ResultView({ result, calendar, look, onContinue }: ResultViewProps) {
   return (
     <div className={styles.result}>
-      <header className={styles.top}>
-        <span className={styles.wordmark}>
-          <Icon name="logo" size="lg" />
-          LifeMode
-        </span>
-        <Link href="/meny" className={styles.menu}>
-          Meny
-        </Link>
-      </header>
+      <GateTop />
       {calendar && <Timeline calendar={calendar} />}
       <Scene art="glad" alt={result.scene.alt} marker={result.scene.marker} look={look} />
       <h1 tabIndex={-1} className={styles.heading}>

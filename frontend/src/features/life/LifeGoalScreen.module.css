@@ -7,31 +7,6 @@
   max-width: 560px;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.menu {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-target-min);
-  padding: 0 var(--space-2);
-  font-weight: 700;
-}
-
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 .question {
   margin-top: calc(-1 * var(--space-2));
   font-size: 17px;
@@ -41,18 +16,4 @@
   display: grid;
   gap: var(--space-3);
   margin-top: var(--space-4);
-}
-
-.chrome {
-  font-family: var(--font-meta-family);
-  font-size: var(--font-meta-size);
-  font-weight: 700;
-  line-height: var(--font-meta-line-height);
-}
-
-.saving[aria-disabled="true"],
-.saving[aria-disabled="true"]:hover,
-.saving[aria-disabled="true"]:active {
-  cursor: progress;
-  transform: none;
 }
