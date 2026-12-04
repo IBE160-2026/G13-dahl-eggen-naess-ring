@@ -95,7 +95,7 @@ context:
 
 - **After the merge of `main` (2026-12-04):**
   - Story 2.4 put the look step before the pengegave. The `request_id` isolation test now uses `avatar_choice`, each game's first step, and `shared-pc.spec.ts` goes through «Velg utseende».
-  - CI on PR #230 then hit the sign-up limit (429 in Firefox, the last browser to run). One e2e run on the hardening branch made 57 sign-ups, and `shared-pc.spec.ts` adds 2 per browser. The user chose to raise the limit only for the CI stack: `SIGN_UP_LIMIT_PER_HOUR: "1000"` on the «Start the stack» step in `ci.yml`. The default stays 60 in the settings and in compose, as PRD FR-1/NFR-3 says (default 60, configuration), and the README says CI does this. No e2e test checks the limit itself.
+  - CI on PR #230 then hit the sign-up limit (429 in Firefox, the last browser to run). One e2e run on the hardening branch made 57 sign-ups, and `shared-pc.spec.ts` adds 2 per browser. The user chose to raise the limit only for the CI stack: `SIGN_UP_LIMIT_PER_HOUR: "1000"` on the «Start the stack» step in `ci.yml`. The default stays 60 in the settings and in compose, as PRD FR-1 says (default 60, configuration), and the README says CI does this. No e2e test checks the limit itself.
 
 ## Spec Change Log
 
