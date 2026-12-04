@@ -23,6 +23,7 @@ from app.registry import build_kernel
 from app.settings import Settings
 from app.shared.api.errors import MESSAGES, AppError, ErrorCode
 from app.shared.engine.content_model import ContentSet
+from app.shared.engine.format import format_kroner
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
 from app.shared.persistence.game import run_game_request
 from tests.conftest import SqlRunner
@@ -541,6 +542,8 @@ def test_a_resume_before_the_pick_shows_the_avatar_and_keeps_the_gift(
     assert resumed == state
     assert resumed["pending"] == "setup_avatar"
     assert "gift_amount" not in json.dumps(resumed)
+    # The amount appears nowhere on 06, as the engine would render it.
+    assert format_kroner(amount) not in json.dumps(resumed, ensure_ascii=False)
     assert _life_row(sql, state["playthrough_id"]).state["life"]["gift_amount"] == amount
 
 

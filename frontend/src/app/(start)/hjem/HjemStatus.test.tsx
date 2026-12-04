@@ -232,6 +232,31 @@ describe("/hjem, the game root", () => {
     expect(hoodieOf(screen.getByTestId("scene"))).toBe("var(--sc-look-3-hoodie)");
   });
 
+  it("falls back to the hub when the gift step comes without its part", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope({ ...SETUP_VIEW, gift: null }) });
+    render(<HjemStatus />);
+    await expectHub();
+  });
+
+  it("a refusal on 06 whose view has moved to the gift shows 07 with the server's line", async () => {
+    // Another device picked the look first: the refusal carries the gift step's view.
+    const message = "Du har allerede valgt her.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: AVATAR_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "already_chosen", message, state: SETUP_VIEW },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Videre/ }));
+    const heading = await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe("Pengegave · LifeMode");
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(announce).toHaveBeenLastCalledWith(`${GIFT_HEADING}. ${message}`);
+  });
+
   it("falls back to the hub when the avatar step comes without its part", async () => {
     getGameAnswer.mockResolvedValue({
       kind: "ok",
@@ -249,6 +274,7 @@ describe("/hjem, the game root", () => {
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAccessibleName("Speilet: Mak har fått en pengegave.");
+    expect(screen.getByText(SETUP_VIEW.gift!.question)).toBeInTheDocument();
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(

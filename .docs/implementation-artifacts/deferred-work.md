@@ -105,3 +105,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
   summary: On surface 06 a keyboard-focused swatch looks almost like the selected one, because the global focus ring (ink outline + coral halo) matches DESIGN's selected look (ink border + coral ring).
   evidence: `global.css:108` draws the ring with `!important`; DESIGN and the round 3 mockup give selection the same ink-and-coral treatment. Telling them apart (a check mark or an inset on the selected swatch) is a DESIGN change for the UX owner, not a fix inside 2.4.
+
+## Deferred from: code review of spec-2-4-pick-my-avatar.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
+  summary: For Story 2.6, the hub's mirror (and any later screen with the figure, such as the ending in 4.4) must pass `view.life.look` to `Scene`, so the avatar shows with the money and wellbeing (FR-10).
+  evidence: Story 2.4 recolours only 06, 07 and 13. The hub has no scene until 2.6, and `Scene.look` is required, so a caller can't leave it out, but it can still pass the wrong value.

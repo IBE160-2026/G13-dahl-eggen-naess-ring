@@ -4,12 +4,12 @@
 // gateFor picks the screen from the latest envelope, and the one focus manager handles
 // focus, the title and the announcement when the gate changes. The setup gate shows the
 // step `pending` names, the avatar (06) or the gift (07), and each step counts as its own
-// gate for focus and the title. The start, setup and result
-// gates are full-screen; the hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
-// result closes it in the store, which leads to the gate behind it. A 401 resets the client
-// and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
-// transport failure asks the player to check the network. A refusal that lands on the hub
-// (a choice already made in another tab) shows its line there.
+// gate for focus and the title. The start, setup and result gates are full-screen; the hub
+// keeps Epic 1's body until Story 2.6. «Fortsett» on a result closes it in the store, which
+// leads to the gate behind it. A 401 resets the client and goes to /logg-inn?utlogget=1.
+// Another refusal shows the server's own message; only a transport failure asks the player
+// to check the network. A refusal that lands on the hub (a choice already made in another
+// tab) shows its line there.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

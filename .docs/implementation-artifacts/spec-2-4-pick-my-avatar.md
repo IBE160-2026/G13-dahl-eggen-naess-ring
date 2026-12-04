@@ -131,6 +131,30 @@ context:
 - Given a picked look, when 07 and later 13 show, then the mirror's hoodie uses that look's tokens.
 - Given the repo content, when `content check` runs, then it exits 0 and the backend starts.
 
+### Review Findings
+
+Code review 2026-12-04 (`bmad-code-review`, branch diff against `origin/main`; Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor).
+
+- [x] [Review][Patch] The rebuilt Epic 2 context dropped constraints that 2.5–2.7 need (life span and quiet months, ledger calls, determinism and replay, marker fitting, timeline segments, the free option). It is also stale after 2.4: the text kinds lack `avatar`, the upgrade rule says "field" where spine:362 says "section", it claims arrow keys on 06, 2.4 is still "next", and the avatar label is garbled [.docs/implementation-artifacts/epic-2-context.md]
+- [x] [Review][Patch] No test asserts 07's question «Hva gjør du med pengegaven?» any more; the assertions were removed from `HjemStatus.test.tsx` and `life-goal.spec.ts` [frontend/src/app/(start)/hjem/HjemStatus.test.tsx]
+- [x] [Review][Patch] The hub fallback for `setup_gift` with no `gift` is untested, though `deferred-work.md` says it is tested [frontend/src/app/(start)/hjem/HjemStatus.test.tsx:236]
+- [x] [Review][Patch] A refusal on 06 whose `state` has moved to `setup_gift` (another device picked first) is untested: the gate should switch to 07 with focus, title and the device line [frontend/src/app/(start)/hjem/HjemStatus.test.tsx]
+- [x] [Review][Patch] The resume test checks only that the `gift` key is absent, not that the amount appears nowhere in the view on 06 [backend/tests/test_game_api.py]
+- [x] [Review][Patch] `avatar.spec.ts` checks only 320 and 1280 px; the other setup specs use the shared `WIDTHS` (390 and 900 too, two columns from 860) [frontend/e2e/avatar.spec.ts:13]
+- [x] [Review][Patch] Two edited comments aren't rewrapped (one over 100 columns, one leaving a short line) [frontend/src/shared/ui/ResultView/ResultView.tsx:2, frontend/src/app/(start)/hjem/HjemStatus.tsx:5]
+- [x] [Review][Defer] FR-10 shows the avatar with money and wellbeing, but no follow-up names the story that passes `life.look` to the hub's mirror [deferred-work.md] — deferred: the hub has no scene until Story 2.6
+
+Rejected:
+- low: the hoodie outline (`--sc-hoodie-line`) stays navy for every look. DESIGN and the round 3 mockup (`applyLook`) recolour only hoodie and shade, so per-look outlines would be a new DESIGN token set.
+- low: the local swatch selection on 06 carries over if a 409 brings another playthrough's avatar step. It is an unsaved preview of the player's own pick and is rare; a fix would add a reset branch.
+- false: "`Scene.look` is required, but the spec says optional". The change is R8 in the Review Triage Log, and the fix would be to edit this spec.
+- false: "spec `done` but sprint `review`". Build marks the spec done; the sprint entry stays `review` until the PR is merged.
+- false: "format:check and stylelint not run". Both ran in the verification chain, which stops on the first failure, and passed; the session log only lists a subset.
+- low: the engine refusal tests don't compare the state before and after. The state is frozen and a refusal returns nothing; the shell tests compare the DB rows.
+- low: AC1's tab order isn't tested by pressing Tab. These are plain `<button>`s in DOM order.
+- false: the e2e test "doesn't check for no recap". The recap gate doesn't exist until Story 2.6, so there is nothing to check yet.
+- low: the frontend `LOOKS`, the backend `LookId` and the tokens aren't tied by a test. All three are pinned to DESIGN's six fixed token pairs.
+
 ## Implementation Notes
 
 - **Text keys may hold a hyphen after the dot.** `TextKey` was `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$`, which refuses `look_name.look-1`. The part after the dot now allows a hyphen between word characters (`(-[a-z0-9_]+)*`, never leading, trailing or doubled; `content_model.py`), so the key names the look id as written. The PRD addendum's key row lists `look_name.<look>`.

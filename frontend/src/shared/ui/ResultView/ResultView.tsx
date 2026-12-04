@@ -1,7 +1,7 @@
 // A choice's result (surface 13; mockup V.resultat): the timeline, the glad mirror with
-// the option's marker in the player's look, the heading, the money chips and the list «Hva endret seg», then
-// «Fortsett». «Meny» stays a live link over the gate, as on surfaces 05 and 07 (AD-17).
-// Every text and amount comes from the engine. The chips get no
+// the option's marker in the player's look, the heading, the money chips and the list
+// «Hva endret seg», then «Fortsett». «Meny» stays a live link over the gate, as on surfaces
+// 05 and 07 (AD-17). Every text and amount comes from the engine. The chips get no
 // `role="status"`: the gate change announces the heading in the one live region.
 import Link from "next/link";
 import type { components } from "@/shared/api/schema";

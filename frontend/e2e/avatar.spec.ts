@@ -1,24 +1,23 @@
 // Surface 06 «Utseende» (spec 2.4), in all three browsers against the compose stack: sign
 // up, pick a goal, land on the avatar step, reload (still 06, no recap), pick «Genser 3»
 // and «Videre», then see the gift's and the result's mirror in look 3's colours. The avatar
-// gate is checked at 320 and 1280 px with axe, for horizontal scroll and for the one live
-// region.
+// gate is checked at every width (one column, and two from 860 px) with axe, for horizontal
+// scroll and for the one live region.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
   watchRequests,
+  WIDTHS,
 } from "./helpers";
-
-const AVATAR_WIDTHS = [320, 1280];
 
 function uniqueEmail(): string {
   return `e2e.avatar.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@eksempel.no`;
 }
 
-async function checkWidths(page: Page) {
-  for (const width of AVATAR_WIDTHS) {
+async function checkEveryWidth(page: Page) {
+  for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await expectNoHorizontalScroll(page);
     await expectNoSeriousAxeFindings(page);
@@ -69,7 +68,7 @@ test("a new player picks a look and sees it in the mirror", async ({ page, baseU
   await expect(page.getByText(/pengegave/i)).toHaveCount(0);
   // JavaScript's \s also matches the no-break space the engine writes in amounts.
   await expect(page.getByText(/\d\s?\d{3}\s?kr/)).toHaveCount(0);
-  await checkWidths(page);
+  await checkEveryWidth(page);
 
   // A reload resumes on 06 with no recap. (No title check right after a load: WebKit can
   // apply the route's own title late, #215.)
