@@ -148,7 +148,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # The examiner's run: both images, the entrypoint (migrations), next build and
-      # Caddy, with no .env.
+      # Caddy, with no .env. Only the sign-up limit below is raised, for the e2e run.
       - name: Start the stack
         # Every e2e sign-up from the runner counts against one network's limit (FR-1, default
         # 60 an hour), and the run makes about 60. The default stays 60 in the app and in
@@ -230,8 +230,9 @@ jobs:
           status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/account \
             -H 'Content-Type: application/json' -H "X-Client-IP: $forged" \
             -d '{"email":"caddy.sjekk@eksempel.no","password":"riktig hest batteri","nickname":"a","stay_logged_in":false}')"
-          # 422 for the nickname (429 only if the hour's limit were used up).
-          case "$status" in 422 | 429) ;; *) echo "unexpected $status"; exit 1 ;; esac
+          # 422 for the nickname. The limit is 1000 here, so a 429 means the limit counted
+          # something it should not.
+          test "$status" = 422 || { echo "unexpected $status"; exit 1; }
           test "$(psql "SELECT count(*) FROM auth_attempts")" = "$((before + 1))"
           test "$(psql "$bad")" = "$bad_before"
 

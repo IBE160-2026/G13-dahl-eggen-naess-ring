@@ -5,7 +5,7 @@ created: '2026-12-04'
 status: 'done'
 route: 'dispatch'
 baseline_commit: '5068ed62a53dfc9ca019f8c5b882f3c538665fa3'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-2-context.md'
 ---
@@ -129,6 +129,33 @@ context:
 | 24 | edge | AC «no existing test changes» is false (mocks gained `clearAnnouncements`) | low | recorded in Implementation Notes; the fix is a spec edit. rejected |
 | 25 | edge | `game.test.ts` mocks the client's `aborted`, so a client regression wouldn't show there | low | `client.test.ts` «ignores an answer that arrives after reset()» covers the client half, as the case's comment says. rejected |
 | 26 | edge | Intent says tests, not features, yet `reset()` changed | false | the frozen «Never» allows a production fix when a test finds a real leak, which happened |
+
+### Review Findings
+
+Code review of PR #230 before merge (2026-12-04), against `origin/main`, with four layers: blind, edge, verification, acceptance.
+
+- [x] [Review][Patch] `NewPasswordForm` resets and then announces «Passordet er endret.», but no test pins that order. Swapping the two calls would wipe the confirmation without failing a test (medium; verification) [frontend/src/features/account/NewPasswordForm.test.tsx:105]
+- [x] [Review][Patch] One local e2e run with the default limit makes about 63 sign-ups, which is over 60. The README should say to raise the limit for every full run, not only for repeated runs (medium; acceptance) [README.md:83]
+- [x] [Review][Patch] The route guard's second message parses as `set(CASES) | (PUBLIC - routes)`, so it lists every `CASES` route (low; blind, edge) [backend/tests/test_isolation.py:408]
+- [x] [Review][Patch] The foreign-playthrough action sends `gift_choice` while `setup_avatar` is pending, so it doesn't show that a valid action is stopped. `join`'s docstring still says the gift is pending. Both are stale since Story 2.4 (low; blind) [backend/tests/test_isolation.py:53,150]
+- [x] [Review][Patch] The public-route test accepts 404, 405 and 500 as long as the answer isn't 401 (low; blind, edge) [backend/tests/test_isolation.py:418]
+- [x] [Review][Patch] The `DELETE` and `PUT` cases name A only by `email`, not by `user_id` as the I/O row says (low; blind, acceptance) [backend/tests/test_isolation.py:230,248]
+- [x] [Review][Patch] With the limit at 1000, the Caddy check can no longer get a 429 but still accepts one. The step comment still says «with no .env» (low; blind) [.github/workflows/ci.yml:150,234]
+- [x] [Review][Patch] No test shows that `clearAnnouncements()` drops a message waiting for the region (low; blind) [frontend/src/shared/ui/LiveRegion/LiveRegion.test.tsx]
+- [x] [Review][Defer] `epic-2-context.md` still tells 2.4 to «replace that branch», although 2.4 is done (#223) [.docs/implementation-artifacts/epic-2-context.md:36] — deferred: agent-context file; it is updated when Epic 2's context is next refreshed
+
+**Rejected**
+
+- B's footprint is compared after B's own request (slide after 60 s): low. It needs more than 60 s between two steps of one test, and the fix would filter columns per comparison.
+- Query parameters and headers naming A are untested: low. FastAPI binds only declared parameters, and none of the routes declares one.
+- The logout row doesn't read B's session rows: low. `test_logout.py` covers that both logouts end the sessions.
+- The guard enforces only a `CASES` entry, and misses hidden routes: already rejected as #8 and #9.
+- Spec status, empty change log, «two real `TestClient`s», the AC «no existing test changes», and `delete-account.spec.ts` missing from Verification: each fix is an edit to this spec. The deviations are in Implementation Notes and #5 and #24.
+- Files outside the story (`epic-2-context.md`, `ci.yml`): false. They come from the merge of `main` and from the CI limit that was chosen for this PR.
+- `EXPERIENCE.md` not updated, and no NFR-2 cited: low. Nothing in it contradicts clearing the region; the ordering rule is in AD-18.
+- The late answer isn't tested end to end: low. `game.test.ts` and `client.test.ts` cover it, and an e2e would need a request held in flight.
+- `assert_game_refusal` is copied from `test_game_api.py`: low. Both copies fail loudly if the refusal shape changes.
+- `nicknameSaved` announces, then a 401 on the refetch clears it: low. It needs the session to expire between the two requests, and the logged-out screen is then the right thing to hear.
 
 ## Verification
 

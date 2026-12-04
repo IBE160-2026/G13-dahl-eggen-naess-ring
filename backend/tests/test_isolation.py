@@ -50,7 +50,7 @@ def playing_as(client: TestClient, player: Player) -> Iterator[TestClient]:
 
 
 def join(client: TestClient, nickname: str, *, start: bool = True) -> Player:
-    """Signs up a new player and, by default, starts a life (the gift is then pending)."""
+    """Signs up a new player and, by default, starts a life (the look is then pending)."""
     body = sign_up_body(nickname=nickname)
     player = Player(email=body["email"], nickname=nickname)
     with playing_as(client, player) as c:
@@ -147,7 +147,8 @@ def test_an_action_on_the_other_players_game_is_game_changed(
     own = game_state(client, b)
     before_a, before_b = footprint(sql, a), footprint(sql, b)
     with playing_as(client, b) as c:
-        response = c.post(ACTIONS, json=gift_body(a.playthrough_id))
+        # The look is the step B's own game is waiting for, so only the id is wrong.
+        response = c.post(ACTIONS, json=avatar_body(a.playthrough_id, "look-2"))
 
     assert_game_refusal(response, 409, ErrorCode.game_changed, own)
     assert (footprint(sql, a), footprint(sql, b)) == (before_a, before_b)
@@ -223,11 +224,12 @@ def test_a_deletion_naming_the_other_player_deletes_only_me(
 ) -> None:
     a, b = two
     before = footprint(sql, a)
+    (a_id,) = sql("SELECT id FROM users WHERE email = :e", e=a.email)
     with playing_as(client, b) as c:
         response = c.request(
             "DELETE",
             "/api/account",
-            json={"password": PASSWORD, "email": a.email},
+            json={"password": PASSWORD, "user_id": str(a_id.id), "email": a.email},
             headers={"X-Client-IP": unique_ip()},
         )
 
@@ -242,10 +244,16 @@ def test_a_password_change_naming_the_other_player_changes_only_mine(
 ) -> None:
     a, b = two
     before = footprint(sql, a)
+    (a_id,) = sql("SELECT id FROM users WHERE email = :e", e=a.email)
     with playing_as(client, b) as c:
         response = c.put(
             "/api/account/password",
-            json={"current_password": PASSWORD, "new_password": NEW_PASSWORD, "email": a.email},
+            json={
+                "current_password": PASSWORD,
+                "new_password": NEW_PASSWORD,
+                "user_id": str(a_id.id),
+                "email": a.email,
+            },
             headers={"X-Client-IP": unique_ip()},
         )
 
@@ -405,7 +413,7 @@ def test_every_route_is_covered(app: FastAPI) -> None:
         "tests/test_isolation.py with a test that the other player can't reach it, "
         "or to PUBLIC if it runs without a session (Story 2.10)"
     )
-    assert routes >= set(CASES) | PUBLIC, sorted(set(CASES) | PUBLIC - routes)
+    assert routes >= set(CASES) | PUBLIC, sorted((set(CASES) | PUBLIC) - routes)
 
 
 @pytest.mark.parametrize("route", sorted(PUBLIC), ids=lambda r: f"{r[0]} {r[1]}")
@@ -416,4 +424,6 @@ def test_a_public_route_answers_without_a_session(
     an answer or a body refusal, never 401, so an authenticated route can't hide there."""
     method, path = route
     response = client.request(method, path, json={}, headers={"X-Client-IP": unique_ip()})
-    assert response.status_code != 401, response.text
+    # A body refusal (422) is fine; a missing route, a wrong method or a crash is not.
+    assert response.status_code not in (401, 404, 405), response.text
+    assert response.status_code < 500, response.text
