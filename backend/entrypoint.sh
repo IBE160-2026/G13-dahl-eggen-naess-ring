@@ -2,7 +2,9 @@
 # Waits for the database, migrates it, then starts one Uvicorn worker (AD-3, AD-14).
 # The app never migrates in its own startup. In the playtest Railway's preDeploy
 # (.railway/railway.ts) migrates once per deploy, so the entrypoint doesn't: the old and
-# the new instance overlap during a deploy (Story 1.9).
+# the new instance overlap during a deploy (Story 1.9). Instead it refuses to start unless
+# the schema is at the code's head, so a skipped preDeploy fails the deploy (and Railway
+# keeps the old one) rather than running new code on an old schema.
 # Given arguments (a preDeploy command Railway passes to the entrypoint, or a one-off
 # command), it runs exactly those and nothing else.
 set -e
@@ -12,7 +14,9 @@ if [ "$#" -gt 0 ]; then
 fi
 
 python -m app.cli schema wait
-if [ "${APP_ENV:-}" != "playtest" ]; then
+if [ "${APP_ENV:-}" = "playtest" ]; then
+    python -m app.cli schema check-head
+else
     python -m app.cli schema upgrade
 fi
 

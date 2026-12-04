@@ -76,7 +76,7 @@ git push origin main:playtest
    - **Bruksgrenser** (Workspace → Usage): varsel ved **USD 6** og hard grense ved **USD 10**. Når grensen nås, går playtesten ned.
 6. Kjør `railway config plan` igjen. Den skal ikke endre region eller Serverless, og ikke slette noen variabel eller domene.
 
-Backenden migrerer databasen i `preDeploy` (`python -m app.cli schema upgrade`), én gang per deploy. Entrypointen dens migrerer ikke med `APP_ENV=playtest`, fordi den gamle og den nye instansen kjører samtidig under en deploy. `PLAYTEST_RECORDS=true` står i `railway.ts`, så bare adresser i `tester_codes` kan melde seg på (FR-50).
+Backenden migrerer databasen i `preDeploy` (`python -m app.cli schema upgrade`), én gang per deploy. Entrypointen dens migrerer ikke med `APP_ENV=playtest`, fordi den gamle og den nye instansen kjører samtidig under en deploy. I stedet nekter den å starte hvis skjemaet ikke står på kodens Alembic-head (`python -m app.cli schema check-head`), så en `preDeploy` som ikke kjørte gir en feilet deploy, og Railway beholder den gamle. `PLAYTEST_RECORDS=true` står i `railway.ts`, så bare adresser i `tester_codes` kan melde seg på (FR-50).
 
 ### 5. Caddys domene inn i repoet
 
@@ -121,13 +121,13 @@ Besøkendes adresse: send en forespørsel gjennom Vercel med forfalskede `X-Forw
 ## Deploy i testperioden
 
 - `main` → `playtest` med en merge. Railway deployer `caddy` og `backend` av seg selv. Vercel gjør det ikke, fordi Git-deployer er av for `playtest`.
-- Backenden deployer før frontenden (AD-14): først når Railways deploy av den samme commiten er grønn, kjører du deploy-hooken:
+- Backenden deployer før frontenden (AD-14): først når Railways deploy av `backend` og `caddy` fra den samme commiten er grønn, kjører du deploy-hooken. Grønn betyr at healthchecken svarte: `/api/health` for `backend`, og `/caddy-health` for `caddy`, som Caddy svarer på selv uten hemmeligheten:
   ```sh
   curl -X POST "$VERCEL_DEPLOY_HOOK"   # adressen fra passordhvelvet, aldri i repoet
   ```
 - Deployer ikke hooken (spike-punkt 17), deploy frontenden for hånd fra roten av en checkout av den samme commiten på `playtest`, koblet med `npx vercel link`: `npx vercel deploy --prod`. Root Directory `frontend` gjelder også fra CLI-en.
 - Migreringer, state-oppgraderinger og endringer i `openapi.json` bare legger til.
-- Rull tilbake ved å deploye forrige image på nytt i Railway, og bare når deployen ikke migrerte eller endret API-et.
+- Rull tilbake ved å deploye forrige image på nytt i Railway, og bare når deployen ikke migrerte eller endret API-et. Et eldre image starter ikke på et nyere skjema: `schema check-head` stopper det.
 - Teamet deployer ikke mens testerne spiller.
 
 ## Ops med `railway run`
@@ -169,6 +169,8 @@ Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes 
 | `503 unavailable` selv om `backend` er frisk | Det private nettet kan være bare IPv6, mens Uvicorn lytter på `0.0.0.0` (bare IPv4). Sjekkes i spiken |
 | `500` på innlogging og påmelding | Backenden fikk ingen `X-Client-IP`. Caddy setter den alltid, så noe går forbi Caddy |
 | `preDeploy` henger | Railway skal kjøre kommandoen i stedet for imagets entrypoint. Sjekk deploy-loggen |
+| `backend` starter ikke, `schema not at head` i loggen | Databasen står ikke på kodens Alembic-head: `preDeploy` kjørte ikke eller feilet, eller et eldre image ble deployet etter en migrering. Linjen viser begge revisjonene. Kjør `preDeploy` på nytt (deploy igjen), ikke rull tilbake forbi en migrering |
+| `caddy`-deployen feiler på healthchecken | Caddy lytter ikke på `PORT` (8080), eller konfigurasjonen ble ikke lest. `/caddy-health` trenger verken hemmeligheten eller backenden |
 | Issue med label `daily-check` | Åpne kjøringen i issuen. Steget som feilet sier hva som er galt |
 
 ## Etter analysen

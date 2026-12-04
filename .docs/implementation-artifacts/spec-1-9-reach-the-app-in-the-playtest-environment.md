@@ -142,6 +142,8 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
 
 ## Spec Change Log
 
+- 2026-12-04, after review 2: A5 (#231) and A12 (#232) were fixed on this branch instead of in the spike PR, specified in `spec-1-9-caddy-healthcheck-and-schema-head-check.md`. Caddy's Railway service now has the healthcheck `/caddy-health`, and the playtest backend entrypoint runs `schema check-head` before Uvicorn. Boundaries' "Caddy has no healthcheck" (inside the frozen block, left as the human approved it) is superseded by that spec. AD-12, AD-14, the epic context and the runbook say the same.
+
 ## Review Triage Log
 
 Review 1 (2026-12-04): verification gap (V), blind hunter (B), edge-case hunter (E), on the diff since `29db3ed`.
@@ -200,8 +202,8 @@ Review 2 (2026-12-04, PR #228): adversarial (A), edge-case hunter (E), verificat
 | A6 | The frontend's only deploy path is the hook, unverified (item 17), with no fallback. | low | Patch: a `vercel deploy --prod` fallback in the runbook, and item 17 blocks the first production deploy. |
 | A10 | An open `daily-check` issue stays open once the job is only skipped. | low | Patch: the runbook's teardown closes it. |
 | A11 | No check of a forged leftmost `X-Forwarded-For` while every peer is trusted. | medium | Depends on the header the spike picks. Patch: spike item 7 names the case. |
-| A5 | Caddy has no healthcheck, so a broken Caddy deploy is green and gates the deploy hook. | medium | Needs Railway to confirm the healthcheck path. Defer to the spike PR. |
-| A12 | Nothing at playtest startup checks that the schema is at head if `preDeploy` didn't run. | low | Needs a new CLI command; spike item 16 checks `preDeploy`. Deferred. |
+| A5 | Caddy has no healthcheck, so a broken Caddy deploy is green and gates the deploy hook. | medium | Deferred at first, then fixed on this branch (#231, `spec-1-9-caddy-healthcheck-and-schema-head-check.md`): `/caddy-health`. The spike still confirms Railway calls it. |
+| A12 | Nothing at playtest startup checks that the schema is at head if `preDeploy` didn't run. | low | Deferred at first, then fixed on this branch (#232, `spec-1-9-caddy-healthcheck-and-schema-head-check.md`): `schema check-head` in the entrypoint. |
 | A1 | A missing `CADDY_MODE` on Railway falls back to `local`. | low | `railway.ts` sets it, and `config plan` shows a deleted variable. Rejected. |
 | A4 | The daily check is also skipped mid-playtest if `PLAYTEST_URL` disappears. | low | A second date variable is more config to keep right than the risk. Rejected. |
 

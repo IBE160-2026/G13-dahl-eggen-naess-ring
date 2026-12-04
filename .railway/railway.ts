@@ -46,11 +46,13 @@ export default defineRailway(() => {
   });
 
   // The only way into the backend (AD-12). Its generated domain is the destination of the
-  // /api route in frontend/vercel.json. No healthcheck: it refuses requests without the
-  // origin secret.
+  // /api route in frontend/vercel.json. Every path but /caddy-health needs the origin
+  // secret; that one answers 200 from Caddy itself (infra/modes/playtest.caddy), so a
+  // Caddy that never listens fails its deploy instead of turning green.
   const caddy = service("caddy", {
     source: github(REPO, { branch: BRANCH }),
     build: { builder: "DOCKERFILE", dockerfilePath: "infra/Dockerfile" },
+    healthcheck: "/caddy-health",
     replicas: { [EU_WEST]: 1 },
     env: {
       CADDY_MODE: "playtest",

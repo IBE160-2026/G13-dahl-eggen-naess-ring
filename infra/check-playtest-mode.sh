@@ -68,6 +68,16 @@ expect_refusal() {
 	echo "ok: $label -> 403 origin_refused"
 }
 
+# Railway's healthcheck path (.railway/railway.ts): an empty 200 from Caddy, no secret.
+expect_health() {
+	label="$1"
+	status="$(request "$BASE/caddy-health")"
+	[ "$status" = 200 ] || fail "$label: /caddy-health $status, expected 200"
+	[ ! -s /tmp/playtest-body ] || fail "$label: /caddy-health has a body"
+	grep -qi '^cache-control: no-store' /tmp/playtest-headers || fail "$label: /caddy-health cache-control"
+	echo "ok: $label -> /caddy-health 200"
+}
+
 case "${1:-}" in
 guard)
 	ok_proxy="-e TRUSTED_PROXIES=10.0.0.0/8 -e CLIENT_IP_HEADERS=X-Forwarded-For"
@@ -136,6 +146,8 @@ origin)
 	expect_refusal "wrong secret, /api/health" -H "x-origin-secret: ${SECRET}x" "$BASE/api/health"
 	expect_refusal "no secret, /" "$BASE/"
 	expect_refusal "no secret, /openapi.json" "$BASE/openapi.json"
+	expect_refusal "no secret, below /caddy-health" "$BASE/caddy-health/x"
+	expect_health "no secret"
 	status="$(request -H "x-origin-secret: $SECRET" "$BASE/api/health")"
 	[ "$status" = 200 ] || fail "right secret: $status, expected 200"
 	grep -q '"status":"ok"' /tmp/playtest-body || fail "right secret: health body"
@@ -212,6 +224,7 @@ down)
 	grep -q '"state":null' /tmp/playtest-body || fail "503: state"
 	echo "ok: backend down -> 503 unavailable"
 	expect_refusal "backend down, no secret" "$BASE/api/health"
+	expect_health "backend down"
 	;;
 stop)
 	docker logs "$NAME" 2>&1 | tail -20 || true
