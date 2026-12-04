@@ -6,8 +6,8 @@ modules the contracts name but no slice has yet, plants one violation per
 forbidden target of each import-linter contract plus the banned dynamic imports,
 clock calls, random-id calls and file opens, and asserts that each one is reported under
 its own contract, or as ruff's TID251. Ruff cannot ban a bare builtin by name, so AST
-checks here cover the bare `__import__` in all of `app/` and the bare `open` in the engine
-packages, on `app/` and on the planted copy.
+checks here cover the bare `__import__` in all of `app/`, and the bare `open` and
+`__builtins__` in the engine packages, on `app/` and on the planted copy.
 """
 
 import ast
@@ -65,6 +65,24 @@ EXTERNAL_TARGETS = (
     "resend",
     "uvicorn",
     "jinja2",
+    # Files without `open`, `builtins.open` by another route, dynamic imports (#219).
+    "builtins",
+    "codecs",
+    "gzip",
+    "bz2",
+    "lzma",
+    "zipfile",
+    "tarfile",
+    "fileinput",
+    "mmap",
+    "sqlite3",
+    "dbm",
+    "shelve",
+    "tokenize",
+    "linecache",
+    "glob",
+    "importlib",
+    "pkgutil",
 )
 
 # Banned under app/ (app/ruff.toml), and so also in every engine's ruff.toml.
@@ -99,6 +117,11 @@ BARE_IMPORT_MODULE = "app.features.account.engine.planted_bare_import"
 # A bare `open` read in each engine is reported; in a slice's shell code, as an attribute or
 # a method, or as a field name being declared, it isn't.
 BARE_OPEN_MODULES = tuple(f"{package}.planted_bare_open" for package in ENGINE_PACKAGES)
+# `__builtins__` reaches `open` with no import, so import-linter can't see it (#219).
+BARE_BUILTINS_MODULES = tuple(f"{package}.planted_bare_builtins" for package in ENGINE_PACKAGES)
+NOT_BARE_BUILTINS = {
+    "app.features.account.planted_shell_builtins": "__builtins__\n",
+}
 NOT_BARE_OPEN = {
     "app.features.account.planted_shell_open": "open('x')\n",
     "app.features.life.engine.planted_open_attribute": (
@@ -198,11 +221,19 @@ def bare_dunder_imports(root: Path) -> list[str]:
     return _bare_names(root, [root / "app"], "__import__")
 
 
+def _engine_folders(root: Path) -> list[Path]:
+    app = root / "app"
+    return [app / "shared" / "engine", *sorted((app / "features").glob("*/engine"))]
+
+
 def bare_opens(root: Path) -> list[str]:
     """Uses of the bare `open` builtin in the engine packages under `root/app` (AD-1)."""
-    app = root / "app"
-    engines = [app / "shared" / "engine", *sorted((app / "features").glob("*/engine"))]
-    return _bare_names(root, engines, "open")
+    return _bare_names(root, _engine_folders(root), "open")
+
+
+def bare_builtins(root: Path) -> list[str]:
+    """Reads of `__builtins__` in the engine packages under `root/app` (AD-1, #219)."""
+    return _bare_names(root, _engine_folders(root), "__builtins__")
 
 
 def _contract_ids() -> set[str]:
@@ -235,6 +266,10 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> Path:
     for module in BARE_OPEN_MODULES:
         _write(root, module, "open('x')\n")
     for module, source in NOT_BARE_OPEN.items():
+        _write(root, module, source)
+    for module in BARE_BUILTINS_MODULES:
+        _write(root, module, "__builtins__['open']('x')\n")
+    for module, source in NOT_BARE_BUILTINS.items():
         _write(root, module, source)
     return root
 
@@ -303,3 +338,12 @@ def test_bare_open_check_catches_the_plantings(planted: Path) -> None:
 
 def test_engines_have_no_bare_open() -> None:
     assert bare_opens(BACKEND) == []
+
+
+def test_bare_builtins_check_catches_the_plantings(planted: Path) -> None:
+    expected = sorted(module.replace(".", "/") + ".py:1" for module in BARE_BUILTINS_MODULES)
+    assert bare_builtins(planted) == expected
+
+
+def test_engines_have_no_bare_builtins() -> None:
+    assert bare_builtins(BACKEND) == []

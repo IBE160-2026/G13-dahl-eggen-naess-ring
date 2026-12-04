@@ -1,4 +1,4 @@
-// Game envelopes for unit tests, written by hand for Stories 2.2 and 2.3 in the shape
+// Game envelopes for unit tests, written by hand for Stories 2.2-2.4 in the shape
 // GET /api/game returns. Story 2.9 replaces them with views dumped from the seed states
 // (AD-20).
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
@@ -16,8 +16,9 @@ export const NONE_VIEW: PlayerView = {
   nickname: "Mak",
   calendar: null,
   results: [],
+  avatar: null,
   gift: null,
-  life: { goal: null },
+  life: { goal: null, look: "look-1" },
   start: {
     heading: "Hei, Mak",
     question: "Hva vil du ha klart når du fyller 20?",
@@ -72,15 +73,45 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = {
   ],
 };
 
-export const SETUP_VIEW: PlayerView = {
+/** The look step (surface 06), right after the goal: the start's answer. */
+export const AVATAR_VIEW: PlayerView = {
   status: "active",
   playthrough_id: PLAYTHROUGH_ID,
   state_version: 1,
+  plan_version: 0,
+  pending: "setup_avatar",
+  nickname: "Mak",
+  calendar: CALENDAR,
+  results: [],
+  avatar: {
+    heading: "Hvordan ser du ut?",
+    scene: { alt: "Speilet: Mak ser seg selv.", marker: "Mak" },
+    looks: [
+      { id: "look-1", name: "Blå genser" },
+      { id: "look-2", name: "Gul genser" },
+      { id: "look-3", name: "Grønn genser" },
+      { id: "look-4", name: "Lilla genser" },
+      { id: "look-5", name: "Svart genser" },
+      { id: "look-6", name: "Rød genser" },
+    ],
+    selected: "look-1",
+  },
+  gift: null,
+  life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
+  start: null,
+};
+
+/** The gift step (surface 07), after «Lilla genser» was picked. */
+export const SETUP_VIEW: PlayerView = {
+  status: "active",
+  playthrough_id: PLAYTHROUGH_ID,
+  state_version: 2,
   plan_version: 0,
   pending: "setup_gift",
   nickname: "Mak",
   calendar: CALENDAR,
   results: [],
+  avatar: null,
   gift: {
     amount: 18000,
     heading: `Du har fått 18${NBSP}000${NBSP}kr`,
@@ -113,7 +144,7 @@ export const SETUP_VIEW: PlayerView = {
       },
     ],
   },
-  life: { goal: { id: "save_big", name: "Spare til noe stort" } },
+  life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-4" },
   start: null,
 };
 
@@ -122,7 +153,7 @@ export const RESULT_ID = "1-1";
 /** After «Spar halvparten, bruk resten» on the 18 000 kr gift. */
 export const HUB_VIEW: PlayerView = {
   ...SETUP_VIEW,
-  state_version: 2,
+  state_version: 3,
   pending: "none",
   gift: null,
   results: [
@@ -155,6 +186,11 @@ export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): 
 }
 
 export const NONE_ENVELOPE = envelope(NONE_VIEW);
+/** The answer to the start: the look step. */
+export const AVATAR_ENVELOPE = envelope(AVATAR_VIEW, {
+  result: { result_id: null, replayed: false },
+});
+/** The answer to the look: the gift step. */
 export const SETUP_ENVELOPE = envelope(SETUP_VIEW, {
   result: { result_id: null, replayed: false },
 });

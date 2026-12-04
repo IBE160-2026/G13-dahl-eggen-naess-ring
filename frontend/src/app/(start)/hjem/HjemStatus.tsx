@@ -3,7 +3,10 @@
 // The game root on /hjem (AD-17, AD-18). One GET /api/game on entry fills the game store;
 // gateFor picks the screen from the latest envelope, and the one focus manager handles
 // focus, the title and the announcement when the gate changes. The start, setup and result
-// gates are full-screen; the hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
+// gates are full-screen; the setup gate shows the step `pending` names: the look
+// (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
+// to the gift moves focus to the new h1 and announces it. The hub keeps Epic 1's body
+// until Story 2.6. «Fortsett» on a
 // result closes it in the store, which leads to the gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
 // transport failure asks the player to check the network. A refusal that lands on the hub
@@ -11,6 +14,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
 import { getGame } from "@/shared/api/client";
@@ -23,10 +27,9 @@ import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 
-// The result gate's title is its heading, set below.
-const TITLES: Record<Exclude<Gate, "result">, string> = {
+// The result gate's title is its heading, set below; the setup gate's comes from its step.
+const TITLES: Record<Exclude<Gate, "result" | "setup">, string> = {
   start: LIFE_GOAL_TITLE,
-  setup: GIFT_TITLE,
   hub: "Hjem",
 };
 
@@ -63,22 +66,38 @@ export function HjemStatus() {
 
   const view = envelope.state;
   let gate = gateFor(envelope, session);
-  // A start gate needs the start texts and a setup gate its gift; the server always sends
+  // A start gate needs the start texts and a setup step its part; the server always sends
   // them with it.
+  const avatar = view.pending === "setup_avatar" ? view.avatar : null;
+  const gift = view.pending === "setup_gift" ? view.gift : null;
   if (gate === "start" && !view.start) gate = "hub";
-  if (gate === "setup" && !view.gift) gate = "hub";
+  if (gate === "setup" && !avatar && !gift) gate = "hub";
   const result = gate === "result" ? shownResultOf(envelope, session) : null;
-  const title = result ? result.heading : TITLES[gate === "result" ? "hub" : gate];
-  const gateKey = result ? `result:${result.id}` : gate;
+  let title: string;
+  if (result) title = result.heading;
+  else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
+  else title = TITLES[gate === "result" ? "hub" : gate];
+  const gateKey = result
+    ? `result:${result.id}`
+    : gate === "setup"
+      ? `setup:${view.pending}`
+      : gate;
 
   return (
     <FocusManager gateKey={gateKey} title={title} message={chrome}>
       {gate === "start" && view.start ? (
         <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
-      ) : gate === "setup" && view.gift ? (
-        <GiftScreen view={view} gift={view.gift} pending={pending} chrome={chrome} />
+      ) : gate === "setup" && avatar ? (
+        <AvatarScreen view={view} avatar={avatar} pending={pending} chrome={chrome} />
+      ) : gate === "setup" && gift ? (
+        <GiftScreen view={view} gift={gift} pending={pending} chrome={chrome} />
       ) : result ? (
-        <ResultView result={result} calendar={view.calendar} onContinue={closeResult} />
+        <ResultView
+          result={result}
+          calendar={view.calendar}
+          look={view.life?.look}
+          onContinue={closeResult}
+        />
       ) : (
         <div className={styles.view}>
           <h1 tabIndex={-1}>Hjem</h1>

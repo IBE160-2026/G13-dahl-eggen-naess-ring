@@ -1,0 +1,6 @@
+.chrome {
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: 700;
+  line-height: var(--font-meta-line-height);
+}

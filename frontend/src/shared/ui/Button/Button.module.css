@@ -71,3 +71,11 @@
 .block {
   width: 100%;
 }
+
+/* Saving (UX-DR21): the control stays focusable and still, with the progress cursor. */
+.saving[aria-disabled="true"],
+.saving[aria-disabled="true"]:hover,
+.saving[aria-disabled="true"]:active {
+  cursor: progress;
+  transform: none;
+}

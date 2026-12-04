@@ -3,8 +3,11 @@
 // The mirror scene (UX-DR6, UX-DR7; mockup `.scene`). Inline SVG artwork whose colours
 // are all `--sc-*` tokens, and the Kalam marker on the mirror's top right. Only the
 // artwork wrapper is an image (`role="img"`), named by the engine's text alternative,
-// which holds the whole marker text. The room layers come with Epic 8.
-import { useId, useRef } from "react";
+// which holds the whole marker text. The look (FR-10) recolours the figure's hoodie: the
+// scene root sets `--sc-hoodie` and `--sc-hoodie-shade` from DESIGN's `scene-look-N-*`
+// tokens, so two scenes on a page never fight; `--sc-hoodie-line` stays navy for every
+// look. An unknown look id falls back to `look-1`. The room layers come with Epic 8.
+import { useId, useRef, type CSSProperties } from "react";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
 import { useMarkerFit } from "./useMarkerFit";
@@ -17,11 +20,25 @@ type SceneProps = {
   alt: string;
   /** The Kalam word on the mirror: the nickname, or an option's marker. */
   marker: string;
+  /** The look id from the view (`look-1`..`look-6`); `look-1` when unknown or left out. */
+  look?: string;
 };
 
 const ARTS = { selfie: SelfieArt, glad: GladArt } as const;
 
-export function Scene({ art, alt, marker }: SceneProps) {
+export const DEFAULT_LOOK = "look-1";
+const KNOWN_LOOK = /^look-[1-6]$/;
+
+/** The custom properties that put look `look` on the figure. */
+export function lookStyle(look: string | undefined): CSSProperties {
+  const id = look !== undefined && KNOWN_LOOK.test(look) ? look : DEFAULT_LOOK;
+  return {
+    "--sc-hoodie": `var(--sc-${id}-hoodie)`,
+    "--sc-hoodie-shade": `var(--sc-${id}-shade)`,
+  } as CSSProperties;
+}
+
+export function Scene({ art, alt, marker, look }: SceneProps) {
   const Art = ARTS[art];
   // useId gives «:r1:»-style ids; keep only what is safe inside url(#…).
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -29,7 +46,7 @@ export function Scene({ art, alt, marker }: SceneProps) {
   useMarkerFit(markerRef, marker, styles.markerSmall);
 
   return (
-    <div className={styles.scene}>
+    <div className={styles.scene} style={lookStyle(look)} data-testid="scene">
       <div className={styles.inner} role="img" aria-label={alt}>
         <svg
           className={styles.art}

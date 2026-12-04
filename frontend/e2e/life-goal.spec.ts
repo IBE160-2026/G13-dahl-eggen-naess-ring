@@ -1,6 +1,6 @@
 // Surface 05 «Livsmål» (spec 2.2), in all three browsers against the compose stack: sign
-// up, see the three goals, pick one and confirm, then land on the setup gate's pengegave
-// (spec 2.3; its own flow is in gift.spec.ts). Each gate is checked at every width with
+// up, see the three goals, pick one and confirm, then land on the setup gate's look step
+// (spec 2.4; its own flow is in avatar.spec.ts). Each gate is checked at every width with
 // axe, for horizontal scroll and for the one live region.
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -44,7 +44,7 @@ test("a new player picks a life goal and starts a life", async ({ page, baseURL 
 
   const group = page.getByRole("group", { name: "Livsmål" });
   await expect(group.getByRole("radio")).toHaveCount(3);
-  const confirm = page.getByRole("button", { name: /Start som 15-åring/ });
+  const confirm = page.getByRole("button", { name: /Velg utseende/ });
   await expect(confirm).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByText("Velg et livsmål først.")).toBeVisible();
   await checkEveryWidth(page);
@@ -53,11 +53,10 @@ test("a new player picks a life goal and starts a life", async ({ page, baseURL 
   await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
   await confirm.click();
 
-  const started = page.getByRole("heading", { level: 1, name: /^Du har fått / });
+  const started = page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" });
   await expect(started).toBeFocused();
-  await expect(page).toHaveTitle("Pengegave · LifeMode");
-  await expect(page.getByText("Hva gjør du med pengegaven?")).toBeVisible();
-  await checkEveryWidth(page);
+  await expect(page).toHaveTitle("Utseende · LifeMode");
+  await expect(page.getByRole("group", { name: "Utseende" })).toBeVisible();
 
   // A reload or another visit lands on the same gate: the server holds the game.
   await page.reload();

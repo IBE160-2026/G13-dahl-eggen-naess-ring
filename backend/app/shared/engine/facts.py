@@ -28,6 +28,8 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
     {
         # The player's life goal, provided by `life` (FR-9).
         "life_goal": FactDeclaration("life_goal", "LifeGoal | None", None),
+        # An avatar look is stored, provided by `life` (FR-10).
+        "avatar_done": FactDeclaration("avatar_done", "bool", False),
         # The pengegave choice is made, provided by `life` (FR-11).
         "gift_done": FactDeclaration("gift_done", "bool", False),
     }

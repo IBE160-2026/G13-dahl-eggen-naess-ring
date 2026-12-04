@@ -52,7 +52,7 @@ describe("the life-goal screen", () => {
     await user.tab();
     expect(screen.getByRole("radio", { name: /Spare til noe stort/ })).toHaveFocus();
     await user.tab();
-    const locked = screen.getByRole("button", { name: "Start som 15-åring" });
+    const locked = screen.getByRole("button", { name: "Velg utseende" });
     expect(locked).toHaveFocus();
     expect(locked).toHaveAttribute("aria-disabled", "true");
     expect(locked).toHaveAccessibleDescription("Velg et livsmål først.");
@@ -65,7 +65,7 @@ describe("the life-goal screen", () => {
     await user.keyboard(" ");
     expect(last).toBeChecked();
     await user.tab();
-    const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
+    const confirm = screen.getByRole("button", { name: /Velg utseende/ });
     expect(confirm).toHaveFocus();
     expect(confirm).not.toHaveAttribute("aria-disabled");
   });
@@ -73,14 +73,14 @@ describe("the life-goal screen", () => {
   it("locks confirm with «Velg et livsmål først.» until a goal is picked", async () => {
     const user = userEvent.setup();
     show();
-    const locked = screen.getByRole("button", { name: "Start som 15-åring" });
+    const locked = screen.getByRole("button", { name: "Velg utseende" });
     expect(locked).toHaveAttribute("aria-disabled", "true");
     expect(locked).toHaveAccessibleDescription("Velg et livsmål først.");
     await user.click(locked);
     expect(sendAction).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("radio", { name: /En stor opplevelse/ }));
-    const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
+    const confirm = screen.getByRole("button", { name: /Velg utseende/ });
     expect(confirm).not.toHaveAttribute("aria-disabled");
     sendAction.mockResolvedValue("sent");
     await user.click(confirm);
@@ -130,7 +130,7 @@ describe("the life-goal screen", () => {
     sendAction.mockResolvedValue("logged-out");
     show();
     await user.click(screen.getByRole("radio", { name: /Ingen gjeld/ }));
-    await user.click(screen.getByRole("button", { name: /Start som 15-åring/ }));
+    await user.click(screen.getByRole("button", { name: /Velg utseende/ }));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
   });
 });
