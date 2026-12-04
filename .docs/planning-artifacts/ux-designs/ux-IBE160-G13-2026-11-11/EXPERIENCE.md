@@ -68,7 +68,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 03 | Log in | `#logginn` | 01 | Email, password, stay logged in (unticked), forgot password (FR-2, FR-5) | yes |
 | 04 | Forgot password | `#glemt` | 03 | The same answer whether or not the email exists; in the playtest, where no email is sent, it points to the team (FR-3, NFR-11) | yes |
 | 05 | Life goal | `#start` | 02 | One of three goals (FR-9) | yes |
-| 06 | Avatar | Its own step after 05 on the setup gate (`/hjem`); changed in Story 2.4 (it was `#start`, one screen with 05) | 05 | Six preset looks; the choice recolours the mirror figure (FR-10) | yes |
+| 06 | Avatar | `#start` | 05 | Six preset looks; the choice recolours the mirror figure (FR-10). Its own step after 05 on the setup gate (`/hjem`), not one screen with 05 as in the mockup (changed in Story 2.4) | yes |
 | 07 | Pengegave and first choice | `#gave` | 06 | Random gift, first real choice (FR-11) | yes |
 | 08 | Month hub and room | `#hjem` | Every month, after its event if it has one | Timeline, mirror with room layers and entries, this month's money, accounts, wellbeing, next month (FR-14, FR-34, FR-49) | yes |
 | 09 | Message notification | toast at the top of 08 | 08, below 1100 px | A new message, like an SMS | yes |

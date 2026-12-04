@@ -594,9 +594,11 @@ def test_a_look_on_a_step_that_is_past_is_already_chosen(
 ) -> None:
     playthrough_id = started["response"]["state"]["playthrough_id"]
     if row_kind == "past-the-gift":
-        # A playthrough from Story 2.3: the gift is done and no look is stored.
+        # A playthrough stored by Story 2.3 code: the gift is done and the document has
+        # no `look` key at all.
         sql(
-            "UPDATE playthroughs SET state = jsonb_set(state, '{life,gift_done}', 'true') "
+            "UPDATE playthroughs "
+            "SET state = jsonb_set(state #- '{life,look}', '{life,gift_done}', 'true') "
             "WHERE id = :id",
             id=uuid.UUID(playthrough_id),
         )
@@ -618,6 +620,30 @@ def test_a_look_on_a_step_that_is_past_is_already_chosen(
         # Never back to the look step; the scene shows the default look.
         assert (current["pending"], current["avatar"]) == ("none", None)
         assert current["life"]["look"] == "look-1"
+
+
+def test_a_story_2_3_row_on_the_gift_step_gets_the_look_step_first(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    # Stored by Story 2.3 code before the gift: the document has no `look` key. No state
+    # upgrade and no `clear-game-data`; the derived `pending` sends it to the look step.
+    playthrough_id = started["response"]["state"]["playthrough_id"]
+    sql(
+        "UPDATE playthroughs SET state = state #- '{life,look}' WHERE id = :id",
+        id=uuid.UUID(playthrough_id),
+    )
+    assert "look" not in _row(sql, playthrough_id).state["life"]
+    current = client.get("/api/game")
+
+    assert current.status_code == 200, current.text
+    view = current.json()["state"]
+    assert (view["pending"], view["gift"]) == ("setup_avatar", None)
+    assert view["avatar"]["selected"] == view["life"]["look"] == "look-1"
+    response = client.post(ACTIONS, json=avatar_body(playthrough_id, "look-6"))
+
+    assert response.status_code == 200, response.text
+    assert response.json()["state"]["pending"] == "setup_gift"
+    assert _row(sql, playthrough_id).state["life"]["look"] == "look-6"
 
 
 @pytest.mark.parametrize("look", ["look-7", ""])

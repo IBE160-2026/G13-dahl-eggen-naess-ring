@@ -167,13 +167,15 @@ describe("/hjem, the game root", () => {
     );
   });
 
-  it("falls back to the hub when a setup step comes without its part", async () => {
-    getGameAnswer.mockResolvedValue({
-      kind: "ok",
-      data: envelope({ ...AVATAR_VIEW, avatar: null }),
-    });
+  it.each([
+    ["the look step without the looks", { ...AVATAR_VIEW, avatar: null }],
+    ["the gift step without the gift", { ...SETUP_VIEW, gift: null }],
+  ])("falls back to the hub for %s", async (_, view) => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(view) });
     render(<HjemStatus />);
     await expectHub();
+    expect(screen.queryByRole("group", { name: "Utseende" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: GIFT_HEADING })).not.toBeInTheDocument();
   });
 
   it("goes straight to the gift for a started life: one image, options as buttons", async () => {

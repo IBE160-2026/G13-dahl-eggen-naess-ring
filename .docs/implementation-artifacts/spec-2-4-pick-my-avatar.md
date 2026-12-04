@@ -100,13 +100,37 @@ context:
 - [x] regenerate `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`.
 - [x] `Scene.tsx`, `ResultView.tsx`, `GiftScreen.tsx` -- look prop -- Vitest: the root's style holds the look's vars; unknown id → look-1.
 - [x] `AvatarScreen.tsx`, `HjemStatus.tsx`, `LifeGoalScreen.tsx`, fixtures -- Vitest: six named radios in one group, picking recolours the scene before sending, confirm sends one request (double tap), «Lagrer …» and aria-disabled while pending, refusal shows the chrome line, the picked look's name shows as text, no text input on surface 06, focus/title/announcement on avatar → gift, and the result gate's scene gets `view.life.look`; update `HjemStatus.test.tsx`, `gateFor.test.ts`, `LifeGoalScreen.test.tsx`.
-- [x] `frontend/e2e/avatar.spec.ts` -- sign up, goal, look step, reload (still the look step, «Blå genser» checked, goal not asked), pick «Grønn genser», confirm, then on surface 07 and after a gift choice on surface 13 the scene's computed `--sc-hoodie` is look 3's colour; axe, no horizontal scroll and one live region at 320/390/900/1280 px. Update `gift.spec.ts`/`life-goal.spec.ts`.
+- [x] `frontend/e2e/avatar.spec.ts` -- sign up, goal, look step, reload (still the look step, «Blå genser» checked, goal not asked), tab through it at 320 px («Meny», the look group, the confirm), pick «Lilla genser», confirm, then on surface 07 and after a gift choice on surface 13 the scene's computed `--sc-hoodie` and `--sc-hoodie-shade` are look 4's colours (AC1, AC2; changed in code review from «Grønn genser» and the hoodie alone); axe, no horizontal scroll and one live region at 320/390/900/1280 px. Update `gift.spec.ts`/`life-goal.spec.ts`.
 - [x] sources -- the spine and PRD addendum edits listed under Decisions.
 
 **Acceptance Criteria:**
 - Given surface 06 at 320 px, when I tab through it, then I reach «Meny», one radio group named «Utseende» with six looks named by colour, and the confirm; the scene is one image named by the engine's text alternative.
 - Given I picked «Lilla genser» and confirmed, when surface 07 and then surface 13 show, then the mirror figure's hoodie uses `scene-look-4-*`.
 - Given the repo content, when `content check` runs, then it exits 0 and the backend starts.
+
+### Review Findings
+
+Code review of PR #223 (2026-12-04; blind-hunter, edge-case-hunter, verification-gap, acceptance-auditor).
+
+- [x] [Review][Patch] No test loads a Story 2.3-shaped document (no `life.look` key) — medium; the "no `STATE_SCHEMA` bump, nothing cleared" decision rests on it. The past-the-gift row is made by 2.4 code, so it already holds `"look": null`; and a 2.3 row still on `setup_gift` moving to `setup_avatar` has no API test. Fix: remove the key (`state #- '{life,look}'`) in the past-the-gift setup, and add a case that only removes it and expects `pending == "setup_avatar"`, then an accepted `avatar_choice` [backend/tests/test_game_api.py:591]
+- [x] [Review][Patch] The e2e test checks neither AC1 nor AC2 as written — low. AC1's tab order at 320 px (the 3 × 2 grid) is only tabbed in jsdom; AC2 names «Lilla genser» → `scene-look-4-*`, but the e2e test picks «Grønn genser» and reads only `--sc-hoodie`, never `--sc-hoodie-shade` [frontend/e2e/avatar.spec.ts:82]
+- [x] [Review][Patch] The `setup_gift`-without-`gift` fallback has no test (#214 asked for the branch to be tested); only `setup_avatar` without `avatar` is covered — low [frontend/src/app/(start)/hjem/HjemStatus.test.tsx]
+- [x] [Review][Patch] EXPERIENCE.md row 06 puts prose in the mockup-anchor column; the anchor is still `#start`. Put `#start` back and move the "own step after 05" note to the description column — low [.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/EXPERIENCE.md:71]
+- [x] [Review][Patch] The new deferred-work entry (shared top-bar/saving CSS) doesn't name its issue #222 — low [.docs/implementation-artifacts/deferred-work.md:102]
+- [x] [Review][Defer] `wrong_step` is missing from Story 2.8's list of turn refusals that get the other-device notice [.docs/planning-artifacts/epics.md:1151] — deferred: the fix edits another story; Story 2.8 owns that notice and can add `wrong_step` when it is built
+
+**Rejected:**
+- edge-case-hunter: AvatarScreen's preview state isn't reset when another playthrough arrives on the same gate key — low: the six look ids are fixed content, so the kept pick is still a valid look the player chose; there is no new-life action yet.
+- edge-case-hunter: `view.calendar` can be null on `setup_avatar`, so `monthFor` throws — false: `setup_avatar` needs an active life, and `view.py:253-254` builds the calendar whenever the core and pinned versions exist.
+- blind-hunter: `epic-2-context.md` still says coral dot and "reconcile the spine" — low: no later story builds surface 06; the fix edits agent context.
+- blind-hunter: the new confirm labels aren't in DESIGN/EXPERIENCE — false: the UX sources never held confirm labels; the human decision is recorded in this spec and the PR.
+- blind-hunter: the silent hub fallback #214 asked to remove is still there — false as a player-facing bug: `setup_avatar` now has its own screen, and the engine always sends a step's part with it, so the fallback is unreachable (its missing test is the patch above).
+- blind-hunter: `already_chosen` tells a 2.3 player or an ended life "you already chose" — rejected: the spec's Refusals decision names `already_chosen` for these cases; the fix would edit the spec.
+- blind-hunter: the banned-word test was swapped for a year/month test — false: the content check has no banned-word list; the year/month rule is its only text rule, and `test_a_look_name_falls_under_the_year_and_month_rule` covers look names.
+- blind-hunter + acceptance-auditor: empty Spec Change Log, token-count mismatch — rejected: the fix edits the spec under review.
+- acceptance-auditor: the one-screen deviation can't be confirmed in the PR — false: PR #223's body records it («Mockupens ene skjerm følges ikke»).
+- blind-hunter: `AvatarPart.selected` repeats `LifePart.look` — rejected: the spec's preview decision starts from `avatar.selected`.
+- blind-hunter + acceptance-auditor: locked swatches have no `aria-describedby`, hover still changes the border, arrow keys move focus — rejected: the spec's Decision is OptionRadio's pattern, which behaves the same way; the lock lasts only while saving.
 
 ## Implementation Notes
 
