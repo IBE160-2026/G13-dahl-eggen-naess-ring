@@ -107,7 +107,9 @@ def test_local_accepts_any_port(clean_env: pytest.MonkeyPatch) -> None:
         ("postgresql://u:p@h:5432/db", "postgresql+asyncpg://u:p@h:5432/db"),
         ("postgresql+asyncpg://u:p@h/db", "postgresql+asyncpg://u:p@h/db"),
         ("postgresql://u:p@h/db?sslmode=require", "postgresql+asyncpg://u:p@h/db?ssl=require"),
-        ("postgres://u:p@h/db?ssl=require&x=1", "postgresql+asyncpg://u:p@h/db?ssl=require&x=1"),
+        ("postgres://u:p@h/db?ssl=require", "postgresql+asyncpg://u:p@h/db?ssl=require"),
+        ("postgresql://u:p@h/db?sslmode=disable", "postgresql+asyncpg://u:p@h/db?ssl=disable"),
+        ("postgresql://u:p@h/db?ssl=verify-full", "postgresql+asyncpg://u:p@h/db?ssl=verify-full"),
     ],
 )
 def test_database_url_is_normalized(
@@ -116,6 +118,63 @@ def test_database_url_is_normalized(
     clean_env.setenv("APP_ENV", "ci")
     clean_env.setenv("DATABASE_URL", given)
     assert get_settings().database_url == expected
+
+
+@pytest.mark.parametrize(
+    ("query", "message"),
+    [
+        # libpq-only parameters SQLAlchemy would pass to asyncpg (#169).
+        ("channel_binding=require", "'channel_binding'"),
+        ("connect_timeout=5", "'connect_timeout'"),
+        ("options=-c%20search_path%3Dx", "'options'"),
+        ("ssl=require&x=1", "'x'"),
+        ("sslmode=require&ssl=require", "not both or twice"),
+        ("ssl=require&ssl=require", "not both or twice"),
+        ("sslmode=yes", "one of disable allow prefer require verify-ca verify-full"),
+        ("ssl=", "one of disable"),
+    ],
+)
+def test_database_url_refuses_what_asyncpg_cant_take(
+    clean_env: pytest.MonkeyPatch, query: str, message: str
+) -> None:
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", f"postgresql://u:hemmelig@h/db?{query}")
+    with pytest.raises(ValidationError, match="DATABASE_URL") as refused:
+        get_settings()
+    assert message in str(refused.value)
+    # The refusal never echoes the URL, which holds the password (NFR-3).
+    assert "hemmelig" not in str(refused.value)
+
+
+@pytest.mark.parametrize("url", ["https://lifemode.example", "https://lm-1.h.example:8443"])
+def test_playtest_accepts_an_https_origin(clean_env: pytest.MonkeyPatch, url: str) -> None:
+    playtest_env(clean_env, PUBLIC_BASE_URL=url)
+    assert get_settings().public_base_url == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://lifemode.example",
+        "https://lifemode.example/",
+        "https://lifemode.example/app",
+        "https://lifemode.example?x=1",
+        "https://lifemode.example#top",
+        "https://u@lifemode.example",
+        "https://",
+        "https://lifemode.example:",
+        "https://lifemode.example:70000",
+        "https://LifeMode.example",
+        "https://lifemode.example\n",
+        "lifemode.example",
+    ],
+)
+def test_playtest_refuses_a_public_base_url_that_isnt_an_origin(
+    clean_env: pytest.MonkeyPatch, url: str
+) -> None:
+    playtest_env(clean_env, PUBLIC_BASE_URL=url)
+    with pytest.raises(ValidationError, match=r"PUBLIC_BASE_URL must be an origin"):
+        get_settings()
 
 
 def test_database_url_must_be_postgres(clean_env: pytest.MonkeyPatch) -> None:
