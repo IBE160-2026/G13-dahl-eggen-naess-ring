@@ -38,20 +38,20 @@ Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` t
 
 ### Tester og sjekker (for utviklere)
 
-Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`):
+Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
 
 ```sh
 cd backend
 uv sync --locked
 uv run ruff check && uv run ruff format --check && uv run lint-imports
-APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode uv run pytest
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode uv run pytest
 ```
 
 Ny databasemigrering (alle tabeller får RLS med `enable_rls`, se malen i `backend/migrations/script.py.mako`):
 
 ```sh
 cd backend
-APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode \
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode \
   uv run python -c "from alembic import command; from migrations.config import make_alembic_config; command.revision(make_alembic_config(), message='kort beskrivelse', autogenerate=True)"
 ```
 
@@ -80,7 +80,7 @@ npm run typecheck && npm run tokens:check && npm run api:check && npm test
 - `npm run lint` er ESLint med importsonene mellom `app`, `features` og `shared`, forbudet mot `fetch` utenfor `src/shared/api/` og forbudet mot farger utenfor `tokens.css`. `npm run lint:selftest` planter ett brudd av hver sort i en kopi av `src/` og sjekker at hvert blir fanget.
 - `src/shared/styles/tokens.css` lages fra frontmatteren i [DESIGN.md](.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md). Endrer du DESIGN.md, kjører du `npm run tokens` og committer fila. CI feiler hvis den er utdatert.
 - `src/shared/api/schema.d.ts` er typene for API-et, laget fra `openapi.json`. Endrer du API-et, lager du `openapi.json` på nytt (se over), kjører `npm run api:types` og committer begge. CI feiler hvis en av dem er utdatert.
-- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`. Hver kjøring lager brukere, og grensen er 60 nye brukere i timen fra samme nett, så kjører du e2e mange ganger lokalt, starter du stacken med f.eks. `SIGN_UP_LIMIT_PER_HOUR=1000`.
+- `npm run e2e` kjører Playwright med axe i Chromium, WebKit og Firefox mot hele appen, så stacken må kjøre først: `docker compose up -d --build --wait`, så `npx playwright install` første gang. En annen adresse settes med `E2E_BASE_URL`. Hver kjøring lager brukere, og grensen er 60 nye brukere i timen fra samme nett, så kjører du e2e mange ganger lokalt, starter du stacken med f.eks. `SIGN_UP_LIMIT_PER_HOUR=1000`. Svarer appen allerede `429 rate_limited` på nye brukere, nullstiller du grensen uten omstart med `docker compose exec -T db psql -U lifemode -d lifemode -c "DELETE FROM auth_attempts WHERE kind = 'sign_up'"`.
 
 ## Hvor finner du hva
 

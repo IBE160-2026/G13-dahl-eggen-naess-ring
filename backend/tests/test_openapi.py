@@ -1,7 +1,7 @@
 """The committed `openapi.json` is the contract and must not be stale (AD-13).
 
 Regenerate with (from backend/):
-`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:5432/lifemode \
+`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode \
 uv run python -m app.cli openapi --output ../openapi.json`
 """
 
@@ -19,7 +19,7 @@ from app.shared.engine.content_model import ContentSet
 COMMITTED = Path(__file__).resolve().parents[2] / "openapi.json"
 STALE = (
     "openapi.json is stale: from backend/, run `APP_ENV=ci DATABASE_URL=postgresql://"
-    "lifemode:lifemode@localhost:5432/lifemode uv run python -m app.cli openapi "
+    "lifemode:lifemode@127.0.0.1:5432/lifemode uv run python -m app.cli openapi "
     "--output ../openapi.json`"
 )
 

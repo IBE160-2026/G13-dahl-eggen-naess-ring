@@ -12,7 +12,7 @@ services:
       POSTGRES_PASSWORD: lifemode
       POSTGRES_DB: lifemode
     ports:
-      # Published on the host for the tests (README); bound to localhost only.
+      # Published on the host for the tests (README); bound to 127.0.0.1 (IPv4) only (#205).
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data

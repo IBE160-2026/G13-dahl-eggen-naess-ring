@@ -43,7 +43,7 @@ export const PRIVACY_ITEMS: readonly PrivacyItem[] = [
   {
     title: "Slik sletter du det",
     short: "«Slett bruker» i menyen sletter brukeren og spillet med en gang.",
-    more: "Det kan ikke angres.",
+    more: "Det kan ikke angres. I testperioden står e-posten og testerkoden din på testerlista til analysen er ferdig.",
   },
   {
     title: "Hvem som behandler dataene",
