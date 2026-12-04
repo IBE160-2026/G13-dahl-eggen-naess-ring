@@ -19,7 +19,7 @@
   summary: Report which LK20 aims the library covers in the content check (FR-17, FR-58 reports).
   evidence: `CheckReport.lines()` lists errors and size gates only; the reports belong with Story 8.11.
 - source_spec: `.docs/implementation-artifacts/spec-1-3-create-a-user.md`
-  summary: Build the daily cleanup job from spine AD-14/Jobs that deletes `auth_attempts` rows older than 24 hours (with expired sessions and reset links), so the table stops growing and the privacy text's "en kort stund" holds.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues-2`, #182: the `account.old_attempts` job in `backend/app/features/account/jobs.py` deletes `auth_attempts` rows older than 24 hours.) Build the daily cleanup job from spine AD-14/Jobs that deletes `auth_attempts` rows older than 24 hours (with expired sessions and reset links), so the table stops growing and the privacy text's "en kort stund" holds.
   evidence: Story 1.3 counts every sign-up request, refused ones included, in `auth_attempts`, and nothing deletes the rows yet; no story in Epic 1 names the job explicitly.
 
 ## Deferred from: code review of spec-1-2-open-the-first-screen-on-any-device.md (2026-12-01)
@@ -29,12 +29,12 @@
 
 ## Deferred from: code review of spec-1-3-create-a-user.md (2026-12-01)
 
-- The privacy text (`frontend/src/features/account/privacy.ts`) describes «Slett bruker» in the menu (Story 1.7) and sign-up only for invited testers aged 18–20 (Story 1.8), neither of which exists after 1.3; add an AC to 1.7 and 1.8 to re-check the text, so a cut scope doesn't leave false statements live.
-- The privacy text's «en kort stund» for network addresses stays false until the `auth_attempts` cleanup job above ships (already tracked; restated here so the 1.3 review trail points to it).
+- (Resolved 2026-12-04 by `herding/sesjonslogg-issues-2`, #182: the text was checked against what Stories 1.7 and 1.8 built, and item 6 now says that in the playtest the tester list keeps the email and tester code until the analysis is done.) The privacy text (`frontend/src/features/account/privacy.ts`) describes «Slett bruker» in the menu (Story 1.7) and sign-up only for invited testers aged 18–20 (Story 1.8), neither of which exists after 1.3; add an AC to 1.7 and 1.8 to re-check the text, so a cut scope doesn't leave false statements live.
+- (Resolved 2026-12-04 by `herding/sesjonslogg-issues-2`, #182: `account.old_attempts` deletes the rows after 24 hours.) The privacy text's «en kort stund» for network addresses stays false until the `auth_attempts` cleanup job above ships (already tracked; restated here so the 1.3 review trail points to it).
 - Privacy item 2 (NFR-3 item 2) names no playtest data holder: `frontend/src/features/account/privacy.ts` says only «teamet bak LifeMode» / «en i teamet», with no name or email. Story 1.9 must fill in the name and email before the playtest environment opens to testers. Reason for deferring: the group hasn't chosen the data holder yet, and no real players reach the app before 1.9.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4-log-in-stay-logged-in-and-log-out.md`
-  summary: `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, so build the daily cleanup job (attempt rows older than 24 h). The missing `address_key` index is done: Story 1.5's migration `0003` adds `(kind, address_key, created_at)`, which the pause query and the reset limits both use. The reset cap's query (`kind = 'reset_sent'` and the UTC day) uses neither index; harmless at 80 rows a day.
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues-2`, #182: `account.old_attempts` deletes every attempt row, `login_failed` included, after 24 hours.) `login_failed` rows in `auth_attempts` for pairs that never log in successfully are never deleted, so build the daily cleanup job (attempt rows older than 24 h). The missing `address_key` index is done: Story 1.5's migration `0003` adds `(kind, address_key, created_at)`, which the pause query and the reset limits both use. The reset cap's query (`kind = 'reset_sent'` and the UTC day) uses neither index; harmless at 80 rows a day.
   evidence: Story 1.4 review (E7, B2): the spine's cleanup job is not built yet, so rows grow without limit; with fewer than 10 failures for an address the pause query scans every `login_failed` row of the network. Harmless at playtest scale (tens of testers).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-6-change-my-nickname.md`

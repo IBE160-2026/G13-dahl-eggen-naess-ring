@@ -1399,7 +1399,7 @@ The email address, the password, and the nickname (FR-1) are the only things the
 3. **What is stored:** the email address, the password as a hash, the nickname, and the game data. Network addresses are processed briefly for the attempt limits. In the playtest also the records (FR-50) and the link between the email address and the tester code.
 4. **What for:** login, password recovery, and saving the game. In the playtest also measuring the success metrics (§7.1) by tester code.
 5. **How long:** until the player deletes the account, or after 12 months without play (only if the deletion job is built). In the playtest, everything is deleted when the analysis is done, no later than the December delivery.
-6. **How to delete it:** «Slett bruker» in the menu deletes the account and the game data at once, with no way back (FR-44).
+6. **How to delete it:** «Slett bruker» in the menu deletes the account and the game data at once, with no way back (FR-44). In the playtest, the email address and the tester code stay on the tester list until the analysis is done (FR-50).
 7. **Which services handle the data:** Vercel (the frontend and the `/api` proxy), Railway (the backend, in the EU), Supabase (the database, in the EU), and any email relay (none in the playtest). Railway keeps its platform logs, with IP addresses, in the US for 90 days, and Vercel keeps runtime logs for 1 hour (NFR-11).
 8. **What isn't done:** no marketing, no sharing with others, no AI, and no analytics, advertising, or tracking.
 9. **Staying logged in:** some browsers keep a session through a restart (FR-5).

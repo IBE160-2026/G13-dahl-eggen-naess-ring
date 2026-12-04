@@ -24,4 +24,11 @@ describe("the player information", () => {
     );
     expect(howLong?.short).toMatch(/12 måneder/);
   });
+
+  it("says the tester list keeps the email after «Slett bruker» in the playtest (NFR-3 item 6, FR-50)", () => {
+    const howToDelete = PRIVACY_ITEMS.find((item) => item.title === "Slik sletter du det");
+    expect(howToDelete?.more).toContain(
+      "I testperioden står e-posten og testerkoden din på testerlista til analysen er ferdig.",
+    );
+  });
 });
