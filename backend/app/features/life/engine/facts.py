@@ -12,6 +12,11 @@ def provide_life_goal(state: BaseModel) -> LifeGoal | None:
     return section(state, LifeSection).life_goal
 
 
+def provide_avatar_done(state: BaseModel) -> bool:
+    """`avatar_done`: a look is picked (FR-10)."""
+    return section(state, LifeSection).look is not None
+
+
 def provide_gift_done(state: BaseModel) -> bool:
     """`gift_done`: the pengegave choice is made (FR-11)."""
     return section(state, LifeSection).gift_done

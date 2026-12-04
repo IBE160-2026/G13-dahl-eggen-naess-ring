@@ -216,6 +216,37 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AvatarChoiceAction
+         * @description Pick the look with the id `look` from the library's `lists.looks`.
+         */
+        AvatarChoiceAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "avatar_choice";
+            /** Look */
+            look: string;
+        };
+        /** AvatarLookView */
+        AvatarLookView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AvatarPart
+         * @description Surface 06: the avatar picker's texts and looks (FR-10).
+         */
+        AvatarPart: {
+            /** Heading */
+            heading: string;
+            /** Looks */
+            looks: components["schemas"]["AvatarLookView"][];
+            scene: components["schemas"]["SceneView"];
+        };
+        /**
          * Calendar
          * @description The open month on the calendar (FR-46a): the timeline's heading and segments.
          */
@@ -345,7 +376,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
         };
         /**
          * GameResult
@@ -417,6 +448,8 @@ export interface components {
         /** LifePart */
         LifePart: {
             goal: components["schemas"]["LifeGoalView"] | null;
+            /** Look */
+            look: string;
         };
         /**
          * LogInRequest
@@ -471,6 +504,7 @@ export interface components {
             calendar: components["schemas"]["Calendar"] | null;
             /** Results */
             results: components["schemas"]["ResultView"][];
+            avatar: components["schemas"]["AvatarPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             start: components["schemas"]["StartPart"] | null;

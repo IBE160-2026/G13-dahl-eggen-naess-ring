@@ -107,9 +107,20 @@ class ViewBase(BaseModel):
     results: list[ResultView]
 
 
-# The single-winner `pending` (AD-21): the first true row wins, else `none`. Story 2.4
-# puts `setup_avatar` ahead of `setup_gift`.
+# The single-winner `pending` (AD-21): the first true row wins, else `none`. The start
+# order is goal, avatar, pengegave: `setup_avatar` comes ahead of `setup_gift` (Story 2.4).
+# Its row also needs the gift not done, so a life already past the gift (a Story 2.3 row
+# with no look) never goes back to the avatar step; its scene uses the default look.
 PENDING_PRECEDENCE: tuple[tuple[Pending, Callable[[GameCore, Mapping[str, object]], bool]], ...] = (
+    (
+        "setup_avatar",
+        lambda core, facts: (
+            core.status == "active"
+            and facts["life_goal"] is not None
+            and not facts["avatar_done"]
+            and not facts["gift_done"]
+        ),
+    ),
     (
         "setup_gift",
         lambda core, facts: (

@@ -3,8 +3,9 @@
 Tests never read `content/config/v1` or `content/library/v1`, so each test writes
 the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
-boomerang pair) and the texts of kinds `start`, `gift` and `result`. Edit the dicts
-before `write()` to plant a problem.
+boomerang pair), the six avatar looks and the texts of kinds `start`, `gift`, `result`
+and `avatar` (the avatar's last, T-017 on, as in v1). Edit the dicts before `write()`
+to plant a problem.
 """
 
 from copy import deepcopy
@@ -15,7 +16,14 @@ from typing import Any
 import yaml
 
 from app.shared.engine.content_model import ConfigFigures
-from app.shared.tests.engine_fixtures import GIFT_TEXTS, PRICES, gift_event, placeholders_in
+from app.shared.tests.engine_fixtures import (
+    AVATAR_TEXTS,
+    GIFT_TEXTS,
+    LOOKS,
+    PRICES,
+    gift_event,
+    placeholders_in,
+)
 
 SEEN = date(2026, 11, 29)
 
@@ -69,6 +77,7 @@ def lists() -> dict[str, Any]:
         "senders": [{"id": "emma", "kind": "friend", "name": "Emma"}],
         "lk20_codes": ["MAT01-06", "SAF01-05"],
         "placeholders": ["month", "nickname", "amount", "before", "after", "marker"],
+        "looks": list(LOOKS),
     }
 
 
@@ -152,7 +161,7 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 
 
 def texts() -> dict[str, dict[str, Any]]:
-    rows = [("start", key, value) for key, value in START_TEXTS] + GIFT_TEXTS
+    rows = [("start", key, value) for key, value in START_TEXTS] + GIFT_TEXTS + AVATAR_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

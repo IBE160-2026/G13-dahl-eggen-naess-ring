@@ -8,10 +8,10 @@ game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
-`lists.yaml` and the texts of kinds `start`, `gift` and `result` (PRD addendum «Event
-schema», «Fixed lists», «Text schema»). Crisis events, the card
-warning, activities, messages, open options, the other text kinds, expenses and
-typed option effects come with the stories that use them.
+`lists.yaml` with the avatar looks (Story 2.4) and the texts of kinds `start`, `avatar`,
+`gift` and `result` (PRD addendum «Event schema», «Fixed lists», «Text schema»).
+Crisis events, the card warning, activities, messages, open options, the other text
+kinds, expenses and typed option effects come with the stories that use them.
 """
 
 import re
@@ -92,7 +92,12 @@ Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
-TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
+# The part after the dot may hold a hyphen between word characters, so a key can name a
+# look id (`look_name.look-1`); never a leading, trailing or doubled hyphen.
+TextKey = Annotated[
+    str,
+    StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*(-[a-z0-9_]+)*)?$"),
+]
 Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
 NO_LK20 = "none"
 
@@ -113,6 +118,10 @@ def _unique(values: list[str], what: str) -> None:
 
 FigureStatus = Literal["sourced", "assumption", "tuning", "partly_sourced", "settled"]
 LifeGoal = Literal["save_big", "debt_free", "experience"]
+# The six avatar looks (FR-10): each names a token pair in DESIGN (`scene-look-N-hoodie`,
+# `scene-look-N-shade`), so content can't name a look the scene has no colours for.
+LookId = Literal["look-1", "look-2", "look-3", "look-4", "look-5", "look-6"]
+DEFAULT_LOOK: LookId = "look-1"
 
 
 class Figure[T](ContentModel):
@@ -264,10 +273,15 @@ class Lists(ContentModel):
     senders: list[ListedSender]
     lk20_codes: list[Lk20Code]
     placeholders: list[Name]
+    # The avatar picker's looks, in the order surface 06 shows them (FR-10, Story 2.4).
+    looks: list[LookId]
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
         _unique([f.name for f in self.flags], "flag")
+        _unique(list(self.looks), "look")
+        if DEFAULT_LOOK not in self.looks:
+            raise ValueError(f"looks must hold the default look {DEFAULT_LOOK!r}")
         _unique(self.mechanisms, "mechanism")
         _unique([s.id for s in self.senders], "sender")
         _unique(self.lk20_codes, "LK20 code")
@@ -572,7 +586,7 @@ class GiftEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
 
 
-TextKind = Literal["start", "gift", "result"]
+TextKind = Literal["start", "avatar", "gift", "result"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -580,6 +594,12 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "question",
         *(f"goal_name.{goal}" for goal in get_args(LifeGoal)),
         *(f"goal_meaning.{goal}" for goal in get_args(LifeGoal)),
+    ),
+    # Surface 06: the heading, the mirror's text alternative and each look's name.
+    "avatar": (
+        "heading",
+        "scene_alt",
+        *(f"look_name.{look}" for look in get_args(LookId)),
     ),
     # Surface 07: an all-saved option's amount, and the mirror's text alternative.
     "gift": ("option_saved", "scene_alt"),
@@ -596,11 +616,15 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "start": frozenset({"nickname"}),
+    "avatar": frozenset({"nickname"}),
     "gift": frozenset({"amount", "nickname"}),
     "result": frozenset({"amount", "before", "after", "marker"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
+    ("avatar", "heading"): frozenset(),
+    ("avatar", "scene_alt"): frozenset({"nickname"}),
+    **{("avatar", f"look_name.{look}"): frozenset() for look in get_args(LookId)},
     ("gift", "option_saved"): frozenset({"amount"}),
     ("gift", "scene_alt"): frozenset({"nickname"}),
     ("result", "chip.saved"): frozenset({"amount"}),

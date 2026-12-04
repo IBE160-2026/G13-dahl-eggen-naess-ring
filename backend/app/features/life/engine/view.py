@@ -1,7 +1,7 @@
-"""The `life` slice's view parts (AD-13): `start`, `life` and `gift`. Pure.
+"""The `life` slice's view parts (AD-13): `start`, `life`, `avatar` and `gift`. Pure.
 
-Every text comes from the library (`texts/` of kinds `start` and `gift`, and the gift
-event), and every amount is formatted by the engine's `format_kroner`; the frontend
+Every text comes from the library (`texts/` of kinds `start`, `avatar` and `gift`, and
+the gift event), and every amount is formatted by the engine's `format_kroner`; the frontend
 never computes or formats an amount. The nickname is filled in here, at view time.
 """
 
@@ -12,13 +12,19 @@ from pydantic import BaseModel
 
 from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
-from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeGoal
+from app.shared.engine.content_model import (
+    DEFAULT_LOOK,
+    ConfigFigures,
+    LibraryVersion,
+    LifeGoal,
+)
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, render
 from app.shared.engine.state import section
 from app.shared.engine.view import SceneView
 
 TEXT_KIND = "start"
+AVATAR_TEXTS = "avatar"
 GIFT_TEXTS = "gift"
 
 # Each goal's target figure (rule 13): the amount shown on its card.
@@ -56,6 +62,27 @@ class LifeGoalView(BaseModel):
 
 class LifePart(BaseModel):
     goal: LifeGoalView | None
+    # The avatar's look id (FR-10): the picked look, or the default `look-1` while none is
+    # picked or with no life. The scene maps it to its colour tokens.
+    look: str
+
+
+class AvatarLookView(BaseModel):
+    # The look id, sent back with `avatar_choice`.
+    id: str
+    # The swatch's accessible name («Genser 1»).
+    name: str
+
+
+class AvatarPart(BaseModel):
+    """Surface 06: the avatar picker's texts and looks (FR-10)."""
+
+    # «Hvordan ser du ut?».
+    heading: str
+    # In the order of the library's `lists.looks`.
+    looks: list[AvatarLookView]
+    # The mirror's text alternative; the marker is the nickname.
+    scene: SceneView
 
 
 class GiftOptionView(BaseModel):
@@ -110,14 +137,34 @@ def build_start(vctx: ViewContext) -> StartPart | None:
 
 
 def build_life(vctx: ViewContext) -> LifePart:
-    """The chosen goal with its name from the pinned library; null goal with no life."""
+    """The chosen goal with its name from the pinned library, null with no life; and the
+    look, the default one until a look is picked."""
     if vctx.state is None or vctx.content is None:
-        return LifePart(goal=None)
-    goal = section(vctx.state, LifeSection).life_goal
-    if goal is None:
-        return LifePart(goal=None)
-    name = _text(vctx.content, f"goal_name.{goal}", vctx.nickname)
-    return LifePart(goal=LifeGoalView(id=goal, name=name))
+        return LifePart(goal=None, look=DEFAULT_LOOK)
+    life = section(vctx.state, LifeSection)
+    look = life.look or DEFAULT_LOOK
+    if life.life_goal is None:
+        return LifePart(goal=None, look=look)
+    name = _text(vctx.content, f"goal_name.{life.life_goal}", vctx.nickname)
+    return LifePart(goal=LifeGoalView(id=life.life_goal, name=name), look=look)
+
+
+def build_avatar(vctx: ViewContext) -> AvatarPart | None:
+    """Non-null only while `pending` is `setup_avatar`."""
+    if vctx.pending != "setup_avatar" or vctx.content is None:
+        return None
+    library = vctx.content
+
+    def text(key: str) -> str:
+        return render(library.text(AVATAR_TEXTS, key).text, {"nickname": vctx.nickname})
+
+    return AvatarPart(
+        heading=text("heading"),
+        looks=[
+            AvatarLookView(id=look, name=text(f"look_name.{look}")) for look in library.lists.looks
+        ],
+        scene=SceneView(alt=text("scene_alt"), marker=vctx.nickname),
+    )
 
 
 def build_gift(vctx: ViewContext) -> GiftPart | None:

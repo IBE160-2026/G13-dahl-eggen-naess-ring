@@ -1,0 +1,7 @@
+# Surface 06 (UX-DR7): the mirror's text alternative while the player picks a look.
+id: T-018
+version: 1
+kind: avatar
+key: scene_alt
+placeholders: [nickname]
+text: "Speilet: {nickname} prøver ut et nytt utseende."

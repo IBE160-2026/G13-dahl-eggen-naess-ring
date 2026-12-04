@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from app.features.life import contrib
+from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction, eligible_gift_options
 from app.features.life.engine.section import LifeSection
 from app.shared.engine.actions import StartAction
@@ -50,7 +51,10 @@ def _started(kernel: Kernel, amount: int | None = None, seed: int = 12345) -> An
     if amount is not None:
         state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": amount}))
     start = StartAction(type="start", life_goal="save_big", library_version="v1")
-    return apply(state, start, content_set(), seed, kernel)
+    state = apply(state, start, content_set(), seed, kernel)
+    # The avatar step comes between the start and the gift (Story 2.4).
+    look = AvatarChoiceAction(type="avatar_choice", look="look-1")
+    return apply(state, look, content_set(), seed, kernel)
 
 
 def _choose(kernel: Kernel, state: Any, option: int) -> Any:
@@ -244,6 +248,8 @@ def test_a_purchase_the_gift_cant_cover_is_left_out_and_refused(kernel: Kernel) 
     state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": 15000}))
     start = StartAction(type="start", life_goal="save_big", library_version="v1")
     state = apply(state, start, content, 12345, kernel)
+    look = AvatarChoiceAction(type="avatar_choice", look="look-1")
+    state = apply(state, look, content, 12345, kernel)
 
     shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1")).gift
     assert [option.option for option in shown.options] == [SAVE_ALL, HALF, PHONE, CLOTHES]

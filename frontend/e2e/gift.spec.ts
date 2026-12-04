@@ -1,5 +1,6 @@
 // Surface 07 «Pengegave» and surface 13, the first result (spec 2.3), in all three
-// browsers against the compose stack: sign up, pick a goal, see the gift, reload (same
+// browsers against the compose stack: sign up, pick a goal and a look (spec 2.4; the
+// default look, its own flow is in avatar.spec.ts), see the gift, reload (same
 // amount), choose, see the result, «Fortsett» to the hub. Each gate is checked at every
 // width with axe, for horizontal scroll and for the one live region. The marker's fit is
 // checked at 320 px with a long nickname and with one just wider than the box.
@@ -40,6 +41,8 @@ async function startLife(page: Page, nickname: string) {
   await page.goto("/hjem");
   await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
   await page.getByRole("button", { name: /Start som 15-åring/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" })).toBeFocused();
+  await page.getByRole("button", { name: /Videre/ }).click();
   const heading = page.getByRole("heading", { level: 1, name: /^Du har fått / });
   await expect(heading).toBeFocused();
   return heading;

@@ -85,11 +85,23 @@
 ## Deferred from: code review of spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
-  summary: For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
+  summary: (Resolved 2026-12-04 by Story 2.4: `HjemStatus.tsx` shows `AvatarScreen` for `setup_avatar` with `view.avatar` and `GiftScreen` for `setup_gift` with `view.gift`; a step without its part still falls back to the hub, tested in `HjemStatus.test.tsx`.) For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
   evidence: PR #209 review (Blind Hunter, Edge Case Hunter, Verification Gap): `HjemStatus.tsx` has `if (gate === "setup" && !view.gift) gate = "hub"` and `SetupPlaceholder.tsx` is deleted. Not reachable in Story 2.3, since the engine sends `setup_gift` only with a gift.
+
+## Deferred from: spec-2-4-pick-my-avatar.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
+  summary: For Story 2.9: the seeded players' scripts play through the pipeline, so every script that gets past the start must send `avatar_choice` (a look from `lists.looks`) before `gift_choice`.
+  evidence: Story 2.4 puts `setup_avatar` between the start and `setup_gift`; a `gift_choice` sent while `pending` is `setup_avatar` is `409 already_chosen`.
 
 ## Deferred from: spec-gh-185-herding-sesjonslogg-issues.md (2026-12-04)
 
 - source_spec: `.docs/implementation-artifacts/spec-gh-185-herding-sesjonslogg-issues.md`
   summary: Engine packages can still call the builtin open().
   evidence: AD-1's intent bans files but no rule catches builtins.open; check whether ruff banned-api can ban a builtin before adding it. (#184, the refusal that dropped the refreshed cookie, had no entry here: spec-1-4 recorded it as E1, now marked fixed there.)
+
+## Deferred from: spec-2-4-pick-my-avatar.md, review (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
+  summary: On surface 06 a keyboard-focused swatch looks almost like the selected one, because the global focus ring (ink outline + coral halo) matches DESIGN's selected look (ink border + coral ring).
+  evidence: `global.css:108` draws the ring with `!important`; DESIGN and the round 3 mockup give selection the same ink-and-coral treatment. Telling them apart (a check mark or an inset on the selected swatch) is a DESIGN change for the UX owner, not a fix inside 2.4.

@@ -1,6 +1,6 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds, avatar looks, expense kinds,
-# room layers, crisis actions, open option kinds and conditions.
+# that isn't here. Later stories add activity kinds, expense kinds, room layers,
+# crisis actions, open option kinds and conditions.
 
 # Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
 # content may require or block them, never set or clear them (AD-16).
@@ -59,3 +59,14 @@ placeholders:
   - before
   - after
   - marker
+
+# The avatar looks (FR-10, Story 2.4), in the order surface 06 shows them. Each id names
+# a token pair in DESIGN (`scene-look-N-hoodie`, `scene-look-N-shade`), so only
+# `look-1` to `look-6` are valid; `look-1` is the default and must be listed.
+looks:
+  - look-1
+  - look-2
+  - look-3
+  - look-4
+  - look-5
+  - look-6

@@ -1,5 +1,5 @@
 /* Surface 05: one column, the width of a phone even on desktop, so the three cards read as
-   one decision. The mirror scene joins as a second column from 860px in Story 2.4. */
+   one decision. The mirror and the looks are their own step, surface 06 (Story 2.4). */
 .screen {
   display: grid;
   gap: var(--space-4);

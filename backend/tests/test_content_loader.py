@@ -50,7 +50,8 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 17)]
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 25)]
+    assert library.lists.looks == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
 
@@ -561,6 +562,46 @@ def test_a_missing_result_key_fails(tree: Tree) -> None:
     del tree.library["texts"][gone]
     assert errors_of(tree) == [
         "library/v1/texts: kind 'result' has no text with the key 'outcome.room_same'"
+    ]
+
+
+# --- avatar looks (Story 2.4) ----------------------------------------------------------------
+
+
+def test_the_looks_must_hold_the_default_look(tree: Tree) -> None:
+    tree.library["lists"]["looks"] = ["look-2", "look-3"]
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: (top): looks must hold the default look 'look-1'"
+    ]
+
+
+def test_an_unknown_look_id_fails(tree: Tree) -> None:
+    tree.library["lists"]["looks"] = ["look-1", "look-7"]
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: looks[1]: Input should be 'look-1', 'look-2', 'look-3', "
+        "'look-4', 'look-5' or 'look-6'"
+    ]
+
+
+def test_a_look_listed_twice_fails(tree: Tree) -> None:
+    tree.library["lists"]["looks"] = ["look-1", "look-2", "look-2"]
+    assert errors_of(tree) == ["library/v1/lists.yaml: (top): look 'look-2' is listed twice"]
+
+
+def test_a_missing_look_name_fails(tree: Tree) -> None:
+    gone = next(k for k, t in tree.library["texts"].items() if t["key"] == "look_name.look-4")
+    del tree.library["texts"][gone]
+    assert errors_of(tree) == [
+        "library/v1/texts: kind 'avatar' has no text with the key 'look_name.look-4'"
+    ]
+
+
+def test_a_look_name_takes_no_placeholder(tree: Tree) -> None:
+    key = next(k for k, t in tree.library["texts"].items() if t["key"] == "look_name.look-1")
+    tree.library["texts"][key] = text(key, "look_name.look-1", "{nickname}s genser", "avatar")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'avatar' can't use {{nickname}} in "
+        "'look_name.look-1' (allowed: none)"
     ]
 
 

@@ -130,6 +130,15 @@ GIFT_EVENT: dict[str, Any] = {
     ],
 }
 
+LOOKS: list[str] = ["look-1", "look-2", "look-3", "look-4", "look-5", "look-6"]
+
+# (kind, key, text) of the texts the avatar picker reads (Story 2.4), test wording.
+AVATAR_TEXTS: list[tuple[str, str, str]] = [
+    ("avatar", "heading", "Hvordan ser du ut?"),
+    ("avatar", "scene_alt", "Speil: {nickname} prøver"),
+    *(("avatar", f"look_name.{look}", f"Genser {look[-1]}") for look in LOOKS),
+]
+
 # (kind, key, text) of the texts the gift and the result read, test wording.
 GIFT_TEXTS: list[tuple[str, str, str]] = [
     ("gift", "option_saved", "{amount} spart"),
@@ -216,8 +225,9 @@ def library(
     *,
     frozen: bool = False,
     gift: dict[str, Any] | None = None,
+    looks: list[str] | None = None,
 ) -> LibraryVersion:
-    rows = [("start", key, text) for key, text in START_TEXTS.items()] + GIFT_TEXTS
+    rows = [("start", key, text) for key, text in START_TEXTS.items()] + GIFT_TEXTS + AVATAR_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -239,6 +249,7 @@ def library(
             senders=[],
             lk20_codes=["SAF01-05"],
             placeholders=["nickname", "amount", "before", "after", "marker"],
+            looks=looks if looks is not None else LOOKS,
         ),
         events={event.id: event},
         texts=texts,

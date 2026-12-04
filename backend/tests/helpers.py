@@ -94,6 +94,26 @@ def start_life(client: Any, life_goal: str = "save_big") -> Any:
     return client.post("/api/game/actions", json=start_body(shown, life_goal))
 
 
+def avatar_body(playthrough_id: str, look: Any = "look-1", **overrides: Any) -> dict[str, Any]:
+    """An `avatar_choice` request for month 1 on `playthrough_id` (Story 2.4)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": 1,
+        "action": {"type": "avatar_choice", "look": look},
+    }
+    body.update(overrides)
+    return body
+
+
+def pick_look(client: Any, playthrough_id: str, look: str = "look-1") -> Any:
+    """Picks a look on a started life: the step between the start and the gift (Story 2.4).
+    Callers of `start_life` use it before `gift_body`."""
+    response = client.post("/api/game/actions", json=avatar_body(playthrough_id, look))
+    assert response.status_code == 200, response.text
+    return response
+
+
 def gift_body(playthrough_id: str, option: Any = 0, **overrides: Any) -> dict[str, Any]:
     """A `gift_choice` request for month 1 on `playthrough_id` (Story 2.3)."""
     body: dict[str, Any] = {

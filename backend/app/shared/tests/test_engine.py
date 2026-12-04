@@ -188,20 +188,24 @@ def _core(status: str = "active") -> GameCore:
 
 
 @pytest.mark.parametrize(
-    ("core", "goal", "gift_done", "expected"),
+    ("core", "goal", "avatar_done", "gift_done", "expected"),
     [
-        (None, None, False, "none"),
-        (_core(), "save_big", False, "setup_gift"),
-        (_core(), "save_big", True, "none"),
-        (_core(), None, False, "none"),
-        (_core("ended"), "save_big", False, "none"),
-        (_core("completed"), "experience", False, "none"),
+        (None, None, False, False, "none"),
+        (_core(), "save_big", False, False, "setup_avatar"),
+        (_core(), "save_big", True, False, "setup_gift"),
+        (_core(), "save_big", True, True, "none"),
+        # A Story 2.3 row: the gift done with no look never goes back to the avatar.
+        (_core(), "save_big", False, True, "none"),
+        (_core(), None, False, False, "none"),
+        (_core("ended"), "save_big", False, False, "none"),
+        (_core("completed"), "experience", True, False, "none"),
     ],
 )
 def test_pending_precedence(
-    core: GameCore | None, goal: str | None, gift_done: bool, expected: str
+    core: GameCore | None, goal: str | None, avatar_done: bool, gift_done: bool, expected: str
 ) -> None:
-    assert pending_for(core, {"life_goal": goal, "gift_done": gift_done}) == expected
+    facts = {"life_goal": goal, "avatar_done": avatar_done, "gift_done": gift_done}
+    assert pending_for(core, facts) == expected
 
 
 # --- view --------------------------------------------------------------------------------

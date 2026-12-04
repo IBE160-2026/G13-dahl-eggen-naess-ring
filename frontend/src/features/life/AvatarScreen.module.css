@@ -1,0 +1,143 @@
+/* Surface 06: one column on a phone (heading, mirror, swatches, «Videre»); from 860px the
+   mirror is a second column beside the picker, as in the mockup's `.onb-grid`. */
+.screen {
+  display: grid;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/* The same top bar as surfaces 05 and 07. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.menu {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.layout {
+  display: grid;
+  grid-template-areas:
+    "heading"
+    "mirror"
+    "looks"
+    "actions";
+  gap: var(--space-4);
+  max-width: 560px;
+  margin-top: var(--space-4);
+}
+
+.heading {
+  grid-area: heading;
+}
+
+.mirror {
+  grid-area: mirror;
+}
+
+@media (width >= 860px) {
+  .layout {
+    grid-template:
+      "heading mirror" auto
+      "looks mirror" auto
+      "actions mirror" 1fr / 1fr 1fr;
+    column-gap: var(--space-6);
+    align-items: start;
+    max-width: none;
+  }
+}
+
+/* The six round swatches (mockup `.looks`, `.look`): 48px targets, the colour inside. */
+.looks {
+  display: flex;
+  grid-area: looks;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.look {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.swatch {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+/* Selected: the ink border and the coral ring, never the colour alone (UX-DR37). */
+.look[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 2px var(--color-coral);
+}
+
+/* Forced colors (Windows contrast themes) drop the coral ring, force every border to one
+   colour and override the backgrounds, so all six would look alike. Keep each swatch's
+   colour, and mark the selected one with a Highlight border and outline the others lack. */
+@media (forced-colors: active) {
+  .swatch {
+    forced-color-adjust: none;
+  }
+
+  .look {
+    border-color: Canvas;
+  }
+
+  .look[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.look[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.actions {
+  display: grid;
+  grid-area: actions;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.chrome {
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: 700;
+  line-height: var(--font-meta-line-height);
+}
+
+.saving[aria-disabled="true"],
+.saving[aria-disabled="true"]:hover,
+.saving[aria-disabled="true"]:active {
+  cursor: progress;
+  transform: none;
+}

@@ -1,12 +1,13 @@
 "use client";
 
 // Surface 07, «Pengegave» (FR-11, UX-DR37; mockup V.gave). The setup gate's gift step:
-// the timeline (inert, no links), the mirror with the nickname, the drawn amount and the
-// options the engine found eligible, each with its engine-formatted kroner. Every option
-// is shown unlocked; a tap sends the choice once. While it saves, the chosen option reads
-// «Lagrer …» and keeps focus, and every option is aria-disabled. A refusal or a network
-// failure shows its chrome line under the options. «Meny» stays a live link over the gate,
-// also while saving (AD-17, UX-DR21), as on surface 05.
+// the timeline (inert, no links), the mirror with the nickname in the picked look (Story
+// 2.4), the drawn amount and the options the engine found eligible, each with its
+// engine-formatted kroner. Every option is shown unlocked; a tap sends the choice once.
+// While it saves, the chosen option reads «Lagrer …» and keeps focus, and every option is
+// aria-disabled. A refusal or a network failure shows its chrome line under the options.
+// «Meny» stays a live link over the gate, also while saving (AD-17, UX-DR21), as on
+// surface 05.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -53,7 +54,7 @@ export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
         </Link>
       </header>
       {view.calendar && <Timeline calendar={view.calendar} inert />}
-      <Scene art="selfie" alt={gift.scene.alt} marker={gift.scene.marker} />
+      <Scene art="selfie" alt={gift.scene.alt} marker={gift.scene.marker} look={view.life?.look} />
       <h1 tabIndex={-1} className={styles.heading}>
         {gift.heading}
       </h1>

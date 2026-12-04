@@ -77,7 +77,7 @@ def test_the_start_part_has_three_goals_in_life_goal_order_with_engine_formatted
         ("debt_free", "Uten gjeld", 30000, "30 000 kr", "Buffer og ingen gjeld"),
         ("experience", "Opplevelse", 60000, "60 000 kr", "En lang tur"),
     ]
-    assert result.life == LifePart(goal=None)  # type: ignore[attr-defined]
+    assert result.life == LifePart(goal=None, look="look-1")  # type: ignore[attr-defined]
     assert result.pending == "none"  # type: ignore[attr-defined]
 
 
@@ -85,8 +85,11 @@ def test_an_active_life_shows_its_goal_and_no_start_part(kernel: Kernel) -> None
     state = _started(kernel)
     result = view(state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
     assert result.start is None  # type: ignore[attr-defined]
-    assert result.life.model_dump() == {"goal": {"id": "experience", "name": "Opplevelse"}}  # type: ignore[attr-defined]
-    assert result.pending == "setup_gift"  # type: ignore[attr-defined]
+    assert result.life.model_dump() == {  # type: ignore[attr-defined]
+        "goal": {"id": "experience", "name": "Opplevelse"},
+        "look": "look-1",
+    }
+    assert result.pending == "setup_avatar"  # type: ignore[attr-defined]
     assert result.status == "active"  # type: ignore[attr-defined]
 
 

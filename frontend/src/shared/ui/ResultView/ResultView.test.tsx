@@ -8,7 +8,7 @@ const RESULT = HUB_VIEW.results[0];
 
 describe("ResultView", () => {
   it("shows the heading, the chips without a live region, and the outcomes in engine order", () => {
-    render(<ResultView result={RESULT} calendar={CALENDAR} onContinue={() => {}} />);
+    render(<ResultView result={RESULT} calendar={CALENDAR} look="look-1" onContinue={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: RESULT.heading })).toBeInTheDocument();
     for (const chip of RESULT.chips) {
       expect(screen.getByText(chip.text, { normalizer: (text) => text })).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe("ResultView", () => {
 
   it("«Fortsett» calls onContinue", async () => {
     const onContinue = vi.fn();
-    render(<ResultView result={RESULT} calendar={null} onContinue={onContinue} />);
+    render(<ResultView result={RESULT} calendar={null} look="look-1" onContinue={onContinue} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Fortsett" }));
     expect(onContinue).toHaveBeenCalledOnce();
   });

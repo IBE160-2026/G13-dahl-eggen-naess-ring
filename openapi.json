@@ -669,6 +669,70 @@
   },
   "components": {
     "schemas": {
+      "AvatarChoiceAction": {
+        "description": "Pick the look with the id `look` from the library's `lists.looks`.",
+        "properties": {
+          "type": {
+            "const": "avatar_choice",
+            "title": "Type",
+            "type": "string"
+          },
+          "look": {
+            "title": "Look",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "look"
+        ],
+        "title": "AvatarChoiceAction",
+        "type": "object"
+      },
+      "AvatarLookView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AvatarLookView"
+      },
+      "AvatarPart": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/AvatarLookView"
+            },
+            "type": "array",
+            "title": "Looks"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "looks",
+          "scene"
+        ],
+        "title": "AvatarPart",
+        "description": "Surface 06: the avatar picker's texts and looks (FR-10)."
+      },
       "Calendar": {
         "properties": {
           "month": {
@@ -1011,12 +1075,16 @@
           "action": {
             "discriminator": {
               "mapping": {
+                "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "start": "#/components/schemas/StartAction"
               },
               "propertyName": "type"
             },
             "oneOf": [
+              {
+                "$ref": "#/components/schemas/AvatarChoiceAction"
+              },
               {
                 "$ref": "#/components/schemas/GiftChoiceAction"
               },
@@ -1194,11 +1262,16 @@
                 "type": "null"
               }
             ]
+          },
+          "look": {
+            "type": "string",
+            "title": "Look"
           }
         },
         "type": "object",
         "required": [
-          "goal"
+          "goal",
+          "look"
         ],
         "title": "LifePart"
       },
@@ -1327,6 +1400,16 @@
             "type": "array",
             "title": "Results"
           },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvatarPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gift": {
             "anyOf": [
               {
@@ -1368,6 +1451,7 @@
           "nickname",
           "calendar",
           "results",
+          "avatar",
           "gift",
           "life",
           "start"

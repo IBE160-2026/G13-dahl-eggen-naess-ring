@@ -98,8 +98,13 @@ def test_every_start_hook_writes_only_its_owners_section() -> None:
         state = after
 
 
-# One valid action per slice member, applied to a started state (AD-21).
-HANDLER_ACTIONS = {"gift_choice": {"type": "gift_choice", "option": 0}}
+# One valid action per slice member, applied to a started state (AD-21), after the
+# actions it needs (the gift choice needs the look picked first).
+HANDLER_ACTIONS = {
+    "avatar_choice": {"type": "avatar_choice", "look": "look-2"},
+    "gift_choice": {"type": "gift_choice", "option": 0},
+}
+NEEDS = {"gift_choice": ["avatar_choice"]}
 
 
 def test_every_action_handler_writes_only_its_owners_section() -> None:
@@ -113,6 +118,10 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
         )
         state = apply(state, start, content, 7, kernel)
+        for before in NEEDS.get(registration.type, []):
+            model = next(a.model for a in kernel.actions if a.type == before)
+            needed = model.model_validate(HANDLER_ACTIONS[before])
+            state = apply(state, needed, content, 7, kernel)
         action = registration.model.model_validate(HANDLER_ACTIONS[registration.type])
         ctx = KernelContext(
             content=content.libraries["v1"],

@@ -246,6 +246,7 @@ def test_lists_refuse_duplicates() -> None:
         "senders": [],
         "lk20_codes": [],
         "placeholders": [],
+        "looks": ["look-1"],
     }
     with pytest.raises(ValidationError, match="listed twice"):
         Lists.model_validate(lists)
@@ -260,7 +261,9 @@ def _library() -> LibraryVersion:
     return LibraryVersion(
         name="v1",
         manifest=LibraryManifest(config="v1", frozen=False),
-        lists=Lists(flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[]),
+        lists=Lists(
+            flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[], looks=["look-1"]
+        ),
         events={item.id: item},
         texts={text.id: text},
         fingerprint="0" * 64,
@@ -297,3 +300,14 @@ def test_missing_event_is_content_id_missing() -> None:
     assert "E-999" in str(error)
     assert "python -m app.cli clear-game-data" in str(error)
     assert not isinstance(error, KeyError)
+
+
+@pytest.mark.parametrize("key", ["look_name.look-1", "goal_name.save_big", "heading"])
+def test_a_text_key_may_hold_a_hyphen_between_word_characters(key: str) -> None:
+    TextItem(id="T-001", version=1, kind="avatar", key=key, text="Genser 1")
+
+
+@pytest.mark.parametrize("key", ["goal_name.save-", "chip.--", "look_name.-look", "look-1.name"])
+def test_a_text_key_refuses_a_stray_hyphen(key: str) -> None:
+    with pytest.raises(ValidationError):
+        TextItem(id="T-001", version=1, kind="avatar", key=key, text="Genser 1")
