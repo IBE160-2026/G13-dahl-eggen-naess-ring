@@ -96,15 +96,15 @@ BANNED_PACKAGES = ("app.shared", *ENGINE_PACKAGES)
 # The clock bans: in every engine.
 CLOCK_PACKAGES = ENGINE_PACKAGES
 BARE_IMPORT_MODULE = "app.features.account.engine.planted_bare_import"
-# A bare `open` in each engine is reported; in shell code, or as an attribute, a method
-# or a word in a docstring, it isn't.
+# A bare `open` read in each engine is reported; in a slice's shell code, as an attribute or
+# a method, or as a field name being declared, it isn't.
 BARE_OPEN_MODULES = tuple(f"{package}.planted_bare_open" for package in ENGINE_PACKAGES)
 NOT_BARE_OPEN = {
-    "app.shared.planted_shell_open": "open('x')\n",
+    "app.features.account.planted_shell_open": "open('x')\n",
     "app.features.life.engine.planted_open_attribute": (
-        '"""Not the builtin: open the month."""\n\n\n'
         "class Door:\n    def open(self) -> None:\n        pass\n\n\nDoor().open()\n"
     ),
+    "app.features.life.engine.planted_open_field": "class Month:\n    open: bool\n",
 }
 
 # Each contract id, with (importer, planted import, forbidden module reported). The
@@ -180,12 +180,15 @@ def _write(root: Path, module: str, source: str) -> None:
 
 
 def _bare_names(root: Path, folders: list[Path], name: str) -> list[str]:
-    """Uses of the bare name `name` in any module under `folders`, as `path:line`."""
+    """Reads of the bare name `name` in any module under `folders`, as `path:line`.
+
+    Only loads count, so a field, variable or loop target named `name` isn't reported.
+    """
     found = []
     for path in sorted(p for folder in folders for p in folder.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and node.id == name:
+            if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load):
                 found.append(f"{path.relative_to(root).as_posix()}:{node.lineno}")
     return found
 

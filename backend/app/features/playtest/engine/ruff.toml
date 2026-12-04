@@ -15,4 +15,5 @@ extend = "../../../ruff.toml"
 "datetime.date.today".msg = "The engine never reads a clock; the shell passes time in (AD-1)."
 "uuid.uuid1".msg = "The engine draws nothing itself; ids and seeds come from the shell (AD-1, AD-6)."
 "uuid.uuid4".msg = "The engine draws nothing itself; ids and seeds come from the shell (AD-1, AD-6)."
+# The bare `open(...)` isn't caught by ruff; tests/test_boundaries.py checks it.
 "builtins.open".msg = "The engine opens no files; the shell loads content and passes it in (AD-1)."
