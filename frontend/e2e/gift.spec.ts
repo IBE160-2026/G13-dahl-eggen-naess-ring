@@ -48,7 +48,14 @@ async function startLife(page: Page, nickname: string) {
   return heading;
 }
 
-test("a new player gets the pengegave, chooses, and sees the result", async ({ page, baseURL }) => {
+test("a new player gets the pengegave, chooses, and sees the result", async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  // The goal and look steps, two gates at four widths with axe, and two reloads: close to 30 s
+  // in WebKit alone and past it beside other tests, so WebKit gets the slow-test budget.
+  test.slow(browserName === "webkit");
   const requests = watchRequests(page, baseURL!);
   const heading = await startLife(page, "Mak");
   await expect(page).toHaveTitle("Pengegave · LifeMode");

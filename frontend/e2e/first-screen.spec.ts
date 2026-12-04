@@ -103,7 +103,10 @@ test("every page carries the CSP, and /api does not", async ({ request }) => {
   expect(api.headers()["content-security-policy"]).toBeUndefined();
 });
 
-test("«Lag bruker» is reached by keyboard and shows the focus ring", async ({ page }) => {
+test("«Lag bruker» is reached by keyboard and shows the focus ring", async ({
+  page,
+  browserName,
+}) => {
   await page.goto("/");
   const primary = page.getByRole("link", { name: "Lag bruker" });
 
@@ -118,8 +121,19 @@ test("«Lag bruker» is reached by keyboard and shows the focus ring", async ({ 
     return false;
   }
   const reached = (await reachByKeyboard("Tab")) || (await reachByKeyboard("Alt+Tab"));
-  expect(reached).toBe(true);
+  if (!reached) {
+    // Playwright's WebKit on Windows skips links on Tab, as Safari does until the user turns
+    // on «Press Tab to highlight each item», and has no Option key to reach them (#204).
+    // That is the browser's setting, not the page's: the link is a plain <a href>, and
+    // Chromium, Firefox and WebKit on Linux (CI) reach it above, so only WebKit on Windows
+    // may land here. A key press puts the page in keyboard mode and the link takes focus, so
+    // the ring below is still checked.
+    expect(`${browserName} on ${process.platform}`).toBe("webkit on win32");
+    await page.keyboard.press("Tab");
+    await primary.focus();
+  }
   await expect(primary).toBeFocused();
+  expect(await primary.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
 
   const ring = await primary.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -130,7 +144,16 @@ test("«Lag bruker» is reached by keyboard and shows the focus ring", async ({ 
     };
   });
   expect(ring.outlineStyle).toBe("solid");
-  expect(ring.outlineWidth).toBe("3px");
+  // The ring is 3px. Firefox on a scaled Windows display snaps it to whole device pixels and
+  // reports e.g. 2.35px (#204), so Firefox there may round it down, by less than one CSS
+  // pixel. Everywhere else, CI included, the ring must be exactly 3px.
+  if (browserName === "firefox" && process.platform === "win32") {
+    const width = parseFloat(ring.outlineWidth);
+    expect(width).toBeGreaterThan(2);
+    expect(width).toBeLessThanOrEqual(3);
+  } else {
+    expect(ring.outlineWidth).toBe("3px");
+  }
   expect(ring.boxShadow).not.toBe("none");
 
   const box = await primary.boundingBox();

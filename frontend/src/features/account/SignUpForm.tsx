@@ -188,7 +188,9 @@ export function SignUpForm() {
   return (
     <div className={styles.layout}>
       {step === "form" ? (
-        <form className={styles.form} onSubmit={onContinue}>
+        <form className={styles.form} method="post" onSubmit={onContinue}>
+          {/* method="post": a click before the page has hydrated submits a plain form, and a
+              GET would put what was typed, the password too, in the address (#200). */}
           <h1 tabIndex={-1}>Lag bruker</h1>
 
           <div className={styles.field}>

@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForHydration,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -31,6 +32,7 @@ const field = (page: Page, name: "email" | "password") => page.locator(`input[na
 
 async function logInWithForm(page: Page, password = PASSWORD) {
   await page.goto("/logg-inn");
+  await waitForHydration(page);
   await field(page, "email").fill(email);
   await field(page, "password").fill(password);
   await page.getByRole("button", { name: "Logg inn", exact: true }).click();
@@ -132,7 +134,11 @@ test("a wrong password says so, keeps the email and clears the password", async 
 test("/logg-inn and /meny fit, pass axe and stay on this origin at every width", async ({
   page,
   baseURL,
+  browserName,
 }) => {
+  // Two pages at four widths and nine axe runs: just past 30 s in WebKit on a slow machine,
+  // so WebKit gets the slow-test budget (3 × the timeout), as in reset.spec.ts.
+  test.slow(browserName === "webkit");
   const requests = watchRequests(page, baseURL!);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });

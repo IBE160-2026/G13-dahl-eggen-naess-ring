@@ -9,6 +9,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForHydration,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -79,6 +80,7 @@ test("asking for a link gives the same «Sjekk e-posten din» answer", async ({ 
   for (const address of [email, `ingen.${email}`]) {
     await page.goto("/glemt-passord");
     await expect(page).toHaveTitle("Glemt passordet? · LifeMode");
+    await waitForHydration(page);
     await field(page, "email").fill(address);
     await page.getByRole("button", { name: "Send lenke" }).click();
     const heading = page.getByRole("heading", { level: 1 });
@@ -97,7 +99,11 @@ test("asking for a link gives the same «Sjekk e-posten din» answer", async ({ 
 test("a link sets a new password, lands on /hjem and logs every other browser out", async ({
   page,
   browser,
+  browserName,
 }) => {
+  // Four browser contexts, three password hashes and an axe run: past 30 s in WebKit on a
+  // slow machine, so WebKit gets the slow-test budget (3 × the timeout).
+  test.slow(browserName === "webkit");
   const other = await newLoggedInPage(browser, FIRST_PASSWORD);
   await other.goto("/hjem");
   await expect(other.getByRole("heading", { level: 1, name: /^Hei, / })).toBeVisible();
@@ -156,6 +162,7 @@ test("a link from the [email:mock] log line sets a new password and lands on /hj
   expect(signUp.status()).toBe(204);
 
   await page.goto("/glemt-passord");
+  await waitForHydration(page);
   await field(page, "email").fill(address);
   await page.getByRole("button", { name: "Send lenke" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sjekk e-posten din");
