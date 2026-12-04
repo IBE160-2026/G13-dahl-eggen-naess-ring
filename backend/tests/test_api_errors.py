@@ -204,6 +204,16 @@ def test_caddy_unavailable_message_matches_the_backend() -> None:
     assert body["state"] is None
 
 
+def test_caddy_origin_refused_message_matches_the_backend() -> None:
+    playtest = Path(__file__).resolve().parents[2] / "infra" / "modes" / "playtest.caddy"
+    match = re.search(r"respond `(\{.*\})` 403", playtest.read_text("utf-8"))
+    assert match, "Caddy's 403 body not found in infra/modes/playtest.caddy"
+    body = json.loads(match.group(1))
+    assert body["code"] == ErrorCode.origin_refused.value
+    assert body["message"] == MESSAGES[ErrorCode.origin_refused]
+    assert body["state"] is None
+
+
 def test_every_code_has_a_norwegian_message() -> None:
     assert set(MESSAGES) == set(ErrorCode)
 
