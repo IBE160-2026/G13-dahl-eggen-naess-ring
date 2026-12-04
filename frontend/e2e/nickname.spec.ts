@@ -117,6 +117,35 @@ test("an invalid nickname shows its message in the sheet and changes nothing", a
   await expect(row(page)).toHaveText(before!);
 });
 
+/** Whether focus is on the sheet or inside it. */
+const focusInSheet = (page: Page) =>
+  sheet(page).evaluate((dialog) => dialog.contains(document.activeElement));
+
+test("the sheet takes focus, and the scrim and × close it with focus back on the row", async ({
+  page,
+}) => {
+  // AD-20, #171. By keyboard, as above: WebKit doesn't focus a clicked button. Esc is covered
+  // by the test above.
+  await logInByApi(page);
+  await openMenu(page);
+  await row(page).focus();
+  await page.keyboard.press("Enter");
+  await waitForSheet(page);
+  await expect.poll(() => focusInSheet(page)).toBe(true);
+
+  // The scrim: outside the panel, which sits at the bottom, centred and at most 560 px wide.
+  await page.mouse.click(5, 5);
+  await expect(sheet(page)).toBeHidden();
+  await expect(row(page)).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await waitForSheet(page);
+  await expect.poll(() => focusInSheet(page)).toBe(true);
+  await sheet(page).getByRole("button", { name: "Lukk" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(row(page)).toBeFocused();
+});
+
 test("/meny with the nickname sheet open fits and passes axe at every width", async ({
   page,
   baseURL,
