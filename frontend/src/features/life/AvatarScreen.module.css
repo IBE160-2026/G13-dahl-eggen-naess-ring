@@ -1,0 +1,214 @@
+/* Surface 06: one column like surface 07 (GiftScreen.module.css), the mirror above the
+   decision so a picked look shows on the figure right away. */
+.screen {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* The same top bar as surface 05 (LifeGoalScreen.module.css). */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.menu {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.heading {
+  margin-top: var(--space-5);
+}
+
+.group {
+  min-width: 0;
+  margin-top: var(--space-4);
+  border: 0;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Six 48px swatches need 348px in one row: a 3 × 2 grid below 390px, one row from there. */
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: var(--space-3);
+}
+
+@media (min-width: 390px) {
+  .looks {
+    grid-template-columns: repeat(6, 48px);
+  }
+}
+
+/* The swatch (mockup lines 476-479, option-radio pattern): a 48px target with a 2px ring
+   that turns ink when checked. */
+.look {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease-out);
+}
+
+.look:hover {
+  border-color: var(--color-ink-muted);
+}
+
+/* The native radio stays in the tab order and the arrow-key group, unseen: it covers the
+   whole 48px swatch, so a tap anywhere on it lands on the radio itself. */
+.input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: var(--radius-full);
+  opacity: 0;
+  cursor: inherit;
+  appearance: none;
+}
+
+/* A 1.5px ink edge on every swatch, so the yellow one keeps 3:1 against the paper. */
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  forced-color-adjust: none;
+}
+
+.swatch[data-look="look-1"] {
+  background: var(--sc-look-1-hoodie);
+}
+
+.swatch[data-look="look-2"] {
+  background: var(--sc-look-2-hoodie);
+}
+
+.swatch[data-look="look-3"] {
+  background: var(--sc-look-3-hoodie);
+}
+
+.swatch[data-look="look-4"] {
+  background: var(--sc-look-4-hoodie);
+}
+
+.swatch[data-look="look-5"] {
+  background: var(--sc-look-5-hoodie);
+}
+
+.swatch[data-look="look-6"] {
+  background: var(--sc-look-6-hoodie);
+}
+
+/* Checked: the ink ring and a check mark, never the colour alone. */
+.tick {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-paper);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.tick svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+.look:has(.input:checked) {
+  border-color: var(--color-ink);
+}
+
+.look:has(.input:checked) .tick {
+  display: grid;
+}
+
+/* Keyboard focus: DESIGN's focus ring on the swatch, so it differs from the checked ring. */
+.look:has(.input:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--color-coral);
+}
+
+.look:has(.input[aria-disabled="true"]) {
+  cursor: progress;
+}
+
+@media (forced-colors: active) {
+  .look:has(.input:checked) {
+    border-color: Highlight;
+  }
+
+  .tick {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    background: Highlight;
+    color: Canvas;
+  }
+}
+
+/* The picked look's name in words (WCAG 1.4.1). */
+.name {
+  margin-top: var(--space-3);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: 700;
+  line-height: var(--font-meta-line-height);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.chrome {
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: 700;
+  line-height: var(--font-meta-line-height);
+}
+
+.saving[aria-disabled="true"],
+.saving[aria-disabled="true"]:hover,
+.saving[aria-disabled="true"]:active {
+  cursor: progress;
+  transform: none;
+}

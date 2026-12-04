@@ -99,3 +99,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-gh-205-herding-sesjonslogg-issues-2.md`
   summary: AD-1's engine-pure contract still lets an engine read files through other stdlib modules (`codecs`, `gzip`, `bz2`, `lzma`, `zipfile`, `tarfile`, `fileinput`, `mmap`, `sqlite3`, `dbm`, `shelve`, `tokenize`, `importlib.resources`, `pkgutil.get_data`) or reach the builtin through `getattr(builtins, "open")` / `__builtins__`.
   evidence: Review of the #216 fix (blind, edge): #168's forbidden list and the new `builtins.open` ban don't cover these. No engine uses any of them today; widening the list is a spine decision (AD-1) with plantings in `test_boundaries.py`, as #168 did.
+- source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
+  summary: Move the setup screens' shared top bar (wordmark, «Meny»), chrome line and saving-button CSS into one `shared/ui` piece; LifeGoalScreen, GiftScreen and AvatarScreen each hold a copy.
+  evidence: `AvatarScreen.module.css` and `GiftScreen.module.css` copy `.top`, `.menu`, `.wordmark`, `.chrome` and `.saving` from `LifeGoalScreen.module.css`; the next setup or full-screen gate would add a fourth copy.

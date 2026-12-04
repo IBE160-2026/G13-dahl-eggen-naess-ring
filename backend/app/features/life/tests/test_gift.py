@@ -1,7 +1,8 @@
 """The pengegave (FR-11, AG-25; Story 2.3): the draw, the options, the choice and the result.
 
 The engine fixtures' gift event mirrors v1's E-000, so the option lists below are the
-table the spec fixes. An amount is forced by pre-filling the draw store (AD-6).
+table the spec fixes. An amount is forced by pre-filling the draw store (AD-6). The
+look step comes before the gift (Story 2.4), so `_started` picks a look first.
 """
 
 import json
@@ -11,6 +12,7 @@ from typing import Any
 import pytest
 
 from app.features.life import contrib
+from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction, eligible_gift_options
 from app.features.life.engine.section import LifeSection
 from app.shared.engine.actions import StartAction
@@ -43,14 +45,28 @@ def kernel() -> Kernel:
     return builder.build()
 
 
-def _started(kernel: Kernel, amount: int | None = None, seed: int = 12345) -> Any:
+LOOK = AvatarChoiceAction(type="avatar_choice", look="look-2")
+
+
+def _goal_set(
+    kernel: Kernel,
+    amount: int | None = None,
+    seed: int = 12345,
+    content: ContentSet | None = None,
+) -> Any:
+    """Started, on the look step."""
     state = new_state(
         kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
     if amount is not None:
         state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": amount}))
     start = StartAction(type="start", life_goal="save_big", library_version="v1")
-    return apply(state, start, content_set(), seed, kernel)
+    return apply(state, start, content or content_set(), seed, kernel)
+
+
+def _started(kernel: Kernel, amount: int | None = None, seed: int = 12345) -> Any:
+    """Started with a look picked, on the gift step."""
+    return apply(_goal_set(kernel, amount, seed), LOOK, content_set(), seed, kernel)
 
 
 def _choose(kernel: Kernel, state: Any, option: int) -> Any:
@@ -214,6 +230,14 @@ def test_a_purchase_result_has_one_chip_and_no_savings_line(kernel: Kernel) -> N
     ]
 
 
+def test_a_gift_choice_before_the_look_is_the_wrong_step(kernel: Kernel) -> None:
+    state = _goal_set(kernel, 12000)
+    with pytest.raises(ActionRefused) as refused:
+        _choose(kernel, state, SAVE_ALL)
+    assert refused.value.code == "wrong_step"
+    assert _view(kernel, state).pending == "setup_avatar"
+
+
 def test_a_second_choice_is_already_chosen(kernel: Kernel) -> None:
     state = _choose(kernel, _started(kernel, 12000), SAVE_ALL)
     with pytest.raises(ActionRefused) as refused:
@@ -238,12 +262,7 @@ def test_a_purchase_the_gift_cant_cover_is_left_out_and_refused(kernel: Kernel) 
     gift = gift_event()
     gift["options"][NEWEST]["shown_from"] = 15000
     content = ContentSet(configs={"v1": config()}, libraries={"v1": library(gift=gift)})
-    state = new_state(
-        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
-    )
-    state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": 15000}))
-    start = StartAction(type="start", life_goal="save_big", library_version="v1")
-    state = apply(state, start, content, 12345, kernel)
+    state = apply(_goal_set(kernel, 15000, content=content), LOOK, content, 12345, kernel)
 
     shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1")).gift
     assert [option.option for option in shown.options] == [SAVE_ALL, HALF, PHONE, CLOTHES]

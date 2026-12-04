@@ -104,3 +104,15 @@ def gift_body(playthrough_id: str, option: Any = 0, **overrides: Any) -> dict[st
     }
     body.update(overrides)
     return body
+
+
+def avatar_body(playthrough_id: str, look: Any = "look-1", **overrides: Any) -> dict[str, Any]:
+    """An `avatar_choice` request for month 1 on `playthrough_id` (Story 2.4)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": 1,
+        "action": {"type": "avatar_choice", "look": look},
+    }
+    body.update(overrides)
+    return body

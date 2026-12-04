@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -669,6 +669,57 @@
   },
   "components": {
     "schemas": {
+      "AvatarChoiceAction": {
+        "description": "Pick the preset look `look` (`look-1`..`look-6`).",
+        "properties": {
+          "type": {
+            "const": "avatar_choice",
+            "title": "Type",
+            "type": "string"
+          },
+          "look": {
+            "title": "Look",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "look"
+        ],
+        "title": "AvatarChoiceAction",
+        "type": "object"
+      },
+      "AvatarPart": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/LookView"
+            },
+            "type": "array",
+            "title": "Looks"
+          },
+          "selected": {
+            "type": "string",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "scene",
+          "looks",
+          "selected"
+        ],
+        "title": "AvatarPart",
+        "description": "Surface 06: the six preset looks (FR-10)."
+      },
       "Calendar": {
         "properties": {
           "month": {
@@ -816,6 +867,7 @@
           "wrong_month",
           "request_id_reused",
           "already_chosen",
+          "wrong_step",
           "invalid_option",
           "reset_link_invalid",
           "wrong_password",
@@ -1011,12 +1063,16 @@
           "action": {
             "discriminator": {
               "mapping": {
+                "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "start": "#/components/schemas/StartAction"
               },
               "propertyName": "type"
             },
             "oneOf": [
+              {
+                "$ref": "#/components/schemas/AvatarChoiceAction"
+              },
               {
                 "$ref": "#/components/schemas/GiftChoiceAction"
               },
@@ -1194,11 +1250,16 @@
                 "type": "null"
               }
             ]
+          },
+          "look": {
+            "type": "string",
+            "title": "Look"
           }
         },
         "type": "object",
         "required": [
-          "goal"
+          "goal",
+          "look"
         ],
         "title": "LifePart"
       },
@@ -1225,6 +1286,24 @@
         ],
         "title": "LogInRequest",
         "description": "All three are required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "LookView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LookView"
       },
       "NicknameRequest": {
         "properties": {
@@ -1327,6 +1406,16 @@
             "type": "array",
             "title": "Results"
           },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvatarPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gift": {
             "anyOf": [
               {
@@ -1368,6 +1457,7 @@
           "nickname",
           "calendar",
           "results",
+          "avatar",
           "gift",
           "life",
           "start"

@@ -1,5 +1,5 @@
 """`GET /api/game` and `POST /api/game/actions` through the real app on Postgres
-(spec 2.2's and spec 2.3's I/O matrices; AD-2, AD-4, AD-5, AD-9, AD-13).
+(the I/O matrices of specs 2.2, 2.3 and 2.4; AD-2, AD-4, AD-5, AD-9, AD-13).
 
 Each test signs up its own user, because the test database lives for the session.
 """
@@ -26,7 +26,7 @@ from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
 from app.shared.persistence.game import run_game_request
 from tests.conftest import SqlRunner
-from tests.helpers import gift_body, sign_up, sign_up_body, start_body
+from tests.helpers import avatar_body, gift_body, sign_up, sign_up_body, start_body
 
 ACTIONS = "/api/game/actions"
 NBSP = "\u00a0"
@@ -71,6 +71,16 @@ def started(client: TestClient, sql: SqlRunner) -> Iterator[dict[str, Any]]:
     yield {"account": account, "body": body, "response": response.json()}
 
 
+@pytest.fixture
+def gifting(client: TestClient, started: dict[str, Any]) -> dict[str, Any]:
+    """`started` with a look picked (Story 2.4): on the gift step. `body` and `response`
+    are the look's."""
+    body = avatar_body(started["response"]["state"]["playthrough_id"], "look-2")
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 200, response.text
+    return {"account": started["account"], "body": body, "response": response.json()}
+
+
 # --- no playthrough ------------------------------------------------------------------------
 
 
@@ -91,7 +101,8 @@ def test_no_playthrough_answers_status_none_with_the_start_screen(
     assert state["playthrough_id"] is None
     assert state["pending"] == "none"
     assert state["nickname"] == "Ola"
-    assert state["life"] == {"goal": None}
+    assert state["life"] == {"goal": None, "look": "look-1"}
+    assert state["avatar"] is None
     start = state["start"]
     assert start["heading"] == "Hei, Ola"
     assert start["question"] == "Hva er målet?"
@@ -132,11 +143,14 @@ def test_start_creates_the_playthrough_and_one_log_row(
     assert envelope["result"] == {"result_id": None, "replayed": False}
     state = envelope["state"]
     assert state["status"] == "active"
-    assert state["pending"] == "setup_gift"
+    # The look step comes first; the pengegave is drawn now but not shown (Story 2.4).
+    assert state["pending"] == "setup_avatar"
     assert state["state_version"] == 1
     assert state["plan_version"] == 0
-    assert state["life"] == {"goal": {"id": "save_big", "name": "Spare stort"}}
+    assert state["life"] == {"goal": {"id": "save_big", "name": "Spare stort"}, "look": "look-1"}
     assert state["start"] is None
+    assert state["gift"] is None
+    assert state["avatar"]["selected"] == "look-1"
 
     rows, logs = game_rows(sql, started["account"]["email"])
     assert len(rows) == 1 and len(logs) == 1
@@ -145,8 +159,14 @@ def test_start_creates_the_playthrough_and_one_log_row(
     assert (row.config_version, row.library_version, row.state_schema) == ("v1", "v1", 1)
     assert 0 <= row.seed < 2**63
     assert row.state["core"]["state_version"] == 1
-    amount = state["gift"]["amount"]
-    assert row.state["life"] == {"life_goal": "save_big", "gift_amount": amount, "gift_done": False}
+    amount = row.state["life"]["gift_amount"]
+    assert amount in range(10000, 30001, 1000)
+    assert row.state["life"] == {
+        "life_goal": "save_big",
+        "look": None,
+        "gift_amount": amount,
+        "gift_done": False,
+    }
     assert row.state["draws"] == {"values": {"1:pengegave:start": amount}}
     assert row.state["ledger"]["current"] == {
         "amount": amount,
@@ -485,14 +505,208 @@ async def test_two_concurrent_starts_make_one_life(app: FastAPI, database_url: s
     assert tuple(counts) == (1, 1)
 
 
-# --- the pengegave choice (spec 2.3's I/O matrix) ---------------------------------------------
-
 # The options a gift shows, by index in the gift event (the fixture mirrors v1's E-000).
 SAVE_ALL, HALF, PHONE, NEWEST = 0, 1, 2, 3
 
 
-def _gift_state(started: dict[str, Any]) -> dict[str, Any]:
-    state: dict[str, Any] = started["response"]["state"]
+# --- the look (spec 2.4's I/O matrix) ----------------------------------------------------------
+
+
+def _row(sql: SqlRunner, playthrough_id: str) -> Any:
+    (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(playthrough_id))
+    return row
+
+
+def test_the_start_opens_the_look_step_and_a_resume_shows_it_again(
+    client: TestClient, started: dict[str, Any]
+) -> None:
+    state = started["response"]["state"]
+    assert (state["pending"], state["gift"], state["start"]) == ("setup_avatar", None, None)
+    avatar = state["avatar"]
+    assert avatar["selected"] == "look-1"
+    assert [look["id"] for look in avatar["looks"]] == [f"look-{n}" for n in range(1, 7)]
+    assert avatar["looks"][0]["name"] == "Blå"
+    assert avatar["heading"] == "Hvem er du?"
+    assert avatar["scene"]["marker"] == started["account"]["nickname"]
+    # Logging in again lands on the same step: the goal isn't asked again.
+    assert client.get("/api/game").json()["state"] == state
+
+
+def test_a_look_is_stored_and_opens_the_gift(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    playthrough_id = started["response"]["state"]["playthrough_id"]
+    body = avatar_body(playthrough_id, "look-3")
+    response = client.post(ACTIONS, json=body)
+
+    assert response.status_code == 200, response.text
+    envelope = response.json()
+    assert envelope["result"] == {"result_id": None, "replayed": False}
+    state = envelope["state"]
+    assert (state["pending"], state["avatar"], state["results"]) == ("setup_gift", None, [])
+    assert state["life"]["look"] == "look-3"
+    assert state["state_version"] == 2
+    row = _row(sql, playthrough_id)
+    assert row.state["life"]["look"] == "look-3"
+    assert state["gift"]["amount"] == row.state["life"]["gift_amount"]
+    # No money moved: the ledger is the start's.
+    assert row.state["ledger"]["current"]["parts"] == {
+        "system:pengegave": row.state["life"]["gift_amount"]
+    }
+    assert row.state["choices"]["records"] == []
+    logs = sql("SELECT * FROM action_log WHERE playthrough_id = :id ORDER BY id", id=row.id)
+    assert len(logs) == 2
+    log = logs[-1]
+    assert log.request_id == uuid.UUID(body["request_id"])
+    assert (log.month, log.state_version, log.result) == (1, 2, {"result_id": None})
+    assert log.action == body["action"]
+    assert client.get("/api/game").json()["state"] == state
+
+
+def test_a_look_replay_is_applied_once(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    body = avatar_body(started["response"]["state"]["playthrough_id"], "look-5")
+    first = client.post(ACTIONS, json=body).json()
+    before = game_rows(sql, started["account"]["email"])
+    response = client.post(ACTIONS, json=body)
+
+    assert response.status_code == 200
+    assert response.json()["result"] == {"result_id": None, "replayed": True}
+    assert response.json()["state"] == first["state"]
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+def test_a_second_look_is_already_chosen(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = gifting["response"]["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=avatar_body(state["playthrough_id"], "look-4"))
+
+    assert_game_refusal(response, 409, ErrorCode.already_chosen, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize("row_kind", ["past-the-gift", "ended", "completed"])
+def test_a_look_on_a_step_that_is_past_is_already_chosen(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner, row_kind: str
+) -> None:
+    playthrough_id = started["response"]["state"]["playthrough_id"]
+    if row_kind == "past-the-gift":
+        # A playthrough from Story 2.3: the gift is done and no look is stored.
+        sql(
+            "UPDATE playthroughs SET state = jsonb_set(state, '{life,gift_done}', 'true') "
+            "WHERE id = :id",
+            id=uuid.UUID(playthrough_id),
+        )
+    else:
+        sql(
+            "UPDATE playthroughs SET status = :s, "
+            "state = jsonb_set(state, '{core,status}', to_jsonb(CAST(:s AS text))) "
+            "WHERE id = :id",
+            s=row_kind,
+            id=uuid.UUID(playthrough_id),
+        )
+    current = client.get("/api/game").json()["state"]
+    before = game_rows(sql, started["account"]["email"])
+    response = client.post(ACTIONS, json=avatar_body(playthrough_id, "look-2"))
+
+    assert_game_refusal(response, 409, ErrorCode.already_chosen, current)
+    assert game_rows(sql, started["account"]["email"]) == before
+    if row_kind == "past-the-gift":
+        # Never back to the look step; the scene shows the default look.
+        assert (current["pending"], current["avatar"]) == ("none", None)
+        assert current["life"]["look"] == "look-1"
+
+
+@pytest.mark.parametrize("look", ["look-7", ""])
+def test_an_unknown_look_is_invalid_option(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner, look: str
+) -> None:
+    state = started["response"]["state"]
+    before = game_rows(sql, started["account"]["email"])
+    response = client.post(ACTIONS, json=avatar_body(state["playthrough_id"], look))
+
+    assert_game_refusal(response, 422, ErrorCode.invalid_option, state)
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        (lambda b: b | {"action": b["action"] | {"look": None}}, "wrong_type"),
+        (lambda b: b | {"action": {"type": "avatar_choice"}}, "missing"),
+        (lambda b: b | {"action": b["action"] | {"look": 3}}, "wrong_type"),
+    ],
+    ids=["null", "omitted", "number"],
+)
+def test_a_bad_look_body_is_invalid_input_on_the_look(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner, change: Any, code: str
+) -> None:
+    before = game_rows(sql, started["account"]["email"])
+    body = change(avatar_body(started["response"]["state"]["playthrough_id"]))
+    response = client.post(ACTIONS, json=body)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "invalid_input",
+        "message": MESSAGES[ErrorCode.invalid_input],
+        "state": None,
+        "fields": [{"field": "action.look", "code": code}],
+    }
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+def test_a_look_for_another_month_or_playthrough_is_refused(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = started["response"]["state"]
+    before = game_rows(sql, started["account"]["email"])
+    wrong_month = client.post(ACTIONS, json=avatar_body(state["playthrough_id"], month=2))
+    assert_game_refusal(wrong_month, 409, ErrorCode.wrong_month, state)
+    foreign = client.post(ACTIONS, json=avatar_body(str(uuid.uuid4())))
+    assert_game_refusal(foreign, 409, ErrorCode.game_changed, state)
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+def test_a_look_before_any_start_is_game_changed(client: TestClient, sql: SqlRunner) -> None:
+    account = sign_up(client)
+    none_view = client.get("/api/game").json()["state"]
+    response = client.post(ACTIONS, json=avatar_body(str(uuid.uuid4())))
+
+    assert_game_refusal(response, 409, ErrorCode.game_changed, none_view)
+    assert game_rows(sql, account["email"]) == ([], [])
+
+
+def test_a_reused_request_id_with_a_look_is_refused_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = gifting["response"]["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+    body = gifting["body"] | {"action": gifting["body"]["action"] | {"look": "look-6"}}
+    response = client.post(ACTIONS, json=body)
+
+    assert_game_refusal(response, 422, ErrorCode.request_id_reused, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_gift_choice_on_the_look_step_is_the_wrong_step(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = started["response"]["state"]
+    before = game_rows(sql, started["account"]["email"])
+    response = client.post(ACTIONS, json=gift_body(state["playthrough_id"], SAVE_ALL))
+
+    assert_game_refusal(response, 409, ErrorCode.wrong_step, state)
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+# --- the pengegave choice (spec 2.3's I/O matrix) ---------------------------------------------
+
+
+def _gift_state(gifting: dict[str, Any]) -> dict[str, Any]:
+    state: dict[str, Any] = gifting["response"]["state"]
     return state
 
 
@@ -502,9 +716,9 @@ def _out_of_range_purchase(amount: int) -> int:
 
 
 def test_the_start_shows_the_gift_and_a_resume_shows_the_same_amount(
-    client: TestClient, started: dict[str, Any]
+    client: TestClient, gifting: dict[str, Any]
 ) -> None:
-    state = _gift_state(started)
+    state = _gift_state(gifting)
     gift = state["gift"]
     assert gift["amount"] in range(10000, 30001, 1000)
     assert gift["heading"] == f"Du har fått {gift['amount'] // 1000}{NBSP}000{NBSP}kr"
@@ -516,9 +730,9 @@ def test_the_start_shows_the_gift_and_a_resume_shows_the_same_amount(
 
 
 def test_a_gift_choice_moves_the_money_and_shows_the_result(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    state = _gift_state(started)
+    state = _gift_state(gifting)
     amount = state["gift"]["amount"]
     body = gift_body(state["playthrough_id"], SAVE_ALL)
     response = client.post(ACTIONS, json=body)
@@ -527,7 +741,9 @@ def test_a_gift_choice_moves_the_money_and_shows_the_result(
     envelope = response.json()
     assert envelope["result"] == {"result_id": "1-1", "replayed": False}
     after = envelope["state"]
-    assert (after["pending"], after["gift"], after["state_version"]) == ("none", None, 2)
+    # The start is version 1 and the look version 2.
+    assert (after["pending"], after["gift"], after["state_version"]) == ("none", None, 3)
+    assert after["life"]["look"] == "look-2"
     (entry,) = after["results"]
     assert entry["id"] == "1-1"
     assert entry["heading"] == "Du sparte alt."
@@ -535,38 +751,38 @@ def test_a_gift_choice_moves_the_money_and_shows_the_result(
     assert [o["direction"] for o in entry["outcomes"]] == ["up", "down", "same"]
 
     (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(state["playthrough_id"]))
-    assert row.state_version == 2
+    assert row.state_version == 3
     assert row.state["ledger"]["current"] == {"amount": 0, "parts": {}}
     assert row.state["ledger"]["savings"] == {"amount": amount, "parts": {"choice:1": amount}}
     assert row.state["life"]["gift_done"] is True
     assert row.state["choices"]["records"][0]["option"] == SAVE_ALL
     logs = sql("SELECT * FROM action_log WHERE playthrough_id = :id ORDER BY id", id=row.id)
-    assert len(logs) == 2
+    assert len(logs) == 3
     log = logs[-1]
     assert log.request_id == uuid.UUID(body["request_id"])
-    assert (log.month, log.state_version, log.result) == (1, 2, {"result_id": "1-1"})
+    assert (log.month, log.state_version, log.result) == (1, 3, {"result_id": "1-1"})
     assert log.action == body["action"]
     assert log.created_at == row.last_played_at
 
 
 def test_a_gift_choice_replay_answers_the_result_id_and_writes_nothing(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    body = gift_body(_gift_state(started)["playthrough_id"], HALF)
+    body = gift_body(_gift_state(gifting)["playthrough_id"], HALF)
     first = client.post(ACTIONS, json=body).json()
-    before = game_rows(sql, started["account"]["email"])
+    before = game_rows(sql, gifting["account"]["email"])
     response = client.post(ACTIONS, json=body)
 
     assert response.status_code == 200
     assert response.json()["result"] == {"result_id": "1-1", "replayed": True}
     assert response.json()["state"] == first["state"]
-    assert game_rows(sql, started["account"]["email"]) == before
+    assert game_rows(sql, gifting["account"]["email"]) == before
 
 
 def test_a_replay_after_its_result_left_the_open_month_has_no_result_id(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    body = gift_body(_gift_state(started)["playthrough_id"], SAVE_ALL)
+    body = gift_body(_gift_state(gifting)["playthrough_id"], SAVE_ALL)
     assert client.post(ACTIONS, json=body).status_code == 200
     # As if the month had moved on: the open month's results no longer hold 1-1.
     sql(
@@ -580,32 +796,32 @@ def test_a_replay_after_its_result_left_the_open_month_has_no_result_id(
 
 
 def test_a_second_gift_choice_is_already_chosen(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    playthrough_id = _gift_state(started)["playthrough_id"]
+    playthrough_id = _gift_state(gifting)["playthrough_id"]
     done = client.post(ACTIONS, json=gift_body(playthrough_id, SAVE_ALL)).json()["state"]
-    before = game_rows(sql, started["account"]["email"])
+    before = game_rows(sql, gifting["account"]["email"])
     response = client.post(ACTIONS, json=gift_body(playthrough_id, HALF))
 
     assert_game_refusal(response, 409, ErrorCode.already_chosen, done)
-    assert game_rows(sql, started["account"]["email"]) == before
+    assert game_rows(sql, gifting["account"]["email"]) == before
 
 
 @pytest.mark.parametrize("option", ["seven", "minus-one", "out-of-range"])
 def test_a_missing_or_hidden_option_is_invalid_option(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner, option: str
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, option: str
 ) -> None:
-    state = _gift_state(started)
+    state = _gift_state(gifting)
     index = {
         "seven": 7,
         "minus-one": -1,
         "out-of-range": _out_of_range_purchase(state["gift"]["amount"]),
     }[option]
-    before = game_rows(sql, started["account"]["email"])
+    before = game_rows(sql, gifting["account"]["email"])
     response = client.post(ACTIONS, json=gift_body(state["playthrough_id"], index))
 
     assert_game_refusal(response, 422, ErrorCode.invalid_option, state)
-    assert game_rows(sql, started["account"]["email"]) == before
+    assert game_rows(sql, gifting["account"]["email"]) == before
 
 
 @pytest.mark.parametrize(
@@ -618,10 +834,10 @@ def test_a_missing_or_hidden_option_is_invalid_option(
     ids=["string", "null", "omitted"],
 )
 def test_a_bad_gift_body_is_invalid_input_on_the_option(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner, change: Any, code: str
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, change: Any, code: str
 ) -> None:
-    before = game_rows(sql, started["account"]["email"])
-    body = change(gift_body(_gift_state(started)["playthrough_id"]))
+    before = game_rows(sql, gifting["account"]["email"])
+    body = change(gift_body(_gift_state(gifting)["playthrough_id"]))
     response = client.post(ACTIONS, json=body)
 
     assert response.status_code == 422
@@ -631,19 +847,19 @@ def test_a_bad_gift_body_is_invalid_input_on_the_option(
         "state": None,
         "fields": [{"field": "action.option", "code": code}],
     }
-    assert game_rows(sql, started["account"]["email"]) == before
+    assert game_rows(sql, gifting["account"]["email"]) == before
 
 
 def test_a_gift_choice_for_another_month_or_playthrough_is_refused(
-    client: TestClient, started: dict[str, Any], sql: SqlRunner
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    state = _gift_state(started)
-    before = game_rows(sql, started["account"]["email"])
+    state = _gift_state(gifting)
+    before = game_rows(sql, gifting["account"]["email"])
     wrong_month = client.post(ACTIONS, json=gift_body(state["playthrough_id"], month=2))
     assert_game_refusal(wrong_month, 409, ErrorCode.wrong_month, state)
     foreign = client.post(ACTIONS, json=gift_body(str(uuid.uuid4())))
     assert_game_refusal(foreign, 409, ErrorCode.game_changed, state)
-    assert game_rows(sql, started["account"]["email"]) == before
+    assert game_rows(sql, gifting["account"]["email"]) == before
 
 
 def test_a_gift_choice_before_any_start_is_game_changed(client: TestClient, sql: SqlRunner) -> None:
@@ -666,6 +882,8 @@ def test_the_gift_choice_updates_the_row_before_it_logs(app: FastAPI) -> None:
     with TestClient(app, raise_server_exceptions=False) as client:
         sign_up(client)
         started = client.post(ACTIONS, json=start_body(shown_version(client))).json()["state"]
+        look = client.post(ACTIONS, json=avatar_body(started["playthrough_id"]))
+        assert look.status_code == 200, look.text
         event.listen(app.state.engine.sync_engine, "before_cursor_execute", record)
         try:
             response = client.post(ACTIONS, json=gift_body(started["playthrough_id"]))
@@ -681,17 +899,27 @@ def test_the_gift_choice_updates_the_row_before_it_logs(app: FastAPI) -> None:
 
 
 # One valid request per action member (AD-4); a new member must add its own. Each makes
-# its body from the client, after the steps it needs (the gift choice needs a start).
+# its body from the client, after the steps it needs (the look needs a start, the gift
+# choice a start and a look).
 def _valid_start(client: TestClient) -> dict[str, Any]:
     return start_body(shown_version(client), "debt_free")
 
 
-def _valid_gift_choice(client: TestClient) -> dict[str, Any]:
+def _valid_avatar_choice(client: TestClient) -> dict[str, Any]:
     started = client.post(ACTIONS, json=start_body(shown_version(client))).json()["state"]
-    return gift_body(started["playthrough_id"], 0)
+    return avatar_body(started["playthrough_id"], "look-6")
 
 
-VALID_ACTIONS = {"start": _valid_start, "gift_choice": _valid_gift_choice}
+def _valid_gift_choice(client: TestClient) -> dict[str, Any]:
+    looked = client.post(ACTIONS, json=_valid_avatar_choice(client)).json()["state"]
+    return gift_body(looked["playthrough_id"], 0)
+
+
+VALID_ACTIONS = {
+    "start": _valid_start,
+    "avatar_choice": _valid_avatar_choice,
+    "gift_choice": _valid_gift_choice,
+}
 
 
 def test_one_valid_request_per_action_member(app: FastAPI) -> None:

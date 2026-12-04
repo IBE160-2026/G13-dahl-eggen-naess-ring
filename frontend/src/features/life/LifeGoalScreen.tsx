@@ -3,8 +3,9 @@
 // Surface 05, «Livsmål» (FR-9, UX-DR37; mockup V.start). A full-screen gate: the three
 // goals as option radio cards with the engine's texts and targets, and one confirm. The
 // confirm is locked until a goal is picked; while the start is saving, it reads «Lagrer …»
-// and keeps focus, and every game control is aria-disabled; «Meny» stays live (UX-DR21). Only this screen sends
-// the start (AD-17). The avatar joins it in Story 2.4.
+// and keeps focus, and every game control is aria-disabled; «Meny» stays live (UX-DR21).
+// Only this screen sends the start (AD-17). The look is its own step after it (surface 06,
+// Story 2.4), so the confirm names what comes next.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +19,7 @@ import { OptionRadio, OptionRadioGroup } from "@/shared/ui/OptionRadio/OptionRad
 import styles from "./LifeGoalScreen.module.css";
 
 export const LIFE_GOAL_TITLE = "Livsmål";
-export const CONFIRM_LABEL = "Start som 15-åring";
+export const CONFIRM_LABEL = "Velg utseende";
 export const PICK_FIRST = "Velg et livsmål først.";
 
 type StartPart = NonNullable<PlayerView["start"]>;

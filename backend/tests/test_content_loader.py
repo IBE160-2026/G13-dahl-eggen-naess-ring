@@ -50,7 +50,8 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 17)]
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 19)]
+    assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
 
@@ -571,6 +572,62 @@ def test_a_text_key_may_use_only_its_own_placeholders(tree: Tree) -> None:
     assert errors_of(tree) == [
         f"library/v1/texts/{key}.yaml: placeholders: kind 'result' can't use {{before}} in "
         "'chip.spent' (allowed: amount)"
+    ]
+
+
+LOOK_IDS = "['look-1', 'look-2', 'look-3', 'look-4', 'look-5', 'look-6']"
+
+
+def test_five_looks_fail(tree: Tree) -> None:
+    del tree.library["lists"]["looks"][5]
+    assert errors_of(tree) == [
+        f"library/v1/lists.yaml: (top): looks must be exactly {LOOK_IDS}, in that order"
+    ]
+
+
+def test_a_look_id_outside_look_1_to_6_fails(tree: Tree) -> None:
+    tree.library["lists"]["looks"][5]["id"] = "look-7"
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: looks[5].id: String should match pattern '^look-[1-6]$'"
+    ]
+
+
+def test_a_duplicate_look_fails(tree: Tree) -> None:
+    tree.library["lists"]["looks"][5] = dict(tree.library["lists"]["looks"][0])
+    assert errors_of(tree) == ["library/v1/lists.yaml: (top): look 'look-1' is listed twice"]
+
+
+def test_a_look_name_falls_under_the_year_and_month_rule(tree: Tree) -> None:
+    tree.library["lists"]["looks"][2]["name"] = "Mars 2026"
+    assert errors_of(tree) == [
+        f"library/v1/lists.yaml: looks[2].name: {YEAR}",
+        "library/v1/lists.yaml: looks[2].name: game text can't name a month ('Mars'); "
+        "use the month placeholder",
+    ]
+
+
+def test_a_missing_avatar_key_fails(tree: Tree) -> None:
+    gone = next(
+        k
+        for k, t in tree.library["texts"].items()
+        if (t["kind"], t["key"]) == ("avatar", "scene_alt")
+    )
+    del tree.library["texts"][gone]
+    assert errors_of(tree) == [
+        "library/v1/texts: kind 'avatar' has no text with the key 'scene_alt'"
+    ]
+
+
+def test_the_avatar_heading_can_use_no_placeholder(tree: Tree) -> None:
+    key = next(
+        k
+        for k, t in tree.library["texts"].items()
+        if (t["kind"], t["key"]) == ("avatar", "heading")
+    )
+    tree.library["texts"][key] = text(key, "heading", "Hei, {nickname}", "avatar")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'avatar' can't use {{nickname}} in "
+        "'heading' (allowed: none)"
     ]
 
 

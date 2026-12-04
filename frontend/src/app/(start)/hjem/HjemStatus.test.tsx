@@ -5,6 +5,8 @@ import { TRANSPORT_MESSAGE } from "@/features/account/messages";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import { FIGURES_CHANGED_MESSAGE, OTHER_DEVICE_MESSAGE } from "@/shared/api/messages";
 import {
+  AVATAR_ENVELOPE,
+  AVATAR_VIEW,
   HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
@@ -15,6 +17,7 @@ import {
 } from "@/shared/test/fixtures/envelopes";
 
 const GIFT_HEADING = "Du har fått 18\u00a0000\u00a0kr";
+const AVATAR_HEADING = "Hvordan ser du ut?";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -55,7 +58,7 @@ async function confirmGoal(): Promise<void> {
   const user = userEvent.setup();
   await screen.findByRole("heading", { level: 1, name: "Hei, Mak" });
   await user.click(screen.getByRole("radio", { name: /Spare til noe stort/ }));
-  await user.click(screen.getByRole("button", { name: /Start som 15-åring/ }));
+  await user.click(screen.getByRole("button", { name: /Velg utseende/ }));
 }
 
 beforeEach(() => {
@@ -103,7 +106,7 @@ describe("/hjem, the game root", () => {
     expect(getGameAnswer).toHaveBeenCalledOnce();
   });
 
-  it("after a confirmed goal: focus on the gift heading, the title, an announcement", async () => {
+  it("after a confirmed goal: focus on the look heading, the title, an announcement", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     let answer: (result: GameApiResult) => void = () => {};
@@ -112,7 +115,43 @@ describe("/hjem, the game root", () => {
     await screen.findByRole("heading", { level: 1, name: "Hei, Mak" });
 
     await user.click(screen.getByRole("radio", { name: /Spare til noe stort/ }));
+    await user.click(screen.getByRole("button", { name: /Velg utseende/ }));
+    expect(screen.getByRole("button", { name: "Lagrer …" })).toHaveFocus();
+
+    await act(async () => answer({ kind: "ok", data: AVATAR_ENVELOPE }));
+    const heading = await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING });
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe("Utseende · LifeMode");
+    expect(announce).toHaveBeenLastCalledWith(AVATAR_HEADING);
+    expect(screen.getByRole("group", { name: "Utseende" })).toBeInTheDocument();
+  });
+
+  it("resumes on the look step with no recap, the goal not asked, «Blå genser» checked", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(AVATAR_VIEW) });
+    render(<HjemStatus />);
+    expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
+    expect(document.title).toBe("Utseende · LifeMode");
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.queryByRole("group", { name: "Livsmål" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Blå genser" })).toBeChecked();
+    expect(screen.queryByTestId("timeline")).toBeNull();
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+  });
+
+  it("after a confirmed look: focus on the gift heading, the title, one announcement", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: AVATAR_ENVELOPE });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING });
+
+    await user.click(screen.getByRole("radio", { name: "Lilla genser" }));
     await user.click(screen.getByRole("button", { name: /Start som 15-åring/ }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      month: 1,
+      action: { type: "avatar_choice", look: "look-4" },
+    });
     expect(screen.getByRole("button", { name: "Lagrer …" })).toHaveFocus();
 
     await act(async () => answer({ kind: "ok", data: SETUP_ENVELOPE }));
@@ -120,7 +159,21 @@ describe("/hjem, the game root", () => {
     expect(heading).toHaveFocus();
     expect(document.title).toBe("Pengegave · LifeMode");
     expect(announce).toHaveBeenLastCalledWith(GIFT_HEADING);
+    expect(announce.mock.calls.filter(([m]) => m === GIFT_HEADING)).toHaveLength(1);
     expect(screen.getByText("Hva gjør du med pengegaven?")).toBeInTheDocument();
+    // The gift's mirror wears the stored look.
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-4-hoodie)",
+    );
+  });
+
+  it("falls back to the hub when a setup step comes without its part", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...AVATAR_VIEW, avatar: null }),
+    });
+    render(<HjemStatus />);
+    await expectHub();
   });
 
   it("goes straight to the gift for a started life: one image, options as buttons", async () => {
@@ -192,6 +245,10 @@ describe("/hjem, the game root", () => {
     expect(screen.queryByText("Du er logget inn.")).toBeNull();
     const changes = screen.getByRole("list", { name: "Hva endret seg" });
     expect(changes.querySelectorAll("li")).toHaveLength(3);
+    // The result's mirror wears the view's look.
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-4-hoodie)",
+    );
 
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub();
@@ -262,16 +319,32 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(FIGURES_CHANGED_MESSAGE);
   });
 
-  it("a 409 naming a life started elsewhere shows the gift with the device line", async () => {
+  it("a 409 naming a life started elsewhere shows the look step with the device line", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
-    postAction.mockResolvedValue(gameChanged(SETUP_VIEW));
+    postAction.mockResolvedValue(gameChanged(AVATAR_VIEW));
     render(<HjemStatus />);
     await confirmGoal();
 
-    const heading = await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
+    const heading = await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING });
     expect(heading).toHaveFocus();
     expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
-    expect(announce).toHaveBeenLastCalledWith(`${GIFT_HEADING}. ${OTHER_DEVICE_MESSAGE}`);
+    expect(announce).toHaveBeenLastCalledWith(`${AVATAR_HEADING}. ${OTHER_DEVICE_MESSAGE}`);
+  });
+
+  it("a gift sent before the look shows the look step with the server's line", async () => {
+    // Another tab still showed the gift while this game is on the look step.
+    const message = "Det steget er ikke åpent ennå.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "wrong_step", message, state: AVATAR_VIEW },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it("resets the client and goes to the login page with ?utlogget=1 on a 401", async () => {

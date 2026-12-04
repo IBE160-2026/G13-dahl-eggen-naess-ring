@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AVATAR_VIEW,
   HUB_VIEW,
   NONE_VIEW,
   PLAYTHROUGH_ID,
@@ -16,7 +17,7 @@ describe("gateFor", () => {
     ["start", "no playthrough", envelope(NONE_VIEW)],
     ["start", "an ended life", envelope({ ...SETUP_VIEW, status: "ended", pending: "none" })],
     ["setup", "the gift step", envelope(SETUP_VIEW)],
-    ["setup", "the avatar step", envelope({ ...SETUP_VIEW, pending: "setup_avatar" })],
+    ["setup", "the look step", envelope(AVATAR_VIEW)],
     ["hub", "an active life with nothing pending", envelope(HUB_VIEW)],
     ["hub", "an event pending (its gate comes later)", envelope({ ...HUB_VIEW, pending: "event" })],
   ] as const)("is %s for %s", (gate, _, env) => {
@@ -31,6 +32,7 @@ describe("gateFor", () => {
     expect(gateFor(envelope(HUB_VIEW), SHOWN)).toBe("result");
     expect(shownResultOf(envelope(HUB_VIEW), SHOWN)?.id).toBe(RESULT_ID);
     expect(gateFor(envelope(SETUP_VIEW), SHOWN)).toBe("setup");
+    expect(gateFor(envelope(AVATAR_VIEW), SHOWN)).toBe("setup");
   });
 
   it("is hub when the shown result isn't in the view, or nothing is shown", () => {
