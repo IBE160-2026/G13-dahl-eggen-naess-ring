@@ -91,5 +91,5 @@
 ## Deferred from: spec-gh-185-herding-sesjonslogg-issues.md (2026-12-04)
 
 - source_spec: `.docs/implementation-artifacts/spec-gh-185-herding-sesjonslogg-issues.md`
-  summary: Engine packages can still call the builtin open().
+  summary: (Resolved 2026-12-04 by `herding/sesjonslogg-issues-2`, #216: the engine `ruff.toml` files ban `builtins.open`, and an AST check in `test_boundaries.py` catches the bare name.) Engine packages can still call the builtin open().
   evidence: AD-1's intent bans files but no rule catches builtins.open; check whether ruff banned-api can ban a builtin before adding it. (#184, the refusal that dropped the refreshed cookie, had no entry here: spec-1-4 recorded it as E1, now marked fixed there.)

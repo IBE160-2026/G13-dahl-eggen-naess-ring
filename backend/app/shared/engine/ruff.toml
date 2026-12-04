@@ -1,5 +1,5 @@
 # A pure engine package (AD-1). A child banned-api table replaces the parent's,
-# so this repeats app/ruff.toml's list and adds the clock and random-id bans.
+# so this repeats app/ruff.toml's list and adds the clock, random-id and file bans.
 extend = "../../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
@@ -15,3 +15,4 @@ extend = "../../ruff.toml"
 "datetime.date.today".msg = "The engine never reads a clock; the shell passes time in (AD-1)."
 "uuid.uuid1".msg = "The engine draws nothing itself; ids and seeds come from the shell (AD-1, AD-6)."
 "uuid.uuid4".msg = "The engine draws nothing itself; ids and seeds come from the shell (AD-1, AD-6)."
+"builtins.open".msg = "The engine opens no files; the shell loads content and passes it in (AD-1)."

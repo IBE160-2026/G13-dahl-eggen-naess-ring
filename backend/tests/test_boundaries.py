@@ -4,9 +4,10 @@ It copies `app/`, `pyproject.toml` and the nested `ruff.toml` files to a tempora
 folder and checks that the copy lints clean. In a second copy it creates the slice
 modules the contracts name but no slice has yet, plants one violation per
 forbidden target of each import-linter contract plus the banned dynamic imports,
-clock calls and random-id calls, and asserts that each one is reported under its
-own contract, or as ruff's TID251. Ruff cannot ban the bare `__import__` builtin by name, so an
-AST check here covers it, on `app/` and on the planted copy.
+clock calls, random-id calls and file opens, and asserts that each one is reported under
+its own contract, or as ruff's TID251. Ruff cannot ban a bare builtin by name, so AST
+checks here cover the bare `__import__` in all of `app/` and the bare `open` in the engine
+packages, on `app/` and on the planted copy.
 """
 
 import ast
@@ -77,7 +78,7 @@ APP_BANNED = {
     "runpy": "import runpy\n",
     "sys.modules": "import sys\n\nsys.modules.get('json')\n",
 }
-# Banned only in the engines: the clock and random ids.
+# Banned only in the engines: the clock, random ids and files.
 ENGINE_BANNED = {
     "datetime.datetime.now": "import datetime\n\ndatetime.datetime.now()\n",
     "datetime.datetime.today": "import datetime\n\ndatetime.datetime.today()\n",
@@ -86,6 +87,8 @@ ENGINE_BANNED = {
     # Random ids: `uuid` itself stays allowed, for its `UUID` type (#168).
     "uuid.uuid1": "import uuid\n\nuuid.uuid1()\n",
     "uuid.uuid4": "from uuid import uuid4\n\nuuid4()\n",
+    # Ruff catches `builtins.open` but not the bare name; `bare_opens` covers that (#216).
+    "builtins.open": "import builtins\n\nbuiltins.open('x')\n",
 }
 ENGINE_PACKAGES = ("app.shared.engine", *(f"app.features.{s}.engine" for s in SLICES))
 # The dynamic-import bans: in every engine, and in app.shared as the non-engine case.
@@ -93,6 +96,16 @@ BANNED_PACKAGES = ("app.shared", *ENGINE_PACKAGES)
 # The clock bans: in every engine.
 CLOCK_PACKAGES = ENGINE_PACKAGES
 BARE_IMPORT_MODULE = "app.features.account.engine.planted_bare_import"
+# A bare `open` in each engine is reported; in shell code, or as an attribute, a method
+# or a word in a docstring, it isn't.
+BARE_OPEN_MODULES = tuple(f"{package}.planted_bare_open" for package in ENGINE_PACKAGES)
+NOT_BARE_OPEN = {
+    "app.shared.planted_shell_open": "open('x')\n",
+    "app.features.life.engine.planted_open_attribute": (
+        '"""Not the builtin: open the month."""\n\n\n'
+        "class Door:\n    def open(self) -> None:\n        pass\n\n\nDoor().open()\n"
+    ),
+}
 
 # Each contract id, with (importer, planted import, forbidden module reported). The
 # importer's parent package is the contract's source module.
@@ -166,15 +179,27 @@ def _write(root: Path, module: str, source: str) -> None:
     path.write_text(source, encoding="utf-8")
 
 
-def bare_dunder_imports(root: Path) -> list[str]:
-    """Calls of the bare `__import__` builtin in any module under `root/app`."""
+def _bare_names(root: Path, folders: list[Path], name: str) -> list[str]:
+    """Uses of the bare name `name` in any module under `folders`, as `path:line`."""
     found = []
-    for path in sorted((root / "app").rglob("*.py")):
+    for path in sorted(p for folder in folders for p in folder.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and node.id == "__import__":
+            if isinstance(node, ast.Name) and node.id == name:
                 found.append(f"{path.relative_to(root).as_posix()}:{node.lineno}")
     return found
+
+
+def bare_dunder_imports(root: Path) -> list[str]:
+    """Uses of the bare `__import__` builtin in any module under `root/app`."""
+    return _bare_names(root, [root / "app"], "__import__")
+
+
+def bare_opens(root: Path) -> list[str]:
+    """Uses of the bare `open` builtin in the engine packages under `root/app` (AD-1)."""
+    app = root / "app"
+    engines = [app / "shared" / "engine", *sorted((app / "features").glob("*/engine"))]
+    return _bare_names(root, engines, "open")
 
 
 def _contract_ids() -> set[str]:
@@ -204,6 +229,10 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> Path:
         for package in CLOCK_PACKAGES:
             _write(root, f"{package}.planted_clock_{_slug(name)}", source)
     _write(root, BARE_IMPORT_MODULE, "__import__('json')\n")
+    for module in BARE_OPEN_MODULES:
+        _write(root, module, "open('x')\n")
+    for module, source in NOT_BARE_OPEN.items():
+        _write(root, module, source)
     return root
 
 
@@ -262,3 +291,12 @@ def test_bare_dunder_import_check_catches_the_planting(planted: Path) -> None:
 
 def test_app_has_no_bare_dunder_import() -> None:
     assert bare_dunder_imports(BACKEND) == []
+
+
+def test_bare_open_check_catches_the_plantings(planted: Path) -> None:
+    expected = sorted(module.replace(".", "/") + ".py:1" for module in BARE_OPEN_MODULES)
+    assert bare_opens(planted) == expected
+
+
+def test_engines_have_no_bare_open() -> None:
+    assert bare_opens(BACKEND) == []
