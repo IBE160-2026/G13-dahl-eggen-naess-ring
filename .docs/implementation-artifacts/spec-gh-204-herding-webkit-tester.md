@@ -1,5 +1,5 @@
 ---
-title: 'Hardening: local e2e failures in WebKit and Firefox (#204, #215, #200), and forms sent before hydration'
+title: 'Hardening: local e2e failures in WebKit and Firefox (#204, #215), and forms sent before hydration'
 type: 'chore'
 created: '2026-12-04'
 status: 'done'
@@ -32,7 +32,7 @@ context:
 
 **Never:**
 - No change to the focus ring's CSS, the link's markup, the forms' fields or any game rule.
-- No global timeout change in `playwright.config.ts`. Only the three long tests get more time, and only in WebKit.
+- No global timeout change in `playwright.config.ts`. Only the long tests get more time (three, and `gift.spec.ts` after Story 2.4), and only in WebKit.
 - No retries added to hide a failure.
 
 ## I/O & Edge-Case Matrix
@@ -76,7 +76,7 @@ context:
 - Given the metadata title is written after the life-goal gate is shown, when the test reads the title, then it is «Livsmål · LifeMode».
 - Given a click on «Fortsett» or «Logg inn» before the page has hydrated, when the browser submits the form, then neither the email nor the password is in any address.
 - Given the full e2e suite with two workers on this machine, when it runs, then it passes.
-- Given the PR, when it is merged, then #204, #215 and #200 are closed by it.
+- Given the PR, when it is merged, then #204 and #215 are closed by it. #200 stays open (see Implementation Notes).
 
 ## Implementation Notes
 
@@ -95,6 +95,12 @@ context:
   - `sign-up.spec.ts:79`: not reproduced by load. With the page's scripts held back 2 s and a click on «Fortsett», the page reloaded. In Chromium the request was `GET /ny-bruker?email=…&password=kort123&nickname=a`. A POST to `/ny-bruker` or `/logg-inn` answers 200 with the page, so `method="post"` keeps the reload harmless. Caddy's log held no password.
   - The new test failed against the old frontend, with `/logg-inn?email=…&password=riktig+hest+batteri`, and passes after the rebuild. (That first version only checked for no query string; see review pass 1.)
   - Verification: the four affected specs passed in all three browsers with two workers (78 passed). Then lint, format, typecheck and Vitest passed (294 tests), and the full e2e suite with `--workers=2 --retries=0` passed: 156 passed (7.6m).
+- Third round (2026-12-04, after `main` got Story 2.4 and hardening round 3):
+  - `main` merged into this branch without conflicts.
+  - `avatar.spec.ts:47` (Story 2.4) failed in WebKit on Windows for the #204 reason: «Meny» is a link, and Alt+Tab reaches links in WebKit on Linux (CI) but not on Windows. Only WebKit on Windows now skips the «Meny» stop and checks the order from the look group on.
+  - `gift.spec.ts:51` took about 28 s alone in WebKit after Story 2.4 added the look step, and failed once past 30 s in the full run. It gets `test.slow(browserName === "webkit")` like the other three long tests.
+  - Verification: `avatar.spec.ts` and `gift.spec.ts` pass in all three browsers; the full suite before the `gift.spec.ts` change gave 155 passed, 1 failed (that test).
+  - `sign-up.spec.ts:81` (#200) still crashes the Firefox page now and then while axe runs («Page crashed», about 1 in 10 runs, only locally on Windows; CI on Linux was green). It happens only when the test waits for hydration before filling: 0 of 26 runs crashed without the wait. Three things were tried, and none removed it: waiting on the entry check's `GET /api/game` instead of `waitForFunction`, interval polling, and finding the buttons by text instead of accessible name. Firefox's own stderr showed nothing that points at the cause. #200 therefore stays open with these findings, and this PR doesn't close it.
 - Where it is committed is still open: on the Story 2.10 branch, or on its own branch from `main`. The changes touch none of Story 2.10's files except the working tree they share.
 
 ## Spec Change Log
