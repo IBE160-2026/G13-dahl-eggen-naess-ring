@@ -93,6 +93,10 @@ context:
 
 - **Review pass 1 (2026-12-04):** 3 layers, 26 findings; 13 patched, 10 rejected, 3 false; none needed a loopback. The main one: `DeleteAccountSheet` announced «Brukeren er slettet.» *before* `onGone` → `reset()`, which now empties the region, so the confirmation was lost. It now announces after `onGone`. `MenuActions.test.tsx` checks the order, and `delete-account.spec.ts` reads the region. This also changed two existing tests (assertions added). The spine's AD-18 now states the caller rule. The isolation tests' `footprint` now also compares `last_active_at`, `is_test`, `stay_logged_in` and `last_seen_at`, read before the other player's own requests. The 401 test also covers an expired session. A new test checks that every `PUBLIC` route answers without a session (never 401). After the patches: backend 38 isolation tests pass, Vitest 268 pass, and `shared-pc.spec.ts` + `delete-account.spec.ts` pass in all three browsers.
 
+- **After the merge of `main` (2026-12-04):**
+  - Story 2.4 put the look step before the pengegave. The `request_id` isolation test now uses `avatar_choice`, each game's first step, and `shared-pc.spec.ts` goes through «Velg utseende».
+  - CI on PR #230 then hit the sign-up limit (429 in Firefox, the last browser to run). One e2e run on the hardening branch made 57 sign-ups, and `shared-pc.spec.ts` adds 2 per browser. The user chose to raise the limit only for the CI stack: `SIGN_UP_LIMIT_PER_HOUR: "1000"` on the «Start the stack» step in `ci.yml`. The default stays 60 in the settings and in compose, as PRD FR-1/NFR-3 says (default 60, configuration), and the README says CI does this. No e2e test checks the limit itself.
+
 ## Spec Change Log
 
 ## Review Triage Log

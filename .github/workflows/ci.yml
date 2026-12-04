@@ -150,6 +150,11 @@ jobs:
       # The examiner's run: both images, the entrypoint (migrations), next build and
       # Caddy, with no .env.
       - name: Start the stack
+        # Every e2e sign-up from the runner counts against one network's limit (FR-1, default
+        # 60 an hour), and the run makes about 60. The default stays 60 in the app and in
+        # compose; only this stack is raised, so a new test never fails on the limit.
+        env:
+          SIGN_UP_LIMIT_PER_HOUR: "1000"
         run: docker compose up -d --build --wait --wait-timeout 300
 
       - name: Check the stack through Caddy
@@ -225,7 +230,7 @@ jobs:
           status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/account \
             -H 'Content-Type: application/json' -H "X-Client-IP: $forged" \
             -d '{"email":"caddy.sjekk@eksempel.no","password":"riktig hest batteri","nickname":"a","stay_logged_in":false}')"
-          # 422 for the nickname, or 429 if the e2e run used up the hour's limit.
+          # 422 for the nickname (429 only if the hour's limit were used up).
           case "$status" in 422 | 429) ;; *) echo "unexpected $status"; exit 1 ;; esac
           test "$(psql "SELECT count(*) FROM auth_attempts")" = "$((before + 1))"
           test "$(psql "$bad")" = "$bad_before"
