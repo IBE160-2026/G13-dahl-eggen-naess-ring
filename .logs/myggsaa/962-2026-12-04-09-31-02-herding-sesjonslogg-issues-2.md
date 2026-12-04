@@ -30,7 +30,7 @@ Verifisert:
 - Frontend: lint, format og typecheck er grønne, og alle 265 Vitest-tester passerte.
 - `nickname.spec.ts` passerte 12/12 i Chromium, WebKit og Firefox før review-rettelsene. Rettelsene rørte ikke frontend-koden.
 
-Grenen er ikke pushet. PR-en skal lukke #205, #216, #195, #182 og #171.
+Grenen er pushet, og PR #220 lukker #205, #216, #195, #182 og #171 ved merge.
 
 ### Åpne punkter
 - «Slett bruker»-arket sier at e-posten slettes, men i playtesten beholder testerlista den til analysen er ferdig. Arket og personvernteksten bør si det samme (#218).
