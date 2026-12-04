@@ -19,6 +19,16 @@ export function watchRequests(page: Page, baseURL: string) {
   return { offOrigin, fonts };
 }
 
+/** Waits until React has hydrated the page's form. Until then a click submits it as a plain
+ *  form and what was typed is lost, which a loaded machine hits (#204). React marks a
+ *  hydrated element with its own `__reactProps$…` key. */
+export async function waitForHydration(page: Page) {
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form");
+    return !!form && Object.keys(form).some((key) => key.startsWith("__reactProps$"));
+  });
+}
+
 export async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

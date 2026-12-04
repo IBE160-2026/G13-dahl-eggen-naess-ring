@@ -111,7 +111,8 @@ export function LogInForm({ loggedOut = false }: LogInFormProps) {
       <h1 tabIndex={-1}>Logg inn</h1>
       {loggedOut && <p className={styles.banner}>{LOGGED_OUT_ELSEWHERE}</p>}
 
-      <form className={styles.form} onSubmit={onSubmit}>
+      <form className={styles.form} method="post" onSubmit={onSubmit}>
+        {/* POST, so a click before hydration never puts what was typed in the address (#204). */}
         <div className={styles.field}>
           <label htmlFor={id("email")} className={styles.label}>
             E-post
