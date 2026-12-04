@@ -29,7 +29,8 @@ export default defineRailway(() => {
     replicas: { [EU_WEST]: 1 },
     env: {
       APP_ENV: "playtest",
-      // The port Uvicorn listens on, and the one Railway's healthcheck calls.
+      // The port Uvicorn listens on (backend/entrypoint.sh reads it) and the one Railway's
+      // healthcheck calls. Caddy's BACKEND_UPSTREAM below must name the same port.
       PORT: "8000",
       // Only addresses in tester_codes can sign up (FR-50, AD-15).
       PLAYTEST_RECORDS: "true",

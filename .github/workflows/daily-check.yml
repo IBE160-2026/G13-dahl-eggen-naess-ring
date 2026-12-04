@@ -26,6 +26,9 @@ jobs:
     if: vars.PLAYTEST_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The secrets live in this environment, which only main may use: RAILWAY_TOKEN can read
+    # every variable of the playtest (docs/playtest/runbook.md, step 7).
+    environment: playtest
     permissions:
       contents: read
       issues: write
@@ -41,6 +44,7 @@ jobs:
           CHECK_PASSWORD: ${{ secrets.DAILY_CHECK_PASSWORD }}
         run: |
           set -eu
+          PLAYTEST_URL="${PLAYTEST_URL%/}"
           test -n "$CHECK_EMAIL"
           test -n "$CHECK_PASSWORD"
           jar="$RUNNER_TEMP/cookies"
@@ -61,6 +65,7 @@ jobs:
       - name: Caddy refuses a request without the origin secret
         run: |
           set -eu
+          CADDY_URL="${CADDY_URL%/}"
           test -n "$CADDY_URL"
           body="$RUNNER_TEMP/refused.json"
           status="$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' "$CADDY_URL/api/health")"

@@ -7,6 +7,7 @@
 #   sh infra/check-playtest-mode.sh origin
 #   sh infra/check-playtest-mode.sh paths
 #   sh infra/check-playtest-mode.sh client-ip
+#   sh infra/check-playtest-mode.sh secret-strip
 #   sh infra/check-playtest-mode.sh down      # needs the backend stopped first
 #   sh infra/check-playtest-mode.sh stop
 # It runs the compose-built Caddy image a second time, in playtest mode, on the compose
@@ -82,7 +83,21 @@ guard)
 		-e CLIENT_IP_HEADERS=X-Forwarded-For -e "ORIGIN_SECRET=$SECRET"
 	refused "no CLIENT_IP_HEADERS" CLIENT_IP_HEADERS -e CADDY_MODE=playtest \
 		-e TRUSTED_PROXIES=10.0.0.0/8 -e "ORIGIN_SECRET=$SECRET"
+	# shellcheck disable=SC2086
+	refused "secret with a trailing space" ORIGIN_SECRET -e CADDY_MODE=playtest $ok_proxy \
+		-e "ORIGIN_SECRET=$SECRET "
+	refused "whitespace-only TRUSTED_PROXIES" TRUSTED_PROXIES -e CADDY_MODE=playtest \
+		-e "TRUSTED_PROXIES=  " -e CLIENT_IP_HEADERS=X-Forwarded-For -e "ORIGIN_SECRET=$SECRET"
 	refused "unknown mode" CADDY_MODE -e CADDY_MODE=staging -e "ORIGIN_SECRET=$SECRET"
+	# The production TRUSTED_PROXIES, read from .railway/railway.ts, must parse in Caddy.
+	prod_proxies="$(sed -n 's/^ *TRUSTED_PROXIES: "\(.*\)",.*$/\1/p' .railway/railway.ts)"
+	[ -n "$prod_proxies" ] || fail "no TRUSTED_PROXIES literal in .railway/railway.ts"
+	docker run --rm --entrypoint caddy -e CADDY_MODE=playtest \
+		-e "TRUSTED_PROXIES=$prod_proxies" -e CLIENT_IP_HEADERS=X-Forwarded-For \
+		-e "ORIGIN_SECRET=$SECRET" -e BACKEND_UPSTREAM=backend:8000 \
+		"$IMAGE" validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 ||
+		fail "Caddy rejects the production TRUSTED_PROXIES ($prod_proxies)"
+	echo "ok: the production TRUSTED_PROXIES ($prod_proxies) parses"
 	# Past the guard (caddy run directly) with no ORIGIN_SECRET: a request without the
 	# header must still be refused, not match the empty secret.
 	docker rm -f "$NAME-bare" >/dev/null 2>&1 || true
@@ -162,6 +177,33 @@ print(hmac_key(s, 'net:$VISITOR'), hmac_key(s, 'net:$FORGED'))
 		fail "the forged X-Client-IP reached the backend"
 	echo "ok: X-Client-IP is {client_ip} from the trusted header"
 	;;
+secret-strip)
+	# The origin secret stops at Caddy (AD-12): a stub upstream echoes the headers it gets.
+	docker rm -f "$NAME-echo" "$NAME-strip" >/dev/null 2>&1 || true
+	docker run -d --name "$NAME-echo" --network "$NETWORK" --entrypoint sh "$IMAGE" -c \
+		'printf "{\n\tadmin off\n}\n:9000 {\n\trespond \"secret=[{http.request.header.X-Origin-Secret}] ip=[{http.request.header.X-Client-IP}]\"\n}\n" > /tmp/echo.caddy && exec caddy run --config /tmp/echo.caddy --adapter caddyfile' \
+		>/dev/null
+	subnets="$(docker network inspect "$NETWORK" -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}')"
+	docker run -d --name "$NAME-strip" --network "$NETWORK" -p "127.0.0.1:$((PORT + 1)):8080" \
+		-e CADDY_MODE=playtest -e "ORIGIN_SECRET=$SECRET" \
+		-e "TRUSTED_PROXIES=$subnets" -e CLIENT_IP_HEADERS=X-Forwarded-For \
+		-e "BACKEND_UPSTREAM=$NAME-echo:9000" "$IMAGE" >/dev/null
+	tries=0
+	until [ "$(curl -s -o /tmp/playtest-body -w '%{http_code}' -H "x-origin-secret: $SECRET" \
+		-H "X-Forwarded-For: $VISITOR" "http://127.0.0.1:$((PORT + 1))/api/echo" || true)" = 200 ]; do
+		tries=$((tries + 1))
+		[ "$tries" -lt 30 ] || {
+			docker logs "$NAME-strip" >&2
+			docker rm -f "$NAME-echo" "$NAME-strip" >/dev/null
+			fail "the secret-strip pair didn't answer"
+		}
+		sleep 1
+	done
+	docker rm -f "$NAME-echo" "$NAME-strip" >/dev/null
+	grep -q 'secret=\[\]' /tmp/playtest-body || fail "x-origin-secret reached the upstream"
+	grep -q "ip=\[$VISITOR\]" /tmp/playtest-body || fail "the upstream got no X-Client-IP"
+	echo "ok: the origin secret stops at Caddy"
+	;;
 down)
 	status="$(request -H "x-origin-secret: $SECRET" "$BASE/api/health")"
 	[ "$status" = 503 ] || fail "backend down: $status, expected 503"
@@ -173,10 +215,10 @@ down)
 	;;
 stop)
 	docker logs "$NAME" 2>&1 | tail -20 || true
-	docker rm -f "$NAME" >/dev/null 2>&1 || true
+	docker rm -f "$NAME" "$NAME-echo" "$NAME-strip" >/dev/null 2>&1 || true
 	;;
 *)
-	echo "usage: $0 guard|start|origin|paths|client-ip|down|stop" >&2
+	echo "usage: $0 guard|start|origin|paths|client-ip|secret-strip|down|stop" >&2
 	exit 2
 	;;
 esac

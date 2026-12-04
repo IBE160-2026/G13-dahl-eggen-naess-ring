@@ -274,6 +274,9 @@ jobs:
       - name: "Caddy playtest mode: X-Client-IP from the trusted header, not the visitor's"
         run: sh infra/check-playtest-mode.sh client-ip
 
+      - name: "Caddy playtest mode: the origin secret stops at Caddy"
+        run: sh infra/check-playtest-mode.sh secret-strip
+
       - name: Backend down gives Caddy's 503 envelope
         run: |
           set -eu

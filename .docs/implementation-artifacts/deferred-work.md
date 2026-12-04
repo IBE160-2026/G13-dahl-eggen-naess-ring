@@ -117,3 +117,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
   summary: Check how the daily check's `"level":"error"` filter (`.github/workflows/daily-check.yml`) behaves on real `railway logs --json` output: it must catch a planted error line, and must give 0 on a normal day (no stderr lines Railway tags as error from Uvicorn, Alembic or Caddy, and no Caddy errors on client aborts or deploy 502s).
   evidence: Unverified (maybe-false, medium if true). Review 1 of Story 1.9 (V3, B8, E3): nobody has seen Railway's `--json` shape. It needs a Railway account, so it belongs to the follow-up PR `Story 1.9: spike-resultater` (spike item 15).
+- source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
+  summary: Give the Railway `caddy` service a healthcheck: a `handle /caddy-health { respond 200 }` before `@refused` in `infra/modes/playtest.caddy` and `healthcheck: "/caddy-health"` in `.railway/railway.ts`, and drop "Caddy has no healthcheck" from AD-12, AD-14 and the epic context.
+  evidence: Review 2 of Story 1.9 (A5). Without it a broken Caddy deploy shows green, and the runbook runs the Vercel deploy hook on that signal. Belongs to the spike PR, before the first production deploy.
+- source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
+  summary: In `APP_ENV=playtest`, have `backend/entrypoint.sh` refuse to start when the schema isn't at Alembic's head (a read-only `schema check-head` command), so a skipped `preDeploy` can't run new code on an old schema.
+  evidence: Review 2 of Story 1.9 (A12). `/api/health` stays green on an old schema. Spike item 16 checks `preDeploy` by hand once.

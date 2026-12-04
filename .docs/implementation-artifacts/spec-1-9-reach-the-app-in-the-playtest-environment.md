@@ -2,7 +2,7 @@
 title: 'Story 1.9: Reach the app in the playtest environment'
 type: 'feature'
 created: '2026-12-04'
-status: 'done'
+status: 'in-review'
 route: 'dispatch'
 baseline_commit: '29db3ed7d55c26f92ef049d22613f063918308c8'
 review_loop_iteration: 0
@@ -182,6 +182,28 @@ Review 1 (2026-12-04): verification gap (V), blind hunter (B), edge-case hunter 
 | E10 | Same as B18. | — | Same as B18. |
 | E11 | Same as E2 (a claim about the alert). | — | Same as E2. |
 | E12 | Same as B18 (a claim about "behaves as before"). | — | Same as B18. |
+
+Review 2 (2026-12-04, PR #228): adversarial (A), edge-case hunter (E), verification gap (V), on the PR diff. Two findings Review 1 rejected (B10, E5) are now patched: the secret is the PR's main promise, and the whitespace cases cost one line each.
+
+| # | Finding | Verdict | Action |
+|---|---|---|---|
+| A7, E4 | AD-12 and `epic-1-context.md` still say `/api/(.*)` and a route-level `env`, and AD-14 doesn't name the deploy hook. CLAUDE.md wants the source updated in the PR. | medium | Verified. Patch: AD-12, AD-14 and the epic context describe `/api(/.*)?`, `env` on the transform, and Git deployments off with the deploy hook. |
+| A8 | The spec says `done` while the sprint says `review` and the spike PR is open. | low | Verified. Patch: `in-review`. |
+| V4 | Three `MenuActions` tests use `origin_refused` as an in-sheet refusal, which `client.ts` now makes a transport fault. | low | Verified. Patch: `refused(409, "game_changed")`. |
+| A13, E1 | The guard accepts whitespace in `ORIGIN_SECRET`, and a whitespace-only `TRUSTED_PROXIES`/`CLIENT_IP_HEADERS` (E5 above). | medium | Patch: the guard refuses both, with two new cases in the `guard` group. |
+| A9, E2 | A trailing `/` in `PLAYTEST_URL`/`CADDY_URL` gives `//api/...`, which misses the Vercel route. | low | Patch: `${VAR%/}` in the daily check. |
+| E3, E5 | `PORT` in `railway.ts` claims to set Uvicorn's port, but the entrypoint hard-codes 8000. | low | Patch: the entrypoint uses `${PORT:-8000}`, with a pytest case. |
+| A2 | The database fallback creates Postgres in the dashboard and adds it to `railway.ts` last; `config apply` in between deletes it. | medium | Verified. Patch: runbook and AD-14 add and apply the service before the restore. |
+| V1 | Dropping `header_up -X-Origin-Secret` fails no test (B10 above). | medium | Patch: a `secret-strip` group with an echoing stub upstream, and a CI step. |
+| V2 | CI never parses the production `TRUSTED_PROXIES` (`0.0.0.0/0 ::/0`). | low | Patch: the `guard` group reads the literal from `railway.ts` and runs `caddy validate` with it. |
+| A3 | `RAILWAY_TOKEN` can read every playtest variable and is a repository secret any branch's workflow can read. | medium | Patch: the job uses the GitHub Environment `playtest`, limited to `main`, and the runbook keeps the three secrets there. |
+| A6 | The frontend's only deploy path is the hook, unverified (item 17), with no fallback. | low | Patch: a `vercel deploy --prod` fallback in the runbook, and item 17 blocks the first production deploy. |
+| A10 | An open `daily-check` issue stays open once the job is only skipped. | low | Patch: the runbook's teardown closes it. |
+| A11 | No check of a forged leftmost `X-Forwarded-For` while every peer is trusted. | medium | Depends on the header the spike picks. Patch: spike item 7 names the case. |
+| A5 | Caddy has no healthcheck, so a broken Caddy deploy is green and gates the deploy hook. | medium | Needs Railway to confirm the healthcheck path. Defer to the spike PR. |
+| A12 | Nothing at playtest startup checks that the schema is at head if `preDeploy` didn't run. | low | Needs a new CLI command; spike item 16 checks `preDeploy`. Deferred. |
+| A1 | A missing `CADDY_MODE` on Railway falls back to `local`. | low | `railway.ts` sets it, and `config plan` shows a deleted variable. Rejected. |
+| A4 | The daily check is also skipped mid-playtest if `PLAYTEST_URL` disappears. | low | A second date variable is more config to keep right than the risk. Rejected. |
 
 ## Design Notes
 

@@ -16,6 +16,7 @@ if [ "${APP_ENV:-}" != "playtest" ]; then
     python -m app.cli schema upgrade
 fi
 
+# PORT is Railway's (.railway/railway.ts sets it, and its healthcheck calls it); 8000 elsewhere.
 exec uvicorn --factory app.main:make_app \
-    --host 0.0.0.0 --port 8000 \
+    --host 0.0.0.0 --port "${PORT:-8000}" \
     --workers 1 --no-access-log

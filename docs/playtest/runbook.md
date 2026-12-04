@@ -102,9 +102,10 @@ Next.js-konfigurasjonen skal ikke ha `rewrites`, `redirects` eller `headers` for
    cd backend
    railway run --service backend uv run python -m app.cli playtest mark-test <testkontoens e-post>
    ```
-3. I GitHub (Settings → Secrets and variables → Actions):
-   - Secrets: `DAILY_CHECK_EMAIL`, `DAILY_CHECK_PASSWORD`, og `RAILWAY_TOKEN`: et prosjekttoken for playtestmiljøet (Railway: Project Settings → Tokens). Railway har ikke noe token med bare lesetilgang, og et prosjekttoken gjelder ett miljø.
-   - Variables: `PLAYTEST_URL` (Vercel-domenet) og `CADDY_URL` (Caddys Railway-domene), begge med `https://`.
+3. I GitHub:
+   - Lag miljøet `playtest` (Settings → Environments → New environment). Under **Deployment branches and tags** velger du **Selected branches** og legger til bare `main`. Da kan ingen workflow på en annen gren lese hemmelighetene.
+   - Environment secrets i `playtest`: `DAILY_CHECK_EMAIL`, `DAILY_CHECK_PASSWORD`, og `RAILWAY_TOKEN`: et prosjekttoken for playtestmiljøet (Railway: Project Settings → Tokens). Railway har ikke noe token med bare lesetilgang, og et prosjekttoken gjelder ett miljø, men det kan lese alle variablene der. Legg dem aldri som repository secrets.
+   - Repository variables (Settings → Secrets and variables → Actions → Variables): `PLAYTEST_URL` (Vercel-domenet) og `CADDY_URL` (Caddys Railway-domene), begge med `https://`. De må være repository variables, ikke environment variables, fordi jobben leser `PLAYTEST_URL` før den velger miljøet.
 4. Kjør **Daily check** for hånd (Actions → Daily check → Run workflow). Den skal bli grønn.
 
 Den daglige sjekken kjører hver dag kl. 06:15 UTC. Den logger inn og ut med testkontoen, sjekker at Caddy svarer `403 origin_refused` uten hemmeligheten, og feiler hvis loggene til `backend` eller `caddy` har en linje med `"level":"error"` det siste døgnet (bare den nyeste deployen). Feiler den, åpner den en issue med label `daily-check`, eller kommenterer på den som er åpen, med lenke til kjøringen. Neste grønne kjøring lukker issuen. Uten `PLAYTEST_URL` hoppes jobben over. Alle i teamet følger repoet (Watch, eller i det minste Issues), så issuen når dem. Innloggingen teller også som aktivitet i Supabase, så databasen ikke pauses etter en uke.
@@ -124,6 +125,7 @@ Besøkendes adresse: send en forespørsel gjennom Vercel med forfalskede `X-Forw
   ```sh
   curl -X POST "$VERCEL_DEPLOY_HOOK"   # adressen fra passordhvelvet, aldri i repoet
   ```
+- Deployer ikke hooken (spike-punkt 17), deploy frontenden for hånd fra roten av en checkout av den samme commiten på `playtest`, koblet med `npx vercel link`: `npx vercel deploy --prod`. Root Directory `frontend` gjelder også fra CLI-en.
 - Migreringer, state-oppgraderinger og endringer i `openapi.json` bare legger til.
 - Rull tilbake ved å deploye forrige image på nytt i Railway, og bare når deployen ikke migrerte eller endret API-et.
 - Teamet deployer ikke mens testerne spiller.
@@ -147,10 +149,13 @@ Kodefilen inneholder ekte adresser. Den skal aldri inn i repoet, og slettes samm
 Bytt til Railway Postgres 17 i EU West bare hvis Supabase pauser eller feiler, og før det opp som et avvik fra kurskravet. Et pauset Supabase-prosjekt gjenopprettes først fra dashbordet. Det finnes ikke noe bytte uten dump:
 
 1. Stopp `backend`.
-2. Ta en `pg_dump` av Supabase-databasen.
-3. Gjenopprett den i Railway Postgres 17 (EU West).
-4. Sjekk at radtallene i `users`, `playthroughs`, `action_log` og `playtest_records` er like.
-5. Bytt `DATABASE_URL` på `backend`, legg Postgres-tjenesten til i `railway.ts`, og start backenden.
+2. Legg Postgres-tjenesten (med volum, EU West) til i `railway.ts`, i en PR til `main` som sendes videre til `playtest`. Kjør `railway config plan`: den skal lage Postgres-tjenesten og ikke slette noe. Kjør så `railway config apply`. Gjør dette **før** noe gjenopprettes: `config apply` sletter alle tjenester fila ikke har med, også en database laget i dashbordet.
+3. Ta en `pg_dump` av Supabase-databasen.
+4. Gjenopprett den i Railway Postgres 17 (EU West).
+5. Sjekk at radtallene i `users`, `playthroughs`, `action_log` og `playtest_records` er like.
+6. Bytt `DATABASE_URL` på `backend`, og start backenden.
+
+Kjør aldri `railway config apply` fra en checkout der `railway.ts` mangler en tjeneste som kjører.
 
 Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes med resten. Med reserveløsningen kjører ops-kommandoene med `railway ssh -- python -m app.cli …`, eller mot databasens offentlige adresse.
 
@@ -158,7 +163,7 @@ Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes 
 
 | Det du ser | Sannsynlig årsak |
 |---|---|
-| `caddy` starter ikke, én linje i loggen om en variabel | Vakten i `infra/entrypoint.sh`: variabelen mangler, hemmeligheten er for kort eller er plassholderen. Linjen navngir variabelen, aldri verdien |
+| `caddy` starter ikke, én linje i loggen om en variabel | Vakten i `infra/entrypoint.sh`: variabelen mangler, hemmeligheten er for kort, har mellomrom eller linjeskift, eller er plassholderen. Linjen navngir variabelen, aldri verdien |
 | `403 origin_refused` på alt gjennom Vercel | `ORIGIN_SECRET` er ulik i Vercel (Production) og Railway (`caddy`), eller satt i feil Vercel-miljø |
 | `503 unavailable` fra `/api` | `backend` er nede, eller Caddy når den ikke på `backend.railway.internal:8000` |
 | `503 unavailable` selv om `backend` er frisk | Det private nettet kan være bare IPv6, mens Uvicorn lytter på `0.0.0.0` (bare IPv4). Sjekkes i spiken |
@@ -168,4 +173,4 @@ Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes 
 
 ## Etter analysen
 
-Slett Railway-prosjektet og Vercel-prosjektet, si opp Hobby-planen hos Railway, og slett Supabase-prosjektet når dataene er slettet etter AD-15. Fjern GitHub-variabelen `PLAYTEST_URL`, så hoppes den daglige sjekken over.
+Slett Railway-prosjektet og Vercel-prosjektet, si opp Hobby-planen hos Railway, og slett Supabase-prosjektet når dataene er slettet etter AD-15. Fjern GitHub-variabelen `PLAYTEST_URL`, så hoppes den daglige sjekken over, slett miljøet `playtest` i GitHub, og lukk en eventuell åpen issue med label `daily-check` for hånd: en jobb som hoppes over, lukker den ikke.

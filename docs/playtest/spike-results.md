@@ -16,7 +16,7 @@ Skriv ingen hemmelighet, ekte testeradresse eller prosjekt-ID her.
 | 4 | Høyeste antall pooler-klienter under en deploy (grense 15) | | |
 | 5 | Data API slått av for hånd i dashbordet, `/rest/v1/` svarer ikke lenger, og RLS er på (AD-3) | | |
 | 6 | Hvilken header som bærer besøkendes adresse gjennom Vercel og Railways edge: `x-vercel-forwarded-for`, eller lengst til venstre i `X-Forwarded-For` (Railway kan overskrive den). Sett `CLIENT_IP_HEADERS` etter det du finner (AD-10) | | |
-| 7 | Forfalskede `X-Forwarded-For`, `X-Real-IP` og `x-vercel-forwarded-for` når ikke fram til nettverksnøkkelen | | |
+| 7 | Forfalskede `X-Forwarded-For`, `X-Real-IP` og `x-vercel-forwarded-for` når ikke fram til nettverksnøkkelen, også en forfalsket adresse lengst til venstre i `X-Forwarded-For` (`X-Forwarded-For: <falsk>, <ekte>`), siden Caddy stoler på alle peers | | |
 | 8 | `Set-Cookie` og `Cookie` slipper gjennom Vercels proxy uendret | | |
 | 9 | Ingen `/api`-respons blir cachet | | |
 | 10 | En forespørsel til Caddys Railway-domene uten origin-secret, for eksempel fra en preview-deploy, får `403 {"code":"origin_refused"}` | | |
@@ -31,7 +31,7 @@ Lagt til i Story 1.9, for det repoet bygger på:
 |---|---|---|---|
 | 15 | Den daglige sjekken er grønn, og en vanlig dag gir 0 treff på `"level":"error"` i `railway logs --since 1d --json` for `backend` og `caddy` (ingen stderr-linjer som Railway merker som feil). Den blir også rød på en `error`-linje: skriv én med vilje, for eksempel en `500` fra backend | | |
 | 16 | `preDeploy` migrerer én gang og avslutter uten å starte Uvicorn (og blir ikke sendt til imagets ENTRYPOINT), og Caddy når `backend.railway.internal:8000` over det private nettet | | |
-| 17 | Deploy-hooken i Vercel deployer `playtest`, og en push til `playtest` alene deployer ikke frontenden | | |
+| 17 | Deploy-hooken i Vercel deployer `playtest`, og en push til `playtest` alene deployer ikke frontenden. Virker ikke hooken, er reserveløsningen i runbooken (`vercel deploy --prod`) prøvd. Må være bestått før den første produksjonsdeployen | | |
 
 ## Avgjørelser
 

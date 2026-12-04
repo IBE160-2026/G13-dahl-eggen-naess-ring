@@ -35,7 +35,8 @@ Give players a safe account and lay the foundation every later epic builds on. T
 - **Topology:** browser → Vercel (Next.js frontend, `/api` proxy) → Railway edge → Caddy service → backend service (no public domain) → Supabase Postgres through the session pooler. The browser sees one origin, the Vercel domain, which is `PUBLIC_BASE_URL`. The session cookie is first-party, `SameSite=Lax`, and `Secure` outside `local`/`ci`, so the playtest is served only over HTTPS. No CORS anywhere.
 - **Vercel (frontend):**
   - Hobby plan, Root Directory `frontend`, production branch `playtest`. `vercel.json` sets `regions: ["fra1"]`. Node 24 through `engines.node: "24.x"`, or Vercel builds on 26.
-  - A `routes` entry in `vercel.json` proxies `/api/(.*)` to Caddy's Railway domain with the path unchanged. It sets `x-origin-secret` with a `request.headers` `set` transform from `ORIGIN_SECRET` (the route lists `env: ["ORIGIN_SECRET"]`), so a visitor can't supply their own, and turns rewrite caching off (`x-vercel-enable-rewrite-caching: 0`).
+  - A `routes` entry in `vercel.json` proxies `/api` and `/api/*` (`src: "/api(/.*)?"` → `/api$1`) to Caddy's Railway domain with the path unchanged. It sets `x-origin-secret` with a `request.headers` `set` transform from `ORIGIN_SECRET` (the transform lists `env: ["ORIGIN_SECRET"]`; Vercel expands `args` only from the transform's own `env`), so a visitor can't supply their own, and turns rewrite caching off (`x-vercel-enable-rewrite-caching: 0`).
+  - Git deployments are off for `playtest` (`git.deploymentEnabled`). The frontend deploys by Vercel deploy hook, run once Railway's deploy of the same commit is green.
   - `ORIGIN_SECRET` is set only in Vercel's Production environment, so preview deployments get Caddy's `403` on `/api`.
   - `next.config` has no `rewrites`, `redirects` or `headers` for `/api`. Next.js server code never calls `/api`, so every `Set-Cookie` reaches the browser and no game data is cached. No `NEXT_PUBLIC_*` variables and no secrets in the frontend.
 - **Railway (Caddy + backend):**
@@ -73,7 +74,7 @@ Give players a safe account and lay the foundation every later epic builds on. T
   - `SHOW server_version`
 - **Operations:**
   - Ops commands (reset link, loading tester codes, marking test accounts, export) run from a team member's machine with `railway run`, from a checkout of the commit deployed on `playtest`, so their output stays local.
-  - `playtest` takes merges from `main` only. The backend deploys before the frontend.
+  - `playtest` takes merges from `main` only. The backend deploys before the frontend: Railway deploys from the push, and the frontend's deploy hook runs once Railway is green.
   - During the playtest, migrations, state upgrades and `openapi.json` changes only add. Rollback means redeploying the previous image, and only when the deploy did neither.
   - The team doesn't deploy during playtest hours.
 - **Conventions kept by every story:**
