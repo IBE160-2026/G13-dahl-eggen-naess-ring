@@ -90,7 +90,11 @@ services:
       retries: 3
 
   caddy:
-    image: caddy:2.11.9
+    # The same image as the playtest (infra/Dockerfile): CADDY_MODE is unset here, so the
+    # entrypoint starts the local mode (AD-12).
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
     environment:
       PORT: ${PORT:-8080}
       BACKEND_UPSTREAM: backend:8000
@@ -102,8 +106,6 @@ services:
       - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    volumes:
-      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       backend:
         condition: service_healthy

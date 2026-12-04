@@ -43,6 +43,9 @@ class ErrorCode(StrEnum):
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
+    # Only Caddy answers it, in the playtest, to a request without the origin secret
+    # (AD-12, infra/modes/playtest.caddy); listed so the contract names every code.
+    origin_refused = "origin_refused"
 
 
 class FieldCode(StrEnum):
@@ -84,6 +87,8 @@ MESSAGES: dict[ErrorCode, str] = {
         "Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt "
         "til, eller ta kontakt med teamet."
     ),
+    # Caddy's 403 body says the same (tests/test_api_errors.py).
+    ErrorCode.origin_refused: "Denne adressen tar bare imot forespørsler fra LifeMode.",
 }
 
 # Who gives the player a reset link (AD-11): an email, or the team (the playtest).

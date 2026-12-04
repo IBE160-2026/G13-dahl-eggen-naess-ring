@@ -308,6 +308,7 @@ describe("the API client", () => {
     ["no answer", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["unavailable", () => Promise.resolve(json(503, { code: "unavailable", message: "x" }))],
     ["internal_error", () => Promise.resolve(json(500, { code: "internal_error", message: "x" }))],
+    ["origin_refused", () => Promise.resolve(json(403, { code: "origin_refused", message: "x" }))],
     [
       "no envelope",
       () => Promise.resolve(new Response("<html>Bad gateway</html>", { status: 502 })),

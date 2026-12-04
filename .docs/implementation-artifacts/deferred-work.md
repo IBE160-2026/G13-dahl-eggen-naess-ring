@@ -108,3 +108,12 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-4-pick-my-avatar.md`
   summary: Story 2.8's list of turn refusals that get the other-device notice (`wrong_month`, `already_chosen`, later `plan_changed`) doesn't include `wrong_step`, added in Story 2.4.
   evidence: `epics.md:1151`. `wrong_step` comes from a stale tab (a `gift_choice` while `setup_avatar` is pending) and today shows the server's own line. Story 2.8 owns the notice and can add it there.
+- source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
+  summary: Story 1.9's second half: deploy to Vercel, Railway and Supabase from the `playtest` branch, set the dashboard toggles (Serverless off, Data API off) and the USD 6 alert and USD 10 hard limit, turn `PLAYTEST_RECORDS` on, run the #92 spike, fill in `docs/playtest/spike-results.md`, set `CLIENT_IP_HEADERS` from the finding, and close #92.
+  evidence: Split by the human on 2026-12-04. It needs the team's cloud accounts and manual dashboard work that CI can't do; the repo side is delivered first.
+
+## Deferred from: code review of spec-1-9-reach-the-app-in-the-playtest-environment.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
+  summary: Check how the daily check's `"level":"error"` filter (`.github/workflows/daily-check.yml`) behaves on real `railway logs --json` output: it must catch a planted error line, and must give 0 on a normal day (no stderr lines Railway tags as error from Uvicorn, Alembic or Caddy, and no Caddy errors on client aborts or deploy 502s).
+  evidence: Unverified (maybe-false, medium if true). Review 1 of Story 1.9 (V3, B8, E3): nobody has seen Railway's `--json` shape. It needs a Railway account, so it belongs to the follow-up PR `Story 1.9: spike-resultater` (spike item 15).

@@ -1,0 +1,121 @@
+# The daily check against the playtest (Monitoring convention, AD-12, AD-14, NFR-11).
+# It logs in with the team's test account, asserts Caddy's 403 without the origin secret,
+# and fails on any error line in the last day's Railway logs. The login also keeps the
+# Supabase Free database from pausing. On failure it opens an issue labelled `daily-check`,
+# or comments on the open one; the next green run closes it.
+# Skipped, not red, while the repository variable PLAYTEST_URL is unset.
+# It prints no secret, cookie or log body. Setup: docs/playtest/runbook.md.
+name: Daily check
+
+on:
+  schedule:
+    # 06:15 UTC, before the testers' day.
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Playtest daily check
+    if: vars.PLAYTEST_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      # The Vercel domain (PUBLIC_BASE_URL) and Caddy's Railway domain, both https://…
+      PLAYTEST_URL: ${{ vars.PLAYTEST_URL }}
+      CADDY_URL: ${{ vars.CADDY_URL }}
+    steps:
+      - name: Log in with the test account
+        env:
+          # A team account marked with `python -m app.cli playtest mark-test` (users.is_test).
+          CHECK_EMAIL: ${{ secrets.DAILY_CHECK_EMAIL }}
+          CHECK_PASSWORD: ${{ secrets.DAILY_CHECK_PASSWORD }}
+        run: |
+          set -eu
+          test -n "$CHECK_EMAIL"
+          test -n "$CHECK_PASSWORD"
+          jar="$RUNNER_TEMP/cookies"
+          trap 'rm -f "$jar"' EXIT
+          body="$(jq -n --arg email "$CHECK_EMAIL" --arg password "$CHECK_PASSWORD" \
+            '{email: $email, password: $password, stay_logged_in: false}')"
+          status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -c "$jar" -X POST \
+            -H 'Content-Type: application/json' --data-binary @- \
+            "$PLAYTEST_URL/api/session" <<< "$body")"
+          echo "POST /api/session: $status"
+          test "$status" = 204
+          # End the session again, so the check leaves none behind.
+          status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -b "$jar" -X DELETE \
+            "$PLAYTEST_URL/api/session")"
+          echo "DELETE /api/session: $status"
+          test "$status" = 204
+
+      - name: Caddy refuses a request without the origin secret
+        run: |
+          set -eu
+          test -n "$CADDY_URL"
+          body="$RUNNER_TEMP/refused.json"
+          status="$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' "$CADDY_URL/api/health")"
+          echo "GET /api/health on Caddy's domain: $status"
+          test "$status" = 403
+          jq -e '.code == "origin_refused" and .state == null' "$body" > /dev/null
+
+      - name: Install the Railway CLI
+        run: npm install --global @railway/cli@5.77.1
+
+      - name: No error lines in the last day's logs
+        env:
+          # A project token for the playtest environment (Railway has no read-only token).
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          set -eu
+          test -n "$RAILWAY_TOKEN"
+          failed=0
+          for service in backend caddy; do
+            logs="$RUNNER_TEMP/$service.log"
+            timeout 120 railway logs --service "$service" --since 1d --json > "$logs"
+            errors="$(grep -cE '"level": ?"error"' "$logs" || true)"
+            echo "$service: $(wc -l < "$logs") lines, $errors with level error"
+            rm -f "$logs"
+            test "$errors" = 0 || failed=1
+          done
+          test "$failed" = 0
+
+      # A hang ends in cancellation, which failure() alone would miss.
+      - name: Open or update the daily-check issue
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          gh label create daily-check --color B60205 \
+            --description "The daily check against the playtest failed" 2>/dev/null || true
+          open="$(gh issue list --label daily-check --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "The daily check failed again: $RUN_URL"
+          else
+            gh issue create --label daily-check --title "Daily check failed" \
+              --body "The daily check against the playtest failed: $RUN_URL. The run names the step that failed. The runbook is docs/playtest/runbook.md."
+          fi
+
+      - name: Close the daily-check issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          for number in $(gh issue list --label daily-check --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "The daily check is green again: $RUN_URL"
+          done
