@@ -25,6 +25,21 @@ export function FocusManager({ gateKey, title, message, children }: FocusManager
   const container = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
 
+  // The gate owns the title while it is shown. The page's static metadata title («Hjem»)
+  // can be committed again after this effect (seen in WebKit, #215), so a change to the
+  // head's <title> is undone while the gate is in the document. Once the gate has left,
+  // the next page's title stands.
+  useEffect(() => {
+    const wanted = `${title}${TITLE_SUFFIX}`;
+    const keep = () => {
+      if (container.current?.isConnected && document.title !== wanted) document.title = wanted;
+    };
+    const observer = new MutationObserver(keep);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    keep();
+    return () => observer.disconnect();
+  }, [title]);
+
   useEffect(() => {
     if (shown.current === gateKey) return;
     const first = shown.current === null;
