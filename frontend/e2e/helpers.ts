@@ -20,7 +20,7 @@ export function watchRequests(page: Page, baseURL: string) {
 }
 
 /** Waits until React has hydrated the page's form. Until then a click submits it as a plain
- *  form and what was typed is lost, which a loaded machine hits (#204). React marks a
+ *  form and what was typed is lost, which a loaded machine hits (#200). React marks a
  *  hydrated element with its own `__reactProps$…` key. */
 export async function waitForHydration(page: Page) {
   await page.waitForFunction(() => {

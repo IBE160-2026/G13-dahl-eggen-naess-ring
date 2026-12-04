@@ -145,8 +145,9 @@ test("«Lag bruker» is reached by keyboard and shows the focus ring", async ({
   });
   expect(ring.outlineStyle).toBe("solid");
   // The ring is 3px. Firefox on a scaled Windows display snaps it to whole device pixels and
-  // reports e.g. 2.35px (#204), so Firefox may round it down, by less than one CSS pixel.
-  if (browserName === "firefox") {
+  // reports e.g. 2.35px (#204), so Firefox there may round it down, by less than one CSS
+  // pixel. Everywhere else, CI included, the ring must be exactly 3px.
+  if (browserName === "firefox" && process.platform === "win32") {
     const width = parseFloat(ring.outlineWidth);
     expect(width).toBeGreaterThan(2);
     expect(width).toBeLessThanOrEqual(3);

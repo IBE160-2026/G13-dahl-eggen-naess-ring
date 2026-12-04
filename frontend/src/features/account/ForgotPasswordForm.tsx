@@ -74,7 +74,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form className={styles.form} method="post" onSubmit={onSubmit}>
-      {/* POST, so a click before hydration never puts what was typed in the address (#204). */}
+      {/* POST, so a click before hydration never puts what was typed in the address (#200). */}
       <h1 tabIndex={-1}>Glemt passordet?</h1>
 
       <div className={styles.field}>

@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({ announce: () => {} }));
 
@@ -20,6 +20,10 @@ function gate(title: string) {
 
 beforeEach(() => {
   document.head.innerHTML = "<title>Hjem · LifeMode</title>";
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("FocusManager and the page title", () => {
@@ -50,10 +54,30 @@ describe("FocusManager and the page title", () => {
   });
 
   it("stops watching the head when the gate leaves", () => {
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const { unmount } = render(gate("Livsmål"));
+    const head = observe.mock.contexts.filter((_, i) => observe.mock.calls[i][0] === document.head);
+    expect(head).toHaveLength(1);
+    expect(disconnect.mock.contexts).not.toContain(head[0]);
+
     unmount();
-    expect(disconnect).toHaveBeenCalled();
-    disconnect.mockRestore();
+    expect(disconnect.mock.contexts).toContain(head[0]);
+  });
+
+  it("settles on a title with a double space instead of rewriting it without end", async () => {
+    // document.title reads back with whitespace collapsed. Count the writes, and stop a
+    // runaway loop after 20 so the test fails instead of hanging.
+    const native = Object.getOwnPropertyDescriptor(Document.prototype, "title")!;
+    let writes = 0;
+    vi.spyOn(document, "title", "set").mockImplementation(function (this: Document, value) {
+      if (++writes > 20) throw new Error("the title is rewritten without end");
+      native.set!.call(this, value);
+    });
+    render(gate("Hei,  Mak"));
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+
+    expect(document.title).toBe("Hei, Mak · LifeMode");
+    expect(writes).toBe(1);
   });
 });

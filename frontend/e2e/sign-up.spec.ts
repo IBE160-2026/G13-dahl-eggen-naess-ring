@@ -146,6 +146,7 @@ for (const width of WIDTHS) {
       await expectOneLiveRegion(page);
       await expectNoSeriousAxeFindings(page);
 
+      await waitForHydration(page);
       await fillForm(page, uniqueEmail(), "riktig hest batteri", "Mak");
       await page.getByRole("button", { name: "Fortsett" }).click();
       await expect(checkHeading(page)).toBeFocused();
@@ -207,6 +208,10 @@ test("a click before the page has loaded sends the form by POST, never in the ad
     const request = await sent;
     expect(request.method()).toBe("POST");
     expect(new URL(request.url()).search).toBe("");
-    await page.waitForLoadState("load");
+    // The page comes back: the POST is answered with the page, and the form is shown again
+    // at an address without a query.
+    expect((await request.response())?.status()).toBe(200);
+    await page.waitForURL((url) => url.pathname === path && url.search === "");
+    await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible();
   }
 });

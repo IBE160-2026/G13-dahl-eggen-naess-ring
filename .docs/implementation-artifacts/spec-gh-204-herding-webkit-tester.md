@@ -5,7 +5,7 @@ created: '2026-12-04'
 status: 'done'
 route: 'dispatch'
 baseline_commit: '5068ed62a53dfc9ca019f8c5b882f3c538665fa3'
-review_loop_iteration: 1
+review_loop_iteration: 2
 context:
   - '{project-root}/.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md'
 ---
@@ -131,6 +131,31 @@ Review pass 1 (2026-12-04): three lenses (adversarial, edge-case hunter, verific
 | 18 | verification | No other gaps | — | — |
 
 Verification after the patches: lint, format, typecheck and Vitest (295 tests) pass; the full e2e suite with `--workers=2 --retries=0` passes: 156 passed (3.9m).
+
+### Review Findings
+
+Code review of PR #229 before merge (2026-12-04), against `origin/main`, with four layers: blind, edge, verification and acceptance.
+
+- [x] [Review][Patch] A title with doubled or edge whitespace never equals what `document.title` reads back, so the observer rewrites it without end and the page hangs. A result heading or a nickname can carry a double space. Fixed by comparing in the collapsed form. A Vitest case counts the writes; it failed (21 writes) without the fix (medium; edge) [frontend/src/shared/gates/FocusManager.tsx:36]
+- [x] [Review][Patch] The Firefox ring tolerance (over 2px, at most 3px) applied on every platform, CI included. It now applies only to Firefox on Windows, and CI needs exactly 3px again (medium; blind, edge) [frontend/e2e/first-screen.spec.ts:149]
+- [x] [Review][Patch] The POST test checked neither that the page comes back nor that the navigation finished before the next `goto`. It now needs a 200, an address without a query and the button shown again (medium; verification, blind, edge) [frontend/e2e/sign-up.spec.ts:210]
+- [x] [Review][Patch] The width-loop sign-up test filled the form without waiting for hydration (low; blind, verification, acceptance) [frontend/e2e/sign-up.spec.ts:149]
+- [x] [Review][Patch] The `method="post"` and `waitForHydration` comments cited #204. The failure was found through #200 (low; blind, edge, acceptance) [frontend/e2e/helpers.ts:23; SignUpForm.tsx, LogInForm.tsx, ForgotPasswordForm.tsx]
+- [x] [Review][Patch] The disconnect test passed if any observer disconnected, and it leaked its spy when it failed. It now checks the head observer itself, and `afterEach` restores the mocks (low; blind, edge, acceptance) [frontend/src/shared/gates/FocusManager.test.tsx:58]
+- [x] [Review][Patch] The title was written in two effects. Now only the observer effect writes it (low; blind) [frontend/src/shared/gates/FocusManager.tsx:47]
+- [x] [Review][Patch] The PR body named no NFR or AD, which the template asks for. It now names NFR-3 (the address leak), NFR-2 and AD-17 (low; blind) [PR #229]
+- [x] [Review][Defer] The hydration wait in `sign-up.spec.ts:81` goes with a Firefox «Page crashed» locally on Windows, about 1 run in 10 [frontend/e2e/sign-up.spec.ts:83] — deferred: tracked in #200, which stays open; CI on Linux does not crash
+
+**Rejected**
+
+- `waitForHydration` may resolve before React commits: unproven. At worst a click posts and reloads, and the test then fails loudly.
+- The WebKit-on-Windows fallback and the «Meny» skip in `avatar.spec.ts` check no keyboard reachability: low. This affects only local runs on Windows, CI on Linux runs the full keyboard path, and the fix would add branches.
+- No full local suite is recorded for the final change set: low. CI ran the full suite on this branch (156 passed); the only known local failure is #200.
+- The address leak has no issue of its own: low. It is fixed in this PR, and the PR body now names it with NFR-3.
+- Frozen Intent edited without a change-log entry, the Intent and AC narrower than the diff, «Send lenke» missing from the AC, the commit target still «open», and the limit setting missing from Verification: each fix is an edit to this spec.
+- The POST test lives in `sign-up.spec.ts`: cosmetic.
+
+Verification after these patches: lint, format, typecheck and Vitest (294 tests) pass. `sign-up.spec.ts` and `first-screen.spec.ts` pass in all three browsers with `--workers=2 --retries=0`: 84 passed.
 
 ## Verification
 
