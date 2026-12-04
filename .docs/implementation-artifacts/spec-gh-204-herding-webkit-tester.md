@@ -1,5 +1,5 @@
 ---
-title: 'Hardening: local e2e failures in WebKit and Firefox (#204, #215), and forms sent before hydration'
+title: 'Hardening: local e2e failures in WebKit and Firefox (#204, #215, #200), and forms sent before hydration'
 type: 'chore'
 created: '2026-12-04'
 status: 'done'
@@ -18,7 +18,7 @@ context:
 - `life-goal.spec.ts` (#215): the tab title shows «Hjem · LifeMode» while the life-goal gate is shown. It also flakes in CI.
 - `first-screen.spec.ts:106` (#204): WebKit never reaches «Lag bruker» by keyboard, and Firefox measures the 3px ring as 2.35px.
 - `reset.spec.ts:97` and `login.spec.ts:132`: both run past the 30 s timeout in WebKit on a slow machine.
-- With two workers, `change-password.spec.ts:80` (WebKit) and `sign-up.spec.ts:79` (Firefox) failed too. The first also runs past 30 s. The second filled the form before React had hydrated the page. That showed a real defect: a click before hydration submits the form as plain HTML with GET, and the email and password end up in the address (seen in Chromium on `/ny-bruker` and `/logg-inn`).
+- With two workers, `change-password.spec.ts:80` (WebKit) and `sign-up.spec.ts:79` (Firefox, #200) failed too. The first also runs past 30 s. The second filled the form before React had hydrated the page. That showed a real defect: a click before hydration submits the form as plain HTML with GET, and the email and password end up in the address (seen in Chromium on `/ny-bruker` and `/logg-inn`).
 
 **Approach:** Fix the one real app defect, the title (#215), in the focus manager. Make the two browser-dependent checks in #204 hold on Windows without weakening them on CI. Give the three long tests Playwright's slow-test budget in WebKit. Make the three server-rendered forms submit with POST, so nothing typed reaches the address. Make the specs wait for hydration before they fill a form. The user asked for this on 2026-12-04, before Story 2.10 is committed. The fixes were made first, and this spec records them after the fact.
 
@@ -76,7 +76,7 @@ context:
 - Given the metadata title is written after the life-goal gate is shown, when the test reads the title, then it is «Livsmål · LifeMode».
 - Given a click on «Fortsett» or «Logg inn» before the page has hydrated, when the browser submits the form, then neither the email nor the password is in any address.
 - Given the full e2e suite with two workers on this machine, when it runs, then it passes.
-- Given the PR, when it is merged, then #204 and #215 are closed by it.
+- Given the PR, when it is merged, then #204, #215 and #200 are closed by it.
 
 ## Implementation Notes
 
