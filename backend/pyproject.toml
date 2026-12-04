@@ -105,7 +105,9 @@ type = "forbidden"
 source_modules = ["app.shared.engine", "app.features.*.engine"]
 # AD-1: no database, web, settings, migrations, clock, randomness, network, processes,
 # threads, files, logging, email or templates (#168). `uuid` stays (the engine uses `UUID`
-# types); its random calls are a ruff ban in the engines' ruff.toml.
+# types); its random calls are a ruff ban in the engines' ruff.toml. The modules after
+# `jinja2` read files without `open`, or reach it through `builtins` or a dynamic import
+# (#219).
 forbidden_modules = [
     "sqlalchemy",
     "asyncpg",
@@ -136,4 +138,21 @@ forbidden_modules = [
     "resend",
     "uvicorn",
     "jinja2",
+    "builtins",
+    "codecs",
+    "gzip",
+    "bz2",
+    "lzma",
+    "zipfile",
+    "tarfile",
+    "fileinput",
+    "mmap",
+    "sqlite3",
+    "dbm",
+    "shelve",
+    "tokenize",
+    "linecache",
+    "glob",
+    "importlib",
+    "pkgutil",
 ]
