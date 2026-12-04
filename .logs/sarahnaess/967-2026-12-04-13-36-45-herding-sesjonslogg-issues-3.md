@@ -44,7 +44,7 @@ Verifisert:
 - Frontend: lint, typecheck, format, stylelint og lint:selftest er grønne, og Vitest ga 289 passerte.
 - Playwright: `life-goal`, `avatar` og `gift` passerte 15/15 i Chromium, WebKit og Firefox mot en nybygd compose-frontend.
 
-Grenen er ikke pushet. Issuene lukkes av PR-en (`Closes #222, #224, #219, #169`).
+Grenen er pushet, og [PR #227](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/227) lukker #222, #224, #219 og #169 ved merge.
 
 ### Åpne punkter
 Ingen nye. De utelatte issuene står fortsatt åpne (#204, #215, #200, #218, #181, #24, #197, #92 og de som tilhører storyer).
