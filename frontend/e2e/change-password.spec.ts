@@ -80,7 +80,11 @@ async function logInStatus(browser: Browser, email: string, password: string): P
 test("a wrong current password is refused; the right one logs the other device out", async ({
   page,
   browser,
+  browserName,
 }) => {
+  // Seven password hashes, three browser contexts and an axe run: past 30 s in WebKit when
+  // other tests run beside it, so WebKit gets the slow-test budget (3 × the timeout).
+  test.slow(browserName === "webkit");
   const email = newEmail();
   await signUpByApi(page, email);
   const other = await otherDevice(browser, email);

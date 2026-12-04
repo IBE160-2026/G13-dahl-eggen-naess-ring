@@ -87,13 +87,17 @@ test("a new player picks a look and the mirror wears it on the gift and the resu
 
   // At 320 px the looks sit in a 3 × 2 grid; the keyboard order is still «Meny», the look
   // group (one stop, on the checked look) and then the confirm. Focus starts on the h1,
-  // which sits between «Meny» and the group and is not a tab stop. WebKit on macOS skips
-  // links on plain Tab (as Safari does), so it tabs with Alt there.
-  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  // which sits between «Meny» and the group and is not a tab stop. WebKit skips links on
+  // plain Tab (as Safari does), so it tabs with Alt there. Playwright's WebKit on Windows
+  // reaches links with neither (#204), so there the order is checked from the group on.
+  const linksByKeyboard = !(browserName === "webkit" && process.platform === "win32");
+  const tab = browserName === "webkit" && linksByKeyboard ? "Alt+Tab" : "Tab";
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(heading).toBeFocused();
-  await page.keyboard.press(`Shift+${tab}`);
-  await expect(page.getByRole("link", { name: "Meny" })).toBeFocused();
+  if (linksByKeyboard) {
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect(page.getByRole("link", { name: "Meny" })).toBeFocused();
+  }
   await page.keyboard.press(tab);
   await expect(page.getByRole("radio", { name: "Blå genser" })).toBeFocused();
   await page.keyboard.press(tab);
