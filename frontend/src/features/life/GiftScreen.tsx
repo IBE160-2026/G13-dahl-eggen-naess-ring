@@ -8,14 +8,14 @@
 // «Lagrer …» and keeps focus, and every option is aria-disabled. A refusal or a network
 // failure shows its chrome line under the options. «Meny» stays a live link over the gate,
 // also while saving (AD-17, UX-DR21), as on surface 05.
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { sendAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
-import { Icon } from "@/shared/ui/Icon/Icon";
+import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./GiftScreen.module.css";
@@ -44,15 +44,7 @@ export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
 
   return (
     <div className={styles.screen}>
-      <header className={styles.top}>
-        <span className={styles.wordmark}>
-          <Icon name="logo" size="lg" />
-          LifeMode
-        </span>
-        <Link href="/meny" className={styles.menu}>
-          Meny
-        </Link>
-      </header>
+      <GateTop />
       {view.calendar && <Timeline calendar={view.calendar} inert />}
       <Scene art="selfie" alt={gift.scene.alt} marker={gift.scene.marker} look={view.life?.look} />
       <h1 tabIndex={-1} className={styles.heading}>
@@ -71,7 +63,7 @@ export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
           />
         ))}
       </EventOptions>
-      {chrome && <p className={styles.chrome}>{chrome}</p>}
+      {chrome && <ChromeLine className={styles.chromeGap}>{chrome}</ChromeLine>}
     </div>
   );
 }
