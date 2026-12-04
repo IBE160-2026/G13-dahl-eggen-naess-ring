@@ -38,20 +38,20 @@ Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` t
 
 ### Tester og sjekker (for utviklere)
 
-Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`):
+Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
 
 ```sh
 cd backend
 uv sync --locked
 uv run ruff check && uv run ruff format --check && uv run lint-imports
-APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode uv run pytest
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode uv run pytest
 ```
 
 Ny databasemigrering (alle tabeller får RLS med `enable_rls`, se malen i `backend/migrations/script.py.mako`):
 
 ```sh
 cd backend
-APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@localhost:${DB_PORT:-5432}/lifemode \
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode \
   uv run python -c "from alembic import command; from migrations.config import make_alembic_config; command.revision(make_alembic_config(), message='kort beskrivelse', autogenerate=True)"
 ```
 
