@@ -148,7 +148,7 @@ Rejected:
 - low: the hoodie outline (`--sc-hoodie-line`) stays navy for every look. DESIGN and the round 3 mockup (`applyLook`) recolour only hoodie and shade, so per-look outlines would be a new DESIGN token set.
 - low: the local swatch selection on 06 carries over if a 409 brings another playthrough's avatar step. It is an unsaved preview of the player's own pick and is rare; a fix would add a reset branch.
 - false: "`Scene.look` is required, but the spec says optional". The change is R8 in the Review Triage Log, and the fix would be to edit this spec.
-- false: "spec `done` but sprint `review`". Build marks the spec done; the sprint entry stays `review` until the PR is merged.
+- false: "spec `done` but sprint `review`". Build marks the spec done; the sprint entry stays `review` until the code review is through, which then sets it to `done`.
 - false: "format:check and stylelint not run". Both ran in the verification chain, which stops on the first failure, and passed; the session log only lists a subset.
 - low: the engine refusal tests don't compare the state before and after. The state is frozen and a refusal returns nothing; the shell tests compare the DB rows.
 - low: AC1's tab order isn't tested by pressing Tab. These are plain `<button>`s in DOM order.
