@@ -19,3 +19,25 @@ Fikse det som kan fikses nå etter Epic 1-retroen ([retro-epic-1](966-2026-12-06
 
 ### Åpne punkter
 - Bygg specen: kjør `bmad-build` med specfila på `herding/sesjonslogg-issues-4` (#244, #245, #241, #243)
+
+## 2026-12-06 kl. 15:19 — sarahnaess
+
+### Oppgave
+Bygge den godkjente specen fra forrige økt på `herding/sesjonslogg-issues-4`.
+
+### Plan
+- `bmad-build` med [specfila](../../.docs/implementation-artifacts/spec-gh-244-herding-sesjonslogg-issues-4.md), rett til implementering (status `ready-for-dev`).
+- Inline og uten subagenter, også reviewen, som i herding 3: de tre linsene (adversarial, edge-case, verification-gap) brukt etter tur.
+
+### Resultat
+- `4abbc7d` (#244): slett-arket setter `previousLost` bare når sjekken etter et tapt svar ikke kunne avgjøre noe. En 200 på sjekken gjør en senere 401 til en vanlig utlogging til `/logg-inn?utlogget=1`. AC-en i Story 1.7 (`epics.md`) og change-loggen i `spec-1-7-delete-my-user.md` er oppdatert med grunnen. Begrensningen i reset-skjemaet (R12) er dokumentert i toppkommentaren i `NewPasswordForm.tsx`, uten kodeendring.
+- `105b057` (#245): docstringen til `changePassword` nevner ny økt og cookie.
+- `f0ff545` (#241): PR-malen har fått en review-linje, og README sier at ingen merger egen PR før den er fylt ut.
+- `438c494` (#243): merge-rutinen står i README under «Slik jobber vi».
+- `ea01cae`: specen er satt til `done`, med triage-logg. Retroradene R1, R5 og R12 viser hvordan hvert funn ble løst.
+- Reviewen ga 8 funn: 3 er rettet (en test for «en annen avvisning» på sjekken, en assert i den nye testen, og en presisering i README om migreringsnummer), 2 er avvist fordi beslutningen i intensjonen dekker dem, og 3 stemte ikke.
+- Frontend: lint, format, `tsc --noEmit` og Vitest er grønne, 342 tester. Lint-regelen for fargekoder leser «#244» i en teststreng som en hex-farge, så testnavnet sier «retro R1».
+- Grenen er ikke pushet, og PR-en er ikke åpnet. PR-en skal ha `Closes #244`, `Closes #245`, `Closes #241` og `Closes #243`.
+
+### Åpne punkter
+Ingen.
