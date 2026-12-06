@@ -46,7 +46,7 @@ development_status:
   1-8-let-only-invited-testers-sign-up-in-the-playtest: done
   1-9-reach-the-app-in-the-playtest-environment: review
   1-10-change-my-password: done
-  epic-1-retrospective: optional
+  epic-1-retrospective: done
 
   epic-2: in-progress
   2-1-write-game-figures-and-events-as-checked-yaml: done
@@ -138,3 +138,78 @@ development_status:
   10-5-log-in-as-a-test-player-close-to-each-ending: backlog
   10-6-clean-up-after-the-playtest: backlog
   epic-10-retrospective: optional
+action_items:
+  - id: "epic-1-retro-item-1-a1-add-a-pre-merge-check-the-pr-template"
+    epic: 1
+    action: "A1: Add a pre-merge check: the PR template links the review (GitHub approval
+      or another member's review log); nobody merges their own PR before it is filled
+      in"
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-2-a2-when-code-review-finds-the-frozen-spe"
+    epic: 1
+    action: "A2: When code review finds the frozen spec block disagrees with the code,
+      ask the human and update it in the same session (not a later issue); add to
+      review rules in _bmad/custom/"
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-3-a3-document-the-merge-routine-regenerate"
+    epic: 1
+    action: "A3: Document the merge routine: regenerate openapi.json/schema.d.ts after
+      merging main, last PR to merge renumbers its migration, sprint-status change
+      goes in the story PR"
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-4-a4-give-every-code-review-the-story-s-ea"
+    epic: 1
+    action: "A4: Give every code review the story's earlier Review Triage Log so rejected
+      findings are not raised again"
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-5-a5-approve-or-reject-238-two-frozen-line"
+    epic: 1
+    action: "A5: Approve or reject #238 (two frozen lines in spec 1.9) and update
+      the block with a Spec Change Log line"
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-6-a6-decide-237-deploy-vs-local-only-playt"
+    epic: 1
+    action: "A6: Decide #237 (deploy vs local-only playtest); if local-only, run bmad-correct-course
+      for NFR-11, AD-14 and Story 1.9 and settle the Supabase requirement"
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-7-a7-fix-r1-deleteaccountsheet-must-not-tr"
+    epic: 1
+    action: "A7: Fix R1: DeleteAccountSheet must not treat a 401 as deleted after
+      the lost-answer check got 200; test transport-200-401; same pattern in NewPasswordForm
+      (R12)"
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-8-a8-in-story-1-9-spike-resultater-daily-c"
+    epic: 1
+    action: "A8: In Story 1.9 spike-resultater: daily check asserts an unlisted sign-up
+      gets 403 sign_up_closed (R2); spike tests a forged X-Forwarded-For chain (R8)"
+    owner: "owner of the 1.9 follow-up"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-9-a9-fix-the-changepassword-docstring-in-f"
+    epic: 1
+    action: "A9: Fix the changePassword docstring in frontend/src/shared/api/client.ts
+      (new session and cookie, not unchanged)"
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-1-retro-item-10-a10-close-181-197-and-218-before-or-in-t"
+    epic: 1
+    action: "A10: Close #181, #197 and #218 before or in the 1.9 follow-up, and run
+      a hardening PR before each epic retro"
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
