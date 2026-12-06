@@ -211,6 +211,20 @@ def test_env_example_placeholders_equal_the_constant() -> None:
     assert len(PLACEHOLDER_SECRET.encode()) >= MIN_SECRET_BYTES
 
 
+def test_caddy_refuses_the_same_placeholder() -> None:
+    # Caddy's entrypoint guard refuses the .env.example placeholder as ORIGIN_SECRET (AD-12).
+    # CI's check script plants the same placeholder and expects the refusal.
+    for script, pattern in (
+        ("entrypoint.sh", r'^PLACEHOLDER="([^"]*)"$'),
+        ("check-playtest-mode.sh", r"^PLACEHOLDER=(\S+)$"),
+    ):
+        text = (ENV_EXAMPLE.parent / "infra" / script).read_text("utf-8")
+        match = re.search(pattern, text, re.MULTILINE)
+        assert match, f"PLACEHOLDER not found in infra/{script}"
+        assert match.group(1) == PLACEHOLDER_SECRET
+    assert f"# ORIGIN_SECRET={PLACEHOLDER_SECRET}" in ENV_EXAMPLE.read_text("utf-8")
+
+
 def test_app_pool_size_comes_from_settings_with_no_overflow(content: ContentSet) -> None:
     settings = Settings(app_env="ci", database_url=DB, db_pool_size=3)  # type: ignore[call-arg]
     app = create_app(build_kernel(), settings, content)

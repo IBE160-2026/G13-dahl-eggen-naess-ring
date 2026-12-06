@@ -827,8 +827,8 @@ So that testers can reach it at one address and we know the hosting assumptions 
 **Acceptance Criteria:**
 
 **Given** a push to the `playtest` branch
-**When** Vercel and Railway deploy
-**Then** the Vercel project (Root Directory `frontend`, `regions: ["fra1"]`) proxies `/api/(.*)` to Caddy on Railway with `x-origin-secret` set from `ORIGIN_SECRET` and rewrite caching off, and Railway runs Caddy and the backend in EU West with sleeping off, the pre-deploy schema upgrade and the backend healthcheck, from `.railway/railway.ts`
+**When** Railway deploys it, and the team then runs Vercel's deploy hook for the same commit (a push alone doesn't deploy the frontend)
+**Then** the Vercel project (Root Directory `frontend`, `regions: ["fra1"]`) proxies `/api` and `/api/*` (`/api(/.*)?`) to Caddy on Railway with `x-origin-secret` set from `ORIGIN_SECRET` and rewrite caching off, and Railway runs Caddy and the backend in EU West with sleeping off, the pre-deploy schema upgrade and the backend healthcheck, from `.railway/railway.ts`
 **And** the database is Supabase Free in Frankfurt through the session pooler, with a pool of 5 and no overflow, the Data API off and RLS on every table
 
 **Given** the first deploy to the playtest environment
@@ -837,7 +837,7 @@ So that testers can reach it at one address and we know the hosting assumptions 
 
 **Given** a request to Caddy without the right `x-origin-secret`
 **When** it arrives
-**Then** Caddy answers `403 origin_refused`, a preview deployment gets `403` on `/api`, and Caddy refuses to start with a secret shorter than 32 bytes or equal to the placeholder
+**Then** Caddy answers `403 origin_refused` (except `/caddy-health`, Railway's healthcheck, which Caddy answers itself with an empty `200`), a preview deployment gets `403` on `/api`, and Caddy refuses to start with a secret shorter than 32 bytes or equal to the placeholder
 
 **Given** the playtest environment exists
 **When** the daily GitHub Actions check runs

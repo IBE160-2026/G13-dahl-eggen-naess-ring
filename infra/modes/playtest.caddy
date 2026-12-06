@@ -1,0 +1,38 @@
+# CADDY_MODE=playtest (Railway, AD-12): behind Railway's edge, reached only through the
+# Vercel /api route, which sets x-origin-secret. Imported into the site block of
+# ../Caddyfile. infra/entrypoint.sh refuses to start without ORIGIN_SECRET,
+# TRUSTED_PROXIES and CLIENT_IP_HEADERS (playtest.global.caddy).
+
+# Railway's healthcheck for this service (.railway/railway.ts, AD-14): an empty 200 from
+# Caddy itself, so a deploy turns green only once Caddy has parsed its config and listens.
+# It needs no secret and never reaches the backend, so it says nothing about either. The
+# exact path only: anything below it is refused like every other path.
+@health path /caddy-health
+handle @health {
+	header Cache-Control no-store
+	respond 200
+}
+
+# Anything else without the right secret, whatever the path: the backend never sees it.
+# The secret is read at request time, so it is never part of the parsed config. An empty
+# ORIGIN_SECRET (Caddy started without the entrypoint guard) refuses everything.
+# `not path` keeps the two handles apart whatever order Caddy sorts them in.
+@refused {
+	not path /caddy-health
+	expression `{header.X-Origin-Secret} != {env.ORIGIN_SECRET} || {env.ORIGIN_SECRET} == ""`
+}
+handle @refused {
+	header Content-Type application/json
+	header Cache-Control no-store
+	respond `{"code":"origin_refused","message":"Denne adressen tar bare imot forespørsler fra LifeMode.","state":null}` 403
+}
+
+@backend path /api /api/* /openapi.json
+handle @backend {
+	import backend
+}
+
+# The frontend is Vercel's, and /docs is local only.
+handle {
+	respond 404
+}

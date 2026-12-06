@@ -4,12 +4,12 @@
 
 ## Goal
 
-Lay the foundation every later epic builds on, and give players a safe account. The epic scaffolds the whole repo: compose with Caddy, backend, Postgres and frontend, CI with the slice-boundary checks, Alembic with RLS, settings, logging, the error envelope and the frontend shell with tokens and shared primitives. On top of that, a player can create a user with email, password and nickname, log in and out (on one device or all of them), reset or change the password, change the nickname and delete the account. The app runs locally with one command and no secrets, so the examiner can grade it, and it also runs in the hosted playtest environment, where only invited testers can sign up.
+Give players a safe account and lay the foundation every later epic builds on. The epic scaffolds the repo (compose with Caddy, backend, Postgres 17 and frontend; CI with lint, slice-boundary and staleness checks; Alembic with RLS; settings; the error envelope; the frontend shell with tokens and shared primitives) and builds sign-up, login, logout (one device or all), password reset and change, nickname change and account deletion. The app runs locally with one command and no secrets, so the examiner can grade it, and in one hosted playtest environment that testers open on their own phones, where only invited testers can sign up. All stories except 1.9 are done; 1.9 deploys that environment and runs the sprint-1 hosting spike (#92), which checks the hosting assumptions the architecture made from documentation.
 
 ## Stories
 
-- Story 1.1: Run the app from the README with one command (scaffold, CI)
-- Story 1.2: Open the first screen on any device (frontend shell, tokens, primitives)
+- Story 1.1: Run the app from the README with one command
+- Story 1.2: Open the first screen on any device
 - Story 1.3: Create a user
 - Story 1.4: Log in, stay logged in and log out
 - Story 1.5: Get a new password with a reset link
@@ -17,167 +17,80 @@ Lay the foundation every later epic builds on, and give players a safe account. 
 - Story 1.7: Delete my user
 - Story 1.8: Let only invited testers sign up in the playtest
 - Story 1.9: Reach the app in the playtest environment
-- Story 1.10: Change my password (Extension tier)
+- Story 1.10: Change my password
 
 ## Requirements & Constraints
 
-- **Account inputs:** email, password and nickname, plus «Forbli innlogget» (unticked by default). The app collects no real age and sends no email at sign-up. No email confirmation blocks play.
-- **Email** is normalized by one function: outer spaces are trimmed and matching ignores case, but dots and `+tags` are kept. The address is typed once and shown back for checking (WCAG 3.3.7).
-- **Password:** 8-128 characters (from settings), with no rules about what it contains. Paste and password managers must work. It is stored as `bcrypt(base64(sha256(pw)))`.
-- **Nickname:** normalized to NFC, trimmed, 2-16 characters (letters including æøå, digits, spaces, hyphens). One FR-1 validation function checks it at sign-up and on a change. It is never logged and never stored in game state.
-- **Only the sign-up `409 email_in_use` may reveal that an address has a user.** A failed login is neutral. A reset request gives the same response and does the same work for every address.
-- **Limits** (all values from settings), counted in `auth_attempts` by HMAC-SHA256 keys under `HASH_SECRET`:
-  - sign-up: 60 an hour per network
-  - login: 10 failures per (address, network) in 15 minutes, then a 15-minute pause
-  - reset: 1 a minute and 5 a day per address, plus a daily total cap
-  - Only sign-up and login answer `429 rate_limited`. The reset link always works, even while logins are paused.
-  - A wrong current password on a password change or deletion counts as a failed login (below).
-- **Deleting the account (FR-44, NFR-3):**
-  - The player must be logged in, must confirm, and must enter the current password. It can't be undone.
-  - Afterwards the email address, nickname and game data are gone, every device is logged out, and an open device can save nothing more.
-  - The same address can sign up again.
-  - Core tier. The 12-month inactivity deletion job can be cut, and if it is, the player information must stop promising it.
-- **Wrong current password** on deletion or on a password change:
-  - The server answers `403 wrong_password`, deletes nothing and counts a failed login for (address, network).
-  - When the count reaches the login limit (10 in 15 minutes, from settings), that request gets `401 not_logged_in` instead, this session row is deleted, and logins for the address from this network pause. This keeps a shared PC left logged in from being used to guess the password. Only sign-up and login ever answer `429`.
-  - A correct password clears the count, as a successful login does.
-- **Sessions:** unticked, a session ends after 30 minutes idle or when the browser session ends. Ticked, it lasts 30 days from the last play.
-- **What revokes what:**
-  - «Logg ut på alle enheter» deletes every session and every unused reset link.
-  - A password change keeps only this device logged in and deletes unused reset links.
-  - A completed reset logs out every device and logs this one in.
-  - Deletion logs out every device, since sessions cascade. The same address can sign up again afterwards.
-- **Privacy (NFR-3):**
-  - No log line holds the email address, password, nickname or reset token. The one exception is the `local`/`ci` email stand-in.
-  - The app uses no analytics or third-party requests.
-  - `/personvern` is static and reachable before any account exists. A short version shows above the sign-up button. Both come from one source, the PRD's NFR-3 list.
-  - Accounts are deleted after 12 months without activity, by a daily job that can be cut.
-  - «Slett bruker» in the menu is how the player information says data is deleted.
-- **Refusals (NFR-7):** the game state stays unchanged and the player sees short plain-Norwegian text. Each refusal has its own test, with `null` and an omitted field tested separately. Refusals are logged with `user_id` and `code` only.
-- **Examiner run (NFR-6):** a clean machine with only Docker, no `.env`, and `docker compose up` per the README. Every external service falls back to a local stand-in. Password reset works locally through `[email:mock]` lines in the backend log.
-- **Playtest (NFR-11, FR-50):**
-  - Sign-up is gated by `PLAYTEST_RECORDS`. An address that isn't in `tester_codes` gets `403 sign_up_closed`. The guard runs before the email-in-use check.
-  - No email is sent. The team prints reset links with `python -m app.cli reset-link <email>`.
-  - A daily login check runs, and costs alert at USD 6 with a hard limit at USD 10.
+- **Playtest environment:** one hosted environment running the same version as the README's local setup, available for the whole test period (at least 3 days). Player data stays in the EU/EEA. The hosts' platform logs may sit outside it (Railway: US, 90 days; Vercel Hobby: runtime logs 1 hour), which is accepted and stated in the player information.
+- **Daily check:** an automated job logs in with a test user every day of the test period and alerts the team on failure. It also keeps the free database from pausing (Supabase Free pauses after a week without activity).
+- **Password reset without email:** no email is sent in the playtest. The team prints a one-time link with `python -m app.cli reset-link <email>` and sends it as it sent the invitation.
+- **Tester-only sign-up:** `PLAYTEST_RECORDS` is on in the playtest, so only addresses in `tester_codes` can sign up (`403 sign_up_closed` otherwise). With an empty list nobody can.
+- **Cost:** about USD 5-8 a month while the environment exists (spike to end of analysis). Set a usage alert at USD 6 and a hard limit at USD 10 (hitting it takes the playtest offline). Vercel Hobby is free. Both projects are deleted and the Hobby plan cancelled after the analysis.
+- **Speed:** no sleeping or cold start. p90 ≤ 300 ms server time per month process+save, read from the logged server time. A usable first screen within 10 s even after idle.
+- **Privacy:** our logs never hold an email address, password, nickname, reset token, client address or query string. No analytics, Speed Insights or toolbar on Vercel, and nothing loads from third parties. The player information (`/personvern`) names Vercel, Railway and Supabase as processors, says no email relay is used, and names the playtest data holder as the contact.
+- **Examiner run is unaffected:** `docker compose up` with no `.env` and no team keys must keep working. Every external service falls back to a local stand-in.
 
 ## Technical Decisions
 
-- **Pinned stack** (keep these exactly; exact pins live in the lockfiles):
-  - backend: Python 3.12 with uv (`uv.lock`, `--locked`); FastAPI 0.165.x with Uvicorn (one worker); Pydantic 2 with pydantic-settings; SQLAlchemy 2.1.x async with asyncpg 0.32.x; Alembic 1.20.x; PyJWT 2.x; bcrypt 5.x; Jinja2; resend with the `async` extra
-  - infrastructure: PostgreSQL 17; Caddy 2.11.x (at least 2.11.8)
-  - frontend: Node 24 LTS (`engines.node: "24.x"`, `npm ci`); Next.js 16.4.x (at least 16.4.5) with React 19 (App Router, `output: 'standalone'`, Cache Components off); TypeScript 5.9.x `strict`
-  - frontend tools: openapi-typescript 7.x with openapi-fetch 0.17.x; Vitest 5.x on jsdom; Playwright 1.65.x with @axe-core/playwright; ESLint 9.x, Prettier, stylelint, ruff
-- **Layout (AD-21):**
-  - `backend/app/{main,cli,registry,settings}.py`, `shared/{engine,content,persistence,api,jobs}`, `features/<slice>/` and `backend/{tests,migrations}`; `frontend/src/{app,shared,features}`; `infra/Caddyfile`; `compose.yaml`; `.env.example`; `openapi.json`.
-  - Epic 1 slices: `account`, `playtest`, and `shared` for the kernel parts. The `users` and `sessions` models and the session check in `shared/api/auth.py` belong to the kernel.
-  - A slice imports only itself and `shared`. `shared` never imports a slice. Only `main.py`, `cli.py`, `registry.py` and `src/app/` import slices.
-  - Registration happens through `contrib.py` → `registry.build_kernel()`, never at module level. Every registration carries an explicit `order` that is unique within its point. `build_kernel()` fails on a duplicate `order` or a duplicate key (job name, CLI command). A PR that adds a registration updates `backend/tests/kernel_order.txt`. Cross-slice behaviour goes only through extension points.
-- **Pure engine (AD-1):** `shared.engine` and `features.*.engine` import no sqlalchemy, fastapi, httpx, random, secrets, time, os or settings. Ruff bans `datetime.now`/`today`/`utcnow` there. Import-linter and ruff banned-api enforce this. A CI self-test plants violations and checks that lint fails on each.
-- **Database (AD-3):**
-  - The schema changes only through Alembic migrations, with a single head.
-  - Every table enables RLS with no policies, through one helper. A CI test fails on any table without RLS.
-  - All tables use one `Base`. Slice foreign keys point only at kernel tables. There is no game logic in SQL.
-  - Migrations run from the entrypoint with `python -m app.cli schema upgrade`, never at app startup.
-  - All child tables cascade from `users`. `tester_codes` and `auth_attempts` have no foreign key to `users`.
-- **Sessions (AD-10):**
-  - `sessions` rows hold `id`, `user_id`, `created_at`, `last_seen_at`, `stay_logged_in` and `expires_at`.
-  - The cookie holds an HS256 JWT (`sid`, `exp`). It is `httpOnly`, `SameSite=Lax`, and `Secure` outside `local`/`ci`.
-  - One auth dependency checks both the JWT and the session row. The row is the authority. After the `users` lock, a session or user row that is gone answers `401 not_logged_in`.
-  - The dependency slides expiry at most once a minute and re-issues the cookie when it does. It writes `users.last_active_at`, which is NOT NULL; creating a session writes it too (changed in Story 1.7).
-  - The client IP comes only from `X-Client-IP`, which Caddy overwrites. The network key is the IPv4 address or the IPv6 /64.
-  - Reset links are stored as SHA-256 hashes, last 60 minutes, are used once, and a new link cancels older ones. The link format is `{PUBLIC_BASE_URL}/nytt-passord#token=…`, with the token in the fragment.
-- **One deletion path:** every deletion, by the player or by the inactivity job, goes through `delete_account(session, user_id, kernel)` in `features/account`.
-  - It follows the lock order below: `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record.
-  - It deletes the user row with `DELETE … RETURNING`. Every child table cascades from `users` (sessions, reset links and any later user-keyed table). `tester_codes`, `auth_attempts` and `playtest_counters` have no foreign key to `users` and are not touched.
-  - Then, in the same transaction, it calls each registered **on-account-deleted shell hook** in `order` as `hook(session, deleted)`, with `deleted = DeletedUser(user_id, normalized_email, is_test, removed)`.
-  - Story 10.1 registers `playtest`'s hook, which deletes the records and counts `testers_left`. In Epic 1 no slice registers one yet, but the point must exist in the kernel.
-- **Lock order (AD-4):** state-changing transactions lock `users FOR UPDATE`, then the sessions, then the playthrough, then the playtest record. This applies to deletion, password change, logout everywhere and reset. There is one `AsyncSession` per request, and the dependency commits or closes it. Handlers never call commit or rollback. Expected conflicts use `INSERT … ON CONFLICT DO NOTHING RETURNING`. The one exception: counting an auth attempt (AD-10) runs in its own short transaction from the same pool, committed before validation and password hashing and before the request session touches the database, so the per-key advisory lock is held only for the count and the insert (changed in Story 1.3 review). The dependency also commits on an `AppError` refusal; raise every refusal before the first write.
-- **Attempt counting:** `auth_attempts` holds `kind`, `address_key` (nullable), `network_key` and `created_at`. Both keys come from the one auth key function.
-  - Deleting the account is `DELETE /api/account` with `{password}`. It reads the session and user in a short transaction of its own before counting, so it holds one pool connection at a time; Story 1.10 reuses this (changed in Story 1.7).
-  - Changing the password is `PUT /api/account/password` with `{current_password, new_password}`. It reads the caller the same way, checks the new password's length before counting (a too-short one is `422` with nothing counted), then counts and checks the current password as deletion does. On success it locks `users`, re-reads this session, sets the hash, deletes every session of the user, this one included, then gives this device a new session and cookie (session rotation, so a copied cookie stops working too; changed in the code review of PR #207), and deletes the unused reset links and the pair's failures (changed in Story 1.10).
-- **Email (AD-11):** one module chooses the sender:
-  - Resend when `RESEND_API_KEY` is set
-  - the `[email:mock]` log stand-in in `local`/`ci`
-  - the null sender in `playtest`, which logs only the template and `user_id`
-
-  The forgot-password `200` response and `410 reset_link_invalid` both carry `reset_by: email|team`.
-- **One origin (AD-12):**
-  - Caddy routes `/api/*` and `/openapi.json` to the backend with the path unchanged, and everything else to the frontend.
-  - The backend serves no frontend files and enables no CORS. Every `/api` response sends `Cache-Control: no-store`.
-  - In the playtest, Vercel proxies `/api` and adds `x-origin-secret`. Caddy refuses a wrong secret with `403 origin_refused`.
-- **Errors (AD-13):**
-  - All errors are raised as one `AppError(code, status)`. The handlers for it, for `RequestValidationError` and for Starlette's `HTTPException` emit the envelope: `code`, a Norwegian `message`, `state` and, on account forms, `fields: [{field, code}]`.
-  - Any other exception becomes `500 internal_error` in the access middleware, which logs the traceback once (Starlette's catch-all handler runs outside user middleware, so its 500 would miss `no-store` and the access line; spine AD-13, Story 1.1).
-  - `HTTPException` maps 404 to `not_found` and 405 to `method_not_allowed`. Request-validation errors get the field codes `missing` (omitted field) and `wrong_type` (any other validation error, JSON `null` included).
-  - Codes in this epic: `401 not_logged_in` / `login_failed`, `403 wrong_password` / `sign_up_closed` / `origin_refused`, `404 not_found`, `405 method_not_allowed`, `409 email_in_use`, `410 reset_link_invalid`, `422 invalid_input` (`too_short`, `too_long`, `invalid_chars`, `invalid_email`, `missing`, `wrong_type`), `429 rate_limited`.
-  - FastAPI generates the OpenAPI schema. It is committed, and CI fails if it is stale. Every route declares its error responses, and `openapi.json` and the generated frontend types are regenerated in the same PR.
-- **Settings (AD-14):**
-  - Every setting is a pydantic-settings field in `backend/app/settings.py`, which imports nothing from `app`, and is listed in `.env.example`. Every operational limit (login limit and window, inactivity months, job hour) is one, with the PRD default.
-  - `APP_ENV` (`local|ci|playtest`) has no default, so startup refuses without it. `compose.yaml` sets the local defaults inline.
-  - Outside `local`/`ci`, startup refuses a secret shorter than 32 bytes or equal to its placeholder.
-  - `DATABASE_URL` is normalized to `postgresql+asyncpg://`. Alembic and the CLI use `NullPool`.
-  - Seeding (`cli seed --if-empty`) runs only in `local`/`ci`.
-- **Logging and health:** JSON lines through stdlib `logging`. Uvicorn's access log is off. One middleware writes the access line, with no client address and no query string. `GET /api/health` returns 200 once content is loaded and the database answers.
-- **Jobs convention:**
-  - Daily jobs register as `(name, order, run(session, now, kernel, settings))` (`settings` changed in Story 1.7) and run in-process from `main.py`'s lifespan job runner at a fixed UTC hour, with one Uvicorn worker.
-  - Each job holds a session-level advisory lock on its own connection for the whole run, so only one instance runs it.
-  - Every job is an idempotent delete:
-    - accounts with 12 months without activity (from settings), through `delete_account`; the job re-reads `last_active_at` after the `users` lock
-    - expired sessions and expired reset links
-    - `auth_attempts` rows older than 24 hours
-  - The auth dependency's slide and session creation write `users.last_active_at` (NOT NULL). "Activity" means a login, any authenticated request, or a session's `last_seen_at` (changed in Story 1.7).
-- **Frontend (AD-17 to AD-20):**
-  - Only `shared/api/` calls `fetch`. API types are generated, never written by hand.
-  - `reset()` runs after logout, deletion and a completed sign-up or reset. It aborts requests in flight and clears the store.
-  - `/`, `/logg-inn` and `/ny-bruker` each call `GET /api/game` once on entry, and a `200` replaces the route with `/hjem`.
-  - Account and session forms are single-flight with the submit locked and are never retried automatically. A lost response is never taken as done or failed.
-  - A `401 not_logged_in` on a game route calls `reset()` and goes to `/logg-inn`. For a delete retry, the same `401` means the account is already deleted: call `reset()` and go to `/` with no error.
-  - `tokens.css` is generated from DESIGN.md's frontmatter, and colours appear nowhere else.
-  - Styles use CSS Modules with no component library. Fonts are local through `next/font/local`. Every page sends a CSP of `default-src 'self'`. There are no `NEXT_PUBLIC_*` variables.
-  - Playwright runs against the compose stack in Chromium, WebKit and Firefox, with axe at WCAG 2.2 AA.
-- **Tests:** pytest with `--import-mode=importlib` against Postgres 17 (no SQLite). Slice tests live in `features/<slice>/tests/`. Real-app and cross-slice tests live in `backend/tests/`.
-- **Process:** each story has its own branch. Commits and the PR title start with `Story X.Y:`, and the PR lists the FR, NFR, AD and UX-DR IDs. Every PR is reviewed before merge, and nothing merges on red CI.
+- **Topology:** browser → Vercel (Next.js frontend, `/api` proxy) → Railway edge → Caddy service → backend service (no public domain) → Supabase Postgres through the session pooler. The browser sees one origin, the Vercel domain, which is `PUBLIC_BASE_URL`. The session cookie is first-party, `SameSite=Lax`, and `Secure` outside `local`/`ci`, so the playtest is served only over HTTPS. No CORS anywhere.
+- **Vercel (frontend):**
+  - Hobby plan, Root Directory `frontend`, production branch `playtest`. `vercel.json` sets `regions: ["fra1"]`. Node 24 through `engines.node: "24.x"`, or Vercel builds on 26.
+  - A `routes` entry in `vercel.json` proxies `/api` and `/api/*` (`src: "/api(/.*)?"` → `/api$1`) to Caddy's Railway domain with the path unchanged. It sets `x-origin-secret` with a `request.headers` `set` transform from `ORIGIN_SECRET` (the transform lists `env: ["ORIGIN_SECRET"]`; Vercel expands `args` only from the transform's own `env`), so a visitor can't supply their own, and turns rewrite caching off (`x-vercel-enable-rewrite-caching: 0`).
+  - Git deployments are off for `playtest` (`git.deploymentEnabled`). The frontend deploys by Vercel deploy hook, run once Railway's deploy of the same commit is green.
+  - `ORIGIN_SECRET` is set only in Vercel's Production environment, so preview deployments get Caddy's `403` on `/api`.
+  - `next.config` has no `rewrites`, `redirects` or `headers` for `/api`. Next.js server code never calls `/api`, so every `Set-Cookie` reaches the browser and no game data is cached. No `NEXT_PUBLIC_*` variables and no secrets in the frontend.
+- **Railway (Caddy + backend):**
+  - Hobby plan, EU West (Amsterdam), Serverless (sleeping) off for every service. Serverless is a dashboard toggle.
+  - Deploy config lives in `.railway/railway.ts`: both services with EU West replicas, every secret with `preserve()`, the backend's `preDeploy` running `python -m app.cli schema upgrade`, and the healthchecks: `/api/health` for the backend, and `/caddy-health` for Caddy, the one path its playtest mode answers without the secret (an empty `200` from Caddy itself). In `APP_ENV=playtest` the backend entrypoint runs `schema check-head` and refuses to start when the schema is behind Alembic's head; a revision the code doesn't know, from a later deploy, passes with a warning, since migrations only add. Applied with `railway config apply`. In a single-file project Railway deletes any service or variable the file leaves out; generated `*.up.railway.app` domains aren't part of the file. Use no `railway.json` or `railway.toml`, which Railway reads only until 2027-01-01.
+  - One backend image in every environment, one Uvicorn worker per instance. The app never migrates in its own startup.
+- **Caddy in playtest mode:**
+  - One Caddyfile for every environment. Upstreams, listen address, trusted proxies and the origin secret come from environment variables. On Railway the site address is `:{$PORT}` with no hostname, and only `/api`, `/api/*` and `/openapi.json` are served, with the path unchanged (plus `/caddy-health`, which Caddy answers itself). `/docs` is local/ci only.
+  - `CADDY_MODE=playtest` turns on trusted proxies (`trusted_proxies static {$TRUSTED_PROXIES}`, trusting every peer), the client-IP header named in `CLIENT_IP_HEADERS` and the origin-secret check together. The entrypoint refuses to start unless `TRUSTED_PROXIES` and `CLIENT_IP_HEADERS` are set and `ORIGIN_SECRET` is at least 32 bytes and not the `.env.example` placeholder.
+  - A wrong or missing `x-origin-secret` gets `403 {"code":"origin_refused"}` on every path but `/caddy-health` and an unreachable backend `503 {"code":"unavailable"}`, both with a fixed Norwegian `message`.
+  - Caddy always overwrites `X-Client-IP` with `{client_ip}`, and the backend reads the client address only from that header. In `playtest`, a missing header is a logged `500`.
+- **Client address (decided by the spike):** `CLIENT_IP_HEADERS` is `x-vercel-forwarded-for` if it arrives at Caddy, else the leftmost `X-Forwarded-For` if Railway's edge keeps Vercel's value. Forged `X-Forwarded-For`, `X-Real-IP` and `x-vercel-forwarded-for` from a visitor must not affect the login limits. **Fallback if neither carries the visitor's address:** a Next.js route handler proxies `/api/*`. It forwards `Cookie` and `Set-Cookie` unchanged, fetches with `cache: 'no-store'`, sets `x-origin-secret` and overwrites `x-client-origin-ip`, which `CLIENT_IP_HEADERS` then names. The `vercel.json` `/api` route is then removed, and that handler is the only frontend server code on `/api`.
+- **Backend settings in the playtest:**
+  - `APP_ENV=playtest`. `JWT_SECRET` and `HASH_SECRET` are at least 32 bytes and never placeholders. `ORIGIN_SECRET` isn't a backend setting: only Caddy and Vercel have it, and Caddy's entrypoint guard checks it. `PUBLIC_BASE_URL` (the Vercel domain) is required.
+  - `PLAYTEST_RECORDS` is on. `RESEND_API_KEY` is unset, so the null sender is active and `reset_by` is `team`.
+  - Every new setting goes in `backend/app/settings.py` and `.env.example`.
+- **Database (Supabase):**
+  - Supabase Free, Postgres 17, Frankfurt (eu-central-1), used as Postgres only: no Supabase Auth, Edge Functions, Realtime or Storage, and the backend holds no Supabase URL or API key.
+  - The Data API is off. Every table has RLS on with no policies and no `FORCE`. The backend and Alembic connect as the table owner.
+  - `DATABASE_URL` is the session pooler (port 5432, host from the Connect dialog, `?ssl=require`). Settings normalize the scheme to `postgresql+asyncpg://` and `sslmode=` to `ssl=`.
+  - The app pool is 5 per instance with no overflow, since the Free pooler allows 15 clients and two instances overlap during a deploy. Alembic and the CLI use `NullPool`.
+  - **Fallback:** switch to Railway Postgres 17 in EU West only if Supabase pauses or fails, and record it as a departure from the course requirement. The switch is: stop the backend, `pg_dump` Supabase, restore into Railway, check the row counts of `users`, `playthroughs`, `action_log` and `playtest_records`, then change `DATABASE_URL`. There is no switch without a dump. A slow Supabase means cutting database round trips first.
+- **Daily check:** `.github/workflows/daily-check.yml`, a scheduled GitHub Actions job against the playtest. It logs in with a test account (marked `users.is_test`), asserts Caddy's `403` without the secret, and fails on any `error` log line in the last 24 hours, read with a Railway project token scoped to the playtest environment (Railway has no read-only token), stored as a GitHub secret. It alerts the team on failure.
+- **Spike checklist (#92):** write the results to the repo.
+  - server time per request (Amsterdam ↔ Frankfurt) and the time the Vercel hop adds
+  - no cold start after 15 idle minutes
+  - usage, with the USD 6 alert and USD 10 hard limit set
+  - peak pooler clients during a deploy (under 15)
+  - Data API off and RLS on
+  - which header carries the visitor's address, with forged headers ignored
+  - cookies passed through unchanged, and no `/api` response cached
+  - `/api/health` reached through Vercel, and `403 origin_refused` without the secret (for example from a preview)
+  - `railway config plan` changing neither region nor Serverless and deleting no variable or domain
+  - Supabase counting the daily check as activity
+  - `SHOW server_version`
+- **Operations:**
+  - Ops commands (reset link, loading tester codes, marking test accounts, export) run from a team member's machine with `railway run`, from a checkout of the commit deployed on `playtest`, so their output stays local.
+  - `playtest` takes merges from `main` only. The backend deploys before the frontend: Railway deploys from the push, and the frontend's deploy hook runs once Railway is green.
+  - During the playtest, migrations, state upgrades and `openapi.json` changes only add. Rollback means redeploying the previous image, and only when the deploy did neither.
+  - The team doesn't deploy during playtest hours.
+- **Conventions kept by every story:**
+  - pinned stack in the lockfiles; logs are JSON lines from one access middleware; `GET /api/health` answers `200` once content is loaded and the database answers; every `/api` response carries `Cache-Control: no-store`
+  - each story on its own branch; commits and the PR title start with `Story X.Y:`, and the PR lists the FR, NFR, AD and UX-DR IDs
+  - nothing merges unreviewed or on red CI
+  - if the build has to differ from the story or its source, update both in the same PR and say why
 
 ## UX & Interaction Patterns
 
-- **Surfaces and routes:**
-  - 01 `/`, with «Lag bruker» and «Logg inn»
-  - 02 `/ny-bruker`, with a live nickname preview («Hva skal vi kalle deg?»), the «Dette lagrer vi» info box and the email-check step («Sjekk at e-posten er riktig», «Lag bruker» / «Endre e-post»)
-  - 03 `/logg-inn`
-  - 04 `/glemt-passord`
-  - 26 `/meny`, its own route so its sheets stay one level deep. White 56 px rows with an icon, a label and a value or chevron, for nickname, password, the player information, new life, log out, log out on all devices and delete user; a row shows only when its feature is built. «Slett bruker» uses danger red text; the danger colour is reserved for that, «Si opp jobben» and form errors.
-  - `/meny`'s password row reads «Endre passord» (`lock` icon, chevron) right after «Kallenavn». Its sheet holds «Passordet du har nå», «Nytt passord», the hint «Minst 8 tegn. Andre enheter logges ut.», «Endre passord» and «Avbryt». It shares the menu's single flight; a `204` closes it and announces «Passordet er endret.» on `/meny`, and a lost answer shows only the transport message, since no `GET` can tell whether the password changed (changed in Story 1.10).
-  - 29 `/nytt-passord`, which reads the token, strips it from the address bar and validates it only on submit
-- **Form errors:**
-  - All errors show at once, with `aria-invalid`, linked messages and focus on the first error.
-  - Fields use correct `autocomplete` values (email, current-password, new-password, nickname).
-  - The client checks only `required` and `type=email`. The server checks every limit.
-- **Copy:** use the exact texts in EXPERIENCE's State Patterns for login failed, email in use, email invalid, password too short, nickname invalid, sign-up closed, reset requested (`email` or `team` wording), link used, expired or incomplete, wrong password, and logged out elsewhere.
-- **Delete flow:** a confirmation, then the current password.
-  - The password field uses `autocomplete="current-password"`, and paste works.
-  - A wrong password shows «Feil passord.» on that field, with `aria-invalid`, the message linked, and focus on the field.
-  - On success, every device is logged out, the player lands on `/`, and the live region says «Brukeren er slettet.» (EXPERIENCE: User deleted; changed in Story 1.7).
-  - A lost response shows «Prøv igjen».
-- **Logged out elsewhere:** the next action shows the login screen with «Du ble logget ut. Logg inn igjen for å spille videre.»
-- **Shared primitives** from Story 1.2:
-  - the native `<dialog>` sheet, one level deep: focus moves in and returns to the opener, and Esc or a click on the scrim closes it; if the opener is gone, focus goes to the nearest stable heading
-  - locked controls: a locked submit uses `aria-disabled` and stays focusable, with `aria-describedby` pointing at the reason, never a bare `disabled`
-  - the focus ring, and one polite live region through `announce()`, which also announces saving
-- **Interaction rules:**
-  - Targets are at least 24 px, and 44 px for options and tabs.
-  - There is no dragging and there are no timers. Motion is off under reduced motion.
-  - The title format is «<screen> · LifeMode», with `lang="nb"`.
-  - There is no horizontal scroll at 320, 390, 900 or 1280 px.
+- In the playtest, surface 04 (`/glemt-passord`) shows «Ta kontakt med teamet» because `reset_by` is `team`. A used or expired link on surface 29 shows «Lenken virker ikke lenger. Ta kontakt med teamet for ny lenke.» with no link to 04.
+- Sign-up with an address that isn't invited shows «Påmeldingen er bare for inviterte testere. Bruk e-postadressen invitasjonen ble sendt til, eller ta kontakt med teamet.» on the email field.
+- The frontend treats any `/api` response without a JSON `code`, such as a Vercel or Caddy error page, as a connection problem, never as a refusal.
 
 ## Cross-Story Dependencies
 
-- **Order of work:**
-  - 1.1 (scaffold, CI) comes before everything else. 1.2 (shell, primitives, Playwright) comes before any screen story.
-  - 1.3 builds `users` and the FR-1 validators, which 1.6, 1.8 and 1.10 reuse, plus the `sessions` model, session creation and the minimal session check behind `GET /api/game` that its ACs need. 1.4 extends that check into the full auth dependency (sliding expiry, the `last_active_at` write, the forgery tests), which every authenticated story uses (changed in Story 1.3).
-  - 1.5 adds reset links and adds their deletion to 1.4's logout-everywhere path. 1.10, if built, adds the same deletion on password change.
-  - 1.7 builds on 1.4 (`/meny`, logout, the attempt counter, the login pause and the `reset()` flows), on 1.5 for reset links (cascade) and on 1.6 for the menu's sheet pattern.
-  - 1.7 creates the on-account-deleted hook point, which Story 10.1 registers for `playtest`, and the daily job runner and its registrations. 1.8's `users.is_test` and `tester_codes` feed `DeletedUser`.
-  - 1.10 reuses 1.7's wrong-password counting exactly and adds deleting reset links on a password change.
-  - 1.8 registers `sign_up_guard` into 1.3's sign-up and adds `users.is_test`, which Stories 10.1 and 10.2 use.
-  - 1.9 needs 1.1 and 1.8, and runs the sprint-1 hosting spike (#92).
-- **Into Epic 2:** in this epic `/hjem` is a placeholder page, and `GET /api/game` returns only `401` or `200` with `status: none` and the player's `nickname`, which the menu's «Kallenavn» row shows (changed in Story 1.6). Story 2.2 builds the real game view and adds playthroughs; `delete_account` must then lock them in order, and they cascade from `users`.
+- 1.9 builds on 1.1 (compose, the Caddyfile, settings and secret checks, the `schema upgrade` CLI, the health endpoint), 1.5 (the `reset-link` CLI and the null sender) and 1.8 (`PLAYTEST_RECORDS`, `tester_codes`, the `is_test` CLI that marks the daily check's test account). All of them are done.
+- 1.9 is the device matrix's and the throttled-network measurement's target: Story 10.4 measures NFR-1 and NFR-10 by hand against this environment and repeats 1.4's redirect check there. Stories 10.2 and 10.6 rely on the ops path (`railway run`) and the database fallback. Epic 10 assumes the daily check already runs.
+- The epics' open issue for this epic is #92 (the hosting spike), and 1.9 settles it. Item 6, the client-address header, decides whether the AD-10 route-handler fallback is needed.

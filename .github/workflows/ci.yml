@@ -140,6 +140,29 @@ jobs:
       - name: Vitest
         run: npm test
 
+  railway:
+    name: Railway IaC (AD-14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .railway
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: .railway/package-lock.json
+
+      - name: Install (locked)
+        run: npm ci
+
+      # railway.ts against the pinned SDK's types; `railway config plan` is the team's (runbook).
+      - name: tsc --noEmit
+        run: npm run typecheck
+
   compose-smoke:
     name: Compose smoke test (NFR-6)
     runs-on: ubuntu-latest
@@ -171,6 +194,9 @@ jobs:
 
           test "$(curl -sS -o /tmp/nope.json -w '%{http_code}' "$base/api/nope")" = 404
           grep -q '"code":"not_found"' /tmp/nope.json
+
+          # Local mode serves Swagger (SERVE_DOCS=true); the playtest mode never does.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/docs")" = 200
 
           curl -sS "$base/" | grep -q 'Gjør de dyre feilene her.'
           curl -sS -D - -o /dev/null "$base/" | grep -qi "^content-security-policy: default-src 'self'"
@@ -236,6 +262,27 @@ jobs:
           test "$(psql "SELECT count(*) FROM auth_attempts")" = "$((before + 1))"
           test "$(psql "$bad")" = "$bad_before"
 
+      # Caddy's playtest mode (AD-12, AD-10, Story 1.9): the compose-built image a second
+      # time, with CADDY_MODE=playtest, on the compose network (BACKEND_UPSTREAM=backend:8000)
+      # and on port 8081. One step per group of the spec's matrix.
+      - name: "Caddy playtest mode: the entrypoint guard refuses a bad setup"
+        run: sh infra/check-playtest-mode.sh guard
+
+      - name: "Caddy playtest mode: start it"
+        run: sh infra/check-playtest-mode.sh start
+
+      - name: "Caddy playtest mode: 403 origin_refused without the right secret"
+        run: sh infra/check-playtest-mode.sh origin
+
+      - name: "Caddy playtest mode: only /api and /openapi.json, anything else 404"
+        run: sh infra/check-playtest-mode.sh paths
+
+      - name: "Caddy playtest mode: X-Client-IP from the trusted header, not the visitor's"
+        run: sh infra/check-playtest-mode.sh client-ip
+
+      - name: "Caddy playtest mode: the origin secret stops at Caddy"
+        run: sh infra/check-playtest-mode.sh secret-strip
+
       - name: Backend down gives Caddy's 503 envelope
         run: |
           set -eu
@@ -246,10 +293,15 @@ jobs:
           grep -q '"code":"unavailable"' /tmp/down.json
           grep -q '"state":null' /tmp/down.json
 
+      - name: "Caddy playtest mode: backend down gives the 503 envelope"
+        run: sh infra/check-playtest-mode.sh down
+
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color
 
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: |
+          sh infra/check-playtest-mode.sh stop
+          docker compose down -v

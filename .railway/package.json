@@ -1,0 +1,13 @@
+{
+  "name": "lifemode-railway",
+  "private": true,
+  "description": "Railway's IaC SDK, so `railway config plan` can evaluate railway.ts (AD-14).",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "railway": "3.20.3",
+    "typescript": "5.9.3"
+  }
+}

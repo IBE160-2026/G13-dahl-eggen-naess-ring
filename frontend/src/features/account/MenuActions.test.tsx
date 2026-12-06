@@ -621,7 +621,7 @@ describe("/meny: the «Kallenavn» sheet", () => {
 
   it("any other refusal shows the envelope's message in the sheet", async () => {
     const user = userEvent.setup();
-    changeNickname.mockResolvedValue(refused(403, "origin_refused"));
+    changeNickname.mockResolvedValue(refused(409, "game_changed"));
     await renderMenu();
     const sheet = await openNickname(user);
     await save(user, sheet, "Kari");
@@ -928,7 +928,7 @@ describe("/meny: the «Slett bruker» sheet", () => {
 
   it("any other refusal shows the envelope's message in the sheet", async () => {
     const user = userEvent.setup();
-    deleteAccount.mockResolvedValue(refused(403, "origin_refused"));
+    deleteAccount.mockResolvedValue(refused(409, "game_changed"));
     await renderMenu();
     const sheet = await openDelete(user);
     await confirmDelete(user, sheet);
@@ -1232,7 +1232,7 @@ describe("/meny: the «Endre passord» sheet", () => {
 
   it("any other refusal shows the envelope's message in the sheet", async () => {
     const user = userEvent.setup();
-    changePassword.mockResolvedValue(refused(403, "origin_refused"));
+    changePassword.mockResolvedValue(refused(409, "game_changed"));
     await renderMenu();
     const sheet = await openPassword(user);
     await change(user, sheet);

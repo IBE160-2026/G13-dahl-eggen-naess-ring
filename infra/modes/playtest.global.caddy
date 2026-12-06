@@ -1,0 +1,8 @@
+# CADDY_MODE=playtest: global options, imported into the global block of ../Caddyfile.
+# Every peer behind Railway's edge is trusted (TRUSTED_PROXIES, for example
+# `0.0.0.0/0 ::/0`), and {client_ip} comes from the header CLIENT_IP_HEADERS names. The
+# sprint-1 spike (#92) decides the header (AD-10).
+servers {
+	trusted_proxies static {$TRUSTED_PROXIES}
+	client_ip_headers {$CLIENT_IP_HEADERS}
+}

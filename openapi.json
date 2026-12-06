@@ -872,7 +872,8 @@
           "invalid_option",
           "reset_link_invalid",
           "wrong_password",
-          "sign_up_closed"
+          "sign_up_closed",
+          "origin_refused"
         ],
         "title": "ErrorCode"
       },
