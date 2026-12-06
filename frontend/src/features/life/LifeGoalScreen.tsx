@@ -5,17 +5,22 @@
 // confirm is locked until a goal is picked; while the start is saving, it reads «Lagrer …»
 // and keeps focus, and every game control is aria-disabled; «Meny» stays live (UX-DR21).
 // Only this screen sends the start (AD-17). The look is its own step after it (surface 06,
-// Story 2.4), so the confirm names what comes next.
+// Story 2.4), so the confirm names what comes next. The goal being saved comes from the
+// store's pending action, so a screen that remounts mid-save shows it checked and the
+// confirm reading «Lagrer …» (Story 2.8); after `saving_notice_s` it reads «Prøver
+// fortsatt …» and «Prøv igjen» shows in the chrome line. Offline, the goals and the confirm
+// are locked and described by the offline bar.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE } from "@/shared/api/messages";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { OptionRadio, OptionRadioGroup } from "@/shared/ui/OptionRadio/OptionRadio";
 import styles from "./LifeGoalScreen.module.css";
 
@@ -29,16 +34,29 @@ type GoalId = StartPart["goals"][number]["id"];
 type LifeGoalScreenProps = {
   view: PlayerView;
   start: StartPart;
-  pending: boolean;
+  pendingAction: PendingAction | null;
+  offline: boolean;
   chrome: string | null;
 };
 
-export function LifeGoalScreen({ view, start, pending, chrome }: LifeGoalScreenProps) {
+export function LifeGoalScreen({
+  view,
+  start,
+  pendingAction,
+  offline,
+  chrome,
+}: LifeGoalScreenProps) {
   const router = useRouter();
-  const [goal, setGoal] = useState<GoalId | null>(null);
+  const [picked, setGoal] = useState<GoalId | null>(null);
+  const action = pendingAction?.action;
+  const saving = pendingAction !== null;
+  const stillTrying = pendingAction?.stillTrying ?? false;
+  const locked = saving || offline;
+  const goal = action?.type === "start" ? action.life_goal : picked;
+  const describedBy = offline ? OFFLINE_BAR_ID : undefined;
 
   async function confirm() {
-    if (pending || goal === null) return;
+    if (locked || goal === null) return;
     const outcome = await sendAction(
       { type: "start", life_goal: goal, library_version: start.library_version },
       view,
@@ -61,21 +79,35 @@ export function LifeGoalScreen({ view, start, pending, chrome }: LifeGoalScreenP
             title={option.name}
             amount={option.target_text}
             meaning={option.meaning}
-            locked={pending}
+            locked={locked}
+            describedBy={describedBy}
             onSelect={(value) => setGoal(value as GoalId)}
           />
         ))}
       </OptionRadioGroup>
       <div className={styles.actions}>
-        {chrome && <ChromeLine>{chrome}</ChromeLine>}
+        {(chrome || stillTrying) && (
+          <ChromeLine onRetry={stillTrying ? retryNow : undefined}>{chrome}</ChromeLine>
+        )}
         {goal === null ? (
-          <LockedButton reason={PICK_FIRST} variant="primary" block>
+          <LockedButton reason={PICK_FIRST} variant="primary" block describedBy={describedBy}>
             {CONFIRM_LABEL}
           </LockedButton>
         ) : (
-          <Button variant="primary" block saving={pending} onClick={confirm}>
-            {pending ? (
-              SAVING_MESSAGE
+          <Button
+            variant="primary"
+            block
+            saving={saving}
+            locked={offline}
+            aria-describedby={describedBy}
+            onClick={confirm}
+          >
+            {saving ? (
+              stillTrying ? (
+                STILL_TRYING_MESSAGE
+              ) : (
+                SAVING_MESSAGE
+              )
             ) : (
               <>
                 {CONFIRM_LABEL}

@@ -1,37 +1,116 @@
-// The game client (AD-18): the store's hook and the one way to send a game action.
-// sendAction is single-flight: while a request is out, every game control is locked and
-// reads «Lagrer …». It builds {request_id, playthrough_id, month, action} from the view the
-// player acted on, with a new request_id per action. An answer naming a result opens the
-// result gate. Nothing is retried in this story.
+// The game client (AD-18): the store's hook, the one way to send a game action, and the
+// rules that keep a choice safe across a dropped connection and another device (Story 2.8).
+//
+// sendAction is single-flight: while an action is out, every game control is locked and
+// the chosen one reads «Lagrer …». It builds {request_id, playthrough_id, month, action}
+// from the view the player acted on, with a new request_id per action, and keeps the
+// pending action in the store, so a remounted screen, «Prøv igjen», `online` and reset()
+// all act on the same request. A transport failure is retried with the same body 2, 5 and
+// 10 s after each failure, then every 30 s while the tab is visible; a second
+// `internal_error` for the same action ends it. After `saving_notice_s` the option reads
+// «Prøver fortsatt …» and «Prøv igjen» shows. While offline nothing is sent or queued. Before
+// an input after `idle_refetch_s` or a return to the tab, the game is fetched first, and the
+// input is dropped if the game moved on. An answer naming a result opens the result gate.
+// These retries are the only timed requests (AD-10).
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
-import { getGame, postAction, type GameAction, type PlayerView } from "./client";
+import {
+  fetchGame,
+  getGame,
+  postAction,
+  type GameAction,
+  type GameRequest,
+  type PlayerView,
+  type SequencedResult,
+} from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  OFFLINE_MESSAGE,
+  ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
   SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
   TRANSPORT_MESSAGE,
 } from "./messages";
-import { reset } from "./reset";
+import { onReset, reset } from "./reset";
 import {
   EMPTY_STORE,
   acceptEnvelope,
   acceptView,
   getSnapshot,
   setChrome,
-  setPending,
+  setOffline,
+  setPendingAction,
+  setStillTrying,
+  showLateResult,
   subscribe,
   type GameStoreState,
 } from "./store";
 
-export type { GameStoreState } from "./store";
+export type { GameStoreState, PendingAction } from "./store";
 
 /** What a sendAction call came to. The screen only acts on `logged-out` (it routes);
- *  everything else is already in the store. */
+ *  everything else is already in the store. `dropped`: the check before the input found the
+ *  game changed, or couldn't reach the server, so nothing was sent. */
 export type SendOutcome =
-  "sent" | "busy" | "refused" | "refetched" | "logged-out" | "transport" | "aborted";
+  | "sent"
+  | "busy"
+  | "offline"
+  | "dropped"
+  | "refused"
+  | "refetched"
+  | "logged-out"
+  | "transport"
+  | "aborted";
 
-let inFlight = false;
+/** Seconds before the retry after the first, second and third failure (FR-6, AD-18). */
+export const RETRY_DELAYS_S: readonly number[] = [2, 5, 10];
+/** Seconds between later retries; they wait while the tab is hidden. */
+export const SLOW_RETRY_S = 30;
+
+/** The refusals that mean the turn moved on, here or on another device (AD-18). */
+const TURN_REFUSALS: ReadonlySet<string> = new Set([
+  "wrong_month",
+  "already_chosen",
+  "wrong_step",
+  "plan_changed",
+]);
+
+// Used only before any envelope has named its client_times.
+const FALLBACK_TIMES = { saving_notice_s: 5, idle_refetch_s: 300 };
+
+type Timer = ReturnType<typeof setTimeout>;
+
+/** What is out or waiting to be sent again: the pending action, or a `GET` of the game. */
+type Operation = {
+  kind: "action" | "fetch";
+  /** The view the player acted on (an action only), for the refusal's message. */
+  shown: PlayerView | null;
+  failures: number;
+  internalErrors: number;
+  /** The next retry. */
+  timer: Timer | null;
+  /** «Prøver fortsatt …» after `saving_notice_s` (an action only). */
+  noticeTimer: Timer | null;
+  /** A 30 s retry came due while the tab was hidden: it runs when the tab is visible. */
+  dueWhenVisible: boolean;
+  /** The attempt that is out; «Prøv igjen» aborts it and sends again. */
+  controller: AbortController | null;
+  /** The check before the input is out: «Prøv igjen» restarts the check, not the send. */
+  checking: boolean;
+  finish: (outcome: SendOutcome) => void;
+};
+
+let op: Operation | null = null;
+let navigatorOffline = false;
+let transportOffline = false;
+let hidden = false;
+let tabReturned = false;
+const loggedOutListeners = new Set<() => void>();
+
+function times(): { saving_notice_s: number; idle_refetch_s: number } {
+  return getSnapshot().envelope?.client_times ?? FALLBACK_TIMES;
+}
 
 function monthFor(action: GameAction, shown: PlayerView): number {
   // A start opens month 1 (AD-4). Later actions send the month of the view acted on.
@@ -40,66 +119,386 @@ function monthFor(action: GameAction, shown: PlayerView): number {
   throw new Error(`no month to send ${action.type} with`);
 }
 
-export async function sendAction(action: GameAction, shown: PlayerView): Promise<SendOutcome> {
-  if (inFlight) return "busy";
-  inFlight = true;
-  setChrome(null);
-  setPending(true);
-  announce(SAVING_MESSAGE);
-  try {
-    const result = await postAction({
-      request_id: crypto.randomUUID(),
-      playthrough_id: shown.playthrough_id,
-      month: monthFor(action, shown),
-      action,
-    });
-    if (result.kind === "ok") {
-      // A result to show (replayed or not) opens the result gate in the same update.
-      acceptEnvelope(result.data, result.data.result?.result_id ?? null);
-      return "sent";
+/** Sets the offline flag from its two sources and announces each change once. */
+function updateOffline(quiet = false): void {
+  const next = navigatorOffline || transportOffline;
+  if (getSnapshot().offline === next) return;
+  setOffline(next);
+  if (!quiet) announce(next ? OFFLINE_MESSAGE : ONLINE_AGAIN_MESSAGE);
+}
+
+/** The server answered: whatever failed in transport before is over. */
+function answered(quiet = false): void {
+  transportOffline = false;
+  updateOffline(quiet);
+}
+
+function failedInTransport(): void {
+  transportOffline = true;
+  updateOffline();
+}
+
+/** A 401 on a game request: reset() and tell /hjem to go to the login page. */
+function loggedOut(): void {
+  reset();
+  for (const listener of loggedOutListeners) listener();
+}
+
+/** Calls `listener` when a game request finds the session gone, after reset(). /hjem uses
+ *  it to go to the login page also when no screen is waiting on the request. */
+export function onLoggedOut(listener: () => void): () => void {
+  loggedOutListeners.add(listener);
+  return () => {
+    loggedOutListeners.delete(listener);
+  };
+}
+
+function stopTimers(current: Operation): void {
+  if (current.timer !== null) clearTimeout(current.timer);
+  if (current.noticeTimer !== null) clearTimeout(current.noticeTimer);
+  current.timer = null;
+  current.noticeTimer = null;
+  current.dueWhenVisible = false;
+}
+
+/** Ends `current`: no more retries, the controls unlock. */
+function end(current: Operation, outcome: SendOutcome): void {
+  if (op !== current) return;
+  op = null;
+  stopTimers(current);
+  current.controller = null;
+  if (current.kind === "action") setPendingAction(null);
+  current.finish(outcome);
+}
+
+function run(current: Operation): void {
+  if (current.kind === "action") void attemptAction(current);
+  else void attemptFetch(current);
+}
+
+/** Schedules the next retry after a failure: 2, 5, 10 s, then every 30 s while visible. */
+function scheduleRetry(current: Operation): void {
+  const slow = current.failures > RETRY_DELAYS_S.length;
+  const delay = slow ? SLOW_RETRY_S : (RETRY_DELAYS_S[current.failures - 1] ?? SLOW_RETRY_S);
+  current.timer = setTimeout(() => {
+    current.timer = null;
+    if (op !== current) return;
+    if (slow && document.visibilityState === "hidden") {
+      current.dueWhenVisible = true;
+      return;
     }
-    if (result.kind === "aborted") return "aborted";
-    if (result.kind === "transport") {
-      setChrome(TRANSPORT_MESSAGE);
-      announce(TRANSPORT_MESSAGE);
-      return "transport";
-    }
-    if (result.status === 401) {
-      reset();
-      return "logged-out";
-    }
-    const view = result.error.state;
-    if (view) {
-      acceptView(view);
-      // Another playthrough: another device. game_changed on the same one: newer figures
-      // (Story 2.2). Every other refusal (already_chosen, invalid_option, …) says its own.
-      const message =
-        view.playthrough_id !== shown.playthrough_id
-          ? OTHER_DEVICE_MESSAGE
-          : result.error.code === "game_changed"
-            ? FIGURES_CHANGED_MESSAGE
-            : result.error.message;
-      setChrome(message);
-      announce(message);
-      return "refused";
-    }
-    // A refusal without a view (a bad body): ask for the current game once. Its own 401
-    // and network failure are handled as above.
-    const refetch = await getGame();
-    if (refetch.kind === "refused" && refetch.status === 401) {
-      reset();
-      return "logged-out";
-    }
-    if (refetch.kind === "transport") {
-      setChrome(TRANSPORT_MESSAGE);
-      announce(TRANSPORT_MESSAGE);
-      return "transport";
-    }
-    return "refetched";
-  } finally {
-    inFlight = false;
-    setPending(false);
+    run(current);
+  }, delay * 1000);
+}
+
+function failed(current: Operation): void {
+  current.failures += 1;
+  failedInTransport();
+  scheduleRetry(current);
+}
+
+/** Starts retrying `GET /api/game` after a failed one (AD-18: the offline bar with
+ *  «Prøv igjen» shows meanwhile). */
+function retryFetchLater(): void {
+  const current: Operation = {
+    kind: "fetch",
+    shown: null,
+    failures: 0,
+    internalErrors: 0,
+    timer: null,
+    noticeTimer: null,
+    dueWhenVisible: false,
+    controller: null,
+    checking: false,
+    finish: () => {},
+  };
+  op = current;
+  failed(current);
+}
+
+/** The message for a refusal that carries a view (AD-18). */
+function refusalMessage(code: string, message: string, view: PlayerView, shown: PlayerView) {
+  if (view.playthrough_id !== shown.playthrough_id) return OTHER_DEVICE_MESSAGE;
+  if (TURN_REFUSALS.has(code)) return OTHER_DEVICE_MESSAGE;
+  if (code === "game_changed") return FIGURES_CHANGED_MESSAGE;
+  return message;
+}
+
+function notice(message: string): void {
+  setChrome(message);
+  announce(message);
+}
+
+/** One attempt at the pending action, with the body as stored. */
+async function attemptAction(current: Operation): Promise<void> {
+  const pending = getSnapshot().pendingAction;
+  const shown = current.shown;
+  if (!pending || !shown) return;
+  const controller = new AbortController();
+  current.controller = controller;
+  current.dueWhenVisible = false;
+  const result = await postAction(pending.request, controller.signal);
+  // reset() ran, or «Prøv igjen» started a newer attempt.
+  if (op !== current || current.controller !== controller) return;
+  current.controller = null;
+  if (result.kind === "aborted") {
+    end(current, "aborted");
+    return;
   }
+  if (result.kind === "transport") {
+    if (result.internalError && current.internalErrors > 0) {
+      // A second internal_error: the server answers but can't save it. Stop, unlock.
+      end(current, "transport");
+      answered(true);
+      notice(TRANSPORT_MESSAGE);
+      return;
+    }
+    if (result.internalError) current.internalErrors += 1;
+    failed(current);
+    return;
+  }
+  answered();
+  if (result.kind === "ok") {
+    // A result to show (replayed or not) opens the result gate in the same update. A `GET`
+    // sent after this attempt may have answered first with the same state: the result is
+    // still the player's own, so its gate opens.
+    const resultId = result.data.result?.result_id ?? null;
+    if (!acceptEnvelope(result.data, result.seq, resultId) && resultId !== null) {
+      showLateResult(result.data.state, resultId);
+    }
+    end(current, "sent");
+    return;
+  }
+  if (result.status === 401) {
+    end(current, "logged-out");
+    loggedOut();
+    return;
+  }
+  const view = result.error.state;
+  if (view) {
+    end(current, "refused");
+    acceptView(view, result.seq);
+    notice(refusalMessage(result.error.code, result.error.message, view, shown));
+    return;
+  }
+  // A refusal without a view (a bad body): ask for the current game once.
+  const again = new AbortController();
+  current.controller = again;
+  const refetch = await fetchGame(again.signal);
+  if (op !== current || current.controller !== again) return;
+  current.controller = null;
+  if (refetch.kind === "ok") {
+    end(current, "refetched");
+    if (acceptEnvelope(refetch.data, refetch.seq)) setChrome(null);
+    return;
+  }
+  if (refetch.kind === "refused" && refetch.status === 401) {
+    end(current, "logged-out");
+    loggedOut();
+    return;
+  }
+  end(current, "transport");
+  if (refetch.kind !== "aborted") retryFetchLater();
+}
+
+/** One attempt at `GET /api/game`, by a load or a retry of one. */
+async function attemptFetch(current: Operation | null): Promise<SequencedResult> {
+  const controller = new AbortController();
+  if (current) {
+    current.controller = controller;
+    current.dueWhenVisible = false;
+  }
+  const result = await getGame(controller.signal);
+  if (current && (op !== current || current.controller !== controller)) return result;
+  if (current) current.controller = null;
+  if (result.kind === "aborted") {
+    if (current) end(current, "aborted");
+    return result;
+  }
+  if (result.kind === "transport") {
+    if (current) failed(current);
+    else if (op === null) retryFetchLater();
+    return result;
+  }
+  answered();
+  if (current) end(current, result.kind === "ok" ? "refetched" : "refused");
+  if (result.kind === "refused" && result.status === 401) loggedOut();
+  return result;
+}
+
+/** Loads the game for a game route (`/hjem`). A failure shows the offline bar with
+ *  «Prøv igjen» and is retried on the schedule; a 401 resets and calls the onLoggedOut
+ *  listeners. Answers the first attempt's result. */
+export function loadGame(): Promise<SequencedResult> {
+  const current = op?.kind === "fetch" ? op : null;
+  if (current) {
+    stopTimers(current);
+    current.controller?.abort();
+  }
+  return attemptFetch(current);
+}
+
+/** «Prøv igjen»: sends the pending retry now, or fetches the game again. */
+export function retryNow(): void {
+  const current = op;
+  if (current === null) {
+    void attemptFetch(null);
+    return;
+  }
+  if (current.timer !== null) clearTimeout(current.timer);
+  current.timer = null;
+  current.controller?.abort();
+  current.controller = null;
+  if (current.checking) void checkThenSend(current);
+  else run(current);
+}
+
+/** Whether the next input must fetch the game first (FR-8): after a return to the tab, or
+ *  when the last answer is older than `idle_refetch_s`. */
+function needsRefetch(): boolean {
+  if (tabReturned) return true;
+  const { lastAnswerAt } = getSnapshot();
+  if (lastAnswerAt === null) return false;
+  return Date.now() - lastAnswerAt >= times().idle_refetch_s * 1000;
+}
+
+/** Fetches the game before the input; true when the input may go out as it is. */
+async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<boolean> {
+  tabReturned = false;
+  current.checking = true;
+  const controller = new AbortController();
+  current.controller = controller;
+  const result = await fetchGame(controller.signal);
+  // reset() ran, or «Prøv igjen» started the check again.
+  if (op !== current || current.controller !== controller) return false;
+  current.controller = null;
+  current.checking = false;
+  if (result.kind === "ok") {
+    answered();
+    const fresh = result.data.state;
+    const changed =
+      fresh.playthrough_id !== shown.playthrough_id || fresh.state_version !== shown.state_version;
+    if (!changed) {
+      acceptEnvelope(result.data, result.seq);
+      return true;
+    }
+    end(current, "dropped");
+    acceptEnvelope(result.data, result.seq);
+    notice(OTHER_DEVICE_MESSAGE);
+    return false;
+  }
+  if (result.kind === "refused" && result.status === 401) {
+    end(current, "logged-out");
+    loggedOut();
+    return false;
+  }
+  if (result.kind === "aborted") {
+    end(current, "aborted");
+    return false;
+  }
+  // Couldn't reach the server: the input is dropped, and the game is fetched again.
+  end(current, "dropped");
+  retryFetchLater();
+  return false;
+}
+
+/** The check before the input, then the action if the game is unchanged. */
+async function checkThenSend(current: Operation): Promise<void> {
+  if (!current.shown || !(await checkBeforeInput(current, current.shown))) return;
+  await attemptAction(current);
+}
+
+export function sendAction(action: GameAction, shown: PlayerView): Promise<SendOutcome> {
+  if (op?.kind === "action") return Promise.resolve("busy");
+  if (getSnapshot().offline || op !== null) return Promise.resolve("offline");
+  const request: GameRequest = {
+    request_id: crypto.randomUUID(),
+    playthrough_id: shown.playthrough_id,
+    month: monthFor(action, shown),
+    action,
+  };
+  return new Promise<SendOutcome>((resolve) => {
+    const current: Operation = {
+      kind: "action",
+      shown,
+      failures: 0,
+      internalErrors: 0,
+      timer: null,
+      noticeTimer: null,
+      dueWhenVisible: false,
+      controller: null,
+      checking: false,
+      finish: resolve,
+    };
+    op = current;
+    setChrome(null);
+    setPendingAction({ action, request, stillTrying: false });
+    announce(SAVING_MESSAGE);
+    current.noticeTimer = setTimeout(() => {
+      current.noticeTimer = null;
+      if (op !== current) return;
+      setStillTrying();
+      announce(STILL_TRYING_MESSAGE);
+    }, times().saving_notice_s * 1000);
+    void (needsRefetch() ? checkThenSend(current) : attemptAction(current));
+  });
+}
+
+function onOnline(): void {
+  navigatorOffline = false;
+  updateOffline();
+  // A retry is waiting: send it now. With none, fetch the game once (AD-18), so what
+  // another device did meanwhile shows; an input is never queued.
+  if (op !== null) {
+    if (op.controller === null) retryNow();
+  } else if (getSnapshot().envelope !== null) {
+    void attemptFetch(null);
+  }
+}
+
+function onOffline(): void {
+  navigatorOffline = true;
+  updateOffline();
+}
+
+function onVisibility(): void {
+  if (document.visibilityState === "hidden") {
+    hidden = true;
+    return;
+  }
+  if (hidden) {
+    hidden = false;
+    tabReturned = true;
+  }
+  const current = op;
+  if (current?.dueWhenVisible) {
+    current.dueWhenVisible = false;
+    run(current);
+  }
+}
+
+// reset() cancels every retry, and the store it cleared keeps only the network's state.
+onReset(() => {
+  const current = op;
+  op = null;
+  transportOffline = false;
+  tabReturned = false;
+  if (current) {
+    stopTimers(current);
+    current.controller = null;
+    current.finish("aborted");
+  }
+  updateOffline(true);
+});
+
+// Installed once, in the browser.
+if (typeof window !== "undefined") {
+  navigatorOffline = !navigator.onLine;
+  hidden = document.visibilityState === "hidden";
+  window.addEventListener("online", onOnline);
+  window.addEventListener("offline", onOffline);
+  document.addEventListener("visibilitychange", onVisibility);
+  updateOffline(true);
 }
 
 function getServerSnapshot(): GameStoreState {

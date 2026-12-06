@@ -185,7 +185,7 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Confirm before continuing | 08, 17 | If a crisis trigger is true, the crisis check shows on the hub and in the bank, and the CTA asks first (FR-49). Month 59: «Krise i desember hvis du fortsetter nå … Desember er siste sjanse før slutten.» Month 60: «Spillet slutter med gjeld hvis du fortsetter nå», and «Fortsett likevel» leads to the loss ending. |
 | Months 59–60 | 17 | The consumer loan is locked with the reason (rule 6). In month 60 next month's previews are empty (FR-49). |
 | After the ending | 25 | The ending is read-only until a new life starts (FR-43). |
-| Offline | Any | The screen stays readable, options and next month are locked (`aria-disabled`, described by the bar), and a bar says «Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.» (FR-8). Announced once through the page's live region. |
+| Offline | Any | The screen stays readable, options and next month are locked (`aria-disabled`, described by the bar), and a bar says «Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.» (FR-8). Announced once through the page's live region. Coming back online is announced once too: «Du er på nett igjen.» (decided 2026-12-06, Story 2.8). |
 | Logged out elsewhere | Any | After «Logg ut overalt», a password change or a reset elsewhere, the next action shows Log in with «Du ble logget ut. Logg inn igjen for å spille videre.» The game is unchanged (FR-5). |
 | Quiet month | 08 | The heading is "Denne måneden", the chips show wage, spending and interest, and «Hva gikk pengene til?» opens the month summary. No event text. |
 | Automatic transfer | 08 | The month summary has a line «Flyttet fra sparekontoen» with the amount and «Brukskontoen hadde ikke nok» (FR-45). |

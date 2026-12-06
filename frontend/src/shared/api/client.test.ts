@@ -16,7 +16,7 @@ import {
   signUp,
 } from "./client";
 import { reset } from "./reset";
-import { getSnapshot, setChrome } from "./store";
+import { acceptEnvelope, getSnapshot, setChrome, setPendingAction } from "./store";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 
@@ -134,7 +134,7 @@ describe("the API client", () => {
     await vi.waitFor(() => expect(signal).toBeDefined());
     controller.abort();
     expect(signal!.aborted).toBe(true);
-    expect(await pending).toEqual({ kind: "aborted" });
+    expect(await pending).toMatchObject({ kind: "aborted" });
   });
 
   it("the caller's signal aborts the request without AbortSignal.any", async () => {
@@ -155,13 +155,13 @@ describe("the API client", () => {
     await vi.waitFor(() => expect(signal).toBeDefined());
     controller.abort();
     expect(signal!.aborted).toBe(true);
-    expect(await pending).toEqual({ kind: "aborted" });
+    expect(await pending).toMatchObject({ kind: "aborted" });
   });
 
   it("an already aborted signal sends nothing", async () => {
     const controller = new AbortController();
     controller.abort();
-    expect(await getGame(controller.signal)).toEqual({ kind: "aborted" });
+    expect(await getGame(controller.signal)).toMatchObject({ kind: "aborted" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -173,7 +173,7 @@ describe("the API client", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     controller.abort();
     answer(json(200, NONE_ENVELOPE));
-    expect(await check).toEqual({ kind: "aborted" });
+    expect(await check).toMatchObject({ kind: "aborted" });
 
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     expect(await logOut()).toEqual({ kind: "ok", data: undefined });
@@ -181,8 +181,119 @@ describe("the API client", () => {
 
   it("returns the game on a 200 and puts it in the game store", async () => {
     fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
-    expect(await getGame()).toEqual({ kind: "ok", data: NONE_ENVELOPE });
+    expect(await getGame()).toMatchObject({ kind: "ok", data: NONE_ENVELOPE });
     expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+  });
+
+  it("numbers every game request when it is sent, and a GET leaves a newer envelope be", async () => {
+    let answer: (response: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const older = getGame();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    fetchMock.mockResolvedValueOnce(json(200, SETUP_ENVELOPE));
+    const body = {
+      request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      playthrough_id: null,
+      month: 1,
+      action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+    };
+    const newer = await postAction(body);
+    acceptEnvelope(SETUP_ENVELOPE, newer.seq);
+    answer(json(200, NONE_ENVELOPE));
+    const stale = await older;
+    expect(stale.seq).toBeLessThan(newer.seq);
+    expect(getSnapshot().envelope).toEqual(SETUP_ENVELOPE);
+  });
+
+  it("a GET waits while a game action is out, and goes once it settles", async () => {
+    const body = {
+      request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      playthrough_id: null,
+      month: 1,
+      action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+    };
+    setPendingAction({ action: body.action, request: body, stillTrying: false });
+    fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
+    const waiting = getGame();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(fetchMock).not.toHaveBeenCalled();
+    setPendingAction(null);
+    expect(await waiting).toMatchObject({ kind: "ok" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("a GET waiting on an action answers aborted when its caller's signal aborts", async () => {
+    const body = {
+      request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      playthrough_id: null,
+      month: 1,
+      action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+    };
+    setPendingAction({ action: body.action, request: body, stillTrying: false });
+    const controller = new AbortController();
+    const waiting = getGame(controller.signal);
+    controller.abort();
+    expect(await waiting).toMatchObject({ kind: "aborted" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a GET waits for an action at most the request timeout, then sends", async () => {
+    vi.useFakeTimers();
+    try {
+      const body = {
+        request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+        playthrough_id: null,
+        month: 1,
+        action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+      };
+      setPendingAction({ action: body.action, request: body, stillTrying: false });
+      fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
+      const waiting = getGame();
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(fetchMock).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await waiting).toMatchObject({ kind: "ok" });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a GET waiting on an action sends nothing if reset() runs meanwhile", async () => {
+    const body = {
+      request_id: "0b7f8a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      playthrough_id: null,
+      month: 1,
+      action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
+    };
+    setPendingAction({ action: body.action, request: body, stillTrying: false });
+    const waiting = getGame();
+    reset();
+    expect(await waiting).toMatchObject({ kind: "aborted" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a game request still out after 15 s is aborted as a transport failure", async () => {
+    vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      fetchMock.mockImplementation(
+        (request) =>
+          new Promise((_, reject) => {
+            signal = request.signal;
+            request.signal.addEventListener("abort", () =>
+              reject(new DOMException("", "AbortError")),
+            );
+          }),
+      );
+      const pending = getGame();
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(signal!.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toMatchObject({ kind: "transport" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("clears an earlier chrome line when a fresh game arrives", async () => {
@@ -206,7 +317,7 @@ describe("the API client", () => {
       action: { type: "start" as const, life_goal: "save_big" as const, library_version: "v1" },
     };
     fetchMock.mockResolvedValue(json(500, { code: "internal_error", message: "x" }));
-    expect(await postAction(body)).toEqual({ kind: "transport" });
+    expect(await postAction(body)).toMatchObject({ kind: "transport", internalError: true });
     expect(fetchMock).toHaveBeenCalledOnce();
     const request = fetchMock.mock.calls[0][0];
     expect(request.method).toBe("POST");
@@ -214,7 +325,7 @@ describe("the API client", () => {
     expect(await request.json()).toEqual(body);
 
     fetchMock.mockResolvedValue(json(200, SETUP_ENVELOPE));
-    expect(await postAction(body)).toEqual({ kind: "ok", data: SETUP_ENVELOPE });
+    expect(await postAction(body)).toMatchObject({ kind: "ok", data: SETUP_ENVELOPE });
     expect(getSnapshot().envelope).toBeNull();
   });
 
@@ -307,7 +418,6 @@ describe("the API client", () => {
   it.each([
     ["no answer", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["unavailable", () => Promise.resolve(json(503, { code: "unavailable", message: "x" }))],
-    ["internal_error", () => Promise.resolve(json(500, { code: "internal_error", message: "x" }))],
     ["origin_refused", () => Promise.resolve(json(403, { code: "origin_refused", message: "x" }))],
     [
       "no envelope",
@@ -317,6 +427,26 @@ describe("the API client", () => {
     fetchMock.mockImplementation(answer);
     expect(await signUp(BODY)).toEqual({ kind: "transport" });
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("treats internal_error as a transport failure marked for the game client", async () => {
+    fetchMock.mockResolvedValue(json(500, { code: "internal_error", message: "x" }));
+    expect(await signUp(BODY)).toEqual({ kind: "transport", internalError: true });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("never times out an account call", async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (response: Response) => void = () => {};
+      fetchMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      const pending = signUp(BODY);
+      await vi.advanceTimersByTimeAsync(60_000);
+      answer(new Response(null, { status: 204 }));
+      expect(await pending).toEqual({ kind: "ok", data: undefined });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reset() aborts a request in flight, and its answer is ignored", async () => {
@@ -334,7 +464,7 @@ describe("the API client", () => {
     await vi.waitFor(() => expect(signal).toBeDefined());
     reset();
     expect(signal!.aborted).toBe(true);
-    expect(await pending).toEqual({ kind: "aborted" });
+    expect(await pending).toMatchObject({ kind: "aborted" });
   });
 
   it("ignores an answer that arrives after reset()", async () => {
@@ -344,6 +474,6 @@ describe("the API client", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     reset();
     answer(json(200, NONE_ENVELOPE));
-    expect(await pending).toEqual({ kind: "aborted" });
+    expect(await pending).toMatchObject({ kind: "aborted" });
   });
 });

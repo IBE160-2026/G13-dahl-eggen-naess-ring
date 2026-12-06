@@ -9,9 +9,14 @@
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
 // the event's id. The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
 // result closes it in the store, which leads to the gate behind it. A 401 resets the client
-// and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
-// transport failure asks the player to check the network. A refusal that lands on the hub
+// and goes to /logg-inn?utlogget=1, also when a retry in the background finds the session
+// gone. Another refusal shows the server's own message. A refusal that lands on the hub
 // (a choice already made in another tab) shows its line there.
+//
+// Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
+// it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
+// pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
+// once it is still trying.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -19,13 +24,12 @@ import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
-import { getGame } from "@/shared/api/client";
-import { useGame } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE } from "@/shared/api/messages";
-import { reset } from "@/shared/api/reset";
+import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
+import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { closeResult } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 
@@ -38,22 +42,24 @@ const TITLES: Record<Exclude<Gate, "result" | "setup" | "event">, string> = {
 
 export function HjemStatus() {
   const router = useRouter();
-  const { envelope, session, pending, chrome } = useGame();
+  const { envelope, session, pendingAction, offline, chrome } = useGame();
   const [failure, setFailure] = useState<string | null>(null);
   const started = useRef(false);
+
+  // A 401 on any game request has reset the client already.
+  useEffect(() => onLoggedOut(() => router.replace(LOGGED_OUT_HREF)), [router]);
 
   useEffect(() => {
     // Once per page, also under React's development double effects.
     if (started.current) return;
     started.current = true;
-    void getGame().then((result) => {
-      if (result.kind === "refused" && result.status === 401) {
-        reset();
-        router.replace(LOGGED_OUT_HREF);
-      } else if (result.kind === "refused") setFailure(result.error.message);
-      else if (result.kind === "transport") setFailure(TRANSPORT_MESSAGE);
+    void loadGame().then((result) => {
+      if (result.kind === "refused" && result.status !== 401) setFailure(result.error.message);
     });
-  }, [router]);
+  }, []);
+
+  // «Prøv igjen» in the bar while no action is pending; a pending one has it in its line.
+  const bar = offline && <OfflineBar onRetry={pendingAction ? undefined : retryNow} />;
 
   if (!envelope) {
     if (failure) {
@@ -61,6 +67,14 @@ export function HjemStatus() {
         <div className={styles.view}>
           <h1>Hjem</h1>
           <p>{failure}</p>
+        </div>
+      );
+    }
+    if (offline) {
+      return (
+        <div className={styles.view}>
+          {bar}
+          <h1>Hjem</h1>
         </div>
       );
     }
@@ -91,33 +105,37 @@ export function HjemStatus() {
         ? `event:${monthEvent.event_id}`
         : gate;
 
+  const state = { pendingAction, offline, chrome };
   return (
-    <FocusManager gateKey={gateKey} title={title} message={chrome}>
-      {gate === "start" && view.start ? (
-        <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
-      ) : gate === "setup" && avatar ? (
-        <AvatarScreen view={view} avatar={avatar} pending={pending} chrome={chrome} />
-      ) : gate === "setup" && gift ? (
-        <GiftScreen view={view} gift={gift} pending={pending} chrome={chrome} />
-      ) : gate === "event" && monthEvent ? (
-        <EventScreen view={view} event={monthEvent} pending={pending} chrome={chrome} />
-      ) : result ? (
-        <ResultView
-          result={result}
-          calendar={view.calendar}
-          look={view.life?.look}
-          onContinue={closeResult}
-        />
-      ) : (
-        <div className={styles.view}>
-          <h1 tabIndex={-1}>Hjem</h1>
-          <p>Du er logget inn.</p>
-          {chrome && <p>{chrome}</p>}
-          <p>
-            <Link href="/meny">Meny</Link>
-          </p>
-        </div>
-      )}
-    </FocusManager>
+    <>
+      {bar}
+      <FocusManager gateKey={gateKey} title={title} message={chrome}>
+        {gate === "start" && view.start ? (
+          <LifeGoalScreen view={view} start={view.start} {...state} />
+        ) : gate === "setup" && avatar ? (
+          <AvatarScreen view={view} avatar={avatar} {...state} />
+        ) : gate === "setup" && gift ? (
+          <GiftScreen view={view} gift={gift} {...state} />
+        ) : gate === "event" && monthEvent ? (
+          <EventScreen view={view} event={monthEvent} {...state} />
+        ) : result ? (
+          <ResultView
+            result={result}
+            calendar={view.calendar}
+            look={view.life?.look}
+            onContinue={closeResult}
+          />
+        ) : (
+          <div className={styles.view}>
+            <h1 tabIndex={-1}>Hjem</h1>
+            <p>Du er logget inn.</p>
+            {chrome && <p>{chrome}</p>}
+            <p>
+              <Link href="/meny">Meny</Link>
+            </p>
+          </div>
+        )}
+      </FocusManager>
+    </>
   );
 }

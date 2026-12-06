@@ -78,4 +78,39 @@ describe("EventOption", () => {
     expect(button).not.toHaveAttribute("aria-describedby");
     expect(button.querySelector('[data-icon="lock"]')).toBeNull();
   });
+
+  it("still trying: «Prøver fortsatt …» in the same place", () => {
+    render(
+      <EventOption
+        text="Spar alt"
+        amountText="10 000 kr spart"
+        saving
+        stillTrying
+        locked
+        onChoose={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Spar alt Prøver fortsatt …" })).toBeVisible();
+  });
+
+  it("offline: described by the bar as well as by its own reason", () => {
+    render(
+      <>
+        <p id="bar">Ingen nett.</p>
+        <EventOption
+          text="Reparere"
+          amountText="−2 500 kr"
+          saving={false}
+          locked
+          unavailable
+          reason="Mangler 2 500 kr"
+          describedBy="bar"
+          onChoose={() => {}}
+        />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: /Reparere/ })).toHaveAccessibleDescription(
+      "Mangler 2 500 kr Ingen nett.",
+    );
+  });
 });

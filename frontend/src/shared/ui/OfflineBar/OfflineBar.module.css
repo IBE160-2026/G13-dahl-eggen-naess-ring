@@ -1,0 +1,38 @@
+/* The offline bar (DESIGN: offline-bar; mockup `.net`): ink with paper text, rounded.lg. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 700;
+}
+
+.text {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+/* Paper on ink, underlined like the ghost button; the focus ring sits outside the halo on
+   ink-filled controls (DESIGN: Focus ring). */
+.retry {
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-paper);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* An ink outline would vanish on the bar: paper, outside the coral halo. */
+.retry:focus-visible {
+  outline-color: var(--color-paper) !important;
+  outline-offset: 8px;
+}
