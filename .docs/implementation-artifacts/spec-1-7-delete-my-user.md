@@ -183,6 +183,7 @@ Code review of PR #201 (2026-12-03), after the build's own review (C1–C24 in t
 ## Spec Change Log
 
 - **2026-12-03, PR #201 code review (decided by the reviewer, SE):** login no longer writes only its session. `create_session` also writes `users.last_active_at`, because a visit shorter than one slide lost its only activity mark when `account.expired_sessions` deleted the expired session before `account.inactive_accounts` ran. The auth dependency is no longer the only writer (spine AD-10, Accounts and Jobs rows; `epics.md` Story 1.7; `epic-1-context.md`). Same review: a `204` on deletion announces «Brukeren er slettet.» (UX-DR33).
+- **2026-12-06, herding 4 (#244, retro R1, decided by the user, SN):** the frozen 401 rule above ("if the previous attempt ended in a transport failure, go to `/`") is narrowed. After a lost delete, a `200` on the one `GET /api/game` proves the user was not deleted, so the next attempt's `401` (a wrong password at the limit, or a logout elsewhere) goes to `LOGGED_OUT_HREF` like any logout. Only a check that couldn't decide (transport or another refusal) lets that `401` mean «deleted» (`/`, no message). Reason: a false «deleted» breaks the privacy promise (FR-44, NFR-3), while a false «logged out» (a delete still running on the server that committed after the check) is only confusing. This reverses triage C10 below. `epics.md` Story 1.7 is updated in the same branch; see [spec-gh-244-herding-sesjonslogg-issues-4.md](spec-gh-244-herding-sesjonslogg-issues-4.md).
 
 ## Review Triage Log
 

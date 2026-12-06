@@ -5,6 +5,10 @@
 // anything else (AD-12). The link is checked only when the button is pressed, never on load,
 // and the page fetches nothing before that. Saving is single-flight and never retried
 // (AD-18): after a lost response, one GET /api/game tells whether it worked. No entry check.
+// Known limitation (retro R12, #244, accepted 2026-12-06): a device that was already logged in
+// before it opened the link gets 200 from that check either way, so a lost answer there reads
+// as success even if the reset never landed. It needs a logged-in device, a reset link and a
+// lost answer at once; the old password then still works, and the player can reset again.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";

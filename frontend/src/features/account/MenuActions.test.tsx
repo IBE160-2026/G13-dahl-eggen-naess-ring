@@ -887,17 +887,43 @@ describe("/meny: the «Slett bruker» sheet", () => {
     expect(submit(again, "Prøv igjen")).toBeInTheDocument();
   });
 
-  it("after a lost delete, a 401 on «Prøv igjen» means it was done: / with no message", async () => {
+  it.each([
+    ["transport", { kind: "transport" }],
+    ["another refusal", refused(503, "unavailable")],
+  ])(
+    "after a lost delete whose check couldn't decide (%s), a 401 on «Prøv igjen» means it was done: / with no message",
+    async (_, check) => {
+      const user = userEvent.setup();
+      deleteAccount.mockResolvedValueOnce({ kind: "transport" });
+      await renderMenu();
+      getGame.mockResolvedValueOnce(check as unknown as GameApiResult);
+      const sheet = await openDelete(user);
+      await confirmDelete(user, sheet);
+      expect(within(sheet).getByText(TRANSPORT)).toBeInTheDocument();
+      deleteAccount.mockResolvedValueOnce(NOT_LOGGED_IN);
+      await confirmDelete(user, sheet, "riktig hest", "Prøv igjen");
+      expect(deleteAccount).toHaveBeenCalledTimes(2);
+      expect(reset).toHaveBeenCalledOnce();
+      expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+      expect(announce).toHaveBeenCalledExactlyOnceWith(TRANSPORT);
+    },
+  );
+
+  it("after a lost delete whose check got 200, a 401 on «Prøv igjen» is a logout (retro R1)", async () => {
     const user = userEvent.setup();
     deleteAccount.mockResolvedValueOnce({ kind: "transport" });
     await renderMenu();
     const sheet = await openDelete(user);
     await confirmDelete(user, sheet);
+    // The menu's default GET /api/game answers 200: the user was not deleted.
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(within(sheet).getByText(TRANSPORT)).toBeInTheDocument();
     deleteAccount.mockResolvedValueOnce(NOT_LOGGED_IN);
     await confirmDelete(user, sheet, "riktig hest", "Prøv igjen");
     expect(deleteAccount).toHaveBeenCalledTimes(2);
     expect(reset).toHaveBeenCalledOnce();
-    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+    expect(announce).toHaveBeenCalledExactlyOnceWith(TRANSPORT);
   });
 
   it("a 401 after a lost delete and then a wrong password goes to the login page", async () => {
