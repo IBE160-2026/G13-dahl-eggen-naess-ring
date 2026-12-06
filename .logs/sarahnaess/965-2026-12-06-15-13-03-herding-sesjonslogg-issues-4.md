@@ -37,7 +37,7 @@ Bygge den godkjente specen fra forrige økt på `herding/sesjonslogg-issues-4`.
 - `ea01cae`: specen er satt til `done`, med triage-logg. Retroradene R1, R5 og R12 viser hvordan hvert funn ble løst.
 - Reviewen ga 8 funn: 3 er rettet (en test for «en annen avvisning» på sjekken, en assert i den nye testen, og en presisering i README om migreringsnummer), 2 er avvist fordi beslutningen i intensjonen dekker dem, og 3 stemte ikke.
 - Frontend: lint, format, `tsc --noEmit` og Vitest er grønne, 342 tester. Lint-regelen for fargekoder leser «#244» i en teststreng som en hex-farge, så testnavnet sier «retro R1».
-- Grenen er ikke pushet, og PR-en er ikke åpnet. PR-en skal ha `Closes #244`, `Closes #245`, `Closes #241` og `Closes #243`.
+- Grenen er pushet, og [PR #250](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/250) er åpnet etter PR-malen, med `Closes #244`, `Closes #245`, `Closes #241` og `Closes #243`. Den venter på review fra en annen i gruppa.
 
 ### Åpne punkter
 Ingen.
