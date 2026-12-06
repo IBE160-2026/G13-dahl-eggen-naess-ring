@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForHydration,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -42,6 +43,7 @@ test("a new player signs up, checks the address, and lands on /hjem logged in", 
   const email = uniqueEmail();
   await page.goto("/ny-bruker");
   await expect(page).toHaveTitle("Lag bruker · LifeMode");
+  await waitForHydration(page);
 
   await fillForm(page, email, "riktig hest batteri", "Mak");
   await expect(page.getByText("Hei Mak! Konsert lørdag?")).toBeVisible();
@@ -78,6 +80,7 @@ test("a new player signs up, checks the address, and lands on /hjem logged in", 
 
 test("invalid input shows every field error at once, with focus on the first", async ({ page }) => {
   await page.goto("/ny-bruker");
+  await waitForHydration(page);
   // Passes the browser's own checks (required, type=email); the server refuses all three.
   await fillForm(page, "ola@eksempel", "kort123", "a");
   await page.getByRole("button", { name: "Fortsett" }).click();
@@ -105,6 +108,7 @@ test("an address in use comes back on the email field with both links", async ({
   expect(first.status()).toBe(204);
 
   await page.goto("/ny-bruker");
+  await waitForHydration(page);
   await fillForm(page, email.toUpperCase(), "et annet passord", "Mak");
   await page.getByRole("button", { name: "Fortsett" }).click();
   await page.getByRole("button", { name: "Lag bruker" }).click();
@@ -142,6 +146,7 @@ for (const width of WIDTHS) {
       await expectOneLiveRegion(page);
       await expectNoSeriousAxeFindings(page);
 
+      await waitForHydration(page);
       await fillForm(page, uniqueEmail(), "riktig hest batteri", "Mak");
       await page.getByRole("button", { name: "Fortsett" }).click();
       await expect(checkHeading(page)).toBeFocused();
@@ -170,3 +175,43 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+test("a click before the page has loaded sends the form by POST, never in the address", async ({
+  page,
+}) => {
+  // Block the page's scripts, so the form stays plain HTML, as on a slow machine before React
+  // has hydrated it. A delay alone is a race: React can attach in time and take the click.
+  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+  const forms = [
+    {
+      path: "/ny-bruker",
+      button: "Fortsett",
+      fields: { email: "ola@eksempel.no", password: "riktig hest batteri", nickname: "Mak" },
+    },
+    {
+      path: "/logg-inn",
+      button: "Logg inn",
+      fields: { email: "ola@eksempel.no", password: "riktig hest batteri" },
+    },
+    { path: "/glemt-passord", button: "Send lenke", fields: { email: "ola@eksempel.no" } },
+  ];
+  for (const { path, button, fields } of forms) {
+    await page.goto(path, { waitUntil: "commit" });
+    for (const [name, value] of Object.entries(fields)) {
+      await page.locator(`input[name="${name}"]`).fill(value);
+    }
+    // The click must really send the plain form, or the test proves nothing.
+    const sent = page.waitForRequest(
+      (request) => request.isNavigationRequest() && new URL(request.url()).pathname === path,
+    );
+    await page.getByRole("button", { name: button, exact: true }).click();
+    const request = await sent;
+    expect(request.method()).toBe("POST");
+    expect(new URL(request.url()).search).toBe("");
+    // The page comes back: the POST is answered with the page, and the form is shown again
+    // at an address without a query.
+    expect((await request.response())?.status()).toBe(200);
+    await page.waitForURL((url) => url.pathname === path && url.search === "");
+    await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible();
+  }
+});

@@ -1,7 +1,9 @@
 // The page session's epoch (AD-18). reset() aborts every request in flight and starts a new
 // epoch, so no response to a request sent before it is used after it. Logout, deletion and a
 // completed sign-up or reset call it, and so does a 401 on a game route. It clears the game
-// store too, so nothing from an earlier player shows.
+// store and the live region too, so nothing from an earlier player shows or is read out
+// (Story 2.10). A caller announces its own message after reset(), never before.
+import { clearAnnouncements } from "@/shared/ui/LiveRegion/announce";
 import { clearStore } from "./store";
 
 let epoch = 0;
@@ -34,4 +36,5 @@ export function reset(): void {
   inFlight.clear();
   epoch += 1;
   clearStore();
+  clearAnnouncements();
 }

@@ -117,3 +117,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-9-reach-the-app-in-the-playtest-environment.md`
   summary: Check how the daily check's `"level":"error"` filter (`.github/workflows/daily-check.yml`) behaves on real `railway logs --json` output: it must catch a planted error line, and must give 0 on a normal day (no stderr lines Railway tags as error from Uvicorn, Alembic or Caddy, and no Caddy errors on client aborts or deploy 502s).
   evidence: Unverified (maybe-false, medium if true). Review 1 of Story 1.9 (V3, B8, E3): nobody has seen Railway's `--json` shape. It needs a Railway account, so it belongs to the follow-up PR `Story 1.9: spike-resultater` (spike item 15).
+
+## Deferred from: code review of spec-2-10-see-only-my-own-game.md (2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-10-see-only-my-own-game.md`
+  summary: `epic-2-context.md` still tells Story 2.4 to replace the old branch and decide how, although 2.4 is done (#223).
+  evidence: `epic-2-context.md:36`. It is an agent-context file, so it is updated when Epic 2's context is next refreshed.
