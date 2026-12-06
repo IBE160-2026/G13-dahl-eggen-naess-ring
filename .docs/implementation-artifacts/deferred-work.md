@@ -131,3 +131,12 @@
 
 - The daily check (`.github/workflows/daily-check.yml`) passes when `railway logs --since 1d --json` returns zero lines (wrong service name, token scope, no deployment), so a check that read no logs is green. Unverified (medium if true): zero lines may be normal, since the backend runs with `--no-access-log`. Spike item 15 settles it by reading a normal day's real output. If a normal day has lines, fail on zero lines for `backend`.
 - (Resolved 2026-12-06 in the same code review: the check-head patch rewrote the sentence.) `spec-1-9-caddy-healthcheck-and-schema-head-check.md` said «The last two fake one side» about the `check-head` tests, but `test_schema_check_head_reads_the_real_heads` fakes nothing (it only reads the database). Cosmetic; correct the sentence the next time that spec is touched.
+
+## Deferred from: scope split of Story 2.6 (2026-12-06)
+
+- source_spec: none
+  summary: Story 2.6, part 2: the first screen (surface 01) gets the mirror-selfie scene built with Story 2.3's `Scene` primitive and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8, spec 2.3).
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It doesn't depend on the month loop and can be merged on its own as a `Story 2.6:` PR.
+- source_spec: none
+  summary: Story 2.6, part 3: CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms.
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It needs the continue action from part 1 and comes as its own `Story 2.6:` PR after it.
