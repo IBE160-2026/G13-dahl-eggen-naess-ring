@@ -5,16 +5,21 @@ folders and the real kernel in `backend/tests/test_kernel.py`.
 """
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from app.shared.engine.actions import StartAction
+from app.shared.engine.actions import ActionModel, StartAction
+from app.shared.engine.choices import record_choice
+from app.shared.engine.content_model import EffectParams, EffectRef
 from app.shared.engine.context import KernelContext
+from app.shared.engine.draws import Draws
+from app.shared.engine.effects import apply_effects
 from app.shared.engine.format import format_kroner, render
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
+from app.shared.engine.selection import SelectionSection, StoredItem
 from app.shared.engine.state import (
     STATE_SCHEMA,
     GameCore,
@@ -126,6 +131,7 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
         ("ledger", "kernel"),
         ("choices", "kernel"),
         ("results", "kernel"),
+        ("selection", "kernel"),
         ("notes", "notes"),
         ("other", "other"),
     ]
@@ -210,6 +216,87 @@ def test_pending_precedence(
     assert pending_for(core, facts) == expected
 
 
+@pytest.mark.parametrize(
+    ("status", "gift_done", "month", "stored", "chosen", "expected"),
+    [
+        # Past the gift, an event stored for this month and no choice for it yet.
+        ("active", True, 1, "E-004", None, "event"),
+        # A choice for another event, or for this one in another month, doesn't close it.
+        ("active", True, 1, "E-004", ("E-001", 1), "event"),
+        ("active", True, 1, "E-004", ("E-004", 0), "event"),
+        # Chosen this month: nothing is pending.
+        ("active", True, 1, "E-004", ("E-004", 1), "none"),
+        # The setup steps win; an event stored for another month or none stored is closed.
+        ("active", False, 1, "E-004", None, "setup_gift"),
+        ("active", True, 2, "E-004", None, "none"),
+        ("active", True, 1, None, None, "none"),
+        ("ended", True, 1, "E-004", None, "none"),
+    ],
+)
+def test_pending_event_row(
+    status: str,
+    gift_done: bool,
+    month: int,
+    stored: str | None,
+    chosen: tuple[str, int] | None,
+    expected: str,
+) -> None:
+    state = _state(_kernel())
+    core = section(state, GameCore).model_copy(update={"status": status})
+    state = with_section(state, core)
+    item = StoredItem(id=stored, version=1) if stored is not None else None
+    state = with_section(state, SelectionSection(month=month, event=item))
+    if chosen is not None:
+        event_id, chosen_month = chosen
+        state, _ = record_choice(
+            state,
+            month=chosen_month,
+            event_id=event_id,
+            event_version=1,
+            option=0,
+            stress=0,
+            social=0,
+        )
+    facts = {"life_goal": "save_big", "avatar_done": True, "gift_done": gift_done}
+    assert pending_for(core, facts, state) == expected
+
+
+# --- upgrades ---------------------------------------------------------------------------------
+
+
+def test_a_schema_1_document_upgrades_to_the_selection_and_the_generic_results() -> None:
+    kernel = _kernel()
+    document = _state(kernel).model_dump(mode="json")
+    del document["selection"]
+    document["core"]["state_schema"] = 1
+    old_entry = {
+        "id": "1-1",
+        "choice": 1,
+        "event_id": "E-000",
+        "option": 1,
+        "saved": 5000,
+        "spent": 5000,
+        "current_before": 10000,
+        "current_after": 0,
+        "savings_before": 0,
+        "savings_after": 5000,
+    }
+    document["results"] = {"month": 1, "entries": [old_entry]}
+    upgraded = upgrade(document)
+    assert upgraded["core"]["state_schema"] == STATE_SCHEMA == 2
+    assert upgraded["selection"] == {"month": 0, "event": None}
+    (entry,) = upgraded["results"]["entries"]
+    assert "saved" not in entry and "spent" not in entry
+    assert entry["lines"] == [
+        {"kind": "saved", "amount": 5000, "cause": "choice:1", "effect": None},
+        {"kind": "spent", "amount": -5000, "cause": "choice:1", "effect": None},
+    ]
+    state = kernel.state_type.model_validate(upgraded)
+    assert section(state, SelectionSection) == SelectionSection()
+    # The upgrade never touches the document it was given (a read never writes back).
+    assert "selection" not in document and document["core"]["state_schema"] == 1
+
+
 # --- view --------------------------------------------------------------------------------
 
 
@@ -265,3 +352,133 @@ def test_render_fills_named_placeholders() -> None:
     assert render("Hei, {nickname}!", {"nickname": "Mak"}) == "Hei, Mak!"
     with pytest.raises(KeyError):
         render("{month}", {})
+
+
+# --- effect handlers (AD-21, Story 2.5) ------------------------------------------------------
+
+
+class _Params(EffectParams):
+    amount: int = 0
+
+
+def _possible(state: Any, params: Any, ctx: Any) -> bool:
+    return True
+
+
+def _apply_notes(state: Any, params: Any, cause: str, ctx: Any) -> Any:
+    return with_section(state, Notes(note=cause))
+
+
+def test_an_effect_handler_is_owned_by_its_slice_and_listed_by_kind() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("notes")
+    builder.add_state_section("notes", Notes, 10)
+    builder.add_effect_handler("note", _Params, _possible, _apply_notes)
+    builder.add_effect_handler("another", _Params, _possible, _apply_notes)
+    kernel = builder.build()
+    assert [(h.kind, h.owner) for h in kernel.effect_handlers] == [
+        ("another", "notes"),
+        ("note", "notes"),
+    ]
+    assert kernel.effect_table["note"].param_model is _Params
+    assert "effect_handler note owner=notes _Params" in kernel.order_lines()
+
+
+@pytest.mark.parametrize(
+    ("register", "message"),
+    [
+        (
+            lambda b: (
+                b.add_effect_handler("note", _Params, _possible, _apply_notes),
+                b.add_effect_handler("note", _Params, _possible, _apply_notes),
+            ),
+            "effect kind 'note' has two handlers",
+        ),
+        (
+            lambda b: b.add_effect_handler("Note", _Params, _possible, _apply_notes),
+            "isn't a name",
+        ),
+        (
+            lambda b: b.add_effect_handler("note", Notes, _possible, _apply_notes),
+            "must subclass EffectParams",
+        ),
+    ],
+)
+def test_build_refuses_a_bad_effect_handler(register: Any, message: str) -> None:
+    builder = KernelBuilder()
+    builder.add_slice("stub")
+    with pytest.raises(KernelError, match=message):
+        register(builder)
+        builder.build()
+
+
+def test_an_effect_handler_needs_a_slice() -> None:
+    with pytest.raises(KernelError):
+        KernelBuilder().add_effect_handler("note", _Params, _possible, _apply_notes)
+
+
+def test_an_effect_that_writes_another_slices_section_is_refused() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("notes")
+    builder.add_state_section("notes", Notes, 10)
+    builder.add_slice("other")
+    builder.add_state_section("other", Other, 20)
+    builder.add_effect_handler("poke", _Params, _possible, _write_other_effect)
+    kernel = builder.build()
+    ctx = KernelContext(
+        content=content_set().libraries["v1"],
+        config=content_set().configs["v1"],
+        facts={},
+        draws=Draws(seed=1),
+        effects=kernel.effects,
+    )
+    ref = EffectRef.model_validate({"kind": "poke", "amount": 1})
+    with pytest.raises(KernelError, match="changed the section 'notes' owned by 'notes'"):
+        apply_effects(_state(kernel), [ref], "choice:1", ctx)
+
+
+def _write_other_effect(state: Any, params: Any, cause: str, ctx: Any) -> Any:
+    """Owned by `other`, but writes `notes`."""
+    return with_section(state, Notes(note="poked"))
+
+
+def _count_effect(state: Any, params: Any, cause: str, ctx: Any) -> Any:
+    """Owned by `other`; writes `other`."""
+    return with_section(state, Other(count=section(state, Other).count + 1))
+
+
+class _Touch(ActionModel):
+    type: Literal["touch"]
+    # Run `other`'s effect, or write `other`'s section directly.
+    via_effect: bool
+
+
+def _touch(state: Any, action: _Touch, ctx: KernelContext) -> Any:
+    if action.via_effect:
+        ref = EffectRef.model_validate({"kind": "count"})
+        state, _ = apply_effects(state, [ref], "choice:1", ctx)
+        return state
+    return with_section(state, Other(count=9))
+
+
+@pytest.mark.parametrize("via_effect", [True, False])
+def test_an_action_may_change_another_slices_section_only_through_its_effect(
+    via_effect: bool,
+) -> None:
+    builder = KernelBuilder()
+    builder.add_slice("notes")
+    builder.add_state_section("notes", Notes, 10)
+    builder.add_action(_Touch, _touch)
+    builder.add_slice("other")
+    builder.add_state_section("other", Other, 20)
+    builder.add_effect_handler("count", _Params, _possible, _count_effect)
+    kernel = builder.build()
+    started = apply(_state(kernel), START, content_set(), 7, kernel)
+    action = _Touch(type="touch", via_effect=via_effect)
+    if via_effect:
+        after = apply(started, action, content_set(), 7, kernel)
+        assert section(after, Other).count == 1
+    else:
+        # `other` owns an effect handler, but none ran: the write is refused (AD-21).
+        with pytest.raises(KernelError, match="changed the section 'other' owned by 'other'"):
+            apply(started, action, content_set(), 7, kernel)

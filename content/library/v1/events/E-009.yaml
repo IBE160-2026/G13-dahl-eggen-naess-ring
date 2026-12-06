@@ -15,15 +15,19 @@ source:
   - param: price_shopping_trip
 options:
   - text: Bli med og handle klær
-    money: -510
-    card_payable: true
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
     stress: 0
     social: 4
+    result: Du handlet klær på salget.
+    marker: Nye klær
   - text: Bli med, men bare se
-    money: 0
     stress: 1
     social: 3
+    result: Du ble med, men handlet ikke.
+    marker: Bare kikket
   - text: Si at du ikke har tid
-    money: 0
     stress: 0
     social: -2
+    result: Du sa at du ikke hadde tid.
+    marker: Ble hjemme

@@ -1,4 +1,4 @@
-// Game envelopes for unit tests, written by hand for Stories 2.2-2.4 in the shape
+// Game envelopes for unit tests, written by hand for Stories 2.2-2.5 in the shape
 // GET /api/game returns. Story 2.9 replaces them with views dumped from the seed states
 // (AD-20).
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
@@ -18,6 +18,7 @@ export const NONE_VIEW: PlayerView = {
   results: [],
   avatar: null,
   gift: null,
+  event: null,
   life: { goal: null, look: "look-1" },
   start: {
     heading: "Hei, Mak",
@@ -97,6 +98,7 @@ export const AVATAR_VIEW: PlayerView = {
     selected: "look-1",
   },
   gift: null,
+  event: null,
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
   start: null,
 };
@@ -112,6 +114,7 @@ export const SETUP_VIEW: PlayerView = {
   calendar: CALENDAR,
   results: [],
   avatar: null,
+  event: null,
   gift: {
     amount: 18000,
     heading: `Du har fått 18${NBSP}000${NBSP}kr`,
@@ -174,6 +177,68 @@ export const HUB_VIEW: PlayerView = {
   ],
 };
 
+export const EVENT_ID = "E-004";
+export const EVENT_TITLE = "Skjermen sprakk";
+export const EVENT_RESULT_ID = "1-2";
+
+/** Surface 12 after the gift (Story 2.5): E-004 stored for the month. The gift was half
+ *  saved and half spent, so nothing is left on the current account and the repair is
+ *  locked with what it lacks. The gift's result is still in the open month's results. */
+export const EVENT_VIEW: PlayerView = {
+  ...HUB_VIEW,
+  state_version: 3,
+  pending: "event",
+  event: {
+    event_id: EVENT_ID,
+    title: EVENT_TITLE,
+    heading: "Hva gjør du?",
+    text: "Mobilen glir ut av lomma og treffer asfalten.",
+    scene: { alt: "Speilet: Mak tenker seg om.", marker: "Mak" },
+    facts: [
+      { key: "current", label: "Brukskonto", amount: 0, text: `0${NBSP}kr` },
+      { key: "savings", label: "Sparekonto", amount: 9000, text: `9${NBSP}000${NBSP}kr` },
+      { key: "debt", label: "Gjeld", amount: 0, text: `0${NBSP}kr` },
+      { key: "fixed", label: "Faste utgifter", amount: -139, text: `−139${NBSP}kr i mnd.` },
+    ],
+    options: [
+      {
+        option: 0,
+        text: "Reparere skjermen nå",
+        amount: -2500,
+        amount_text: `−2${NBSP}500${NBSP}kr`,
+        locked: true,
+        missing_text: `Mangler 2${NBSP}500${NBSP}kr`,
+      },
+      {
+        option: 1,
+        text: "Leve med sprekkene",
+        amount: 0,
+        amount_text: `0${NBSP}kr`,
+        locked: false,
+        missing_text: null,
+      },
+    ],
+  },
+};
+
+/** After «Leve med sprekkene»: nothing pending, the event's result appended. */
+export const EVENT_DONE_VIEW: PlayerView = {
+  ...EVENT_VIEW,
+  state_version: 4,
+  pending: "none",
+  event: null,
+  results: [
+    ...HUB_VIEW.results,
+    {
+      id: EVENT_RESULT_ID,
+      heading: "Du lever med sprekkene.",
+      scene: { alt: "Speilbildet smiler: Sprukket", marker: "Sprukket" },
+      chips: [],
+      outcomes: [{ direction: "same", text: "Rommet er som før." }],
+    },
+  ],
+};
+
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
     result: null,
@@ -198,4 +263,12 @@ export const SETUP_ENVELOPE = envelope(SETUP_VIEW, {
 /** The answer to the gift choice: the result gate opens on it. */
 export const RESULT_ENVELOPE = envelope(HUB_VIEW, {
   result: { result_id: RESULT_ID, replayed: false },
+});
+
+/** GET /api/game with the month's event waiting. */
+export const EVENT_ENVELOPE = envelope(EVENT_VIEW);
+
+/** The answer to the event choice: the result gate opens on it. */
+export const EVENT_RESULT_ENVELOPE = envelope(EVENT_DONE_VIEW, {
+  result: { result_id: EVENT_RESULT_ID, replayed: false },
 });

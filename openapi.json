@@ -797,7 +797,8 @@
             "type": "string",
             "enum": [
               "saved",
-              "spent"
+              "spent",
+              "received"
             ],
             "title": "Kind"
           },
@@ -925,6 +926,155 @@
           "message"
         ],
         "title": "ErrorEnvelope"
+      },
+      "EventChoiceAction": {
+        "description": "Answer the month's event with the option at index `option`.",
+        "properties": {
+          "type": {
+            "const": "event_choice",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "EventChoiceAction",
+        "type": "object"
+      },
+      "EventFactView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "current",
+              "savings",
+              "debt",
+              "fixed"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "amount",
+          "text"
+        ],
+        "title": "EventFactView",
+        "description": "One of surface 12's four facts: what the player has before choosing."
+      },
+      "EventOptionView": {
+        "properties": {
+          "option": {
+            "type": "integer",
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "missing_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "text",
+          "amount",
+          "amount_text",
+          "locked",
+          "missing_text"
+        ],
+        "title": "EventOptionView"
+      },
+      "EventPart": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/EventFactView"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/EventOptionView"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "title",
+          "heading",
+          "text",
+          "scene",
+          "facts",
+          "options"
+        ],
+        "title": "EventPart",
+        "description": "Surface 12: the month's event, what the player has, and the options (FR-13)."
       },
       "FieldCode": {
         "type": "string",
@@ -1065,6 +1215,7 @@
             "discriminator": {
               "mapping": {
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
+                "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "start": "#/components/schemas/StartAction"
               },
@@ -1073,6 +1224,9 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
+              },
+              {
+                "$ref": "#/components/schemas/EventChoiceAction"
               },
               {
                 "$ref": "#/components/schemas/GiftChoiceAction"
@@ -1417,6 +1571,16 @@
               }
             ]
           },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gift": {
             "anyOf": [
               {
@@ -1459,6 +1623,7 @@
           "calendar",
           "results",
           "avatar",
+          "event",
           "gift",
           "life",
           "start"

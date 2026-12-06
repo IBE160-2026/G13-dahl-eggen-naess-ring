@@ -7,6 +7,11 @@ import { FIGURES_CHANGED_MESSAGE, OTHER_DEVICE_MESSAGE } from "@/shared/api/mess
 import {
   AVATAR_ENVELOPE,
   AVATAR_VIEW,
+  EVENT_DONE_VIEW,
+  EVENT_ENVELOPE,
+  EVENT_RESULT_ENVELOPE,
+  EVENT_TITLE,
+  EVENT_VIEW,
   HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
@@ -301,6 +306,96 @@ describe("/hjem, the game root", () => {
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
     expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("opens the month's event: focus on «Hva gjør du?», the event's title, unannounced", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });
+    render(<HjemStatus />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" })).toHaveFocus();
+    expect(document.title).toBe(`${EVENT_TITLE} · LifeMode`);
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.getByTestId("scene")).toHaveAttribute("data-dim", "true");
+    expect(
+      screen.getByRole("button", { name: /Reparere skjermen nå/ }),
+    ).toHaveAccessibleDescription("Mangler 2 500 kr");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("closes the gift's result first, then shows the event with focus and one announcement", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    // The gift's answer names its result; the month's event is already stored with it.
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(EVENT_VIEW, { result: { result_id: "1-1", replayed: false } }),
+    });
+    render(<HjemStatus />);
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Du sparte halvparten." }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" })).toHaveFocus();
+    expect(document.title).toBe(`${EVENT_TITLE} · LifeMode`);
+    expect(announce).toHaveBeenLastCalledWith("Hva gjør du?");
+    expect(announce.mock.calls.filter(([m]) => m === "Hva gjør du?")).toHaveLength(1);
+  });
+
+  it("an event choice: one request on a double tap, «Lagrer …», then its result, then the hub", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+
+    const live = screen.getByRole("button", { name: /Leve med sprekkene/ });
+    await user.click(live);
+    await user.click(live);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      month: 1,
+      action: { type: "event_choice", option: 1 },
+    });
+    expect(live).toHaveTextContent("Lagrer …");
+    expect(live).toHaveFocus();
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+    expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
+
+    await act(async () => answer({ kind: "ok", data: EVENT_RESULT_ENVELOPE }));
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Du lever med sprekkene.",
+    });
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe("Du lever med sprekkene. · LifeMode");
+    expect(announce).toHaveBeenLastCalledWith("Du lever med sprekkene.");
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    await expectHub();
+  });
+
+  it("a refusal on the event shows the server's message under the options", async () => {
+    const message = "Det valget finnes ikke her. Velg et av alternativene du ser.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "invalid_option", message, state: EVENT_VIEW },
+    });
+    render(<HjemStatus />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Leve med sprekkene/ }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeInTheDocument();
+    expect(announce).toHaveBeenLastCalledWith(message);
+  });
+
+  it("a reload after the event choice shows the hub, no result gate", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(EVENT_DONE_VIEW) });
+    render(<HjemStatus />);
+    await expectHub();
   });
 
   it("a reload after the choice shows no result gate", async () => {

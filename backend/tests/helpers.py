@@ -116,3 +116,29 @@ def avatar_body(playthrough_id: str, look: Any = "look-1", **overrides: Any) -> 
     }
     body.update(overrides)
     return body
+
+
+def event_body(playthrough_id: str, option: Any = 0, **overrides: Any) -> dict[str, Any]:
+    """An `event_choice` request for month 1 on `playthrough_id` (Story 2.5)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": 1,
+        "action": {"type": "event_choice", "option": option},
+    }
+    body.update(overrides)
+    return body
+
+
+def prepare_event(sql: SqlRunner, playthrough_id: str, event_id: str, version: int = 1) -> None:
+    """Stores `event_id` as the current month's event, as Story 2.6's selection step will
+    (AD-8's stored-item shape). Until that step exists, tests and the e2e helper do this."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{selection}', jsonb_build_object("
+        "'month', (state->'core'->>'current_month')::int, "
+        "'event', jsonb_build_object('source', 'library', 'id', CAST(:event AS text), "
+        "'version', CAST(:version AS int)))) WHERE id = :id",
+        event=event_id,
+        version=version,
+        id=uuid.UUID(playthrough_id),
+    )

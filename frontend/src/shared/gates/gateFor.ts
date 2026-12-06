@@ -1,12 +1,13 @@
 // The one gate function (AD-17): pure over the latest envelope and the page-session
 // record. It reads `status` and `pending` from the view and never infers a step from the
-// month. The result gate comes after setup and before the hub, and only for a result the
-// player hasn't closed that is still in the view's results. The ending, recap, event,
-// crisis step and year end join the order with their stories.
+// month. The result gate comes after setup, and only for a result the player hasn't closed
+// that is still in the view's results. The event gate (Story 2.5) comes after the result:
+// a result shown last is closed with «Fortsett» before the month's event. The hub is last.
+// The ending, recap, crisis step and year end join the order with their stories.
 import type { GameEnvelope } from "@/shared/api/client";
 import type { PageSession } from "@/shared/api/store";
 
-export type Gate = "start" | "setup" | "result" | "hub";
+export type Gate = "start" | "setup" | "result" | "event" | "hub";
 
 export function gateFor(envelope: GameEnvelope, session: PageSession | null = null): Gate {
   const { status, pending, results } = envelope.state;
@@ -14,6 +15,7 @@ export function gateFor(envelope: GameEnvelope, session: PageSession | null = nu
   if (pending === "setup_avatar" || pending === "setup_gift") return "setup";
   const shown = session?.shownResult;
   if (shown && results.some((result) => result.id === shown)) return "result";
+  if (pending === "event") return "event";
   return "hub";
 }
 

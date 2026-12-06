@@ -1,4 +1,6 @@
-// Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3).
+// Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3), and the one
+// helper that writes game state behind the app's back (`prepareEvent`, Story 2.5).
+import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
@@ -55,4 +57,40 @@ export async function expectOneLiveRegion(page: Page) {
   await expect(ours).toHaveAttribute("aria-live", "polite");
   const all = page.locator('[aria-live], [role="status"], [role="alert"]');
   expect(await all.count()).toBeLessThanOrEqual(2);
+}
+
+/** Stores `eventId` as the current month's event in the playthrough of the user with
+ *  `email`, as Story 2.6's selection step will store it (AD-8's stored-item shape). Until
+ *  that step exists, this is how an e2e test reaches surface 12. It runs psql in the
+ *  compose stack's `db` container; the values go in as psql variables, never spliced into
+ *  the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another project name. */
+export function prepareEvent(email: string, eventId: string, version = 1): void {
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
+      'month', (p.state->'core'->>'current_month')::int,
+      'event', jsonb_build_object('source', 'library', 'id', :'event_id', 'version', :'version'::int)))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+  const out = execFileSync(
+    "docker",
+    [
+      "compose",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-U",
+      "lifemode",
+      "-d",
+      "lifemode",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `email=${email}`,
+      "-v",
+      `event_id=${eventId}`,
+      "-v",
+      `version=${version}`,
+    ],
+    { encoding: "utf8", input: sql },
+  ).trim();
+  expect(out).toBe("UPDATE 1");
 }

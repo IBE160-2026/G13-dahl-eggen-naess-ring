@@ -20,3 +20,8 @@ def provide_gift_done(state: BaseModel) -> bool:
 def provide_avatar_done(state: BaseModel) -> bool:
     """`avatar_done`: a preset look is stored (FR-10)."""
     return section(state, LifeSection).look is not None
+
+
+def provide_fixed_costs(state: BaseModel) -> int:
+    """`fixed_costs`: the monthly costs choices started, in whole kroner (Story 2.5)."""
+    return sum(cost.amount for cost in section(state, LifeSection).costs)

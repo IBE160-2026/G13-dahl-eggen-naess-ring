@@ -25,7 +25,7 @@ from app.shared.engine.ledger import (
 )
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.results import ResultsSection, append_result, result_ids
+from app.shared.engine.results import ResultLine, ResultsSection, append_result, result_ids
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.tests.engine_fixtures import content_set
 
@@ -252,8 +252,7 @@ def test_opening_a_month_resets_totals_and_results_but_keeps_balances() -> None:
         choice=1,
         event_id="E-000",
         option=0,
-        saved=0,
-        spent=0,
+        lines=[],
         current_before=500,
         current_after=500,
         savings_before=0,
@@ -282,8 +281,7 @@ def test_choices_get_sequence_numbers_and_results_month_ids() -> None:
         choice=1,
         event_id="E-000",
         option=0,
-        saved=1,
-        spent=0,
+        lines=[ResultLine(kind="saved", amount=1, cause=choice_cause(1))],
         current_before=1,
         current_after=0,
         savings_before=0,

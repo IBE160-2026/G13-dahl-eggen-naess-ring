@@ -55,4 +55,13 @@ describe("Scene", () => {
     expect(root.style.getPropertyValue("--sc-hoodie-shade")).toBe(`var(--sc-${shown}-shade)`);
     expect(root.style.getPropertyValue("--sc-hoodie-line")).toBe("");
   });
+
+  it("dims only when asked: the event's mirror (surface 12)", () => {
+    const { rerender } = render(<Scene art="selfie" alt="Speilet" marker="Mak" />);
+    expect(screen.getByTestId("scene")).not.toHaveAttribute("data-dim");
+    rerender(<Scene art="selfie" alt="Speilet" marker="Mak" dim />);
+    expect(screen.getByTestId("scene")).toHaveAttribute("data-dim", "true");
+    // Still one image named by its alt.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+  });
 });

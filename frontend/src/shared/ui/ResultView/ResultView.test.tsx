@@ -48,4 +48,14 @@ describe("ResultView", () => {
       "var(--sc-look-1-hoodie)",
     );
   });
+
+  it("shows a received chip with its own colour key", () => {
+    const received = {
+      ...RESULT,
+      chips: [{ kind: "received" as const, amount: 750, text: "750 kr inn på brukskontoen" }],
+    };
+    render(<ResultView result={received} calendar={CALENDAR} onContinue={() => {}} />);
+    const chip = screen.getByText("750 kr inn på brukskontoen");
+    expect(chip).toHaveAttribute("data-kind", "received");
+  });
 });

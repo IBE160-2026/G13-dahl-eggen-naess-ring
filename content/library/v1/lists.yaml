@@ -71,3 +71,12 @@ looks:
   - {id: look-4, name: Lilla genser}
   - {id: look-5, name: Svart genser}
   - {id: look-6, name: Rød genser}
+
+# The option effect kinds (AD-21, Story 2.5) and the slice whose handler applies each.
+# The content check fails on an effect whose kind isn't here, and on a kind the kernel
+# has no handler for or whose handler belongs to another slice.
+effect_kinds:
+  - {kind: money, owner: life}
+  - {kind: monthly_cost, owner: life}
+  - {kind: flag_set, owner: life}
+  - {kind: flag_clear, owner: life}

@@ -1,0 +1,7 @@
+# Surface 12: a monthly amount, on an option and the fixed costs fact.
+id: T-026
+version: 1
+kind: event
+key: per_month
+placeholders: [amount]
+text: "{amount} i mnd."

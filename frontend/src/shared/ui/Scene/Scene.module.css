@@ -62,3 +62,18 @@
      so nothing spills past the box (DESIGN «Marker fit»). */
   line-height: var(--font-marker-small-line-height);
 }
+
+/* An event's dimmed mirror (DESIGN «Scene»: the whole scene dims to 55 % and the marker
+   turns white, 5.9:1 on the dimmed glass; mockup `.scene.dim`). `scene-dim` is the wall
+   behind the art, so a wide box dims with it. */
+.dim {
+  background: var(--sc-dim);
+}
+
+.dim .art {
+  filter: brightness(0.55) saturate(0.8);
+}
+
+.dim .marker {
+  color: var(--color-surface);
+}

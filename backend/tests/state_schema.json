@@ -200,8 +200,24 @@
         "type": "object"
       },
       "LifeSection": {
-        "description": "The player's life goal, set by the start (FR-9), the avatar look (FR-10) and the\npengegave (FR-11).\n\n`gift_amount` is copied from the draw store when the start draws it, so the view\nnever reads the draw store (AD-13). `look` is stored only by `avatar_choice`; while\nit is None the view shows the default look `look-1`.",
+        "description": "The player's life goal, set by the start (FR-9), the avatar look (FR-10), the\npengegave (FR-11), and what event options started or changed (Story 2.5).\n\n`gift_amount` is copied from the draw store when the start draws it, so the view\nnever reads the draw store (AD-13). `look` is stored only by `avatar_choice`; while\nit is None the view shows the default look `look-1`. `costs` holds the monthly costs\nin the order they started, and `flags` the content flags that are set, sorted.",
         "properties": {
+          "costs": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/RecurringCost"
+            },
+            "title": "Costs",
+            "type": "array"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
           "gift_amount": {
             "anyOf": [
               {
@@ -252,8 +268,42 @@
         "title": "LifeSection",
         "type": "object"
       },
+      "RecurringCost": {
+        "description": "A monthly cost an option started (Story 2.5): stored at the pick, charged by\nStory 3.3's fixed-cost step from `from_month` on, under the choice's cause.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "binding_months": {
+            "title": "Binding Months",
+            "type": "integer"
+          },
+          "card_payable": {
+            "title": "Card Payable",
+            "type": "boolean"
+          },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "from_month": {
+            "title": "From Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "card_payable",
+          "binding_months",
+          "cause",
+          "from_month"
+        ],
+        "title": "RecurringCost",
+        "type": "object"
+      },
       "ResultEntry": {
-        "description": "What one choice did: the option, the money it moved and the balances around it.",
+        "description": "What one choice did: the option, its lines and the balances around it.",
         "properties": {
           "choice": {
             "title": "Choice",
@@ -275,12 +325,16 @@
             "title": "Id",
             "type": "string"
           },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ResultLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
           "option": {
             "title": "Option",
-            "type": "integer"
-          },
-          "saved": {
-            "title": "Saved",
             "type": "integer"
           },
           "savings_after": {
@@ -290,10 +344,6 @@
           "savings_before": {
             "title": "Savings Before",
             "type": "integer"
-          },
-          "spent": {
-            "title": "Spent",
-            "type": "integer"
           }
         },
         "required": [
@@ -301,14 +351,48 @@
           "choice",
           "event_id",
           "option",
-          "saved",
-          "spent",
           "current_before",
           "current_after",
           "savings_before",
           "savings_after"
         ],
         "title": "ResultEntry",
+        "type": "object"
+      },
+      "ResultLine": {
+        "description": "One thing a choice did.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Effect"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "cause"
+        ],
+        "title": "ResultLine",
         "type": "object"
       },
       "ResultsSection": {
@@ -330,6 +414,54 @@
         },
         "title": "ResultsSection",
         "type": "object"
+      },
+      "SelectionSection": {
+        "description": "The kernel section `selection`: the month it was made for and its event.",
+        "properties": {
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StoredItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "month": {
+            "default": 0,
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "title": "SelectionSection",
+        "type": "object"
+      },
+      "StoredItem": {
+        "description": "A content item a month holds: where it came from, its id and its version (AD-8).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "library",
+            "default": "library",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "StoredItem",
+        "type": "object"
       }
     },
     "properties": {
@@ -350,6 +482,9 @@
       },
       "results": {
         "$ref": "#/$defs/ResultsSection"
+      },
+      "selection": {
+        "$ref": "#/$defs/SelectionSection"
       }
     },
     "required": [
@@ -358,5 +493,5 @@
     "title": "GameState",
     "type": "object"
   },
-  "state_schema": 1
+  "state_schema": 2
 }

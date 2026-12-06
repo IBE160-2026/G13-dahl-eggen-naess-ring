@@ -13,13 +13,15 @@ source:
   - param: price_music_streaming
 options:
   - text: Ta Premium
-    money: 0
-    monthly_cost: 139
-    card_payable: true
+    effects:
+      - {kind: monthly_cost, amount: 139, card_payable: true}
     stress: -2
     social: 2
+    result: Du tok Premium.
+    marker: Premium
     tip: Sjekk om abonnementet har bindingstid før du sier ja.
   - text: Beholde gratisversjonen og leve med reklamen
-    money: 0
     stress: 2
     social: 0
+    result: Du beholdt gratisversjonen.
+    marker: Gratis

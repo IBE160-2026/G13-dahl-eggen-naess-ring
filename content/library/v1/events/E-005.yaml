@@ -17,16 +17,21 @@ source:
   - param: price_festival_day
 options:
   - text: Kjøpe festivalpass for alle dagene
-    money: -3584
-    card_payable: true
+    effects:
+      - {kind: money, amount: -3584, card_payable: true}
     stress: -2
     social: 10
+    result: Du kjøpte festivalpass for alle dagene.
+    marker: Festival!
   - text: Kjøpe dagspass til den beste dagen
-    money: -1500
-    card_payable: true
+    effects:
+      - {kind: money, amount: -1500, card_payable: true}
     stress: 0
     social: 7
+    result: Du kjøpte dagspass til den beste dagen.
+    marker: Dagspass
   - text: Si nei og heller ha piknik med Emma i parken en annen dag
-    money: 0
     stress: 1
     social: 2
+    result: Du og Emma skal ha piknik i parken.
+    marker: Piknik

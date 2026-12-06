@@ -31,8 +31,29 @@
 }
 
 .amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 17px;
   white-space: nowrap;
+}
+
+/* An unavailable option (Story 2.5): the lock by the amount, and the reason under it. */
+.lock {
+  display: inline-flex;
+  color: var(--color-ink-muted);
+}
+
+.item {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.reason {
+  padding-left: var(--space-4);
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .option[aria-disabled="true"],

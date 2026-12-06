@@ -26,7 +26,7 @@ from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
-from tests.content_fixtures import Tree
+from tests.content_fixtures import EFFECTS, Tree
 
 SETTINGS_ENV = (
     "APP_ENV",
@@ -112,7 +112,7 @@ def settings(database_url: str) -> Settings:
 
 @pytest.fixture(scope="session")
 def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
-    return load_content(Tree(tmp_path_factory.mktemp("content")).write())
+    return load_content(Tree(tmp_path_factory.mktemp("content")).write(), EFFECTS)
 
 
 @pytest.fixture

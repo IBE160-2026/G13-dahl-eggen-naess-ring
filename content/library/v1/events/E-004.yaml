@@ -13,12 +13,15 @@ source:
   - param: price_phone_screen
 options:
   - text: Reparere skjermen nå
-    money: -2500
-    card_payable: true
+    effects:
+      - {kind: money, amount: -2500, card_payable: true}
     stress: -3
     social: 0
+    result: Du reparerte skjermen.
+    marker: Hel igjen
     tip: Spør et uavhengig verksted om pris før du bestemmer deg.
   - text: Leve med sprekkene
-    money: 0
     stress: 4
     social: -1
+    result: Du lever med sprekkene.
+    marker: Sprukket

@@ -32,6 +32,9 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "avatar_done": FactDeclaration("avatar_done", "bool", False),
         # The pengegave choice is made, provided by `life` (FR-11).
         "gift_done": FactDeclaration("gift_done", "bool", False),
+        # The monthly costs started by choices, in whole kroner, provided by `life`
+        # (Story 2.5; charged by Story 3.3's fixed-cost step).
+        "fixed_costs": FactDeclaration("fixed_costs", "int", 0),
     }
 )
 

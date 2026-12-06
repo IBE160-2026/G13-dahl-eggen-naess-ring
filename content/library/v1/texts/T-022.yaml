@@ -1,0 +1,7 @@
+# Surface 12: the label of the savings fact.
+id: T-022
+version: 1
+kind: event
+key: fact.savings
+placeholders: []
+text: Sparekonto

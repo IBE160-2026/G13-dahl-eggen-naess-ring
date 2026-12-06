@@ -13,16 +13,20 @@ Story 2.2 adds the extension points the start needs: state sections, actions, st
 hooks, facts and view parts. Story 2.3 adds the kernel's own sections (`draws`,
 `ledger`, `choices`, `results`) and slice actions with their handlers. Story 1.7 adds
 the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. Story 1.8
-adds the sign-up guards (a shell hook) and the slices' CLI commands. The others come
-with the stories that first need them.
+adds the sign-up guards (a shell hook) and the slices' CLI commands. Story 2.5 adds the
+kernel's `selection` section and the effect handlers: each option effect kind has one
+handler, registered by the slice `lists.yaml` names as its owner. The others come with
+the stories that first need them.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
 """
 
-from collections.abc import Awaitable, Callable
+import re
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from types import MappingProxyType
 from typing import Annotated, Any, Union, get_args
 from uuid import UUID
 
@@ -30,10 +34,13 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.shared.engine.actions import StartAction
 from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.content_model import EffectParams
+from app.shared.engine.context import EffectTable
 from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
+from app.shared.engine.selection import SelectionSection
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import ViewBase
 
@@ -46,7 +53,9 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("ledger", LedgerSection, CORE_SECTION_ORDER + 2),
     ("choices", ChoicesSection, CORE_SECTION_ORDER + 3),
     ("results", ResultsSection, CORE_SECTION_ORDER + 4),
+    ("selection", SelectionSection, CORE_SECTION_ORDER + 5),
 )
+_KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
 class KernelError(Exception):
@@ -92,6 +101,26 @@ class ViewPart:
     model: type[BaseModel]
     build: Callable[..., BaseModel | None]
     owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class EffectHandler:
+    """The one handler of an option effect kind (AD-21, Story 2.5).
+
+    - `param_model`: the kind's params, a subclass of `EffectParams`; the loader and the
+      content check type every effect of this kind with it.
+    - `possible(state, params, ctx) -> bool`: whether the effect can happen on the state
+      before the option. `ctx` is a `KernelContext`, or the `ViewContext` when the view
+      marks a locked option; it never draws.
+    - `apply(state, params, cause, ctx) -> state`: the effect under the choice's cause.
+      It writes only its owner's section and the kernel's open ones (ledger, results).
+    """
+
+    kind: str
+    owner: str
+    param_model: type[EffectParams]
+    possible: Callable[..., bool]
+    apply: Callable[..., BaseModel]
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,10 +210,27 @@ class Kernel:
     # Sorted by `order`; sign-up runs them in this order while PLAYTEST_RECORDS is on.
     sign_up_guards: tuple[SignUpGuardEntry, ...] = ()
     cli_commands: tuple[CliCommand, ...] = ()
+    # Sorted by `kind`; one handler per kind (AD-21).
+    effect_handlers: tuple[EffectHandler, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
         return frozenset(action.type for action in self.actions)
+
+    @property
+    def effect_table(self) -> Mapping[str, EffectHandler]:
+        """Each effect kind's handler, the table the loader and the steps read."""
+        return MappingProxyType({h.kind: h for h in self.effect_handlers})
+
+    @property
+    def section_owners(self) -> Mapping[str, str]:
+        """Each state section's owner, for the section checks (AD-21)."""
+        return MappingProxyType({s.name: s.owner for s in self.sections})
+
+    @property
+    def effects(self) -> EffectTable:
+        """What a step or the view needs to run or judge an option's effects."""
+        return EffectTable(handlers=self.effect_table, section_owners=self.section_owners)
 
     def section_owner(self, name: str) -> str:
         return next(s.owner for s in self.sections if s.name == name)
@@ -217,11 +263,37 @@ class Kernel:
             for g in self.sign_up_guards
         ]
         lines += [f"cli_command {c.name} owner={c.owner}" for c in self.cli_commands]
+        lines += [
+            f"effect_handler {h.kind} owner={h.owner} {h.param_model.__name__}"
+            for h in self.effect_handlers
+        ]
         return lines
 
 
 def _qualname(fn: Callable[..., Any]) -> str:
     return f"{fn.__module__}.{fn.__qualname__}"
+
+
+def check_owned_sections(
+    owners: Mapping[str, str],
+    before: BaseModel,
+    after: BaseModel,
+    owner: str,
+    *,
+    also: frozenset[str] = frozenset(),
+) -> None:
+    """Raise if a callable of `owner` changed a section that is neither its own (or one
+    owned by a slice in `also`) nor one of the kernel's open sections; `core` and other
+    slices' sections are closed (AD-21)."""
+    for name, section_owner in owners.items():
+        if section_owner == owner or section_owner in also:
+            continue
+        if section_owner == KERNEL and name != CORE:
+            continue
+        if getattr(before, name) != getattr(after, name):
+            raise KernelError(
+                f"a handler of {owner!r} changed the section {name!r} owned by {section_owner!r}"
+            )
 
 
 def _unique_orders(point: str, orders: list[int]) -> None:
@@ -240,6 +312,7 @@ class KernelBuilder:
         self._daily_jobs: list[DailyJob] = []
         self._sign_up_guards: list[SignUpGuardEntry] = []
         self._cli_commands: list[CliCommand] = []
+        self._effect_handlers: list[EffectHandler] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -343,6 +416,23 @@ class KernelBuilder:
             )
         )
 
+    def add_effect_handler(
+        self,
+        kind: str,
+        param_model: type[EffectParams],
+        possible: Callable[..., bool],
+        apply: Callable[..., BaseModel],
+    ) -> None:
+        """The handler of option effect kind `kind` (AD-21). A second handler for a kind
+        is refused at `build()`; `lists.yaml` names the slice that must own it."""
+        self._check_open()
+        owner = self._slice_owner()
+        if not _KIND.match(kind):
+            raise KernelError(f"effect kind {kind!r} isn't a name (a-z, 0-9, _)")
+        if not (isinstance(param_model, type) and issubclass(param_model, EffectParams)):
+            raise KernelError(f"effect kind {kind!r}: its params must subclass EffectParams")
+        self._effect_handlers.append(EffectHandler(kind, owner, param_model, possible, apply))
+
     def build(self) -> Kernel:
         self._check_open()
         _unique_orders("state section", [s.order for s in self._sections])
@@ -357,6 +447,10 @@ class KernelBuilder:
         command_names = [command.name for command in self._cli_commands]
         if len(set(command_names)) != len(command_names):
             raise KernelError(f"cli command names repeat: {sorted(command_names)}")
+        kinds = [handler.kind for handler in self._effect_handlers]
+        for kind in kinds:
+            if kinds.count(kind) > 1:
+                raise KernelError(f"effect kind {kind!r} has two handlers")
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -377,6 +471,7 @@ class KernelBuilder:
             daily_jobs=tuple(sorted(self._daily_jobs, key=lambda job: job.order)),
             sign_up_guards=tuple(sorted(self._sign_up_guards, key=lambda g: g.order)),
             cli_commands=tuple(self._cli_commands),
+            effect_handlers=tuple(sorted(self._effect_handlers, key=lambda h: h.kind)),
         )
 
     def _slice_owner(self) -> str:

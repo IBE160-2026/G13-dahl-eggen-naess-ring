@@ -4,8 +4,26 @@ Orders are unique within each point; `backend/tests/kernel_order.txt` lists them
 """
 
 from app.features.life.engine.avatar import AvatarChoiceAction, apply_avatar_choice
+from app.features.life.engine.effects import (
+    FLAG_CLEAR,
+    FLAG_SET,
+    MONEY,
+    MONTHLY_COST,
+    FlagClearParams,
+    FlagSetParams,
+    MoneyParams,
+    MonthlyCostParams,
+    always_possible,
+    apply_flag_clear,
+    apply_flag_set,
+    apply_money,
+    apply_monthly_cost,
+    money_possible,
+)
+from app.features.life.engine.event import EventChoiceAction, apply_event_choice
 from app.features.life.engine.facts import (
     provide_avatar_done,
+    provide_fixed_costs,
     provide_gift_done,
     provide_life_goal,
 )
@@ -14,10 +32,12 @@ from app.features.life.engine.section import LifeSection
 from app.features.life.engine.start import on_start
 from app.features.life.engine.view import (
     AvatarPart,
+    EventPart,
     GiftPart,
     LifePart,
     StartPart,
     build_avatar,
+    build_event,
     build_gift,
     build_life,
     build_start,
@@ -29,6 +49,7 @@ START_HOOK_ORDER = 20
 LIFE_GOAL_FACT_ORDER = 20
 AVATAR_DONE_FACT_ORDER = 25
 GIFT_DONE_FACT_ORDER = 30
+FIXED_COSTS_FACT_ORDER = 35
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -36,10 +57,17 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_start_hook(START_HOOK_ORDER, on_start)
     builder.add_action(AvatarChoiceAction, apply_avatar_choice)
     builder.add_action(GiftChoiceAction, apply_gift_choice)
+    builder.add_action(EventChoiceAction, apply_event_choice)
+    builder.add_effect_handler(MONEY, MoneyParams, money_possible, apply_money)
+    builder.add_effect_handler(MONTHLY_COST, MonthlyCostParams, always_possible, apply_monthly_cost)
+    builder.add_effect_handler(FLAG_SET, FlagSetParams, always_possible, apply_flag_set)
+    builder.add_effect_handler(FLAG_CLEAR, FlagClearParams, always_possible, apply_flag_clear)
     builder.add_fact("life_goal", LIFE_GOAL_FACT_ORDER, provide_life_goal)
     builder.add_fact("avatar_done", AVATAR_DONE_FACT_ORDER, provide_avatar_done)
     builder.add_fact("gift_done", GIFT_DONE_FACT_ORDER, provide_gift_done)
+    builder.add_fact("fixed_costs", FIXED_COSTS_FACT_ORDER, provide_fixed_costs)
     builder.add_view_part("avatar", AvatarPart, build_avatar)
+    builder.add_view_part("event", EventPart, build_event)
     builder.add_view_part("gift", GiftPart, build_gift)
     builder.add_view_part("life", LifePart, build_life)
     builder.add_view_part("start", StartPart, build_start)

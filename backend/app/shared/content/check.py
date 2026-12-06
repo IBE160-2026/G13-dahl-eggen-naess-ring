@@ -9,11 +9,19 @@ An event is a regular event or the fixed pengegave event, told apart by `type`. 
 pengegave's check needs the library's config: every possible gift amount must show
 2-4 options, and every shown purchase must be affordable and cost a cited figure.
 `gift_count_errors` is the one library-level rule: exactly one gift event.
+
+A regular event's option effects are checked against the kernel's effect table (AD-21,
+Story 2.5): the kind is in `lists.yaml`, the kernel has its handler, and the params
+validate against the handler's `ParamModel`. The checked event holds the typed params.
+`lists.yaml` itself fails when a listed kind has no handler, or its handler belongs to
+another slice than the one listed. With an empty table every effect fails, so a caller
+that forgets the kernel can't let an effect through.
 """
 
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Literal
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
@@ -26,6 +34,7 @@ from app.shared.engine.content_model import (
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
+    EffectRef,
     Event,
     GiftEvent,
     LibraryManifest,
@@ -35,6 +44,10 @@ from app.shared.engine.content_model import (
     allowed_placeholders,
     text_marker,
 )
+from app.shared.engine.kernel import EffectHandler
+
+EffectHandlers = Mapping[str, EffectHandler]
+NO_HANDLERS: EffectHandlers = MappingProxyType({})
 
 Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event", "text"]
 
@@ -96,6 +109,8 @@ class CheckContext:
     figures: ConfigFigures | None = None
     events: Mapping[str, Event | GiftEvent] = field(default_factory=dict)
     texts: Mapping[str, TextItem] = field(default_factory=dict)
+    # The kernel's effect handlers by kind (`Kernel.effect_table`).
+    effects: EffectHandlers = NO_HANDLERS
 
 
 def _location(loc: tuple[int | str, ...]) -> str:
@@ -120,21 +135,111 @@ def _schema_errors(exc: ValidationError, *, union_tags: Sequence[str] = ()) -> l
     return errors
 
 
-def parse_item(kind: Kind, raw: Any) -> tuple[BaseModel | None, list[str]]:
-    """The schema part only: the item, or None and its schema errors."""
+def parse_item(
+    kind: Kind, raw: Any, effects: EffectHandlers | None = None
+) -> tuple[BaseModel | None, list[str]]:
+    """The schema part only: the item, or None and its schema errors. With `effects`, a
+    regular event's effects are typed too (an effect that won't type is an error)."""
     try:
         if kind == "event":
-            return EVENT_ADAPTER.validate_python(raw), []
+            item = EVENT_ADAPTER.validate_python(raw)
+            if effects is not None and isinstance(item, Event):
+                typed, errors = typed_effects(item, effects)
+                return (None, errors) if errors else (typed, [])
+            return item, []
         return MODELS[kind].model_validate(raw), []
     except ValidationError as exc:
         return None, _schema_errors(exc, union_tags=EVENT_TYPES if kind == "event" else ())
+
+
+def typed_effects(event: Event, effects: EffectHandlers) -> tuple[Event, list[str]]:
+    """The event with every effect's params as its kind's `ParamModel`, or the errors: a
+    kind with no handler, or params that don't fit the model."""
+    errors: list[str] = []
+    options = []
+    for i, option in enumerate(event.options):
+        refs = []
+        for j, ref in enumerate(option.effects):
+            where = f"options[{i}].effects[{j}]"
+            handler = effects.get(ref.kind)
+            if handler is None:
+                errors.append(f"{where}.kind: {ref.kind!r} has no effect handler in the kernel")
+                continue
+            if isinstance(ref.params, handler.param_model):
+                refs.append(ref)
+                continue
+            try:
+                params = handler.param_model.model_validate(ref.params)
+            except ValidationError as exc:
+                for error in _schema_errors(exc):
+                    field, _, message = error.partition(": ")
+                    errors.append(f"{where}: {message}" if field == "(top)" else f"{where}.{error}")
+                continue
+            refs.append(ref.model_copy(update={"params": params}))
+        options.append(option.model_copy(update={"effects": refs}))
+    if errors:
+        return event, errors
+    return event.model_copy(update={"options": options}), []
+
+
+def _effect_kind_errors(event: Event, lists: Lists) -> list[str]:
+    listed = {k.kind for k in lists.effect_kinds}
+    return [
+        f"options[{i}].effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml"
+        for i, option in enumerate(event.options)
+        for j, ref in enumerate(option.effects)
+        if ref.kind not in listed
+    ]
+
+
+def _effect_rule_errors(event: Event) -> list[str]:
+    """The rules that read typed effects: a free option (FR-17), a source for amounts,
+    and one effect per exclusive key in an option (so `possible` holds for all)."""
+    errors = []
+    if not any(option.is_free for option in event.options):
+        errors.append("(top): a regular event needs an option with no cost (FR-17)")
+    if any(option.has_amount for option in event.options) and not event.source:
+        errors.append("(top): an event with amounts needs a source for them")
+    for i, option in enumerate(event.options):
+        seen: dict[str, int] = {}
+        for j, params in enumerate(option.typed_effects or []):
+            key = params.exclusive_key()
+            if key is None:
+                continue
+            if key in seen:
+                errors.append(
+                    f"options[{i}].effects[{j}]: a second effect on {key} "
+                    f"(effects[{seen[key]}] has it); an option has one"
+                )
+            else:
+                seen[key] = j
+    return errors
+
+
+def _effect_kinds_list_errors(lists: Lists, effects: EffectHandlers) -> list[str]:
+    """Each listed kind has its handler in the kernel, owned by the listed slice."""
+    errors = []
+    for index, listed in enumerate(lists.effect_kinds):
+        handler = effects.get(listed.kind)
+        if handler is None:
+            errors.append(
+                f"effect_kinds[{index}].kind: {listed.kind!r} has no effect handler in the kernel"
+            )
+        elif handler.owner != listed.owner:
+            errors.append(
+                f"effect_kinds[{index}].owner: the handler of {listed.kind!r} belongs to "
+                f"{handler.owner!r}, not {listed.owner!r}"
+            )
+    return errors
 
 
 def game_texts(model: BaseModel, path: str = "") -> Iterator[tuple[str, str]]:
     """Every game text in the item, with its path. `source` texts are exempt."""
     for name, info in type(model).model_fields.items():
         value = getattr(model, name)
-        where = f"{path}.{name}" if path else name
+        # An effect's params are written flat in YAML, so its paths skip `params`.
+        flat = isinstance(model, EffectRef) and name == "params"
+        where = path if flat else f"{path}.{name}" if path else name
         marker = text_marker(info)
         if marker is not None:
             if marker.game and isinstance(value, str):
@@ -219,20 +324,18 @@ def _name_errors(event: Event, lists: Lists) -> list[str]:
             if name not in flags:
                 errors.append(f"{where}: {name!r} isn't a flag in lists.yaml")
     for index, option in enumerate(event.options):
-        for where, changes in (
-            ("flags_set", option.flags_set),
-            ("flags_cleared", option.flags_cleared),
-        ):
-            for change in changes:
-                if change.flag not in flags:
-                    errors.append(
-                        f"options[{index}].{where}: {change.flag!r} isn't a flag in lists.yaml"
-                    )
-                elif change.flag in derived:
-                    errors.append(
-                        f"options[{index}].{where}: {change.flag!r} is a derived flag; "
-                        "content may require or block it, never set or clear it (AD-16)"
-                    )
+        for number, params in enumerate(option.typed_effects or []):
+            flag = params.changed_flag()
+            where = f"options[{index}].effects[{number}].flag"
+            if flag is None:
+                continue
+            if flag not in flags:
+                errors.append(f"{where}: {flag!r} isn't a flag in lists.yaml")
+            elif flag in derived:
+                errors.append(
+                    f"{where}: {flag!r} is a derived flag; "
+                    "content may require or block it, never set or clear it (AD-16)"
+                )
     if event.sender is not None and event.sender.id not in {s.id for s in lists.senders}:
         errors.append(f"sender.id: {event.sender.id!r} isn't a sender in lists.yaml")
     for code in event.lk20:
@@ -253,8 +356,9 @@ def _option_amounts(event: Event | GiftEvent) -> Iterator[tuple[int, str, int]]:
     """(option index, field, kroner) for every amount an option states."""
     for index, option in enumerate(event.options):
         if isinstance(option, Option):
-            yield index, "money", abs(option.money)
-            yield index, "monthly_cost", option.monthly_cost
+            for number, params in enumerate(option.typed_effects or []):
+                for name, amount in params.amounts():
+                    yield index, f"effects[{number}].{name}", amount
         elif option.price is not None:
             yield index, "price", option.price
 
@@ -437,6 +541,14 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
     if item is None:
         return None, errors
     if isinstance(item, Event):
+        if ctx.lists is not None:
+            errors += _effect_kind_errors(item, ctx.lists)
+        if errors:
+            return None, errors
+        item, errors = typed_effects(item, ctx.effects)
+        if errors:
+            return None, errors
+        errors += _effect_rule_errors(item)
         errors += _source_errors(item)
         if ctx.figures is not None:
             errors += _amount_errors(item, ctx.figures)
@@ -455,6 +567,7 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _gift_placeholder_errors(item)
     elif isinstance(item, Lists):
         errors += _text_errors(item, item)
+        errors += _effect_kinds_list_errors(item, ctx.effects)
     elif isinstance(item, TextItem):
         errors += _text_item_errors(item, ctx.texts)
         errors += _text_errors(item, ctx.lists)

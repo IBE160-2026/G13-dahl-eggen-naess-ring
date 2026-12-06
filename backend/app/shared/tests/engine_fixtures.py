@@ -3,6 +3,10 @@
 The gift event mirrors v1's E-000 (same options, ranges and real prices), so the
 option-list tests check the table the spec fixes; its texts are test wording.
 `tests/content_fixtures.py` writes the same event and texts as YAML.
+
+The regular events (Story 2.5) keep their effects' params as written: shared tests
+can't import a slice's `ParamModel`s, and the kernel's effect dispatcher types them
+when it runs them, as it does for any content built in code.
 """
 
 import re
@@ -10,7 +14,7 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-from pydantic import TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
     AnyEvent,
@@ -23,6 +27,8 @@ from app.shared.engine.content_model import (
     Lists,
     TextItem,
 )
+from app.shared.engine.selection import SelectionSection, StoredItem
+from app.shared.engine.state import GameCore, section, with_section
 
 START_TEXTS: dict[str, str] = {
     "heading": "Hei, {nickname}",
@@ -143,6 +149,112 @@ GIFT_TEXTS: list[tuple[str, str, str]] = [
 ]
 
 
+# (kind, key, text) of the event screen's texts (surface 12) and the result keys
+# Story 2.5 adds, test wording.
+EVENT_TEXTS: list[tuple[str, str, str]] = [
+    ("event", "heading", "Hva nå?"),
+    ("event", "scene_alt", "Speil i skygge: {nickname}"),
+    ("event", "fact.current", "Bruk"),
+    ("event", "fact.savings", "Spar"),
+    ("event", "fact.debt", "Gjeld"),
+    ("event", "fact.fixed", "Faste"),
+    ("event", "missing", "Mangler {amount}"),
+    ("event", "per_month", "{amount} i mnd."),
+    ("result", "chip.received", "{amount} inn"),
+    ("result", "outcome.fixed_costs", "Faste: {amount} i mnd."),
+]
+
+# The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
+EFFECT_KINDS: list[dict[str, str]] = [
+    {"kind": kind, "owner": "life"} for kind in ("money", "monthly_cost", "flag_set", "flag_clear")
+]
+
+
+def money(amount: int, **params: Any) -> dict[str, Any]:
+    return {"kind": "money", "amount": amount, **params}
+
+
+def monthly_cost(amount: int, **params: Any) -> dict[str, Any]:
+    return {"kind": "monthly_cost", "amount": amount, **params}
+
+
+def flag_set(flag: str, text: str) -> dict[str, Any]:
+    return {"kind": "flag_set", "flag": flag, "text": text}
+
+
+def flag_clear(flag: str, text: str) -> dict[str, Any]:
+    return {"kind": "flag_clear", "flag": flag, "text": text}
+
+
+def regular_option(
+    text: str, *effects: dict[str, Any], stress: int = 0, social: int = 0, **extra: Any
+) -> dict[str, Any]:
+    return {
+        "text": text,
+        "effects": list(effects),
+        "stress": stress,
+        "social": social,
+        "result": f"Du valgte: {text}.",
+        "marker": text[:16],
+    } | extra
+
+
+def regular_event(id: str, *options: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {
+        "id": id,
+        "version": 1,
+        "type": "regular",
+        "title": f"Hendelse {id}",
+        "text": "Noe skjer.",
+        "mechanisms": ["everyday_spending"],
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "teaching_point": "Et poeng.",
+        "lk20": ["SAF01-05"],
+        "source": [{"param": "price_cinema"}],
+        "options": list(options),
+    } | extra
+
+
+# The regular events of the engine tests: a one-off cost (E-004, as v1's phone screen),
+# a monthly cost (E-001), several effects in one option (E-006, as v1's loan to Jonas,
+# with a monthly cost added) and money received (E-007).
+REGULAR_EVENTS: dict[str, dict[str, Any]] = {
+    "E-001": regular_event(
+        "E-001",
+        regular_option("Ta Premium", monthly_cost(139, card_payable=True), stress=-2, social=2),
+        regular_option("Beholde gratis", stress=2),
+    ),
+    "E-004": regular_event(
+        "E-004",
+        regular_option("Reparere", money(-2500, card_payable=True), stress=-3),
+        regular_option("Leve med det", stress=4, social=-1),
+        title="Skjermen sprakk",
+    ),
+    "E-006": regular_event(
+        "E-006",
+        regular_option(
+            "Låne bort",
+            money(-750),
+            monthly_cost(100, binding_months=3),
+            flag_set("lent_money", "Jonas skylder deg penger."),
+            stress=2,
+            social=5,
+        ),
+        regular_option("Si nei", stress=1, social=-3),
+    ),
+    "E-007": regular_event(
+        "E-007",
+        regular_option(
+            "Ta imot",
+            money(750),
+            flag_clear("lent_money", "Jonas har betalt tilbake."),
+            stress=-3,
+            social=1,
+        ),
+        regular_option("La ham beholde dem", flag_clear("lent_money", "Du lot ham beholde dem.")),
+    ),
+}
+
 # (kind, key, text) of the avatar step's texts (surface 06), test wording.
 AVATAR_TEXTS: list[tuple[str, str, str]] = [
     ("avatar", "heading", "Hvem er du?"),
@@ -230,7 +342,8 @@ def library(
     frozen: bool = False,
     gift: dict[str, Any] | None = None,
 ) -> LibraryVersion:
-    rows = [("start", key, text) for key, text in START_TEXTS.items()] + GIFT_TEXTS + AVATAR_TEXTS
+    rows = [("start", key, text) for key, text in START_TEXTS.items()]
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -243,18 +356,20 @@ def library(
         )
         texts[item.id] = item
     event = _EVENT.validate_python(gift if gift is not None else gift_event())
+    regular = [_EVENT.validate_python(deepcopy(raw)) for raw in REGULAR_EVENTS.values()]
     return LibraryVersion(
         name=name,
         manifest=LibraryManifest(config=config_name, frozen=frozen),
         lists=Lists(
-            flags=[],
+            flags=[{"name": "lent_money", "derived": False}],
             mechanisms=["everyday_spending"],
             senders=[],
             lk20_codes=["SAF01-05"],
             placeholders=["nickname", "amount", "before", "after", "marker"],
             looks=deepcopy(LOOKS),
+            effect_kinds=deepcopy(EFFECT_KINDS),
         ),
-        events={event.id: event},
+        events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,
         fingerprint="0" * 64,
     )
@@ -262,3 +377,11 @@ def library(
 
 def content_set() -> ContentSet:
     return ContentSet(configs={"v1": config()}, libraries={"v1": library()})
+
+
+def with_event[S: BaseModel](state: S, event_id: str, *, version: int = 1) -> S:
+    """The state with `event_id` stored as the current month's event, as Story 2.6's
+    selection step will store it (tests prepare it until then)."""
+    month = section(state, GameCore).current_month
+    stored = StoredItem(id=event_id, version=version)
+    return with_section(state, SelectionSection(month=month, event=stored))

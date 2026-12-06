@@ -7,7 +7,11 @@ section only through `section()` and `with_section()`. The state models are lax,
 a document read back from JSONB validates (AD-4, AD-5).
 
 `STATE_SCHEMA` versions the composed shape. An older document is upgraded in memory
-by one function per step in `UPGRADES` (none yet); a read never writes it back.
+by one function per step in `UPGRADES`; a read never writes it back, and the next
+applied action stores the upgraded document.
+
+- 1 → 2 (Story 2.5): the kernel section `selection` (empty), and each result entry's
+  `saved` and `spent` become the generic entry's `lines`, under the entry's choice.
 """
 
 import uuid
@@ -19,7 +23,7 @@ from pydantic import BaseModel, ConfigDict
 if TYPE_CHECKING:
     from app.shared.engine.kernel import Kernel
 
-STATE_SCHEMA = 1
+STATE_SCHEMA = 2
 
 # The section name of the kernel's own section.
 CORE = "core"
@@ -43,8 +47,34 @@ class GameCore(BaseModel):
     plan_version: int = 0
 
 
-# The upgrade from schema n to n + 1 is UPGRADES[n - 1]. None yet: schema 1 is the first.
-UPGRADES: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = ()
+def _result_lines(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """A schema-1 entry's money as the generic entry's lines (the pengegave's only)."""
+    cause = f"choice:{entry['choice']}"
+    lines = []
+    if entry.get("saved"):
+        lines.append({"kind": "saved", "amount": entry["saved"], "cause": cause, "effect": None})
+    if entry.get("spent"):
+        lines.append({"kind": "spent", "amount": -entry["spent"], "cause": cause, "effect": None})
+    return lines
+
+
+def _upgrade_1_to_2(document: dict[str, Any]) -> dict[str, Any]:
+    """Story 2.5: the empty `selection` section, and the generic result entries."""
+    upgraded = dict(document)
+    upgraded.setdefault("selection", {"month": 0, "event": None})
+    results = document.get("results")
+    if isinstance(results, dict):
+        entries = []
+        for entry in results.get("entries", []):
+            kept = {key: value for key, value in entry.items() if key not in ("saved", "spent")}
+            entries.append({**kept, "lines": entry.get("lines", _result_lines(entry))})
+        upgraded["results"] = {**results, "entries": entries}
+    upgraded[CORE] = {**document[CORE], "state_schema": 2}
+    return upgraded
+
+
+# The upgrade from schema n to n + 1 is UPGRADES[n - 1].
+UPGRADES: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (_upgrade_1_to_2,)
 
 
 def _section_name(state: BaseModel, model: type[BaseModel]) -> str:

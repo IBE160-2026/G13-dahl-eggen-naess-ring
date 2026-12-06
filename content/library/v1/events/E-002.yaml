@@ -16,16 +16,19 @@ source:
   - param: price_video_streaming
 options:
   - text: Skaffe deg et eget abonnement
-    money: 0
-    monthly_cost: 119
-    card_payable: true
+    effects:
+      - {kind: monthly_cost, amount: 119, card_payable: true}
     stress: -1
     social: 4
+    result: Du skaffet deg et eget abonnement.
+    marker: Eget abo
   - text: Se serien hjemme hos Ida i helgene
-    money: 0
     stress: 0
     social: 3
+    result: Du ser serien hos Ida i helgene.
+    marker: Hos Ida
   - text: Droppe serien
-    money: 0
     stress: 1
     social: -2
+    result: Du droppet serien.
+    marker: Droppet
