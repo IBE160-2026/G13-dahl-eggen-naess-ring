@@ -34,7 +34,7 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
 - **Entrypoint guard:** in `playtest` it exits non-zero, with one line that names the variable but never its value, unless `TRUSTED_PROXIES` and `CLIENT_IP_HEADERS` are set and `ORIGIN_SECRET` is at least 32 bytes and not the `.env.example` placeholder. Any other `CADDY_MODE` value is refused.
 - **`origin_refused`** joins `ErrorCode` and `MESSAGES`. A backend test checks that Caddy's 403 body matches, as `test_caddy_unavailable_message_matches_the_backend` does for 503.
 - **`frontend/vercel.json`:** `regions: ["fra1"]`, and one `routes` entry for `/api/(.*)` to Caddy's Railway domain with the path unchanged. It sets `x-origin-secret` from `ORIGIN_SECRET` (`env: ["ORIGIN_SECRET"]`) and `x-vercel-enable-rewrite-caching: 0`. No `rewrites`, `redirects` or `headers` for `/api` in `next.config`.
-- **`.railway/railway.ts`:** Railway's TypeScript Infrastructure as Code (`railway/iac`). It defines the `caddy` and `backend` services from the `playtest` branch with EU West replicas, and every secret as `preserve()`. The backend has `preDeploy: python -m app.cli schema upgrade` and healthcheck `/api/health`. Caddy has no healthcheck. On Railway the backend entrypoint doesn't migrate.
+- **`.railway/railway.ts`:** Railway's TypeScript Infrastructure as Code (`railway/iac`). It defines the `caddy` and `backend` services from the `playtest` branch with EU West replicas, and every secret as `preserve()`. The backend has `preDeploy: python -m app.cli schema upgrade` and healthcheck `/api/health`. Caddy has the healthcheck `/caddy-health`, which Caddy answers itself without the origin secret (changed 2026-12-06 with the group's approval, #233). On Railway the backend entrypoint doesn't migrate.
 - **Daily check:** `.github/workflows/daily-check.yml` runs on a daily schedule and on `workflow_dispatch`, and is skipped while the `PLAYTEST_URL` variable is unset. It:
   - logs in with `POST /api/session`, using the test account from secrets (marked `is_test`);
   - asserts Caddy's `403 origin_refused` on its Railway domain without the secret;
@@ -143,6 +143,7 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
 ## Spec Change Log
 
 - 2026-12-04, after review 2: A5 (#231) and A12 (#232) were fixed on this branch instead of in the spike PR, specified in `spec-1-9-caddy-healthcheck-and-schema-head-check.md`. Caddy's Railway service now has the healthcheck `/caddy-health`, and the playtest backend entrypoint runs `schema check-head` before Uvicorn. Boundaries' "Caddy has no healthcheck" (inside the frozen block, left as the human approved it) is superseded by that spec. AD-12, AD-14, the epic context and the runbook say the same.
+- 2026-12-06: The group approved replacing Boundaries' "Caddy has no healthcheck" in the frozen block (#233). The line now names `/caddy-health`, as `spec-1-9-caddy-healthcheck-and-schema-head-check.md` specifies, so the spec no longer contradicts itself.
 
 ## Review Triage Log
 
