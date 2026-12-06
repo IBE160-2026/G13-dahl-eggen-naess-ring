@@ -125,10 +125,7 @@
   evidence: `epic-2-context.md:36`. It is an agent-context file, so it is updated when Epic 2's context is next refreshed.
 - source_spec: `.docs/implementation-artifacts/spec-2-5-make-a-choice-in-an-event-and-see-what-happened.md`
   summary: A content fingerprint includes every model field's default, so adding a defaulted field to a content model or an effect ParamModel changes a frozen library's fingerprint without a content edit.
-  evidence: `shared/content/fingerprint.py` `canonical()` walks all `model_fields`; it matters once library v1 is frozen (#126).
-- source_spec: `.docs/implementation-artifacts/spec-2-5-make-a-choice-in-an-event-and-see-what-happened.md`
-  summary: Result headings, markers and flag texts are shown without filling placeholders, so a `{nickname}` in them would show raw; the content check doesn't forbid it.
-  evidence: `shared/engine/view.py` `render_result` uses `option.result`/`option.marker` and `result_text()` as written (the gift's result did the same before 2.5).
+  evidence: `shared/content/fingerprint.py` `canonical()` walks all `model_fields`; it matters once library v1 is frozen (#126). Not a 2.5 defect: true for every content model since Story 2.1. AD-7's backfill (`content/config/backfill.yaml`) is the planned fix, built with the other freeze checks (#178).
 
 ## Deferred from: code review of spec-1-9-reach-the-app-in-the-playtest-environment.md (2026-12-06)
 
