@@ -1,7 +1,7 @@
 ---
 title: LifeMode PRD addendum
 created: 2026-11-03
-updated: 2026-11-29
+updated: 2026-12-06
 ---
 
 # Addendum: LifeMode PRD
@@ -791,7 +791,7 @@ The readiness review on 2026-11-23 found 44 edge cases in Rule Set v1 and the PR
 | 41. The nickname in the genitive | Not allowed in game text, and the content check fails it | Writing «s» or «'» correctly for every name needs grammar rules. Avoiding it needs none | FR-1; Story 5.1 |
 | 42. The sign of the FR-39 line | «mer» or «mindre» by the sign. A difference of 0 gives the pre-written text | The line must never say «mer» when the other choice would have left less | FR-39; Story 4.5 |
 | 43. A card-payable activity when the accounts are short | The check pays the planned activities in slot order the way continuing would, and shows «Mangler» only when neither the card nor the accounts work | One function answers for the plan and the engine | FR-53; Story 7.2 |
-| 44. A double-submitted account form | The delete form is single-flight and never retried. After a lost response it says «Prøv igjen», and a `401` on the retry means the account is deleted | Account requests aren't retried automatically (AD-2). Story 1.10's sheet was already single-flight | Story 1.7 |
+| 44. A double-submitted account form | The delete form is single-flight and never retried. After a lost response it says «Prøv igjen», and a `401` on the retry means the account is deleted. *Changed 2026-12-06 in herding 4 (#244): only when the one `GET /api/game` after the lost response couldn't decide. If it got `200`, the account was still there, and a later `401` is an ordinary logout. A false «deleted» would break FR-44's promise, while a false «logged out» is only confusing.* | Account requests aren't retried automatically (AD-2). Story 1.10's sheet was already single-flight | Story 1.7 |
 
 ### Playtest decisions (#82, #125, #126, 2026-11-29)
 

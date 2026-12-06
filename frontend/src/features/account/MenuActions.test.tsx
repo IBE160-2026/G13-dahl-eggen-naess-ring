@@ -930,6 +930,8 @@ describe("/meny: the «Slett bruker» sheet", () => {
     const user = userEvent.setup();
     deleteAccount.mockResolvedValueOnce({ kind: "transport" });
     await renderMenu();
+    // An undecided check keeps the flag, so only the wrong password in between can clear it.
+    getGame.mockResolvedValueOnce({ kind: "transport" });
     const sheet = await openDelete(user);
     await confirmDelete(user, sheet);
     deleteAccount.mockResolvedValueOnce(WRONG);
