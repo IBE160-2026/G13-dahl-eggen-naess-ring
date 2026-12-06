@@ -1,10 +1,12 @@
 """Loads every content version into the content model at startup (AD-7).
 
-`load_content(root)` reads `config/<version>/` and `library/<version>/`, checks every
-item through `check_item`, computes each version's fingerprint, and raises
+`load_content(root, effects)` reads `config/<version>/` and `library/<version>/`,
+checks every item through `check_item`, computes each version's fingerprint, and raises
 `ContentLoadError` with every error it found, so a broken file stops startup.
-`collect_content(root)` returns what loaded and the errors instead; the content
-check and `cli content fingerprint` use it.
+`collect_content(root, effects)` returns what loaded and the errors instead; the content
+check and `cli content fingerprint` use it. `effects` is the kernel's effect table
+(`Kernel.effect_table`): an event's effects are typed with it, and `lists.yaml` must
+name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml` and `texts/<id>.yaml`, one file per item with the file stem equal
@@ -21,6 +23,7 @@ from pydantic import BaseModel
 
 from app.shared.content.check import (
     CheckContext,
+    EffectHandlers,
     Kind,
     check_item,
     gift_count_errors,
@@ -204,13 +207,17 @@ def _checked_items(
 
 
 def _parsed(
-    kind: Kind, raws: dict[Path, Any], model: type[Any] | tuple[type[Any], ...]
+    kind: Kind,
+    raws: dict[Path, Any],
+    model: type[Any] | tuple[type[Any], ...],
+    effects: EffectHandlers,
 ) -> dict[str, Any]:
-    """The schema pass: every item that parses, by id, for the reference checks."""
+    """The schema pass: every item that parses, by id, for the reference checks; an
+    event's effects typed, so the boomerang check sees the flags an opener sets."""
     parsed: dict[str, Any] = {}
     for raw in raws.values():
         item: Any
-        item, _ = parse_item(kind, raw)
+        item, _ = parse_item(kind, raw, effects)
         if isinstance(item, model):
             parsed.setdefault(item.id, item)
     return parsed
@@ -223,10 +230,11 @@ def _load_library(
     configs: dict[str, ConfigVersion],
     config_names: set[str],
     fingerprints: dict[str, str],
+    effects: EffectHandlers,
 ) -> LibraryVersion | None:
     before = len(collector.errors)
     _unexpected(collector, folder, LIBRARY_ENTRIES)
-    empty = CheckContext()
+    empty = CheckContext(effects=effects)
     manifest = collector.item(folder / "manifest.yaml", "library_manifest", empty)
     if isinstance(manifest, LibraryManifest):
         named = version_key(manifest.config)
@@ -256,8 +264,9 @@ def _load_library(
     ctx = CheckContext(
         lists=lists,
         figures=figures,
-        events=_parsed("event", event_raws, (Event, GiftEvent)),
-        texts=_parsed("text", text_raws, TextItem),
+        events=_parsed("event", event_raws, (Event, GiftEvent), effects),
+        texts=_parsed("text", text_raws, TextItem, effects),
+        effects=effects,
     )
 
     events: list[Event | GiftEvent] = _checked_items(collector, "event", event_raws, ctx)
@@ -290,7 +299,7 @@ def _load_library(
     )
 
 
-def collect_content(root: Path) -> LoadResult:
+def collect_content(root: Path, effects: EffectHandlers) -> LoadResult:
     """Load every version under `root`, collecting every error instead of raising."""
     collector = _Collector(root)
     fingerprints: dict[str, str] = {}
@@ -310,7 +319,9 @@ def collect_content(root: Path) -> LoadResult:
     library_dirs = _version_dirs(collector, root / "library")
     libraries: dict[str, LibraryVersion] = {}
     for name, folder in library_dirs:
-        library = _load_library(collector, name, folder, configs, config_names, fingerprints)
+        library = _load_library(
+            collector, name, folder, configs, config_names, fingerprints, effects
+        )
         if library is not None:
             libraries[name] = library
 
@@ -324,9 +335,9 @@ def collect_content(root: Path) -> LoadResult:
     return LoadResult(content, collector.errors, fingerprints)
 
 
-def load_content(root: Path) -> ContentSet:
+def load_content(root: Path, effects: EffectHandlers) -> ContentSet:
     """Every version under `root`, or `ContentLoadError` with every error."""
-    result = collect_content(root)
+    result = collect_content(root, effects)
     if result.errors:
         raise ContentLoadError(result.errors)
     return result.content

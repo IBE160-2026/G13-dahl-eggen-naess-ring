@@ -1,0 +1,163 @@
+"""The `life` slice's option effects (AD-21, Story 2.5): their params, `possible` and `apply`. Pure.
+
+`lists.yaml` names `life` as the owner of four kinds, the events' own effects:
+
+- `money`: a one-off amount at the pick, signed whole kroner (never 0). Negative is paid
+  from the current account through `ledger.pay` (flow `out`, part `purchases`), positive
+  is received through `ledger.receive` (flow `in`, part `other`). It is possible only if
+  its cost fits the current account; savings cover (Story 3.4) and the card (Epic 7)
+  widen that later, and `card_payable` is stored for them.
+- `monthly_cost`: a cost a month (> 0). It isn't paid at the pick: it is stored in the
+  `life` section with the choice's cause, and Story 3.3's fixed-cost step charges it from
+  the next month on. Always possible.
+- `flag_set`, `flag_clear`: a content flag and the text that tells the player (FR-35).
+  The content check allows only listed, non-derived flags (AD-16). Always possible.
+
+Each `apply` writes the `life` section, or the ledger through `ledger.py`, and nothing
+else. Wellbeing isn't an effect: it is a kernel writer (Story 2.7), so `stress` and
+`social` stay option fields stored on the choice record.
+"""
+
+from typing import Any, Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.features.life.engine.section import LifeSection, RecurringCost
+from app.shared.engine import ledger
+from app.shared.engine.content_model import EffectParams, Name, Text
+from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.state import GameCore, section, with_section
+
+MONEY = "money"
+MONTHLY_COST = "monthly_cost"
+FLAG_SET = "flag_set"
+FLAG_CLEAR = "flag_clear"
+
+
+class MoneyParams(EffectParams):
+    """`{kind: money, amount, card_payable}`: signed whole kroner at the pick."""
+
+    amount: int
+    card_payable: bool = False
+
+    @model_validator(mode="after")
+    def _a_real_amount(self) -> Self:
+        if self.amount == 0:
+            raise ValueError("a money effect needs an amount other than 0")
+        if self.card_payable and self.amount > 0:
+            raise ValueError("card_payable needs a cost (a negative amount)")
+        return self
+
+    def money(self) -> int:
+        return self.amount
+
+    def amounts(self) -> list[tuple[str, int]]:
+        return [("amount", abs(self.amount))]
+
+    def exclusive_key(self) -> str | None:
+        return "money"
+
+    def result_line(self) -> tuple[str, int] | None:
+        return ("spent" if self.amount < 0 else "received", self.amount)
+
+
+class MonthlyCostParams(EffectParams):
+    """`{kind: monthly_cost, amount, card_payable, binding_months}`: kroner a month."""
+
+    amount: int = Field(gt=0)
+    card_payable: bool = False
+    binding_months: int = Field(default=0, ge=0)
+
+    def monthly_cost(self) -> int:
+        return self.amount
+
+    def amounts(self) -> list[tuple[str, int]]:
+        return [("amount", self.amount)]
+
+    def exclusive_key(self) -> str | None:
+        return "monthly cost"
+
+    def result_line(self) -> tuple[str, int] | None:
+        return (MONTHLY_COST, -self.amount)
+
+
+class FlagParams(EffectParams):
+    """A content flag and the text that tells the player it opened or closed (FR-35)."""
+
+    flag: Name
+    text: Text
+
+    def changed_flag(self) -> str | None:
+        return self.flag
+
+    def exclusive_key(self) -> str | None:
+        return f"the flag {self.flag}"
+
+    def result_text(self) -> str | None:
+        return self.text
+
+
+class FlagSetParams(FlagParams):
+    """`{kind: flag_set, flag, text}`."""
+
+    def flags_set(self) -> frozenset[str]:
+        return frozenset({self.flag})
+
+    def result_line(self) -> tuple[str, int] | None:
+        return (FLAG_SET, 0)
+
+
+class FlagClearParams(FlagParams):
+    """`{kind: flag_clear, flag, text}`."""
+
+    def result_line(self) -> tuple[str, int] | None:
+        return (FLAG_CLEAR, 0)
+
+
+# --- possible ---------------------------------------------------------------------------
+
+
+def money_possible(state: BaseModel, params: MoneyParams, ctx: Any) -> bool:
+    """Money in always fits; a cost only if the current account covers it."""
+    cost = params.cost()
+    return cost == 0 or cost <= section(state, LedgerSection).current.amount
+
+
+def always_possible(state: BaseModel, params: EffectParams, ctx: Any) -> bool:
+    return True
+
+
+# --- apply ------------------------------------------------------------------------------
+
+
+def apply_money[S: BaseModel](state: S, params: MoneyParams, cause: str, ctx: Any) -> S:
+    if params.amount < 0:
+        return ledger.pay(state, -params.amount, cause=cause, flow_class="out", part="purchases")
+    return ledger.receive(state, params.amount, cause=cause, flow_class="in", part="other")
+
+
+def apply_monthly_cost[S: BaseModel](
+    state: S, params: MonthlyCostParams, cause: str, ctx: Any
+) -> S:
+    """Stored, not paid: the fixed-cost step charges it from the next month (Story 3.3)."""
+    life = section(state, LifeSection)
+    cost = RecurringCost(
+        amount=params.amount,
+        card_payable=params.card_payable,
+        binding_months=params.binding_months,
+        cause=cause,
+        from_month=section(state, GameCore).current_month + 1,
+    )
+    return with_section(state, life.model_copy(update={"costs": [*life.costs, cost]}))
+
+
+def apply_flag_set[S: BaseModel](state: S, params: FlagSetParams, cause: str, ctx: Any) -> S:
+    life = section(state, LifeSection)
+    flags = sorted({*life.flags, params.flag})
+    return with_section(state, life.model_copy(update={"flags": flags}))
+
+
+def apply_flag_clear[S: BaseModel](state: S, params: FlagClearParams, cause: str, ctx: Any) -> S:
+    life = section(state, LifeSection)
+    flags = [flag for flag in life.flags if flag != params.flag]
+    return with_section(state, life.model_copy(update={"flags": flags}))

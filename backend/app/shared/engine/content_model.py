@@ -8,11 +8,18 @@ game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
-`lists.yaml` with the six avatar looks (Story 2.4) and the texts of kinds `start`,
-`avatar`, `gift` and `result` (PRD addendum «Event schema», «Fixed lists», «Text
-schema»). Crisis events, the card
-warning, activities, messages, open options, the other text kinds, expenses and
-typed option effects come with the stories that use them.
+`lists.yaml` with the six avatar looks (Story 2.4) and the effect kinds (Story 2.5), and
+the texts of kinds `start`, `avatar`, `gift`, `event` and `result` (PRD addendum «Event
+schema», «Fixed lists», «Text schema»). Crisis events, the card warning, activities,
+messages, open options, the other text kinds and expenses come with the stories that
+use them.
+
+An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
+`EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
+names as its owner, and its `ParamModel` (a subclass of `EffectParams`) types the
+params. The content model can't see the kernel, so `parse` leaves the params as written
+and `shared/content/check.py` types them; the rules that need typed params (a free
+option, a source for amounts, one effect per exclusive key) are checked there.
 """
 
 import re
@@ -268,6 +275,13 @@ class ListedLook(ContentModel):
     name: Text
 
 
+class ListedEffectKind(ContentModel):
+    """An option effect kind and the slice that owns its handler (AD-21, Story 2.5)."""
+
+    kind: Name
+    owner: Name
+
+
 class Lists(ContentModel):
     """`lists.yaml`: the names every schema refers to (PRD addendum «Fixed lists»)."""
 
@@ -278,10 +292,13 @@ class Lists(ContentModel):
     placeholders: list[Name]
     # Exactly six, `look-1`..`look-6` in order (FR-10, UX-DR37).
     looks: list[ListedLook]
+    # Every effect kind an option may use, with the slice whose handler applies it.
+    effect_kinds: list[ListedEffectKind]
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
         _unique([f.name for f in self.flags], "flag")
+        _unique([k.kind for k in self.effect_kinds], "effect kind")
         _unique(self.mechanisms, "mechanism")
         _unique([s.id for s in self.senders], "sender")
         _unique(self.lk20_codes, "LK20 code")
@@ -394,54 +411,122 @@ class SourceRef(ContentModel):
         return self
 
 
-class FlagChange(ContentModel):
-    """A flag an option sets or clears, with the text that tells the player (FR-35)."""
-
-    flag: Name
-    text: Text
-
+# The longest nickname (FR-1), and so the longest marker the mirror must fit.
+MARKER_MAX_LENGTH = 16
 
 WELLBEING_LIMIT = 20
-Effect = Annotated[int, Field(ge=-WELLBEING_LIMIT, le=WELLBEING_LIMIT)]
+WellbeingEffect = Annotated[int, Field(ge=-WELLBEING_LIMIT, le=WELLBEING_LIMIT)]
+
+
+class EffectParams(ContentModel):
+    """The base of every effect kind's `ParamModel` (AD-21, Story 2.5).
+
+    A slice subclasses it for each kind it registers. The methods say what the shared
+    content check and the result view need to know about any kind, so they never name
+    a kind: the money it costs, the amounts it states, the flags it touches, and the
+    result line it leaves. Every default is "nothing".
+    """
+
+    def money(self) -> int:
+        """Signed whole kroner at the pick: negative is paid, positive is received."""
+        return 0
+
+    def cost(self) -> int:
+        """Kroner the pick itself pays (never negative); affordability reads it."""
+        return max(-self.money(), 0)
+
+    def monthly_cost(self) -> int:
+        """Kroner a month the effect starts (never negative); not paid at the pick."""
+        return 0
+
+    def amounts(self) -> list[tuple[str, int]]:
+        """(param, kroner) for every amount it states, for the cited-param check."""
+        return []
+
+    def changed_flag(self) -> str | None:
+        """The content flag it sets or clears, checked against `lists.yaml`."""
+        return None
+
+    def flags_set(self) -> frozenset[str]:
+        """The flags it sets, for the boomerang rule."""
+        return frozenset()
+
+    def exclusive_key(self) -> str | None:
+        """An option has at most one effect per key («money», «the flag x»), so the
+        effects' `possible` checks on the state before the option hold together."""
+        return None
+
+    def result_line(self) -> tuple[str, int] | None:
+        """(line kind, signed kroner) of the line it adds to the result, if any."""
+        return None
+
+    def result_text(self) -> str | None:
+        """The line's own text from content (a flag change's), if it has one."""
+        return None
+
+
+class EffectRef(ContentModel):
+    """One typed effect of an option: its kind and its params (AD-21).
+
+    YAML writes it flat, `{kind: money, amount: -2500, card_payable: true}`. `params`
+    holds the rest as written until the content check types it with the kind's
+    `ParamModel`; the engine's effect dispatcher types it too, so content built in code
+    works the same.
+    """
+
+    kind: Name
+    # The params as written, or the kind's `EffectParams` once checked.
+    params: Any = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _flat(cls, data: Any) -> Any:
+        if isinstance(data, dict) and set(data) - {"kind", "params"}:
+            params = {key: value for key, value in data.items() if key != "kind"}
+            return (
+                {"kind": data["kind"], "params": params} if "kind" in data else {"params": params}
+            )
+        if isinstance(data, dict) and "params" not in data:
+            return {**data, "params": {}}
+        return data
+
+    @property
+    def typed(self) -> EffectParams | None:
+        """The params as an `EffectParams`, or None while they are as written."""
+        return self.params if isinstance(self.params, EffectParams) else None
 
 
 class Option(ContentModel):
     text: Text
-    # Whole kroner: negative is a cost, positive is money in (AD-6).
-    money: int
-    monthly_cost: int = Field(default=0, ge=0)
-    card_payable: bool = False
-    binding_months: int = Field(default=0, ge=0)
-    # Every option states its wellbeing effect (FR-17): no default.
-    stress: Effect
-    social: Effect
-    flags_set: list[FlagChange] = []
-    flags_cleared: list[FlagChange] = []
+    # Applied in content order under one choice sequence number (AD-9, AD-21).
+    effects: list[EffectRef] = []
+    # Every option states its wellbeing effect (FR-17): no default. Stored on the choice
+    # record; applied from Story 2.7 and never shown before the pick (AD-13).
+    stress: WellbeingEffect
+    social: WellbeingEffect
+    # The result's heading, and the Kalam word on the mirror (never an amount), as for
+    # the pengegave's options (Story 2.5).
+    result: Text
+    marker: Text = Field(max_length=MARKER_MAX_LENGTH)
     tip: Text | None = None
     ending_text: Text | None = None
 
-    @model_validator(mode="after")
-    def _consistent(self) -> Self:
-        if self.binding_months and not self.monthly_cost:
-            raise ValueError("a binding period needs a monthly cost")
-        if self.card_payable and self.money >= 0 and not self.monthly_cost:
-            raise ValueError("card_payable needs a cost")
-        set_names = {c.flag for c in self.flags_set}
-        cleared = {c.flag for c in self.flags_cleared}
-        if set_names & cleared:
-            raise ValueError("an option can't both set and clear a flag")
-        _unique([c.flag for c in self.flags_set], "set flag")
-        _unique([c.flag for c in self.flags_cleared], "cleared flag")
-        return self
+    @property
+    def typed_effects(self) -> list[EffectParams] | None:
+        """Every effect's params as `EffectParams`, or None if one is still as written."""
+        typed = [effect.typed for effect in self.effects]
+        return None if any(t is None for t in typed) else [t for t in typed if t is not None]
 
     @property
     def is_free(self) -> bool:
-        """No cost: no money out and no monthly cost (Story 2.5 can refine this)."""
-        return self.money >= 0 and self.monthly_cost == 0
+        """No effect costs money, at the pick or a month (FR-17). Needs typed effects."""
+        typed = self.typed_effects or []
+        return all(effect.cost() == 0 and effect.monthly_cost() == 0 for effect in typed)
 
     @property
     def has_amount(self) -> bool:
-        return self.money != 0 or self.monthly_cost != 0
+        """Some effect states an amount. Needs typed effects."""
+        return any(effect.amounts() for effect in self.typed_effects or [])
 
 
 class Event(ContentModel):
@@ -473,10 +558,7 @@ class Event(ContentModel):
             raise ValueError("a flag can't be both required and blocking")
         if NO_LK20 in self.lk20 and len(self.lk20) > 1:
             raise ValueError(f"lk20 is {NO_LK20!r} alone or a list of codes")
-        if not any(option.is_free for option in self.options):
-            raise ValueError("a regular event needs an option with no cost (FR-17)")
-        if any(option.has_amount for option in self.options) and not self.source:
-            raise ValueError("an event with amounts needs a source for them")
+        # The free-option and source rules read typed effects: shared/content/check.py.
         return self
 
     @property
@@ -485,11 +567,14 @@ class Event(ContentModel):
 
     @property
     def flags_set(self) -> set[str]:
-        return {change.flag for option in self.options for change in option.flags_set}
-
-
-# The longest nickname (FR-1), and so the longest marker the mirror must fit.
-MARKER_MAX_LENGTH = 16
+        """The flags some option sets. Needs typed effects (an untyped one sets none)."""
+        return {
+            flag
+            for option in self.options
+            for effect in option.effects
+            if effect.typed is not None
+            for flag in effect.typed.flags_set()
+        }
 
 
 class GiftOption(ContentModel):
@@ -508,8 +593,8 @@ class GiftOption(ContentModel):
     shown_from: int | None = None
     shown_to: int | None = None
     # Stored on the choice record; applied from Story 2.7 and never shown before (AD-13).
-    stress: Effect
-    social: Effect
+    stress: WellbeingEffect
+    social: WellbeingEffect
     # The result's heading, and the Kalam word on the mirror (never an amount). The marker
     # is at most as long as a nickname, so it fits the mirror's 27 % box in two lines.
     result: Text
@@ -591,7 +676,7 @@ class GiftEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
 
 
-TextKind = Literal["start", "avatar", "gift", "result"]
+TextKind = Literal["start", "avatar", "gift", "event", "result"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -604,12 +689,26 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "avatar": ("heading", "scene_alt"),
     # Surface 07: an all-saved option's amount, and the mirror's text alternative.
     "gift": ("option_saved", "scene_alt"),
+    # Surface 12 (Story 2.5): the heading, the mirror's text alternative, the four facts'
+    # labels, a locked option's missing amount and a monthly amount.
+    "event": (
+        "heading",
+        "scene_alt",
+        "fact.current",
+        "fact.savings",
+        "fact.debt",
+        "fact.fixed",
+        "missing",
+        "per_month",
+    ),
     # Surface 13: the chips, the outcome lines and the mirror's text alternative.
     "result": (
         "chip.saved",
         "chip.spent",
+        "chip.received",
         "outcome.current",
         "outcome.savings",
+        "outcome.fixed_costs",
         "outcome.room_same",
         "scene_alt",
     ),
@@ -619,6 +718,7 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "start": frozenset({"nickname"}),
     "avatar": frozenset({"nickname"}),
     "gift": frozenset({"amount", "nickname"}),
+    "event": frozenset({"amount", "nickname"}),
     "result": frozenset({"amount", "before", "after", "marker"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
@@ -627,10 +727,20 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("avatar", "scene_alt"): frozenset({"nickname"}),
     ("gift", "option_saved"): frozenset({"amount"}),
     ("gift", "scene_alt"): frozenset({"nickname"}),
+    ("event", "heading"): frozenset(),
+    ("event", "scene_alt"): frozenset({"nickname"}),
+    ("event", "fact.current"): frozenset(),
+    ("event", "fact.savings"): frozenset(),
+    ("event", "fact.debt"): frozenset(),
+    ("event", "fact.fixed"): frozenset(),
+    ("event", "missing"): frozenset({"amount"}),
+    ("event", "per_month"): frozenset({"amount"}),
     ("result", "chip.saved"): frozenset({"amount"}),
     ("result", "chip.spent"): frozenset({"amount"}),
+    ("result", "chip.received"): frozenset({"amount"}),
     ("result", "outcome.current"): frozenset({"before", "after"}),
     ("result", "outcome.savings"): frozenset({"before", "after"}),
+    ("result", "outcome.fixed_costs"): frozenset({"amount"}),
     ("result", "outcome.room_same"): frozenset(),
     ("result", "scene_alt"): frozenset({"marker"}),
 }

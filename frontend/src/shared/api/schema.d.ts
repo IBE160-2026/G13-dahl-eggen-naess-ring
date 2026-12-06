@@ -279,7 +279,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "saved" | "spent";
+            kind: "saved" | "spent" | "received";
             /** Amount */
             amount: number;
             /** Text */
@@ -319,6 +319,70 @@ export interface components {
             fields?: components["schemas"]["FieldError"][] | null;
             /** Reset By */
             reset_by?: ("email" | "team") | null;
+        };
+        /**
+         * EventChoiceAction
+         * @description Answer the month's event with the option at index `option`.
+         */
+        EventChoiceAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event_choice";
+            /** Option */
+            option: number;
+        };
+        /**
+         * EventFactView
+         * @description One of surface 12's four facts: what the player has before choosing.
+         */
+        EventFactView: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "current" | "savings" | "debt" | "fixed";
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+        };
+        /** EventOptionView */
+        EventOptionView: {
+            /** Option */
+            option: number;
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Locked */
+            locked: boolean;
+            /** Missing Text */
+            missing_text: string | null;
+        };
+        /**
+         * EventPart
+         * @description Surface 12: the month's event, what the player has, and the options (FR-13).
+         */
+        EventPart: {
+            /** Event Id */
+            event_id: string;
+            /** Title */
+            title: string;
+            /** Heading */
+            heading: string;
+            /** Text */
+            text: string;
+            scene: components["schemas"]["SceneView"];
+            /** Facts */
+            facts: components["schemas"]["EventFactView"][];
+            /** Options */
+            options: components["schemas"]["EventOptionView"][];
         };
         /**
          * FieldCode
@@ -371,7 +435,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
         };
         /**
          * GameResult
@@ -507,6 +571,7 @@ export interface components {
             /** Results */
             results: components["schemas"]["ResultView"][];
             avatar: components["schemas"]["AvatarPart"] | null;
+            event: components["schemas"]["EventPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             start: components["schemas"]["StartPart"] | null;

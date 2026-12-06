@@ -14,7 +14,9 @@ part) from `FLOW_PARTS`:
 remainder with ties to the earliest cause; `transfer` adds the amount to the target
 under its own cause. Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by
 `cause_order` (system causes by name, then choices by sequence number), never by dict
-order, because JSONB reorders keys. Parts always sum to the balance.
+order, because JSONB reorders keys. Parts always sum to the balance. A system cause
+names one of the rules in `SYSTEM_CAUSES`; a story that adds a rule moving money adds
+its name there, so the cause-link check (`causes.py`) knows it (F10, FR-36).
 
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
@@ -48,6 +50,9 @@ _CHOICE_SIGN: Mapping[str, int] = MappingProxyType({"in": 1, "out": -1})
 
 SYSTEM = "system"
 CHOICE = "choice"
+# Every rule that moves money without a choice, by name (AD-9, F10). Story 2.3: the
+# pengegave. Later stories add theirs (wages, tax, interest, costs, ...).
+SYSTEM_CAUSES: frozenset[str] = frozenset({"pengegave"})
 
 
 class LedgerError(Exception):
@@ -82,6 +87,7 @@ class LedgerSection(BaseModel):
 
 
 def system_cause(name: str) -> str:
+    """The cause key of rule `name`; the cause-link check wants it in `SYSTEM_CAUSES`."""
     return f"{SYSTEM}:{name}"
 
 

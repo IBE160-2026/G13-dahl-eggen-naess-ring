@@ -42,9 +42,9 @@ API_VERSION = "0.1.0"
 logger = logging.getLogger("app.content")
 
 
-def _load_content() -> ContentSet:
+def _load_content(kernel: Kernel) -> ContentSet:
     try:
-        return load_content(CONTENT_ROOT)
+        return load_content(CONTENT_ROOT, kernel.effect_table)
     except ContentLoadError as exc:
         for error in exc.errors:
             logger.error("content error", extra={"error": error})
@@ -56,7 +56,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
-    content = content if content is not None else _load_content()
+    content = content if content is not None else _load_content(kernel)
     # The versions a start pins, resolved once here so a content set without a play
     # library fails now. Only `cli openapi` passes an empty set; its game routes 500.
     if content.libraries and start_versions(content, settings) is None:

@@ -11,6 +11,8 @@ from app.shared.engine.content_model import (
     AgeRange,
     ConfigFigures,
     ContentIdMissing,
+    EffectParams,
+    EffectRef,
     Event,
     Figure,
     LibraryManifest,
@@ -20,11 +22,12 @@ from app.shared.engine.content_model import (
     TextItem,
     WellbeingWeights,
 )
-from app.shared.tests.engine_fixtures import LOOKS
+from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS
 
 
 def option(**extra: Any) -> dict[str, Any]:
-    return {"text": "Et valg", "money": 0, "stress": 0, "social": 0} | extra
+    base = {"text": "Et valg", "stress": 0, "social": 0, "result": "Du valgte.", "marker": "Valgt"}
+    return base | extra
 
 
 def event(**extra: Any) -> dict[str, Any]:
@@ -39,7 +42,7 @@ def event(**extra: Any) -> dict[str, Any]:
         "teaching_point": "Poeng",
         "lk20": ["MAT01-06"],
         "source": [{"param": "price_cinema"}],
-        "options": [option(money=-100), option()],
+        "options": [option(effects=[{"kind": "money", "amount": -100}]), option()],
     } | extra
 
 
@@ -79,9 +82,67 @@ def test_an_amount_is_an_int_and_never_coerced(value: object) -> None:
         )
 
 
-def test_float_money_in_an_option_is_refused() -> None:
-    with pytest.raises(ValidationError, match="money"):
-        Option.model_validate(option(money=-99.5))
+# --- option effects (Story 2.5) ---------------------------------------------------------------
+
+
+class _Cost(EffectParams):
+    """A test kind: the shared model can't import a slice's params."""
+
+    amount: int
+    monthly: bool = False
+
+    def money(self) -> int:
+        return 0 if self.monthly else self.amount
+
+    def monthly_cost(self) -> int:
+        return -self.amount if self.monthly else 0
+
+    def amounts(self) -> list[tuple[str, int]]:
+        return [("amount", abs(self.amount))]
+
+
+def _typed(*params: _Cost) -> Option:
+    raw = Option.model_validate(option(effects=[{"kind": "cost"} for _ in params]))
+    effects = [
+        ref.model_copy(update={"params": p}) for ref, p in zip(raw.effects, params, strict=True)
+    ]
+    return raw.model_copy(update={"effects": effects})
+
+
+def test_an_effect_is_written_flat_and_keeps_its_params_as_written() -> None:
+    ref = EffectRef.model_validate({"kind": "money", "amount": -2500, "card_payable": True})
+    assert (ref.kind, ref.params) == ("money", {"amount": -2500, "card_payable": True})
+    assert ref.typed is None
+    assert EffectRef.model_validate({"kind": "flag_set"}).params == {}
+    assert EffectRef.model_validate({"kind": "x", "params": {"a": 1}}).params == {"a": 1}
+
+
+@pytest.mark.parametrize("raw", [{"amount": 5}, {"kind": "Money"}, {"kind": "money-1"}])
+def test_an_effect_needs_a_kind_name(raw: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError, match="kind"):
+        EffectRef.model_validate(raw)
+
+
+def test_the_effect_params_base_says_nothing_by_default() -> None:
+    params = EffectParams()
+    assert (params.money(), params.cost(), params.monthly_cost()) == (0, 0, 0)
+    assert params.amounts() == [] and params.flags_set() == frozenset()
+    assert params.changed_flag() is None and params.exclusive_key() is None
+    assert params.result_line() is None and params.result_text() is None
+
+
+def test_free_option() -> None:
+    assert Option.model_validate(option()).is_free
+    assert _typed(_Cost(amount=500)).is_free
+    assert not _typed(_Cost(amount=-1)).is_free
+    assert not _typed(_Cost(amount=-139, monthly=True)).is_free
+    assert _typed(_Cost(amount=-1)).has_amount
+    assert not Option.model_validate(option()).has_amount
+
+
+def test_untyped_effects_are_not_read_as_free_or_typed() -> None:
+    untyped = Option.model_validate(option(effects=[{"kind": "money", "amount": -1}]))
+    assert untyped.typed_effects is None
 
 
 # --- age range ------------------------------------------------------------------------------
@@ -184,9 +245,9 @@ def test_active_months_may_leave_two_quiet_months_over_new_year() -> None:
     [
         {"stress": 21},
         {"social": -21},
-        {"monthly_cost": -1},
-        {"binding_months": -1},
-        {"binding_months": 12},  # a binding period without a monthly cost
+        {"marker": "Sytten tegn langt"},  # 17 characters: more than the mirror fits
+        {"money": -100},  # the flat money fields became effects (Story 2.5)
+        {"effects": [{"amount": 5}]},
         {"colour": "red"},
     ],
 )
@@ -195,18 +256,12 @@ def test_option_limits(extra: dict[str, Any]) -> None:
         Option.model_validate(option(**extra))
 
 
-def test_option_states_its_wellbeing_effect() -> None:
+@pytest.mark.parametrize("field", ["stress", "result", "marker"])
+def test_option_states_its_wellbeing_effect_and_result(field: str) -> None:
     without = option()
-    del without["stress"]
-    with pytest.raises(ValidationError, match="stress"):
+    del without[field]
+    with pytest.raises(ValidationError, match=field):
         Option.model_validate(without)
-
-
-def test_free_option() -> None:
-    assert Option.model_validate(option(money=0)).is_free
-    assert Option.model_validate(option(money=500)).is_free
-    assert not Option.model_validate(option(money=-1)).is_free
-    assert not Option.model_validate(option(monthly_cost=139)).is_free
 
 
 @pytest.mark.parametrize(
@@ -214,8 +269,6 @@ def test_free_option() -> None:
     [
         ({"options": [option()]}, "at least 2"),
         ({"options": [option()] * 5}, "at most 4"),
-        ({"options": [option(money=-1), option(monthly_cost=5)]}, "option with no cost"),
-        ({"source": []}, "needs a source"),
         ({"lk20": ["none", "MAT01-06"]}, "alone"),
         ({"requires_flags": ["x"], "blocks_flags": ["x"]}, "both required and blocking"),
         ({"type": "crisis"}, "type"),
@@ -248,9 +301,14 @@ def test_lists_refuse_duplicates() -> None:
         "lk20_codes": [],
         "placeholders": [],
         "looks": LOOKS,
+        "effect_kinds": EFFECT_KINDS,
     }
     with pytest.raises(ValidationError, match="listed twice"):
         Lists.model_validate(lists)
+    twice = [*EFFECT_KINDS, {"kind": "money", "owner": "other"}]
+    lists["flags"] = []
+    with pytest.raises(ValidationError, match="effect kind 'money' is listed twice"):
+        Lists.model_validate(lists | {"effect_kinds": twice})
 
 
 def test_lists_name_exactly_six_looks_in_order() -> None:
@@ -260,6 +318,7 @@ def test_lists_name_exactly_six_looks_in_order() -> None:
         "senders": [],
         "lk20_codes": [],
         "placeholders": [],
+        "effect_kinds": EFFECT_KINDS,
     }
     assert [look.id for look in Lists.model_validate(base | {"looks": LOOKS}).looks] == [
         f"look-{n}" for n in range(1, 7)
@@ -286,7 +345,13 @@ def _library() -> LibraryVersion:
         name="v1",
         manifest=LibraryManifest(config="v1", frozen=False),
         lists=Lists(
-            flags=[], mechanisms=[], senders=[], lk20_codes=[], placeholders=[], looks=LOOKS
+            flags=[],
+            mechanisms=[],
+            senders=[],
+            lk20_codes=[],
+            placeholders=[],
+            looks=LOOKS,
+            effect_kinds=EFFECT_KINDS,
         ),
         events={item.id: item},
         texts={text.id: text},

@@ -1,0 +1,43 @@
+/* Surface 12: one column (mockup `.story`), the dimmed scene above the decision. */
+.screen {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.heading {
+  margin-top: var(--space-5);
+}
+
+.text {
+  margin-top: var(--space-2);
+}
+
+/* What the player has (mockup `.ev-facts`): two columns of white cards, the label muted
+   and the amount in ink below it. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.fact {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fact dd {
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* The chrome line's place under the options; its look is ChromeLine's. */
+.chromeGap {
+  margin-top: var(--space-3);
+}

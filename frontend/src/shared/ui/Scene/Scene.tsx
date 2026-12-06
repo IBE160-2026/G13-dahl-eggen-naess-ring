@@ -7,6 +7,8 @@
 // scene root sets `--sc-hoodie` and `--sc-hoodie-shade` from DESIGN's `scene-look-N-*`
 // tokens, so two scenes on a page never fight; `--sc-hoodie-line` stays navy for every
 // look. An unknown look id falls back to `look-1`. The room layers come with Epic 8.
+// `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
+// behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
 import { useId, useRef, type CSSProperties } from "react";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
@@ -22,6 +24,8 @@ type SceneProps = {
   marker: string;
   /** The look id from the view (`look-1`..`look-6`); `look-1` when unknown or left out. */
   look?: string;
+  /** The dimmed mirror of an event (surface 12). */
+  dim?: boolean;
 };
 
 const ARTS = { selfie: SelfieArt, glad: GladArt } as const;
@@ -38,7 +42,7 @@ export function lookStyle(look: string | undefined): CSSProperties {
   } as CSSProperties;
 }
 
-export function Scene({ art, alt, marker, look }: SceneProps) {
+export function Scene({ art, alt, marker, look, dim = false }: SceneProps) {
   const Art = ARTS[art];
   // useId gives «:r1:»-style ids; keep only what is safe inside url(#…).
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -46,7 +50,12 @@ export function Scene({ art, alt, marker, look }: SceneProps) {
   useMarkerFit(markerRef, marker, styles.markerSmall);
 
   return (
-    <div className={styles.scene} style={lookStyle(look)} data-testid="scene">
+    <div
+      className={[styles.scene, dim ? styles.dim : undefined].filter(Boolean).join(" ")}
+      style={lookStyle(look)}
+      data-testid="scene"
+      data-dim={dim ? "true" : undefined}
+    >
       <div className={styles.inner} role="img" aria-label={alt}>
         <svg
           className={styles.art}

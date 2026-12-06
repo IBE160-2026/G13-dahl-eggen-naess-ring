@@ -20,16 +20,21 @@ source:
   - param: price_arena_concert
 options:
   - text: Ta imot pengene
-    money: 750
+    effects:
+      - {kind: money, amount: 750}
+      - kind: flag_clear
+        flag: lent_money_to_jonas
+        text: Jonas har betalt tilbake.
     stress: -3
     social: 1
-    flags_cleared:
-      - flag: lent_money_to_jonas
-        text: Jonas har betalt tilbake.
+    result: Jonas betalte tilbake.
+    marker: Gjort opp
   - text: Si at han kan beholde dem og heller spandere pizza neste gang
-    money: 0
+    effects:
+      - kind: flag_clear
+        flag: lent_money_to_jonas
+        text: Du lot Jonas beholde pengene.
     stress: -1
     social: 5
-    flags_cleared:
-      - flag: lent_money_to_jonas
-        text: Du lot Jonas beholde pengene.
+    result: Jonas beholder pengene og spanderer pizza.
+    marker: Pizza neste

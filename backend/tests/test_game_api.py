@@ -1,5 +1,5 @@
 """`GET /api/game` and `POST /api/game/actions` through the real app on Postgres
-(the I/O matrices of specs 2.2, 2.3 and 2.4; AD-2, AD-4, AD-5, AD-9, AD-13).
+(the I/O matrices of specs 2.2, 2.3, 2.4 and 2.5; AD-2, AD-4, AD-5, AD-8, AD-9, AD-13).
 
 Each test signs up its own user, because the test database lives for the session.
 """
@@ -26,7 +26,15 @@ from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
 from app.shared.persistence.game import run_game_request
 from tests.conftest import SqlRunner
-from tests.helpers import avatar_body, gift_body, sign_up, sign_up_body, start_body
+from tests.helpers import (
+    avatar_body,
+    event_body,
+    gift_body,
+    prepare_event,
+    sign_up,
+    sign_up_body,
+    start_body,
+)
 
 ACTIONS = "/api/game/actions"
 NBSP = "\u00a0"
@@ -156,7 +164,7 @@ def test_start_creates_the_playthrough_and_one_log_row(
     assert len(rows) == 1 and len(logs) == 1
     (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(state["playthrough_id"]))
     assert (row.status, row.current_month, row.state_version) == ("active", 1, 1)
-    assert (row.config_version, row.library_version, row.state_schema) == ("v1", "v1", 1)
+    assert (row.config_version, row.library_version, row.state_schema) == ("v1", "v1", 2)
     assert 0 <= row.seed < 2**63
     assert row.state["core"]["state_version"] == 1
     amount = row.state["life"]["gift_amount"]
@@ -166,7 +174,10 @@ def test_start_creates_the_playthrough_and_one_log_row(
         "look": None,
         "gift_amount": amount,
         "gift_done": False,
+        "costs": [],
+        "flags": [],
     }
+    assert row.state["selection"] == {"month": 0, "event": None}
     assert row.state["draws"] == {"values": {"1:pengegave:start": amount}}
     assert row.state["ledger"]["current"] == {
         "amount": amount,
@@ -921,39 +932,292 @@ def test_the_gift_choice_updates_the_row_before_it_logs(app: FastAPI) -> None:
     assert writes[-1] == "INSERT INTO action_log"
 
 
+# --- a choice in an event (spec 2.5's I/O matrix) ----------------------------------------------
+#
+# The content fixtures' events: E-001 costs 100 or nothing, E-002's first option pays 100
+# and sets the flag `lent_money`. Saving the whole gift leaves 0 on the current account;
+# the gift's last shown option is a purchase that leaves at least 1 505.
+
+
+def _past_gift(client: TestClient, gifting: dict[str, Any], *, spend: bool) -> dict[str, Any]:
+    """The gift chosen: saved in full (`spend=False`), or its last shown purchase."""
+    state = _gift_state(gifting)
+    option = state["gift"]["options"][-1]["option"] if spend else SAVE_ALL
+    response = client.post(ACTIONS, json=gift_body(state["playthrough_id"], option))
+    assert response.status_code == 200, response.text
+    after: dict[str, Any] = response.json()["state"]
+    return after
+
+
+def _with_event(
+    client: TestClient, sql: SqlRunner, state: dict[str, Any], event_id: str = "E-001"
+) -> dict[str, Any]:
+    prepare_event(sql, state["playthrough_id"], event_id)
+    shown: dict[str, Any] = client.get("/api/game").json()["state"]
+    return shown
+
+
+def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=False))
+    assert state["pending"] == "event"
+    event_part = state["event"]
+    assert (event_part["event_id"], event_part["title"]) == ("E-001", "En hendelse")
+    assert (event_part["heading"], event_part["text"]) == ("Hva nå?", "Noe skjer.")
+    assert event_part["scene"] == {"alt": "Speil i skygge: Mak", "marker": "Mak"}
+    # The gift was saved in full: all of it on the savings account.
+    saved = _row(sql, state["playthrough_id"]).state["ledger"]["savings"]["amount"]
+    assert [(f["key"], f["label"], f["amount"]) for f in event_part["facts"]] == [
+        ("current", "Bruk", 0),
+        ("savings", "Spar", saved),
+        ("debt", "Gjeld", 0),
+        ("fixed", "Faste", 0),
+    ]
+    assert event_part["facts"][3]["text"] == f"0{NBSP}kr i mnd."
+    assert event_part["options"] == [
+        {
+            "option": 0,
+            "text": "Betale",
+            "amount": -100,
+            "amount_text": f"\u2212100{NBSP}kr",
+            "locked": True,
+            "missing_text": f"Mangler 100{NBSP}kr",
+        },
+        {
+            "option": 1,
+            "text": "La være",
+            "amount": 0,
+            "amount_text": f"0{NBSP}kr",
+            "locked": False,
+            "missing_text": None,
+        },
+    ]
+    # No wellbeing effect of an option before the pick (FR-13, AD-13).
+    raw = client.get("/api/game").text
+    assert "stress" not in raw and "social" not in raw
+
+
+def test_an_event_choice_pays_records_and_shows_the_result(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=True))
+    current = state["event"]["facts"][0]["amount"]
+    assert state["event"]["options"][0]["locked"] is False
+    body = event_body(state["playthrough_id"], 0)
+    response = client.post(ACTIONS, json=body)
+
+    assert response.status_code == 200, response.text
+    envelope = response.json()
+    assert envelope["result"] == {"result_id": "1-2", "replayed": False}
+    after = envelope["state"]
+    assert (after["pending"], after["event"], after["state_version"]) == ("none", None, 4)
+    entry = after["results"][-1]
+    assert entry["id"] == "1-2"
+    assert entry["heading"] == "Du valgte: Betale."
+    assert entry["chips"] == [{"kind": "spent", "amount": -100, "text": f"\u2212100{NBSP}kr brukt"}]
+    assert [o["direction"] for o in entry["outcomes"]] == ["down", "same"]
+
+    row = _row(sql, state["playthrough_id"])
+    assert row.state_schema == 2
+    assert row.state["ledger"]["current"]["amount"] == current - 100
+    assert row.state["ledger"]["choice_money"]["choice:2"] == -100
+    record = row.state["choices"]["records"][-1]
+    assert (record["seq"], record["event_id"], record["option"]) == (2, "E-001", 0)
+    assert (record["stress"], record["social"]) == (0, 1)
+    assert row.state["results"]["entries"][-1]["lines"] == [
+        {"kind": "spent", "amount": -100, "cause": "choice:2", "effect": 0}
+    ]
+    logs = sql("SELECT * FROM action_log WHERE playthrough_id = :id ORDER BY id", id=row.id)
+    assert (logs[-1].action, logs[-1].result) == (body["action"], {"result_id": "1-2"})
+
+
+def test_several_effects_apply_in_content_order_over_http(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=True), "E-002")
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 0))
+
+    assert response.status_code == 200, response.text
+    row = _row(sql, state["playthrough_id"])
+    assert row.state["life"]["flags"] == ["lent_money"]
+    assert [
+        (line["kind"], line["effect"]) for line in row.state["results"]["entries"][-1]["lines"]
+    ] == [
+        ("spent", 0),
+        ("flag_set", 1),
+    ]
+    entry = response.json()["state"]["results"][-1]
+    assert [o["text"] for o in entry["outcomes"]][-2:] == [
+        "Emma skylder deg penger.",
+        "Rommet er likt.",
+    ]
+
+
+def test_an_option_the_account_cant_cover_is_invalid_option_and_saves_nothing(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=False))
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 0))
+
+    assert_game_refusal(response, 422, ErrorCode.invalid_option, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_second_event_choice_is_already_chosen_and_a_double_tap_replays(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=False))
+    body = event_body(state["playthrough_id"], 1)
+    first = client.post(ACTIONS, json=body)
+    assert first.status_code == 200, first.text
+    done = first.json()["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+
+    replay = client.post(ACTIONS, json=body)
+    assert replay.status_code == 200
+    assert replay.json()["result"] == {"result_id": "1-2", "replayed": True}
+    assert replay.json()["state"] == done
+    again = client.post(ACTIONS, json=event_body(state["playthrough_id"], 0))
+    assert_game_refusal(again, 409, ErrorCode.already_chosen, done)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_an_event_choice_during_setup_is_the_wrong_step(
+    client: TestClient, started: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = started["response"]["state"]
+    prepare_event(sql, state["playthrough_id"], "E-001")
+    before = game_rows(sql, started["account"]["email"])
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 1))
+
+    assert_game_refusal(
+        response, 409, ErrorCode.wrong_step, client.get("/api/game").json()["state"]
+    )
+    assert game_rows(sql, started["account"]["email"]) == before
+
+
+def test_an_event_choice_with_no_event_this_month_is_already_chosen(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 1))
+
+    assert_game_refusal(response, 409, ErrorCode.already_chosen, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize("option", [9, 2, -1])
+def test_an_event_option_outside_the_list_is_invalid_option(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, option: int
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=True))
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], option))
+
+    assert_game_refusal(response, 422, ErrorCode.invalid_option, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        (lambda b: b | {"action": b["action"] | {"option": None}}, "wrong_type"),
+        (lambda b: b | {"action": {"type": "event_choice"}}, "missing"),
+        (lambda b: b | {"action": b["action"] | {"option": "0"}}, "wrong_type"),
+    ],
+    ids=["null", "omitted", "string"],
+)
+def test_a_bad_event_body_is_invalid_input_on_the_option(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, change: Any, code: str
+) -> None:
+    state = _with_event(client, sql, _past_gift(client, gifting, spend=True))
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=change(event_body(state["playthrough_id"])))
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "invalid_input",
+        "message": MESSAGES[ErrorCode.invalid_input],
+        "state": None,
+        "fields": [{"field": "action.option", "code": code}],
+    }
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_schema_1_row_is_upgraded_on_read_and_stored_at_the_next_action(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    playthrough_id = state["playthrough_id"]
+    document = _row(sql, playthrough_id).state
+    # As Story 2.4 code stored it: no `selection`, and the gift's result as saved/spent.
+    del document["selection"]
+    document["core"]["state_schema"] = 1
+    for entry in document["results"]["entries"]:
+        lines = entry.pop("lines")
+        entry["saved"] = sum(line["amount"] for line in lines if line["kind"] == "saved")
+        entry["spent"] = -sum(line["amount"] for line in lines if line["kind"] == "spent")
+    sql(
+        "UPDATE playthroughs SET state = CAST(:doc AS jsonb), state_schema = 1 WHERE id = :id",
+        doc=json.dumps(document),
+        id=uuid.UUID(playthrough_id),
+    )
+
+    read = client.get("/api/game")
+    assert read.status_code == 200, read.text
+    assert read.json()["state"] == state
+    assert _row(sql, playthrough_id).state_schema == 1  # a read never writes back
+    shown = _with_event(client, sql, state)
+    response = client.post(ACTIONS, json=event_body(playthrough_id, 1))
+    assert response.status_code == 200, response.text
+    assert shown["pending"] == "event"
+    row = _row(sql, playthrough_id)
+    assert (row.state_schema, row.state["core"]["state_schema"]) == (2, 2)
+
+
 # --- the contract ------------------------------------------------------------------------------
 
 
 # One valid request per action member (AD-4); a new member must add its own. Each makes
 # its body from the client, after the steps it needs (the look needs a start, the gift
 # choice a start and a look).
-def _valid_start(client: TestClient) -> dict[str, Any]:
+def _valid_start(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return start_body(shown_version(client), "debt_free")
 
 
-def _valid_avatar_choice(client: TestClient) -> dict[str, Any]:
+def _valid_avatar_choice(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     started = client.post(ACTIONS, json=start_body(shown_version(client))).json()["state"]
     return avatar_body(started["playthrough_id"], "look-6")
 
 
-def _valid_gift_choice(client: TestClient) -> dict[str, Any]:
-    looked = client.post(ACTIONS, json=_valid_avatar_choice(client)).json()["state"]
+def _valid_gift_choice(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    looked = client.post(ACTIONS, json=_valid_avatar_choice(client, sql)).json()["state"]
     return gift_body(looked["playthrough_id"], 0)
+
+
+def _valid_event_choice(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    prepare_event(sql, gifted["playthrough_id"], "E-001")
+    return event_body(gifted["playthrough_id"], 1)
 
 
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
     "gift_choice": _valid_gift_choice,
+    "event_choice": _valid_event_choice,
 }
 
 
-def test_one_valid_request_per_action_member(app: FastAPI) -> None:
+def test_one_valid_request_per_action_member(app: FastAPI, sql: SqlRunner) -> None:
     assert set(VALID_ACTIONS) == app.state.kernel.action_tags
     for make in VALID_ACTIONS.values():
         with TestClient(app, raise_server_exceptions=False) as client:
             sign_up(client)
-            response = client.post(ACTIONS, json=make(client))
+            response = client.post(ACTIONS, json=make(client, sql))
             assert response.status_code == 200, response.text
 
 

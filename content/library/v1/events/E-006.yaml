@@ -20,13 +20,17 @@ source:
   - param: price_arena_concert
 options:
   - text: Låne Jonas pengene
-    money: -750
+    effects:
+      - {kind: money, amount: -750}
+      - kind: flag_set
+        flag: lent_money_to_jonas
+        text: Jonas skylder deg penger for konsertbilletten.
     stress: 2
     social: 5
-    flags_set:
-      - flag: lent_money_to_jonas
-        text: Jonas skylder deg penger for konsertbilletten.
+    result: Du lånte Jonas pengene.
+    marker: Lånt bort
   - text: Si at du ikke har penger å låne bort nå
-    money: 0
     stress: 1
     social: -3
+    result: Du sa nei til Jonas denne gangen.
+    marker: Sa nei

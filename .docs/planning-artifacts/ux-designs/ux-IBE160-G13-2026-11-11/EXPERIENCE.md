@@ -74,7 +74,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 09 | Message notification | toast at the top of 08 | 08, below 1100 px | A new message, like an SMS | yes |
 | 10 | Phone: messages | `#telefon` | Tab, sticker "2 nye", pane | Read-only inbox (FR-54) | yes |
 | 11 | Phone: conversation | `#melding` | 10 | One thread; an invitation can go in the plan (FR-55) | yes |
-| 12 | Event | `#hendelse` | Opens an active month, before its hub | Dimmed mirror, what the player has (current account, savings, debt, fixed costs), options as actions with kroner (FR-13) | yes |
+| 12 | Event | `#hendelse` | Opens an active month, before its hub | Dimmed mirror, what the player has (current account, savings, debt, fixed costs), options as actions with kroner (FR-13). The marker on the dimmed mirror is the nickname, not the event as in the mockup (an event title doesn't fit the 16-character marker), and the page title is the event's title (changed in Story 2.5). An option the current account can't cover is locked and reads «Mangler …» | yes |
 | 13 | Result | `#resultat` | 12 | Chips, "Tidligere valg", "Hvorfor?", what changed | yes |
 | 14 | "Hvorfor?" | inline on 13 | 13, money | Cause behind a change (FR-36, FR-38) | yes (inline) |
 | 15 | Month plan | `#plan` | Tab, sticker «Planlegg n kvelder» | Free evenings by tapping: activities and one-off shifts (FR-47, FR-52, FR-53) | yes |

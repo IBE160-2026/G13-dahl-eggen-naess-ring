@@ -4,6 +4,12 @@ A result is engine state, never rendered text: ids, integers and cause links tha
 `view()` renders from the pinned content. The kernel section `results` holds the open
 month's entries; `ledger.open_month` resets it. An action's envelope names the entry it
 appended by `result_id` (`"<month>-<n>"`).
+
+One entry shape serves every choice (Story 2.5): the choice's ids and sequence number,
+the balances around it, and one line per thing it did, each with its cause key, so the
+cause-link check and Epic 9's «Hvorfor?» read the same data. A line's kind names what
+it is (`saved`, `spent`, `received`, `monthly_cost`, `flag_set`, `flag_clear`, and later
+stories' kinds); `effect` is the option effect's index, for the line's text in content.
 """
 
 from pydantic import BaseModel, ConfigDict
@@ -11,22 +17,35 @@ from pydantic import BaseModel, ConfigDict
 from app.shared.engine.state import section, with_section
 
 
+class ResultLine(BaseModel):
+    """One thing a choice did."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str
+    # Signed whole kroner, 0 for a line with no amount (a flag change).
+    amount: int
+    # The cause key of what it did (`choice:<seq>`), never rendered text (AD-9).
+    cause: str
+    # The index in the option's effects it came from; None for the pengegave's shares.
+    effect: int | None = None
+
+
 class ResultEntry(BaseModel):
-    """What one choice did: the option, the money it moved and the balances around it."""
+    """What one choice did: the option, its lines and the balances around it."""
 
     model_config = ConfigDict(frozen=True)
 
     id: str
-    # The choice's sequence number (AD-9), the cause of every effect below.
+    # The choice's sequence number (AD-9), the cause of every line below.
     choice: int
     event_id: str
     option: int
-    saved: int
-    spent: int
     current_before: int
     current_after: int
     savings_before: int
     savings_after: int
+    lines: list[ResultLine] = []
 
 
 class ResultsSection(BaseModel):
@@ -49,8 +68,7 @@ def append_result[S: BaseModel](
     choice: int,
     event_id: str,
     option: int,
-    saved: int,
-    spent: int,
+    lines: list[ResultLine],
     current_before: int,
     current_after: int,
     savings_before: int,
@@ -63,12 +81,11 @@ def append_result[S: BaseModel](
         choice=choice,
         event_id=event_id,
         option=option,
-        saved=saved,
-        spent=spent,
         current_before=current_before,
         current_after=current_after,
         savings_before=savings_before,
         savings_after=savings_after,
+        lines=lines,
     )
     updated = results.model_copy(update={"entries": [*results.entries, entry]})
     return with_section(state, updated), entry.id

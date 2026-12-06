@@ -11,6 +11,7 @@ warn; once its manifest says `frozen: true` they fail.
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.shared.content.check import EffectHandlers
 from app.shared.content.loader import collect_content
 from app.shared.engine.content_model import (
     MAX_AGE_MONTHS,
@@ -111,8 +112,9 @@ def size_gates(library: LibraryVersion, figures: ConfigFigures) -> list[GateResu
     return gates
 
 
-def run_content_check(root: Path) -> CheckReport:
-    result = collect_content(root)
+def run_content_check(root: Path, effects: EffectHandlers) -> CheckReport:
+    """The content check over `root`, with the kernel's effect table (AD-21)."""
+    result = collect_content(root, effects)
     report = CheckReport(errors=list(result.errors))
     for library in result.content.libraries.values():
         config = result.content.configs[library.manifest.config]

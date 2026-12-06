@@ -6,15 +6,19 @@ section draws order=1 owner=kernel
 section ledger order=2 owner=kernel
 section choices order=3 owner=kernel
 section results order=4 owner=kernel
+section selection order=5 owner=kernel
 section life order=20 owner=life
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
+action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action start owner=kernel
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
 fact avatar_done order=25 owner=life
 fact gift_done order=30 owner=life
+fact fixed_costs order=35 owner=life
 view_part avatar owner=life AvatarPart
+view_part event owner=life EventPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
 view_part start owner=life StartPart
@@ -24,3 +28,7 @@ daily_job account.old_attempts order=30 owner=account app.features.account.jobs.
 daily_job account.inactive_accounts order=40 owner=account app.features.account.jobs.delete_inactive_accounts
 sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard
 cli_command playtest owner=playtest
+effect_handler flag_clear owner=life FlagClearParams
+effect_handler flag_set owner=life FlagSetParams
+effect_handler money owner=life MoneyParams
+effect_handler monthly_cost owner=life MonthlyCostParams

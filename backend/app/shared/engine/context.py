@@ -1,18 +1,37 @@
 """What every engine-side callable gets (AD-21). Pure.
 
 `KernelContext` is built by `apply()` once per step: the pinned library and config,
-the merged facts of the current state, and `ctx.draws`, the draw functions bound to
-the playthrough's seed (AD-6). `ViewContext` is what a view part's `build` gets
-(AD-13), with `pending` computed once by `view()`.
+the merged facts of the current state, `ctx.draws`, the draw functions bound to
+the playthrough's seed (AD-6), and `ctx.effects`, the kernel's effect handlers with
+each section's owner, which `shared/engine/effects.py` runs an option's effects
+through (AD-21). `ViewContext` is what a view part's `build` gets (AD-13), with
+`pending` computed once by `view()` and the effect handlers, so a part can ask whether
+an option is possible.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.draws import Draws
+
+if TYPE_CHECKING:
+    from app.shared.engine.kernel import EffectHandler
+
+
+@dataclass(frozen=True, slots=True)
+class EffectTable:
+    """The kernel's effect handlers by kind, and each state section's owner (AD-21)."""
+
+    handlers: Mapping[str, "EffectHandler"]
+    section_owners: Mapping[str, str]
+
+
+NO_EFFECTS = EffectTable(handlers=MappingProxyType({}), section_owners=MappingProxyType({}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +40,11 @@ class KernelContext:
     config: ConfigVersion
     facts: Mapping[str, object]
     draws: Draws
+    effects: EffectTable = NO_EFFECTS
+    # The owners of the effects `apply_effects` ran in this step (each already checked
+    # against its own owner there); `apply()` lets only these slices' sections change
+    # beside the action's own. A per-step record, never read by a handler.
+    effect_owners_run: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +64,4 @@ class ViewContext:
     start_config: ConfigVersion | None
     # The derived `pending` of the state (`none` with no playthrough).
     pending: str
+    effects: EffectTable = NO_EFFECTS

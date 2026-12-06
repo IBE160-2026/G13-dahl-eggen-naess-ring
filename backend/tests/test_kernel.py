@@ -15,16 +15,19 @@ import json
 import uuid
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from app.registry import build_kernel
 from app.shared.engine.actions import StartAction
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import Draws
+from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import open_month
 from app.shared.engine.pipeline import apply, check_sections
-from app.shared.engine.state import STATE_SCHEMA, UPGRADES, new_state
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.engine.state import STATE_SCHEMA, UPGRADES, new_state, with_section
+from app.shared.tests.engine_fixtures import content_set, with_event
 
 HERE = Path(__file__).resolve().parent
 ORDER = HERE / "kernel_order.txt"
@@ -96,6 +99,7 @@ def test_every_start_hook_writes_only_its_owners_section() -> None:
             config=content.configs["v1"],
             facts=merged_facts(state, kernel),
             draws=Draws(seed=7),
+            effects=kernel.effects,
         )
         after = hook.on_start(state, action, ctx)
         check_sections(kernel, state, after, hook.owner)
@@ -103,40 +107,89 @@ def test_every_start_hook_writes_only_its_owners_section() -> None:
 
 
 # One valid action per slice member, applied to a started state (AD-21), after the
-# actions listed before it: the gift comes after the look (Story 2.4).
+# actions listed before it: the gift comes after the look (Story 2.4), and an event
+# choice after the gift, with the month's event stored (Story 2.5; E-006's first option
+# runs three effects: money, a monthly cost and a flag).
 LOOK = {"type": "avatar_choice", "look": "look-1"}
+# A gift of 30 000 (pre-drawn) spent on the gaming PC leaves 11 505 on the current account.
+GIFT = 30000
+PC = {"type": "gift_choice", "option": 6}
 HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = {
     "avatar_choice": ([], LOOK),
     "gift_choice": ([LOOK], {"type": "gift_choice", "option": 0}),
+    "event_choice": ([LOOK, PC], {"type": "event_choice", "option": 0}),
 }
+PREPARED_EVENT = {"event_choice": "E-006"}
+
+
+def _started(kernel: Kernel, content: ContentSet) -> BaseModel:
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": GIFT}))
+    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    return apply(state, start, content, 7, kernel)
 
 
 def test_every_action_handler_writes_only_its_owners_section() -> None:
     kernel = build_kernel()
     content = content_set()
-    start = StartAction(type="start", life_goal="save_big", library_version="v1")
     handled = [a for a in kernel.actions if a.handler is not None]
     assert sorted(a.type for a in handled) == sorted(HANDLER_ACTIONS)
     for registration in handled:
-        state = new_state(
-            kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
-        )
-        state = apply(state, start, content, 7, kernel)
+        state = _started(kernel, content)
         before, member = HANDLER_ACTIONS[registration.type]
         for earlier in before:
             model = next(a.model for a in kernel.actions if a.type == earlier["type"])
             state = apply(state, model.model_validate(earlier), content, 7, kernel)
+        if registration.type in PREPARED_EVENT:
+            state = with_event(state, PREPARED_EVENT[registration.type])
         action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],
             config=content.configs["v1"],
             facts=merged_facts(state, kernel),
             draws=Draws(seed=7),
+            effects=kernel.effects,
         )
         assert registration.handler is not None
         after = registration.handler(state, action, ctx)
         check_sections(kernel, state, after, registration.owner)
         assert after != state
+
+
+def test_every_effect_handler_writes_only_its_owners_section() -> None:
+    """Every effect of the fixtures' regular events, one after another, on a state past
+    the gift: each kind's `apply` writes only its owner's section (AD-21)."""
+    kernel = build_kernel()
+    content = content_set()
+    library = content.libraries["v1"]
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    refs = [
+        ref
+        for event in library.regular_events
+        for option in event.options
+        for ref in option.effects
+    ]
+    assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
+    ctx = KernelContext(
+        content=library,
+        config=content.configs["v1"],
+        facts=merged_facts(state, kernel),
+        draws=Draws(seed=7),
+        effects=kernel.effects,
+    )
+    first = state
+    for ref in refs:
+        handler = kernel.effect_table[ref.kind]
+        params = handler.param_model.model_validate(ref.params)
+        after = handler.apply(state, params, "choice:1", ctx)
+        check_sections(kernel, state, after, handler.owner)
+        state = after
+    assert state != first
 
 
 if __name__ == "__main__":

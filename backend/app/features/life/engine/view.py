@@ -1,27 +1,32 @@
-"""The `life` slice's view parts (AD-13): `start`, `life`, `avatar` and `gift`. Pure.
+"""The `life` slice's view parts (AD-13): `start`, `life`, `avatar`, `gift` and `event`. Pure.
 
-Every text comes from the library (`texts/` of kinds `start`, `avatar` and `gift`, the
-looks in `lists.yaml` and the gift event), and every amount is formatted by the
-engine's `format_kroner`; the frontend never computes or formats an amount. The
-nickname is filled in here, at view time.
+Every text comes from the library (`texts/` of kinds `start`, `avatar`, `gift` and
+`event`, the looks in `lists.yaml`, the gift event and the month's event), and every
+amount is formatted by the engine's `format_kroner`; the frontend never computes or
+formats an amount. The nickname is filled in here, at view time. No part carries an
+option's wellbeing effect before the pick (FR-13, AD-13).
 """
 
 from collections.abc import Callable
-from typing import get_args
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
+from app.features.life.engine.event import month_event
 from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
-from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeGoal
+from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeGoal, Option
 from app.shared.engine.context import ViewContext
+from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
 from app.shared.engine.format import format_kroner, render
+from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.state import section
 from app.shared.engine.view import SceneView
 
 TEXT_KIND = "start"
 AVATAR_TEXTS = "avatar"
 GIFT_TEXTS = "gift"
+EVENT_TEXTS = "event"
 # The look the scene shows while none is stored (FR-10): before the look step, and in a
 # playthrough from before Story 2.4 that is past the gift.
 DEFAULT_LOOK = "look-1"
@@ -104,6 +109,58 @@ class GiftPart(BaseModel):
     scene: SceneView
     # Only the eligible options, in content order.
     options: list[GiftOptionView]
+
+
+FactKey = Literal["current", "savings", "debt", "fixed"]
+
+
+class EventFactView(BaseModel):
+    """One of surface 12's four facts: what the player has before choosing."""
+
+    key: FactKey
+    # «Brukskonto».
+    label: str
+    # Raw signed kroner, for comparisons only; the UI shows `text`.
+    amount: int
+    text: str
+
+
+class EventOptionView(BaseModel):
+    # The index in the event's options, sent back with `event_choice`.
+    option: int
+    text: str
+    # Raw signed kroner the option shows: its one-off amount, else its monthly cost.
+    amount: int
+    # «−2 500 kr», «−139 kr i mnd.» or «0 kr».
+    amount_text: str
+    # Not possible now: aria-disabled, and sending it anyway is `invalid_option`.
+    locked: bool
+    # «Mangler 2 500 kr» when the current account can't cover the cost, else null.
+    missing_text: str | None
+
+
+class EventPart(BaseModel):
+    """Surface 12: the month's event, what the player has, and the options (FR-13)."""
+
+    # The stored event's id; the frontend keys the gate on it.
+    event_id: str
+    # The event's title, for the page title.
+    title: str
+    # «Hva gjør du?».
+    heading: str
+    text: str
+    scene: SceneView
+    # Brukskonto, Sparekonto, Gjeld and Faste utgifter, in that order.
+    facts: list[EventFactView]
+    # Every option in content order, locked ones included.
+    options: list[EventOptionView]
+
+
+class _Kept(dict[str, str]):
+    """Fills the placeholders it has and leaves any other as written."""
+
+    def __missing__(self, key: str) -> str:
+        return "{" + key + "}"
 
 
 def _text(library: LibraryVersion, key: str, nickname: str) -> str:
@@ -193,4 +250,78 @@ def build_gift(vctx: ViewContext) -> GiftPart | None:
         question=render(event.title, {}),
         scene=SceneView(alt=alt, marker=vctx.nickname),
         options=options,
+    )
+
+
+def _event_text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(EVENT_TEXTS, key).text, params or {})
+
+
+def _option_view(vctx: ViewContext, index: int, option: Option, current: int) -> EventOptionView:
+    assert vctx.state is not None and vctx.content is not None
+    library = vctx.content
+    refs = option.effects
+    params = [typed_params(handler_for(vctx.effects, ref), ref) for ref in refs]
+    money = sum(effect.money() for effect in params)
+    monthly = sum(effect.monthly_cost() for effect in params)
+    per_month = _event_text(library, "per_month", {"amount": format_kroner(-monthly)})
+    if money and monthly:
+        amount, text = money, f"{format_kroner(money)}, {per_month}"
+    elif monthly:
+        amount, text = -monthly, per_month
+    else:
+        amount, text = money, format_kroner(money)
+    locked = not option_possible(vctx.state, refs, vctx.effects, vctx)
+    missing = option_cost(refs, vctx.effects) - max(current, 0)
+    missing_text = None
+    if locked and missing > 0:
+        missing_text = _event_text(library, "missing", {"amount": format_kroner(missing)})
+    return EventOptionView(
+        option=index,
+        text=render(option.text, _Kept(nickname=vctx.nickname)),
+        amount=amount,
+        amount_text=text,
+        locked=locked,
+        missing_text=missing_text,
+    )
+
+
+def build_event(vctx: ViewContext) -> EventPart | None:
+    """Non-null only while `pending` is `event`."""
+    if vctx.pending != "event" or vctx.state is None or vctx.content is None:
+        return None
+    library = vctx.content
+    event = month_event(vctx.state, library)
+    if event is None:
+        return None
+    book = section(vctx.state, LedgerSection)
+    fixed = int(vctx.facts["fixed_costs"])  # type: ignore[call-overload]
+    per_month = _event_text(library, "per_month", {"amount": format_kroner(-fixed)})
+    # Debt is 0 until Epic 7 brings the card and loans.
+    facts = [
+        ("current", book.current.amount, format_kroner(book.current.amount)),
+        ("savings", book.savings.amount, format_kroner(book.savings.amount)),
+        ("debt", 0, format_kroner(0)),
+        ("fixed", -fixed, per_month),
+    ]
+    nickname = _Kept(nickname=vctx.nickname)
+    return EventPart(
+        event_id=event.id,
+        title=render(event.title, nickname),
+        heading=_event_text(library, "heading"),
+        text=render(event.text, nickname),
+        scene=SceneView(
+            alt=_event_text(library, "scene_alt", {"nickname": vctx.nickname}),
+            marker=vctx.nickname,
+        ),
+        facts=[
+            EventFactView(
+                key=key, label=_event_text(library, f"fact.{key}"), amount=amount, text=text
+            )
+            for key, amount, text in facts
+        ],
+        options=[
+            _option_view(vctx, index, option, book.current.amount)
+            for index, option in enumerate(event.options)
+        ],
     )

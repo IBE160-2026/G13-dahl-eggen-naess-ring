@@ -16,16 +16,21 @@ source:
   - param: price_cinema
 options:
   - text: Bowling
-    money: -259
-    card_payable: true
+    effects:
+      - {kind: money, amount: -259, card_payable: true}
     stress: -1
     social: 5
+    result: Dere dro på bowling.
+    marker: Bowling!
   - text: Kino
-    money: -143
-    card_payable: true
+    effects:
+      - {kind: money, amount: -143, card_payable: true}
     stress: -2
     social: 4
+    result: Dere dro på kino.
+    marker: Kino!
   - text: Foreslå gamingkveld hjemme hos deg i stedet
-    money: 0
     stress: -2
     social: 3
+    result: Dere hadde gamingkveld hos deg.
+    marker: Gamingkveld

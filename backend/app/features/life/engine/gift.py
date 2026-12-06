@@ -9,7 +9,8 @@ The handler refuses before it changes anything: `wrong_step` while the look step
 still open, `already_chosen` when `pending` is otherwise not `setup_gift`,
 `invalid_option` for an index outside the list (no negative indexing) or an option not
 eligible now. Then it records the choice, moves the money through the
-ledger under the choice's cause, appends the result and marks the gift done.
+ledger under the choice's cause, appends the generic result (a `saved` and a `spent`
+line, Story 2.5) and marks the gift done.
 """
 
 from typing import Literal
@@ -24,7 +25,7 @@ from app.shared.engine.content_model import GiftEvent
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.results import append_result
+from app.shared.engine.results import ResultLine, append_result
 from app.shared.engine.state import GameCore, section, with_section
 from app.shared.engine.view import pending_for
 
@@ -43,7 +44,7 @@ def eligible_gift_options(event: GiftEvent, amount: int) -> list[int]:
 
 def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: KernelContext) -> S:
     core = section(state, GameCore)
-    pending = pending_for(core, ctx.facts)
+    pending = pending_for(core, ctx.facts, state)
     if pending == "setup_avatar":
         raise ActionRefused("wrong_step")
     if pending != "setup_gift":
@@ -83,13 +84,14 @@ def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: Ker
     if spent:
         state = ledger.pay(state, spent, cause=cause, flow_class="out", part="purchases")
     after = section(state, LedgerSection)
+    shares = [("saved", saved), ("spent", -spent)]
+    lines = [ResultLine(kind=kind, amount=amount, cause=cause) for kind, amount in shares if amount]
     state, _ = append_result(
         state,
         choice=seq,
         event_id=event.id,
         option=index,
-        saved=saved,
-        spent=spent,
+        lines=lines,
         current_before=before.current.amount,
         current_after=after.current.amount,
         savings_before=before.savings.amount,

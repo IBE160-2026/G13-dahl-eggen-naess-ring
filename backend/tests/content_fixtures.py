@@ -3,9 +3,10 @@
 Tests never read `content/config/v1` or `content/library/v1`, so each test writes
 the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
-boomerang pair), the six looks and the texts of kinds `start`, `gift`, `result` and
-`avatar`. Edit the dicts
-before `write()` to plant a problem.
+boomerang pair), the six looks, the effect kinds and the texts of kinds `start`, `gift`,
+`event`, `result` and `avatar`. Edit the dicts before `write()` to plant a problem.
+
+The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
 
 from copy import deepcopy
@@ -15,15 +16,24 @@ from typing import Any
 
 import yaml
 
+from app.registry import build_kernel
 from app.shared.engine.content_model import ConfigFigures
 from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
+    EFFECT_KINDS,
+    EVENT_TEXTS,
     GIFT_TEXTS,
     LOOKS,
     PRICES,
+    flag_clear,
+    flag_set,
     gift_event,
+    money,
     placeholders_in,
 )
+
+# The real kernel's effect handlers, for `load_content` and `collect_content`.
+EFFECTS = build_kernel().effect_table
 
 SEEN = date(2026, 11, 29)
 
@@ -78,11 +88,21 @@ def lists() -> dict[str, Any]:
         "lk20_codes": ["MAT01-06", "SAF01-05"],
         "placeholders": ["month", "nickname", "amount", "before", "after", "marker"],
         "looks": deepcopy(LOOKS),
+        "effect_kinds": deepcopy(EFFECT_KINDS),
     }
 
 
-def option(text: str, money: int = 0, **extra: Any) -> dict[str, Any]:
-    return {"text": text, "money": money, "stress": 0, "social": 1} | extra
+def option(text: str, *effects: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    """A regular option with its effects in order, a wellbeing effect and result texts."""
+    base: dict[str, Any] = {
+        "text": text,
+        "effects": list(effects),
+        "stress": 0,
+        "social": 1,
+        "result": f"Du valgte: {text}.",
+        "marker": text[:16],
+    }
+    return base | extra
 
 
 def event(id: str, **extra: Any) -> dict[str, Any]:
@@ -97,7 +117,7 @@ def event(id: str, **extra: Any) -> dict[str, Any]:
         "teaching_point": "Et poeng.",
         "lk20": ["MAT01-06"],
         "source": [{"param": "price_cinema"}],
-        "options": [option("Betale", -100, card_payable=True), option("La være")],
+        "options": [option("Betale", money(-100, card_payable=True)), option("La være")],
     }
     return base | extra
 
@@ -113,8 +133,8 @@ def events() -> dict[str, dict[str, Any]]:
             options=[
                 option(
                     "Låne bort",
-                    -100,
-                    flags_set=[{"flag": "lent_money", "text": "Emma skylder deg penger."}],
+                    money(-100),
+                    flag_set("lent_money", "Emma skylder deg penger."),
                 ),
                 option("Si nei"),
             ],
@@ -126,8 +146,8 @@ def events() -> dict[str, dict[str, Any]]:
             options=[
                 option(
                     "Ta imot pengene",
-                    100,
-                    flags_cleared=[{"flag": "lent_money", "text": "Emma har betalt."}],
+                    money(100),
+                    flag_clear("lent_money", "Emma har betalt."),
                 ),
                 option("La henne beholde dem"),
             ],
@@ -161,7 +181,8 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 
 
 def texts() -> dict[str, dict[str, Any]]:
-    rows = [("start", key, value) for key, value in START_TEXTS] + GIFT_TEXTS + AVATAR_TEXTS
+    rows = [("start", key, value) for key, value in START_TEXTS]
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

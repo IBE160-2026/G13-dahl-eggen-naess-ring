@@ -2,7 +2,7 @@
 // the option's marker, the heading, the money chips and the list «Hva endret seg», then
 // «Fortsett». «Meny» stays a live link over the gate, as on surfaces 05 and 07 (AD-17).
 // Every text and amount comes from the engine; the mirror figure wears the view's look.
-// The chips get no
+// A chip's kind (saved, spent, received) only picks its colour key. The chips get no
 // `role="status"`: the gate change announces the heading in the one live region.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";

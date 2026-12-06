@@ -127,14 +127,14 @@ def reset_link(raw_email: str) -> int:
 
 
 def content_check(root: Path) -> int:
-    report = run_content_check(root)
+    report = run_content_check(root, build_kernel().effect_table)
     for line in report.lines():
         print(line)
     return 0 if report.ok else 1
 
 
 def content_fingerprint(root: Path) -> int:
-    result = collect_content(root)
+    result = collect_content(root, build_kernel().effect_table)
     for version, value in result.fingerprints.items():
         print(f"{version} {value}")
     for error in result.errors:

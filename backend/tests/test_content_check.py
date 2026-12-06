@@ -15,7 +15,7 @@ from app.shared.content.check_runner import GAME_AGES, run_content_check, year_g
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.tests.engine_fixtures import expected_gift_options
-from tests.content_fixtures import Tree, event
+from tests.content_fixtures import EFFECTS, Tree, event
 
 
 @pytest.fixture
@@ -39,10 +39,10 @@ def test_valid_tree_passes_and_size_gates_only_warn(
 def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
     tree.configs["v1"]["figures"]["check_min_regular_events"]["value"] = 50
     tree.library["manifest"]["frozen"] = True
-    tree.library["manifest"]["fingerprint"] = collect_content(tree.write()).fingerprints[
+    tree.library["manifest"]["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints[
         "library/v1"
     ]
-    report = run_content_check(tree.write())
+    report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", "regular events")
     assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (3, 50, False, True)
@@ -60,17 +60,17 @@ def test_schema_error_fails_the_check(tree: Tree, capsys: pytest.CaptureFixture[
 def test_events_per_year_count_only_drawable_events(tree: Tree) -> None:
     events = tree.library["events"]
     events["E-001"]["age"] = {"from": "16y0m", "to": "17y11m"}
-    report = run_content_check(tree.write())
+    report = run_content_check(tree.write(), EFFECTS)
     # E-002 (the opener) covers every year; E-001 covers 16 and 17; E-003 is a follow-up.
     counts = {age: report.gate("v1", year_gate(age)).actual for age in GAME_AGES}
     assert counts == {15: 1, 16: 2, 17: 2, 18: 1, 19: 1}
 
 
 def test_events_per_year_leave_out_events_that_require_a_flag(tree: Tree) -> None:
-    before = run_content_check(tree.write())
+    before = run_content_check(tree.write(), EFFECTS)
     # Not a follow-up, covers every year, but needs a flag: not drawable for everyone.
     tree.library["events"]["E-004"] = event("E-004", requires_flags=["other_flag"])
-    after = run_content_check(tree.write())
+    after = run_content_check(tree.write(), EFFECTS)
     assert after.errors == []
     assert after.gate("v1", "regular events").actual == 4
     for age in GAME_AGES:
@@ -87,7 +87,7 @@ def test_fingerprint_command_prints_every_version(
 
 
 def test_repo_content_passes_the_content_check() -> None:
-    report = run_content_check(CONTENT_ROOT)
+    report = run_content_check(CONTENT_ROOT, EFFECTS)
     assert report.errors == []
     assert report.ok
 
@@ -98,7 +98,7 @@ def test_repo_content_passes_the_content_check() -> None:
         assert report.gate("v1", year_gate(age)).actual >= 2, age
     assert report.gate("v1", "boomerang pairs").actual >= 1
 
-    content = load_content(CONTENT_ROOT)
+    content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
     assert all(event.options for event in content.libraries["v1"].events.values())
 
@@ -119,7 +119,7 @@ def test_repo_content_passes_the_content_check() -> None:
 
 def test_repo_gift_event_shows_the_decided_options_for_every_amount() -> None:
     """v1's E-000 against spec 2.3's Design Notes table, for every amount config v1 draws."""
-    content = load_content(CONTENT_ROOT)
+    content = load_content(CONTENT_ROOT, EFFECTS)
     gift = content.libraries["v1"].gift_event()
     figures = content.configs[content.libraries["v1"].manifest.config].figures
     amounts = range(

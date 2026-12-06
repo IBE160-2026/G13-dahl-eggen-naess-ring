@@ -116,11 +116,15 @@ Flag gating raises overlap and different choices lower it, so the seeded content
 
 **Option fields.** Each option has:
 - its text
-- a money effect and a monthly-cost effect
-- a card-payable flag and a binding period
-- effects on stress and social life
-- flags set or cleared, and a short text for each flag that shows the player something opened or closed (FR-35)
+- its effects (`effects`), applied in the order written under the choice's one sequence number (AD-9). Each effect is `{kind, …params}`, with a kind from the fixed list `effect_kinds`, and its params are checked against that kind's schema in the engine (AD-21). Changed in Story 2.5: the flat money fields became effects. The kinds today, all owned by the `life` slice:
+  - `money`: a one-off amount in signed whole kroner (never 0), and `card_payable` for a cost. A cost is possible only if the current account covers it (Story 2.5; savings cover and the card widen this in Story 3.4 and Epic 7)
+  - `monthly_cost`: an amount a month (> 0), `card_payable` and a binding period (`binding_months`). It isn't paid at the pick; the fixed-cost step charges it from the next month (Story 3.3)
+  - `flag_set` and `flag_clear`: a content flag, and a short text that shows the player something opened or closed (FR-35)
+- effects on stress and social life (`stress`, `social`). These stay option fields, not effects: they are stored on the choice record and applied by the wellbeing step (Story 2.7)
+- a result heading (`result`) and the Kalam word on the mirror (`marker`, at most 16 characters, never an amount), as for the gift's options (added in Story 2.5)
 - optionally a tip and an ending text
+
+An option has at most one effect of each money kind and one change per flag, so the effects' checks hold together. An option with no effect that costs money is free.
 
 An option can also have a type with its own values:
 - a job
@@ -264,7 +268,7 @@ At least one expense needs no flags and fits every age, so the yearly draw alway
 
 ### Fixed lists (`lists.yaml`)
 
-The names every schema refers to: flags, mechanisms, activity kinds, senders, LK20 codes, the six avatar looks (FR-10; each an id `look-1`..`look-6` in the order of DESIGN's `scene-look-N-*` tokens and a spoken name such as «Blå genser», exactly six, added in Story 2.4), expense kinds, room layers, crisis actions, open option kinds, open option conditions, and text placeholders. The content check fails on any name that isn't in its list.
+The names every schema refers to: flags, mechanisms, activity kinds, senders, LK20 codes, the six avatar looks (FR-10; each an id `look-1`..`look-6` in the order of DESIGN's `scene-look-N-*` tokens and a spoken name such as «Blå genser», exactly six, added in Story 2.4), the option effect kinds (`effect_kinds`: each kind and the slice whose handler applies it, added in Story 2.5), expense kinds, room layers, crisis actions, open option kinds, open option conditions, and text placeholders. The content check fails on any name that isn't in its list, and on an effect kind the engine has no handler for or whose handler belongs to another slice than the list names.
 
 ### Ready for V2: AI as game master
 

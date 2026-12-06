@@ -38,7 +38,7 @@ def apply_avatar_choice[S: BaseModel](
     life = section(state, LifeSection)
     if life.look is not None or life.gift_done or core.status != "active":
         raise ActionRefused("already_chosen")
-    if pending_for(core, ctx.facts) != "setup_avatar":
+    if pending_for(core, ctx.facts, state) != "setup_avatar":
         # Defensive: unreachable today (see the module docstring).
         raise ActionRefused("wrong_step")
     if action.look not in ctx.content.look_ids():

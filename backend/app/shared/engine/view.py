@@ -9,7 +9,10 @@ anything not yet revealed. `pending` is derived, not stored: the first row of
 The kernel's own fields are the calendar (from config `start_year`; content never
 writes a year or a month name) and the open month's results, rendered here from the
 pinned content: the option's result heading and marker, and the `result` texts. Every
-kroner string comes from `format_kroner`.
+kroner string comes from `format_kroner`. One renderer serves the pengegave and the
+regular events (Story 2.5): money lines become chips, and the outcome list is the
+savings and current account before → after, a fixed-cost line for a monthly cost, each
+line's own text from content (a flag change), and the room.
 """
 
 import uuid
@@ -22,13 +25,14 @@ from app.shared.engine.content_model import (
     ConfigVersion,
     ContentIdMissing,
     ContentSet,
-    GiftEvent,
+    EffectParams,
     LibraryVersion,
 )
-from app.shared.engine.context import ViewContext
+from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
 from app.shared.engine.format import MONTH_LABELS, MONTH_NAMES, format_kroner, render
-from app.shared.engine.results import ResultEntry, ResultsSection
+from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
+from app.shared.engine.selection import open_event
 from app.shared.engine.state import GameCore, section
 
 if TYPE_CHECKING:
@@ -64,7 +68,11 @@ class SceneView(BaseModel):
     marker: str
 
 
-ChipKind = Literal["saved", "spent"]
+ChipKind = Literal["saved", "spent", "received"]
+# The result lines shown as money chips, by their `chip.<kind>` text.
+CHIP_KINDS: tuple[ChipKind, ...] = ("saved", "spent", "received")
+# The line of a monthly cost (life's `monthly_cost` effect), shown as a fixed-cost outcome.
+MONTHLY_COST_LINE = "monthly_cost"
 Direction = Literal["up", "down", "same"]
 
 
@@ -107,14 +115,17 @@ class ViewBase(BaseModel):
     results: list[ResultView]
 
 
-# The single-winner `pending` (AD-21): the first true row wins, else `none`. The start
-# order is goal, look, gift (FR-9a): `setup_avatar` holds until a look is stored, and
-# `setup_gift` needs one. A playthrough from before Story 2.4 that is past the gift has
-# no look and never goes back to the look step; it shows the default look.
-PENDING_PRECEDENCE: tuple[tuple[Pending, Callable[[GameCore, Mapping[str, object]], bool]], ...] = (
+# The single-winner `pending` (AD-21): the first true row wins, else `none`. Each row
+# reads the core, the facts and the state (None with no playthrough). The start order is
+# goal, look, gift (FR-9a): `setup_avatar` holds until a look is stored, and `setup_gift`
+# needs one. A playthrough from before Story 2.4 that is past the gift has no look and
+# never goes back to the look step; it shows the default look. `event` (Story 2.5) holds
+# past the gift while the month's stored event waits for its choice (`selection.py`).
+PendingRow = Callable[[GameCore, Mapping[str, object], BaseModel | None], bool]
+PENDING_PRECEDENCE: tuple[tuple[Pending, PendingRow], ...] = (
     (
         "setup_avatar",
-        lambda core, facts: (
+        lambda core, facts, state: (
             core.status == "active"
             and facts["life_goal"] is not None
             and not facts["avatar_done"]
@@ -123,21 +134,32 @@ PENDING_PRECEDENCE: tuple[tuple[Pending, Callable[[GameCore, Mapping[str, object
     ),
     (
         "setup_gift",
-        lambda core, facts: (
+        lambda core, facts, state: (
             core.status == "active"
             and facts["life_goal"] is not None
             and bool(facts["avatar_done"])
             and not facts["gift_done"]
         ),
     ),
+    (
+        "event",
+        lambda core, facts, state: (
+            core.status == "active"
+            and bool(facts["gift_done"])
+            and state is not None
+            and open_event(state) is not None
+        ),
+    ),
 )
 
 
-def pending_for(core: GameCore | None, facts: Mapping[str, object]) -> Pending:
+def pending_for(
+    core: GameCore | None, facts: Mapping[str, object], state: BaseModel | None = None
+) -> Pending:
     if core is None:
         return "none"
     for value, holds in PENDING_PRECEDENCE:
-        if holds(core, facts):
+        if holds(core, facts, state):
             return value
     return "none"
 
@@ -174,25 +196,54 @@ def _balance_line(library: LibraryVersion, key: str, before: int, after: int) ->
     return OutcomeView(direction="up" if after > before else "down", text=text)
 
 
-def render_result(entry: ResultEntry, library: LibraryVersion) -> ResultView:
-    """One result entry with its texts from the pinned library.
+def _line_params(
+    entry: ResultEntry, line: ResultLine, library: LibraryVersion, effects: EffectTable
+) -> EffectParams | None:
+    """The params of the option effect a line came from, typed, for its own text."""
+    if line.effect is None:
+        return None
+    option = library.event(entry.event_id).options[entry.option]
+    refs = getattr(option, "effects", [])
+    if not 0 <= line.effect < len(refs):
+        return None
+    ref = refs[line.effect]
+    if isinstance(ref.params, EffectParams):
+        return ref.params
+    handler = effects.handlers.get(ref.kind)
+    return handler.param_model.model_validate(ref.params) if handler is not None else None
 
-    Only the pengegave's choices make results so far; Story 2.5 adds regular events.
-    """
-    event = library.event(entry.event_id)
-    if not isinstance(event, GiftEvent):
-        raise TypeError(f"no result texts for the event type of {entry.event_id}")
-    option = event.options[entry.option]
+
+def _line_outcome(
+    entry: ResultEntry, line: ResultLine, library: LibraryVersion, effects: EffectTable
+) -> OutcomeView | None:
+    if line.kind == MONTHLY_COST_LINE:
+        text = _result_text(library, "outcome.fixed_costs", {"amount": format_kroner(line.amount)})
+        return OutcomeView(direction="down", text=text)
+    params = _line_params(entry, line, library, effects)
+    own = params.result_text() if params is not None else None
+    return OutcomeView(direction="same", text=own) if own else None
+
+
+def render_result(
+    entry: ResultEntry, library: LibraryVersion, effects: EffectTable = NO_EFFECTS
+) -> ResultView:
+    """One result entry with its texts from the pinned library: the option's heading
+    and marker, a chip per money line, then the outcome list in engine order."""
+    option = library.event(entry.event_id).options[entry.option]
     chips: list[ChipView] = []
-    if entry.saved:
-        text = _result_text(library, "chip.saved", {"amount": format_kroner(entry.saved)})
-        chips.append(ChipView(kind="saved", amount=entry.saved, text=text))
-    if entry.spent:
-        text = _result_text(library, "chip.spent", {"amount": format_kroner(-entry.spent)})
-        chips.append(ChipView(kind="spent", amount=-entry.spent, text=text))
+    for line in entry.lines:
+        if line.kind in CHIP_KINDS:
+            amount = format_kroner(line.amount)
+            text = _result_text(library, f"chip.{line.kind}", {"amount": amount})
+            chips.append(ChipView(kind=line.kind, amount=line.amount, text=text))
     lines = [
         _balance_line(library, "outcome.savings", entry.savings_before, entry.savings_after),
         _balance_line(library, "outcome.current", entry.current_before, entry.current_after),
+        *(
+            _line_outcome(entry, line, library, effects)
+            for line in entry.lines
+            if line.kind not in CHIP_KINDS
+        ),
     ]
     outcomes = [line for line in lines if line is not None]
     room = _result_text(library, "outcome.room_same", {})
@@ -236,7 +287,7 @@ def view(
     if start_versions is not None and (core is None or core.status != "active"):
         start_content = content.libraries[start_versions[0]]
         start_config = content.configs[start_versions[1]]
-    pending = pending_for(core, facts)
+    pending = pending_for(core, facts, state)
     vctx = ViewContext(
         state=state,
         content=library,
@@ -246,13 +297,17 @@ def view(
         start_content=start_content,
         start_config=start_config,
         pending=pending,
+        effects=kernel.effects,
     )
     parts = {part.name: part.build(vctx) for part in kernel.view_parts}
     calendar = None
     results: list[ResultView] = []
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
-        results = [render_result(e, library) for e in section(state, ResultsSection).entries]
+        results = [
+            render_result(entry, library, kernel.effects)
+            for entry in section(state, ResultsSection).entries
+        ]
     return kernel.player_view_type.model_validate(
         {
             "status": core.status if core is not None else "none",

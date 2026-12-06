@@ -1,0 +1,46 @@
+"""The cause-link check (F10, FR-36, AD-9). Pure.
+
+Every krone and every result line has a cause: a choice, by its sequence number, or a
+rule that moves money without one. `cause_link_errors(state)` lists every cause key in
+the ledger's balance parts, its choice money and the open month's results that points
+nowhere: a `choice:<seq>` with no choice record, or a `system:<name>` that isn't in
+`ledger.SYSTEM_CAUSES`. The engine tests run it after every effect of every option, so
+a later story's effects are checked the same way.
+"""
+
+from collections.abc import Iterator
+
+from pydantic import BaseModel
+
+from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.ledger import CHOICE, SYSTEM, SYSTEM_CAUSES, LedgerSection
+from app.shared.engine.results import ResultsSection
+from app.shared.engine.state import section
+
+
+def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
+    """(where, cause key) for every cause the state holds."""
+    book = section(state, LedgerSection)
+    for account, balance in (("current", book.current), ("savings", book.savings)):
+        for cause in balance.parts:
+            yield f"ledger.{account}.parts", cause
+    for cause in book.choice_money:
+        yield "ledger.choice_money", cause
+    for entry in section(state, ResultsSection).entries:
+        yield f"results[{entry.id}].choice", f"{CHOICE}:{entry.choice}"
+        for index, line in enumerate(entry.lines):
+            yield f"results[{entry.id}].lines[{index}]", line.cause
+
+
+def cause_link_errors(state: BaseModel) -> list[str]:
+    """Every cause that points to no choice in the playthrough and to no known rule."""
+    seqs = {record.seq for record in section(state, ChoicesSection).records}
+    errors = []
+    for where, cause in _causes(state):
+        kind, _, rest = cause.partition(":")
+        if kind == CHOICE and rest.isdigit() and int(rest) in seqs:
+            continue
+        if kind == SYSTEM and rest in SYSTEM_CAUSES:
+            continue
+        errors.append(f"{where}: {cause!r} points to no choice and no rule")
+    return errors

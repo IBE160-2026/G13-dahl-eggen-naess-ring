@@ -5,8 +5,9 @@
 // focus, the title and the announcement when the gate changes. The start, setup and result
 // gates are full-screen; the setup gate shows the step `pending` names: the look
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
-// to the gift moves focus to the new h1 and announces it. The hub keeps Epic 1's body
-// until Story 2.6. «Fortsett» on a
+// to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
+// Story 2.5) shows the month's event; its title is the event's title and its key holds
+// the event's id. The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
 // result closes it in the store, which leads to the gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
 // transport failure asks the player to check the network. A refusal that lands on the hub
@@ -15,6 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
+import { EventScreen } from "@/features/life/EventScreen";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
 import { getGame } from "@/shared/api/client";
@@ -27,8 +29,9 @@ import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 
-// The result gate's title is its heading, set below; the setup gate's comes from its step.
-const TITLES: Record<Exclude<Gate, "result" | "setup">, string> = {
+// The result gate's title is its heading and the event gate's the event's title, set
+// below; the setup gate's comes from its step.
+const TITLES: Record<Exclude<Gate, "result" | "setup" | "event">, string> = {
   start: LIFE_GOAL_TITLE,
   hub: "Hjem",
 };
@@ -70,18 +73,23 @@ export function HjemStatus() {
   // them with it.
   const avatar = view.pending === "setup_avatar" ? view.avatar : null;
   const gift = view.pending === "setup_gift" ? view.gift : null;
+  const monthEvent = view.pending === "event" ? view.event : null;
   if (gate === "start" && !view.start) gate = "hub";
   if (gate === "setup" && !avatar && !gift) gate = "hub";
+  if (gate === "event" && !monthEvent) gate = "hub";
   const result = gate === "result" ? shownResultOf(envelope, session) : null;
   let title: string;
   if (result) title = result.heading;
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
-  else title = TITLES[gate === "result" ? "hub" : gate];
+  else if (gate === "event" && monthEvent) title = monthEvent.title;
+  else title = TITLES[gate === "result" || gate === "event" ? "hub" : gate];
   const gateKey = result
     ? `result:${result.id}`
     : gate === "setup"
       ? `setup:${view.pending}`
-      : gate;
+      : gate === "event" && monthEvent
+        ? `event:${monthEvent.event_id}`
+        : gate;
 
   return (
     <FocusManager gateKey={gateKey} title={title} message={chrome}>
@@ -91,6 +99,8 @@ export function HjemStatus() {
         <AvatarScreen view={view} avatar={avatar} pending={pending} chrome={chrome} />
       ) : gate === "setup" && gift ? (
         <GiftScreen view={view} gift={gift} pending={pending} chrome={chrome} />
+      ) : gate === "event" && monthEvent ? (
+        <EventScreen view={view} event={monthEvent} pending={pending} chrome={chrome} />
       ) : result ? (
         <ResultView
           result={result}

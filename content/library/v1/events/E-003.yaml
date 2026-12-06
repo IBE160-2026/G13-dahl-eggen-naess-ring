@@ -13,12 +13,14 @@ source:
   - param: price_canteen_lunch
 options:
   - text: Kjøpe lunsj i kantina tre dager i uka
-    money: 0
-    monthly_cost: 637
-    card_payable: true
+    effects:
+      - {kind: monthly_cost, amount: 637, card_payable: true}
     stress: -2
     social: 5
+    result: Du kjøper lunsj i kantina.
+    marker: Kantina
   - text: Fortsette med matpakke og sitte sammen med dem likevel
-    money: 0
     stress: 0
     social: 1
+    result: Du har med matpakke og sitter med dem.
+    marker: Matpakke
