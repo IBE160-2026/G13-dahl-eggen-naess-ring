@@ -1,11 +1,11 @@
 // Surface 12 «Hendelse» and its result (spec 2.5), in all three browsers against the
 // compose stack: sign up, pick a goal and a look, save the whole pengegave (0 kr left on
 // the current account), close its result, then store E-004 «Skjermen sprakk» as the
-// month's event with `prepareEvent` (Story 2.6's selection step does this later) and
-// reload. The event shows the dimmed mirror, the four facts and the options; the repair
-// is locked and reads what it lacks. Choosing to live with the cracks shows its result,
-// and «Fortsett» leads to the hub. Each gate is checked at every width with axe, for
-// horizontal scroll and for the one live region.
+// month's event with `prepareEvent` (month 1 is never drawn; continue.spec.ts reaches a
+// drawn event) and reload. The event shows the dimmed mirror, the four facts and the
+// options; the repair is locked and reads what it lacks. Choosing to live with the cracks
+// shows its result, and «Fortsett» leads to the hub («Hjem, januar», Story 2.6). Each gate
+// is checked at every width with axe, for horizontal scroll and for the one live region.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -114,10 +114,10 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
   await expect(page).toHaveTitle("Hjem · LifeMode");
   // After a reload neither the event nor its result shows.
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeVisible();
   expect(requests.offOrigin).toEqual([]);
 });

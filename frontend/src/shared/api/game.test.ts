@@ -1,9 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
   PLAYTHROUGH_ID,
+  QUIET_ENVELOPE,
   RESULT_ENVELOPE,
   RESULT_ID,
   SETUP_ENVELOPE,
@@ -257,5 +259,39 @@ describe("the game store", () => {
     expect(result.current.envelope).toEqual(NONE_ENVELOPE);
     act(() => acceptEnvelope(SETUP_ENVELOPE));
     expect(result.current.envelope).toEqual(SETUP_ENVELOPE);
+  });
+});
+
+describe("continue (Story 2.6)", () => {
+  beforeEach(() => {
+    acceptEnvelope(envelope(HUB_VIEW));
+  });
+
+  it("sends the shown month and plan_version, and its answer opens no result", async () => {
+    postAction.mockResolvedValue({ kind: "ok", data: QUIET_ENVELOPE });
+    const shown = { ...HUB_VIEW, plan_version: 2 };
+    expect(await sendAction({ type: "continue", plan_version: shown.plan_version }, shown)).toBe(
+      "sent",
+    );
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      playthrough_id: PLAYTHROUGH_ID,
+      month: 1,
+      action: { type: "continue", plan_version: 2 },
+    });
+    expect(getSnapshot().envelope).toEqual(QUIET_ENVELOPE);
+    expect(getSnapshot().session?.shownResult).toBeNull();
+    expect(getSnapshot().pending).toBe(false);
+  });
+
+  it("cannot_continue shows the server's own message", async () => {
+    const message = "Gjør ferdig valget ditt før du fortsetter.";
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "cannot_continue", message, state: HUB_VIEW },
+    });
+    expect(await sendAction({ type: "continue", plan_version: 0 }, HUB_VIEW)).toBe("refused");
+    expect(getSnapshot().chrome).toBe(message);
   });
 });

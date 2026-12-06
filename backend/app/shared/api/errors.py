@@ -2,8 +2,9 @@
 
 Every error leaves the API as the envelope `{code, message, state, fields?, reset_by?}`.
 `message` is plain Norwegian (NFR-8). `state` carries the current player view when
-the pipeline refuses a game request (`409`, among them `already_chosen` and
-`wrong_step`, `422 request_id_reused`, `422 invalid_option`) and is null otherwise;
+the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_step`,
+`cannot_continue`, `plan_changed` and `game_ended`, `422 request_id_reused`,
+`422 invalid_option`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -40,6 +41,9 @@ class ErrorCode(StrEnum):
     already_chosen = "already_chosen"
     wrong_step = "wrong_step"
     invalid_option = "invalid_option"
+    cannot_continue = "cannot_continue"
+    plan_changed = "plan_changed"
+    game_ended = "game_ended"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -80,6 +84,9 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.already_chosen: "Du har allerede valgt her.",
     ErrorCode.wrong_step: "Det steget er ikke åpent ennå.",
     ErrorCode.invalid_option: "Det valget finnes ikke her. Velg et av alternativene du ser.",
+    ErrorCode.cannot_continue: "Gjør ferdig valget ditt før du fortsetter.",
+    ErrorCode.plan_changed: "Planen for måneden er endret siden du så den. Se over og prøv igjen.",
+    ErrorCode.game_ended: "Dette livet er ferdig.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.

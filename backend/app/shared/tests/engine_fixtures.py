@@ -164,6 +164,14 @@ EVENT_TEXTS: list[tuple[str, str, str]] = [
     ("result", "outcome.fixed_costs", "Faste: {amount} i mnd."),
 ]
 
+# (kind, key, text) of the hub's texts (surface 08, Story 2.6), test wording.
+HUB_TEXTS: list[tuple[str, str, str]] = [
+    ("hub", "scene_alt", "Selfie: {nickname}"),
+    ("hub", "summary", "Rolig måned."),
+    ("hub", "summary_event", "Noe skjedde."),
+    ("hub", "completed", "Livet er ferdig."),
+]
+
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
 EFFECT_KINDS: list[dict[str, str]] = [
     {"kind": kind, "owner": "life"} for kind in ("money", "monthly_cost", "flag_set", "flag_clear")
@@ -343,7 +351,7 @@ def library(
     gift: dict[str, Any] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
-    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

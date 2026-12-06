@@ -77,3 +77,30 @@
 .dim .marker {
   color: var(--color-surface);
 }
+
+/* The stickers (UX-DR9; mockup `.scene-stk` and `.stk`): links stacked at the bottom right
+   of the scene, outside the image. They keep their size when the scene shrinks at 320px. */
+.stickers {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}

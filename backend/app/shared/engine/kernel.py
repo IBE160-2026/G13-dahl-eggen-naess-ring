@@ -15,7 +15,10 @@ hooks, facts and view parts. Story 2.3 adds the kernel's own sections (`draws`,
 the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. Story 1.8
 adds the sign-up guards (a shell hook) and the slices' CLI commands. Story 2.5 adds the
 kernel's `selection` section and the effect handlers: each option effect kind has one
-handler, registered by the slice `lists.yaml` names as its owner. The others come with
+handler, registered by the slice `lists.yaml` names as its owner. Story 2.6 adds the
+month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 table, each
+`run(state, ctx, month) -> state`), the continue guards and the selection proposers, and
+every action member declares whether its effect starts next month. The others come with
 the stories that first need them.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
@@ -32,7 +35,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from app.shared.engine.actions import StartAction
+from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import EffectParams
 from app.shared.engine.context import EffectTable
@@ -40,7 +43,7 @@ from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
-from app.shared.engine.selection import SelectionSection
+from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import ViewBase
 
@@ -56,6 +59,35 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("selection", SelectionSection, CORE_SECTION_ORDER + 5),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
+
+# The month loop (AD-4, AD-21), phase by phase in the spine's order. Each entry is a slot
+# a slice registers `run(state, ctx, month)` handlers in, by `order`, or one of the
+# kernel's own steps. A slot with no handler is a no-op. Continue runs the `continue`
+# phase for month M, then the kernel closes M; after month 60 it runs `after_last` with
+# month = 60 and the life is completed; otherwise it opens M + 1 and runs the `open`
+# phase for M + 1, ending with the selection step. `december_bsu` runs in December only.
+# The kernel's later steps join here with their stories: wellbeing after the planned
+# activities (Story 2.7), rule 8 before the close (Epic 7), `goals.record_month_end`
+# after it (Story 3.6) and the rule 13 check after month 60 (Story 4.4).
+OPEN, CONTINUE, AFTER_LAST = "open", "continue", "after_last"
+SLOT, KERNEL_STEP = "slot", "kernel_step"
+MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
+    (OPEN, SLOT, "income"),
+    (OPEN, SLOT, "tax"),
+    (OPEN, SLOT, "fixed_costs"),
+    (OPEN, SLOT, "everyday_costs"),
+    (OPEN, SLOT, "unexpected_expense"),
+    (OPEN, SLOT, "debt"),
+    (OPEN, SLOT, "savings_interest"),
+    (OPEN, SLOT, "crisis_recheck"),
+    (OPEN, KERNEL_STEP, "selection"),
+    (CONTINUE, SLOT, "planned_activities"),
+    (CONTINUE, SLOT, "december_bsu"),
+    (CONTINUE, KERNEL_STEP, "close_month"),
+    (AFTER_LAST, SLOT, "ending"),
+)
+MONTH_SLOTS: tuple[str, ...] = tuple(name for _, kind, name in MONTH_STEPS if kind == SLOT)
+DECEMBER_SLOT = "december_bsu"
 
 
 class KernelError(Exception):
@@ -78,6 +110,8 @@ class ActionRegistration:
     # `handler(state, action, ctx) -> state`; None only for the kernel's own members,
     # which the pipeline handles itself.
     handler: Callable[..., BaseModel] | None = None
+    # Its effect starts next month (FR-49): in month 60 the view lists it as having none.
+    starts_next_month: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +126,36 @@ class FactProvider:
     name: str
     order: int
     provide: Callable[[BaseModel], object]
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class MonthStep:
+    """A handler in a month-step slot: `run(state, ctx, month) -> state`, writing only its
+    owner's section and the kernel's open ones (AD-21)."""
+
+    slot: str
+    order: int
+    run: Callable[..., BaseModel]
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class ContinueGuard:
+    """`guard(state, ctx) -> reason | None`: a reason refuses continue (`cannot_continue`)."""
+
+    order: int
+    guard: Callable[..., str | None]
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class SelectionProposer:
+    """`propose(state, ctx, month) -> [Candidate]` of one kind; it never draws (AD-8)."""
+
+    kind: str
+    order: int
+    propose: Propose
     owner: str
 
 
@@ -212,6 +276,12 @@ class Kernel:
     cli_commands: tuple[CliCommand, ...] = ()
     # Sorted by `kind`; one handler per kind (AD-21).
     effect_handlers: tuple[EffectHandler, ...] = ()
+    # Sorted by the slot's place in `MONTH_STEPS`, then by `order`.
+    month_steps: tuple[MonthStep, ...] = ()
+    # Sorted by `order`; continue runs them in this order.
+    continue_guards: tuple[ContinueGuard, ...] = ()
+    # Sorted by kind, then `order`.
+    selection_proposers: tuple[SelectionProposer, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
@@ -235,12 +305,26 @@ class Kernel:
     def section_owner(self, name: str) -> str:
         return next(s.owner for s in self.sections if s.name == name)
 
+    def slot_steps(self, slot: str) -> tuple[MonthStep, ...]:
+        """The handlers of month-step slot `slot`, in order."""
+        return tuple(step for step in self.month_steps if step.slot == slot)
+
+    def proposers(self, kind: str) -> tuple[Propose, ...]:
+        """The selection proposers of `kind`, in order."""
+        return tuple(p.propose for p in self.selection_proposers if p.kind == kind)
+
+    @property
+    def next_month_actions(self) -> tuple[str, ...]:
+        """The action types whose effect starts next month (FR-49), sorted."""
+        return tuple(a.type for a in self.actions if a.starts_next_month)
+
     def order_lines(self) -> list[str]:
         """The golden listing: every registration with its order and owner."""
         lines = [f"slice {name}" for name in self.slices]
         lines += [f"section {s.name} order={s.order} owner={s.owner}" for s in self.sections]
         lines += [
             f"action {a.type} owner={a.owner}"
+            + (" starts_next_month" if a.starts_next_month else "")
             + (f" {_qualname(a.handler)}" if a.handler is not None else "")
             for a in self.actions
         ]
@@ -266,6 +350,20 @@ class Kernel:
         lines += [
             f"effect_handler {h.kind} owner={h.owner} {h.param_model.__name__}"
             for h in self.effect_handlers
+        ]
+        for phase, kind, name in MONTH_STEPS:
+            lines.append(f"month {phase} {kind} {name}")
+            lines += [
+                f"month_step {s.slot} order={s.order} owner={s.owner} {_qualname(s.run)}"
+                for s in self.slot_steps(name)
+            ]
+        lines += [
+            f"continue_guard order={g.order} owner={g.owner} {_qualname(g.guard)}"
+            for g in self.continue_guards
+        ]
+        lines += [
+            f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
+            for p in self.selection_proposers
         ]
         return lines
 
@@ -313,6 +411,9 @@ class KernelBuilder:
         self._sign_up_guards: list[SignUpGuardEntry] = []
         self._cli_commands: list[CliCommand] = []
         self._effect_handlers: list[EffectHandler] = []
+        self._month_steps: list[MonthStep] = []
+        self._continue_guards: list[ContinueGuard] = []
+        self._selection_proposers: list[SelectionProposer] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -323,7 +424,8 @@ class KernelBuilder:
         self.add_state_section(CORE, GameCore, CORE_SECTION_ORDER)
         for name, model, order in KERNEL_SECTIONS:
             self.add_state_section(name, model, order)
-        self.add_action(StartAction)
+        self.add_action(StartAction, starts_next_month=False)
+        self.add_action(ContinueAction, starts_next_month=False)
 
     def add_slice(self, name: str) -> None:
         """Record that a slice is wired in. Called by the registry before `contribute`;
@@ -346,12 +448,18 @@ class KernelBuilder:
         self._sections.append(SectionRegistration(name, model, order, self._owner))
 
     def add_action(
-        self, model: type[BaseModel], handler: Callable[..., BaseModel] | None = None
+        self,
+        model: type[BaseModel],
+        handler: Callable[..., BaseModel] | None = None,
+        *,
+        starts_next_month: bool,
     ) -> None:
         """An action member of the one union (AD-4); its `type` is a one-value Literal.
 
         A slice's member needs `handler(state, action, ctx) -> state`; the kernel's own
-        members (the start) keep their built-in handling in the pipeline.
+        members (the start, continue) keep their built-in handling in the pipeline. Every
+        member says whether its effect starts next month (FR-49): in month 60 the view
+        lists those as having no effect.
         """
         self._check_open()
         annotation = model.model_fields["type"].annotation
@@ -360,7 +468,9 @@ class KernelBuilder:
             raise KernelError(f"action type {tag!r} registered twice")
         if self._owner != KERNEL and handler is None:
             raise KernelError(f"action {tag!r} needs a handler")
-        self._actions.append(ActionRegistration(tag, model, self._owner, handler))
+        self._actions.append(
+            ActionRegistration(tag, model, self._owner, handler, starts_next_month)
+        )
 
     def add_start_hook(self, order: int, on_start: Callable[..., BaseModel]) -> None:
         """`on_start(state, start_action, ctx) -> state`, writing only its own section."""
@@ -433,6 +543,25 @@ class KernelBuilder:
             raise KernelError(f"effect kind {kind!r}: its params must subclass EffectParams")
         self._effect_handlers.append(EffectHandler(kind, owner, param_model, possible, apply))
 
+    def add_month_step(self, slot: str, order: int, run: Callable[..., BaseModel]) -> None:
+        """`run(state, ctx, month) -> state` in month-step slot `slot` (AD-21). An unknown
+        slot or a repeated `order` in a slot is refused at `build()`."""
+        self._check_open()
+        self._month_steps.append(MonthStep(slot, order, run, self._slice_owner()))
+
+    def add_continue_guard(self, order: int, guard: Callable[..., str | None]) -> None:
+        """`guard(state, ctx) -> reason | None`, run in order by continue (AD-21)."""
+        self._check_open()
+        self._continue_guards.append(ContinueGuard(order, guard, self._slice_owner()))
+
+    def add_selection_proposer(self, kind: str, order: int, propose: Propose) -> None:
+        """`propose(state, ctx, month) -> [Candidate]` for the selection step (AD-8). An
+        unknown kind or a repeated `order` within a kind is refused at `build()`."""
+        self._check_open()
+        self._selection_proposers.append(
+            SelectionProposer(kind, order, propose, self._slice_owner())
+        )
+
     def build(self) -> Kernel:
         self._check_open()
         _unique_orders("state section", [s.order for s in self._sections])
@@ -451,6 +580,19 @@ class KernelBuilder:
         for kind in kinds:
             if kinds.count(kind) > 1:
                 raise KernelError(f"effect kind {kind!r} has two handlers")
+        for step in self._month_steps:
+            if step.slot not in MONTH_SLOTS:
+                raise KernelError(f"month-step slot {step.slot!r} isn't one the kernel defines")
+        for slot in MONTH_SLOTS:
+            orders = [step.order for step in self._month_steps if step.slot == slot]
+            _unique_orders(f"month-step slot {slot!r}", orders)
+        _unique_orders("continue guard", [g.order for g in self._continue_guards])
+        for proposer in self._selection_proposers:
+            if proposer.kind not in PROPOSER_KINDS:
+                raise KernelError(f"selection proposer kind {proposer.kind!r} isn't known")
+        for kind in PROPOSER_KINDS:
+            orders = [p.order for p in self._selection_proposers if p.kind == kind]
+            _unique_orders(f"selection proposer {kind!r}", orders)
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -472,6 +614,13 @@ class KernelBuilder:
             sign_up_guards=tuple(sorted(self._sign_up_guards, key=lambda g: g.order)),
             cli_commands=tuple(self._cli_commands),
             effect_handlers=tuple(sorted(self._effect_handlers, key=lambda h: h.kind)),
+            month_steps=tuple(
+                sorted(self._month_steps, key=lambda m: (MONTH_SLOTS.index(m.slot), m.order))
+            ),
+            continue_guards=tuple(sorted(self._continue_guards, key=lambda g: g.order)),
+            selection_proposers=tuple(
+                sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
+            ),
         )
 
     def _slice_owner(self) -> str:

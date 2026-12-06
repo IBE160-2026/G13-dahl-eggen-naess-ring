@@ -60,7 +60,7 @@ def _kernel(*, owner: str = "notes") -> Kernel:
     builder.add_state_section("notes", Notes, 10)
     if owner != "notes":
         builder.add_slice(owner)
-    builder.add_action(Poke, _poke)
+    builder.add_action(Poke, _poke, starts_next_month=False)
     return builder.build()
 
 
@@ -308,7 +308,7 @@ def test_a_slice_action_needs_a_handler() -> None:
     builder = KernelBuilder()
     builder.add_slice("notes")
     with pytest.raises(KernelError, match="needs a handler"):
-        builder.add_action(Poke)
+        builder.add_action(Poke, starts_next_month=False)
 
 
 @pytest.mark.parametrize("target", ["notes", "ledger", "draws"])

@@ -8,8 +8,10 @@ describe("Timeline", () => {
     render(
       <Timeline calendar={{ ...CALENDAR, month: 4, calendar_month: 4, month_name: "April" }} />,
     );
-    expect(screen.getByText("April")).toBeInTheDocument();
-    expect(screen.getByText("15 år · 2026")).toBeInTheDocument();
+    expect(screen.getByText("April")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("15 år · 2026")).toHaveAttribute("aria-hidden", "true");
+    // A screen reader gets the engine's whole heading in one piece.
+    expect(screen.getByText(CALENDAR.heading)).not.toHaveAttribute("aria-hidden");
     const items = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(items).toHaveLength(12);
     expect(items.map((item) => item.textContent)).toEqual(CALENDAR.month_labels);

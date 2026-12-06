@@ -7,10 +7,12 @@
   user's `sessions`, then the playthrough row (AD-4's order), looks the `request_id`
   up in the current row's `action_log`, raises every refusal before its first write,
   and appends the `action_log` row last. A start inserts the row; every other action
-  goes through `_apply_action`, which refuses a missing or other row and a wrong month,
-  maps the engine's `ActionRefused` to its code and status, updates the row and logs
-  the action with the `result_id` of the entry it appended. It never commits: the
-  request session does.
+  goes through `_apply_action`, which refuses a missing or other row (`game_changed`), a
+  life that isn't active (`game_ended`) and a wrong month, in that order, then maps the
+  engine's `ActionRefused` (continue's `plan_changed`, then its guards'
+  `cannot_continue`) to its code and status, updates the row and logs the action with
+  the `result_id` of the entry it appended (none for continue, whose new month starts an
+  empty result list). It never commits: the request session does.
 - `load_envelope(...)`: `GET /api/game`. It reads, never writes.
 
 Read paths and refusals read rows as data (Core selects), never ORM objects, because
@@ -124,8 +126,17 @@ def _replayed_result(logged: Any, row: Row[Any], kernel: Kernel) -> dict[str, An
     return {"result_id": stored, "replayed": True}
 
 
-def _refuse(code: ErrorCode, status: int, current: BaseModel, user_id: uuid.UUID) -> AppError:
-    logger.info("game request refused", extra={"user_id": str(user_id), "code": code.value})
+def _refuse(
+    code: ErrorCode,
+    status: int,
+    current: BaseModel,
+    user_id: uuid.UUID,
+    reason: str | None = None,
+) -> AppError:
+    extra = {"user_id": str(user_id), "code": code.value}
+    if reason is not None:
+        extra["reason"] = reason
+    logger.info("game request refused", extra=extra)
     return AppError(code, status, state=current.model_dump(mode="json"))
 
 
@@ -279,14 +290,18 @@ async def _apply_action(
     """Every registered action other than the start, on the user's current row."""
     if row is None or body.playthrough_id != row.id:
         raise _refuse(ErrorCode.game_changed, 409, current, user_id)
-    if body.month != row.current_month:
-        raise _refuse(ErrorCode.wrong_month, 409, current, user_id)
     before = load_state(kernel, row.state)
+    core = section(before, GameCore)
+    if core.status != "active":
+        raise _refuse(ErrorCode.game_ended, 409, current, user_id)
+    if body.month != core.current_month:
+        raise _refuse(ErrorCode.wrong_month, 409, current, user_id)
     try:
         state = apply(before, body.action, content, row.seed, kernel)
     except ActionRefused as refused:
         code = ErrorCode(refused.code)
-        raise _refuse(code, REFUSAL_STATUS[refused.tag], current, user_id) from None
+        status = REFUSAL_STATUS[refused.tag]
+        raise _refuse(code, status, current, user_id, refused.reason) from None
 
     # Every refusal is above; the writes follow, the log row last.
     state = _bumped(state)

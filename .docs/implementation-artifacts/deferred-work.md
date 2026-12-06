@@ -134,9 +134,9 @@
 
 ## Deferred from: scope split of Story 2.6 (2026-12-06)
 
-- source_spec: none
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
   summary: Story 2.6, part 2: the first screen (surface 01) gets the mirror-selfie scene built with Story 2.3's `Scene` primitive and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8, spec 2.3).
   evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It doesn't depend on the month loop and can be merged on its own as a `Story 2.6:` PR.
-- source_spec: none
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
   summary: Story 2.6, part 3: CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms.
   evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It needs the continue action from part 1 and comes as its own `Story 2.6:` PR after it.

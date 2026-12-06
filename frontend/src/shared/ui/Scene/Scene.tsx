@@ -9,12 +9,19 @@
 // look. An unknown look id falls back to `look-1`. The room layers come with Epic 8.
 // `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
 // behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
+// The stickers (UX-DR9, Story 2.6; mockup `.scene-stk`) are real links placed over the
+// scene as siblings of the image, never inside `role="img"`, each with its count or state
+// as text. Only built areas get one, so the hub passes none until the first area exists.
+import Link from "next/link";
 import { useId, useRef, type CSSProperties } from "react";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
 import { useMarkerFit } from "./useMarkerFit";
 
 export type SceneArt = "selfie" | "glad";
+
+/** A sticker: a link to a built area, its text saying the count or state («2 nye»). */
+export type SceneSticker = { href: string; text: string };
 
 type SceneProps = {
   art: SceneArt;
@@ -26,6 +33,8 @@ type SceneProps = {
   look?: string;
   /** The dimmed mirror of an event (surface 12). */
   dim?: boolean;
+  /** Links over the scene, outside the image; none until an area is built. */
+  stickers?: readonly SceneSticker[];
 };
 
 const ARTS = { selfie: SelfieArt, glad: GladArt } as const;
@@ -42,7 +51,7 @@ export function lookStyle(look: string | undefined): CSSProperties {
   } as CSSProperties;
 }
 
-export function Scene({ art, alt, marker, look, dim = false }: SceneProps) {
+export function Scene({ art, alt, marker, look, dim = false, stickers = [] }: SceneProps) {
   const Art = ARTS[art];
   // useId gives «:r1:»-style ids; keep only what is safe inside url(#…).
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -72,6 +81,17 @@ export function Scene({ art, alt, marker, look, dim = false }: SceneProps) {
           </div>
         )}
       </div>
+      {stickers.length > 0 && (
+        <ul className={styles.stickers} data-testid="scene-stickers">
+          {stickers.map((sticker) => (
+            <li key={sticker.href}>
+              <Link className={styles.sticker} href={sticker.href}>
+                {sticker.text}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

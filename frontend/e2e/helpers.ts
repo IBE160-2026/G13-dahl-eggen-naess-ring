@@ -60,10 +60,11 @@ export async function expectOneLiveRegion(page: Page) {
 }
 
 /** Stores `eventId` as the current month's event in the playthrough of the user with
- *  `email`, as Story 2.6's selection step will store it (AD-8's stored-item shape). Until
- *  that step exists, this is how an e2e test reaches surface 12. It runs psql in the
- *  compose stack's `db` container; the values go in as psql variables, never spliced into
- *  the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another project name. */
+ *  `email`, in AD-8's stored-item shape as the selection step (Story 2.6) stores a drawn
+ *  one: how an e2e test puts a given event in month 1, which is never drawn. It runs psql
+ *  in the compose stack's `db` container; the values go in as psql variables, never
+ *  spliced into the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another
+ *  project name. */
 export function prepareEvent(email: string, eventId: string, version = 1): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
       'month', (p.state->'core'->>'current_month')::int,

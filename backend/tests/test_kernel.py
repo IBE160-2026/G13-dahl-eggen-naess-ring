@@ -18,15 +18,25 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from app.registry import build_kernel
-from app.shared.engine.actions import StartAction
+from app.shared.content.loader import load_content
+from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
-from app.shared.engine.facts import merged_facts
+from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
 from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import open_month
 from app.shared.engine.pipeline import apply, check_sections
-from app.shared.engine.state import STATE_SCHEMA, UPGRADES, new_state, with_section
+from app.shared.engine.selection import open_event
+from app.shared.engine.state import (
+    STATE_SCHEMA,
+    UPGRADES,
+    GameCore,
+    new_state,
+    section,
+    with_section,
+)
 from app.shared.tests.engine_fixtures import content_set, with_event
 
 HERE = Path(__file__).resolve().parent
@@ -60,6 +70,9 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "on_account_deleted",
         "daily_jobs",
         "sign_up_guards",
+        "month_steps",
+        "continue_guards",
+        "selection_proposers",
     }
     ordered = {
         field.name
@@ -120,6 +133,7 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "event_choice": ([LOOK, PC], {"type": "event_choice", "option": 0}),
 }
 PREPARED_EVENT = {"event_choice": "E-006"}
+EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
 def _started(kernel: Kernel, content: ContentSet) -> BaseModel:
@@ -190,6 +204,54 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         check_sections(kernel, state, after, handler.owner)
         state = after
     assert state != first
+
+
+def _context(kernel: Kernel, content: ContentSet, state: BaseModel) -> KernelContext:
+    return KernelContext(
+        content=content.libraries["v1"],
+        config=content.configs["v1"],
+        facts=merged_facts(state, kernel),
+        draws=Draws(seed=7),
+        effects=kernel.effects,
+    )
+
+
+def test_every_month_step_guard_and_proposer_keeps_to_its_own_section() -> None:
+    """The month loop's registrations over the worked examples (AD-21): each month-step
+    handler writes only its owner's section and the kernel's open ones, at every month of
+    a run to month 13; a guard or a proposer reads the state and changes nothing."""
+    kernel = build_kernel()
+    content = content_set()
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    while section(state, GameCore).current_month < 13:
+        month = section(state, GameCore).current_month
+        for step in kernel.month_steps:
+            after = step.run(state, _context(kernel, content, state), month)
+            check_sections(kernel, state, after, step.owner)
+        frozen = state.model_dump()
+        for guard in kernel.continue_guards:
+            guard.guard(state, _context(kernel, content, state))
+        for proposer in kernel.selection_proposers:
+            proposer.propose(state, _context(kernel, content, state), month)
+        assert state.model_dump() == frozen
+        if open_event(state) is not None:
+            # The month's drawn event, answered with its first option.
+            event_choice = next(a.model for a in kernel.actions if a.type == "event_choice")
+            state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+        state = apply(state, ContinueAction(type="continue", plan_version=0), content, 7, kernel)
+
+
+def test_derived_flags_match_the_librarys_derived_flags() -> None:
+    """Every `derived: true` flag in the real `lists.yaml` has a declared boolean fact in
+    `DERIVED_FLAGS`, and no other (AD-16)."""
+    kernel = build_kernel()
+    content = load_content(CONTENT_ROOT, kernel.effect_table)
+    for library in content.libraries.values():
+        derived = {flag.name for flag in library.lists.flags if flag.derived}
+        assert set(DERIVED_FLAGS) == derived, library.name
 
 
 if __name__ == "__main__":

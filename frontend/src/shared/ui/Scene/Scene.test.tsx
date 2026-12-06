@@ -3,6 +3,33 @@ import { describe, expect, it } from "vitest";
 import { Scene } from "./Scene";
 
 describe("Scene", () => {
+  it("renders stickers as real links with their text, outside the image", () => {
+    render(
+      <Scene
+        art="selfie"
+        alt="Speilet"
+        marker="Mak"
+        stickers={[
+          { href: "/mobil", text: "2 nye" },
+          { href: "/plan", text: "Planlegg 3 kvelder" },
+        ]}
+      />,
+    );
+    const image = screen.getByRole("img");
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["2 nye", "/mobil"],
+      ["Planlegg 3 kvelder", "/plan"],
+    ]);
+    for (const link of links) expect(image.contains(link)).toBe(false);
+  });
+
+  it("has no sticker list without stickers", () => {
+    render(<Scene art="selfie" alt="Speilet" marker="Mak" />);
+    expect(screen.queryByTestId("scene-stickers")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it.each(["selfie", "glad"] as const)(
     "the %s scene is one image named by its alt, which holds the marker",
     (art) => {

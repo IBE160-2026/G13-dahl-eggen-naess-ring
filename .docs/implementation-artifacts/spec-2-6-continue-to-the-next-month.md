@@ -2,7 +2,7 @@
 title: 'Story 2.6: Continue to the next month (part 1: the month loop)'
 type: 'feature'
 created: '2026-12-06'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: '938ca9ee4c3c79fe2f28d9addc46d47487058d2c'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -84,15 +84,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/app/shared/engine/{kernel,pipeline,refusals,ledger,draws,selection,facts,view}.py` -- slots, guards, proposers, `starts_next_month`, the continue branch, `close_month`, the selection step, facts, the CTA label and month-60 fields -- the month loop.
-- [ ] `backend/app/features/life/contrib.py` -- the drawn-event proposer and the continue guard -- `life`'s part.
-- [ ] `backend/app/shared/persistence/game.py`, `shared/api/{errors,game}.py` -- `game_ended`, the check order, the three codes -- HTTP.
-- [ ] Engine and kernel tests -- every matrix row; facts defaults; each build error; the golden `kernel_order.txt` with slots; a handler test over the worked examples (own section and the kernel's only); a stub fact provider through a test kernel -- AC.
-- [ ] `backend/tests/test_replay.py` (new) -- a seeded run to month 60 choosing the first possible option, then a replay from its `action_log` comparing every month -- FR-12.
-- [ ] `backend/tests/test_game_api.py` -- each matrix row over HTTP, `VALID_ACTIONS`, regenerated contracts.
-- [ ] Frontend hub, `Timeline`, `Scene` stickers, CTA, `gateKey`, fixtures -- Vitest: the CTA sends one continue with `plan_version`, «Lagrer …» locks it, a quiet continue moves focus and announces, an active continue opens the event, `completed` shows the text and no CTA, stickers are links outside `role="img"`.
-- [ ] `frontend/e2e/continue.spec.ts` (new) -- through the gift, continue to April, the drawn event, choose, back to the hub; axe, no horizontal scroll and one live region at 320/390/900/1280 px.
-- [ ] Sources -- the spine (AD-21 slot table and `kernel_order.txt` format if they change; AD-13 for the CTA label field) and EXPERIENCE if the hub differs; `sprint-status.yaml` stays `in-progress` for 2.6.
+- [x] `backend/app/shared/engine/{kernel,pipeline,refusals,ledger,draws,selection,facts,view}.py` -- slots, guards, proposers, `starts_next_month`, the continue branch, `close_month`, the selection step, facts, the CTA label and month-60 fields -- the month loop.
+- [x] `backend/app/features/life/contrib.py` -- the drawn-event proposer and the continue guard -- `life`'s part.
+- [x] `backend/app/shared/persistence/game.py`, `shared/api/{errors,game}.py` -- `game_ended`, the check order, the three codes -- HTTP.
+- [x] Engine and kernel tests -- every matrix row; facts defaults; each build error; the golden `kernel_order.txt` with slots; a handler test over the worked examples (own section and the kernel's only); a stub fact provider through a test kernel -- AC.
+- [x] `backend/tests/test_replay.py` (new) -- a seeded run to month 60 choosing the first possible option, then a replay from its `action_log` comparing every month -- FR-12.
+- [x] `backend/tests/test_game_api.py` -- each matrix row over HTTP, `VALID_ACTIONS`, regenerated contracts.
+- [x] Frontend hub, `Timeline`, `Scene` stickers, CTA, `gateKey`, fixtures -- Vitest: the CTA sends one continue with `plan_version`, «Lagrer …» locks it, a quiet continue moves focus and announces, an active continue opens the event, `completed` shows the text and no CTA, stickers are links outside `role="img"`.
+- [x] `frontend/e2e/continue.spec.ts` (new) -- through the gift, continue to April, the drawn event, choose, back to the hub; axe, no horizontal scroll and one live region at 320/390/900/1280 px.
+- [x] Sources -- the spine (AD-21 slot table and `kernel_order.txt` format if they change; AD-13 for the CTA label field) and EXPERIENCE if the hub differs; `sprint-status.yaml` stays `in-progress` for 2.6.
 
 **Acceptance Criteria:**
 - Given the replay test, when CI runs, then a seeded 60-month run replays identically.
@@ -103,7 +103,43 @@ context:
 
 ## Spec Change Log
 
+- **2026-12-06, content flags read through a fact (approved by the human):** the frozen Decisions say "A content flag is read from `life.flags`". The kernel's selection step can't read `life`'s section: AD-21 lets the kernel read slice data only through its extension points. So `life` provides a new fact, `content_flags` (the content flags set in `life.flags`, order 40), and the step reads it beside the derived flags' boolean facts (`facts.event_flags_set`). The behaviour is the one the spec asks for; only the path differs. AD-8 and AD-16 in the spine say so. Tests: `test_month.py` (an event requiring a content flag is eligible once it is set, one blocked by it is not).
+- **2026-12-06, the hub's scene text (a decision the spec left open, approved by the human):** the spec names `Scene` with the nickname marker but no text alternative. The view's `hub.scene` carries it, from a new hub text `scene_alt` (T-031, «Speilet: {nickname} tar en speilselfie på rommet sitt.», the mockup's wording), a draft the group may polish.
+- **2026-12-06, «Denne måneden» in a month that held an event (approved by the human):** the quiet sentence (T-029) read wrong after a month's event was chosen. A second hub text, `summary_event` (T-032, «Det skjedde noe denne måneden, og du tok et valg.», a draft), is shown when this month's selection stored an event; the quiet sentence otherwise. Month 1 (the pengegave, never drawn) shows the quiet sentence.
+- **2026-12-06, continue's result and the closed months (review):** the spine (AD-9 «Month totals») and `epic-2-context.md` said continue's result is the new month's first entry and that `close_month` stores the month summary's lines. As this spec decides, continue returns no result, and `close_month` stores the month's totals only, since the month summary doesn't exist yet. Both sources now say so, until the month summary is built.
+- **2026-12-06, the month-60 CTA before the ending (review):** «Se hvordan det gikk» is kept in month 60, the human's choice. Until Story 4.4 builds the ending, it leads to the completed hub with its text (T-030) in place of the CTA. EXPERIENCE's «Life completed, before the ending exists» row says so.
+- **2026-12-06, `ledger.closed` is a new field (review):** the spec says the state shape stays, but the ledger section gains `closed` (the closed months' totals). It is a new field with a default (an empty list), which needs no `STATE_SCHEMA` step under the rule in `backend/tests/test_kernel.py` (a new field with a default reads every stored document as before; only a renamed, removed or retyped field, or a new one with no default, needs a step). The golden `state_schema.json` (and `kernel_order.txt`) were rewritten.
+
 ## Review Triage Log
+
+Review 1 (2026-12-06): Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG). The routes wait for the human's approval.
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 1 | BH | AD-9 (spine) and `epic-2-context.md` say continue's result is the new month's first entry and `close_month` stores the summary lines; the build returns no result and `closed` holds totals only | medium | Spine `:172` and context `:37` say so; the spec's Decisions ("Continue returns no `result_id`") and the code differ, and the spine wasn't updated (CLAUDE.md asks for it in the same PR) | patch: AD-9 and the context say that until the month summary exists, continue has no result and `closed` holds totals; change log entry |
+| 2 | BH | `test_a_derived_flag_comes_from_its_fact` passes even with the derived-flag path broken | medium | It stubs `owns_moped` and checks E-001, which has no `requires_flags` | patch: an event that requires or blocks a derived flag, eligible or not with and without the stub |
+| 3 | BH, EC | A stored draw index is never range-checked in `select_month` | false | `Draws.draw` stores the index it draws over the same eligible list, which is a pure function of the state, so a replay reads back an index in range; only a test's pre-filled store can put another value there | patch (the human's choice): a stored index outside `0..len(eligible)-1` raises a named engine error |
+| 4 | BH | Calendar maths copied in `selection.age_in_months`, `is_active_month` and the December check, against AD-13's one function | low | Real duplication, but the three agree with `calendar_for` today; a shared function means moving code out of `view.py` (which imports `selection`) | reject: low, the fix is a refactor |
+| 5 | BH, VG | `test_every_month_step_guard_and_proposer_keeps_to_its_own_section` checks no month-step handler, swallows `ActionRefused`, and sits after `if __name__ == "__main__":` | low | No slice registers a month step yet, so that loop is empty by design; the bare `pass` hides any refusal; the placement is cosmetic | patch: move it above the main block and answer the event only when one is open, with no `try` |
+| 6 | BH | The guard test doesn't test order or "changes nothing" | low | Guard 20 refuses and 10 lets go: any order gives the same reason | patch: two refusing guards registered out of order, and compare the state before and after |
+| 7 | BH | The hub heading and CTA labels are Python constants, not hub texts | low | The spec only asks that the label come from the view, which it does | reject: low, the fix adds content keys |
+| 8 | BH | «Se hvordan det gikk» promises an ending that isn't built | false | The spec's Decisions set that label for month 60, and EXPERIENCE now has the completed row until Story 4.4 | patch (the human's choice: keep the label, document it): the change log and EXPERIENCE say that until Story 4.4 the month-60 CTA leads to the completed text |
+| 9 | BH | The new `deferred-work.md` entries say `source_spec: none` | low | Both come from this spec's scope split | patch: name this spec |
+| 10 | BH, EC | The replay test uses an in-memory log, skips the pre-filled draw path and AD-9's balance identity | low | It replays the JSON action log state by state as the matrix asks; `test_a_pre_filled_draw_fixes_the_event` covers the read-back; no money moves yet | reject: low |
+| 11 | BH | The e2e checks only the CTA with `toBeInViewport` at 320 px | false | The AC asks for visible with no horizontal scroll; the test checks `toBeVisible` for all four and the scroll width | patch (the human's choice): at 320 px all four parts are asserted in the viewport, not only the CTA |
+| 12 | BH | Out of age is not run through the whole step | low | `event_eligible`'s age bound is tested, and the step calls that same function | reject: low |
+| 13 | BH, EC | `event_flags_set` drops content flags silently when the value isn't a `frozenset` | low | The one provider returns a `frozenset` today; a `set` from a later change would drop every flag with no error | patch: `frozenset(...)` of whatever the fact holds |
+| 14 | BH | Comments wrapped badly in `HjemStatus.tsx` and `event.spec.ts` | low | "A 401 / resets the client" breaks mid-sentence; two lines in `event.spec.ts` run past the width | patch |
+| 15 | BH | `.hidden` copied into `Hub.module.css` and `Timeline.module.css` | low | The same rules already sit in `AvatarScreen`, `LiveRegion` and `OptionRadio`; there is no shared class to reuse | reject: low, an existing pattern |
+| 16 | EC, VG | `DERIVED_FLAGS` is a hand-written copy of `lists.yaml`'s derived flags, and nothing compares them | medium | A new `derived: true` flag passes the content check and every test, and an event that requires it is never drawn | patch: a test that loads the real library and asserts `set(DERIVED_FLAGS) == lists.derived_flags` |
+| 17 | EC | A derived-flag provider returning a truthy non-`True` value counts as unset | false | Each derived fact is declared `bool`, and `is True` matches the declaration | patch (the human's choice): read each derived fact with `bool(...)` |
+| 18 | EC | An `after_last` slot could book money after `close_month(60)` | maybe-false | No slice registers in `ending` yet; whether the ending moves money is Story 4.4's question | reject: no handler exists |
+| 19 | EC | `Scene` sticker keys collide on a repeated `href` | low | No caller passes stickers yet, and two stickers to one area is a caller bug | reject: low |
+| 20 | EC | `ledger.closed` changes the state shape although the spec says `STATE_SCHEMA` stays | false | The spec says that of "not seen"; `test_kernel.py` says a new field with a default needs no step, and the golden file was rewritten | patch (the human's choice): the change log records `ledger.closed` as a new field with a default, which needs no `STATE_SCHEMA` step |
+| 21 | VG | No test resends the month-60 continue once the life is completed | medium | The replay lookup runs before `game_ended` today, but no test pins that order on a completed row | patch: send the month-60 continue body again and expect the replayed 200 with no row change |
+| 22 | VG | No test checks that the hub's mirror shows the player's look | low | Dropping `look` from `Hub`'s `Scene` passes every test | patch: assert `--sc-hoodie` in the first hub test |
+| 23 | VG | No test checks that an ended life gets no hub | medium (unverified) | No action can set `ended` in this build | patch (the human's choice): a view test with status `ended` asserts `hub` is null |
+| 24 | VG | `test_the_step_draws_among_the_sorted_eligible_candidates` doesn't assert the sort it describes | low | The sort is covered by `test_a_pre_filled_draw_fixes_the_event` (index 2 → E-006) | reject: covered |
 
 ## Design Notes
 
