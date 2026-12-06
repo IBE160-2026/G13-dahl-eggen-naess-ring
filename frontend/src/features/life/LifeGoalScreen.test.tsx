@@ -2,31 +2,53 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlayerView } from "@/shared/api/client";
+import type { PendingAction } from "@/shared/api/store";
 import { NONE_VIEW } from "@/shared/test/fixtures/envelopes";
+import { pendingAction } from "@/shared/test/fixtures/pending";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { LifeGoalScreen } from "./LifeGoalScreen";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 const sendAction = vi.fn();
+const retryNow = vi.fn();
 vi.mock("@/shared/api/game", () => ({
   sendAction: (...args: unknown[]) => sendAction(...args),
+  retryNow: () => retryNow(),
 }));
 
 afterEach(() => {
   replace.mockReset();
   sendAction.mockReset();
+  retryNow.mockReset();
 });
 
-function show(props: { pending?: boolean; chrome?: string | null } = {}) {
+const SAVING_DEBT_FREE = pendingAction({
+  type: "start",
+  life_goal: "debt_free",
+  library_version: "v1",
+});
+
+type Props = { pendingAction?: PendingAction | null; offline?: boolean; chrome?: string | null };
+
+function screenWith(props: Props = {}) {
   const view: PlayerView = NONE_VIEW;
-  return render(
-    <LifeGoalScreen
-      view={view}
-      start={view.start!}
-      pending={props.pending ?? false}
-      chrome={props.chrome ?? null}
-    />,
+  return (
+    <>
+      <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
+      <LifeGoalScreen
+        view={view}
+        start={view.start!}
+        pendingAction={props.pendingAction ?? null}
+        offline={props.offline ?? false}
+        chrome={props.chrome ?? null}
+      />
+    </>
   );
+}
+
+function show(props: Props = {}) {
+  return render(screenWith(props));
 }
 
 describe("the life-goal screen", () => {
@@ -94,9 +116,7 @@ describe("the life-goal screen", () => {
     const user = userEvent.setup();
     const { rerender } = show();
     await user.click(screen.getByRole("radio", { name: /Ingen gjeld/ }));
-    rerender(
-      <LifeGoalScreen view={NONE_VIEW} start={NONE_VIEW.start!} pending={true} chrome={null} />,
-    );
+    rerender(screenWith({ pendingAction: SAVING_DEBT_FREE }));
     const saving = screen.getByRole("button", { name: "Lagrer …" });
     expect(saving).toHaveAttribute("aria-disabled", "true");
     for (const radio of screen.getAllByRole("radio")) {
@@ -132,5 +152,45 @@ describe("the life-goal screen", () => {
     await user.click(screen.getByRole("radio", { name: /Ingen gjeld/ }));
     await user.click(screen.getByRole("button", { name: /Velg utseende/ }));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+  });
+
+  it("a remount mid-save shows the goal being saved, checked, and «Lagrer …»", () => {
+    show({ pendingAction: SAVING_DEBT_FREE });
+    expect(screen.getByRole("radio", { name: /Ingen gjeld/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Lagrer …" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("still trying: «Prøver fortsatt …» on the confirm and «Prøv igjen» in the chrome line", async () => {
+    const user = userEvent.setup();
+    show({ pendingAction: pendingAction(SAVING_DEBT_FREE.action, true) });
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(retryNow).toHaveBeenCalledOnce();
+  });
+
+  it("offline: the goals and the confirm are locked, described by the bar, and send nothing", async () => {
+    const user = userEvent.setup();
+    const { rerender } = show();
+    await user.click(screen.getByRole("radio", { name: /Ingen gjeld/ }));
+    rerender(screenWith({ offline: true }));
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("aria-disabled", "true");
+      expect(radio).toHaveAccessibleDescription("Ingen nett.");
+    }
+    const confirm = screen.getByRole("button", { name: /Velg utseende/ });
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveAccessibleDescription("Ingen nett.");
+    await user.click(confirm);
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("offline with no goal picked: the confirm reads its reason and the offline bar", () => {
+    show({ offline: true });
+    const locked = screen.getByRole("button", { name: "Velg utseende" });
+    expect(locked).toHaveAttribute("aria-disabled", "true");
+    expect(locked).toHaveAccessibleDescription("Velg et livsmål først. Ingen nett.");
   });
 });

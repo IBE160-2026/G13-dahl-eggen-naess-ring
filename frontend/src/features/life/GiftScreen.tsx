@@ -7,15 +7,18 @@
 // is shown unlocked; a tap sends the choice once. While it saves, the chosen option reads
 // «Lagrer …» and keeps focus, and every option is aria-disabled. A refusal or a network
 // failure shows its chrome line under the options. «Meny» stays a live link over the gate,
-// also while saving (AD-17, UX-DR21), as on surface 05.
+// also while saving (AD-17, UX-DR21), as on surface 05. Which option is saving comes from
+// the store's pending action, so a screen that remounts mid-save shows it (Story 2.8);
+// after `saving_notice_s` it reads «Prøver fortsatt …» and «Prøv igjen» shows in the
+// chrome line. Offline, every option is locked and described by the offline bar.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction } from "@/shared/api/game";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./GiftScreen.module.css";
@@ -27,17 +30,20 @@ type GiftPart = NonNullable<PlayerView["gift"]>;
 type GiftScreenProps = {
   view: PlayerView;
   gift: GiftPart;
-  pending: boolean;
+  pendingAction: PendingAction | null;
+  offline: boolean;
   chrome: string | null;
 };
 
-export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
+export function GiftScreen({ view, gift, pendingAction, offline, chrome }: GiftScreenProps) {
   const router = useRouter();
-  const [chosen, setChosen] = useState<number | null>(null);
+  const action = pendingAction?.action;
+  const saving = action?.type === "gift_choice" ? action.option : null;
+  const stillTrying = pendingAction?.stillTrying ?? false;
+  const locked = pendingAction !== null || offline;
 
   async function choose(option: number) {
-    if (pending) return;
-    setChosen(option);
+    if (locked) return;
     const outcome = await sendAction({ type: "gift_choice", option }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
   }
@@ -57,13 +63,19 @@ export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
             key={option.option}
             text={option.text}
             amountText={option.amount_text}
-            saving={pending && chosen === option.option}
-            locked={pending}
+            saving={saving === option.option}
+            stillTrying={stillTrying}
+            locked={locked}
+            describedBy={offline ? OFFLINE_BAR_ID : null}
             onChoose={() => void choose(option.option)}
           />
         ))}
       </EventOptions>
-      {chrome && <ChromeLine className={styles.chromeGap}>{chrome}</ChromeLine>}
+      {(chrome || stillTrying) && (
+        <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
+          {chrome}
+        </ChromeLine>
+      )}
     </div>
   );
 }

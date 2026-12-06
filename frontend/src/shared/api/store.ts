@@ -4,6 +4,7 @@ import type { components } from "./schema";
 
 export type GameEnvelope = components["schemas"]["GameEnvelope"];
 export type PlayerView = components["schemas"]["PlayerView"];
+type GameRequest = components["schemas"]["GameRequest"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
  *  stories add recapDue, playAgain, dismissed gates and the rest.
@@ -11,27 +12,55 @@ export type PlayerView = components["schemas"]["PlayerView"];
  *  action's answer that names one, so a reload shows no result gate (AD-17). */
 export type PageSession = { playthroughId: string | null; shownResult: string | null };
 
+/** The game action that is out, until it settles (Story 2.8). A screen that remounts reads
+ *  from it which control reads «Lagrer …»; a retry resends `request` as stored, never a
+ *  body rebuilt from a newer view. */
+export type PendingAction = {
+  action: GameRequest["action"];
+  request: GameRequest;
+  /** `client_times.saving_notice_s` has passed: «Prøver fortsatt …» and «Prøv igjen». */
+  stillTrying: boolean;
+};
+
 export type GameStoreState = {
   envelope: GameEnvelope | null;
   session: PageSession | null;
-  /** A game request is in flight: every game control is locked («Lagrer …»). */
-  pending: boolean;
+  /** A game action is out: every game control is locked («Lagrer …»). */
+  pendingAction: PendingAction | null;
+  /** No network, or a game request failed in transport and no answer has come since: every
+   *  game control is locked and the offline bar shows (FR-8). */
+  offline: boolean;
   /** One line of UI chrome under the controls, e.g. after a refusal. */
   chrome: string | null;
+  /** The sequence number of the request whose envelope is held (0: none). */
+  heldSeq: number;
+  /** When the held envelope arrived (`Date.now()`), for the idle refetch (FR-8). */
+  lastAnswerAt: number | null;
 };
 
 export const EMPTY_STORE: GameStoreState = {
   envelope: null,
   session: null,
-  pending: false,
+  pendingAction: null,
+  offline: false,
   chrome: null,
+  heldSeq: 0,
+  lastAnswerAt: null,
 };
 
 let state: GameStoreState = EMPTY_STORE;
 const listeners = new Set<() => void>();
+// Never reset: a request sent after reset() still numbers above every earlier one.
+let sequence = 0;
+let settledWaiters: (() => void)[] = [];
 
 function emit(next: GameStoreState): void {
   state = next;
+  if (state.pendingAction === null && settledWaiters.length > 0) {
+    const waiters = settledWaiters;
+    settledWaiters = [];
+    for (const waiter of waiters) waiter();
+  }
   for (const listener of listeners) listener();
 }
 
@@ -46,17 +75,40 @@ export function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Takes in a newer envelope. The first envelope into an empty store isn't a change of
- *  playthrough; going from one `playthrough_id` (or none) to another is, and clears the
- *  page-session record. `shownResult`, when given, is set in the same update, so no
- *  render shows the gate behind the result in between. Stale-response ordering comes with
- *  Story 2.8. */
-export function acceptEnvelope(envelope: GameEnvelope, shownResult?: string | null): void {
+/** The next client sequence number; every game request takes one when it is sent (AD-18). */
+export function nextSeq(): number {
+  sequence += 1;
+  return sequence;
+}
+
+/** Resolves once no game action is out: a `GET` waits for it (AD-18). */
+export function actionSettled(): Promise<void> {
+  if (state.pendingAction === null) return Promise.resolve();
+  return new Promise((resolve) => settledWaiters.push(resolve));
+}
+
+/** Takes in the envelope of the request numbered `seq`, if it is newer than the held one:
+ *  its request was sent later and, for the same `playthrough_id`, its `state_version` isn't
+ *  lower (AD-18). Returns whether it was taken. The first envelope into an empty store isn't
+ *  a change of playthrough; going from one `playthrough_id` (or none) to another is, and
+ *  clears the page-session record. `shownResult`, when given, is set in the same update, so
+ *  no render shows the gate behind the result in between. */
+export function acceptEnvelope(
+  envelope: GameEnvelope,
+  seq: number,
+  shownResult?: string | null,
+): boolean {
+  if (seq <= state.heldSeq) return false;
   const id = envelope.state.playthrough_id;
+  const held = state.envelope?.state;
+  if (held && held.playthrough_id === id && envelope.state.state_version < held.state_version) {
+    return false;
+  }
   const kept = state.session && state.session.playthroughId === id ? state.session : null;
   let session = kept ?? { playthroughId: id, shownResult: null };
   if (shownResult !== undefined && shownResult !== null) session = { ...session, shownResult };
-  emit({ ...state, envelope, session });
+  emit({ ...state, envelope, session, heldSeq: seq, lastAnswerAt: Date.now() });
+  return true;
 }
 
 /** «Fortsett»: the result gate closes. */
@@ -65,14 +117,26 @@ export function closeResult(): void {
   emit({ ...state, session: { ...state.session, shownResult: null } });
 }
 
-/** A refusal's view replaces the held one; the envelope's other fields stay. */
-export function acceptView(view: PlayerView): void {
-  if (!state.envelope) return;
-  acceptEnvelope({ ...state.envelope, state: view });
+/** A refusal's view replaces the held one, by the same rule as an envelope; the envelope's
+ *  other fields stay. */
+export function acceptView(view: PlayerView, seq: number): boolean {
+  if (!state.envelope) return false;
+  return acceptEnvelope({ ...state.envelope, state: view }, seq);
 }
 
-export function setPending(pending: boolean): void {
-  emit({ ...state, pending });
+export function setPendingAction(pendingAction: PendingAction | null): void {
+  emit({ ...state, pendingAction });
+}
+
+/** The pending action is still out after `saving_notice_s`. */
+export function setStillTrying(): void {
+  if (!state.pendingAction || state.pendingAction.stillTrying) return;
+  emit({ ...state, pendingAction: { ...state.pendingAction, stillTrying: true } });
+}
+
+export function setOffline(offline: boolean): void {
+  if (state.offline === offline) return;
+  emit({ ...state, offline });
 }
 
 export function setChrome(chrome: string | null): void {

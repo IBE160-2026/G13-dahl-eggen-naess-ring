@@ -10,8 +10,12 @@
 // cover it) is `unavailable`: aria-disabled with a lock icon by the amount, and the
 // engine's `reason` («Mangler 2 500 kr») as a meta line under it that the button's
 // `aria-describedby` reads, as on a LockedButton. A tap on it does nothing.
+//
+// A save still out after `saving_notice_s` reads «Prøver fortsatt …» in the same place
+// (Story 2.8). While offline every option is locked and `describedBy` names the offline
+// bar, read together with the option's own reason.
 import { useId, type ReactNode } from "react";
-import { SAVING_MESSAGE } from "@/shared/api/messages";
+import { SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import styles from "./EventOption.module.css";
 
@@ -20,12 +24,16 @@ type EventOptionProps = {
   amountText: string;
   /** This option's choice is being saved. */
   saving: boolean;
+  /** The save is still out after `saving_notice_s`: «Prøver fortsatt …». */
+  stillTrying?: boolean;
   /** Some choice is being saved, or this option is unavailable: it can't be chosen. */
   locked: boolean;
   /** The engine says this option can't be chosen now: the lock icon shows. */
   unavailable?: boolean;
   /** Why it can't be chosen, from the engine; read through `aria-describedby`. */
   reason?: string | null;
+  /** Another element that says why the option is locked, such as the offline bar. */
+  describedBy?: string | null;
   onChoose: () => void;
 };
 
@@ -33,18 +41,21 @@ export function EventOption({
   text,
   amountText,
   saving,
+  stillTrying = false,
   locked,
   unavailable = false,
   reason = null,
+  describedBy = null,
   onChoose,
 }: EventOptionProps) {
   const reasonId = useId();
+  const described = [reason ? reasonId : null, describedBy].filter(Boolean).join(" ");
   const button = (
     <button
       type="button"
       className={[styles.option, saving ? styles.saving : undefined].filter(Boolean).join(" ")}
       aria-disabled={locked || unavailable ? "true" : undefined}
-      aria-describedby={reason ? reasonId : undefined}
+      aria-describedby={described || undefined}
       onClick={() => {
         if (!locked && !unavailable) onChoose();
       }}
@@ -56,7 +67,7 @@ export function EventOption({
             <Icon name="lock" size="sm" />
           </span>
         )}
-        {saving ? SAVING_MESSAGE : amountText}
+        {saving ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : amountText}
       </span>
     </button>
   );
