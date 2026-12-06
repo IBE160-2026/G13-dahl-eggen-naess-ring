@@ -51,7 +51,7 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 33)]
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 34)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 

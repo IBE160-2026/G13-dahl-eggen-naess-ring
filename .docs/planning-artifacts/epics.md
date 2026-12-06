@@ -1082,7 +1082,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **Given** a quiet month
 **When** it opens
 **Then** the hub shows a short summary and one tap continues (FR-14)
-**And** the timeline shows «<month> · <age> år · <year>» from the view's calendar fields, with 12 segments for past, current and future months (UX-DR6), the stickers on the mirror, for the areas that are built, are real links with their count or state in text (UX-DR9), and the hub keeps the timeline, the mirror, «Denne måneden» with its chips, and the CTA at 320 px (UX-DR38)
+**And** the timeline shows «<month> · <age> år · <year>» from the view's calendar fields, with 12 segments for past, current and future months (UX-DR6), the stickers on the mirror, for the areas that are built, are real links with their count or state in text (UX-DR9), and the hub keeps the timeline, the mirror, «Denne måneden» with its chips, and the CTA at 320 px (UX-DR38) (2026-12-06, spec 2.6: until wage and spending exist, Epics 3 and 6, «Denne måneden» shows one sentence from texts instead of chips, and in month 60 the sentence says continuing ends this life.)
 
 **Given** the first screen (surface 01)
 **When** it shows
@@ -1096,7 +1096,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **Given** the kernel state
 **When** a plan action or a continue arrives
 **Then** `plan_version` is a kernel field that every plan action bumps, continue carries it, and a stale one gets `409 plan_changed` with the current view (AD-4)
-**And** every plan action (place, remove, «same as last month») carries `plan_version` too, checked like continue's, and remove names the item by its slot and content id, so a device showing an older plan gets `409 plan_changed` and reloads instead of changing an evening it hasn't seen, with a test (FR-49, #123)
+**And** every plan action (place, remove, «same as last month») carries `plan_version` too, checked like continue's, and remove names the item by its slot and content id, so a device showing an older plan gets `409 plan_changed` and reloads instead of changing an evening it hasn't seen, with a test (FR-49, #123) (2026-12-06, spec 2.6: no plan action exists yet; the plan actions carry and check `plan_version` in Story 6.1, which builds them.)
 **And** every action member declares whether its effect starts next month; in month 60 the view marks those actions as having no effect and hides their previews (FR-49), so spending levels, jobs, hours and a December BSU deposit follow this without their own code
 **And** CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms
 

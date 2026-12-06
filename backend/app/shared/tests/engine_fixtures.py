@@ -169,6 +169,7 @@ HUB_TEXTS: list[tuple[str, str, str]] = [
     ("hub", "scene_alt", "Selfie: {nickname}"),
     ("hub", "summary", "Rolig måned."),
     ("hub", "summary_event", "Noe skjedde."),
+    ("hub", "summary_last", "Siste måned."),
     ("hub", "completed", "Livet er ferdig."),
 ]
 

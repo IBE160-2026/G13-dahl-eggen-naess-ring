@@ -19,6 +19,7 @@ import {
   HUB,
   HUB_VIEW,
   LAST_MONTH_VIEW,
+  LAST_SUMMARY,
   NONE_ENVELOPE,
   NONE_VIEW,
   QUIET_ENVELOPE,
@@ -598,6 +599,8 @@ describe("/hjem, the game root", () => {
     });
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
+    // FR-49: month 60's «Denne måneden» says continuing ends this life.
+    expect(screen.getByRole("region", { name: "Denne måneden" })).toHaveTextContent(LAST_SUMMARY);
 
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
     expect(postAction.mock.calls[0][0]).toMatchObject({ month: 60 });

@@ -336,7 +336,11 @@ export const APRIL_DONE_VIEW: PlayerView = {
   hub: { ...APRIL_EVENT_VIEW.hub!, summary: EVENT_SUMMARY },
 };
 
-/** December of the last year, month 60: the CTA reads «Se hvordan det gikk». */
+/** «Denne måneden»'s sentence while month 60 is open (FR-49). */
+export const LAST_SUMMARY = "Siste måned. Når du fortsetter, er livet ferdig.";
+
+/** December of the last year, month 60: the CTA reads «Se hvordan det gikk», and
+ *  «Denne måneden» says continuing ends this life. */
 export const LAST_MONTH_VIEW: PlayerView = {
   ...QUIET_VIEW,
   state_version: 80,
@@ -351,7 +355,12 @@ export const LAST_MONTH_VIEW: PlayerView = {
     heading: "Desember · 19 år · 2030",
     next_month_name: null,
   },
-  hub: { ...HUB, heading: "Hjem, desember", continue_label: "Se hvordan det gikk" },
+  hub: {
+    ...HUB,
+    heading: "Hjem, desember",
+    summary: LAST_SUMMARY,
+    continue_label: "Se hvordan det gikk",
+  },
 };
 
 /** After the continue in month 60: the life is completed and the hub has no CTA. */
@@ -361,6 +370,7 @@ export const COMPLETED_VIEW: PlayerView = {
   state_version: 81,
   hub: {
     ...LAST_MONTH_VIEW.hub!,
+    summary: HUB.summary,
     continue_label: null,
     completed: "Livet ditt er ferdig. Slutten kommer snart.",
   },

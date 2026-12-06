@@ -257,6 +257,22 @@ def test_a_quiet_month_says_it_was_quiet(kernel: Kernel) -> None:
     assert _view(kernel, stale).hub.summary == "Rolig måned."
 
 
+def test_month_60_says_continuing_ends_this_life_and_month_59_is_quiet(kernel: Kernel) -> None:
+    month_59 = _to_month(kernel, LAST_MONTH - 1)
+    assert section(month_59, SelectionSection).event is None
+    assert _view(kernel, month_59).hub.summary == "Rolig måned."
+    month_60 = _continue(kernel, month_59)
+    assert _view(kernel, month_60).hub.summary == "Siste måned."
+    # A month-60 event (stored by hand) doesn't change it: the last sentence wins.
+    drawn = with_section(
+        month_60, SelectionSection(month=60, event=StoredItem(id="E-004", version=1))
+    )
+    assert _view(kernel, drawn).hub.summary == "Siste måned."
+    # A completed life keeps the quiet sentence beside the completed text.
+    completed = _view(kernel, _continue(kernel, month_60)).hub
+    assert (completed.summary, completed.completed) == ("Rolig måned.", "Livet er ferdig.")
+
+
 def test_the_hub_in_december_continues_to_january(kernel: Kernel) -> None:
     shown = _view(kernel, _to_month(kernel, 12))
     assert shown.calendar.heading == "Desember · 15 år · 2026"
