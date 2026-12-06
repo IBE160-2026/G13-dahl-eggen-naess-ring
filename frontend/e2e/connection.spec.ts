@@ -63,17 +63,21 @@ test("a lost gift response is retried with the same request_id and shows the pla
       await route.abort("failed");
       return;
     }
+    // The retry is held a while, so the checks below of the bar and «Lagrer …» don't race
+    // its answer on a slow runner.
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     await route.continue();
   });
 
   const option = page.getByRole("button", { name: /Sett alt på sparekontoen/ });
   await option.click();
-  // The failure locks the game and shows the bar until the retry 2 s later answers.
+  // The failure locks the game and shows the bar until the retry (sent 2 s later) answers.
   await expect(page.getByTestId("offline-bar")).toBeVisible();
   await expect(option).toHaveText(/Lagrer …|Prøver fortsatt …/);
+  // The retry goes out at 2 s and is held 3 s: past the default 5 s expect timeout.
   await expect(
     page.getByRole("heading", { level: 1, name: "Du sparte hele pengegaven." }),
-  ).toBeFocused();
+  ).toBeFocused({ timeout: 15_000 });
   await expect(page.getByTestId("offline-bar")).toHaveCount(0);
 
   expect(bodies).toHaveLength(2);

@@ -256,6 +256,42 @@ describe("retries (FR-6, AD-18)", () => {
     expect(getSnapshot().pendingAction).toBeNull();
   });
 
+  it("a GET sent after the retry and answered first still lets the replay open the result", async () => {
+    // getGame waits behind an action at most the request timeout, so on a slow line a GET
+    // (from /meny or a remount) can be sent after a retry and answer before it.
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    const retry = held();
+    postAction.mockReturnValueOnce(retry.promise);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(postAction).toHaveBeenCalledTimes(2);
+    accept(envelope(HUB_VIEW));
+    retry.answer({
+      kind: "ok",
+      data: envelope(HUB_VIEW, { result: { result_id: RESULT_ID, replayed: true } }),
+    });
+    expect(await sent).toBe("sent");
+    expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+    expect(getSnapshot().session?.shownResult).toBe(RESULT_ID);
+  });
+
+  it("a late replay opens no result when a later move is already held", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    const retry = held();
+    postAction.mockReturnValueOnce(retry.promise);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    const later = { ...HUB_VIEW, state_version: HUB_VIEW.state_version + 1 };
+    accept(envelope(later));
+    retry.answer({
+      kind: "ok",
+      data: envelope(HUB_VIEW, { result: { result_id: RESULT_ID, replayed: true } }),
+    });
+    expect(await sent).toBe("sent");
+    expect(getSnapshot().envelope?.state).toEqual(later);
+    expect(getSnapshot().session?.shownResult).toBeNull();
+  });
+
   it("retries 2, 5 and 10 s after each failure, then every 30 s", async () => {
     postAction.mockResolvedValue(TRANSPORT);
     void sendAction(CHOICE, SETUP_VIEW);
@@ -328,6 +364,9 @@ describe("retries (FR-6, AD-18)", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(await sent).toBe("refused");
     expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+    // Any server answer ends the offline state the failure set, so the controls unlock.
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(postAction).toHaveBeenCalledTimes(2);
   });
@@ -523,6 +562,19 @@ describe("the check before an input (FR-8)", () => {
     expect(getSnapshot().offline).toBe(false);
     expect(postAction).not.toHaveBeenCalled();
   });
+
+  it("a 401 on the check logs out at once: no send, no offline bar", async () => {
+    const listener = vi.fn();
+    const stop = onLoggedOut(listener);
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue(refusal(401, "not_logged_in", null));
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("logged-out");
+    stop();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot()).toMatchObject({ envelope: null, pendingAction: null, offline: false });
+  });
 });
 
 describe("loading the game", () => {
@@ -553,6 +605,19 @@ describe("loading the game", () => {
     expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(getGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("online during a failed load's retry fetches at once", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    await loadGame();
+    setOnline(false);
+    setOnline(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(getSnapshot()).toMatchObject({ envelope: NONE_ENVELOPE, offline: false });
   });
 
   it("a 401 on a retried load resets and tells the listeners", async () => {

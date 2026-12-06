@@ -42,6 +42,7 @@ import {
   setOffline,
   setPendingAction,
   setStillTrying,
+  showLateResult,
   subscribe,
   type GameStoreState,
 } from "./store";
@@ -258,8 +259,13 @@ async function attemptAction(current: Operation): Promise<void> {
   }
   answered();
   if (result.kind === "ok") {
-    // A result to show (replayed or not) opens the result gate in the same update.
-    acceptEnvelope(result.data, result.seq, result.data.result?.result_id ?? null);
+    // A result to show (replayed or not) opens the result gate in the same update. A `GET`
+    // sent after this attempt may have answered first with the same state: the result is
+    // still the player's own, so its gate opens.
+    const resultId = result.data.result?.result_id ?? null;
+    if (!acceptEnvelope(result.data, result.seq, resultId) && resultId !== null) {
+      showLateResult(result.data.state, resultId);
+    }
     end(current, "sent");
     return;
   }

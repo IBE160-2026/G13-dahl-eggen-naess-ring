@@ -111,6 +111,20 @@ export function acceptEnvelope(
   return true;
 }
 
+/** Opens the gate of the player's own result whose envelope came too late: a `GET` sent after
+ *  its request was taken first (the wait behind an action is capped). Only when the held view
+ *  is the very state the result led to (same `playthrough_id` and `state_version`), so a move
+ *  made after it never shows an old result. Returns whether it opened. */
+export function showLateResult(view: PlayerView, resultId: string): boolean {
+  const held = state.envelope?.state;
+  if (!held || !state.session) return false;
+  if (held.playthrough_id !== view.playthrough_id || held.state_version !== view.state_version) {
+    return false;
+  }
+  emit({ ...state, session: { ...state.session, shownResult: resultId } });
+  return true;
+}
+
 /** «Fortsett»: the result gate closes. */
 export function closeResult(): void {
   if (!state.session || state.session.shownResult === null) return;
