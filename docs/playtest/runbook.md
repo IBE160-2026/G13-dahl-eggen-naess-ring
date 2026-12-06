@@ -76,7 +76,7 @@ git push origin main:playtest
    - **Bruksgrenser** (Workspace → Usage): varsel ved **USD 6** og hard grense ved **USD 10**. Når grensen nås, går playtesten ned.
 6. Kjør `railway config plan` igjen. Den skal ikke endre region eller Serverless, og ikke slette noen variabel eller domene.
 
-Backenden migrerer databasen i `preDeploy` (`python -m app.cli schema upgrade`), én gang per deploy. Entrypointen dens migrerer ikke med `APP_ENV=playtest`, fordi den gamle og den nye instansen kjører samtidig under en deploy. I stedet nekter den å starte hvis skjemaet ikke står på kodens Alembic-head (`python -m app.cli schema check-head`), så en `preDeploy` som ikke kjørte gir en feilet deploy, og Railway beholder den gamle. `PLAYTEST_RECORDS=true` står i `railway.ts`, så bare adresser i `tester_codes` kan melde seg på (FR-50).
+Backenden migrerer databasen i `preDeploy` (`python -m app.cli schema upgrade`), én gang per deploy. Entrypointen dens migrerer ikke med `APP_ENV=playtest`, fordi den gamle og den nye instansen kjører samtidig under en deploy. I stedet nekter den å starte hvis skjemaet ligger bak kodens Alembic-head (`python -m app.cli schema check-head`), så en `preDeploy` som ikke kjørte gir en feilet deploy, og Railway beholder den gamle. Et skjema som er nyere enn koden, fra en senere deploy, slipper gjennom med en advarsel i loggen, fordi migreringer bare legger til. `PLAYTEST_RECORDS=true` står i `railway.ts`, så bare adresser i `tester_codes` kan melde seg på (FR-50).
 
 ### 5. Caddys domene inn i repoet
 
@@ -127,7 +127,7 @@ Besøkendes adresse: send en forespørsel gjennom Vercel med forfalskede `X-Forw
   ```
 - Deployer ikke hooken (spike-punkt 17), deploy frontenden for hånd fra roten av en checkout av den samme commiten på `playtest`, koblet med `npx vercel link`: `npx vercel deploy --prod`. Root Directory `frontend` gjelder også fra CLI-en.
 - Migreringer, state-oppgraderinger og endringer i `openapi.json` bare legger til.
-- Rull tilbake ved å deploye forrige image på nytt i Railway, og bare når deployen ikke migrerte eller endret API-et. Et eldre image starter ikke på et nyere skjema: `schema check-head` stopper det.
+- Rull tilbake ved å deploye forrige image på nytt i Railway, og bare når deployen ikke endret API-et. Migreringer legger bare til, så et eldre image starter også på et nyere skjema: `schema check-head` logger `schema ahead of the code` som en advarsel og slipper det gjennom.
 - Teamet deployer ikke mens testerne spiller.
 
 ## Ops med `railway run`
@@ -168,8 +168,8 @@ Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes 
 | `503 unavailable` fra `/api` | `backend` er nede, eller Caddy når den ikke på `backend.railway.internal:8000` |
 | `503 unavailable` selv om `backend` er frisk | Det private nettet kan være bare IPv6, mens Uvicorn lytter på `0.0.0.0` (bare IPv4). Sjekkes i spiken |
 | `500` på innlogging og påmelding | Backenden fikk ingen `X-Client-IP`. Caddy setter den alltid, så noe går forbi Caddy |
-| `preDeploy` henger | Railway skal kjøre kommandoen i stedet for imagets entrypoint. Sjekk deploy-loggen |
-| `backend` starter ikke, `schema not at head` i loggen | Databasen står ikke på kodens Alembic-head: `preDeploy` kjørte ikke eller feilet, eller et eldre image ble deployet etter en migrering. Linjen viser begge revisjonene. Kjør `preDeploy` på nytt (deploy igjen), ikke rull tilbake forbi en migrering |
+| `preDeploy` henger | `schema upgrade` venter, for eksempel på en lås i databasen eller på session-pooleren. Entrypointen kjører kommandoen enten Railway sender den til entrypointen eller kjører den direkte (`exec "$@"`), så det er ikke årsaken. Sjekk deploy-loggen og spikepunkt 16 |
+| `backend` starter ikke, `schema not at head` i loggen | Databasen ligger bak kodens Alembic-head: `preDeploy` kjørte ikke eller feilet. Linjen viser begge revisjonene. Kjør `preDeploy` på nytt (deploy igjen). `schema ahead of the code` er bare en advarsel: et eldre image kjører på et nyere skjema, og det er greit fordi migreringer bare legger til |
 | `caddy`-deployen feiler på healthchecken | Caddy lytter ikke på `PORT` (8080), eller konfigurasjonen ble ikke lest. `/caddy-health` trenger verken hemmeligheten eller backenden |
 | Issue med label `daily-check` | Åpne kjøringen i issuen. Steget som feilet sier hva som er galt |
 

@@ -44,6 +44,21 @@ def test_schema_check_head_refuses_a_database_behind_the_code(
     )
 
 
+def test_schema_check_head_accepts_a_database_ahead_of_the_code(
+    cli_env: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # As if a later deploy's preDeploy had migrated and Railway kept (or rolled back to)
+    # this older code: the database's revision is one this code doesn't know. Faked, so
+    # the shared session database is never touched.
+    cli_env.setattr(cli, "_database_heads", lambda _url: _heads("a_revision_from_newer_code"))
+    assert cli.main(["schema", "check-head"]) == 0
+    assert any(
+        r.getMessage().startswith("schema ahead of the code: database a_revision_from_newer_code")
+        for r in caplog.records
+    )
+    assert not any(r.getMessage().startswith("schema not at head") for r in caplog.records)
+
+
 def test_schema_check_head_reads_the_real_heads(cli_env: pytest.MonkeyPatch) -> None:
     # Not a tautology: the database has exactly one revision, and it is the code's head.
     database = asyncio.run(cli._database_heads(os.environ["DATABASE_URL"]))
@@ -65,6 +80,10 @@ def test_schema_check_head_refuses_a_database_never_migrated(
 
 async def _no_heads() -> set[str]:
     return set()
+
+
+async def _heads(*revisions: str) -> set[str]:
+    return set(revisions)
 
 
 def test_schema_wait_returns_when_the_database_answers(cli_env: pytest.MonkeyPatch) -> None:

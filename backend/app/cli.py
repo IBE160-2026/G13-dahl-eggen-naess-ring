@@ -2,9 +2,12 @@
 
 - `python -m app.cli schema wait`: wait until the database answers.
 - `python -m app.cli schema upgrade`: run the Alembic migrations to head (AD-3).
-- `python -m app.cli schema check-head`: exit 1 unless the database is exactly at the
-  code's Alembic head. Read-only. The playtest entrypoint runs it before Uvicorn, so a
-  skipped `preDeploy` can't start new code on an old schema (AD-14, Story 1.9).
+- `python -m app.cli schema check-head`: exit 1 if the database is behind the code's
+  Alembic head (or never migrated). A database at a revision the code doesn't know is
+  ahead of it, from a later deploy, and passes with a warning, since migrations only add.
+  Read-only. The playtest entrypoint runs it before Uvicorn, so a skipped `preDeploy`
+  can't start new code on an old schema, and an older deployment can still restart or be
+  rolled back to after a newer one migrated (AD-14, Story 1.9).
 - `python -m app.cli openapi --output <path>`: write the OpenAPI schema (AD-13).
 - `python -m app.cli reset-link <email>`: print a one-time reset link for the user
   (FR-3, NFR-11). The team uses it in the playtest, where no email is sent. Neither the
@@ -112,11 +115,27 @@ def _code_heads() -> set[str]:
     return set(ScriptDirectory.from_config(make_alembic_config()).get_heads())
 
 
+def _code_revisions() -> set[str]:
+    """Every revision the code's migrations know, heads included."""
+    script = ScriptDirectory.from_config(make_alembic_config())
+    return {revision.revision for revision in script.walk_revisions()}
+
+
 def schema_check_head() -> int:
     settings = get_settings()
     configure_logging(settings.log_level)
     database = asyncio.run(_database_heads(settings.database_url))
     code = _code_heads()
+    if database - _code_revisions():
+        # A revision this code doesn't know was written by newer code: a later deploy's
+        # preDeploy migrated, and this is the older deployment Railway kept or rolled
+        # back to. Migrations only add (AD-14), so older code runs on the newer schema.
+        logger.warning(
+            "schema ahead of the code: database %s, code %s",
+            ", ".join(sorted(database)),
+            ", ".join(sorted(code)),
+        )
+        return 0
     if database != code:
         # Revision ids only: no data, nothing personal. In the message, since the log
         # writes only the fields it allows (FIELDS in app.shared.api.logging).

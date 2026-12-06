@@ -32,6 +32,8 @@ Lagt til i Story 1.9, for det repoet bygger på:
 | 15 | Den daglige sjekken er grønn, og en vanlig dag gir 0 treff på `"level":"error"` i `railway logs --since 1d --json` for `backend` og `caddy` (ingen stderr-linjer som Railway merker som feil). Den blir også rød på en `error`-linje: skriv én med vilje, for eksempel en `500` fra backend | | |
 | 16 | `preDeploy` migrerer én gang og avslutter uten å starte Uvicorn (og blir ikke sendt til imagets ENTRYPOINT), og Caddy når `backend.railway.internal:8000` over det private nettet | | |
 | 17 | Deploy-hooken i Vercel deployer `playtest`, og en push til `playtest` alene deployer ikke frontenden. Virker ikke hooken, er reserveløsningen i runbooken (`vercel deploy --prod`) prøvd. Må være bestått før den første produksjonsdeployen | | |
+| 18 | Railways healthcheck for `caddy` kaller `/caddy-health` på `PORT` (8080), og en Caddy som ikke lytter (for eksempel med en ødelagt Caddyfile) gir en feilet deploy, ikke en grønn | | |
+| 19 | En deploy der `preDeploy` ikke kjørte, stoppes av `schema check-head` (`schema not at head` i loggen), og Railway beholder den forrige deployen. Og etter en migrering starter den forrige deployen fortsatt på nytt (`schema ahead of the code` som advarsel) | | |
 
 ## Avgjørelser
 

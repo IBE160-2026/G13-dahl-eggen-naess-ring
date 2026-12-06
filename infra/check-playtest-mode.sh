@@ -98,7 +98,18 @@ guard)
 		-e "ORIGIN_SECRET=$SECRET "
 	refused "whitespace-only TRUSTED_PROXIES" TRUSTED_PROXIES -e CADDY_MODE=playtest \
 		-e "TRUSTED_PROXIES=  " -e CLIENT_IP_HEADERS=X-Forwarded-For -e "ORIGIN_SECRET=$SECRET"
+	refused "whitespace-only CLIENT_IP_HEADERS" CLIENT_IP_HEADERS -e CADDY_MODE=playtest \
+		-e TRUSTED_PROXIES=10.0.0.0/8 -e "CLIENT_IP_HEADERS=  " -e "ORIGIN_SECRET=$SECRET"
 	refused "unknown mode" CADDY_MODE -e CADDY_MODE=staging -e "ORIGIN_SECRET=$SECRET"
+	# The backend's PORT and the port in Caddy's BACKEND_UPSTREAM, both in
+	# .railway/railway.ts, must be the same, or every /api request gets Caddy's 503.
+	backend_port="$(sed -n '/service("backend"/,/^  });/s/^ *PORT: "\([0-9]*\)",.*$/\1/p' .railway/railway.ts)"
+	upstream_port="$(sed -n 's/^ *BACKEND_UPSTREAM: "[^"]*:\([0-9]*\)",.*$/\1/p' .railway/railway.ts)"
+	[ -n "$backend_port" ] || fail "no backend PORT literal in .railway/railway.ts"
+	[ -n "$upstream_port" ] || fail "no BACKEND_UPSTREAM literal with a port in .railway/railway.ts"
+	[ "$backend_port" = "$upstream_port" ] ||
+		fail "backend PORT $backend_port, but BACKEND_UPSTREAM names port $upstream_port"
+	echo "ok: the backend's PORT ($backend_port) is the port in BACKEND_UPSTREAM"
 	# The production TRUSTED_PROXIES, read from .railway/railway.ts, must parse in Caddy.
 	prod_proxies="$(sed -n 's/^ *TRUSTED_PROXIES: "\(.*\)",.*$/\1/p' .railway/railway.ts)"
 	[ -n "$prod_proxies" ] || fail "no TRUSTED_PROXIES literal in .railway/railway.ts"
@@ -228,7 +239,7 @@ down)
 	;;
 stop)
 	docker logs "$NAME" 2>&1 | tail -20 || true
-	docker rm -f "$NAME" "$NAME-echo" "$NAME-strip" >/dev/null 2>&1 || true
+	docker rm -f "$NAME" "$NAME-echo" "$NAME-strip" "$NAME-bare" >/dev/null 2>&1 || true
 	;;
 *)
 	echo "usage: $0 guard|start|origin|paths|client-ip|secret-strip|down|stop" >&2

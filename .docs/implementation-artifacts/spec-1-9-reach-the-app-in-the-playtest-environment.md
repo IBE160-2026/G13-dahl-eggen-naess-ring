@@ -98,6 +98,33 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
 - Given `docker compose up` with no `.env`, when the stack starts, then it behaves as before (Caddy built from `infra/Dockerfile`).
 - Given the daily check with `PLAYTEST_URL` unset, when it is dispatched, then it is skipped, not red.
 
+### Review Findings
+
+Code review 3 of PR #228 (2026-12-06, four layers: blind-hunter, edge-case-hunter, verification-gap, acceptance-auditor; 23 findings).
+
+- [x] [Review][Patch] (decided by the human 2026-12-06: allow a newer database, refuse only one that is behind, and add a test for "newer") `schema check-head` refuses a database that is *ahead* of the code — `schema_check_head` requires `database == code`. AD-14 says migrations only add, so old code is meant to run on a newer schema. If a new deploy's `preDeploy` migrates and its healthcheck then fails, Railway keeps the old deployment. If that old deployment restarts, or the team rolls back to it in the dashboard, its entrypoint runs `check-head`, exits 1, and the playtest is down until someone deploys forward. No test covers "database ahead of code". (medium; edge-case-hunter+blind-hunter) [backend/app/cli.py:115]
+- [x] [Review][Patch] Nothing checks that the backend's `PORT` in `railway.ts` matches the port in Caddy's `BACKEND_UPSTREAM`. A mismatch gives a green deploy where every `/api` request gets `503`. Read both literals in the `guard` group, as `TRUSTED_PROXIES` is read already (medium) [.railway/railway.ts:34]
+- [x] [Review][Patch] The spike checklist has no item confirming that Railway calls `/caddy-health` (a Caddy that never listens fails its deploy), or that `check-head` stops a deploy whose `preDeploy` was skipped. The runbook lets the Vercel deploy hook run on that green (medium) [docs/playtest/spike-results.md:35]
+- [x] [Review][Patch] The PR description's «Avvik fra planen» says the frozen line «Caddy has no healthcheck» is unchanged and that #233 is waiting for approval, but `e6ccde2` replaced it with the group's approval and says `Closes #233` (medium) [PR #228 body]
+- [x] [Review][Patch] Some sources still disagree with the code. `epics.md` Story 1.9 says a push to `playtest` makes Vercel deploy (`vercel.json` turns that off; the deploy hook deploys), says the route is `/api/(.*)` (the code has `/api(/.*)?`), and says every request without the secret gets `403` (`/caddy-health` gets `200`). `epic-1-context.md` lists `ORIGIN_SECRET` as a backend setting (only Caddy and Vercel have it) and leaves bare `/api` out of the served paths (medium) [.docs/planning-artifacts/epics.md:829; .docs/implementation-artifacts/epic-1-context.md:47,53]
+- [x] [Review][Patch] The runbook row «`preDeploy` henger» says Railway must run the command instead of the entrypoint, but since B13 the entrypoint runs `exec "$@"`, so either works (low) [docs/playtest/runbook.md:171]
+- [x] [Review][Patch] No `guard` case for a whitespace-only `CLIENT_IP_HEADERS`. Without it, reverting that refusal goes unnoticed; add the same case `TRUSTED_PROXIES` has (low) [infra/check-playtest-mode.sh:94]
+- [x] [Review][Patch] `stop` doesn't remove the `$NAME-bare` container, so a `guard` run that fails midway leaves port `PORT+2` taken locally (low) [infra/check-playtest-mode.sh:231]
+- [x] [Review][Patch] `@health path /caddy-health` matches every method, but AD-12 and AD-14 say only `GET /caddy-health` is exempt. Add `method GET HEAD`, or correct the spine (low) [infra/modes/playtest.caddy:10] — fixed by correcting the spine (AD-12), so Caddy's behaviour doesn't change
+- [x] [Review][Defer] The daily check passes when `railway logs` returns zero lines (wrong service, token scope, no deployment) [.github/workflows/daily-check.yml:89] — deferred: maybe-false (medium if true). Zero lines may be normal, since the backend runs with `--no-access-log`. Spike item 15 settles it by reading a normal day's real `--json` output.
+- [x] [Review][Defer] `spec-1-9-caddy-healthcheck-and-schema-head-check.md` says «The last two fake one side», but `test_schema_check_head_reads_the_real_heads` fakes nothing (it only reads) [.docs/implementation-artifacts/spec-1-9-caddy-healthcheck-and-schema-head-check.md:29] — deferred: low and cosmetic, and the fix edits another spec. (Resolved anyway, since the check-head patch rewrote that sentence.)
+
+**Rejected:**
+- The frozen Boundaries in this spec still say `/api/(.*)` with `env` on the route (line 36), and "every request" without the secret gets `403` (line 33). The code has `/api(/.*)?`, `env` on the transform, and `/caddy-health` → `200` (acceptance-auditor, blind-hunter, 2 findings). Rejected because the fix edits the spec under review: the frozen block needs the group's approval, as #233 had.
+- `grep` exit 2 hidden by `|| true` in the daily check — false: the file was just written by a redirect in the same step, so it can't be unreadable.
+- The sub-spec says `done` while the main spec says `in-review` — false: the sub-spec covers only #231/#232, which are finished, and the story's status lives in the main spec and sprint-status.
+- The Railway CLI is installed with `npm install -g` without a lockfile — low: the version is pinned exactly and the fix adds a dependency.
+- `test_entrypoint.py` has no case where a failing argument command fails the entrypoint — low: `exec` passes the exit code on by definition.
+- `ORIGIN_SECRET` rotation gives a `403` window — false as a defect: it's a known design choice, and the runbook says to rotate outside play time.
+- No CI test for an `X-Forwarded-For` with several addresses — low: spike items 6 and 7 settle the header and the forged leftmost entry before `CLIENT_IP_HEADERS` is set.
+- The daily check never loads the frontend page — low: outside the AC, and the runbook checks the deploy-hook deploy by hand.
+- The daily check's `403` assertion is weaker than CI's — low: CI pins the body and headers on every PR, and the daily check only needs to see that the refusal is still there.
+
 ## Implementation Notes
 
 - **Mode files:** `infra/Caddyfile` imports `modes/{$CADDY_MODE:local}.global.caddy` in the global block and `modes/{$CADDY_MODE:local}.caddy` in the site block. A `(backend)` snippet sets `X-Client-IP {client_ip}` and strips `X-Origin-Secret` before the backend. Local mode adapts to the same JSON as the old Caddyfile, apart from that strip.
@@ -131,7 +158,7 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
   - **`daily-check.yml`:** timeouts added, and the alert also fires on `cancelled()`.
   - **Frontend:** `origin_refused` is a transport code.
   - **Runbook:** secret order and rotation, first-deploy failures, the deploy hook, a gate (no invitations before spike items 6–7), watching Issues, and an IPv6 row.
-  - **Spike checklist:** items 15–17.
+  - **Spike checklist:** items 15–19 (18 and 19 added in code review 3: Railway calls `/caddy-health`, and `check-head` stops a deploy whose `preDeploy` didn't run).
   - **Epic context:** `epic-1-context.md` corrected.
 - **Verification after the patches:**
   - Backend: ruff, format, lint-imports (4 kept) and pytest (863 passed).
@@ -144,6 +171,7 @@ Cites: FR-50 (sign-up only for invited testers), FR-3 (reset link from the team)
 
 - 2026-12-04, after review 2: A5 (#231) and A12 (#232) were fixed on this branch instead of in the spike PR, specified in `spec-1-9-caddy-healthcheck-and-schema-head-check.md`. Caddy's Railway service now has the healthcheck `/caddy-health`, and the playtest backend entrypoint runs `schema check-head` before Uvicorn. Boundaries' "Caddy has no healthcheck" (inside the frozen block, left as the human approved it) is superseded by that spec. AD-12, AD-14, the epic context and the runbook say the same.
 - 2026-12-06: The group approved replacing Boundaries' "Caddy has no healthcheck" in the frozen block (#233). The line now names `/caddy-health`, as `spec-1-9-caddy-healthcheck-and-schema-head-check.md` specifies, so the spec no longer contradicts itself.
+- 2026-12-06, code review 3: `schema check-head` lets a database ahead of the code through with a warning and still refuses one behind it (the human's decision), so an older deployment can restart or be rolled back to after a newer one migrated. Updated in the same change: the sub-spec, AD-14, the epic context and the runbook. `epics.md` Story 1.9 now describes the deploy hook (a push alone doesn't deploy the frontend), the `/api(/.*)?` route and `/caddy-health`, as the code and the spine already did. The frozen Boundaries here still say `/api/(.*)` and "every request" gets `403`; changing them needs the group's approval, as #233 did.
 
 ## Review Triage Log
 
