@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ChromeLine } from "./ChromeLine";
 
@@ -25,5 +25,19 @@ describe("ChromeLine with «Prøv igjen»", () => {
     expect(onRetry).toHaveBeenCalledOnce();
     rerender(<ChromeLine onRetry={onRetry}>Linja</ChromeLine>);
     expect(screen.getByText(/Linja/)).toContainElement(screen.getByRole("button"));
+  });
+
+  it("a focused «Prøv igjen» swapped for the plain line hands focus to the h1 (issue 259)", async () => {
+    const gate = (retry?: () => void, line?: string) => (
+      <>
+        <h1>Du har fått 3 000 kr</h1>
+        <ChromeLine onRetry={retry}>{line}</ChromeLine>
+      </>
+    );
+    const { rerender } = render(gate(() => {}));
+    screen.getByRole("button", { name: "Prøv igjen" }).focus();
+    rerender(gate(undefined, "Fikk ikke kontakt med serveren."));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("tabindex", "-1");
   });
 });

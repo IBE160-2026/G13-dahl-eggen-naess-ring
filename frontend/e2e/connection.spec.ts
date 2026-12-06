@@ -122,8 +122,11 @@ test("offline: the bar shows, the screen stays readable, a tap sends nothing; on
     await expectOneLiveRegion(page);
   }
 
+  // The bar's «Prøv igjen» has focus when the bar goes: focus goes to the gate's h1 (#259).
+  await bar.getByRole("button", { name: "Prøv igjen" }).focus();
   await context.setOffline(false);
   await expect(bar).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: /^Du har fått / })).toBeFocused();
   await expect(option).not.toHaveAttribute("aria-disabled");
   // Nothing was queued while offline.
   expect(sent).toEqual([]);

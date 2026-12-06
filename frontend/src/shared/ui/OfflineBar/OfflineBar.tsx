@@ -2,8 +2,10 @@
 // FR-8). Ink with paper text and an icon, at the top of the content. Its text has a fixed id,
 // so every locked game control can name it in `aria-describedby`; there is one bar on a
 // page. It is never a live region: the game client announces going offline once through
-// announce() (AD-19). «Prøv igjen», when given, fetches the game again (AD-18).
+// announce() (AD-19). «Prøv igjen», when given, fetches the game again (AD-18); if the bar goes
+// while it has focus, focus goes to the screen's h1 (`focusFallback`, #259).
 import { OFFLINE_MESSAGE, RETRY_LABEL } from "@/shared/api/messages";
+import { focusFallback } from "@/shared/gates/focusFallback";
 import { Icon } from "../Icon/Icon";
 import styles from "./OfflineBar.module.css";
 
@@ -23,7 +25,7 @@ export function OfflineBar({ onRetry }: OfflineBarProps) {
         {OFFLINE_MESSAGE}
       </p>
       {onRetry && (
-        <button type="button" className={styles.retry} onClick={onRetry}>
+        <button type="button" className={styles.retry} onClick={onRetry} ref={focusFallback}>
           {RETRY_LABEL}
         </button>
       )}
