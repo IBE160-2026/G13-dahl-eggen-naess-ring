@@ -126,7 +126,7 @@ export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefi
 
 /** `PUT /api/account/password`: change the player's password with the current one (FR-4). A
  *  204 gives this device a new session and cookie and logs every other device out, so a
- *  request still in flight with the old cookie gets a `401`.
+ *  request with the old cookie that the server checks after the change gets a `401`.
  *  `403 wrong_password` carries the current password's field code, `422 invalid_input` the
  *  new password's, and a `401` means the session is gone (also when too many wrong passwords
  *  ended it). Never retried. */
