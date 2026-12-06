@@ -19,7 +19,7 @@ Brukeren ville vite hvor prosjektet står i BMad, hente ned main og sjekke at al
 
 ### Resultat
 - **Gjennomgang av upushet arbeid:** alt var i main, bortsett fra sesjonsloggen fra bygget av 2.5 (`5648f56`). Den ligger nå i PR #253 (`logg/story-2-5-velg-i-hendelse`), med løpenummeret endret fra 961 til 960 fordi 961 var tatt av loggen til Story 1.9. Det finnes også et ucommittet utkast til spec for 2.9 i worktreen `.claude/worktrees/story-2.9`.
-- **Story 2.8:** commit `bc25036` på grenen `story/2.8-darlig-nett-og-ny-enhet`. Den er ikke pushet.
+- **Story 2.8:** commit `bc25036` på grenen `story/2.8-darlig-nett-og-ny-enhet`, pushet med PR #255 (venter på review fra en annen i gruppa).
   - **Spillklienten** (`frontend/src/shared/api/`):
     - prøver tapte svar på nytt med samme `request_id` etter 2, 5 og 10 s, så hvert 30. s (pause mens fanen er skjult);
     - timeout på 15 s, og stopp ved andre `internal_error`;
