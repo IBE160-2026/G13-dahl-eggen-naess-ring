@@ -16,6 +16,14 @@ describe("Icon", () => {
     expect(container.querySelector("path")).toHaveAttribute("d", "M5 12h14M13 6l6 6-6 6");
   });
 
+  it.each([
+    ["msg", "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"],
+    ["card", "M3 10h18M7 15h4"],
+  ] as const)("draws the mockup's %s symbol for the stickers", (name, d) => {
+    const { container } = render(<Icon name={name} />);
+    expect(container.querySelector("path")).toHaveAttribute("d", d);
+  });
+
   it("carries no colour of its own", () => {
     const { container } = render(<Icon name="logo" />);
     for (const element of container.querySelectorAll("*")) {

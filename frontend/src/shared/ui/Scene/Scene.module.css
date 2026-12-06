@@ -78,8 +78,10 @@
   color: var(--color-surface);
 }
 
-/* The stickers (UX-DR9; mockup `.scene-stk` and `.stk`): links stacked at the bottom right
-   of the scene, outside the image. They keep their size when the scene shrinks at 320px. */
+/* The stickers (UX-DR9; mockup `.scene-stk` and `.stk`): links or text stacked at the bottom
+   right of the scene, outside the image. They keep their size when the scene shrinks at
+   320px. Stuck on by hand (DESIGN «Stuck on»): the stuck shadow and a slight rotation by
+   position (−3°, 2°, −2° as in the mockup's `--r`), which straightens on hover. */
 .stickers {
   position: absolute;
   right: 10px;
@@ -100,7 +102,70 @@
   border-radius: var(--radius-full);
   background: var(--color-surface);
   color: var(--color-ink);
+  box-shadow: var(--elevation-stuck);
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
+  rotate: var(--sticker-tilt, 0deg);
+}
+
+.stickers > li:nth-child(3n + 1) {
+  --sticker-tilt: -3deg;
+}
+
+.stickers > li:nth-child(3n + 2) {
+  --sticker-tilt: 2deg;
+}
+
+.stickers > li:nth-child(3n) {
+  --sticker-tilt: -2deg;
+}
+
+.sticker:hover {
+  rotate: 0deg;
+  translate: 0 -1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sticker {
+    transition:
+      rotate 0.25s var(--ease-out),
+      translate 0.25s var(--ease-out);
+  }
+}
+
+/* No motion under reduced motion: the sticker keeps its tilt on hover. */
+@media (prefers-reduced-motion: reduce) {
+  .sticker:hover {
+    rotate: var(--sticker-tilt, 0deg);
+    translate: none;
+  }
+}
+
+.withIcon {
+  gap: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+/* The 28px round icon with a white glyph (DESIGN «Sticker»). */
+.stickerIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  color: var(--color-surface);
+}
+
+.stickerIcon[data-tone="money-in"] {
+  background: var(--color-money-in);
+}
+
+.stickerIcon[data-tone="cobalt"] {
+  background: var(--color-cobalt);
+}
+
+.stickerIcon[data-tone="ink"] {
+  background: var(--color-ink);
 }

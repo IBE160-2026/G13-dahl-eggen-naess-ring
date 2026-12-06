@@ -24,6 +24,52 @@ describe("Scene", () => {
     for (const link of links) expect(image.contains(link)).toBe(false);
   });
 
+  it("renders a sticker without href as text in the list, its icon hidden", () => {
+    render(
+      <Scene
+        art="selfie"
+        alt="Speilet"
+        marker=""
+        stickers={[
+          { text: "Første jobb", icon: { name: "job", tone: "money-in" } },
+          { text: "Konsert lørdag?", icon: { name: "msg", tone: "cobalt" } },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Første jobb", "Konsert lørdag?"]);
+    const icons = screen.getAllByTestId("sticker-icon");
+    expect(icons.map((icon) => icon.dataset.tone)).toEqual(["money-in", "cobalt"]);
+    for (const icon of icons) {
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(icon.querySelector("svg")).toHaveAttribute("data-icon");
+    }
+    const image = screen.getByRole("img");
+    expect(image.contains(screen.getByTestId("scene-stickers"))).toBe(false);
+    expect(screen.queryByTestId("scene-marker")).toBeNull();
+  });
+
+  it("names a link sticker with an icon by its text alone", () => {
+    render(
+      <Scene
+        art="selfie"
+        alt="Speilet"
+        marker="Mak"
+        stickers={[
+          { href: "/jobb", text: "Jobb 14 t i uka", icon: { name: "job", tone: "money-in" } },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Jobb 14 t i uka" });
+    expect(link).toHaveAttribute("href", "/jobb");
+    expect(link.querySelector("[data-testid='sticker-icon']")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.getByRole("img").contains(link)).toBe(false);
+  });
+
   it("has no sticker list without stickers", () => {
     render(<Scene art="selfie" alt="Speilet" marker="Mak" />);
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
