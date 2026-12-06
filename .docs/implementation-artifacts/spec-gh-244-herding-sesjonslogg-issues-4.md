@@ -2,7 +2,7 @@
 title: 'Herding 4: lost delete and reset answers, password-change docstring, review link and merge routine'
 type: 'bugfix'
 created: '2026-12-06'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'ff96575978fe11b55b492909d408e1ed77f09bde'
@@ -66,13 +66,13 @@ Decisions made by the user, 2026-12-06:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/features/account/DeleteAccountSheet.tsx` + `MenuActions.test.tsx` -- the R1 decision, a new test for check 200 → 401 → `/logg-inn?utlogget=1`, and the existing l. 890 test with an undecided check -- #244 R1
-- [ ] `frontend/src/features/account/NewPasswordForm.tsx` -- the header comment names the limitation -- #244 R12
-- [ ] `frontend/src/shared/api/client.ts` -- the docstring: a 204 gives this device a new session and cookie, and logs every other device out; a request still in flight with the old cookie gets 401 -- #245
-- [ ] `.github/pull_request_template.md` -- a checkbox «Review: lenke til godkjenning eller review-logg fra en annen i gruppa, eller «live med gruppa <dato>». Ingen merger egen PR før denne er fylt ut.» -- #241
-- [ ] `README.md` -- a bullet in «Slik jobber vi»: after merging `main` into a branch, regenerate `openapi.json` and `schema.d.ts`; the PR that is merged last renumbers its migration; the sprint-status change goes in the story PR; a hardening PR before each epic's retro -- #243
-- [ ] `epics.md:783`, `spec-1-7-delete-my-user.md` -- the AC changed per the R1 decision, with a dated reason -- #244
-- [ ] `epic-1-retro-2026-12-06.md` -- note in the R1/R5/R12 rows how each was resolved -- traceability
+- [x] `frontend/src/features/account/DeleteAccountSheet.tsx` + `MenuActions.test.tsx` -- the R1 decision, a new test for check 200 → 401 → `/logg-inn?utlogget=1`, and the existing l. 890 test with an undecided check -- #244 R1
+- [x] `frontend/src/features/account/NewPasswordForm.tsx` -- the header comment names the limitation -- #244 R12
+- [x] `frontend/src/shared/api/client.ts` -- the docstring: a 204 gives this device a new session and cookie, and logs every other device out; a request still in flight with the old cookie gets 401 -- #245
+- [x] `.github/pull_request_template.md` -- a checkbox «Review: lenke til godkjenning eller review-logg fra en annen i gruppa, eller «live med gruppa <dato>». Ingen merger egen PR før denne er fylt ut.» -- #241
+- [x] `README.md` -- a bullet in «Slik jobber vi»: after merging `main` into a branch, regenerate `openapi.json` and `schema.d.ts`; the PR that is merged last renumbers its migration; the sprint-status change goes in the story PR; a hardening PR before each epic's retro -- #243
+- [x] `epics.md:783`, `spec-1-7-delete-my-user.md` -- the AC changed per the R1 decision, with a dated reason -- #244
+- [x] `epic-1-retro-2026-12-06.md` -- note in the R1/R5/R12 rows how each was resolved -- traceability
 
 **Acceptance Criteria:**
 - Given the frontend checks, when `npm run lint`, `npm run format:check`, `npx tsc --noEmit` and `npx vitest run` run, then all pass.
@@ -80,9 +80,25 @@ Decisions made by the user, 2026-12-06:
 
 ## Implementation Notes
 
+- The matrix rows for a lost reset answer (logged out before, logged in before) share one code path and one test, `NewPasswordForm.test.tsx` «asks GET /api/game once, and a 200 means the reset worked»: the client can't tell the two apart, which is the documented limitation.
+- The new test's name says «retro R1» rather than «#244»: the colour-literal lint rule (AD-19) reads `#244` in a test string as a hex colour.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Inline review by the implementing session, not by independent subagents: the user chose inline work. The adversarial, edge-case and verification-gap lenses were applied in turn.
+
+| # | Finding | Verdict | Evidence / route |
+|---|---------|---------|------------------|
+| R1 | A delete that commits on the server after the check's `200` makes the retry's 401 go to `/logg-inn?utlogget=1` although the user is deleted | low | Real, but the frozen decision accepts exactly this trade-off (a false «logged out» is only confusing). Rejected by intent. |
+| R2 | A check refused with another status (e.g. 503) while the user exists still lets a later 401 count as «deleted» | low | Real, and the frozen decision names «another refusal» as undecided on purpose. Rejected by intent. |
+| R3 | Only `transport` was tested as the undecided check; «another refusal» had no test | low | Verified gap. Patch: the l. 890 test is an `it.each` over transport and a 503 refusal. |
+| R4 | The new check-200 test didn't pin that «Brukeren er slettet.» is never announced | low | Verified gap. Patch: asserts `announce` was called exactly once, with the transport message. |
+| R5 | README's renumbering bullet doesn't say what `down_revision` must point to | low | Direct correction. Patch: it points at the migration merged first. |
+| R6 | The README link `#tester-og-sjekker-for-utviklere` may not resolve | false | GitHub's slug for «Tester og sjekker (for utviklere)» is exactly that. |
+| R7 | The new docstring's claim that an in-flight request with the old cookie gets 401 | false | `api.py:517-525` deletes every `UserSession` row before creating the new one, so the old JWT's session is gone. |
+| R8 | The R12 comment's «the old password then still works» | false | If the reset never landed, nothing on the server changed and the link is unused. |
 
 ## Verification
 
