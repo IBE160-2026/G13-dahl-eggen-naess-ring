@@ -947,6 +947,41 @@ def test_a_gift_option_result_can_use_no_placeholder(tree: Tree) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("field", "written"),
+    [
+        ("result", "Du lånte bort penger, {nickname}."),
+        ("marker", "{nickname}"),
+    ],
+)
+def test_a_regular_option_result_and_marker_can_use_no_placeholder(
+    tree: Tree, field: str, written: str
+) -> None:
+    tree.library["events"]["E-002"]["options"][0][field] = written
+    assert errors_of(tree) == [
+        f"library/v1/events/E-002.yaml: options[0].{field}: the result screen shows this "
+        "text as written, so it can't use {nickname}"
+    ]
+
+
+def test_a_flag_text_can_use_no_placeholder(tree: Tree) -> None:
+    tree.library["events"]["E-002"]["options"][0]["effects"][1]["text"] = (
+        "Emma skylder deg penger fra {month}."
+    )
+    assert errors_of(tree) == [
+        "library/v1/events/E-002.yaml: options[0].effects[1].text: the result screen shows "
+        "this text as written, so it can't use {month}"
+    ]
+
+
+def test_a_regular_title_text_and_option_text_can_use_the_nickname(tree: Tree) -> None:
+    item = tree.library["events"]["E-002"]
+    item["title"] = "Hei, {nickname}"
+    item["text"] = "{nickname}, Emma spør om noe."
+    item["options"][1]["text"] = "Si nei, {nickname}"
+    assert errors_of(tree) == []
+
+
 def test_a_gift_marker_is_at_most_sixteen_characters(tree: Tree) -> None:
     _gift(tree)["options"][0]["marker"] = "A" * 17
     errors = errors_of(tree)

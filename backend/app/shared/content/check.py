@@ -451,6 +451,25 @@ def _gift_placeholder_errors(event: GiftEvent) -> list[str]:
     return errors
 
 
+# A regular event's texts that the result screen shows as written (`render_result`):
+# the option's heading and marker, and each flag change's text. A placeholder in them
+# would show raw, so it is refused here. Title, text and option texts are rendered.
+_RAW_EVENT_TEXT = re.compile(r"^options\[\d+\]\.(result|marker|effects\[\d+\]\.text)$")
+
+
+def _event_placeholder_errors(event: Event) -> list[str]:
+    errors = []
+    for where, text in game_texts(event):
+        if not _RAW_EVENT_TEXT.match(where):
+            continue
+        for token in PLACEHOLDER.findall(text):
+            errors.append(
+                f"{where}: the result screen shows this text as written, "
+                f"so it can't use {{{_placeholder_name(token)}}}"
+            )
+    return errors
+
+
 def gift_count_errors(events: Mapping[str, Event | GiftEvent]) -> list[str]:
     """The library has exactly one gift event, the one every playthrough shares (FR-11)."""
     gifts = sorted(event.id for event in events.values() if isinstance(event, GiftEvent))
@@ -556,6 +575,7 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
             errors += _name_errors(item, ctx.lists)
         errors += _boomerang_errors(item, ctx.events)
         errors += _text_errors(item, ctx.lists)
+        errors += _event_placeholder_errors(item)
     elif isinstance(item, GiftEvent):
         errors += _source_errors(item)
         if ctx.figures is not None:

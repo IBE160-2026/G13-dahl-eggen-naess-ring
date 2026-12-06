@@ -133,7 +133,7 @@ An option can also have a type with its own values:
 - a family loan (amount of at least NOK 500, over 2-12 months)
 - an amount the player enters (allowed range)
 
-**What the content check enforces on options:** every option states its wellbeing effect; every regular event has an option with no cost; every crisis event includes an option to ask family and an option to ignore the crisis; values stay inside the limits above; no option carries its own loan terms.
+**What the content check enforces on options:** every option states its wellbeing effect; every regular event has an option with no cost; every crisis event includes an option to ask family and an option to ignore the crisis; values stay inside the limits above; no option carries its own loan terms. A regular option's `result`, `marker` and flag texts use no placeholder, because the result screen shows them as written (added after the review of Story 2.5).
 
 Unexpected expenses are a separate list, each with a kind, an amount, the flags it needs, and a source.
 

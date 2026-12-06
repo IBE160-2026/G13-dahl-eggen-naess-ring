@@ -27,7 +27,7 @@ options:
         text: Jonas har betalt tilbake.
     stress: -3
     social: 1
-    result: Jonas betalte tilbake.
+    result: Du fikk pengene tilbake.
     marker: Gjort opp
   - text: Si at han kan beholde dem og heller spandere pizza neste gang
     effects:
@@ -36,5 +36,5 @@ options:
         text: Du lot Jonas beholde pengene.
     stress: -1
     social: 5
-    result: Jonas beholder pengene og spanderer pizza.
-    marker: Pizza neste
+    result: Jonas spanderer pizza neste gang.
+    marker: Pizza til gode

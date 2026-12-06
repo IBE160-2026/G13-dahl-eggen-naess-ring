@@ -117,6 +117,7 @@ context:
 ## Spec Change Log
 
 - 2026-12-06: Implemented as written. Two additions the spec didn't name, both needed to keep its rules true: the content check's one-effect-per-key rule in an option (so the `possible` checks hold together), and `ledger.SYSTEM_CAUSES` as the list of known rules for the cause-link check. Sources updated in the same change: PRD addendum «Option fields» and «Fixed lists», spine AD-8 (where the selection is stored), AD-13 (`invalid_option` for an option the account can't cover) and the effect-handler row, EXPERIENCE row 12 (nickname marker, event title as page title).
+- 2026-12-06 (after the human review): the content check refuses a placeholder in a regular option's `result`, `marker` and flag texts, which `render_result` shows as written; the gift already had this rule. This closes the deferred `{nickname}` finding (review row 10). The fingerprint finding (row 9) moves to the freeze checks (#178). E-007's result texts are polished: «Du fikk pengene tilbake.», «Jonas spanderer pizza neste gang.» and the marker «Pizza til gode» (review row 18). PRD addendum «Option fields» updated.
 
 ## Review Triage Log
 
