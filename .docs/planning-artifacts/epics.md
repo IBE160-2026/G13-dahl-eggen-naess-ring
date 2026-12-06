@@ -780,7 +780,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 **Given** I submit the delete form
 **When** the request is pending, or its response is lost
 **Then** the sheet is single-flight with its submit locked while saving and never retried automatically (AD-18); a lost response shows «Prøv igjen» and is not taken as done or failed
-**And** if a retry gets `401 not_logged_in`, the account was already deleted, so the device calls `reset()` and lands on `/` with no error shown, with a test (#123)
+**And** if a retry gets `401 not_logged_in` after a lost delete whose check couldn't decide, the account was already deleted, so the device calls `reset()` and lands on `/` with no error shown, with a test (#123). If the check got `200`, the account was still there, so a later `401` is an ordinary logout to `/logg-inn?utlogget=1`, with a test (changed 2026-12-06 in herding 4, #244: a false «deleted» breaks the privacy promise in FR-44 and NFR-3, while a false «logged out» is only confusing)
 
 **Given** the backend is running
 **When** the daily jobs run at their fixed UTC hour, each under an advisory lock

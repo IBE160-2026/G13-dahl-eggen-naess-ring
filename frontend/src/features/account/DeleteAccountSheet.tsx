@@ -5,7 +5,9 @@
 // `required`; the password is the server's to check. Deleting is single-flight with the menu's
 // logouts and never retried by itself (AD-18). After a lost answer one GET /api/game decides:
 // a 401 means the user is gone (`/`, no message); otherwise the sheet says so and the submit
-// reads «Prøv igjen» for as long as the menu is mounted.
+// reads «Prøv igjen» for as long as the menu is mounted. A 200 there proves the user was not
+// deleted, so a later 401 is an ordinary logout; only a check that couldn't decide (transport or
+// another refusal) lets the next attempt's 401 count as «deleted» (retro R1, #244).
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   deleteAccount,
@@ -57,7 +59,8 @@ export function DeleteAccountSheet({
   const [notice, setNotice] = useState<string | null>(null);
   // After a transport failure (AD-18): `lost` makes the submit say «Prøv igjen» for as long as
   // the menu is mounted; `previousLost` holds only while the very previous attempt in this sheet
-  // was that failure, since only then does a 401 mean that attempt deleted the user.
+  // was that failure and its check couldn't decide, since only then does a 401 mean that attempt
+  // deleted the user. A check that got 200 proved the user was still there.
   const [lost, setLost] = useState(false);
   const previousLost = useRef(false);
   const [focusField, setFocusField] = useState(0);
@@ -117,7 +120,8 @@ export function DeleteAccountSheet({
       return;
     }
     if (isNotLoggedIn(result)) {
-      // After a lost delete, a 401 means that delete went through: no message (AD-18).
+      // After a lost delete whose check couldn't decide, a 401 means that delete went through:
+      // no message (AD-18). After a check that got 200 it is an ordinary logout.
       onGone(afterLoss ? "/" : LOGGED_OUT_HREF);
       return;
     }
@@ -133,7 +137,8 @@ export function DeleteAccountSheet({
         return;
       }
       release();
-      previousLost.current = true;
+      // A 200 proves the user is still there: a later 401 is a logout, not this delete.
+      previousLost.current = game.kind !== "ok";
       setLost(true);
       showNotice(TRANSPORT_MESSAGE);
       return;

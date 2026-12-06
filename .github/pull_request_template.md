@@ -21,6 +21,7 @@ Story X.Y: <tittel fra epics.md>
 ## Slik sjekker du
 
 - [ ] CI er grønn
+- [ ] Review: lenke til godkjenning eller review-logg fra en annen i gruppa, eller «live med gruppa <dato>». Ingen merger egen PR før denne er fylt ut
 - [ ] Akseptansekriteriene i storyen er dekket av tester
 - [ ] `sprint-status.yaml` er oppdatert
 - [ ] Fjerner eller endrer PR-en id-en til et innholdselement (for eksempel en hendelse i `content/library/`)? Skriv da her at spilldataene må tømmes med `python -m app.cli clear-game-data` (kommer i Story 2.2) i alle miljøer med gjennomspillinger på den versjonen (lokalt, og playtesten før frysen; CI starter tomt), og at seed-brukerne seedes på nytt. Slett linja hvis ingen id er fjernet eller endret
