@@ -13,7 +13,7 @@ Rette #259. Når «Prøv igjen» forsvinner mens knappen har fokus, og gaten ikk
 - Forrige økt: [963-2026-12-06-21-25-35-review-story-2-8.md](963-2026-12-06-21-25-35-review-story-2-8.md).
 
 ### Resultat
-Commit `a4fbe13` (ikke pushet):
+Commit `a4fbe13`:
 - **Ny `frontend/src/shared/gates/focusFallback.ts`:** en ref-callback med cleanup (React 19). Fjernes knappen mens den har fokus, og fokus faller til `<body>`, får sidens `h1` fokus. Ved gatebytte flytter `FocusManager` fokus som før.
 - **Bruk:** «Prøv igjen» i `ChromeLine.tsx` og `OfflineBar.tsx` har fått `ref={focusFallback}`, og header-kommentarene er oppdatert.
 - **EXPERIENCE:** ny rad i Focus moves-tabellen for dette tilfellet. Tabellen hadde ingen rad for det fra før.
@@ -26,7 +26,8 @@ Commit `a4fbe13` (ikke pushet):
   Enhetstestene feiler uten ref-en.
 - **Review:** Blind Hunter ga 12 funn. 5 ble rettet (EXPERIENCE-raden, kommentarer, timing-notatet og to tester) og 7 avvist med begrunnelse i specens Review Triage Log.
 - **Verifisert:** `lint`, `typecheck` og `format:check` er grønne, Vitest gir 383 bestått, og `connection.spec.ts` ga 9/9 i Chromium, Firefox og WebKit mot en compose-stack bygd på nytt.
-- Commit-meldingen har `Closes #259`, så issuet lukkes når en PR med commiten merges.
+- **Push og merge (brukeren ba om det):** PR #260 er åpnet og CI var grønn på `e278f8a`. PR-en er merget til main som `20efdd9`, og #259 er lukket.
+- **Uten gruppereview:** PR #260 ble merget uten review fra en annen i gruppa. Brukeren besluttet det fordi endringen er liten, og det står i review-boksen i PR-en.
 
 ### Åpne punkter
 Ingen.
