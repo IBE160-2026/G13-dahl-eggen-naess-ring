@@ -246,6 +246,7 @@ Behavioral. Contrast is measured in `DESIGN.md` → Colors.
   | Saving a choice | Stays on the chosen option |
   | Selling in the bank | The section heading |
   | Closing a sheet whose opener is gone | The nearest stable heading |
+  | «Prøv igjen» going away while focused, with no screen change (the offline bar gone, or the chrome line's button replaced by its message) | The screen's `h1` (added 2026-12-06, #259: focus fell to the page body) |
   | Closing the toast | «Denne måneden» |
   | «Skjønner» on a disclosure | The (i) beside the heading |
   | Paying what is overdue on the card | The crisis check row |
