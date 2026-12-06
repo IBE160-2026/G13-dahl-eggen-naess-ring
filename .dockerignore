@@ -1,4 +1,5 @@
-# Images are built from the repo root (backend/Dockerfile, frontend/Dockerfile).
+# Images are built from the repo root (backend/Dockerfile, frontend/Dockerfile,
+# infra/Dockerfile).
 # Send only what they copy.
 *
 !backend/pyproject.toml
@@ -14,6 +15,9 @@
 !frontend/tsconfig.json
 !frontend/public/
 !frontend/src/
+!infra/Caddyfile
+!infra/modes/
+!infra/entrypoint.sh
 **/__pycache__
 **/*.pyc
 **/.ruff_cache

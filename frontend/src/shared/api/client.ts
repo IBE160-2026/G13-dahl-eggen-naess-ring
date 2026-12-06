@@ -40,7 +40,13 @@ export type ApiResult<T, E extends ErrorEnvelope | GameErrorEnvelope = ErrorEnve
 /** What a game call (`getGame`, `postAction`) answers. */
 export type GameApiResult = ApiResult<GameEnvelope, GameErrorEnvelope>;
 
-const TRANSPORT_CODES: ReadonlySet<string> = new Set(["unavailable", "internal_error"]);
+// Infrastructure faults, not refusals: shown as a connection problem. `origin_refused` is
+// Caddy's answer when the Vercel proxy didn't send the origin secret (AD-12).
+const TRANSPORT_CODES: ReadonlySet<string> = new Set([
+  "unavailable",
+  "internal_error",
+  "origin_refused",
+]);
 
 let client: Client<paths> | null = null;
 

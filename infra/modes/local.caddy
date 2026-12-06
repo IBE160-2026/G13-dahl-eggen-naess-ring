@@ -1,0 +1,20 @@
+# CADDY_MODE=local (compose, CI): the whole app on one origin, no proxy trusted and no
+# origin secret. Imported into the site block of ../Caddyfile.
+
+@backend path /api /api/* /openapi.json
+handle @backend {
+	import backend
+}
+
+# Swagger loads third-party assets (NFR-3), so only local serves it.
+@docs {
+	path /docs /docs/*
+	expression "{$SERVE_DOCS:false}" == "true"
+}
+handle @docs {
+	reverse_proxy {$BACKEND_UPSTREAM:backend:8000}
+}
+
+handle {
+	reverse_proxy {$FRONTEND_UPSTREAM:frontend:3000}
+}

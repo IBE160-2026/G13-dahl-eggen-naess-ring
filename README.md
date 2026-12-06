@@ -36,6 +36,8 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 
+Playtesten kjører det samme oppsettet på Vercel, Railway og Supabase. Hvordan den settes opp og driftes, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og resultatene fra hosting-spiken i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
+
 ### Tester og sjekker (for utviklere)
 
 Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:

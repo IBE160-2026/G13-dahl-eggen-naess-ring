@@ -1,0 +1,2 @@
+# CADDY_MODE=local: no global options beyond ../Caddyfile's. No proxy is trusted, so
+# {client_ip} is the peer address.
