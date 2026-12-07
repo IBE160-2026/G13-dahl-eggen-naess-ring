@@ -64,7 +64,10 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
 - **#274 er godkjent** ([Approve](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6228066977)), og «Changes requested» er erstattet. Sarahnaess har godtatt rettelsene over Teams uten å se over dem på nytt. saegg1205 tok over PR-en og merget den (`3c03f33`). CI og review er krysset av i PR-teksten. Story 2.9 er satt til `done` i `sprint-status.yaml`.
 - Den lokale synk-grenen `story/2.6-januartekst-synk` er foreldet, fordi #275 har fått T-054 og #274 er endret. Synken (#281) gjøres rett på #275 etter merge.
 - **#275 er synket med main etter #274** (`9e86d12`): T-054 ligger i `library/test-v1`, og visningene er dumpet på nytt. Bare januarsetningen endret seg (`ci-start`, `ci-gave`, `ci-resultat`), og `envelopes.ts` bruker mains dumpede visninger. Tester: backend 1241 passed, Vitest 442 passed, og alle lint- og formatsjekker rene. PR-teksten er oppdatert med `Closes #281`.
+- **Januarteksten i #275 heter nå T-078** (`4491073`). Story 3.1 (#284) bruker T-054–T-077 til banken, så de to PR-ene ville kollidert på T-054. Endret i `v1` og `test-v1` og i spec 2.6. PR-teksten er oppdatert. Innholdssjekken er grønn, og testene for innlasting, seed, måned og API består.
+- Funnet i #284 (Story 3.1): main gir konflikter i fem filer (`sprint-status.yaml`, `deferred-work.md`, `kernel.py`, `kernel_order.txt` og `envelopes.ts`). I tillegg ligger de 24 nye tekstene bare i `v1`, og de må også inn i `library/test-v1` når grenen synkes, ellers feiler innholdssjekken.
 
 ### Åpne punkter
 - #275 trenger review fra en annen i gruppa. #281 lukkes når den merges. (#281)
 - Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)
+- #284 (Story 3.1) må synkes med main. Tekstene T-054–T-077 må kopieres til `library/test-v1`, og visningene må dumpes på nytt. Grenen er sarahnaess sin, og hun har fått en kommentar på PR-en. (#284)
