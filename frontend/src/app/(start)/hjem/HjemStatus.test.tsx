@@ -211,6 +211,8 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Utseende · LifeMode");
     expect(announce).toHaveBeenLastCalledWith(AVATAR_HEADING);
     expect(screen.getByRole("group", { name: "Utseende" })).toBeInTheDocument();
+    // A setup step is full screen: no tabs (AD-17).
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("resumes on the look step with no recap, the goal not asked, «Blå genser» checked", async () => {
@@ -248,6 +250,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(GIFT_HEADING);
     expect(announce.mock.calls.filter(([m]) => m === GIFT_HEADING)).toHaveLength(1);
     expect(screen.getByText("Hva gjør du med pengegaven?")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).toBeNull();
     // The gift's mirror wears the stored look.
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
       "var(--sc-look-4-hoodie)",

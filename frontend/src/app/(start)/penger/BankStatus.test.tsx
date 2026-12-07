@@ -5,7 +5,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
-import { OFFLINE_MESSAGE } from "@/shared/api/messages";
+import { OFFLINE_MESSAGE, OTHER_DEVICE_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import {
   BANK,
   COMPLETED_VIEW,
@@ -169,6 +169,45 @@ describe("/penger, the bank", () => {
     expect(field()).toHaveValue(typed);
   });
 
+  it("Enter in the field with a bad amount announces the error, since focus doesn't move", async () => {
+    const user = userEvent.setup();
+    await showBank();
+    await user.type(field(), "12,5{Enter}");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(announce).toHaveBeenLastCalledWith("Skriv beløpet i hele kroner, uten øre.");
+  });
+
+  it("moving the whole balance closes the field and puts focus on the direction's toggle", async () => {
+    const user = userEvent.setup();
+    const emptied: PlayerView = {
+      ...HUB_VIEW,
+      state_version: HUB_VIEW.state_version + 1,
+      bank: bank(9000, 0, [
+        {
+          key: "move",
+          text: "Flyttet til brukskontoen",
+          amount: 9000,
+          amount_text: `9${NBSP}000${NBSP}kr`,
+        },
+        ...BANK.entries,
+      ]),
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(emptied, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank();
+    await user.type(field(), "9000");
+    await user.click(flytt());
+    const toggle = screen.getByRole("button", { name: "Til brukskontoen" });
+    await waitFor(() => expect(toggle).toHaveFocus());
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(flytt()).toHaveAccessibleDescription("Du har ingen penger å flytte herfra.");
+    expect(announce).toHaveBeenLastCalledWith(`Flyttet til brukskontoen: 9${NBSP}000${NBSP}kr`);
+  });
+
   it("a transfer: «Lagrer …», then the new balances, the field cleared and focused, the newest row announced", async () => {
     const user = userEvent.setup();
     let answer: (result: GameApiResult) => void = () => {};
@@ -252,6 +291,66 @@ describe("/penger, the bank", () => {
     expect(field()).toHaveValue("");
     expect(field()).not.toHaveAttribute("aria-invalid");
     expect(field()).toHaveAccessibleDescription(RANGE);
+  });
+
+  it("a refusal that lands after the player left the bank doesn't mark the field on the next visit", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { unmount } = await showBankRendered();
+    await user.type(field(), "9001");
+    await user.click(flytt());
+    unmount();
+    await act(async () => answer(refused("amount_out_of_range", HUB_VIEW)));
+    render(<BankStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Banken" });
+    expect(field()).not.toHaveAttribute("aria-invalid");
+    expect(field()).toHaveAccessibleDescription(RANGE);
+  });
+
+  it("another refusal shows the chrome line on the bank, not at the field", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "wrong_month", message: "Fra serveren.", state: HUB_VIEW } as never,
+    });
+    await showBank();
+    await user.type(field(), "100");
+    await user.click(flytt());
+    expect(await screen.findByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith(OTHER_DEVICE_MESSAGE);
+    expect(field()).not.toHaveAttribute("aria-invalid");
+    expect(field()).toHaveValue("100");
+  });
+
+  it("a slow transfer reads «Prøver fortsatt …» with «Prøv igjen»", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValueOnce(new Promise(() => {}));
+      postAction.mockResolvedValueOnce({
+        kind: "ok",
+        data: envelope(MOVED_VIEW, { result: { result_id: null, replayed: false } }),
+      });
+      await showBank();
+      await user.type(field(), "1000");
+      await user.click(flytt());
+      expect(screen.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(screen.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+      expect(announce).toHaveBeenCalledWith(STILL_TRYING_MESSAGE);
+      await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() =>
+        expect(field()).toHaveAccessibleDescription(`Fra 1${NBSP}kr til 8${NBSP}000${NBSP}kr`),
+      );
+      expect(postAction).toHaveBeenCalledTimes(2);
+      expect(postAction.mock.calls[1][0]).toEqual(postAction.mock.calls[0][0]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offline: «Flytt» is locked, described by the bar, and sends nothing", async () => {

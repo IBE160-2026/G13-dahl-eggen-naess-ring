@@ -167,3 +167,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
   summary: The hub's accounts tile (mockup V.hjem `.tile`, «Brukskonto» with the savings line and «Åpne banken») beside the wellbeing tile, and the bank in the right pane from 1100 px (UX-DR3; DESIGN «Phone, bank and job» in the device frame).
   evidence: The hub has no tile grid and no pane yet (the wellbeing tile is full width, Story 2.7), so Story 3.1 reaches the bank through the Penger tab only. The tile also shows the savings target, which comes with Story 3.4 (FR-57).
+
+## Deferred from: code review of spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
+  summary: At 390 px the interest chip under «Denne måneden» sits partly behind the fixed CTA and the tab bar until the player scrolls (`frontend/src/app/(start)/hjem/Hub.module.css`).
+  evidence: Story 3.1 moved the CTA above the tab bar and added the chips; keyboard focus still scrolls the chip clear (`scroll-margin-bottom`). Tracked in #286; the fix is a hub layout choice (more room under the section, or a different CTA place).

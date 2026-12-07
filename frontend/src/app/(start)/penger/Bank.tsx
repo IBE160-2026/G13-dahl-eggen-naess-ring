@@ -98,9 +98,13 @@ export function Bank({
   const direction = bank.directions.find((d) => d.source === source) ?? bank.directions[0];
   const locked = direction.locked_reason;
 
-  // An amount refusal belongs to this visit: leaving the bank drops it, so a later visit
-  // opens an unmarked field.
-  useEffect(() => () => dismissRefusal(), []);
+  // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
+  // back, since a transfer still saving when the player left can be refused after that.
+  // A later visit opens an unmarked field.
+  useEffect(() => {
+    dismissRefusal();
+    return () => dismissRefusal();
+  }, []);
 
   const refused =
     refusal && AMOUNT_REFUSALS.has(refusal.code)

@@ -126,6 +126,36 @@ context:
 - Given savings above 0, when the player continues, then «Denne måneden» shows the interest chip, and activating it opens a sheet whose last line equals the ledger's `interest/earned` for the month.
 - Given any refusal, when the server answers, then the state is unchanged and the field keeps the typed value with the code's text linked.
 
+### Review Findings
+
+Code review of PR #284, 2026-12-07 (blind hunter, edge case hunter, verification gap, acceptance auditor). All five patches applied; each new test fails when its fix or the code it guards is removed.
+
+- [x] [Review][Patch] An amount refusal that arrives after the player has left `/penger` comes back as a stale field error on the next visit [frontend/src/app/(start)/penger/Bank.tsx:103] — `Bank` clears the refusal only on unmount; a transfer still saving when the player taps Hjem resolves afterwards, `attemptAction` calls `setRefusal` (game.ts, the amount branch) and skips `notice()`, so the next visit opens a field marked `aria-invalid` with the old text — the case triage #4 meant to close. Clear it on mount as well.
+- [x] [Review][Patch] A non-amount refusal and a slow save on `/penger` have no test [frontend/src/app/(start)/penger/BankStatus.test.tsx] — deleting the `ChromeLine` block or the `stillTrying` label in `Bank.tsx:238-245` leaves every test green; copy HjemStatus's «refused continue shows the server's message» and «Prøver fortsatt … with Prøv igjen» cases.
+- [x] [Review][Patch] Focus after moving a whole balance is untested [frontend/src/app/(start)/penger/Bank.tsx:127-129] — no test empties a source, so removing the toggle fallback drops focus to `<body>` unnoticed (NFR-2).
+- [x] [Review][Patch] The Enter-key path that announces a field error is untested [frontend/src/app/(start)/penger/Bank.tsx:125] — every client-check test clicks «Flytt», so the `announce` branch for a field that already has focus never runs.
+- [x] [Review][Patch] `/hjem`'s setup steps aren't checked to hide the tabs [frontend/src/app/(start)/hjem/HjemStatus.tsx:135] — only the start gate asserts no navigation; changing the check to `gate === "start"` passes every test.
+- [x] [Review][Defer] The interest chip sits partly behind the fixed CTA and the tab bar at 390 px before scrolling [frontend/src/app/(start)/hjem/Hub.module.css:9] — deferred: already tracked in #286; the fix is a hub layout choice (padding vs. CTA placement).
+
+Rejected:
+- Spec `status: 'done'` before merge (false: `bmad-build` step 5 sets it; sprint-status `review` is the tracker).
+- Spec Change Log empty for `HubChipView` and `refusal {code,message}` (the fix edits the spec; both are refinements the spine records).
+- Verification commands need `APP_ENV`/`DATABASE_URL` and a sign-up limit (repo-wide convention; the fix edits the spec).
+- `parseAmount` says «uten øre» for «-5», «abc», very long numbers (low: the numeric keyboard has no minus, the matrix asks for «uten øre» on «abc», and huge numbers were rejected in build triage #6).
+- T-066 «Faste utgifter» for `out/costs`, and the rate figures' source text (text and sources are the group's, approval in #285).
+- Range texts, locked reasons and sheet lines are engine constants (by decision: Refusal texts).
+- `deferred-work.md` entry lacks a `decision:` line and #280 (low, doc nit).
+- The bank's month heading has no year (low: matches the hub's «Hjem, januar»).
+- A document from before 3.1 shows an empty list mid-month (low: one month, dev data only).
+- Stale line numbers in the Code Map (low; the fix edits the spec).
+- A value typed while saving is cleared on success; an old range error after a direction unlocks; the interest sheet keeps an earlier view's calculation (low and rare; each fix adds state or guards).
+- No limit on transfers per month, so `entries` grows (low: one month, reset at open; a limit adds public surface).
+- `ledger.pay()` was edited despite «Never» (false: it only records the entry the Transactions decision requires; order and refusals unchanged).
+- Bank labels («Til sparekontoen», «Flytt», …) are frontend constants (false: the spec's Transfer UI names them as UI chrome).
+- Non-amount refusals show as chrome, not at the field (false: Decisions; build triage #9).
+- `amount_not_positive` and `amount_not_whole` aren't shown at the field in any test (false: `BankStatus.test.tsx` has an `it.each` for both codes at the field).
+- No record that `impeccable` was loaded (maybe-false, low: process evidence, not code).
+
 ## Design Notes
 
 The kernel's `entries` list lets later stories' costs and spending show up in the bank without changing the money slice. Carrying cause parts on a transfer keeps FR-39's ending line («pengegaven … vokste til») intact. Relabelling would cut that link at the first transfer.
