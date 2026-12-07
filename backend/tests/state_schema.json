@@ -301,6 +301,57 @@
         "title": "LifeSection",
         "type": "object"
       },
+      "MonthWellbeing": {
+        "description": "One closed month's figures: this month's parts (activities included) and score.",
+        "properties": {
+          "free_time": {
+            "title": "Free Time",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "social": {
+            "title": "Social",
+            "type": "integer"
+          },
+          "stress": {
+            "title": "Stress",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "stress",
+          "free_time",
+          "social",
+          "score"
+        ],
+        "title": "MonthWellbeing",
+        "type": "object"
+      },
+      "PartTotals": {
+        "description": "A cause's running stress and social total, before clamping.",
+        "properties": {
+          "social": {
+            "default": 0,
+            "title": "Social",
+            "type": "integer"
+          },
+          "stress": {
+            "default": 0,
+            "title": "Stress",
+            "type": "integer"
+          }
+        },
+        "title": "PartTotals",
+        "type": "object"
+      },
       "RecurringCost": {
         "description": "A monthly cost an option started (Story 2.5): stored at the pick, charged by\nStory 3.3's fixed-cost step from `from_month` on, under the choice's cause.",
         "properties": {
@@ -495,6 +546,53 @@
         ],
         "title": "StoredItem",
         "type": "object"
+      },
+      "WellbeingSection": {
+        "description": "The kernel section `wellbeing`, written only through this module.",
+        "properties": {
+          "choice_totals": {
+            "additionalProperties": {
+              "$ref": "#/$defs/PartTotals"
+            },
+            "default": {},
+            "title": "Choice Totals",
+            "type": "object"
+          },
+          "months": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/MonthWellbeing"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "social": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Social"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stress"
+          }
+        },
+        "title": "WellbeingSection",
+        "type": "object"
       }
     },
     "properties": {
@@ -518,6 +616,9 @@
       },
       "selection": {
         "$ref": "#/$defs/SelectionSection"
+      },
+      "wellbeing": {
+        "$ref": "#/$defs/WellbeingSection"
       }
     },
     "required": [

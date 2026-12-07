@@ -1,0 +1,175 @@
+/* The wellbeing tile (mockup lines 229-247: `.tile`, `.bars`, `.bar`, `.sdot`, `.pill`,
+   `.wb-foot`) on DESIGN's tokens. The status colours belong to wellbeing only. */
+.tile {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* «Trivsel»: the tile's h2 in the mockup's meta look. */
+.label {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+/* The 24px cobalt (i) (mockup `.ibtn`). */
+.info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.info svg {
+  stroke-width: 2.6;
+}
+
+/* The score with its pill; the pill wraps under the score when the tile is narrow. */
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 2px 0 var(--space-2);
+}
+
+.value {
+  font-family: var(--font-amount-family);
+  font-size: var(--font-amount-size);
+  font-weight: var(--font-amount-weight);
+  line-height: var(--font-amount-line-height);
+  letter-spacing: var(--font-amount-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.outOf {
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink-muted);
+  font-family: var(--font-pill-family);
+  font-size: 13px;
+  font-weight: var(--font-pill-weight);
+  white-space: nowrap;
+}
+
+.pill[data-band="good"] {
+  background: var(--color-status-good-soft);
+}
+
+.pill[data-band="warn"] {
+  background: var(--color-status-warn-soft);
+}
+
+.pill[data-band="bad"] {
+  background: var(--color-status-bad-soft);
+}
+
+.bars {
+  display: grid;
+  gap: 7px;
+  margin-top: var(--space-2);
+  list-style: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.word {
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+
+.track {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-soft);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.fill[data-band="good"],
+.dot[data-band="good"] {
+  background: var(--color-status-good);
+}
+
+.fill[data-band="warn"],
+.dot[data-band="warn"] {
+  background: var(--color-status-warn);
+}
+
+/* status-warn is weak on white (2.45:1): its dot keeps a thin ink ring (DESIGN). */
+.dot[data-band="warn"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.fill[data-band="bad"],
+.dot[data-band="bad"] {
+  background: var(--color-status-bad);
+}
+
+.foot {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheetActions {
+  margin-top: var(--space-4);
+}

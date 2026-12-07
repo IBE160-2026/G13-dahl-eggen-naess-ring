@@ -1,0 +1,9 @@
+# Surface 13 (Story 2.7, FR-13): the wellbeing chip for the choice's social-life effect,
+# shown only when it isn't 0. The engine writes the sign («+4», «−5»). A draft the group
+# may polish.
+id: T-035
+version: 1
+kind: result
+key: chip.social
+placeholders: [points]
+text: "Sosialt {points}"

@@ -9,13 +9,16 @@ from app.features.life import contrib
 from app.features.life.engine.facts import provide_life_goal
 from app.features.life.engine.section import LifeSection
 from app.features.life.engine.view import LifePart, StartPart
-from app.shared.engine.actions import StartAction
+from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine.choices import record_choice
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.pipeline import apply
-from app.shared.engine.state import GameCore, new_state, section
+from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
+from app.shared.tests.engine_fixtures import config, content_set, library
 
 
 @pytest.fixture
@@ -110,3 +113,137 @@ def test_the_view_never_holds_the_seed(kernel: Kernel) -> None:
         state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1")
     ).model_dump_json()
     assert str(seed) not in dumped and "seed" not in dumped
+
+
+# --- the wellbeing part (Story 2.7, FR-33, UX-DR13) -----------------------------------------
+
+
+def _wellbeing(kernel: Kernel, state: Any) -> Any:
+    shown = view(state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+    return shown.wellbeing  # type: ignore[attr-defined]
+
+
+def _months(state: Any, scores: dict[int, int], **figures: int) -> Any:
+    parts = {"stress": 20, "free_time": 100, "social": 60} | figures
+    months = [MonthWellbeing(month=m, score=score, **parts) for m, score in scores.items()]
+    return with_section(state, WellbeingSection(months=months))
+
+
+def _status(state: Any, status: str, month: int | None = None) -> Any:
+    core = section(state, GameCore)
+    update: dict[str, Any] = {"status": status}
+    if month is not None:
+        update["current_month"] = month
+    return with_section(state, core.model_copy(update=update))
+
+
+def test_the_tile_shows_the_open_month_with_bands_words_and_the_threshold(kernel: Kernel) -> None:
+    tile = _wellbeing(kernel, _started(kernel, "save_big"))
+    assert tile.model_dump() == {
+        "label": "Trivsel",
+        "info_label": "Hva er trivselsmålet?",
+        "info_title": "Trivselsmålet",
+        "info_body": "Målet er 50.",
+        "score": {"value": 80, "band": "good", "word": "Det går bra"},
+        "stress": {"value": 20, "band": "good", "word": "lavt"},
+        "free_time": {"value": 100, "band": "good", "word": "bra"},
+        "social": {"value": 60, "band": "good", "word": "bra"},
+        "part_labels": {"stress": "Stress", "free_time": "Fritid", "social": "Sosialt"},
+        "average": None,
+        "footer": "Trivselsmålet er 50.",
+    }
+
+
+def test_the_tile_bands_stress_on_100_minus_stress_and_keeps_the_raw_value(
+    kernel: Kernel,
+) -> None:
+    state = with_section(_started(kernel), WellbeingSection(stress=46, social=45))
+    # This life's goal is `experience`, which the fixtures weight 40/30/30 like every goal:
+    # 46 + no rise falls to 41 (warn: 59), social 45 (bad), score 0.4×59 + 30 + 13.5 = 67.1.
+    tile = _wellbeing(kernel, state)
+    assert tile.stress.model_dump() == {"value": 41, "band": "warn", "word": "middels"}
+    assert tile.social.model_dump() == {"value": 45, "band": "bad", "word": "lite"}
+    assert tile.score.model_dump() == {"value": 67, "band": "good", "word": "Det går bra"}
+
+
+def test_a_choice_moves_the_tile_before_continue(kernel: Kernel) -> None:
+    state, _ = record_choice(
+        _started(kernel), month=1, event_id="E-000", event_version=1, option=0, stress=4, social=-3
+    )
+    tile = _wellbeing(kernel, state)
+    # 24 falls to 20; social 57.
+    assert (tile.stress.value, tile.social.value) == (20, 57)
+    assert section(state, WellbeingSection) == WellbeingSection()  # computed, not stored
+
+
+@pytest.mark.parametrize(
+    ("month", "scores", "average", "footer"),
+    [
+        (19, {18: 70}, None, "Trivselsmålet er 50."),
+        (20, {18: 70, 19: 55}, (55, "warn"), "Snittet ditt er 55. Trivselsmålet er 50."),
+        (21, {19: 49, 20: 50}, (50, "warn"), "Snittet ditt er 50. Trivselsmålet er 50."),
+        (21, {19: 48, 20: 49}, (49, "bad"), "Snittet ditt er 49. Trivselsmålet er 50."),
+    ],
+)
+def test_the_average_shows_once_month_19_is_closed(
+    kernel: Kernel, month: int, scores: dict[int, int], average: Any, footer: str
+) -> None:
+    state = _status(_months(_started(kernel), scores), "active", month)
+    tile = _wellbeing(kernel, state)
+    got = (tile.average.value, tile.average.band) if tile.average is not None else None
+    assert (got, tile.footer) == (average, footer)
+
+
+def test_a_completed_life_shows_month_60s_stored_figures(kernel: Kernel) -> None:
+    stored = _months(_started(kernel), {59: 70, 60: 41}, stress=63, free_time=55, social=30)
+    tile = _wellbeing(kernel, _status(stored, "completed", 60))
+    assert (tile.score.value, tile.stress.value, tile.free_time.value, tile.social.value) == (
+        41,
+        63,
+        55,
+        30,
+    )
+    assert (tile.score.band, tile.stress.band) == ("bad", "bad")
+    assert tile.footer == "Snittet ditt er 56. Trivselsmålet er 50."
+
+
+def test_no_tile_with_no_row_no_goal_or_an_ended_life(kernel: Kernel) -> None:
+    assert _wellbeing(kernel, None) is None
+    no_goal = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    assert _wellbeing(kernel, no_goal) is None
+    assert _wellbeing(kernel, _status(_started(kernel), "ended")) is None
+    # A completed life with no stored month 60 (a development game) shows no tile.
+    assert _wellbeing(kernel, _status(_started(kernel), "completed", 60)) is None
+
+
+def test_the_tile_reads_the_threshold_from_config(kernel: Kernel) -> None:
+    content = ContentSet(
+        configs={"v1": config(wellbeing_threshold=55)}, libraries={"v1": library()}
+    )
+    shown = view(_started(kernel), content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    tile = shown.wellbeing  # type: ignore[attr-defined]
+    assert tile.footer == "Trivselsmålet er 55."
+    assert tile.info_body == "Målet er 55."
+    # Social life 60 is good at 50 (50 + 10) but only ok at 55 (below 65).
+    assert tile.social.model_dump() == {"value": 60, "band": "warn", "word": "ok"}
+
+
+def test_the_open_months_tile_is_what_continue_stores(kernel: Kernel) -> None:
+    # Month 1 with a choice (stress +4, social −3): the tile before continue is the month
+    # the wellbeing step stores at continue (one rule 12 function, AD-13).
+    state, _ = record_choice(
+        _started(kernel), month=1, event_id="E-000", event_version=1, option=0, stress=4, social=-3
+    )
+    state = with_section(state, LifeSection(life_goal="experience", look="look-1", gift_done=True))
+    tile = _wellbeing(kernel, state)
+    after = apply(state, ContinueAction(type="continue", plan_version=0), content_set(), 1, kernel)
+    stored = section(after, WellbeingSection).months[-1]
+    assert stored.month == 1
+    assert (stored.stress, stored.free_time, stored.social, stored.score) == (
+        tile.stress.value,
+        tile.free_time.value,
+        tile.social.value,
+        tile.score.value,
+    )

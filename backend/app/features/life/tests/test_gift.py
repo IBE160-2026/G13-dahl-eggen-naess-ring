@@ -129,9 +129,15 @@ def test_the_gift_part_has_engine_formatted_texts(kernel: Kernel) -> None:
 
 
 def test_the_view_holds_no_draw_store_and_no_wellbeing_effect(kernel: Kernel) -> None:
-    dumped = _view(kernel, _started(kernel, 12000)).model_dump_json()
-    for hidden in ("stress", "social", "draws", "pengegave:start", "save_pct", "shown_from"):
+    shown = _view(kernel, _started(kernel, 12000))
+    dumped = shown.model_dump_json()
+    for hidden in ("draws", "pengegave:start", "save_pct", "shown_from"):
         assert hidden not in dumped
+    # The gift step's options carry no wellbeing effect before the pick (FR-13), and the
+    # wellbeing tile is the month before any choice: the start values (Story 2.7).
+    gift = shown.gift.model_dump_json()
+    assert "stress" not in gift and "social" not in gift
+    assert (shown.wellbeing.stress.value, shown.wellbeing.social.value) == (20, 60)
 
 
 def test_the_calendar_comes_from_the_config(kernel: Kernel) -> None:
@@ -211,6 +217,8 @@ def test_after_the_choice_nothing_is_pending_and_the_result_is_shown(kernel: Ker
         "chips": [
             {"kind": "saved", "amount": 9000, "text": "9 000 kr spart"},
             {"kind": "spent", "amount": -9000, "text": "−9 000 kr brukt"},
+            # Half saved: stress 0 (no chip), social +2 (Story 2.7).
+            {"kind": "social", "amount": 2, "text": "Sosialt +2"},
         ],
         "outcomes": [
             {"direction": "up", "text": "Spar: 0 kr → 9 000 kr"},
@@ -223,7 +231,7 @@ def test_after_the_choice_nothing_is_pending_and_the_result_is_shown(kernel: Ker
 def test_a_purchase_result_has_one_chip_and_no_savings_line(kernel: Kernel) -> None:
     state = _choose(kernel, _started(kernel, 12000), CLOTHES)
     (entry,) = _view(kernel, state).results
-    assert _plain([c.text for c in entry.chips]) == ["−4 120 kr brukt"]
+    assert _plain([c.text for c in entry.chips]) == ["−4 120 kr brukt", "Sosialt +4"]
     assert _plain([o.text for o in entry.outcomes]) == [
         "Bruk: 12 000 kr → 7 880 kr",
         "Rommet er likt.",

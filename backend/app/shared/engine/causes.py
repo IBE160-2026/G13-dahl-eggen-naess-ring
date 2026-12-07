@@ -2,10 +2,10 @@
 
 Every krone and every result line has a cause: a choice, by its sequence number, or a
 rule that moves money without one. `cause_link_errors(state)` lists every cause key in
-the ledger's balance parts, its choice money and the open month's results that points
-nowhere: a `choice:<seq>` with no choice record, or a `system:<name>` that isn't in
-`ledger.SYSTEM_CAUSES`. The engine tests run it after every effect of every option, so
-a later story's effects are checked the same way.
+the ledger's balance parts, its choice money, the open month's results and wellbeing's
+choice totals (Story 2.7) that points nowhere: a `choice:<seq>` with no choice record,
+or a `system:<name>` that isn't in `ledger.SYSTEM_CAUSES`. The engine tests run it after
+every effect of every option, so a later story's effects are checked the same way.
 """
 
 from collections.abc import Iterator
@@ -16,6 +16,7 @@ from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.ledger import CHOICE, SYSTEM, SYSTEM_CAUSES, LedgerSection
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.state import section
+from app.shared.engine.wellbeing import WellbeingSection
 
 
 def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
@@ -30,6 +31,8 @@ def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
         yield f"results[{entry.id}].choice", f"{CHOICE}:{entry.choice}"
         for index, line in enumerate(entry.lines):
             yield f"results[{entry.id}].lines[{index}]", line.cause
+    for cause in section(state, WellbeingSection).choice_totals:
+        yield "wellbeing.choice_totals", cause
 
 
 def cause_link_errors(state: BaseModel) -> list[str]:

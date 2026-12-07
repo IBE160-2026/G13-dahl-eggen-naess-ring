@@ -124,11 +124,22 @@ def test_the_event_screen_shows_the_event_facts_and_options(kernel: Kernel) -> N
 
 
 def test_the_view_holds_no_wellbeing_effect_of_an_option_before_the_pick(kernel: Kernel) -> None:
+    past_gift = _past_gift(kernel)
+    tile = _view(kernel, past_gift).wellbeing
     for event_id in REGULAR_EVENTS:
-        dumped = _view(kernel, with_event(_past_gift(kernel), event_id)).model_dump_json()
+        shown = _view(kernel, with_event(past_gift, event_id))
+        dumped = shown.model_dump_json()
         assert '"event_id"' in dumped
-        for hidden in ("stress", "social", "draws", "card_payable", "binding"):
+        for hidden in ("draws", "card_payable", "binding"):
             assert hidden not in dumped, (event_id, hidden)
+        # The event part's options carry no stress or social field (FR-13, AD-13) ...
+        event = shown.event.model_dump_json()
+        assert "stress" not in event and "social" not in event, event_id
+        # ... and the wellbeing tile is the same as before the event: no option is in it.
+        assert shown.wellbeing == tile, event_id
+        # No other part names stress or social life: only the tile and the results do.
+        rest = shown.model_dump_json(exclude={"wellbeing", "results"})
+        assert "stress" not in rest and "social" not in rest, event_id
 
 
 def test_a_monthly_cost_and_money_received_show_their_amounts(kernel: Kernel) -> None:
@@ -233,7 +244,12 @@ def test_the_result_renders_chips_balances_fixed_costs_and_flag_texts(kernel: Ke
         "id": "1-2",
         "heading": "Du valgte: Låne bort.",
         "scene": {"alt": "Smil: Låne bort", "marker": "Låne bort"},
-        "chips": [{"kind": "spent", "amount": -750, "text": "−750 kr brukt"}],
+        "chips": [
+            {"kind": "spent", "amount": -750, "text": "−750 kr brukt"},
+            # The option's wellbeing effect, one chip per non-zero part (Story 2.7).
+            {"kind": "stress", "amount": 2, "text": "Stress +2"},
+            {"kind": "social", "amount": 5, "text": "Sosialt +5"},
+        ],
         "outcomes": [
             {"direction": "down", "text": "Bruk: 11 505 kr → 10 755 kr"},
             {"direction": "down", "text": "Faste: −100 kr i mnd."},
@@ -249,7 +265,9 @@ def test_a_received_chip(kernel: Kernel) -> None:
     lent = with_section(lent, core.model_copy(update={"current_month": 2}))
     entry = _view(kernel, _choose(kernel, with_event(lent, "E-007"), 0)).results[-1]
     assert _plain([chip.model_dump() for chip in entry.chips]) == [
-        {"kind": "received", "amount": 750, "text": "750 kr inn"}
+        {"kind": "received", "amount": 750, "text": "750 kr inn"},
+        {"kind": "stress", "amount": -3, "text": "Stress −3"},
+        {"kind": "social", "amount": 1, "text": "Sosialt +1"},
     ]
     assert _plain([o.text for o in entry.outcomes]) == [
         "Bruk: 10 755 kr → 11 505 kr",
@@ -261,8 +279,24 @@ def test_a_received_chip(kernel: Kernel) -> None:
 def test_a_free_option_has_no_lines_and_only_the_room(kernel: Kernel) -> None:
     state = _choose(kernel, with_event(_past_gift(kernel), "E-004"), 1)
     entry = _view(kernel, state).results[-1]
-    assert (entry.chips, _plain([o.text for o in entry.outcomes])) == ([], ["Rommet er likt."])
+    assert _plain([o.text for o in entry.outcomes]) == ["Rommet er likt."]
     assert section(state, ChoicesSection).records[-1].stress == 4
+    # No money chip; its wellbeing effect (stress +4, social −1) shows as chips (Story 2.7).
+    assert [(c.kind, c.text) for c in entry.chips] == [
+        ("stress", "Stress +4"),
+        ("social", "Sosialt \u22121"),
+    ]
+
+
+def test_a_choice_with_no_wellbeing_effect_gets_no_wellbeing_chip(kernel: Kernel) -> None:
+    state = _choose(kernel, with_event(_past_gift(kernel), "E-004"), 1)
+    choices = section(state, ChoicesSection)
+    record = choices.records[-1].model_copy(update={"stress": 0, "social": 0})
+    state = with_section(
+        state, choices.model_copy(update={"records": [*choices.records[:-1], record]})
+    )
+    # A part of 0 gets no chip, and both 0 gives none (Story 2.7).
+    assert _view(kernel, state).results[-1].chips == []
 
 
 # --- refusals ---------------------------------------------------------------------------------
