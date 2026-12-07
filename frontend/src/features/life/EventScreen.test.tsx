@@ -2,33 +2,50 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlayerView } from "@/shared/api/client";
+import type { PendingAction } from "@/shared/api/store";
 import { EVENT_VIEW } from "@/shared/test/fixtures/envelopes";
+import { pendingAction } from "@/shared/test/fixtures/pending";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { EventScreen, FACTS_LABEL } from "./EventScreen";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 const sendAction = vi.fn();
+const retryNow = vi.fn();
 vi.mock("@/shared/api/game", () => ({
   sendAction: (...args: unknown[]) => sendAction(...args),
+  retryNow: () => retryNow(),
 }));
 
 afterEach(() => {
   replace.mockReset();
   sendAction.mockReset();
+  retryNow.mockReset();
 });
 
 const NBSP = " ";
 const EVENT = EVENT_VIEW.event!;
 
-function show(props: { view?: PlayerView; pending?: boolean; chrome?: string | null } = {}) {
+function show(
+  props: {
+    view?: PlayerView;
+    pendingAction?: PendingAction | null;
+    offline?: boolean;
+    chrome?: string | null;
+  } = {},
+) {
   const view = props.view ?? EVENT_VIEW;
   return render(
-    <EventScreen
-      view={view}
-      event={view.event!}
-      pending={props.pending ?? false}
-      chrome={props.chrome ?? null}
-    />,
+    <>
+      <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
+      <EventScreen
+        view={view}
+        event={view.event!}
+        pendingAction={props.pendingAction ?? null}
+        offline={props.offline ?? false}
+        chrome={props.chrome ?? null}
+      />
+    </>,
   );
 }
 
@@ -93,7 +110,7 @@ describe("the event screen", () => {
   });
 
   it("while a choice is saving, every option is aria-disabled and a tap sends nothing", async () => {
-    show({ pending: true });
+    show({ pendingAction: pendingAction({ type: "event_choice", option: 1 }) });
     for (const button of screen.getAllByRole("button")) {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
@@ -111,5 +128,33 @@ describe("the event screen", () => {
   it("shows the chrome line under the options", () => {
     show({ chrome: "Noe gikk galt." });
     expect(screen.getByText("Noe gikk galt.")).toBeVisible();
+  });
+
+  it("a remount mid-save shows «Lagrer …» on the chosen option, then «Prøver fortsatt …»", async () => {
+    const user = userEvent.setup();
+    const { unmount } = show({ pendingAction: pendingAction({ type: "event_choice", option: 1 }) });
+    expect(screen.getByRole("button", { name: /Leve med sprekkene/ })).toHaveTextContent(
+      "Lagrer …",
+    );
+    expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
+    unmount();
+    show({ pendingAction: pendingAction({ type: "event_choice", option: 1 }, true) });
+    expect(screen.getByRole("button", { name: /Leve med sprekkene/ })).toHaveTextContent(
+      "Prøver fortsatt …",
+    );
+    await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(retryNow).toHaveBeenCalledOnce();
+  });
+
+  it("offline: every option is locked, described by the bar, and a tap sends nothing", async () => {
+    show({ offline: true });
+    const live = screen.getByRole("button", { name: /Leve med sprekkene/ });
+    expect(live).toHaveAttribute("aria-disabled", "true");
+    expect(live).toHaveAccessibleDescription("Ingen nett.");
+    expect(
+      screen.getByRole("button", { name: /Reparere skjermen nå/ }),
+    ).toHaveAccessibleDescription(`Mangler 2${NBSP}500${NBSP}kr Ingen nett.`);
+    await userEvent.setup().click(live);
+    expect(sendAction).not.toHaveBeenCalled();
   });
 });

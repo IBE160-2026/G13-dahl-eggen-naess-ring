@@ -79,3 +79,16 @@
   cursor: progress;
   transform: none;
 }
+
+/* Locked (offline, Story 2.8): hairline-soft with a muted border and muted text, never
+   see-through (DESIGN: Offline bar). */
+.locked[aria-disabled="true"],
+.locked[aria-disabled="true"]:hover,
+.locked[aria-disabled="true"]:active {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}

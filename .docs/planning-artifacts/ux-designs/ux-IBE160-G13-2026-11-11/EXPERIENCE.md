@@ -185,7 +185,7 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Confirm before continuing | 08, 17 | If a crisis trigger is true, the crisis check shows on the hub and in the bank, and the CTA asks first (FR-49). Month 59: «Krise i desember hvis du fortsetter nå … Desember er siste sjanse før slutten.» Month 60: «Spillet slutter med gjeld hvis du fortsetter nå», and «Fortsett likevel» leads to the loss ending. |
 | Months 59–60 | 17 | The consumer loan is locked with the reason (rule 6). In month 60 next month's previews are empty (FR-49). |
 | After the ending | 25 | The ending is read-only until a new life starts (FR-43). |
-| Offline | Any | The screen stays readable, options and next month are locked (`aria-disabled`, described by the bar), and a bar says «Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.» (FR-8). Announced once through the page's live region. |
+| Offline | Any | The screen stays readable, options and next month are locked (`aria-disabled`, described by the bar), and a bar says «Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.» (FR-8). Announced once through the page's live region. Coming back online is announced once too: «Du er på nett igjen.» (decided 2026-12-06, Story 2.8). |
 | Logged out elsewhere | Any | After «Logg ut overalt», a password change or a reset elsewhere, the next action shows Log in with «Du ble logget ut. Logg inn igjen for å spille videre.» The game is unchanged (FR-5). |
 | Quiet month | 08 | The heading is "Denne måneden", the chips show wage, spending and interest, and «Hva gikk pengene til?» opens the month summary. No event text. Until wage and spending exist (Epics 3 and 6), «Denne måneden» shows one sentence from texts instead of chips, such as «En rolig måned. Ingenting nytt skjedde.», since chips of 0 kr would read as a real wage and spending; after a month's event is chosen, the sentence says something happened instead, such as «Det skjedde noe denne måneden, og du tok et valg.» (Story 2.6). In month 60 the sentence says continuing ends this life, «Siste måned. Når du fortsetter, er livet ferdig.» (FR-49). The CTA reads «Fortsett til <next month>», and «Se hvordan det gikk» in month 60. |
 | Life completed, before the ending exists | 08 | Until Story 4.4 builds the ending (25), the hub shows a short text from texts in place of the CTA, such as «Livet ditt er ferdig. Slutten kommer snart.»; «Meny» still works. Month 60's CTA still reads «Se hvordan det gikk», and until then it leads to this completed hub (Story 2.6). |
@@ -247,6 +247,7 @@ Behavioral. Contrast is measured in `DESIGN.md` → Colors.
   | Saving a choice | Stays on the chosen option |
   | Selling in the bank | The section heading |
   | Closing a sheet whose opener is gone | The nearest stable heading |
+  | «Prøv igjen» going away while focused, with no screen change (the offline bar gone, or the chrome line's button replaced by its message) | The screen's `h1` (added 2026-12-06, #259: focus fell to the page body) |
   | Closing the toast | «Denne måneden» |
   | «Skjønner» on a disclosure | The (i) beside the heading |
   | Paying what is overdue on the card | The crisis check row |

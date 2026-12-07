@@ -83,8 +83,11 @@ def derived_flags_set(facts: Mapping[str, object]) -> frozenset[str]:
 
 def event_flags_set(facts: Mapping[str, object]) -> frozenset[str]:
     """The flags an event's `requires_flags` and `blocks_flags` read: the content flags
-    that are set (fact `content_flags`) and the derived flags that are set."""
+    that are set (fact `content_flags`) and the derived flags that are set. The content
+    flags must be a collection of names: a string would read as one flag per character."""
     content = facts.get("content_flags") or ()
+    if not isinstance(content, (set, frozenset, list, tuple)):
+        raise TypeError(f"content_flags must be a collection of flag names, not {content!r}")
     return frozenset(content) | derived_flags_set(facts)
 
 

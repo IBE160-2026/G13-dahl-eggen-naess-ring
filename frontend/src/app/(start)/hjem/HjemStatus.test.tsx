@@ -1,9 +1,13 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TRANSPORT_MESSAGE } from "@/features/account/messages";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
-import { FIGURES_CHANGED_MESSAGE, OTHER_DEVICE_MESSAGE } from "@/shared/api/messages";
+import {
+  FIGURES_CHANGED_MESSAGE,
+  OFFLINE_MESSAGE,
+  OTHER_DEVICE_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
   APRIL_EVENT_VIEW,
@@ -36,18 +40,28 @@ const AVATAR_HEADING = "Hvordan ser du ut?";
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
-// The client's two game calls; getGame feeds the real store as the real one does.
+// The client's game calls, numbered as the real ones are; getGame waits for an action and
+// feeds the real store as the real one does.
 const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", async () => {
   const store = await import("@/shared/api/store");
+  const sequenced = async (answer: Promise<GameApiResult>) => {
+    const seq = store.nextSeq();
+    return { ...(await answer), seq };
+  };
   return {
     getGame: async () => {
-      const result = await getGameAnswer();
-      if (result.kind === "ok") store.acceptEnvelope(result.data);
+      // As the real one: a GET waits while an action is out.
+      await store.actionSettled();
+      const result = await sequenced(getGameAnswer());
+      if (result.kind === "ok" && store.acceptEnvelope(result.data, result.seq)) {
+        store.setChrome(null);
+      }
       return result;
     },
-    postAction: (body: GameRequest) => postAction(body),
+    fetchGame: () => sequenced(getGameAnswer()),
+    postAction: (body: GameRequest) => sequenced(postAction(body)),
   };
 });
 
@@ -59,7 +73,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 
 const { HjemStatus } = await import("./HjemStatus");
 const { reset } = await import("@/shared/api/reset");
-const { acceptEnvelope, getSnapshot } = await import("@/shared/api/store");
+const { acceptEnvelope, getSnapshot, nextSeq } = await import("@/shared/api/store");
 
 function gameChanged(state: PlayerView): GameApiResult {
   return {
@@ -325,7 +339,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(message);
   });
 
-  it("a choice already made elsewhere lands on the hub with the server's message", async () => {
+  it("a choice already made elsewhere lands on the hub with the other-device line", async () => {
     const message = "Du har allerede valgt her.";
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     postAction.mockResolvedValue({
@@ -337,7 +351,8 @@ describe("/hjem, the game root", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
     expect(await screen.findByRole("heading", { level: 1, name: HUB.heading })).toHaveFocus();
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText(message)).toBeNull();
   });
 
   it("a 401 on the gift choice resets the client and goes to the login page", async () => {
@@ -475,25 +490,27 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(`${AVATAR_HEADING}. ${OTHER_DEVICE_MESSAGE}`);
   });
 
-  it("a gift sent before the look shows the look step with the server's line", async () => {
-    // Another tab still showed the gift while this game is on the look step.
+  it("a gift sent before the look shows the look step with the other-device line", async () => {
+    // Another tab still showed the gift while this game is on the look step. The server's
+    // view is the current one, so its state_version is the newer.
     const message = "Det steget er ikke åpent ennå.";
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     postAction.mockResolvedValue({
       kind: "refused",
       status: 409,
-      error: { code: "wrong_step", message, state: AVATAR_VIEW },
+      error: { code: "wrong_step", message, state: { ...AVATAR_VIEW, state_version: 4 } },
     });
     render(<HjemStatus />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
     expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText(message)).toBeNull();
   });
 
   it("resets the client and goes to the login page with ?utlogget=1 on a 401", async () => {
     // A store left over from earlier in the page session; it must be gone before routing.
-    acceptEnvelope(SETUP_ENVELOPE);
+    acceptEnvelope(SETUP_ENVELOPE, nextSeq());
     let envelopeAtRoute: unknown = "not routed";
     replace.mockImplementation(() => (envelopeAtRoute = getSnapshot().envelope));
     getGameAnswer.mockResolvedValue({
@@ -508,21 +525,14 @@ describe("/hjem, the game root", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
-  it.each<[string, GameApiResult, string]>([
-    ["the transport message on a transport failure", { kind: "transport" }, TRANSPORT_MESSAGE],
-    [
-      "the server's message on a refusal other than 401",
-      {
-        kind: "refused",
-        status: 404,
-        error: { code: "not_found", message: "Fant ikke siden.", state: null },
-      },
-      "Fant ikke siden.",
-    ],
-  ])("shows %s and stays", async (_, result, message) => {
-    getGameAnswer.mockResolvedValue(result);
+  it("shows the server's message on a refusal other than 401, and stays", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "refused",
+      status: 404,
+      error: { code: "not_found", message: "Fant ikke siden.", state: null },
+    });
     render(<HjemStatus />);
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await screen.findByText("Fant ikke siden.")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -530,7 +540,11 @@ describe("/hjem, the game root", () => {
 
   it("the CTA sends one continue with the plan version; «Lagrer …» keeps focus", async () => {
     const user = userEvent.setup();
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    // A plan version other than 0, so a hardcoded value would fail (Story 6.1 raises it).
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, plan_version: 3 }),
+    });
     let answer: (result: GameApiResult) => void = () => {};
     postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     render(<HjemStatus />);
@@ -543,7 +557,7 @@ describe("/hjem, the game root", () => {
     expect(postAction.mock.calls[0][0]).toMatchObject({
       playthrough_id: HUB_VIEW.playthrough_id,
       month: 1,
-      action: { type: "continue", plan_version: 0 },
+      action: { type: "continue", plan_version: 3 },
     });
     expect(cta).toHaveTextContent("Lagrer …");
     expect(cta).toHaveAttribute("aria-disabled", "true");
@@ -608,9 +622,12 @@ describe("/hjem, the game root", () => {
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
     expect(screen.queryByRole("button")).toBeNull();
-    // The completed hub is a new gate: focus goes back to its h1, and it is announced.
+    // The completed hub is a new gate: focus goes back to its h1, and it is announced with
+    // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
-    expect(announce).toHaveBeenLastCalledWith("Hjem, desember");
+    expect(announce).toHaveBeenLastCalledWith(
+      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
+    );
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   });
 
@@ -620,6 +637,32 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("a 401 on the CTA resets the client and goes to the login page", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 401,
+      error: { code: "not_logged_in", message: "" },
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    await userEvent.setup().click(screen.getByRole("button", CTA));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+    expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("a hub reached with a step still pending offers no CTA", async () => {
+    // pending "event" without the event part falls back to the hub; continue would only
+    // be refused (cannot_continue), so there is no button.
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, pending: "event" }),
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    expect(screen.queryByRole("button", CTA)).toBeNull();
   });
 
   it("a refused continue shows the server's message on the hub", async () => {
@@ -637,5 +680,112 @@ describe("/hjem, the game root", () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(announce).toHaveBeenLastCalledWith(message);
     expect(screen.getByRole("button", CTA)).not.toHaveAttribute("aria-disabled");
+  });
+});
+
+describe("/hjem on a bad connection (Story 2.8)", () => {
+  it("a failed load shows the offline bar with «Prøv igjen» in place of «Laster …»", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValueOnce({ kind: "transport" });
+    getGameAnswer.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    render(<HjemStatus />);
+    expect(await screen.findByText(OFFLINE_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText("Laster …")).toBeNull();
+    expect(announce).toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Hei, Mak" })).toBeInTheDocument();
+    expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("offline: the bar above the gate, every option locked and described by it", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: GIFT_HEADING });
+    let online = true;
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
+    try {
+      online = false;
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const bar = screen.getByTestId("offline-bar");
+      // Above the gate: the bar comes before the gate's heading.
+      expect(
+        bar.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      const options = screen.getAllByRole("button", { name: /kr/ });
+      expect(options).toHaveLength(4);
+      for (const option of options) {
+        expect(option).toHaveAttribute("aria-disabled", "true");
+        expect(option).toHaveAccessibleDescription(OFFLINE_MESSAGE);
+      }
+      await user.click(options[1]);
+      expect(postAction).not.toHaveBeenCalled();
+      // The screen stays readable.
+      expect(screen.getByText("Hva gjør du med pengegaven?")).toBeVisible();
+
+      online = true;
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      expect(screen.queryByTestId("offline-bar")).toBeNull();
+      expect(options[1]).not.toHaveAttribute("aria-disabled");
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
+  it("a slow save reads «Prøver fortsatt …» with «Prøv igjen» in the chrome line", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+      postAction.mockReturnValueOnce(new Promise(() => {}));
+      postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+      render(<HjemStatus />);
+      const half = await screen.findByRole("button", { name: /Spar halvparten/ });
+      await user.click(half);
+      expect(half).toHaveTextContent("Lagrer …");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(half).toHaveTextContent(STILL_TRYING_MESSAGE);
+      expect(announce).toHaveBeenCalledWith(STILL_TRYING_MESSAGE);
+      await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Du sparte halvparten." }),
+      ).toHaveFocus();
+      expect(postAction).toHaveBeenCalledTimes(2);
+      expect(postAction.mock.calls[1][0]).toEqual(postAction.mock.calls[0][0]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a screen that remounts mid-save shows «Lagrer …» on the chosen option", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const first = render(<HjemStatus />);
+    await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
+    first.unmount();
+
+    // Back from «Meny»: a new page instance, while the choice is still out.
+    render(<HjemStatus />);
+    const half = await screen.findByRole("button", { name: /Spar halvparten/ });
+    expect(half).toHaveTextContent("Lagrer …");
+    expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+    await act(async () => answer({ kind: "ok", data: RESULT_ENVELOPE }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Du sparte halvparten." }),
+    ).toBeInTheDocument();
+    expect(postAction).toHaveBeenCalledOnce();
   });
 });

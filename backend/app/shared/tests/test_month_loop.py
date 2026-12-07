@@ -16,7 +16,13 @@ from app.shared.engine.actions import ActionModel, ContinueAction, StartAction
 from app.shared.engine.content_model import Event
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, selection_key, store_key
-from app.shared.engine.facts import DERIVED_FLAGS, FACTS, default_facts, merged_facts
+from app.shared.engine.facts import (
+    DERIVED_FLAGS,
+    FACTS,
+    default_facts,
+    event_flags_set,
+    merged_facts,
+)
 from app.shared.engine.kernel import MONTH_SLOTS, Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
@@ -255,6 +261,32 @@ def test_a_month_step_that_writes_another_slices_section_is_refused() -> None:
         _continue(kernel, _started(kernel))
 
 
+def test_a_month_step_that_refuses_is_a_kernel_error_not_a_turn_refusal() -> None:
+    def refuse(state: Any, ctx: KernelContext, month: int) -> Any:
+        raise ActionRefused("cannot_continue", reason="stub")
+
+    kernel = _kernel(lambda b: b.add_month_step("income", 10, refuse))
+    with pytest.raises(KernelError, match="the income step of 'steps' refused"):
+        _continue(kernel, _started(kernel))
+
+
+def test_each_month_step_reads_facts_of_the_state_the_steps_before_it_left() -> None:
+    # AD-21: a fresh context per step. `income` writes the section that the fact reads;
+    # `tax`, later in the same phase, must see the fact change in the same continue.
+    def tax(state: Any, ctx: KernelContext, month: int) -> Any:
+        steps = section(state, Steps)
+        return with_section(state, Steps(ran=[*steps.ran, f"tax saw {ctx.facts['owns_moped']}"]))
+
+    def register(b: KernelBuilder) -> None:
+        b.add_month_step("income", 10, _record("income"))
+        b.add_month_step("tax", 10, tax)
+        b.add_fact("owns_moped", 10, lambda state: bool(section(state, Steps).ran))
+
+    kernel = _kernel(register)
+    state = _continue(kernel, _started(kernel))
+    assert section(state, Steps).ran == ["income:2", "tax saw True"]
+
+
 def test_after_month_60_the_after_last_slot_runs_with_month_60_and_the_life_completes() -> None:
     kernel = _kernel(lambda b: b.add_month_step("ending", 10, _record("ending")))
     state = _at_month(kernel, _started(kernel), LAST_MONTH)
@@ -368,6 +400,16 @@ def test_age_in_months_bounds_the_range() -> None:
         14,
         15,
     ]
+
+
+@pytest.mark.parametrize("value", [frozenset({"has_job"}), {"has_job"}, ["has_job"], ("has_job",)])
+def test_content_flags_read_any_collection_of_names(value: object) -> None:
+    assert "has_job" in event_flags_set({**default_facts(), "content_flags": value})
+
+
+def test_content_flags_given_as_a_string_are_an_error_not_one_flag_per_letter() -> None:
+    with pytest.raises(TypeError, match="collection of flag names"):
+        event_flags_set({**default_facts(), "content_flags": "has_job"})
 
 
 def test_required_and_blocking_flags_and_seen_events() -> None:

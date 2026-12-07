@@ -1,11 +1,12 @@
 // The only code that talks to the server (AD-18). Types come from schema.d.ts, which
 // `npm run api:types` generates from the committed openapi.json; never write them by hand.
-// Account calls are never retried: a lost response is handled by the caller (AD-18). No game
-// request is retried yet either; retries with the same request_id come with Story 2.8.
+// Account calls are never retried: a lost response is handled by the caller (AD-18). Game
+// requests carry a client sequence number and time out after 15 s; ./game.ts retries a
+// game action with the same request_id and a failed `GET` (Story 2.8).
 import createClient, { type Client } from "openapi-fetch";
-import { beginRequest } from "./reset";
+import { beginRequest, currentEpoch } from "./reset";
 import type { components, paths } from "./schema";
-import { acceptEnvelope, setChrome, type GameEnvelope } from "./store";
+import { acceptEnvelope, actionSettled, nextSeq, setChrome, type GameEnvelope } from "./store";
 
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
 export type FieldCode = components["schemas"]["FieldCode"];
@@ -27,26 +28,32 @@ export type ResetBy = ResetRequested["reset_by"];
 /**
  * - `ok`: a 2xx, with its body.
  * - `refused`: the server answered with the envelope and a code the player can act on.
- * - `transport`: no answer, no envelope, or `unavailable` / `internal_error` (AD-13).
+ * - `transport`: no answer, no envelope, a timeout, or `unavailable` / `origin_refused`
+ *   (AD-13). `internal_error` is a transport failure too, marked `internalError`, so the
+ *   game client can stop at the second one for an action (Story 2.8).
  * - `aborted`: reset() ran, or the caller's own signal aborted, while the request was out;
  *   ignore the result.
  */
 export type ApiResult<T, E extends ErrorEnvelope | GameErrorEnvelope = ErrorEnvelope> =
   | { kind: "ok"; data: T }
   | { kind: "refused"; status: number; error: E }
-  | { kind: "transport" }
+  | { kind: "transport"; internalError?: true }
   | { kind: "aborted" };
 
-/** What a game call (`getGame`, `postAction`) answers. */
+/** What a game call answers. */
 export type GameApiResult = ApiResult<GameEnvelope, GameErrorEnvelope>;
+
+/** A game call's answer with its request's client sequence number (AD-18). */
+export type SequencedResult = GameApiResult & { seq: number };
+
+/** Every game request is aborted after this long, which counts as a transport failure. It is
+ *  above NFR-10's 10 s wake-up, so a cold start isn't cut off (Story 2.8). */
+export const GAME_TIMEOUT_MS = 15_000;
 
 // Infrastructure faults, not refusals: shown as a connection problem. `origin_refused` is
 // Caddy's answer when the Vercel proxy didn't send the origin secret (AD-12).
-const TRANSPORT_CODES: ReadonlySet<string> = new Set([
-  "unavailable",
-  "internal_error",
-  "origin_refused",
-]);
+// `internal_error` is handled below: ./game.ts counts it per action.
+const TRANSPORT_CODES: ReadonlySet<string> = new Set(["unavailable", "origin_refused"]);
 
 let client: Client<paths> | null = null;
 
@@ -82,28 +89,50 @@ function eitherSignal(first: AbortSignal, second: AbortSignal): AbortSignal {
 }
 
 /** Sends one request in the current epoch. `external` lets the caller abort it too (the
- *  entry check, AD-18); reset() always can. */
+ *  entry check, AD-18; «Prøv igjen»); reset() always can. A request still out after
+ *  `timeoutMs` is aborted and answers `transport`. */
 async function send<T, E extends ErrorEnvelope | GameErrorEnvelope = ErrorEnvelope>(
   call: (signal: AbortSignal) => Promise<Sent<T>>,
   external?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<ApiResult<T, E>> {
   const request = beginRequest();
   const aborted = () => request.stale() || external?.aborted === true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     if (aborted()) return { kind: "aborted" };
-    const signal = external ? eitherSignal(request.signal, external) : request.signal;
+    let signal = external ? eitherSignal(request.signal, external) : request.signal;
+    if (timeoutMs !== undefined) {
+      const timeout = new AbortController();
+      timer = setTimeout(() => timeout.abort(), timeoutMs);
+      signal = eitherSignal(signal, timeout.signal);
+    }
     const { data, error, response } = await call(signal);
     if (aborted()) return { kind: "aborted" };
     if (response.ok) return { kind: "ok", data: data as T };
-    if (isEnvelope<E>(error) && !TRANSPORT_CODES.has(error.code)) {
-      return { kind: "refused", status: response.status, error };
+    if (isEnvelope<E>(error)) {
+      if (error.code === "internal_error") return { kind: "transport", internalError: true };
+      if (!TRANSPORT_CODES.has(error.code)) {
+        return { kind: "refused", status: response.status, error };
+      }
     }
     return { kind: "transport" };
   } catch {
     return aborted() ? { kind: "aborted" } : { kind: "transport" };
   } finally {
+    clearTimeout(timer);
     request.done();
   }
+}
+
+/** Sends one game request with its sequence number, taken when it is sent, and the timeout. */
+async function sendGame(
+  call: (signal: AbortSignal) => Promise<Sent<GameEnvelope>>,
+  external?: AbortSignal,
+): Promise<SequencedResult> {
+  const seq = nextSeq();
+  const result = await send<GameEnvelope, GameErrorEnvelope>(call, external, GAME_TIMEOUT_MS);
+  return { ...result, seq };
 }
 
 /** `POST /api/account`: create a user; a 204 sets the session cookie. */
@@ -126,7 +155,7 @@ export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefi
 
 /** `PUT /api/account/password`: change the player's password with the current one (FR-4). A
  *  204 gives this device a new session and cookie and logs every other device out, so a
- *  request still in flight with the old cookie gets a `401`.
+ *  request with the old cookie that the server checks after the change gets a `401`.
  *  `403 wrong_password` carries the current password's field code, `422 invalid_input` the
  *  new password's, and a `401` means the session is gone (also when too many wrong passwords
  *  ended it). Never retried. */
@@ -162,26 +191,54 @@ export function completeReset(body: ResetCompleteBody): Promise<ApiResult<undefi
   return send((signal) => api().POST("/api/password-reset/complete", { body, signal }));
 }
 
+/** `GET /api/game` once, leaving the store alone: ./game.ts decides what the answer does
+ *  (the check before an input, AD-18). */
+export function fetchGame(signal?: AbortSignal): Promise<SequencedResult> {
+  return sendGame((inner) => api().GET("/api/game", { signal: inner }), signal);
+}
+
+/** Waits until no game action is out, at most `GAME_TIMEOUT_MS`, or until `signal` aborts.
+ *  Answers false when it aborted. */
+async function waitForAction(signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const outcome = await Promise.race([
+    actionSettled().then(() => true),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), GAME_TIMEOUT_MS);
+    }),
+    new Promise<boolean>((resolve) => {
+      onAbort = () => resolve(false);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    }),
+  ]);
+  clearTimeout(timer);
+  if (onAbort) signal?.removeEventListener("abort", onAbort);
+  return outcome;
+}
+
 /** `GET /api/game`: the game, or `401 not_logged_in`. Also the session check (AD-18).
- *  Every `200` goes into the game store, the entry check's and login's included.
- *  `signal` lets the entry check be cancelled when a form is submitted. */
-export async function getGame(signal?: AbortSignal): Promise<GameApiResult> {
-  const result = await send<GameEnvelope, GameErrorEnvelope>(
-    (inner) => api().GET("/api/game", { signal: inner }),
-    signal,
-  );
-  if (result.kind === "ok") {
-    acceptEnvelope(result.data);
+ *  It waits while a game action is out, so it doesn't overtake it, but at most the request
+ *  timeout or until `signal` aborts (Story 2.8); the sequence and `state_version` checks
+ *  still order the answers. Every `200` goes into the game store, the entry check's and
+ *  login's included, unless a newer one is held. `signal` lets the entry check be
+ *  cancelled when a form is submitted. */
+export async function getGame(signal?: AbortSignal): Promise<SequencedResult> {
+  const epoch = currentEpoch();
+  const waited = await waitForAction(signal);
+  if (!waited || epoch !== currentEpoch()) return { kind: "aborted", seq: 0 };
+  const result = await fetchGame(signal);
+  if (result.kind === "ok" && acceptEnvelope(result.data, result.seq)) {
     // A fresh game replaces any earlier refusal or network line.
     setChrome(null);
   }
   return result;
 }
 
-/** `POST /api/game/actions`: one game request, sent once (AD-4). Only sendAction in
- *  ./game.ts calls it; it decides what the answer does to the store. */
-export function postAction(body: GameRequest): Promise<GameApiResult> {
-  return send<GameEnvelope, GameErrorEnvelope>((signal) =>
-    api().POST("/api/game/actions", { body, signal }),
-  );
+/** `POST /api/game/actions`: one game request (AD-4). Only ./game.ts calls it, with the
+ *  same body for every retry of an action; it decides what the answer does to the store.
+ *  `signal` lets «Prøv igjen» abort an attempt that is still out. */
+export function postAction(body: GameRequest, signal?: AbortSignal): Promise<SequencedResult> {
+  return sendGame((inner) => api().POST("/api/game/actions", { body, signal: inner }), signal);
 }

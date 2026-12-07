@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  EVENT_ENVELOPE,
+  EVENT_VIEW,
   HUB_VIEW,
   NONE_ENVELOPE,
   NONE_VIEW,
@@ -12,31 +14,60 @@ import {
   SETUP_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
-import type { GameApiResult, GameRequest } from "./client";
+import type { GameApiResult, GameRequest, SequencedResult } from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  OFFLINE_MESSAGE,
+  ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
   SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
   TRANSPORT_MESSAGE,
 } from "./messages";
 
+// The client's game calls. Each answer gets the next sequence number when it is sent, as in
+// the real client; getGame feeds the store as the real one does.
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
+const fetchGame = vi.fn<() => Promise<GameApiResult>>();
 const getGame = vi.fn<() => Promise<GameApiResult>>();
-vi.mock("./client", () => ({
-  postAction: (body: GameRequest) => postAction(body),
-  getGame: () => getGame(),
-}));
+vi.mock("./client", async () => {
+  const store = await import("./store");
+  const epochs = await import("./reset");
+  const sequenced = async (answer: Promise<GameApiResult>): Promise<SequencedResult> => {
+    const seq = store.nextSeq();
+    return { ...(await answer), seq };
+  };
+  return {
+    postAction: (body: GameRequest) => sequenced(postAction(body)),
+    fetchGame: () => sequenced(fetchGame()),
+    // As the real one: it waits while an action is out, and sends nothing after a reset().
+    getGame: async (): Promise<SequencedResult> => {
+      const epoch = epochs.currentEpoch();
+      await store.actionSettled();
+      if (epoch !== epochs.currentEpoch()) return { kind: "aborted", seq: 0 };
+      const result = await sequenced(getGame());
+      if (result.kind === "ok" && store.acceptEnvelope(result.data, result.seq)) {
+        store.setChrome(null);
+      }
+      return result;
+    },
+  };
+});
 const announce = vi.fn<(message: string) => void>();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
   clearAnnouncements: () => {},
 }));
 
-const { sendAction, useGame } = await import("./game");
+const { loadGame, onLoggedOut, retryNow, sendAction, useGame } = await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, acceptView, closeResult, getSnapshot, subscribe } = await import("./store");
+const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, subscribe } =
+  await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
+const CHOICE = { type: "gift_choice", option: 1 } as const;
+const TRANSPORT: GameApiResult = { kind: "transport" };
+const INTERNAL: GameApiResult = { kind: "transport", internalError: true };
 
 function refusal(status: number, code: string, state: unknown): GameApiResult {
   return {
@@ -46,13 +77,45 @@ function refusal(status: number, code: string, state: unknown): GameApiResult {
   };
 }
 
+function accept(value = NONE_ENVELOPE): void {
+  acceptEnvelope(value, nextSeq());
+}
+
+/** A request that stays out until `answer` is called. */
+function held(): { promise: Promise<GameApiResult>; answer: (result: GameApiResult) => void } {
+  let answer: (result: GameApiResult) => void = () => {};
+  const promise = new Promise<GameApiResult>((resolve) => (answer = resolve));
+  return { promise, answer };
+}
+
+let visibility: DocumentVisibilityState = "visible";
+let online = true;
+Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+Object.defineProperty(navigator, "onLine", { configurable: true, get: () => online });
+
+function setVisibility(value: DocumentVisibilityState): void {
+  visibility = value;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+function setOnline(value: boolean): void {
+  online = value;
+  window.dispatchEvent(new Event(value ? "online" : "offline"));
+}
+
+const bodies = () => postAction.mock.calls.map(([body]) => body);
+
 beforeEach(() => {
-  acceptEnvelope(NONE_ENVELOPE);
+  accept();
 });
 
 afterEach(() => {
+  if (visibility !== "visible") setVisibility("visible");
+  if (!online) setOnline(true);
   reset();
+  vi.useRealTimers();
   postAction.mockReset();
+  fetchGame.mockReset();
   getGame.mockReset();
   announce.mockReset();
 });
@@ -61,26 +124,37 @@ describe("sendAction", () => {
   it("builds the request from the shown view with a new request_id each time", async () => {
     postAction.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     expect(await sendAction(START, NONE_VIEW)).toBe("sent");
-    acceptEnvelope(NONE_ENVELOPE);
+    accept();
     await sendAction(START, NONE_VIEW);
-    const [first, second] = postAction.mock.calls.map(([body]) => body);
+    const [first, second] = bodies();
     expect(first).toMatchObject({ playthrough_id: null, month: 1, action: START });
     expect(first.request_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(first.request_id).not.toBe(second.request_id);
   });
 
   it("is single-flight: a second call while one is out sends nothing", async () => {
-    let answer: (result: GameApiResult) => void = () => {};
-    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
-    const first = sendAction(START, NONE_VIEW);
-    expect(getSnapshot().pending).toBe(true);
+    const first = held();
+    postAction.mockReturnValueOnce(first.promise);
+    const sent = sendAction(START, NONE_VIEW);
+    expect(getSnapshot().pendingAction).toMatchObject({ action: START, stillTrying: false });
     expect(announce).toHaveBeenCalledWith(SAVING_MESSAGE);
     expect(await sendAction(START, NONE_VIEW)).toBe("busy");
-    answer({ kind: "ok", data: SETUP_ENVELOPE });
-    expect(await first).toBe("sent");
+    first.answer({ kind: "ok", data: SETUP_ENVELOPE });
+    expect(await sent).toBe("sent");
     expect(postAction).toHaveBeenCalledOnce();
-    expect(getSnapshot().pending).toBe(false);
+    expect(getSnapshot().pendingAction).toBeNull();
     expect(getSnapshot().envelope).toEqual(SETUP_ENVELOPE);
+  });
+
+  it("keeps the pending action and its body in the store until it settles", async () => {
+    const first = held();
+    postAction.mockReturnValueOnce(first.promise);
+    const sent = sendAction(START, NONE_VIEW);
+    await vi.waitFor(() => expect(postAction).toHaveBeenCalledOnce());
+    expect(getSnapshot().pendingAction?.request).toEqual(bodies()[0]);
+    first.answer({ kind: "ok", data: SETUP_ENVELOPE });
+    await sent;
+    expect(getSnapshot().pendingAction).toBeNull();
   });
 
   it("a 409 with the same playthrough shows the start again with the figures line", async () => {
@@ -90,7 +164,7 @@ describe("sendAction", () => {
     expect(getSnapshot().envelope?.state).toEqual(newer);
     expect(getSnapshot().chrome).toBe(FIGURES_CHANGED_MESSAGE);
     expect(announce).toHaveBeenLastCalledWith(FIGURES_CHANGED_MESSAGE);
-    expect(getGame).not.toHaveBeenCalled();
+    expect(fetchGame).not.toHaveBeenCalled();
   });
 
   it("a 409 whose view names another playthrough says it changed on another device", async () => {
@@ -100,51 +174,470 @@ describe("sendAction", () => {
     expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
   });
 
-  it("a refusal with state null asks GET /api/game once", async () => {
+  it.each(["wrong_month", "already_chosen", "wrong_step", "plan_changed"])(
+    "the turn refusal %s takes its view and shows the other-device line",
+    async (code) => {
+      accept(EVENT_ENVELOPE);
+      postAction.mockResolvedValue(refusal(409, code, HUB_VIEW));
+      expect(await sendAction({ type: "event_choice", option: 1 }, EVENT_VIEW)).toBe("refused");
+      expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+      expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+      expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
+      expect(getSnapshot().pendingAction).toBeNull();
+    },
+  );
+
+  it("a refusal with state null never touches the store, and asks GET /api/game once", async () => {
     postAction.mockResolvedValue(refusal(422, "invalid_input", null));
-    getGame.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
-    expect(await sendAction(START, NONE_VIEW)).toBe("refetched");
-    expect(getGame).toHaveBeenCalledOnce();
+    const answer = held();
+    fetchGame.mockReturnValueOnce(answer.promise);
+    const sent = sendAction(START, NONE_VIEW);
+    await vi.waitFor(() => expect(fetchGame).toHaveBeenCalledOnce());
+    expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+    answer.answer({ kind: "ok", data: NONE_ENVELOPE });
+    expect(await sent).toBe("refetched");
     expect(getSnapshot().chrome).toBeNull();
   });
 
   it("a 401 on that refetch resets the client and reports the logout", async () => {
     postAction.mockResolvedValue(refusal(422, "invalid_input", null));
-    getGame.mockResolvedValue(refusal(401, "not_logged_in", null));
+    fetchGame.mockResolvedValue(refusal(401, "not_logged_in", null));
     expect(await sendAction(START, NONE_VIEW)).toBe("logged-out");
     expect(getSnapshot().envelope).toBeNull();
   });
 
-  it("a transport failure on that refetch shows and announces the transport line", async () => {
+  it("a transport failure on that refetch unlocks and fetches the game again later", async () => {
+    vi.useFakeTimers();
     postAction.mockResolvedValue(refusal(422, "invalid_input", null));
-    getGame.mockResolvedValue({ kind: "transport" });
+    fetchGame.mockResolvedValue(TRANSPORT);
+    getGame.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
     expect(await sendAction(START, NONE_VIEW)).toBe("transport");
-    expect(getSnapshot()).toMatchObject({ pending: false, chrome: TRANSPORT_MESSAGE });
-    expect(announce).toHaveBeenLastCalledWith(TRANSPORT_MESSAGE);
-    expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, offline: true });
+    expect(announce).toHaveBeenLastCalledWith(OFFLINE_MESSAGE);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(getSnapshot().offline).toBe(false);
   });
 
-  it("a 401 resets the client and reports the logout", async () => {
+  it("a 401 resets the client, reports the logout and tells the listeners", async () => {
+    const listener = vi.fn();
+    const stop = onLoggedOut(listener);
     postAction.mockResolvedValue(refusal(401, "not_logged_in", null));
     expect(await sendAction(START, NONE_VIEW)).toBe("logged-out");
+    stop();
     expect(getSnapshot().envelope).toBeNull();
-    expect(getGame).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(fetchGame).not.toHaveBeenCalled();
+  });
+});
+
+describe("retries (FR-6, AD-18)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
   });
 
-  it("a transport failure shows the transport line and unlocks", async () => {
-    postAction.mockResolvedValue({ kind: "transport" });
-    expect(await sendAction(START, NONE_VIEW)).toBe("transport");
-    expect(getSnapshot()).toMatchObject({ pending: false, chrome: TRANSPORT_MESSAGE });
-    expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+  it("a lost response is retried at 2 s with the same body, and the replay opens the result", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    const replayed = envelope(HUB_VIEW, { result: { result_id: RESULT_ID, replayed: true } });
+    postAction.mockResolvedValueOnce({ kind: "ok", data: replayed });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
     expect(postAction).toHaveBeenCalledOnce();
+    // Locked and «Lagrer …» while it waits; the gate is unchanged.
+    expect(getSnapshot().pendingAction).not.toBeNull();
+    expect(getSnapshot().envelope).toEqual(SETUP_ENVELOPE);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(postAction).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await sent).toBe("sent");
+    const [first, second] = bodies();
+    expect(second).toEqual(first);
+    expect(getSnapshot().session?.shownResult).toBe(RESULT_ID);
+    expect(getSnapshot().pendingAction).toBeNull();
+  });
+
+  it("a GET sent after the retry and answered first still lets the replay open the result", async () => {
+    // getGame waits behind an action at most the request timeout, so on a slow line a GET
+    // (from /meny or a remount) can be sent after a retry and answer before it.
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    const retry = held();
+    postAction.mockReturnValueOnce(retry.promise);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(postAction).toHaveBeenCalledTimes(2);
+    accept(envelope(HUB_VIEW));
+    retry.answer({
+      kind: "ok",
+      data: envelope(HUB_VIEW, { result: { result_id: RESULT_ID, replayed: true } }),
+    });
+    expect(await sent).toBe("sent");
+    expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+    expect(getSnapshot().session?.shownResult).toBe(RESULT_ID);
+  });
+
+  it("a late replay opens no result when a later move is already held", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    const retry = held();
+    postAction.mockReturnValueOnce(retry.promise);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    const later = { ...HUB_VIEW, state_version: HUB_VIEW.state_version + 1 };
+    accept(envelope(later));
+    retry.answer({
+      kind: "ok",
+      data: envelope(HUB_VIEW, { result: { result_id: RESULT_ID, replayed: true } }),
+    });
+    expect(await sent).toBe("sent");
+    expect(getSnapshot().envelope?.state).toEqual(later);
+    expect(getSnapshot().session?.shownResult).toBeNull();
+  });
+
+  it("retries 2, 5 and 10 s after each failure, then every 30 s", async () => {
+    postAction.mockResolvedValue(TRANSPORT);
+    void sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    const calls = [1];
+    for (const wait of [2000, 5000, 10000, 30000, 30000]) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(postAction).toHaveBeenCalledTimes(calls.length);
+      await vi.advanceTimersByTimeAsync(1);
+      calls.push(1);
+      expect(postAction).toHaveBeenCalledTimes(calls.length);
+    }
+    expect(new Set(bodies().map((body) => body.request_id)).size).toBe(1);
+  });
+
+  it("a 30 s retry waits while the tab is hidden and runs at once when it is visible", async () => {
+    postAction.mockResolvedValue(TRANSPORT);
+    void sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2000 + 5000 + 10000);
+    expect(postAction).toHaveBeenCalledTimes(4);
+    setVisibility("hidden");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(postAction).toHaveBeenCalledTimes(4);
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(postAction).toHaveBeenCalledTimes(5);
+  });
+
+  it.each<[string, GameApiResult]>([
+    ["no answer, a timeout or no JSON code", TRANSPORT],
+    ["the first internal_error", INTERNAL],
+  ])("%s is a transport failure: retried, offline set", async (_, failure) => {
+    postAction.mockResolvedValueOnce(failure);
+    postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getSnapshot().offline).toBe(true);
+    expect(announce).toHaveBeenLastCalledWith(OFFLINE_MESSAGE);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await sent).toBe("sent");
+    // The next successful answer clears it, and coming back is announced once.
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
+    expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+  });
+
+  it("a second internal_error ends it: no more retries, unlocked, the transport line", async () => {
+    postAction.mockResolvedValueOnce(INTERNAL);
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    postAction.mockResolvedValueOnce(INTERNAL);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000 + 5000);
+    expect(await sent).toBe("transport");
+    expect(postAction).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({
+      pendingAction: null,
+      offline: false,
+      chrome: TRANSPORT_MESSAGE,
+    });
+    expect(announce).toHaveBeenLastCalledWith(TRANSPORT_MESSAGE);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(postAction).toHaveBeenCalledTimes(3);
+  });
+
+  it("a refusal on a retry is a refusal: no more retries", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    postAction.mockResolvedValueOnce(refusal(409, "already_chosen", HUB_VIEW));
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await sent).toBe("refused");
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+    // Any server answer ends the offline state the failure set, so the controls unlock.
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(postAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("still trying after saving_notice_s: announced once, «Prøv igjen» sends now", async () => {
+    const first = held();
+    postAction.mockReturnValueOnce(first.promise);
+    postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(getSnapshot().pendingAction?.stillTrying).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(getSnapshot().pendingAction?.stillTrying).toBe(true);
+    expect(announce).toHaveBeenLastCalledWith(STILL_TRYING_MESSAGE);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(announce.mock.calls.filter(([m]) => m === STILL_TRYING_MESSAGE)).toHaveLength(1);
+
+    retryNow();
+    expect(await sent).toBe("sent");
+    expect(postAction).toHaveBeenCalledTimes(2);
+    expect(bodies()[1]).toEqual(bodies()[0]);
+    // The first attempt's late answer is ignored.
+    first.answer({ kind: "transport" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(postAction).toHaveBeenCalledTimes(2);
+    expect(getSnapshot().session?.shownResult).toBe(RESULT_ID);
+  });
+
+  it("«Prøv igjen» during the wait sends at once, and only once", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    retryNow();
+    expect(await sent).toBe("sent");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(postAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("online sends a waiting retry at once", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    setOnline(false);
+    setOnline(true);
+    expect(await sent).toBe("sent");
+    expect(postAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("reset() cancels every pending retry", async () => {
+    postAction.mockResolvedValue(TRANSPORT);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    reset();
+    expect(await sent).toBe("aborted");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, offline: false });
+  });
+});
+
+describe("offline (FR-8)", () => {
+  it("locks, sends nothing, queues nothing, and announces each way once", async () => {
+    getGame.mockResolvedValue({ kind: "ok", data: NONE_ENVELOPE });
+    setOnline(false);
+    expect(getSnapshot().offline).toBe(true);
+    expect(announce).toHaveBeenCalledExactlyOnceWith(OFFLINE_MESSAGE);
+    expect(await sendAction(START, NONE_VIEW)).toBe("offline");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot().pendingAction).toBeNull();
+
+    setOnline(true);
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce).toHaveBeenLastCalledWith(ONLINE_AGAIN_MESSAGE);
+    expect(announce).toHaveBeenCalledTimes(2);
+    // Nothing was queued: coming back sends no action, and fetches the game once.
+    await vi.waitFor(() => expect(getGame).toHaveBeenCalledOnce());
+    expect(postAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("the check before an input (FR-8)", () => {
+  beforeEach(() => {
+    accept(SETUP_ENVELOPE);
+  });
+
+  it("after a return to the tab, a changed game drops the input and shows the notice", async () => {
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("dropped");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, chrome: OTHER_DEVICE_MESSAGE });
+    expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
+  });
+
+  it("after a return to the tab, an unchanged game sends the input, and only once", async () => {
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    expect(fetchGame).toHaveBeenCalledOnce();
+    expect(postAction).toHaveBeenCalledOnce();
+    // The return is used up: the next input goes straight out.
+    accept(SETUP_ENVELOPE);
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(fetchGame).toHaveBeenCalledOnce();
+  });
+
+  it("after idle_refetch_s, the game is fetched before the input", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    fetchGame.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    vi.setSystemTime(Date.now() + 299_000);
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(fetchGame).not.toHaveBeenCalled();
+
+    accept(SETUP_ENVELOPE);
+    vi.setSystemTime(Date.now() + 300_000);
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(fetchGame).toHaveBeenCalledOnce();
+  });
+
+  it("«Prøv igjen» during a slow check sends a new check, and a changed game still drops the input", async () => {
+    vi.useFakeTimers();
+    setVisibility("hidden");
+    setVisibility("visible");
+    const slow = held();
+    fetchGame.mockReturnValueOnce(slow.promise);
+    fetchGame.mockResolvedValueOnce({ kind: "ok", data: envelope(HUB_VIEW) });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(getSnapshot().pendingAction?.stillTrying).toBe(true);
+    retryNow();
+    expect(await sent).toBe("dropped");
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, chrome: OTHER_DEVICE_MESSAGE });
+    // The first check's late answer changes nothing.
+    slow.answer({ kind: "ok", data: SETUP_ENVELOPE });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+  });
+
+  it("uses the envelope's client_times: still trying at 8 s, a check after 60 s idle", async () => {
+    vi.useFakeTimers();
+    const times = { saving_notice_s: 8, idle_refetch_s: 60 };
+    accept(envelope(SETUP_VIEW, { client_times: times }));
+    const first = held();
+    postAction.mockReturnValueOnce(first.promise);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(getSnapshot().pendingAction?.stillTrying).toBe(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(getSnapshot().pendingAction?.stillTrying).toBe(true);
+    first.answer({ kind: "ok", data: envelope(SETUP_VIEW, { client_times: times }) });
+    expect(await sent).toBe("sent");
+
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(SETUP_VIEW, { client_times: times }),
+    });
+    fetchGame.mockResolvedValue({
+      kind: "ok",
+      data: envelope(SETUP_VIEW, { client_times: times }),
+    });
+    vi.setSystemTime(Date.now() + 59_000);
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(fetchGame).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() + 60_000);
+    await sendAction(CHOICE, SETUP_VIEW);
+    expect(fetchGame).toHaveBeenCalledOnce();
+  });
+
+  it("a failed check drops the input, sets offline and fetches the game again later", async () => {
+    vi.useFakeTimers();
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue(TRANSPORT);
+    getGame.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("dropped");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, offline: true });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("offline");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(getSnapshot().offline).toBe(false);
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("a 401 on the check logs out at once: no send, no offline bar", async () => {
+    const listener = vi.fn();
+    const stop = onLoggedOut(listener);
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue(refusal(401, "not_logged_in", null));
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("logged-out");
+    stop();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot()).toMatchObject({ envelope: null, pendingAction: null, offline: false });
+  });
+});
+
+describe("loading the game", () => {
+  it("a failed load sets offline and is retried on the schedule", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    expect((await loadGame()).kind).toBe("transport");
+    expect(getSnapshot()).toMatchObject({ envelope: null, offline: true });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(getGame).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({ envelope: NONE_ENVELOPE, offline: false });
+  });
+
+  it("«Prøv igjen» on a failed load fetches at once", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    await loadGame();
+    retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("online during a failed load's retry fetches at once", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    await loadGame();
+    setOnline(false);
+    setOnline(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(getSnapshot()).toMatchObject({ envelope: NONE_ENVELOPE, offline: false });
+  });
+
+  it("a 401 on a retried load resets and tells the listeners", async () => {
+    vi.useFakeTimers();
+    const listener = vi.fn();
+    const stop = onLoggedOut(listener);
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce(refusal(401, "not_logged_in", null));
+    await loadGame();
+    await vi.advanceTimersByTimeAsync(2000);
+    stop();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(getSnapshot().envelope).toBeNull();
   });
 });
 
 describe("the gift choice and its result", () => {
-  const CHOICE = { type: "gift_choice", option: 1 } as const;
-
   beforeEach(() => {
-    acceptEnvelope(SETUP_ENVELOPE);
+    accept(SETUP_ENVELOPE);
   });
 
   it("sends the shown calendar's month and opens the result in the same update", async () => {
@@ -161,7 +654,7 @@ describe("the gift choice and its result", () => {
     };
     expect(await sendAction(CHOICE, shown)).toBe("sent");
     stop();
-    expect(postAction.mock.calls[0][0]).toMatchObject({
+    expect(bodies()[0]).toMatchObject({
       playthrough_id: PLAYTHROUGH_ID,
       month: 14,
       action: CHOICE,
@@ -188,7 +681,7 @@ describe("the gift choice and its result", () => {
     await sendAction(CHOICE, SETUP_VIEW);
     closeResult();
     expect(getSnapshot().session?.shownResult).toBeNull();
-    acceptView(RESULT_ENVELOPE.state);
+    acceptView(RESULT_ENVELOPE.state, nextSeq());
     expect(getSnapshot().session?.shownResult).toBeNull();
   });
 
@@ -205,7 +698,7 @@ describe("the gift choice and its result", () => {
   });
 
   it("a GET's envelope opens no result", () => {
-    acceptEnvelope(envelope(RESULT_ENVELOPE.state));
+    accept(envelope(RESULT_ENVELOPE.state));
     expect(getSnapshot().session?.shownResult).toBeNull();
   });
 });
@@ -214,15 +707,40 @@ describe("the game store", () => {
   it("reset() clears it", () => {
     expect(getSnapshot().envelope).not.toBeNull();
     reset();
-    expect(getSnapshot()).toEqual({ envelope: null, session: null, pending: false, chrome: null });
+    expect(getSnapshot()).toEqual({
+      envelope: null,
+      session: null,
+      pendingAction: null,
+      offline: false,
+      chrome: null,
+      heldSeq: 0,
+      lastAnswerAt: null,
+    });
+  });
+
+  it("ignores an answer to a request sent before the held one's (a stale answer)", () => {
+    reset();
+    const seven = nextSeq();
+    const eight = nextSeq();
+    expect(acceptEnvelope(SETUP_ENVELOPE, eight)).toBe(true);
+    expect(acceptEnvelope(envelope(HUB_VIEW), seven)).toBe(false);
+    expect(getSnapshot().envelope).toEqual(SETUP_ENVELOPE);
+  });
+
+  it("ignores a lower state_version for the same playthrough, not for another", () => {
+    reset();
+    accept(envelope(HUB_VIEW));
+    expect(acceptEnvelope(SETUP_ENVELOPE, nextSeq())).toBe(false);
+    expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+    expect(acceptEnvelope(NONE_ENVELOPE, nextSeq())).toBe(true);
   });
 
   it("clears the page-session record when the playthrough changes", () => {
     const before = getSnapshot().session;
     expect(before).toEqual({ playthroughId: null, shownResult: null });
-    acceptEnvelope(NONE_ENVELOPE);
+    accept(NONE_ENVELOPE);
     expect(getSnapshot().session).toBe(before);
-    acceptEnvelope(SETUP_ENVELOPE);
+    accept(SETUP_ENVELOPE);
     expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID, shownResult: null });
     expect(getSnapshot().session).not.toBe(before);
   });
@@ -231,25 +749,26 @@ describe("the game store", () => {
     // Story 2.10 (AD-18). Player A chose in the gift; A logs out before the answer; B logs
     // in. The client answers `aborted` for a request sent before reset() (client.test.ts,
     // «ignores an answer that arrives after reset()»), so the mock answers that here.
-    acceptEnvelope(SETUP_ENVELOPE);
-    let answerA: (result: GameApiResult) => void = () => {};
-    postAction.mockImplementation(() => new Promise((resolve) => (answerA = resolve)));
+    accept(SETUP_ENVELOPE);
+    const a = held();
+    postAction.mockReturnValueOnce(a.promise);
     const sent = sendAction({ type: "gift_choice", option: 0 }, SETUP_VIEW);
     await vi.waitFor(() => expect(postAction).toHaveBeenCalledOnce());
 
     reset(); // A's «Logg ut»
     const announcedBefore = announce.mock.calls.length;
     const bEnvelope = envelope({ ...NONE_VIEW, nickname: "Bent" });
-    acceptEnvelope(bEnvelope); // B's GET /api/game after the login
-    answerA({ kind: "aborted" });
+    accept(bEnvelope); // B's GET /api/game after the login
+    a.answer({ kind: "aborted" });
 
     expect(await sent).toBe("aborted");
     // Nothing from A's request is announced to B.
     expect(announce.mock.calls.length).toBe(announcedBefore);
-    expect(getSnapshot()).toEqual({
+    expect(getSnapshot()).toMatchObject({
       envelope: bEnvelope,
       session: { playthroughId: null, shownResult: null },
-      pending: false,
+      pendingAction: null,
+      offline: false,
       chrome: null,
     });
   });
@@ -257,14 +776,14 @@ describe("the game store", () => {
   it("useGame re-renders with each change", () => {
     const { result } = renderHook(() => useGame());
     expect(result.current.envelope).toEqual(NONE_ENVELOPE);
-    act(() => acceptEnvelope(SETUP_ENVELOPE));
+    act(() => accept(SETUP_ENVELOPE));
     expect(result.current.envelope).toEqual(SETUP_ENVELOPE);
   });
 });
 
 describe("continue (Story 2.6)", () => {
   beforeEach(() => {
-    acceptEnvelope(envelope(HUB_VIEW));
+    accept(envelope(HUB_VIEW));
   });
 
   it("sends the shown month and plan_version, and its answer opens no result", async () => {
@@ -281,7 +800,7 @@ describe("continue (Story 2.6)", () => {
     });
     expect(getSnapshot().envelope).toEqual(QUIET_ENVELOPE);
     expect(getSnapshot().session?.shownResult).toBeNull();
-    expect(getSnapshot().pending).toBe(false);
+    expect(getSnapshot().pendingAction).toBeNull();
   });
 
   it("cannot_continue shows the server's own message", async () => {
