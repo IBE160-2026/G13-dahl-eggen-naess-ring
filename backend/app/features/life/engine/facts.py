@@ -22,11 +22,11 @@ def provide_avatar_done(state: BaseModel) -> bool:
     return section(state, LifeSection).look is not None
 
 
+def provide_content_flags(state: BaseModel) -> frozenset[str]:
+    """`content_flags`: the content flags that are set, for the selection step (Story 2.6)."""
+    return frozenset(section(state, LifeSection).flags)
+
+
 def provide_fixed_costs(state: BaseModel) -> int:
     """`fixed_costs`: the monthly costs choices started, in whole kroner (Story 2.5)."""
     return sum(cost.amount for cost in section(state, LifeSection).costs)
-
-
-def provide_content_flags(state: BaseModel) -> frozenset[str]:
-    """`content_flags`: the content flags options set and have not cleared (Story 8.1)."""
-    return frozenset(section(state, LifeSection).flags)

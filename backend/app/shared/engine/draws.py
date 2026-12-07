@@ -52,6 +52,12 @@ def pengegave_key() -> str:
     return "pengegave:start"
 
 
+def selection_key(kind: str) -> str:
+    """The selection step's draw of one `kind` (`event`) among the month's eligible
+    candidates, sorted by content id (AD-6, AD-8); the draw stores the index."""
+    return f"selection:{kind}"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

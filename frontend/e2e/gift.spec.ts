@@ -93,12 +93,12 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
   await expect(page).toHaveTitle("Hjem · LifeMode");
 
   // After a reload no result gate shows.
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeVisible();
   expect(requests.offOrigin).toEqual([]);
 });
 

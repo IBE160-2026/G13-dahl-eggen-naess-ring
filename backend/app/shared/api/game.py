@@ -94,8 +94,10 @@ def build_game_router(kernel: Kernel) -> APIRouter:
         401: {"model": error_type, "description": "`not_logged_in`: no valid session."},
         409: {
             "model": error_type,
-            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the "
-            "game has moved on; `wrong_step`: an earlier setup step comes first.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: "
+            "the turn or the game has moved on; `wrong_step`: an earlier setup step comes "
+            "first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life "
+            "is over.",
         },
         422: {
             "model": error_type,

@@ -2,7 +2,8 @@
 
 The mirror is the room: one layer per belonging, in `lists.yaml`'s `room_layers` order,
 each in the one state its flags select. The flags are the playthrough's
-(`playthrough_flags`: the derived flags of the facts and the content flags), never
+(`event_flags_set`: the derived flags of the facts and the content flags, the same
+function the selection step reads), never
 device state, so a reload or another device shows the same room. With no playthrough
 the facts are their defaults, so the room shows each layer's default state from the
 library a start would pin now.
@@ -22,7 +23,7 @@ from pydantic import BaseModel
 
 from app.shared.engine.content_model import ContentIdMissing, LibraryVersion, RoomState
 from app.shared.engine.context import EffectTable, ViewContext
-from app.shared.engine.facts import playthrough_flags
+from app.shared.engine.facts import event_flags_set
 from app.shared.engine.format import render
 from app.shared.engine.results import ResultEntry, ResultsSection
 from app.shared.engine.state import section
@@ -102,7 +103,7 @@ def build_room(vctx: ViewContext) -> RoomPart | None:
     library = vctx.content if vctx.content is not None else vctx.start_content
     if library is None:
         return None
-    states = current_states(library, playthrough_flags(vctx.facts, library))
+    states = current_states(library, event_flags_set(vctx.facts))
     alt = " ".join(state.text for state in states)
     results = []
     if vctx.state is not None and vctx.content is not None:

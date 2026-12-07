@@ -1,13 +1,15 @@
-// The page session's epoch (AD-18). reset() aborts every request in flight and starts a new
-// epoch, so no response to a request sent before it is used after it. Logout, deletion and a
-// completed sign-up or reset call it, and so does a 401 on a game route. It clears the game
-// store and the live region too, so nothing from an earlier player shows or is read out
-// (Story 2.10). A caller announces its own message after reset(), never before.
+// The page session's epoch (AD-18). reset() aborts every request in flight, cancels every
+// pending retry and starts a new epoch, so no response to a request sent before it is used
+// after it. Logout, deletion and a completed sign-up or reset call it, and so does a 401 on
+// a game route. It clears the game store and the live region too, so nothing from an
+// earlier player shows or is read out (Story 2.10). A caller announces its own message after
+// reset(), never before.
 import { clearAnnouncements } from "@/shared/ui/LiveRegion/announce";
 import { clearStore } from "./store";
 
 let epoch = 0;
 const inFlight = new Set<AbortController>();
+const hooks = new Set<() => void>();
 
 export type TrackedRequest = {
   signal: AbortSignal;
@@ -31,10 +33,22 @@ export function beginRequest(): TrackedRequest {
   };
 }
 
+/** The current epoch, for a caller that waits before it sends (a GET behind an action). */
+export function currentEpoch(): number {
+  return epoch;
+}
+
+/** Runs `hook` on every reset(), after the store is cleared: the game client cancels its
+ *  retry timers there (Story 2.8). Only shared/api/ calls this. */
+export function onReset(hook: () => void): void {
+  hooks.add(hook);
+}
+
 export function reset(): void {
   for (const controller of inFlight) controller.abort();
   inFlight.clear();
   epoch += 1;
   clearStore();
+  for (const hook of hooks) hook();
   clearAnnouncements();
 }

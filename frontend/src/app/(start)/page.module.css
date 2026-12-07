@@ -1,4 +1,4 @@
-/* One column; two from 860px as in the mockup. The second column waits for the scene. */
+/* One column, the scene under the text; two from 860px as in the mockup, the scene right. */
 .hero {
   display: grid;
   gap: var(--space-5);

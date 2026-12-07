@@ -13,8 +13,15 @@
 // after the scene's own, so the image names every belonging. An unknown key draws nothing.
 // `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
 // behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
+// The stickers (UX-DR9, Story 2.6; mockup `.scene-stk` and `.stk`) sit over the scene as
+// siblings of the image, never inside `role="img"`, as a list read after it. A sticker
+// with `href` is a real link, its text saying the count or state; one without is plain
+// text. The page decides which. A sticker with blank text is left out, since nothing
+// would name it. Its icon sits in a coloured circle and is hidden from screen readers.
+import Link from "next/link";
 import { useId, useRef, type CSSProperties } from "react";
 import type { components } from "@/shared/api/schema";
+import { Icon, type IconName } from "../Icon/Icon";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
 import { useMarkerFit } from "./useMarkerFit";
@@ -24,6 +31,19 @@ export type SceneArt = "selfie" | "glad";
 export type RoomLayer = components["schemas"]["RoomLayerView"];
 /** The room the scene shows: the view's layers and the text alternative for them. */
 export type SceneRoom = { layers: RoomLayer[]; alt: string };
+
+/** The circle behind a sticker's icon (mockup: `--in`, `--cobalt`, `--ink`). */
+export type StickerTone = "money-in" | "cobalt" | "ink";
+
+/**
+ * A sticker: with `href`, a link to a built area, its text saying the count or state
+ * («2 nye»); without, plain text.
+ */
+export type SceneSticker = {
+  href?: string;
+  text: string;
+  icon?: { name: IconName; tone: StickerTone };
+};
 
 type SceneProps = {
   art: SceneArt;
@@ -37,6 +57,8 @@ type SceneProps = {
   dim?: boolean;
   /** The room from the view (`view.room`); an empty room when left out. */
   room?: SceneRoom | null;
+  /** Stickers over the scene, outside the image; on the hub none until an area is built. */
+  stickers?: readonly SceneSticker[];
 };
 
 const ARTS = { selfie: SelfieArt, glad: GladArt } as const;
@@ -78,12 +100,13 @@ export function roomStyle(layers: RoomLayer[] | undefined): CSSProperties {
   return style as CSSProperties;
 }
 
-export function Scene({ art, alt, marker, look, dim = false, room }: SceneProps) {
+export function Scene({ art, alt, marker, look, dim = false, room, stickers = [] }: SceneProps) {
   const Art = ARTS[art];
   // useId gives «:r1:»-style ids; keep only what is safe inside url(#…).
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const markerRef = useRef<HTMLDivElement>(null);
   useMarkerFit(markerRef, marker, styles.markerSmall);
+  const shown = stickers.filter((sticker) => sticker.text.trim() !== "");
 
   return (
     <div
@@ -108,6 +131,44 @@ export function Scene({ art, alt, marker, look, dim = false, room }: SceneProps)
           </div>
         )}
       </div>
+      {shown.length > 0 && (
+        // list-style: none drops the list in VoiceOver on Safari; the role keeps it a list.
+        <ul className={styles.stickers} data-testid="scene-stickers" role="list">
+          {shown.map((sticker, index) => (
+            <li key={`${index}:${sticker.href ?? sticker.text}`}>
+              <StickerPill sticker={sticker} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+function StickerPill({ sticker }: { sticker: SceneSticker }) {
+  const className = [styles.sticker, sticker.icon ? styles.withIcon : undefined]
+    .filter(Boolean)
+    .join(" ");
+  const content = (
+    <>
+      {sticker.icon && (
+        <span
+          className={styles.stickerIcon}
+          data-tone={sticker.icon.tone}
+          data-testid="sticker-icon"
+          aria-hidden="true"
+        >
+          <Icon name={sticker.icon.name} size="sm" />
+        </span>
+      )}
+      {sticker.text}
+    </>
+  );
+  return sticker.href ? (
+    <Link className={className} href={sticker.href}>
+      {content}
+    </Link>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }

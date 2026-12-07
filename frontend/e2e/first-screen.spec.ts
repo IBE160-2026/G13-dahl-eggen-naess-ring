@@ -1,5 +1,5 @@
 // Surface 01 and the page-level rows of spec 1.2's matrix, in all three browsers.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
@@ -12,6 +12,38 @@ const CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
   "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+const TEASERS = ["Første jobb", "Konsert lørdag?", "Kredittkort fra 18"];
+
+/**
+ * The mirror-selfie scene in the hero (Story 2.6, part 2): one image named by the mockup's
+ * alt, no marker, and the three teasers as plain text in a list outside the image, inside
+ * the scene's box. From 860px the scene stands right of the text; below, under the buttons.
+ */
+async function expectSceneWithTeasers(page: Page, width: number) {
+  const image = page.getByRole("img", { name: "En ungdom tar speilselfie på rommet sitt." });
+  await expect(image).toBeVisible();
+  await expect(page.getByTestId("scene-marker")).toHaveCount(0);
+
+  const stickers = page.getByTestId("scene-stickers");
+  await expect(stickers.getByRole("listitem")).toHaveText(TEASERS);
+  await expect(stickers.getByRole("link")).toHaveCount(0);
+  for (const text of TEASERS) await expect(stickers.getByText(text)).toBeVisible();
+  expect(
+    await image.evaluate((el, list) => el.contains(list), await stickers.elementHandle()),
+  ).toBe(false);
+
+  const scene = (await page.getByTestId("scene").boundingBox())!;
+  const list = (await stickers.boundingBox())!;
+  expect(list.x).toBeGreaterThanOrEqual(scene.x);
+  expect(list.y).toBeGreaterThanOrEqual(scene.y);
+  expect(list.x + list.width).toBeLessThanOrEqual(scene.x + scene.width);
+  expect(list.y + list.height).toBeLessThanOrEqual(scene.y + scene.height);
+
+  const buttons = (await page.getByRole("link", { name: "Logg inn" }).boundingBox())!;
+  if (width >= 860) expect(scene.x).toBeGreaterThan(buttons.x + buttons.width);
+  else expect(scene.y).toBeGreaterThan(buttons.y + buttons.height);
+}
 
 for (const width of WIDTHS) {
   test.describe(`first screen at ${width}px`, () => {
@@ -41,6 +73,7 @@ for (const width of WIDTHS) {
       );
       // No tabs or rail on 01.
       await expect(page.getByRole("navigation")).toHaveCount(0);
+      await expectSceneWithTeasers(page, width);
       await expectNoHorizontalScroll(page);
       await expectOneLiveRegion(page);
 
@@ -91,6 +124,59 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+// Story 2.6's criterion names 768px too, which WIDTHS doesn't hold: the tablet width, still
+// one column under the 860px break.
+test.describe("first screen at 768px", () => {
+  test.use({ viewport: { width: 768, height: 800 } });
+
+  test("shows the scene with no horizontal scroll and no serious axe findings", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expectSceneWithTeasers(page, 768);
+    await expectNoHorizontalScroll(page);
+    await expectNoSeriousAxeFindings(page);
+  });
+});
+
+// The stickers' stuck-on look (DESIGN «Stuck on», «Sticker»): tilted by position and
+// straightened on hover with motion on. Reduced motion is checked in the motion test below.
+test("the stickers tilt by position and straighten on hover", async ({ page }) => {
+  await page.goto("/");
+  const stickers = page.getByTestId("scene-stickers");
+  const rotations = await stickers
+    .getByRole("listitem")
+    .evaluateAll((items) => items.map((li) => getComputedStyle(li.firstElementChild!).rotate));
+  expect(rotations).toEqual(["-3deg", "2deg", "-2deg"]);
+
+  const sticker = stickers.getByText("Konsert lørdag?");
+  await sticker.hover();
+  await expect
+    .poll(() => sticker.evaluate((el) => getComputedStyle(el).rotate))
+    .toMatch(/^0(deg)?$/);
+});
+
+// No page passes a long sticker yet, so the test swaps a teaser's text in place: at 320px it
+// wraps inside the scene, 10px from its left edge, and never reaches past it.
+test.describe("a long sticker at 320px", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test("wraps inside the scene", async ({ page }) => {
+    await page.goto("/");
+    const sticker = page.getByTestId("scene-stickers").getByText("Kredittkort fra 18");
+    const before = (await sticker.boundingBox())!;
+    await sticker.evaluate((el) => {
+      el.lastChild!.textContent =
+        "Kredittkort fra 18 år, med en rente som er altfor høy for de fleste";
+    });
+    const scene = (await page.getByTestId("scene").boundingBox())!;
+    const after = (await sticker.boundingBox())!;
+    expect(after.height).toBeGreaterThan(before.height);
+    expect(after.x).toBeGreaterThanOrEqual(scene.x + 8);
+    expect(after.x + after.width).toBeLessThanOrEqual(scene.x + scene.width);
+  });
+});
 
 // The /api half checks Caddy's routing (/api never reaches Next); next.config.test.ts checks
 // the CSP's `source` itself.
@@ -169,4 +255,14 @@ test("motion is off under prefers-reduced-motion", async ({ page }) => {
   });
   expect(durations[0].split(",").every((d) => parseFloat(d) === 0)).toBe(true);
   expect(durations[1]).toBe("none");
+
+  // A hovered sticker keeps its tilt and doesn't lift: no straightening under reduced motion.
+  const sticker = page.getByTestId("scene-stickers").getByText("Første jobb");
+  await sticker.hover();
+  const hovered = await sticker.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { rotate: style.rotate, translate: style.translate };
+  });
+  expect(hovered.rotate).toBe("-3deg");
+  expect(hovered.translate).toBe("none");
 });

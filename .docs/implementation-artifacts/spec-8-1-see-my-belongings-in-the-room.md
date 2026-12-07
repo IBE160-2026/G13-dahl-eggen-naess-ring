@@ -90,6 +90,7 @@ context:
 
 ## Spec Change Log
 
+- 2026-12-07, merge of main (Story 2.6): main already had the `content_flags` fact with its `life` provider, every derived flag declared in `DERIVED_FLAGS`, and `event_flags_set(facts)`, which gives the same flags as `playthrough_flags`. To keep one function (AD-16), the room uses `event_flags_set`, and `playthrough_flags` and the second provider are gone; the frozen «Flags» decision reads with that name. The hub now exists, so `Hub` passes `view.room` to its `Scene`, as the frozen «No hub yet» decision foresaw (#278). Spine (Facts row) and `epics.md` note updated. KEEP: every layer, state and text as decided.
 ## Review Triage Log
 
 ## Design Notes

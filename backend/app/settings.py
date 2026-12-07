@@ -119,6 +119,10 @@ class Settings(BaseSettings):
     # Accounts with no activity for this many months are deleted by a daily job (NFR-3).
     # At most 100 years, so the job's date arithmetic can't overflow.
     account_inactive_months: int = Field(default=12, ge=1, le=1200)
+    # The CI regression bound on the month's p90 server time, in ms (NFR-9, the spine's
+    # Performance row): below the 300 ms budget, so the bound has headroom. Only the CI
+    # timing gate (tests/test_month_p90.py) reads it; the app never does.
+    month_p90_bound_ms: int = Field(default=200, ge=1, le=299)
 
     @field_validator("resend_api_key")
     @classmethod

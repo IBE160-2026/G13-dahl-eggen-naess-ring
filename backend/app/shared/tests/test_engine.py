@@ -102,7 +102,10 @@ START = StartAction(type="start", life_goal="debt_free", library_version="v1")
             "view part 'notes' registered twice",
         ),
         (lambda b: b.add_view_part("status", Notes, lambda v: None), "registered twice"),
-        (lambda b: b.add_action(StartAction), "action type 'start' registered twice"),
+        (
+            lambda b: b.add_action(StartAction, starts_next_month=False),
+            "action type 'start' registered twice",
+        ),
     ],
 )
 def test_build_refuses_duplicates(register: Any, message: str) -> None:
@@ -135,7 +138,10 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
         ("notes", "notes"),
         ("other", "other"),
     ]
-    assert [(a.type, a.owner) for a in kernel.actions] == [("start", "kernel")]
+    assert [(a.type, a.owner) for a in kernel.actions] == [
+        ("continue", "kernel"),
+        ("start", "kernel"),
+    ]
     assert [(h.order, h.owner) for h in kernel.start_hooks] == [(10, "notes")]
 
 
@@ -311,6 +317,8 @@ def test_view_without_a_state_has_no_playthrough() -> None:
         "nickname": "Mak",
         "calendar": None,
         "results": [],
+        "hub": None,
+        "no_effect_actions": [],
     }
 
 
@@ -468,7 +476,7 @@ def test_an_action_may_change_another_slices_section_only_through_its_effect(
     builder = KernelBuilder()
     builder.add_slice("notes")
     builder.add_state_section("notes", Notes, 10)
-    builder.add_action(_Touch, _touch)
+    builder.add_action(_Touch, _touch, starts_next_month=False)
     builder.add_slice("other")
     builder.add_state_section("other", Other, 20)
     builder.add_effect_handler("count", _Params, _possible, _count_effect)

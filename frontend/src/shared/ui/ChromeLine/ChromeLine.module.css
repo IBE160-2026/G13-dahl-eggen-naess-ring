@@ -4,3 +4,16 @@
   font-weight: 700;
   line-height: var(--font-meta-line-height);
 }
+
+/* «Prøv igjen» in the line: a ghost button with a full touch target. */
+.retry {
+  min-height: var(--space-target-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

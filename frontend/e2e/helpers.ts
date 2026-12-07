@@ -38,7 +38,26 @@ export async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/** Playwright's Firefox (build 1572) crashes the tab when an ARIA element reflection
+ *  property such as `ariaLabelledByElements` is read from both the page's world and
+ *  Playwright's isolated one, in either order (#256). Role queries read it in the isolated
+ *  world, axe in the page's. This removes the properties from the page's world only, so
+ *  axe falls back to the `aria-*` id attributes. That gives the same answer as long as
+ *  every referenced id exists (a broken one is still reported) and the app never sets
+ *  or reads the properties, which it doesn't. They stay gone until the next full page
+ *  load. Playwright's role queries keep their own copy. Main frame only: the app has no
+ *  iframes. */
+async function dropAriaElementReflection(page: Page) {
+  if (page.context().browser()?.browserType().name() !== "firefox") return;
+  await page.evaluate(() => {
+    for (const name of Object.getOwnPropertyNames(Element.prototype)) {
+      if (/^aria\w+Elements?$/.test(name)) Reflect.deleteProperty(Element.prototype, name);
+    }
+  });
+}
+
 export async function expectNoSeriousAxeFindings(page: Page) {
+  await dropAriaElementReflection(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const serious = results.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
@@ -60,10 +79,11 @@ export async function expectOneLiveRegion(page: Page) {
 }
 
 /** Stores `eventId` as the current month's event in the playthrough of the user with
- *  `email`, as Story 2.6's selection step will store it (AD-8's stored-item shape). Until
- *  that step exists, this is how an e2e test reaches surface 12. It runs psql in the
- *  compose stack's `db` container; the values go in as psql variables, never spliced into
- *  the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another project name. */
+ *  `email`, in AD-8's stored-item shape as the selection step (Story 2.6) stores a drawn
+ *  one: how an e2e test puts a given event in month 1, which is never drawn. It runs psql
+ *  in the compose stack's `db` container; the values go in as psql variables, never
+ *  spliced into the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another
+ *  project name. */
 export function prepareEvent(email: string, eventId: string, version = 1): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
       'month', (p.state->'core'->>'current_month')::int,

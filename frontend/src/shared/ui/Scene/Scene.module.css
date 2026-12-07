@@ -92,3 +92,100 @@
 .lagSprekk {
   display: var(--lag-sprekk, none);
 }
+
+/* The stickers (UX-DR9; mockup `.scene-stk` and `.stk`): links or text stacked at the bottom
+   right of the scene, outside the image. They keep their size when the scene shrinks at
+   320px, and a long text wraps inside the scene instead of reaching its edge. Stuck on by
+   hand (DESIGN «Stuck on»): the stuck shadow and a slight rotation by position (−3°, 2°, −2°
+   as in the mockup's `--r`), which straightens on hover. */
+.stickers {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100cqi - 20px);
+  min-height: 40px;
+  padding: var(--space-1) 14px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--elevation-stuck);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  rotate: var(--sticker-tilt, 0deg);
+}
+
+.stickers > li:nth-child(3n + 1) {
+  --sticker-tilt: -3deg;
+}
+
+.stickers > li:nth-child(3n + 2) {
+  --sticker-tilt: 2deg;
+}
+
+.stickers > li:nth-child(3n) {
+  --sticker-tilt: -2deg;
+}
+
+/* Straightening is motion, so none under reduced motion: the sticker keeps its tilt. A link
+   sticker straightens on keyboard focus too. Hover only where there is a pointer that
+   hovers: on touch a tap would leave the sticker straight with nothing happening. */
+@media (prefers-reduced-motion: no-preference) {
+  .sticker {
+    transition:
+      rotate 0.25s var(--ease-out),
+      translate 0.25s var(--ease-out);
+  }
+
+  .sticker:focus-visible {
+    rotate: 0deg;
+    translate: 0 -1px;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sticker:hover {
+    rotate: 0deg;
+    translate: 0 -1px;
+  }
+}
+
+.withIcon {
+  gap: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+/* The 28px round icon with a white glyph (DESIGN «Sticker»). */
+.stickerIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  color: var(--color-surface);
+}
+
+.stickerIcon[data-tone="money-in"] {
+  background: var(--color-money-in);
+}
+
+.stickerIcon[data-tone="cobalt"] {
+  background: var(--color-cobalt);
+}
+
+.stickerIcon[data-tone="ink"] {
+  background: var(--color-ink);
+}

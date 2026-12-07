@@ -7,12 +7,22 @@
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
 // to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
-// the event's id. Every scene gets the view's room (FR-34, Story 8.1): this route fills
-// the shared scene's room-layer slots (AD-21). The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
-// result closes it in the store, which leads to the gate behind it. A 401 resets the client
-// and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
-// transport failure asks the player to check the network. A refusal that lands on the hub
+// the event's id. Every scene, the hub's included, gets the view's room (FR-34, Story
+// 8.1): this route fills the shared scene's room-layer slots (AD-21). The hub (surface
+// 08, Story 2.6) is `Hub`: its key holds the month, so a
+// quiet continue moves focus to the new month's h1 and announces it, and a completed life
+// changes it too; that change reads the completed text after the heading, so a screen
+// reader hears that the life ended. A view without the hub's texts falls back to a plain
+// «Hjem» with «Meny». «Fortsett» on a result closes it in the store, which leads to the
+// gate behind it. A 401 resets the client
+// and goes to /logg-inn?utlogget=1, also when a retry in the background finds the session
+// gone. Another refusal shows the server's own message. A refusal that lands on the hub
 // (a choice already made in another tab) shows its line there.
+//
+// Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
+// it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
+// pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
+// once it is still trying.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -20,15 +30,15 @@ import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
-import { getGame } from "@/shared/api/client";
-import { useGame } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, TRANSPORT_MESSAGE } from "@/shared/api/messages";
-import { reset } from "@/shared/api/reset";
+import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
+import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { closeResult } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
+import { Hub } from "./Hub";
 
 // The result gate's title is its heading and the event gate's the event's title, set
 // below; the setup gate's comes from its step.
@@ -39,22 +49,24 @@ const TITLES: Record<Exclude<Gate, "result" | "setup" | "event">, string> = {
 
 export function HjemStatus() {
   const router = useRouter();
-  const { envelope, session, pending, chrome } = useGame();
+  const { envelope, session, pendingAction, offline, chrome } = useGame();
   const [failure, setFailure] = useState<string | null>(null);
   const started = useRef(false);
+
+  // A 401 on any game request has reset the client already.
+  useEffect(() => onLoggedOut(() => router.replace(LOGGED_OUT_HREF)), [router]);
 
   useEffect(() => {
     // Once per page, also under React's development double effects.
     if (started.current) return;
     started.current = true;
-    void getGame().then((result) => {
-      if (result.kind === "refused" && result.status === 401) {
-        reset();
-        router.replace(LOGGED_OUT_HREF);
-      } else if (result.kind === "refused") setFailure(result.error.message);
-      else if (result.kind === "transport") setFailure(TRANSPORT_MESSAGE);
+    void loadGame().then((result) => {
+      if (result.kind === "refused" && result.status !== 401) setFailure(result.error.message);
     });
-  }, [router]);
+  }, []);
+
+  // «Prøv igjen» in the bar while no action is pending; a pending one has it in its line.
+  const bar = offline && <OfflineBar onRetry={pendingAction ? undefined : retryNow} />;
 
   if (!envelope) {
     if (failure) {
@@ -62,6 +74,14 @@ export function HjemStatus() {
         <div className={styles.view}>
           <h1>Hjem</h1>
           <p>{failure}</p>
+        </div>
+      );
+    }
+    if (offline) {
+      return (
+        <div className={styles.view}>
+          {bar}
+          <h1>Hjem</h1>
         </div>
       );
     }
@@ -84,54 +104,53 @@ export function HjemStatus() {
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
   else title = TITLES[gate === "result" || gate === "event" ? "hub" : gate];
+  const hubKey = `hub:${view.calendar?.month ?? 0}${view.status === "completed" ? ":completed" : ""}`;
   const gateKey = result
     ? `result:${result.id}`
     : gate === "setup"
       ? `setup:${view.pending}`
       : gate === "event" && monthEvent
         ? `event:${monthEvent.event_id}`
-        : gate;
+        : gate === "hub"
+          ? hubKey
+          : gate;
 
+  const state = { pendingAction, offline, chrome };
+  // The completed text replaces the CTA without its own heading, so it is read with the
+  // hub's when the key turns `:completed`; a refusal line still comes first.
+  const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
   return (
-    <FocusManager gateKey={gateKey} title={title} message={chrome}>
-      {gate === "start" && view.start ? (
-        <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
-      ) : gate === "setup" && avatar ? (
-        <AvatarScreen
-          view={view}
-          avatar={avatar}
-          room={view.room}
-          pending={pending}
-          chrome={chrome}
-        />
-      ) : gate === "setup" && gift ? (
-        <GiftScreen view={view} gift={gift} room={view.room} pending={pending} chrome={chrome} />
-      ) : gate === "event" && monthEvent ? (
-        <EventScreen
-          view={view}
-          event={monthEvent}
-          room={view.room}
-          pending={pending}
-          chrome={chrome}
-        />
-      ) : result ? (
-        <ResultView
-          result={result}
-          calendar={view.calendar}
-          look={view.life?.look}
-          room={view.room}
-          onContinue={closeResult}
-        />
-      ) : (
-        <div className={styles.view}>
-          <h1 tabIndex={-1}>Hjem</h1>
-          <p>Du er logget inn.</p>
-          {chrome && <p>{chrome}</p>}
-          <p>
-            <Link href="/meny">Meny</Link>
-          </p>
-        </div>
-      )}
-    </FocusManager>
+    <>
+      {bar}
+      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
+        {gate === "start" && view.start ? (
+          <LifeGoalScreen view={view} start={view.start} {...state} />
+        ) : gate === "setup" && avatar ? (
+          <AvatarScreen view={view} avatar={avatar} room={view.room} {...state} />
+        ) : gate === "setup" && gift ? (
+          <GiftScreen view={view} gift={gift} room={view.room} {...state} />
+        ) : gate === "event" && monthEvent ? (
+          <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
+        ) : result ? (
+          <ResultView
+            result={result}
+            calendar={view.calendar}
+            look={view.life?.look}
+            room={view.room}
+            onContinue={closeResult}
+          />
+        ) : view.hub ? (
+          <Hub view={view} hub={view.hub} {...state} />
+        ) : (
+          <div className={styles.view}>
+            <h1 tabIndex={-1}>Hjem</h1>
+            {chrome && <p>{chrome}</p>}
+            <p>
+              <Link href="/meny">Meny</Link>
+            </p>
+          </div>
+        )}
+      </FocusManager>
+    </>
   );
 }

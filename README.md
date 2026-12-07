@@ -69,6 +69,8 @@ uv run python -m app.cli content fingerprint   # fingeravtrykket til manifestet 
 
 Testene lager og migrerer sin egen database, `lifemode_test`. Endrer du API-et, lager du `openapi.json` på nytt med `APP_ENV=ci DATABASE_URL=… uv run python -m app.cli openapi --output ../openapi.json`. CI kjører de samme sjekkene på hver PR.
 
+Tidsgrensen for måneden (NFR-9) er et eget CI-steg, «Month p90 bound (NFR-9)»: `uv run pytest tests/test_month_p90.py -s` spiller et helt liv med fast seed og feiler når p90 for de 60 `continue`-kallene er over `MONTH_P90_BOUND_MS` (standard 200 ms, under budsjettet på 300 ms), eller når én måned alene er over 300 ms. På en treg maskin hever du grensen i skallet, for eksempel `MONTH_P90_BOUND_MS=299 uv run pytest tests/test_month_p90.py` (pytest leser ikke `.env`). 299 er taket: grensen ligger i `Settings`, så en høyere verdi gjør at backenden ikke starter, og da feiler alle testene. En vanlig `uv run pytest` lokalt kjører også denne testen, siden det bare er CI som hopper over den i det andre steget. Vil du hoppe over den lokalt, legger du til `--ignore=tests/test_month_p90.py`.
+
 #### Frontend
 
 Frontend-sjekkene trenger Node 24 (`cd frontend && npm ci`):

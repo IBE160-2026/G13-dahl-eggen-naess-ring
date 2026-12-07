@@ -1,0 +1,63 @@
+/* Surface 08 (mockup V.hjem and `.cta`, lines 137-139): one column; the CTA is fixed at
+   the bottom below 768px and sticky at the end from there. /hjem has no tab bar yet, so
+   the CTA sits at the bottom edge instead of above the tabs. */
+.hub {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+
+  /* Room under the content for the fixed CTA. */
+  padding-bottom: 96px;
+}
+
+/* Focus not obscured (2.4.11): a focused control scrolls clear of the fixed CTA. */
+.hub :focus {
+  scroll-margin-bottom: 150px;
+}
+
+/* Visually hidden, still read: the hub's h1 («Hjem, januar»). */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.month {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.chromeGap {
+  margin-top: var(--space-3);
+}
+
+.completed {
+  margin-top: var(--space-5);
+  font-weight: 700;
+}
+
+.cta {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  left: var(--space-4);
+  z-index: 25;
+}
+
+@media (width >= 768px) {
+  .hub {
+    padding-bottom: 0;
+  }
+
+  .cta {
+    position: sticky;
+    right: auto;
+    bottom: var(--space-4);
+    left: auto;
+    margin-top: var(--space-5);
+  }
+}

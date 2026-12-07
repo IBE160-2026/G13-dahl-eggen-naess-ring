@@ -130,9 +130,24 @@ def event_body(playthrough_id: str, option: Any = 0, **overrides: Any) -> dict[s
     return body
 
 
+def continue_body(
+    playthrough_id: str, month: Any, plan_version: Any = 0, **overrides: Any
+) -> dict[str, Any]:
+    """A `continue` request for `month` on `playthrough_id` (Story 2.6)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "continue", "plan_version": plan_version},
+    }
+    body.update(overrides)
+    return body
+
+
 def prepare_event(sql: SqlRunner, playthrough_id: str, event_id: str, version: int = 1) -> None:
-    """Stores `event_id` as the current month's event, as Story 2.6's selection step will
-    (AD-8's stored-item shape). Until that step exists, tests and the e2e helper do this."""
+    """Stores `event_id` as the current month's event in AD-8's stored-item shape, as the
+    selection step (Story 2.6) stores a drawn one; for tests that need a given event in
+    month 1, which is never drawn."""
     sql(
         "UPDATE playthroughs SET state = jsonb_set(state, '{selection}', jsonb_build_object("
         "'month', (state->'core'->>'current_month')::int, "

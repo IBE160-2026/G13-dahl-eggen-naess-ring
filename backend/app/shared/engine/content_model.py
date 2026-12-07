@@ -717,7 +717,7 @@ class RoomState(ContentModel):
         return set(self.requires) <= flags and not set(self.blocks) & flags
 
 
-TextKind = Literal["start", "avatar", "gift", "event", "result"]
+TextKind = Literal["start", "avatar", "gift", "event", "result", "hub"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -753,6 +753,11 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "outcome.room_same",
         "scene_alt",
     ),
+    # Surface 08 (Story 2.6): the mirror's text alternative, «Denne måneden»'s sentence
+    # while it has no chips (`summary` for a quiet month, `summary_event` once a month
+    # held an event, `summary_last` in month 60, FR-49), and the text that stands in for
+    # the CTA once the life is completed (until Story 4.4).
+    "hub": ("scene_alt", "summary", "summary_event", "summary_last", "completed"),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -761,6 +766,7 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "gift": frozenset({"amount", "nickname"}),
     "event": frozenset({"amount", "nickname"}),
     "result": frozenset({"amount", "before", "after", "marker"}),
+    "hub": frozenset({"nickname"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -784,6 +790,11 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("result", "outcome.fixed_costs"): frozenset({"amount"}),
     ("result", "outcome.room_same"): frozenset(),
     ("result", "scene_alt"): frozenset({"marker"}),
+    ("hub", "scene_alt"): frozenset({"nickname"}),
+    ("hub", "summary"): frozenset(),
+    ("hub", "summary_event"): frozenset(),
+    ("hub", "summary_last"): frozenset(),
+    ("hub", "completed"): frozenset(),
 }
 
 

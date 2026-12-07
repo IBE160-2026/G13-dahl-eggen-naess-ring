@@ -67,7 +67,7 @@
   summary: (Fixed 2026-12-03, #202.) A checked option radio may be indistinguishable in forced-colors mode (Windows High Contrast).
   evidence: Unverified, medium if true. `frontend/src/shared/ui/OptionRadio/OptionRadio.module.css` sets `appearance: none` on `.input` and draws the checked state as a `radial-gradient` background plus a border-colour change; there is no `@media (forced-colors: active)` rule. Settle it by emulating forced colors (Chrome DevTools → Rendering) and checking that a picked goal is visible (review 2 of PR #196, BH). Resolution: confirmed with Chrome's forced-colors emulation (no dot, only the thicker border); `OptionRadio.module.css` now has a forced-colors rule that draws the dot and a card outline in `Highlight`, checked by the human in Chrome.
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
-  summary: For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
+  summary: (Resolved 2026-12-06 by Story 2.8: the store holds the pending action, and the four screens derive the saving control from it.) For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
   evidence: `pending` lives in the game store and survives navigation, but the picked option is the screen's local state. Leaving via «Meny» mid-save and coming back shows `LifeGoalScreen` with locked radios and the pick-first `LockedButton` until the answer arrives. Invisible with millisecond saves; with 2.8's retries it can last seconds (review 2 of PR #196, decision on «Meny» staying live).
 
 ## Deferred from: spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
@@ -135,3 +135,29 @@
 ## Deferred from: code review of spec-gh-244-herding-sesjonslogg-issues-4.md (2026-12-06)
 
 - `spec-1-7-delete-my-user.md`'s frozen block (l. 69, matrix row 107) and triage C10 (l. 224) still state the old rule: a 401 after a lost delete always goes to `/`. Herding 4 (#244) narrowed it, and only the Spec Change Log (l. 186) points there. Updating the frozen block needs the human's renegotiation (A2, #242).
+
+## Deferred from: spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md (2026-12-06)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md`
+  summary: (Resolved 2026-12-07 in PR #258 by merging `main` into Story 2.6: `Hub.tsx` takes `pendingAction` and `offline`, tests in `Hub.test.tsx`; #254.) For Story 2.6: the hub's «Fortsett» (continue) must read `offline` and the pending action from the game store as the event options do: locked (`aria-disabled`) and described by the offline bar (`OFFLINE_BAR_ID`) while offline, «Lagrer …» / «Prøver fortsatt …» from `pendingAction` (also after a remount), and «Prøv igjen» in the chrome line once `stillTrying`.
+  evidence: Story 2.8 built these rules into `shared/api/` and the four screens of Epic 2 so far (`LifeGoalScreen`, `AvatarScreen`, `GiftScreen`, `EventScreen`); 2.6 runs in parallel and adds the continue control, which 2.8 can't reach.
+
+## Deferred from: scope split of Story 2.6 (2026-12-06)
+
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
+  summary: (Resolved 2026-12-06 by `spec-2-6-mirror-scene-on-the-first-screen.md`: 01 has the selfie scene with no marker and the mockup's three teaser stickers as text, in the shared sticker look.) Story 2.6, part 2: the first screen (surface 01) gets the mirror-selfie scene built with Story 2.3's `Scene` primitive and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8, spec 2.3).
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It doesn't depend on the month loop and can be merged on its own as a `Story 2.6:` PR.
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
+  summary: (Resolved 2026-12-06 by `spec-2-6-p90-timing-gate-in-ci.md`: the CI step «Month p90 bound (NFR-9)» plays a seeded life on the play library over HTTP against Postgres and fails when the nearest-rank p90 of its 60 `continue`s' logged `duration_ms` is above `MONTH_P90_BOUND_MS`, default 200 ms.) Story 2.6, part 3: CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms.
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It needs the continue action from part 1 and comes as its own `Story 2.6:` PR after it.
+
+## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
+
+- A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
+
+## Deferred from: spec-gh-256-firefox-axe-crash.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-256-firefox-axe-crash.md`
+  summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
+  evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
+  decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.

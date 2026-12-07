@@ -18,6 +18,10 @@ order, because JSONB reorders keys. Parts always sum to the balance. A system ca
 names one of the rules in `SYSTEM_CAUSES`; a story that adds a rule moving money adds
 its name there, so the cause-link check (`causes.py`) knows it (F10, FR-36).
 
+The month loop calls `close_month(M)` as the last step of closing month M (AD-4, #116):
+it appends M's totals to `closed`, a per-month list that is never rewritten, before
+`open_month(M + 1)` starts the next month's empty totals.
+
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
 it raises `LedgerError`.
@@ -68,6 +72,15 @@ class Balance(BaseModel):
     parts: dict[str, int] = {}
 
 
+class ClosedMonth(BaseModel):
+    """A closed month's totals by flow class and part (AD-9's per-month list)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    totals: dict[str, dict[str, int]] = {}
+
+
 class LedgerSection(BaseModel):
     """The kernel section `ledger`."""
 
@@ -81,6 +94,9 @@ class LedgerSection(BaseModel):
     totals: dict[str, dict[str, int]] = {}
     # Each choice's money total, `in − out` of the calls it caused, by cause key.
     choice_money: dict[str, int] = {}
+    # Every closed month's totals, oldest first (Story 2.6); a document from before it
+    # starts the list empty.
+    closed: list[ClosedMonth] = []
 
 
 # --- causes -----------------------------------------------------------------------------
@@ -184,6 +200,18 @@ def open_month[S: BaseModel](state: S, month: int) -> S:
     """Opens `month`: empty running totals and an empty result list."""
     ledger = section(state, LedgerSection).model_copy(update={"month": month, "totals": {}})
     return reset_results(with_section(state, ledger), month)
+
+
+def close_month[S: BaseModel](state: S, month: int) -> S:
+    """Closes `month`, the open month: its totals join `closed`. The next `open_month`
+    empties the running totals."""
+    ledger = _ledger(state)
+    if ledger.month != month:
+        raise LedgerError(f"month {month} isn't the open month ({ledger.month})")
+    if any(closed.month == month for closed in ledger.closed):
+        raise LedgerError(f"month {month} is already closed")
+    closed = ClosedMonth(month=month, totals=ledger.totals)
+    return with_section(state, ledger.model_copy(update={"closed": [*ledger.closed, closed]}))
 
 
 def receive[S: BaseModel](

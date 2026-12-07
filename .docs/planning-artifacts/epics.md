@@ -1082,11 +1082,11 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **Given** a quiet month
 **When** it opens
 **Then** the hub shows a short summary and one tap continues (FR-14)
-**And** the timeline shows «<month> · <age> år · <year>» from the view's calendar fields, with 12 segments for past, current and future months (UX-DR6), the stickers on the mirror, for the areas that are built, are real links with their count or state in text (UX-DR9), and the hub keeps the timeline, the mirror, «Denne måneden» with its chips, and the CTA at 320 px (UX-DR38)
+**And** the timeline shows «<month> · <age> år · <year>» from the view's calendar fields, with 12 segments for past, current and future months (UX-DR6), the stickers on the mirror, for the areas that are built, are real links with their count or state in text (UX-DR9), and the hub keeps the timeline, the mirror, «Denne måneden» with its chips, and the CTA at 320 px (UX-DR38) (2026-12-06, spec 2.6: until wage and spending exist, Epics 3 and 6, «Denne måneden» shows one sentence from texts instead of chips, and in month 60 the sentence says continuing ends this life.)
 
 **Given** the first screen (surface 01)
 **When** it shows
-**Then** it has the mirror-selfie scene, built with Story 2.3's `Scene` primitive, and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8; decided 2026-12-03, spec 2.3)
+**Then** it has the mirror-selfie scene, built with Story 2.3's `Scene` primitive, and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8; decided 2026-12-03, spec 2.3) (2026-12-06, spec 2.6 part 2, SE: «the hub's stickers» means the hub's sticker look, the same sticker component. On 01 they are the mockup's three teasers «Første jobb», «Konsert lørdag?» and «Kredittkort fra 18», with the job, message and card icons, as plain text, not links, since a logged-out player has no areas to open; 01's scene has no marker.)
 
 **Given** the same start state, draws and choices
 **When** a playthrough is replayed from its `action_log`
@@ -1096,7 +1096,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 **Given** the kernel state
 **When** a plan action or a continue arrives
 **Then** `plan_version` is a kernel field that every plan action bumps, continue carries it, and a stale one gets `409 plan_changed` with the current view (AD-4)
-**And** every plan action (place, remove, «same as last month») carries `plan_version` too, checked like continue's, and remove names the item by its slot and content id, so a device showing an older plan gets `409 plan_changed` and reloads instead of changing an evening it hasn't seen, with a test (FR-49, #123)
+**And** every plan action (place, remove, «same as last month») carries `plan_version` too, checked like continue's, and remove names the item by its slot and content id, so a device showing an older plan gets `409 plan_changed` and reloads instead of changing an evening it hasn't seen, with a test (FR-49, #123) (2026-12-06, spec 2.6: no plan action exists yet; the plan actions carry and check `plan_version` in Story 6.1, which builds them.)
 **And** every action member declares whether its effect starts next month; in month 60 the view marks those actions as having no effect and hides their previews (FR-49), so spending levels, jobs, hours and a December BSU deposit follow this without their own code
 **And** CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms
 
@@ -2223,7 +2223,7 @@ As a player,
 I want the room in the mirror to show what I own,
 So that my choices are visible in my world (FR-34).
 
-**Note (Story 8.1, 2026-12-06):** The hub (surface 08) comes with Story 2.6, which isn't built yet. So the room layers show on every scene that exists now: the look (06), the pengegave (07), the event (12, dimmed) and the result (13). The hub gets them when Story 2.6 renders `Scene` with the view's `room` part. The room line for each result («Rommet er som før.», or what changed) moved from the kernel's result renderer into the `room` part.
+**Note (Story 8.1, 2026-12-06):** The hub (surface 08) comes with Story 2.6, which isn't built yet. So the room layers show on every scene that exists now: the look (06), the pengegave (07), the event (12, dimmed) and the result (13). The hub gets them when Story 2.6 renders `Scene` with the view's `room` part; with 2.6 merged, the hub shows them too (2026-12-07). The room line for each result («Rommet er som før.», or what changed) moved from the kernel's result renderer into the `room` part.
 
 **Acceptance Criteria:**
 

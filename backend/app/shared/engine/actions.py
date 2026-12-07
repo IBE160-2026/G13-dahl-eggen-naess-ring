@@ -2,7 +2,8 @@
 
 Each member is strict and validated in JSON mode inside `kernel.game_request_type`:
 unknown fields are ignored, and a missing field, a `null` or another type is refused
-(NFR-7). Continue, end early and play again come with the stories that need them.
+(NFR-7). Story 2.6 adds continue; end early and play again come with the stories that
+need them.
 """
 
 from typing import Literal
@@ -24,3 +25,11 @@ class StartAction(ActionModel):
     type: Literal["start"]
     life_goal: LifeGoal
     library_version: str
+
+
+class ContinueAction(ActionModel):
+    """Close the month and open the next (FR-49, AD-4), with the `plan_version` the player
+    saw; a stale one is `409 plan_changed`."""
+
+    type: Literal["continue"]
+    plan_version: int

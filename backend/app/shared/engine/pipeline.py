@@ -12,20 +12,42 @@ checked against its own owner there and recorded in `ctx.effect_owners_run`, so 
 section of a slice whose effect ran in this step may change too, and no other.
 
 The start opens month 1 in the ledger (AD-9), then runs each slice's start hook in
-order. Any other action goes to the handler its slice registered with it. A handler
+order. Continue (Story 2.6) closes month M and opens M + 1 in one step (AD-4): it refuses
+first (`game_ended` on a life that isn't active, `plan_changed` on a stale
+`plan_version`, then `cannot_continue` with the first continue guard's reason), then runs
+the `continue` phase's slots for M and closes M in the ledger. After month 60 it runs the
+`after_last` slots with month 60 and sets the life `completed`, keeping month 60;
+otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots, ending
+with the selection step (AD-8). Every slot handler is checked against its owner's
+section, and only the pipeline writes `core`. A slot handler must not refuse: it runs after
+every refusal, so an `ActionRefused` from one is a `KernelError` (a logged 500), not a turn
+refusal that would hold the player in the month. Any other action goes to the handler its
+slice registered with it, and is `game_ended` on a life that isn't active. A handler
 refuses by raising `ActionRefused` before it changes anything (AD-13).
 """
 
 from pydantic import BaseModel
 
-from app.shared.engine.actions import StartAction
+from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentIdMissing, ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
-from app.shared.engine.kernel import Kernel, check_owned_sections
-from app.shared.engine.ledger import open_month
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.kernel import (
+    AFTER_LAST,
+    CONTINUE,
+    DECEMBER_SLOT,
+    KERNEL_STEP,
+    MONTH_STEPS,
+    OPEN,
+    Kernel,
+    KernelError,
+    check_owned_sections,
+)
+from app.shared.engine.ledger import close_month, open_month
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.selection import EVENT, select_month
+from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 
 
 def _context(state: BaseModel, content: ContentSet, seed: int, kernel: Kernel) -> KernelContext:
@@ -71,12 +93,79 @@ def _start(
     return state
 
 
+def _kernel_step(
+    state: BaseModel, name: str, ctx: KernelContext, month: int, kernel: Kernel
+) -> BaseModel:
+    if name == "close_month":
+        return close_month(state, month)
+    if name == "selection":
+        return select_month(state, ctx, month, kernel.proposers(EVENT))
+    raise KeyError(f"the kernel has no month step {name!r}")
+
+
+def _phase(
+    state: BaseModel, phase: str, month: int, content: ContentSet, seed: int, kernel: Kernel
+) -> BaseModel:
+    """The phase's slots and kernel steps for `month`, in `MONTH_STEPS` order. Each step
+    gets a context of the state it runs on (AD-21)."""
+    for step_phase, kind, name in MONTH_STEPS:
+        if step_phase != phase:
+            continue
+        if kind == KERNEL_STEP:
+            state = _kernel_step(state, name, _context(state, content, seed, kernel), month, kernel)
+            continue
+        if name == DECEMBER_SLOT and (month - 1) % 12 != 11:
+            continue
+        for step in kernel.slot_steps(name):
+            try:
+                after = step.run(state, _context(state, content, seed, kernel), month)
+            except ActionRefused as refused:
+                raise KernelError(
+                    f"the {name} step of {step.owner!r} refused ({refused.code}); a month "
+                    "step runs after every refusal and must not refuse"
+                ) from refused
+            check_sections(kernel, state, after, step.owner)
+            state = after
+    return state
+
+
+def _continue(
+    state: BaseModel, action: ContinueAction, content: ContentSet, seed: int, kernel: Kernel
+) -> BaseModel:
+    core = section(state, GameCore)
+    if action.plan_version != core.plan_version:
+        raise ActionRefused("plan_changed")
+    ctx = _context(state, content, seed, kernel)
+    for guard in kernel.continue_guards:
+        reason = guard.guard(state, ctx)
+        if reason is not None:
+            raise ActionRefused("cannot_continue", reason=reason)
+
+    # Every refusal is above; the month closes and the next opens.
+    month = core.current_month
+    state = _phase(state, CONTINUE, month, content, seed, kernel)
+    if month >= LAST_MONTH:
+        state = _phase(state, AFTER_LAST, LAST_MONTH, content, seed, kernel)
+        core = section(state, GameCore)
+        return with_section(state, core.model_copy(update={"status": "completed"}))
+    state = open_month(state, month + 1)
+    core = section(state, GameCore)
+    state = with_section(
+        state, core.model_copy(update={"current_month": month + 1, "plan_version": 0})
+    )
+    return _phase(state, OPEN, month + 1, content, seed, kernel)
+
+
 def apply(
     state: BaseModel, action: BaseModel, content: ContentSet, seed: int, kernel: Kernel
 ) -> BaseModel:
     """The state after `action`; the seed feeds the draws (AD-6)."""
     if isinstance(action, StartAction):
         return _start(state, action, content, seed, kernel)
+    if section(state, GameCore).status != "active":
+        raise ActionRefused("game_ended")
+    if isinstance(action, ContinueAction):
+        return _continue(state, action, content, seed, kernel)
     registration = next((a for a in kernel.actions if type(action) is a.model), None)
     if registration is None or registration.handler is None:
         raise TypeError(f"no handler for the action {type(action).__name__}")

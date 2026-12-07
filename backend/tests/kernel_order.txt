@@ -10,6 +10,7 @@ section results order=4 owner=kernel
 section selection order=5 owner=kernel
 section life order=20 owner=life
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
+action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action start owner=kernel
@@ -35,3 +36,18 @@ effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
 effect_handler money owner=life MoneyParams
 effect_handler monthly_cost owner=life MonthlyCostParams
+month open slot income
+month open slot tax
+month open slot fixed_costs
+month open slot everyday_costs
+month open slot unexpected_expense
+month open slot debt
+month open slot savings_interest
+month open slot crisis_recheck
+month open kernel_step selection
+month continue slot planned_activities
+month continue slot december_bsu
+month continue kernel_step close_month
+month after_last slot ending
+continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
+selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events

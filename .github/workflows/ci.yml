@@ -95,6 +95,14 @@ jobs:
           --ignore=tests/test_boundaries.py
           --ignore=tests/test_openapi.py
           --ignore=tests/test_schema.py
+          --ignore=tests/test_month_p90.py
+
+      # A seeded life on the play library; fails when the p90 of its 60 `continue`s is
+      # above MONTH_P90_BOUND_MS (default 200, below NFR-9's 300 ms). `-s` prints the p90.
+      # Last, so a slow runner's timing failure never skips the other tests.
+      - name: Month p90 bound (NFR-9)
+        working-directory: backend
+        run: uv run pytest tests/test_month_p90.py -s
 
   frontend:
     name: Frontend

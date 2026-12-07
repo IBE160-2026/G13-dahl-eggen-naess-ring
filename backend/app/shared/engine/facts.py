@@ -4,9 +4,10 @@ Each fact is declared here by name and default, and provided by one registered
 provider in the slice that owns the field. `merged_facts` merges them; a declared
 fact with no provider takes its default. Other slices read the facts, never the field.
 
-Content sees a fact only as a derived flag of the same name (AD-16), and its own flags
-as the fact `content_flags`. `playthrough_flags` is the one function that turns the facts
-into the set of flags that are true, for the room (Story 8.1) and the selection step.
+Content sees a typed fact only as a derived flag (AD-16): each flag `lists.yaml` marks
+`derived: true` is the boolean fact of the same name, declared here with the default
+false (`DERIVED_FLAGS`), and set while its provider says true. Story 2.6 declares them
+all; the slices that own them (belongings, work, money, credit) register providers.
 """
 
 from collections.abc import Mapping
@@ -15,8 +16,6 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
-
-from app.shared.engine.content_model import LibraryVersion
 
 if TYPE_CHECKING:
     from app.shared.engine.kernel import Kernel
@@ -30,6 +29,20 @@ class FactDeclaration:
     default: object
 
 
+# The facts content may require or block as derived flags (AD-16), in `lists.yaml` order:
+# the boolean facts that mirror a typed field, every one of its `derived: true` flags.
+DERIVED_FLAGS: tuple[str, ...] = (
+    "owns_moped",
+    "has_moped_licence",
+    "has_car_licence",
+    "borrows_car",
+    "has_job",
+    "has_bsu",
+    "has_card",
+    "has_consumer_loan",
+    "has_payment_plan",
+)
+
 FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
     {
         # The player's life goal, provided by `life` (FR-9).
@@ -41,13 +54,16 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # The monthly costs started by choices, in whole kroner, provided by `life`
         # (Story 2.5; charged by Story 3.3's fixed-cost step).
         "fixed_costs": FactDeclaration("fixed_costs", "int", 0),
-        # The content flags options set and clear, provided by `life` (Story 2.5, 8.1).
+        # The experience goal's purchase is made (rule 13); no provider until its story.
+        "experience_bought": FactDeclaration("experience_bought", "bool", False),
+        # A steady job's monthly wage in whole kroner, None without one; no provider yet.
+        "steady_monthly_wage": FactDeclaration("steady_monthly_wage", "int | None", None),
+        # The content flags that are set (`flag_set` and `flag_clear` effects), provided
+        # by `life` from its `flags`; the selection step reads them for `requires_flags`
+        # and `blocks_flags` beside the derived flags (Story 2.6).
         "content_flags": FactDeclaration("content_flags", "frozenset[str]", frozenset()),
-        # The belongings and licences (FR-28 to FR-30), seen by content as derived flags.
-        # No provider until Stories 8.2-8.5, so each takes its default (Story 8.1).
-        "owns_moped": FactDeclaration("owns_moped", "bool", False),
-        "has_moped_licence": FactDeclaration("has_moped_licence", "bool", False),
-        "has_car_licence": FactDeclaration("has_car_licence", "bool", False),
+        # The derived flags, each false until the slice that owns it provides it.
+        **{name: FactDeclaration(name, "bool", False) for name in DERIVED_FLAGS},
     }
 )
 
@@ -60,16 +76,21 @@ def merged_facts(state: BaseModel, kernel: "Kernel") -> Mapping[str, object]:
     return MappingProxyType(values)
 
 
+def derived_flags_set(facts: Mapping[str, object]) -> frozenset[str]:
+    """The derived flags that are set: each one whose boolean fact is true."""
+    return frozenset(name for name in DERIVED_FLAGS if bool(facts.get(name)))
+
+
+def event_flags_set(facts: Mapping[str, object]) -> frozenset[str]:
+    """The flags an event's `requires_flags` and `blocks_flags` read: the content flags
+    that are set (fact `content_flags`) and the derived flags that are set. The content
+    flags must be a collection of names: a string would read as one flag per character."""
+    content = facts.get("content_flags") or ()
+    if not isinstance(content, (set, frozenset, list, tuple)):
+        raise TypeError(f"content_flags must be a collection of flag names, not {content!r}")
+    return frozenset(content) | derived_flags_set(facts)
+
+
 def default_facts() -> Mapping[str, object]:
     """The facts with no state (no playthrough): every default."""
     return MappingProxyType({name: d.default for name, d in FACTS.items()})
-
-
-def playthrough_flags(facts: Mapping[str, object], library: LibraryVersion) -> frozenset[str]:
-    """The flags that are true: each derived flag in `lists.yaml` whose fact of the same
-    name is true, and the content flags (AD-16). A derived flag with no declared fact
-    (its slice isn't built yet) is false."""
-    derived = {name for name in library.lists.derived_flags if facts.get(name) is True}
-    content = facts.get("content_flags", frozenset())
-    assert isinstance(content, frozenset), "content_flags is a frozenset[str]"
-    return frozenset(derived) | content

@@ -19,7 +19,7 @@ from app.features.belongings import contrib
 from app.features.belongings.engine.view import RoomPart, build_room, layer_flags
 from app.shared.engine.content_model import EffectParams, Name, Text
 from app.shared.engine.context import ViewContext
-from app.shared.engine.facts import default_facts, merged_facts, playthrough_flags
+from app.shared.engine.facts import default_facts, event_flags_set, merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.results import ResultLine, append_result, reset_results
 from app.shared.engine.state import new_state
@@ -225,20 +225,19 @@ def test_the_same_state_gives_the_same_room() -> None:
 # --- flags --------------------------------------------------------------------------------------
 
 
-def test_playthrough_flags_are_the_true_derived_facts_and_the_content_flags() -> None:
+def test_the_rooms_flags_are_the_true_derived_facts_and_the_content_flags() -> None:
     facts: Mapping[str, object] = {
         **default_facts(),
         "owns_moped": True,
         "has_car_licence": False,
         "content_flags": frozenset({"phone_used", "lent_money"}),
     }
-    assert playthrough_flags(facts, library()) == {"owns_moped", "phone_used", "lent_money"}
+    assert event_flags_set(facts) == {"owns_moped", "phone_used", "lent_money"}
 
 
-def test_a_derived_flag_with_no_declared_fact_is_false() -> None:
-    # `borrows_car` is derived in the fixtures' lists but has no fact until Story 8.5.
-    assert "borrows_car" not in default_facts()
-    assert playthrough_flags(default_facts(), library()) == frozenset()
+def test_with_no_provider_every_derived_flag_is_false() -> None:
+    # The belongings and licences have no provider until Stories 8.2-8.5.
+    assert event_flags_set(default_facts()) == frozenset()
 
 
 def test_the_stub_facts_reach_the_view_through_the_merged_facts() -> None:

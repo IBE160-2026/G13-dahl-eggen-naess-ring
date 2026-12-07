@@ -1,4 +1,4 @@
-// Game envelopes for unit tests, written by hand for Stories 2.2-2.5 in the shape
+// Game envelopes for unit tests, written by hand for Stories 2.2-2.6 in the shape
 // GET /api/game returns. Story 2.9 replaces them with views dumped from the seed states
 // (AD-20).
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
@@ -39,6 +39,8 @@ export const NONE_VIEW: PlayerView = {
   nickname: "Mak",
   calendar: null,
   results: [],
+  hub: null,
+  no_effect_actions: [],
   avatar: null,
   gift: null,
   event: null,
@@ -96,6 +98,19 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = {
     "nov",
     "des",
   ],
+  next_month_name: "Februar",
+};
+
+/** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
+export const EVENT_SUMMARY = "Det skjedde noe denne måneden, og du tok et valg.";
+
+/** The hub's texts in January (surface 08, Story 2.6). */
+export const HUB: NonNullable<PlayerView["hub"]> = {
+  heading: "Hjem, januar",
+  scene: { alt: "Speilet: Mak tar en speilselfie på rommet sitt.", marker: "Mak" },
+  summary: "En rolig måned. Ingenting nytt skjedde.",
+  continue_label: "Fortsett til februar",
+  completed: null,
 };
 
 /** The look step (surface 06), right after the goal: the start's answer. */
@@ -108,6 +123,8 @@ export const AVATAR_VIEW: PlayerView = {
   nickname: "Mak",
   calendar: CALENDAR,
   results: [],
+  hub: HUB,
+  no_effect_actions: [],
   avatar: {
     heading: "Hvordan ser du ut?",
     scene: { alt: "Speilet: Mak ser seg selv.", marker: "Mak" },
@@ -138,6 +155,8 @@ export const SETUP_VIEW: PlayerView = {
   nickname: "Mak",
   calendar: CALENDAR,
   results: [],
+  hub: HUB,
+  no_effect_actions: [],
   avatar: null,
   event: null,
   gift: {
@@ -299,4 +318,93 @@ export const EVENT_ENVELOPE = envelope(EVENT_VIEW);
 /** The answer to the event choice: the result gate opens on it. */
 export const EVENT_RESULT_ENVELOPE = envelope(EVENT_DONE_VIEW, {
   result: { result_id: EVENT_RESULT_ID, replayed: false },
+});
+
+/** February after a continue from January (Story 2.6): a quiet month, nothing pending
+ *  and no results yet. */
+export const QUIET_VIEW: PlayerView = {
+  ...EVENT_DONE_VIEW,
+  state_version: 5,
+  calendar: {
+    ...CALENDAR,
+    month: 2,
+    calendar_month: 2,
+    month_name: "Februar",
+    heading: "Februar · 15 år · 2026",
+    next_month_name: "Mars",
+  },
+  results: [],
+  hub: { ...HUB, heading: "Hjem, februar", continue_label: "Fortsett til mars" },
+};
+
+export const APRIL_CALENDAR: NonNullable<PlayerView["calendar"]> = {
+  ...CALENDAR,
+  month: 4,
+  calendar_month: 4,
+  month_name: "April",
+  heading: "April · 15 år · 2026",
+  next_month_name: "Mai",
+};
+
+/** April opened by a continue from March: its drawn event waits (Story 2.6). */
+export const APRIL_EVENT_VIEW: PlayerView = {
+  ...EVENT_VIEW,
+  state_version: 7,
+  calendar: APRIL_CALENDAR,
+  results: [],
+  hub: { ...HUB, heading: "Hjem, april", continue_label: "Fortsett til mai" },
+};
+
+/** April after its event is chosen: the hub says something happened this month. */
+export const APRIL_DONE_VIEW: PlayerView = {
+  ...APRIL_EVENT_VIEW,
+  state_version: 8,
+  pending: "none",
+  event: null,
+  hub: { ...APRIL_EVENT_VIEW.hub!, summary: EVENT_SUMMARY },
+};
+
+/** «Denne måneden»'s sentence while month 60 is open (FR-49). */
+export const LAST_SUMMARY = "Siste måned. Når du fortsetter, er livet ferdig.";
+
+/** December of the last year, month 60: the CTA reads «Se hvordan det gikk», and
+ *  «Denne måneden» says continuing ends this life. */
+export const LAST_MONTH_VIEW: PlayerView = {
+  ...QUIET_VIEW,
+  state_version: 80,
+  calendar: {
+    ...CALENDAR,
+    month: 60,
+    calendar_month: 12,
+    year: 2030,
+    age: 19,
+    month_name: "Desember",
+    meta: "19 år · 2030",
+    heading: "Desember · 19 år · 2030",
+    next_month_name: null,
+  },
+  hub: {
+    ...HUB,
+    heading: "Hjem, desember",
+    summary: LAST_SUMMARY,
+    continue_label: "Se hvordan det gikk",
+  },
+};
+
+/** After the continue in month 60: the life is completed and the hub has no CTA. */
+export const COMPLETED_VIEW: PlayerView = {
+  ...LAST_MONTH_VIEW,
+  status: "completed",
+  state_version: 81,
+  hub: {
+    ...LAST_MONTH_VIEW.hub!,
+    summary: HUB.summary,
+    continue_label: null,
+    completed: "Livet ditt er ferdig. Slutten kommer snart.",
+  },
+};
+
+/** The answer to a continue: no result to show. */
+export const QUIET_ENVELOPE = envelope(QUIET_VIEW, {
+  result: { result_id: null, replayed: false },
 });

@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over.",
             "content": {
               "application/json": {
                 "schema": {
@@ -756,6 +756,17 @@
             },
             "type": "array",
             "title": "Month Labels"
+          },
+          "next_month_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Month Name"
           }
         },
         "type": "object",
@@ -767,7 +778,8 @@
           "month_name",
           "meta",
           "heading",
-          "month_labels"
+          "month_labels",
+          "next_month_name"
         ],
         "title": "Calendar",
         "description": "The open month on the calendar (FR-46a): the timeline's heading and segments."
@@ -838,6 +850,26 @@
         "title": "ClientTimes",
         "description": "Seconds: when «Prøver fortsatt …» shows (FR-6), and the idle refetch (FR-8)."
       },
+      "ContinueAction": {
+        "description": "Close the month and open the next (FR-49, AD-4), with the `plan_version` the player\nsaw; a stale one is `409 plan_changed`.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "plan_version"
+        ],
+        "title": "ContinueAction",
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -870,6 +902,9 @@
           "already_chosen",
           "wrong_step",
           "invalid_option",
+          "cannot_continue",
+          "plan_changed",
+          "game_ended",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -1215,6 +1250,7 @@
             "discriminator": {
               "mapping": {
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
+                "continue": "#/components/schemas/ContinueAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "start": "#/components/schemas/StartAction"
@@ -1224,6 +1260,9 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
+              },
+              {
+                "$ref": "#/components/schemas/ContinueAction"
               },
               {
                 "$ref": "#/components/schemas/EventChoiceAction"
@@ -1370,6 +1409,53 @@
           "status"
         ],
         "title": "HealthOk"
+      },
+      "HubView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "continue_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continue Label"
+          },
+          "completed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "scene",
+          "summary",
+          "continue_label",
+          "completed"
+        ],
+        "title": "HubView",
+        "description": "Surface 08's own texts (Story 2.6), for an active or a completed life."
       },
       "LifeGoalView": {
         "properties": {
@@ -1561,6 +1647,23 @@
             "type": "array",
             "title": "Results"
           },
+          "hub": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no_effect_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Effect Actions"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -1632,6 +1735,8 @@
           "nickname",
           "calendar",
           "results",
+          "hub",
+          "no_effect_actions",
           "avatar",
           "event",
           "gift",

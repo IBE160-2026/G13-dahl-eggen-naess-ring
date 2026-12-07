@@ -28,6 +28,11 @@ STATE_SCHEMA = 2
 # The section name of the kernel's own section.
 CORE = "core"
 
+# The months of a life (FR-49): January the year the player turns 15 to December the year
+# they turn 19, the ages an event may name (15y0m-19y11m). After month 60 the life is
+# `completed`.
+LAST_MONTH = 60
+
 PlaythroughStatus = Literal["active", "completed", "ended"]
 
 
