@@ -109,6 +109,21 @@ Pass 1 (2026-12-06): Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap 
 | 15 | BH | The Code Map cites line numbers | low | The fix edits this spec | rejected |
 | 16 | BH | The epics note sits inside the AC's Then clause | false | Same convention as the hub criterion two paragraphs up (line 1085) | rejected |
 
+Pass 2 (2026-12-07, `bmad-review` on PR #262 alone, by the human's request: Adversarial (AD), Edge-Case Hunter (EC), Verification Gap (VG)). The human (SN) chose to fix every finding, which reopens rows 11 and 12. Row 10's decision stands: the teasers still straighten under a mouse, as the mockup draws them. Session log: `.logs/sarahnaess/961-2026-12-07-10-43-46-review-story-2-6.md`; the findings are also in #264.
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 17 | AD | #262 conflicted with main after #258 was merged | high | `epic-2-context.md` only; the branch's post-part-1 version is kept and 2.8 is added as done | patch (merge `e3c90a8`) |
+| 18 | AD, EC | On touch the hover sticks after a tap on a teaser, with no action (reopens row 11) | low | `:hover` applies on tap in Chrome on Android; the hover now sits in `@media (hover: hover)`, so mouse users keep row 10's straightening | patch |
+| 19 | AD, EC | A link sticker doesn't straighten on keyboard focus (reopens row 11) | low | The hub has no stickers yet, but the look is shared; `.sticker:focus-visible` under no-preference; DESIGN «Sticker» updated | patch |
+| 20 | VG | No test asserts straightening with motion on or the 2° and −2° tilts (reopens row 12) | low | `first-screen.spec.ts` only checked hover under reduce; the new test fails when the hover rule is overridden | patch |
+| 21 | AD, EC | A long sticker label runs flush to the scene's left edge, 1px past it once tilted | low | Measured at 320px with no limit: sticker x 15.0 against scene x 16. It wraps rather than being cut off. Now `max-width: calc(100cqi - 20px)`, `overflow-wrap: anywhere` and 4px block padding; e2e swaps in a long label and needs 8px clear | patch |
+| 22 | EC | A link sticker with blank text has no accessible name, since the icon is `aria-hidden` | low | Blank stickers are now left out; two Vitest cases fail without the filter | patch |
+| 23 | AD | The PR said the hub gets the look; `Hub.tsx` passes no stickers | low | True of the shared CSS only; the PR text now says the hub gets it with its first sticker | patch (PR text) |
+| 24 | AD | DESIGN «Scene» listed `#sc-selfie` for hub and event only | low | Now names the first screen | patch |
+| 25 | AD | `Scene.tsx`'s header described 01's teasers in the shared primitive | low | AD-19; the reason now lives in `page.tsx` only, and Scene describes the link and text variants | patch |
+| 26 | AD | The PR's review box is empty, and its base line is stale | low | Base line updated; the review box is for a group member to fill in | patch (PR text) |
+
 ## Verification
 
 **Commands:**

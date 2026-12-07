@@ -70,6 +70,26 @@ describe("Scene", () => {
     expect(screen.getByRole("img").contains(link)).toBe(false);
   });
 
+  it("leaves out a sticker with blank text, which nothing would name", () => {
+    render(
+      <Scene
+        art="selfie"
+        alt="Speilet"
+        marker="Mak"
+        stickers={[
+          { href: "/jobb", text: " ", icon: { name: "job", tone: "money-in" } },
+          { href: "/meldinger", text: "2 nye" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["2 nye"]);
+  });
+
+  it("has no sticker list when every sticker is blank", () => {
+    render(<Scene art="selfie" alt="Speilet" marker="Mak" stickers={[{ text: "" }]} />);
+    expect(screen.queryByTestId("scene-stickers")).toBeNull();
+  });
+
   it("has no sticker list without stickers", () => {
     render(<Scene art="selfie" alt="Speilet" marker="Mak" />);
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
