@@ -37,7 +37,7 @@ from app.cli import (
     target_misses,
     view_fixtures,
 )
-from app.features.life.seeds import first_free_option
+from app.features.life.seeds import EXAMINER_SCENARIOS, first_free_option
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
@@ -340,11 +340,13 @@ def _only(kernel: Kernel, *scenarios: SeedScenario) -> Kernel:
     return dataclasses.replace(kernel, seed_scenarios=scenarios)
 
 
-def _frozen_newest(content: ContentSet) -> ContentSet:
+def _newest(content: ContentSet, *, frozen: bool) -> ContentSet:
+    """The content with the newest play library set frozen or not, whatever the real
+    manifest says, so these tests hold before and after the content freeze (Story 10.3)."""
     newest = content.candidate_libraries[-1]
-    manifest = newest.manifest.model_copy(update={"frozen": True})
-    frozen = newest.model_copy(update={"manifest": manifest})
-    return content.model_copy(update={"libraries": {**content.libraries, newest.name: frozen}})
+    manifest = newest.manifest.model_copy(update={"frozen": frozen})
+    changed = newest.model_copy(update={"manifest": manifest})
+    return content.model_copy(update={"libraries": {**content.libraries, newest.name: changed}})
 
 
 def test_the_seed_fills_plan_version_on_every_action_that_carries_it() -> None:
@@ -392,14 +394,14 @@ def test_a_ci_target_missed_fails_naming_the_user_and_field(
 def test_an_examiner_range_missed_warns_while_the_library_is_unfrozen(
     first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
 ) -> None:
-    assert not real_content.candidate_libraries[-1].manifest.frozen
     wrong = SeedScenario(
         name="examiner-miss",
         seed=1,
         rule=first_free_option("save_big", 2),
         ranges={"age": (30, 30)},
     )
-    outcome = asyncio.run(seed_users(seed_settings, real_content, _only(kernel, wrong)))
+    unfrozen = _newest(real_content, frozen=False)
+    outcome = asyncio.run(seed_users(seed_settings, unfrozen, _only(kernel, wrong)))
     assert not outcome.failed
     assert any(
         line.startswith("WARNING examiner-miss: age: expected 30..30, got 15")
@@ -408,7 +410,7 @@ def test_an_examiner_range_missed_warns_while_the_library_is_unfrozen(
     # Once frozen, the same miss fails (AD-7).
     _rows(seed_settings, "DELETE FROM users WHERE email = :e", e=seed_email("examiner-miss"))
     frozen = asyncio.run(
-        seed_users(seed_settings, _frozen_newest(real_content), _only(kernel, wrong))
+        seed_users(seed_settings, _newest(real_content, frozen=True), _only(kernel, wrong))
     )
     assert frozen.failed
     assert "FAILED examiner-miss: age: expected 30..30, got 15" in frozen.lines
@@ -425,12 +427,34 @@ def test_an_examiner_run_refused_warns_while_the_library_is_unfrozen(
         return rule(view)
 
     wrong = SeedScenario(name="examiner-refused", seed=1, rule=refused)
-    outcome = asyncio.run(seed_users(seed_settings, real_content, _only(kernel, wrong)))
+    unfrozen = _newest(real_content, frozen=False)
+    outcome = asyncio.run(seed_users(seed_settings, unfrozen, _only(kernel, wrong)))
     assert not outcome.failed
     assert any(
         "WARNING examiner-refused: the run stopped: AppError invalid_option" in line
         for line in outcome.lines
     )
+
+
+def test_the_examiner_rule_reaches_each_target_on_test_content(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # The examiner users play the newest library, so their misses only warn while it is
+    # unfrozen. Here the same rule plays `library/test-v1`, which content PRs never touch,
+    # with the newest library frozen: a broken rule (a view field renamed, a pending step it
+    # doesn't answer) or a missed target fails, so `midt-i-livet` can't stop in January.
+    pinned = tuple(
+        dataclasses.replace(s, name=f"{s.name}-test-v1", library_version="test-v1")
+        for s in EXAMINER_SCENARIOS
+    )
+    frozen = _newest(real_content, frozen=True)
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, *pinned)))
+    assert not outcome.failed, outcome.lines
+    for scenario in pinned:
+        email = seed_email(scenario.name)
+        assert any(line.startswith(f"{email} created:") for line in outcome.lines)
+        facts = _facts(seed_settings, real_content, kernel, scenario)
+        assert target_misses(scenario, facts) == [], scenario.name
 
 
 # --- the command line ------------------------------------------------------------------------
@@ -449,6 +473,20 @@ def test_the_seed_command_with_if_empty_exits_0_and_writes_nothing(
     before = (_count(seed_settings, "users"), _count(seed_settings, "action_log"))
     assert main(["seed", "--if-empty"]) == 0
     assert (_count(seed_settings, "users"), _count(seed_settings, "action_log")) == before
+
+
+def test_the_seed_command_exits_1_when_a_ci_target_is_missed(
+    first_seed: list[str], ci_env: None, kernel: Kernel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wrong = SeedScenario(
+        name="ci-exit",
+        seed=1,
+        library_version="test-v1",
+        actions=({"type": "start", "life_goal": "save_big", "library_version": "test-v1"},),
+        targets={"month": 2},
+    )
+    monkeypatch.setattr("app.cli.build_kernel", lambda: _only(kernel, wrong))
+    assert main(["seed"]) == 1
 
 
 def test_the_dump_command_writes_the_ci_views_to_output(
