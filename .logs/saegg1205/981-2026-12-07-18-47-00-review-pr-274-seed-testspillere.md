@@ -41,7 +41,12 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
   - **Forslag:** seks stykker (exit-koden, sjekk av seeden i compose-jobben, det låste valget som mål, sensorområder som ikke kan feile, `sh -c` i README og kallenavnet i dumpen).
   - **Avvist:** fire stykker (tid ved oppstart, gammel fane etter ny seed, fixtur-tautologi, inaktivitetsjobben og brudd i forbindelsen).
 - **Review postet** som «Request changes»: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6226578922
+- **Synken av #275 er forberedt lokalt** på `story/2.6-januartekst-synk`. Grenen er laget fra #275, med grenen til #274 merget inn. Den er ikke pushet.
+  - `35eb655`: merge, med konflikten i `envelopes.ts` løst mot de dumpede visningene. `FIRST_SUMMARY` og `QUIET_SUMMARY` er beholdt som faste tekster.
+  - `77d6b90`: T-034 er kopiert til `library/test-v1`, og visningene er dumpet på nytt i en engangsdatabase. Bare januar-setningen i `ci-start`, `ci-gave` og `ci-resultat` endret seg. Setningen ligger også i oppsettvisningene, men huben vises ikke under oppsettet (`HjemStatus.tsx`).
+  - Tester: backend 1142 passed (uten p90-testen), ruff rent, `content check` uten feil og med 8 advarsler. Frontend lint, typecheck og format rene, Vitest 434 passed.
+- **Kommentar på #274:** `dump-view-fixtures` skriver CRLF på Windows (`cli.py:559`), og `newline="\n"` foreslås: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7491421519
 
 ### Åpne punkter
-- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. (#281)
+- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Dette er forberedt lokalt, og det som gjenstår er å merge main inn etter #274 og pushe til #275. (#281)
 - Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)
