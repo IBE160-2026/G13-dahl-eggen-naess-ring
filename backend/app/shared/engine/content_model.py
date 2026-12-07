@@ -8,9 +8,10 @@ game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
-`lists.yaml` with the six avatar looks (Story 2.4) and the effect kinds (Story 2.5), and
-the texts of kinds `start`, `avatar`, `gift`, `event` and `result` (PRD addendum «Event
-schema», «Fixed lists», «Text schema»). Crisis events, the card warning, activities,
+`lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
+room layers (Story 8.1), the room states (Story 8.1), and the texts of kinds `start`,
+`avatar`, `gift`, `event` and `result` (PRD addendum «Event schema», «Room state schema»,
+«Fixed lists», «Text schema»). Crisis events, the card warning, activities,
 messages, open options, the other text kinds and expenses come with the stories that
 use them.
 
@@ -99,6 +100,7 @@ class ContentModel(BaseModel):
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
+RoomStateId = Annotated[str, StringConstraints(pattern=r"^R-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 # An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
@@ -252,6 +254,8 @@ class LibraryManifest(ContentModel):
 
 
 SenderKind = Literal["friend", "family", "employer", "bank"]
+# The room has at most six layers, one per belonging (FR-34, UX-DR8).
+ROOM_MAX_LAYERS = 6
 
 
 class ListedFlag(ContentModel):
@@ -294,6 +298,9 @@ class Lists(ContentModel):
     looks: list[ListedLook]
     # Every effect kind an option may use, with the slice whose handler applies it.
     effect_kinds: list[ListedEffectKind]
+    # The room's layers, one per belonging, in the order the room's text names them
+    # (FR-34, Story 8.1); at most `ROOM_MAX_LAYERS`.
+    room_layers: list[Name] = Field(default=[], max_length=ROOM_MAX_LAYERS)
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -303,6 +310,7 @@ class Lists(ContentModel):
         _unique([s.id for s in self.senders], "sender")
         _unique(self.lk20_codes, "LK20 code")
         _unique(self.placeholders, "placeholder")
+        _unique(self.room_layers, "room layer")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -676,6 +684,39 @@ class GiftEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
 
 
+class RoomState(ContentModel):
+    """One state of a room layer (PRD addendum «Room state schema», FR-34, Story 8.1).
+
+    A state is selected by the playthrough's flags: every flag in `requires` is set and
+    none in `blocks` is. The content check wants exactly one state of each layer for every
+    combination of the flags its states name. `picture` is the key the frontend maps to
+    its drawing; `text` says what is in the room in this state and `changed` what just
+    changed when the room enters it (NFR-2). Both are shown as written.
+    """
+
+    id: RoomStateId
+    version: int = Field(ge=1)
+    layer: Name
+    state: Name
+    requires: list[Name] = []
+    blocks: list[Name] = []
+    picture: Name
+    text: Text
+    changed: Text
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires, "required flag")
+        _unique(self.blocks, "blocking flag")
+        if set(self.requires) & set(self.blocks):
+            raise ValueError("a flag can't be both required and blocking")
+        return self
+
+    def matches(self, flags: set[str] | frozenset[str]) -> bool:
+        """Every required flag is set and no blocking flag is."""
+        return set(self.requires) <= flags and not set(self.blocks) & flags
+
+
 TextKind = Literal["start", "avatar", "gift", "event", "result"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
@@ -821,10 +862,17 @@ class LibraryVersion(_Loaded):
     events: dict[str, AnyEvent]
     texts: dict[str, TextItem]
     fingerprint: str
+    # The room states (Story 8.1), keyed and ordered by id.
+    room: dict[str, RoomState] = {}
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
-        for kind, items in (("events", self.events), ("texts", self.texts)):
+        items_by_kind: tuple[tuple[str, dict[str, Any]], ...] = (
+            ("events", self.events),
+            ("texts", self.texts),
+            ("room", self.room),
+        )
+        for kind, items in items_by_kind:
             if list(items) != sorted(items):
                 raise ValueError(f"{kind} must be ordered by id")
             if any(key != item.id for key, item in items.items()):
@@ -855,6 +903,10 @@ class LibraryVersion(_Loaded):
         if len(gifts) != 1:
             raise ContentIdMissing("event", "type: gift", self.name)
         return gifts[0]
+
+    def room_states(self, layer: str) -> list[RoomState]:
+        """The layer's states, in id order."""
+        return [state for state in self.room.values() if state.layer == layer]
 
     @property
     def regular_events(self) -> list[Event]:

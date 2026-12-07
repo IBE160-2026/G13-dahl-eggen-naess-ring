@@ -16,7 +16,7 @@ import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./GiftScreen.module.css";
 
@@ -27,11 +27,13 @@ type GiftPart = NonNullable<PlayerView["gift"]>;
 type GiftScreenProps = {
   view: PlayerView;
   gift: GiftPart;
+  /** The view's room (`view.room`), passed down by the route (FR-34). */
+  room?: SceneRoom | null;
   pending: boolean;
   chrome: string | null;
 };
 
-export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
+export function GiftScreen({ view, gift, room, pending, chrome }: GiftScreenProps) {
   const router = useRouter();
   const [chosen, setChosen] = useState<number | null>(null);
 
@@ -46,7 +48,13 @@ export function GiftScreen({ view, gift, pending, chrome }: GiftScreenProps) {
     <div className={styles.screen}>
       <GateTop />
       {view.calendar && <Timeline calendar={view.calendar} inert />}
-      <Scene art="selfie" alt={gift.scene.alt} marker={gift.scene.marker} look={view.life?.look} />
+      <Scene
+        art="selfie"
+        alt={gift.scene.alt}
+        marker={gift.scene.marker}
+        look={view.life?.look}
+        room={room}
+      />
       <h1 tabIndex={-1} className={styles.heading}>
         {gift.heading}
       </h1>

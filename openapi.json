@@ -1601,6 +1601,16 @@
               }
             ]
           },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "start": {
             "anyOf": [
               {
@@ -1626,6 +1636,7 @@
           "event",
           "gift",
           "life",
+          "room",
           "start"
         ],
         "title": "PlayerView"
@@ -1719,6 +1730,87 @@
         ],
         "title": "ResultView",
         "description": "One entry of the open month's results, rendered (surface 13)."
+      },
+      "RoomLayerView": {
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer",
+          "state",
+          "picture"
+        ],
+        "title": "RoomLayerView",
+        "description": "One layer of the room and the state it is in."
+      },
+      "RoomPart": {
+        "properties": {
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/RoomLayerView"
+            },
+            "type": "array",
+            "title": "Layers"
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RoomResultView"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layers",
+          "alt",
+          "results"
+        ],
+        "title": "RoomPart",
+        "description": "The room in the mirror: its layers, its text alternative and each result's line."
+      },
+      "RoomResultView": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeView"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "outcomes",
+          "alt"
+        ],
+        "title": "RoomResultView",
+        "description": "The room's part of one result (surface 13)."
       },
       "SceneView": {
         "properties": {

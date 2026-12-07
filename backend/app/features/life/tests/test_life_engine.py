@@ -6,14 +6,14 @@ from typing import Any
 import pytest
 
 from app.features.life import contrib
-from app.features.life.engine.facts import provide_life_goal
+from app.features.life.engine.facts import provide_content_flags, provide_life_goal
 from app.features.life.engine.section import LifeSection
 from app.features.life.engine.view import LifePart, StartPart
 from app.shared.engine.actions import StartAction
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.pipeline import apply
-from app.shared.engine.state import GameCore, new_state, section
+from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import content_set
 
@@ -61,6 +61,16 @@ def test_the_fact_reads_the_goal(kernel: Kernel) -> None:
     state = _started(kernel, "debt_free")
     assert provide_life_goal(state) == "debt_free"
     assert merged_facts(state, kernel)["life_goal"] == "debt_free"
+
+
+def test_the_content_flags_fact_is_the_set_flags(kernel: Kernel) -> None:
+    """`content_flags` (Story 8.1): what the room and the selection step read."""
+    state = _started(kernel, "debt_free")
+    assert merged_facts(state, kernel)["content_flags"] == frozenset()
+    life = section(state, LifeSection)
+    state = with_section(state, life.model_copy(update={"flags": ["lent_money", "phone_used"]}))
+    assert provide_content_flags(state) == frozenset({"lent_money", "phone_used"})
+    assert merged_facts(state, kernel)["content_flags"] == frozenset({"lent_money", "phone_used"})
 
 
 def test_the_start_part_has_three_goals_in_life_goal_order_with_engine_formatted_targets(

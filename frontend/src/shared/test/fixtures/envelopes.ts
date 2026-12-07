@@ -7,6 +7,29 @@ const NBSP = "\u00a0";
 
 export const PLAYTHROUGH_ID = "6f1c2b9e-3d4a-4b5c-8d7e-9f0a1b2c3d4e";
 
+export type Room = NonNullable<PlayerView["room"]>;
+
+/** The room's text alternative in its default states (library v1's texts, Story 8.1). */
+export const ROOM_ALT =
+  "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.";
+export const ROOM_SAME = "Rommet er som før.";
+
+/** A new life's room: no moped, no licence, a whole phone. */
+export const DEFAULT_ROOM: Room = {
+  layers: [
+    { layer: "moped", state: "none", picture: "none" },
+    { layer: "licence", state: "none", picture: "none" },
+    { layer: "phone", state: "whole", picture: "phone" },
+  ],
+  alt: ROOM_ALT,
+  results: [],
+};
+
+/** The room's part of a result that changed nothing in it. */
+export function roomSame(resultId: string): Room["results"][number] {
+  return { result_id: resultId, outcomes: [{ direction: "same", text: ROOM_SAME }], alt: ROOM_ALT };
+}
+
 export const NONE_VIEW: PlayerView = {
   status: "none",
   playthrough_id: null,
@@ -20,6 +43,7 @@ export const NONE_VIEW: PlayerView = {
   gift: null,
   event: null,
   life: { goal: null, look: "look-1" },
+  room: DEFAULT_ROOM,
   start: {
     heading: "Hei, Mak",
     question: "Hva vil du ha klart når du fyller 20?",
@@ -100,6 +124,7 @@ export const AVATAR_VIEW: PlayerView = {
   gift: null,
   event: null,
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
+  room: DEFAULT_ROOM,
   start: null,
 };
 
@@ -148,6 +173,7 @@ export const SETUP_VIEW: PlayerView = {
     ],
   },
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-4" },
+  room: DEFAULT_ROOM,
   start: null,
 };
 
@@ -171,10 +197,11 @@ export const HUB_VIEW: PlayerView = {
       outcomes: [
         { direction: "up", text: `Sparekontoen: 0${NBSP}kr → 9${NBSP}000${NBSP}kr` },
         { direction: "down", text: `Brukskontoen: 18${NBSP}000${NBSP}kr → 0${NBSP}kr` },
-        { direction: "same", text: "Rommet er som før." },
       ],
     },
   ],
+  // The room's line for the result comes from the `belongings` part (Story 8.1).
+  room: { ...DEFAULT_ROOM, results: [roomSame(RESULT_ID)] },
 };
 
 export const EVENT_ID = "E-004";
@@ -234,9 +261,10 @@ export const EVENT_DONE_VIEW: PlayerView = {
       heading: "Du lever med sprekkene.",
       scene: { alt: "Speilbildet smiler: Sprukket", marker: "Sprukket" },
       chips: [],
-      outcomes: [{ direction: "same", text: "Rommet er som før." }],
+      outcomes: [],
     },
   ],
+  room: { ...DEFAULT_ROOM, results: [roomSame(RESULT_ID), roomSame(EVENT_RESULT_ID)] },
 };
 
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {

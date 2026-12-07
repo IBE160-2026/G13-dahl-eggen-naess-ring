@@ -1,0 +1,107 @@
+---
+title: 'Story 8.1: See my belongings in the room'
+type: 'feature'
+created: '2026-12-06'
+status: 'in-review'
+route: 'dispatch'
+review_loop_iteration: 0
+baseline_commit: '84e0f8ad019713308d634e3073593ea1cfa4b29b'
+context:
+  - '{project-root}/.docs/implementation-artifacts/epic-8-context.md'
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** The mirror scene always shows the same room, so a player can't see what they own or what a choice changed (FR-34, NFR-2; AD-7, AD-13, AD-16, AD-19, AD-21; UX-DR7, UX-DR8).
+
+**Approach:** A new `belongings` slice owns a `room` view part. Each layer (moped, licence, phone) picks its state from the playthrough's flags using room-state items in content. The view sends the state ids, the room's text alternative and, for each of the month's results, the room line. Every `Scene` turns the named SVG groups on and off from the state ids, and the result screen adds the room line to its outcome list.
+
+**Decisions:**
+- **No hub yet.** The hub (surface 08) comes with Story 2.6, which isn't built. The layers show on every scene that exists now: look (06), pengegave (07), event (12, dimmed) and result (13). The hub gets them for free when 2.6 renders `Scene` with the room. Story 8.1 in `epics.md` notes this.
+- **Room states are content (addendum «Room state schema»).** `content/library/v1/room/R-NNN.yaml`, one file per state: `id`, `version`, `layer`, `state`, `requires` and `blocks` (flags), `picture` (key), `text` (what's in the room) and `changed` (what just changed when the room enters this state). `lists.yaml` gets `room_layers: [moped, licence, phone]`, with at most 6. The content check fails when, for any combination of a layer's flags, the number of matching states isn't exactly one.
+- **States in v1:** moped `none`/`owned` (`owns_moped`); licence `none`/`moped`/`car` (`has_moped_licence`, `has_car_licence`; car wins); phone `whole`/`cracked`/`used` (new content flags `phone_cracked`, `phone_used`; used wins).
+- **Flags:** `facts.py` declares `owns_moped`, `has_moped_licence` and `has_car_licence` (bool, default False, with no provider until 8.2–8.5), plus `content_flags` (default empty), which `life` provides from its `flags`. One shared function, `playthrough_flags(facts, library)`, returns the derived flags that are true plus the content flags. Story 2.6's selection step will use it too.
+- **Change detection:** a result changed a layer when one of its lines came from an effect whose `changed_flag()` is among that layer's flags. The line then shows the layer's current state's `changed` text. Otherwise the result gets `outcome.room_same` («Rommet er som før.»), which moves out of the kernel's `render_result`. Known limit: if the same layer changes twice in one month, both results show the latest state.
+- **Text alternative:** the room's `alt` is every layer's `text` in layer order. On a result whose room changed, the `changed` texts come first. The frontend adds them after the scene's own `alt` («… Mopeden står utenfor vinduet …»).
+- **Drawing:** the groups `-lag-moped`, `-lag-hjelm`, `-lag-lapp` and `-lag-sprekk` are copied from the 2026-11-11 mockup into both arts, with fills as `--sc-*` tokens. The car licence reuses the card. A used phone switches `--sc-phone`/`--sc-phone-shade` to `scene-phone-used` and a new `scene-phone-used-shade` (`#3E434E`, from the mockup, added to DESIGN.md). The mockup's `glad` art has no crack, so a small crack scaled to its phone is added there, because DESIGN says every group is in both scenes.
+- **Draft texts (Norwegian, reviewed in the PR):** moped none «Det står ingen moped utenfor vinduet.», owned «Mopeden står utenfor vinduet, og hjelmen ligger på esken.» / changed «Mopeden står nå utenfor vinduet.» (sold: «Mopeden er borte fra vinduet.»); licence none «Ingen lapp henger på speilet.», moped «Mopedlappen henger på speilet.», car «Førerkortet henger på speilet.»; phone whole «Mobilen er hel.», cracked «Mobilen er sprukket.», used «Mobilen er en brukt, grå mobil.», each with a short «nå» changed text.
+
+## Boundaries & Constraints
+
+**Always:** the frontend uses only the state ids and texts the view sends; layers follow flags, so a reload or another device shows the same room; colours only through `var(--sc-*)`; `belongings` never imports `life` and only reads facts and kernel sections; `kernel_order.txt`, `openapi.json` and `schema.d.ts` are regenerated.
+
+**Never:** a typed fact or effect for moped or licences (8.2–8.5); events that set the phone flags (8.6–8.10); more than three layers; a state section for `belongings`; a state-schema bump.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Default room | new life, no flags | moped `none`, licence `none`, phone `whole`; alt names all three | N/A |
+| Prepared flags | stub facts `owns_moped`, `has_car_licence` true | moped `owned`, licence `car`; groups moped, hjelm and lapp shown | N/A |
+| Both phone flags | `phone_cracked` and `phone_used` | phone `used`, no crack | N/A |
+| Choice cracks phone | event option `flag_set phone_cracked` | that result has the phone's `changed` line and no «Rommet er som før.»; the scene shows the crack in the same response | N/A |
+| Choice with no room flag | money-only option | result line «Rommet er som før.» | N/A |
+| Bad room content | two states match one flag combination, or none | content check and loader fail and name the layer | load fails |
+| No playthrough | `status: none` | `room` part has the default states | N/A |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `backend/app/shared/engine/facts.py` -- `FACTS` declarations; add 4 facts and `playthrough_flags`.
+- `backend/app/shared/engine/content_model.py` -- add the `RoomState` model, `room_layers` in lists, room items in `LibraryVersion`; `EffectParams.changed_flag()` is the generic hook for which flag an effect touches.
+- `backend/app/shared/content/loader.py`, `check.py` -- load `room/`; check the layer names, at most 6 layers, exactly one state per flag combination, and that the flags exist.
+- `backend/app/shared/engine/view.py:249` -- drop the `room_same` append from `render_result`; keep `SceneView`.
+- `backend/app/features/life/engine/facts.py`, `life/contrib.py` -- provide `content_flags` (new order constant).
+- `backend/app/features/belongings/` (new) -- `__init__.py`, `contrib.py` (view part `room`), `engine/view.py` (`RoomPart`: `layers: list[RoomLayerView{layer,state,picture}]`, `alt`, `results: list[RoomResultView{result_id, outcomes: list[OutcomeView], alt}]`), `engine/ruff.toml` (copy from life), `tests/`. Mirror `life`'s layout; register the slice in `registry.py` the way `life` is.
+- `backend/tests/kernel_order.txt` -- slice, facts and view part lines.
+- `content/library/v1/lists.yaml`, `room/R-001…R-008.yaml` -- layers, the two phone flags, 8 states.
+- `frontend/src/shared/ui/Scene/{Scene.tsx,art.tsx,Scene.module.css}` -- `room` prop → `--lag-*` and phone colour variables on the scene root; the groups as `display: var(--lag-x, none)`.
+- `frontend/src/shared/ui/ResultView/ResultView.tsx` -- takes the room's outcome lines and alt for its result.
+- `frontend/src/app/(start)/hjem/HjemStatus.tsx`, `features/life/{Avatar,Gift,Event}Screen.tsx` -- the route passes `view.room` down (AD-21 «route fills the scene's room-layer slots»).
+- `.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/DESIGN.md` + `npm run tokens` -- `scene-phone-used-shade`.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `content_model.py`, `loader.py`, `check.py` -- room-state schema, loading and the one-state-per-combination check, with tests -- addendum schema.
+- [x] `lists.yaml`, `room/*.yaml` -- layers, phone flags, 8 states with the draft texts.
+- [x] `facts.py`, `life/engine/facts.py`, `life/contrib.py` -- the 4 facts, `playthrough_flags`, the `content_flags` provider, with tests.
+- [x] `features/belongings/**`, `registry.py`, `kernel_order.txt` -- the slice and its `room` part, with tests for the matrix rows through a test kernel with stub fact providers.
+- [x] `shared/engine/view.py` + its tests -- remove the kernel's room line.
+- [x] `openapi.json`, `schema.d.ts` -- regenerate.
+- [x] `DESIGN.md`, `tokens.css`, `Scene/*`, `ResultView/*`, `HjemStatus.tsx`, the three life screens -- layers, alt and the room line, with Vitest for each state id and the result line.
+- [x] `ARCHITECTURE-SPINE.md` (facts list, view parts: `room` owned by `belongings`), `addendum.md` (room schema `requires`/`blocks`/`changed`, `room_layers` in lists), `epics.md` 8.1 (hub note) -- source updates.
+
+**Acceptance Criteria:**
+- Given a reload or a second device, when the view loads, then the scene shows the same layers.
+- Given the slice list, when `build_kernel()` runs, then `belongings` is registered and the golden order file matches.
+- Given an event result that changed the phone, when it shows, then the scene's alt names the change first and the outcome list ends with the room line.
+
+## Implementation Notes
+
+- **Picture keys.** The frontend maps each layer's `picture` (the addendum's «named key the frontend maps to its drawing») rather than the state id, so the car licence reuses the card without a frontend rule: `moped` → `--lag-moped`, `card` → `--lag-lapp`, `phone_cracked` → `--lag-sprekk`, `phone_used` → the used phone's colours, and `none`/`phone` draw nothing extra. An unknown key draws nothing.
+- **`line_params`.** The kernel's `_line_params` in `shared/engine/view.py` is now public (`line_params`), so the room reads a line's effect params the same way the result renderer does.
+- **Optional `room/`.** `room_layers` defaults to empty and the loader reads `room/` only when it exists; a listed layer with no states still fails (`room layer 'x': with no flags set, none of its states match`).
+- **Mockup colours → tokens.** Wheels, seat and visor use `scene-ink`, hubs `scene-sill`, the helmet's highlight `scene-glint`, the card's edge `scene-ink`, its photo `scene-bed-base` and its lines `scene-hair-hi`; DESIGN.md says so. Only `scene-phone-used-shade` is new.
+- **Fixtures.** The engine fixtures' library mirrors v1's room and adds E-008 (option 0 sets `phone_cracked`, option 1 costs money); the content-tree fixture has one layer, `moped`. The e2e specs' exact alt names now end with the room's alt.
+
+## Spec Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+The room part is pure over `vctx`: `flags = playthrough_flags(vctx.facts, library)`; per layer, the one state with `requires ⊆ flags` and `blocks ∩ flags = ∅`. For results it reads `section(state, ResultsSection).entries` and each line's effect params through `vctx.effects` (as the kernel's `_line_params` does) and asks `changed_flag()`. It names no effect kind, so 8.2's typed effects only need to return their derived flag from that method.
+
+## Verification
+
+**Commands:**
+- `cd backend && uv run pytest` -- expected: all pass, including kernel order, content check and the room tests.
+- `cd backend && uv run ruff check . && uv run lint-imports` -- expected: clean (`belongings` imports no slice).
+- `cd frontend && npm run lint && npm run typecheck && npm test && npm run tokens:check && npm run api:check` -- expected: clean.
+
+**Manual checks (if no CLI):**
+- `docker compose up`, start a life and confirm surfaces 06, 07, 12 and 13 show phone `whole` and no moped. Set the flags in a local state and confirm moped, card and crack appear after a reload.

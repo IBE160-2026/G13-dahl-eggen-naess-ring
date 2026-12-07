@@ -1,6 +1,24 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Scene } from "./Scene";
+import { DEFAULT_ROOM, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
+import { Scene, type RoomLayer } from "./Scene";
+
+const LAG_VARS = ["--lag-moped", "--lag-lapp", "--lag-sprekk", "--sc-phone", "--sc-phone-shade"];
+
+/** The room-layer variables the scene root sets, empty ones left out. */
+function roomVars(root: HTMLElement): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const name of LAG_VARS) {
+    const value = root.style.getPropertyValue(name);
+    if (value) vars[name] = value;
+  }
+  return vars;
+}
+
+function withLayer(layer: RoomLayer) {
+  const layers = DEFAULT_ROOM.layers.map((l) => (l.layer === layer.layer ? layer : l));
+  return { layers, alt: ROOM_ALT };
+}
 
 describe("Scene", () => {
   it.each(["selfie", "glad"] as const)(
@@ -63,5 +81,79 @@ describe("Scene", () => {
     expect(screen.getByTestId("scene")).toHaveAttribute("data-dim", "true");
     // Still one image named by its alt.
     expect(screen.getAllByRole("img")).toHaveLength(1);
+  });
+
+  describe("room layers (FR-34, Story 8.1)", () => {
+    it.each(["selfie", "glad"] as const)(
+      "the %s scene has every named room group, each switched by its variable",
+      (art) => {
+        const { container } = render(<Scene art={art} alt="Speilet" marker="" />);
+        for (const name of ["moped", "hjelm", "lapp", "sprekk"]) {
+          const group = container.querySelector(`[data-group="sc-${art}-lag-${name}"]`);
+          expect(group, name).not.toBeNull();
+          expect(group?.getAttribute("class"), name).toBeTruthy();
+        }
+      },
+    );
+
+    it("a new life's room sets no layer: no moped, no card, a whole coral phone", () => {
+      render(<Scene art="selfie" alt="Speilet" marker="Mak" room={DEFAULT_ROOM} />);
+      expect(roomVars(screen.getByTestId("scene"))).toEqual({});
+    });
+
+    it.each([
+      [{ layer: "moped", state: "none", picture: "none" }, {}],
+      [{ layer: "moped", state: "owned", picture: "moped" }, { "--lag-moped": "inline" }],
+      [{ layer: "licence", state: "none", picture: "none" }, {}],
+      [{ layer: "licence", state: "moped", picture: "card" }, { "--lag-lapp": "inline" }],
+      // The car licence reuses the card.
+      [{ layer: "licence", state: "car", picture: "card" }, { "--lag-lapp": "inline" }],
+      [{ layer: "phone", state: "whole", picture: "phone" }, {}],
+      [
+        { layer: "phone", state: "cracked", picture: "phone_cracked" },
+        { "--lag-sprekk": "inline" },
+      ],
+      // A used phone is grey and has no crack.
+      [
+        { layer: "phone", state: "used", picture: "phone_used" },
+        {
+          "--sc-phone": "var(--sc-phone-used)",
+          "--sc-phone-shade": "var(--sc-phone-used-shade)",
+        },
+      ],
+      // A key the frontend doesn't know draws nothing.
+      [{ layer: "phone", state: "golden", picture: "phone_gold" }, {}],
+    ] as const)("%o sets %o on the scene root", (layer, vars) => {
+      render(<Scene art="glad" alt="Speilet" marker="" room={withLayer(layer)} />);
+      expect(roomVars(screen.getByTestId("scene"))).toEqual(vars);
+    });
+
+    it("the moped and the car licence together show the moped, the helmet and the card", () => {
+      const room = {
+        layers: [
+          { layer: "moped", state: "owned", picture: "moped" },
+          { layer: "licence", state: "car", picture: "card" },
+          { layer: "phone", state: "whole", picture: "phone" },
+        ],
+        alt: "Mopeden står utenfor vinduet. Førerkortet henger på speilet. Mobilen er hel.",
+      };
+      render(<Scene art="selfie" alt="Speilet" marker="" room={room} look="look-3" />);
+      const root = screen.getByTestId("scene");
+      expect(roomVars(root)).toEqual({ "--lag-moped": "inline", "--lag-lapp": "inline" });
+      // The look still dresses the figure beside the room.
+      expect(root.style.getPropertyValue("--sc-hoodie")).toBe("var(--sc-look-3-hoodie)");
+    });
+
+    it("adds the room's text alternative after the scene's own", () => {
+      render(<Scene art="selfie" alt="Speilet: Mak." marker="Mak" room={DEFAULT_ROOM} />);
+      const images = screen.getAllByRole("img");
+      expect(images).toHaveLength(1);
+      expect(images[0]).toHaveAccessibleName(`Speilet: Mak. ${ROOM_ALT}`);
+    });
+
+    it("without a room keeps the scene's own alt", () => {
+      render(<Scene art="selfie" alt="Speilet: Mak." marker="Mak" room={null} />);
+      expect(screen.getByRole("img")).toHaveAccessibleName("Speilet: Mak.");
+    });
   });
 });

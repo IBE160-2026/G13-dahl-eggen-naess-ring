@@ -111,6 +111,12 @@ def test_no_playthrough_answers_status_none_with_the_start_screen(
     assert state["nickname"] == "Ola"
     assert state["life"] == {"goal": None, "look": "look-1"}
     assert state["avatar"] is None
+    # The room's default states, from the library a start would pin (Story 8.1).
+    assert state["room"] == {
+        "layers": [{"layer": "moped", "state": "none", "picture": "none"}],
+        "alt": "Rommet: moped none.",
+        "results": [],
+    }
     start = state["start"]
     assert start["heading"] == "Hei, Ola"
     assert start["question"] == "Hva er målet?"
@@ -785,7 +791,15 @@ def test_a_gift_choice_moves_the_money_and_shows_the_result(
     assert entry["id"] == "1-1"
     assert entry["heading"] == "Du sparte alt."
     assert [c["kind"] for c in entry["chips"]] == ["saved"]
-    assert [o["direction"] for o in entry["outcomes"]] == ["up", "down", "same"]
+    assert [o["direction"] for o in entry["outcomes"]] == ["up", "down"]
+    # The room's line for the result comes from the `belongings` slice (Story 8.1).
+    assert after["room"]["results"] == [
+        {
+            "result_id": "1-1",
+            "outcomes": [{"direction": "same", "text": "Rommet er likt."}],
+            "alt": "Rommet: moped none.",
+        }
+    ]
 
     (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(state["playthrough_id"]))
     assert row.state_version == 3
@@ -1016,7 +1030,7 @@ def test_an_event_choice_pays_records_and_shows_the_result(
     assert entry["id"] == "1-2"
     assert entry["heading"] == "Du valgte: Betale."
     assert entry["chips"] == [{"kind": "spent", "amount": -100, "text": f"\u2212100{NBSP}kr brukt"}]
-    assert [o["direction"] for o in entry["outcomes"]] == ["down", "same"]
+    assert [o["direction"] for o in entry["outcomes"]] == ["down"]
 
     row = _row(sql, state["playthrough_id"])
     assert row.state_schema == 2
@@ -1048,10 +1062,11 @@ def test_several_effects_apply_in_content_order_over_http(
         ("flag_set", 1),
     ]
     entry = response.json()["state"]["results"][-1]
-    assert [o["text"] for o in entry["outcomes"]][-2:] == [
-        "Emma skylder deg penger.",
-        "Rommet er likt.",
-    ]
+    assert [o["text"] for o in entry["outcomes"]][-1:] == ["Emma skylder deg penger."]
+    room = response.json()["state"]["room"]
+    assert room["results"][-1]["outcomes"] == [{"direction": "same", "text": "Rommet er likt."}]
+    # A reload (or another device) gets the same room: it follows the stored state.
+    assert client.get("/api/game").json()["state"]["room"] == room
 
 
 def test_an_option_the_account_cant_cover_is_invalid_option_and_saves_nothing(

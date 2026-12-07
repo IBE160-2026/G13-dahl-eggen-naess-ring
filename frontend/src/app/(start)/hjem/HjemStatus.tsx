@@ -7,7 +7,8 @@
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
 // to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
-// the event's id. The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
+// the event's id. Every scene gets the view's room (FR-34, Story 8.1): this route fills
+// the shared scene's room-layer slots (AD-21). The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
 // result closes it in the store, which leads to the gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1. Another refusal shows the server's own message; only a
 // transport failure asks the player to check the network. A refusal that lands on the hub
@@ -96,16 +97,29 @@ export function HjemStatus() {
       {gate === "start" && view.start ? (
         <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
       ) : gate === "setup" && avatar ? (
-        <AvatarScreen view={view} avatar={avatar} pending={pending} chrome={chrome} />
+        <AvatarScreen
+          view={view}
+          avatar={avatar}
+          room={view.room}
+          pending={pending}
+          chrome={chrome}
+        />
       ) : gate === "setup" && gift ? (
-        <GiftScreen view={view} gift={gift} pending={pending} chrome={chrome} />
+        <GiftScreen view={view} gift={gift} room={view.room} pending={pending} chrome={chrome} />
       ) : gate === "event" && monthEvent ? (
-        <EventScreen view={view} event={monthEvent} pending={pending} chrome={chrome} />
+        <EventScreen
+          view={view}
+          event={monthEvent}
+          room={view.room}
+          pending={pending}
+          chrome={chrome}
+        />
       ) : result ? (
         <ResultView
           result={result}
           calendar={view.calendar}
           look={view.life?.look}
+          room={view.room}
           onContinue={closeResult}
         />
       ) : (

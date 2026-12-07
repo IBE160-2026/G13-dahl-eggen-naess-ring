@@ -23,6 +23,7 @@ from app.features.life.engine.effects import (
 from app.features.life.engine.event import EventChoiceAction, apply_event_choice
 from app.features.life.engine.facts import (
     provide_avatar_done,
+    provide_content_flags,
     provide_fixed_costs,
     provide_gift_done,
     provide_life_goal,
@@ -50,6 +51,7 @@ LIFE_GOAL_FACT_ORDER = 20
 AVATAR_DONE_FACT_ORDER = 25
 GIFT_DONE_FACT_ORDER = 30
 FIXED_COSTS_FACT_ORDER = 35
+CONTENT_FLAGS_FACT_ORDER = 40
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -66,6 +68,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("avatar_done", AVATAR_DONE_FACT_ORDER, provide_avatar_done)
     builder.add_fact("gift_done", GIFT_DONE_FACT_ORDER, provide_gift_done)
     builder.add_fact("fixed_costs", FIXED_COSTS_FACT_ORDER, provide_fixed_costs)
+    builder.add_fact("content_flags", CONTENT_FLAGS_FACT_ORDER, provide_content_flags)
     builder.add_view_part("avatar", AvatarPart, build_avatar)
     builder.add_view_part("event", EventPart, build_event)
     builder.add_view_part("gift", GiftPart, build_gift)

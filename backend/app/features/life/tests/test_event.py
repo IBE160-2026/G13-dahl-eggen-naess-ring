@@ -238,7 +238,6 @@ def test_the_result_renders_chips_balances_fixed_costs_and_flag_texts(kernel: Ke
             {"direction": "down", "text": "Bruk: 11 505 kr → 10 755 kr"},
             {"direction": "down", "text": "Faste: −100 kr i mnd."},
             {"direction": "same", "text": "Jonas skylder deg penger."},
-            {"direction": "same", "text": "Rommet er likt."},
         ],
     }
 
@@ -254,14 +253,14 @@ def test_a_received_chip(kernel: Kernel) -> None:
     assert _plain([o.text for o in entry.outcomes]) == [
         "Bruk: 10 755 kr → 11 505 kr",
         "Jonas har betalt tilbake.",
-        "Rommet er likt.",
     ]
 
 
-def test_a_free_option_has_no_lines_and_only_the_room(kernel: Kernel) -> None:
+def test_a_free_option_has_no_lines(kernel: Kernel) -> None:
+    # The room's «Rommet er som før.» is the `belongings` slice's (Story 8.1).
     state = _choose(kernel, with_event(_past_gift(kernel), "E-004"), 1)
     entry = _view(kernel, state).results[-1]
-    assert (entry.chips, _plain([o.text for o in entry.outcomes])) == ([], ["Rommet er likt."])
+    assert (entry.chips, entry.outcomes) == ([], [])
     assert section(state, ChoicesSection).records[-1].stress == 4
 
 

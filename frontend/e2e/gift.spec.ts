@@ -83,7 +83,10 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page).toHaveTitle("Du sparte hele pengegaven. · LifeMode");
   await expect(page.getByRole("list", { name: "Hva endret seg" })).toBeVisible();
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Spart");
+  await expect(page.getByRole("img")).toHaveAccessibleName(
+    // The scene's own alt, then the room's (Story 8.1).
+    "Speilbildet smiler: Spart Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+  );
   // The menu stays reachable over the result gate (AD-17).
   await expect(page.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");

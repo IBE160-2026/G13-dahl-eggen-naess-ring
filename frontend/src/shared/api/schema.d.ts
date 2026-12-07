@@ -574,6 +574,7 @@ export interface components {
             event: components["schemas"]["EventPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
+            room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
         };
         /**
@@ -619,6 +620,42 @@ export interface components {
             chips: components["schemas"]["ChipView"][];
             /** Outcomes */
             outcomes: components["schemas"]["OutcomeView"][];
+        };
+        /**
+         * RoomLayerView
+         * @description One layer of the room and the state it is in.
+         */
+        RoomLayerView: {
+            /** Layer */
+            layer: string;
+            /** State */
+            state: string;
+            /** Picture */
+            picture: string;
+        };
+        /**
+         * RoomPart
+         * @description The room in the mirror: its layers, its text alternative and each result's line.
+         */
+        RoomPart: {
+            /** Layers */
+            layers: components["schemas"]["RoomLayerView"][];
+            /** Alt */
+            alt: string;
+            /** Results */
+            results: components["schemas"]["RoomResultView"][];
+        };
+        /**
+         * RoomResultView
+         * @description The room's part of one result (surface 13).
+         */
+        RoomResultView: {
+            /** Result Id */
+            result_id: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["OutcomeView"][];
+            /** Alt */
+            alt: string;
         };
         /**
          * SceneView

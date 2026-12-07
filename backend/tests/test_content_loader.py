@@ -18,7 +18,7 @@ from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.content.loader import ContentLoadError, collect_content, load_content
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
 from app.shared.tests.engine_fixtures import flag_clear, flag_set, money, monthly_cost
-from tests.content_fixtures import EFFECTS, Tree, option, text
+from tests.content_fixtures import EFFECTS, Tree, option, room_state, text
 
 DB = "postgresql://u:p@localhost:5432/lifemode"
 
@@ -996,3 +996,134 @@ def test_the_gift_event_never_counts_toward_the_size_gates(tree: Tree) -> None:
     gates = size_gates(content.libraries["v1"], content.configs["v1"].figures)
     assert gates[0].gate == "regular events"
     assert gates[0].actual == 3
+
+
+# --- room states (Story 8.1; PRD addendum «Room state schema») ------------------------------
+
+
+def _phone_layer(tree: Tree) -> None:
+    """Add a `phone` layer as v1 has it: whole, cracked, used (used wins)."""
+    flags = tree.library["lists"]["flags"]
+    flags += [{"name": "phone_cracked", "derived": False}, {"name": "phone_used", "derived": False}]
+    tree.library["lists"]["room_layers"].append("phone")
+    tree.library["room"] |= {
+        "R-003": room_state("R-003", "phone", "whole", blocks=["phone_cracked", "phone_used"]),
+        "R-004": room_state(
+            "R-004", "phone", "cracked", requires=["phone_cracked"], blocks=["phone_used"]
+        ),
+        "R-005": room_state("R-005", "phone", "used", requires=["phone_used"]),
+    }
+
+
+def test_the_room_loads_in_id_order_with_its_layers(tree: Tree) -> None:
+    _phone_layer(tree)
+    items = tree.library["room"]
+    tree.library["room"] = {k: items[k] for k in ("R-005", "R-001", "R-004", "R-003", "R-002")}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.lists.room_layers == ["moped", "phone"]
+    assert list(library.room) == ["R-001", "R-002", "R-003", "R-004", "R-005"]
+    assert [s.state for s in library.room_states("phone")] == ["whole", "cracked", "used"]
+
+
+def test_a_library_with_no_room_layers_needs_no_room_folder(tree: Tree) -> None:
+    tree.library["lists"]["room_layers"] = []
+    tree.library["room"] = {}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert (library.lists.room_layers, library.room) == ([], {})
+
+
+def test_a_layer_with_no_states_fails_and_names_the_layer(tree: Tree) -> None:
+    tree.library["room"] = {}
+    assert errors_of(tree) == [
+        "library/v1/room: room layer 'moped': with no flags set, none of its states match; "
+        "exactly one must"
+    ]
+
+
+def test_two_states_matching_one_combination_fail_and_name_the_layer(tree: Tree) -> None:
+    _phone_layer(tree)
+    # «used» no longer wins: with both flags set, cracked and used both match.
+    tree.library["room"]["R-004"]["blocks"] = []
+    errors = errors_of(tree)
+    assert errors == [
+        "library/v1/room: room layer 'phone': with phone_cracked, phone_used set, "
+        "2 (R-004, R-005) of its states match; exactly one must"
+    ]
+    with pytest.raises(ContentLoadError, match="room layer 'phone'"):
+        load_content(tree.root, EFFECTS)
+
+
+def test_a_combination_no_state_matches_fails(tree: Tree) -> None:
+    _phone_layer(tree)
+    del tree.library["room"]["R-005"]
+    assert errors_of(tree) == [
+        "library/v1/room: room layer 'phone': with phone_used set, none of its states match; "
+        "exactly one must",
+        "library/v1/room: room layer 'phone': with phone_cracked, phone_used set, none of its "
+        "states match; exactly one must",
+    ]
+
+
+def test_a_state_used_twice_in_a_layer_fails(tree: Tree) -> None:
+    tree.library["room"]["R-002"]["state"] = "none"
+    assert errors_of(tree)[0] == (
+        "library/v1/room: room layer 'moped': the state 'none' is used by R-001, R-002"
+    )
+
+
+def test_a_room_state_must_name_a_listed_layer_and_listed_flags(tree: Tree) -> None:
+    tree.library["room"]["R-003"] = room_state("R-003", "bike", "none", requires=["owns_bike"])
+    assert errors_of(tree) == [
+        "library/v1/room/R-003.yaml: layer: 'bike' isn't a room layer in lists.yaml",
+        "library/v1/room/R-003.yaml: requires: 'owns_bike' isn't a flag in lists.yaml",
+    ]
+
+
+def test_a_room_state_needs_both_texts_and_a_picture(tree: Tree) -> None:
+    del tree.library["room"]["R-002"]["changed"]
+    del tree.library["room"]["R-002"]["picture"]
+    assert errors_of(tree) == [
+        "library/v1/room/R-002.yaml: picture: Field required",
+        "library/v1/room/R-002.yaml: changed: Field required",
+    ]
+
+
+def test_a_room_text_is_shown_as_written(tree: Tree) -> None:
+    tree.library["room"]["R-002"]["text"] = "Mopeden til {nickname} står ute siden 2027."
+    assert errors_of(tree) == [
+        "library/v1/room/R-002.yaml: text: the room's texts are shown as written, "
+        "so it can't use {nickname}",
+        "library/v1/room/R-002.yaml: text: game text can't write a year (a number 1900-2099 "
+        "counts as one); the engine writes years and amounts",
+    ]
+
+
+def test_a_room_state_id_must_match_its_file(tree: Tree) -> None:
+    tree.library["room"]["R-002"]["id"] = "R-009"
+    errors = errors_of(tree)
+    assert "library/v1/room/R-002.yaml: id: 'R-009' doesn't match the file name 'R-002'" in errors
+
+
+def test_at_most_six_room_layers(tree: Tree) -> None:
+    tree.library["lists"]["room_layers"] = [f"layer_{n}" for n in range(7)]
+    errors = errors_of(tree)
+    assert errors[0] == (
+        "library/v1/lists.yaml: room_layers: List should have at most 6 items after "
+        "validation, not 7"
+    )
+
+
+def test_a_room_layer_listed_twice_fails(tree: Tree) -> None:
+    tree.library["lists"]["room_layers"] = ["moped", "moped"]
+    assert errors_of(tree) == ["library/v1/lists.yaml: (top): room layer 'moped' is listed twice"]
+
+
+def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
+    tree: Tree,
+) -> None:
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["room"]["R-002"]["text"] = "Mopeden står ute."
+    tree.library["room"]["R-002"]["changed"] = "Nå står mopeden ute."
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["room"]["R-002"]["picture"] = "moped_red"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before

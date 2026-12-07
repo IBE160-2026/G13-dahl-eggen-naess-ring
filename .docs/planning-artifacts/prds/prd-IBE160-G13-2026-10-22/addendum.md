@@ -238,10 +238,12 @@ One item per open option in `options/`, referenced by id from its offer message 
 
 | Field | Content | Checked |
 |---|---|---|
-| layer | One belonging from the fixed list of layers | At most 6 layers |
-| state | An id per state, with the flags that select it | For every combination of the layer's flags, exactly one state matches |
-| picture | A named key the frontend maps to its drawing | Present |
-| texts | What's in the room in this state, and what just changed when the room enters it (NFR-2) | Both present |
+| id, version | `R-NNN`, one file per state in `room/`, and a whole-number version (Story 8.1) | As for events |
+| layer | One belonging from the fixed list of layers (`room_layers`) | At most 6 layers |
+| state | An id per state within its layer | A (layer, state) pair is used once |
+| requires, blocks | The flags that select the state: every required flag is set and no blocking flag is (Story 8.1). Derived flags (a belonging or a licence) and content flags (the phone's `phone_cracked` and `phone_used`) alike | Flags exist; for every combination of the flags a layer's states name, exactly one state matches, and the check names the layer that fails |
+| picture | A named key the frontend maps to its drawing; two states may share one (the car licence reuses the moped licence's card) | Present |
+| text, changed | `text`: what's in the room in this state; `changed`: what just changed when the room enters it (NFR-2). Both are shown as written | Both present; no placeholder, year or amount |
 
 ### Text schema (`texts/`)
 
@@ -268,7 +270,7 @@ At least one expense needs no flags and fits every age, so the yearly draw alway
 
 ### Fixed lists (`lists.yaml`)
 
-The names every schema refers to: flags, mechanisms, activity kinds, senders, LK20 codes, the six avatar looks (FR-10; each an id `look-1`..`look-6` in the order of DESIGN's `scene-look-N-*` tokens and a spoken name such as «Blå genser», exactly six, added in Story 2.4), the option effect kinds (`effect_kinds`: each kind and the slice whose handler applies it, added in Story 2.5), expense kinds, room layers, crisis actions, open option kinds, open option conditions, and text placeholders. The content check fails on any name that isn't in its list, and on an effect kind the engine has no handler for or whose handler belongs to another slice than the list names.
+The names every schema refers to: flags, mechanisms, activity kinds, senders, LK20 codes, the six avatar looks (FR-10; each an id `look-1`..`look-6` in the order of DESIGN's `scene-look-N-*` tokens and a spoken name such as «Blå genser», exactly six, added in Story 2.4), the option effect kinds (`effect_kinds`: each kind and the slice whose handler applies it, added in Story 2.5), expense kinds, room layers (`room_layers`: at most six, in the order the room's text alternative names them; added in Story 8.1 as `[moped, licence, phone]`), crisis actions, open option kinds, open option conditions, and text placeholders. The content check fails on any name that isn't in its list, and on an effect kind the engine has no handler for or whose handler belongs to another slice than the list names.
 
 ### Ready for V2: AI as game master
 

@@ -1,0 +1,9 @@
+# The room's phone layer (FR-34, Story 8.1). A whole phone: the default.
+id: R-006
+version: 1
+layer: phone
+state: whole
+blocks: [phone_cracked, phone_used]
+picture: phone
+text: "Mobilen er hel."
+changed: "Mobilen er hel nå."

@@ -2223,6 +2223,8 @@ As a player,
 I want the room in the mirror to show what I own,
 So that my choices are visible in my world (FR-34).
 
+**Note (Story 8.1, 2026-12-06):** The hub (surface 08) comes with Story 2.6, which isn't built yet. So the room layers show on every scene that exists now: the look (06), the pengegave (07), the event (12, dimmed) and the result (13). The hub gets them when Story 2.6 renders `Scene` with the view's `room` part. The room line for each result («Rommet er som før.», or what changed) moved from the kernel's result renderer into the `room` part.
+
 **Acceptance Criteria:**
 
 **Given** the mirror scene on the hub

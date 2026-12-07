@@ -19,6 +19,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     Lists,
     Option,
+    RoomState,
     TextItem,
     WellbeingWeights,
 )
@@ -389,3 +390,63 @@ def test_missing_event_is_content_id_missing() -> None:
     assert "E-999" in str(error)
     assert "python -m app.cli clear-game-data" in str(error)
     assert not isinstance(error, KeyError)
+
+
+# --- room states (Story 8.1) ------------------------------------------------------------
+
+
+def room_state(**extra: Any) -> dict[str, Any]:
+    base = {
+        "id": "R-001",
+        "version": 1,
+        "layer": "phone",
+        "state": "cracked",
+        "requires": ["phone_cracked"],
+        "blocks": ["phone_used"],
+        "picture": "phone_cracked",
+        "text": "Mobilen er sprukket.",
+        "changed": "Mobilen er sprukket nå.",
+    }
+    return base | extra
+
+
+def test_a_room_state_matches_when_its_required_flags_are_set_and_no_blocking_one_is() -> None:
+    state = RoomState.model_validate(room_state())
+    assert state.matches(frozenset({"phone_cracked"}))
+    assert state.matches(frozenset({"phone_cracked", "lent_money"}))
+    assert not state.matches(frozenset())
+    assert not state.matches(frozenset({"phone_cracked", "phone_used"}))
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ({"blocks": ["phone_cracked"]}, "a flag can't be both required and blocking"),
+        ({"requires": ["a", "a"]}, "required flag 'a' is listed twice"),
+        ({"id": "T-001"}, "String should match pattern"),
+        ({"text": ""}, "String should have at least 1 character"),
+        ({"picture": "Phone"}, "String should match pattern"),
+    ],
+)
+def test_a_room_state_is_refused(extra: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        RoomState.model_validate(room_state(**extra))
+
+
+def test_room_layers_are_at_most_six_and_unique() -> None:
+    base = {
+        "flags": [],
+        "mechanisms": [],
+        "senders": [],
+        "lk20_codes": [],
+        "placeholders": [],
+        "looks": LOOKS,
+        "effect_kinds": EFFECT_KINDS,
+    }
+    assert Lists.model_validate(base).room_layers == []
+    six = [f"layer_{n}" for n in range(6)]
+    assert Lists.model_validate(base | {"room_layers": six}).room_layers == six
+    with pytest.raises(ValidationError, match="at most 6 items"):
+        Lists.model_validate(base | {"room_layers": [*six, "layer_6"]})
+    with pytest.raises(ValidationError, match="room layer 'moped' is listed twice"):
+        Lists.model_validate(base | {"room_layers": ["moped", "moped"]})

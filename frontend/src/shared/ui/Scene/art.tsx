@@ -1,8 +1,12 @@
 // The mirror scene's artwork (UX-DR7), converted from the 2026-11-11 mockup
 // (mockups/index.html lines 503-515) by a one-off script. Every colour is a `--sc-*`
-// token with no fallback (DESIGN.md «Scene tokens»). The room-layer groups (moped,
-// helmet, crack, note) are left out until Epic 8 adds the room layers. The clip path's
-// id comes from the caller, because ids must be unique when two scenes are on a page.
+// token with no fallback (DESIGN.md «Scene tokens»). The room layers (FR-34, Story 8.1)
+// are the mockup's named groups `-lag-moped`, `-lag-hjelm`, `-lag-lapp` and `-lag-sprekk`
+// in both scenes, each `display: var(--lag-x, none)` (Scene.module.css), which the scene
+// root sets from the view's room layers; the mockup's own colours are mapped to tokens.
+// The mockup's glad scene has no crack, so a smaller one is scaled to its phone. The clip
+// path's id comes from the caller, because ids must be unique when two scenes are on a page.
+import styles from "./Scene.module.css";
 
 type ArtProps = { glass: string };
 
@@ -31,6 +35,27 @@ export function SelfieArt({ glass }: ArtProps) {
       <g data-group="sc-selfie-speilbilde" clipPath={`url(#${glass})`}>
         <rect x="0" y="0" width="390" height="844" fill="var(--sc-wall-mirror)" />
         <rect x="96" y="196" width="56" height="96" fill="var(--sc-sky)" />
+        <g data-group="sc-selfie-lag-moped" className={styles.lagMoped}>
+          <g transform="translate(99 262)">
+            <circle cx="9" cy="25" r="6.5" fill="var(--sc-ink)" />
+            <circle cx="9" cy="25" r="2.6" fill="var(--sc-sill)" />
+            <circle cx="42" cy="25" r="6.5" fill="var(--sc-ink)" />
+            <circle cx="42" cy="25" r="2.6" fill="var(--sc-sill)" />
+            <path
+              d="M4 19 C4 11 13 9 20 12 L22 20 H31 L35 8 L40 8 L44 22 L38 22 L36 26 H17 C15 20 10 18 4 19 Z"
+              fill="var(--sc-moped)"
+            />
+            <path d="M5 11 C9 8 18 8 21 11 L20 13 H6 Z" fill="var(--sc-ink)" />
+            <path
+              d="M35 9 L33 3 L38 2"
+              fill="none"
+              stroke="var(--sc-ink)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
         <path d="M124 196 V292 M96 244 H152" stroke="var(--sc-trim)" strokeWidth="5" />
         <rect
           x="92"
@@ -59,6 +84,23 @@ export function SelfieArt({ glass }: ArtProps) {
         <rect x="110" y="514" width="10" height="46" fill="var(--sc-box-shade)" />
         <rect x="89.0" y="514" width="10" height="12" fill="var(--sc-box-label)" />
         <path d="M68 526 H120" stroke="var(--sc-box-line)" strokeWidth="1.5" />
+        <g data-group="sc-selfie-lag-hjelm" className={styles.lagMoped}>
+          <path
+            d="M72 514 C68 488 84 474 100 478 C114 481 120 496 117 514 Z"
+            fill="var(--sc-moped)"
+          />
+          <path
+            d="M98 490 C108 488 116 492 118 500 L117 506 L99 506 C95 500 95 494 98 490 Z"
+            fill="var(--sc-ink)"
+          />
+          <path
+            d="M74 504 C80 506 88 507 96 506"
+            fill="none"
+            stroke="var(--sc-glint)"
+            strokeWidth="2"
+            opacity=".5"
+          />
+        </g>
         <g data-group="sc-selfie-figur" transform="translate(206 332.0) scale(0.4100)">
           <ellipse cx="6" cy="1000" rx="150" ry="16" fill="var(--sc-shadow)" opacity=".5" />
           <g transform="scale(1.0 1)">
@@ -144,6 +186,16 @@ export function SelfieArt({ glass }: ArtProps) {
           <g transform="translate(0 140) scale(1.2) translate(0 -140)">
             <g transform="rotate(-6 -30 76)">
               <rect x="-62" y="18" width="60" height="112" rx="12" fill="var(--sc-phone)" />
+              <g data-group="sc-selfie-lag-sprekk" className={styles.lagSprekk}>
+                <path
+                  d="M-6 30 L-22 58 L-14 72 L-34 96 L-28 128 M-22 58 L-44 66 L-58 60 M-14 72 L-3 80 M-34 96 L-52 100"
+                  fill="none"
+                  stroke="var(--sc-glint)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
               <rect x="-56" y="24" width="28" height="31" rx="8" fill="var(--sc-phone-shade)" />
               <circle cx="-48" cy="32" r="5" fill="var(--sc-ink)" />
               <circle cx="-36" cy="32" r="5" fill="var(--sc-ink)" />
@@ -177,6 +229,29 @@ export function SelfieArt({ glass }: ArtProps) {
         strokeWidth="1.5"
         opacity=".5"
       />
+      <g
+        data-group="sc-selfie-lag-lapp"
+        className={styles.lagLapp}
+        transform="translate(2 68) rotate(7 284 232)"
+      >
+        <rect
+          x="262"
+          y="219"
+          width="42"
+          height="28"
+          rx="3"
+          fill="var(--sc-licence)"
+          stroke="var(--sc-ink)"
+          strokeWidth="1.2"
+        />
+        <rect x="266" y="226" width="10" height="13" rx="1.5" fill="var(--sc-bed-base)" />
+        <path
+          d="M280 228 H299 M280 233 H295 M280 238 H298"
+          stroke="var(--sc-hair-hi)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </g>
       <circle cx="167" cy="352" r="14" fill="var(--sc-glint)" opacity=".4" />
       <circle cx="167" cy="352" r="5" fill="var(--sc-glint)" />
       <path
@@ -264,6 +339,27 @@ export function GladArt({ glass }: ArtProps) {
       <g data-group="sc-glad-speilbilde" clipPath={`url(#${glass})`}>
         <rect x="0" y="0" width="390" height="844" fill="var(--sc-wall-mirror)" />
         <rect x="96" y="196" width="56" height="96" fill="var(--sc-sky)" />
+        <g data-group="sc-glad-lag-moped" className={styles.lagMoped}>
+          <g transform="translate(99 262)">
+            <circle cx="9" cy="25" r="6.5" fill="var(--sc-ink)" />
+            <circle cx="9" cy="25" r="2.6" fill="var(--sc-sill)" />
+            <circle cx="42" cy="25" r="6.5" fill="var(--sc-ink)" />
+            <circle cx="42" cy="25" r="2.6" fill="var(--sc-sill)" />
+            <path
+              d="M4 19 C4 11 13 9 20 12 L22 20 H31 L35 8 L40 8 L44 22 L38 22 L36 26 H17 C15 20 10 18 4 19 Z"
+              fill="var(--sc-moped)"
+            />
+            <path d="M5 11 C9 8 18 8 21 11 L20 13 H6 Z" fill="var(--sc-ink)" />
+            <path
+              d="M35 9 L33 3 L38 2"
+              fill="none"
+              stroke="var(--sc-ink)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
         <path d="M124 196 V292 M96 244 H152" stroke="var(--sc-trim)" strokeWidth="5" />
         <rect
           x="92"
@@ -292,6 +388,23 @@ export function GladArt({ glass }: ArtProps) {
         <rect x="110" y="514" width="10" height="46" fill="var(--sc-box-shade)" />
         <rect x="89.0" y="514" width="10" height="12" fill="var(--sc-box-label)" />
         <path d="M68 526 H120" stroke="var(--sc-box-line)" strokeWidth="1.5" />
+        <g data-group="sc-glad-lag-hjelm" className={styles.lagMoped}>
+          <path
+            d="M72 514 C68 488 84 474 100 478 C114 481 120 496 117 514 Z"
+            fill="var(--sc-moped)"
+          />
+          <path
+            d="M98 490 C108 488 116 492 118 500 L117 506 L99 506 C95 500 95 494 98 490 Z"
+            fill="var(--sc-ink)"
+          />
+          <path
+            d="M74 504 C80 506 88 507 96 506"
+            fill="none"
+            stroke="var(--sc-glint)"
+            strokeWidth="2"
+            opacity=".5"
+          />
+        </g>
         <g data-group="sc-glad-figur" transform="translate(206 332.0) scale(0.4100)">
           <ellipse cx="6" cy="1000" rx="150" ry="16" fill="var(--sc-shadow)" opacity=".5" />
           <g transform="scale(1.0 1)">
@@ -410,6 +523,20 @@ export function GladArt({ glass }: ArtProps) {
             fill="var(--sc-phone)"
             transform="rotate(8 104.0 470)"
           />
+          <g
+            data-group="sc-glad-lag-sprekk"
+            className={styles.lagSprekk}
+            transform="rotate(8 104.0 470)"
+          >
+            <path
+              d="M114.5 456.3 L108.7 466.3 L111.6 471.3 L104.3 479.9 L106.5 491.3 M108.7 466.3 L100.6 469.1 L95.5 467.0 M111.6 471.3 L115.6 474.1 M104.3 479.9 L97.7 481.3"
+              fill="none"
+              stroke="var(--sc-glint)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
         </g>
         <polygon points="63,159 134,159 63,563 53,603" fill="var(--sc-glint)" opacity=".10" />
         <polygon points="164,159 184,159 93,643 83,653" fill="var(--sc-glint)" opacity=".08" />
@@ -421,6 +548,29 @@ export function GladArt({ glass }: ArtProps) {
         strokeWidth="1.5"
         opacity=".5"
       />
+      <g
+        data-group="sc-glad-lag-lapp"
+        className={styles.lagLapp}
+        transform="translate(2 68) rotate(7 284 232)"
+      >
+        <rect
+          x="262"
+          y="219"
+          width="42"
+          height="28"
+          rx="3"
+          fill="var(--sc-licence)"
+          stroke="var(--sc-ink)"
+          strokeWidth="1.2"
+        />
+        <rect x="266" y="226" width="10" height="13" rx="1.5" fill="var(--sc-bed-base)" />
+        <path
+          d="M280 228 H299 M280 233 H295 M280 238 H298"
+          stroke="var(--sc-hair-hi)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </g>
     </>
   );
 }
