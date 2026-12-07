@@ -14,6 +14,7 @@ import asyncio
 import dataclasses
 import uuid
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -26,6 +27,7 @@ from app.cli import (
     FIXTURES_DIR,
     SEED_PASSWORD,
     _clear_game_data,
+    _seed_request,
     dump_view_fixtures,
     main,
     read_seed_facts,
@@ -130,6 +132,10 @@ def _facts(
     return asyncio.run(run())
 
 
+def _without_plan(action: Any) -> dict[str, Any]:
+    return {key: value for key, value in dict(action).items() if key != "plan_version"}
+
+
 def _count(settings: Settings, table: str) -> int:
     count: int = _rows(settings, f"SELECT count(*) FROM {table}")[0][0]
     return count
@@ -184,7 +190,10 @@ def test_each_action_is_one_log_row_through_the_pipeline(
         assert {row.id for row in rows} == {seed_playthrough_id(scenario.name)}
         assert {row.seed for row in rows} == {scenario.seed}
         if scenario.is_ci:
-            assert [row.action for row in rows] == [dict(a) for a in scenario.actions]
+            # The stored choices, as logged; `plan_version` is the view's, filled by the CLI.
+            assert [_without_plan(row.action) for row in rows] == [
+                _without_plan(a) for a in scenario.actions
+            ]
             assert {(row.library_version, row.config_version) for row in rows} == {
                 ("test-v1", "test-v1")
             }
@@ -336,6 +345,18 @@ def _frozen_newest(content: ContentSet) -> ContentSet:
     manifest = newest.manifest.model_copy(update={"frozen": True})
     frozen = newest.model_copy(update={"manifest": manifest})
     return content.model_copy(update={"libraries": {**content.libraries, newest.name: frozen}})
+
+
+def test_the_seed_fills_plan_version_on_every_action_that_carries_it() -> None:
+    # AD-21: the CLI fills `plan_version` from the view, on continue and on the month-plan
+    # members Epic 6 adds (AD-4); an action without the field gets none.
+    shown = SimpleNamespace(plan_version=3, playthrough_id=uuid.uuid4(), calendar=None)
+    plan = _seed_request("x", 0, shown, {"type": "place", "plan_version": 0})
+    assert plan["action"]["plan_version"] == 3
+    go_on = _seed_request("x", 1, shown, {"type": "continue", "plan_version": 0})
+    assert go_on["action"]["plan_version"] == 3
+    choice = _seed_request("x", 2, shown, {"type": "event_choice", "option": 1})
+    assert "plan_version" not in choice["action"]
 
 
 def test_target_misses_names_the_field_expected_and_got() -> None:

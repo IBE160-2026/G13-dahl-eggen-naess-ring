@@ -314,10 +314,13 @@ class SeedOutcome:
 
 
 def _seed_request(name: str, index: int, shown: Any, action: Mapping[str, Any]) -> dict[str, Any]:
-    """The request for `action` on the view `shown`: the ids, month and (on continue)
-    `plan_version` from the view, the `request_id` from the scenario and the index."""
+    """The request for `action` on the view `shown`: the ids, month and (on every action
+    that carries it) `plan_version` from the view, the `request_id` from the scenario and
+    the index."""
     filled = dict(action)
-    if filled.get("type") == "continue":
+    # Every action that carries `plan_version` (continue, and the month-plan members from
+    # Epic 6, AD-4) gets the view's, as AD-21 says.
+    if "plan_version" in filled:
         filled["plan_version"] = shown.plan_version
     return {
         "request_id": str(uuid.uuid5(SEED_NAMESPACE, f"{name}/{index}")),
