@@ -20,6 +20,7 @@ import {
   EVENT_RESULT_ENVELOPE,
   EVENT_TITLE,
   EVENT_VIEW,
+  FIRST_SUMMARY,
   HUB,
   HUB_VIEW,
   LAST_MONTH_VIEW,
@@ -27,6 +28,7 @@ import {
   NONE_ENVELOPE,
   NONE_VIEW,
   QUIET_ENVELOPE,
+  QUIET_SUMMARY,
   QUIET_VIEW,
   RESULT_ENVELOPE,
   SETUP_ENVELOPE,
@@ -128,7 +130,8 @@ describe("/hjem, the game root", () => {
       "var(--sc-look-4-hoodie)",
     );
     const month = screen.getByRole("region", { name: "Denne måneden" });
-    expect(month).toHaveTextContent(HUB.summary);
+    // #257: January's sentence names the pengegave, the month's only choice.
+    expect(month).toHaveTextContent(FIRST_SUMMARY);
     expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", CTA)]);
     // No area is built yet, so the scene has no stickers; «Meny» is the only link.
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
@@ -140,7 +143,8 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, februar");
     const month = screen.getByRole("region", { name: "Denne måneden" });
-    expect(month).toHaveTextContent(HUB.summary);
+    expect(month).toHaveTextContent(QUIET_SUMMARY);
+    expect(month).not.toHaveTextContent(FIRST_SUMMARY);
     expect(month).not.toHaveTextContent(EVENT_SUMMARY);
   });
 
@@ -150,7 +154,7 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, april");
     const month = screen.getByRole("region", { name: "Denne måneden" });
     expect(month).toHaveTextContent(EVENT_SUMMARY);
-    expect(month).not.toHaveTextContent(HUB.summary);
+    expect(month).not.toHaveTextContent(QUIET_SUMMARY);
   });
 
   it("falls back to a plain «Hjem» when a start view comes without the start texts", async () => {

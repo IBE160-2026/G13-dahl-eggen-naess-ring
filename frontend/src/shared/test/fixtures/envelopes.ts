@@ -80,11 +80,17 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = {
 /** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
 export const EVENT_SUMMARY = "Det skjedde noe denne måneden, og du tok et valg.";
 
+/** «Denne måneden»'s sentence in a quiet month. */
+export const QUIET_SUMMARY = "En rolig måned. Ingenting nytt skjedde.";
+
+/** «Denne måneden»'s sentence in month 1, after the pengegave (#257). */
+export const FIRST_SUMMARY = "Du fikk pengegaven og tok ditt første valg.";
+
 /** The hub's texts in January (surface 08, Story 2.6). */
 export const HUB: NonNullable<PlayerView["hub"]> = {
   heading: "Hjem, januar",
   scene: { alt: "Speilet: Mak tar en speilselfie på rommet sitt.", marker: "Mak" },
-  summary: "En rolig måned. Ingenting nytt skjedde.",
+  summary: FIRST_SUMMARY,
   continue_label: "Fortsett til februar",
   completed: null,
 };
@@ -306,7 +312,12 @@ export const QUIET_VIEW: PlayerView = {
     next_month_name: "Mars",
   },
   results: [],
-  hub: { ...HUB, heading: "Hjem, februar", continue_label: "Fortsett til mars" },
+  hub: {
+    ...HUB,
+    heading: "Hjem, februar",
+    summary: QUIET_SUMMARY,
+    continue_label: "Fortsett til mars",
+  },
 };
 
 export const APRIL_CALENDAR: NonNullable<PlayerView["calendar"]> = {
@@ -324,7 +335,12 @@ export const APRIL_EVENT_VIEW: PlayerView = {
   state_version: 7,
   calendar: APRIL_CALENDAR,
   results: [],
-  hub: { ...HUB, heading: "Hjem, april", continue_label: "Fortsett til mai" },
+  hub: {
+    ...HUB,
+    heading: "Hjem, april",
+    summary: QUIET_SUMMARY,
+    continue_label: "Fortsett til mai",
+  },
 };
 
 /** April after its event is chosen: the hub says something happened this month. */
@@ -370,7 +386,7 @@ export const COMPLETED_VIEW: PlayerView = {
   state_version: 81,
   hub: {
     ...LAST_MONTH_VIEW.hub!,
-    summary: HUB.summary,
+    summary: QUIET_SUMMARY,
     continue_label: null,
     completed: "Livet ditt er ferdig. Slutten kommer snart.",
   },

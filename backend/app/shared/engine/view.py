@@ -227,8 +227,9 @@ def hub_for(
 ) -> HubView | None:
     """The hub's texts for an active or a completed life; None for an ended one.
     «Denne måneden» says something happened when this month's selection stored an event,
-    and that the month was quiet otherwise; while month 60 is open, it says instead that
-    continuing ends this life (FR-49)."""
+    and that the month was quiet otherwise. Month 1 says the pengegave was the first
+    choice (its only one: month 1 never draws an event), and while month 60 is open, it
+    says instead that continuing ends this life (FR-49)."""
     if core.status not in ("active", "completed"):
         return None
     completed = core.status == "completed"
@@ -239,6 +240,8 @@ def hub_for(
     alt = render(library.text(HUB_TEXTS, "scene_alt").text, {"nickname": nickname})
     held_event = selection.month == core.current_month and selection.event is not None
     summary_key = "summary_event" if held_event else "summary"
+    if core.current_month == 1:
+        summary_key = "summary_first"
     if not completed and core.current_month == LAST_MONTH:
         summary_key = "summary_last"
     return HubView(
