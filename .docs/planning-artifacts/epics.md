@@ -1086,7 +1086,7 @@ So that my life moves forward month by month (FR-49, FR-12, FR-14, FR-46b).
 
 **Given** the first screen (surface 01)
 **When** it shows
-**Then** it has the mirror-selfie scene, built with Story 2.3's `Scene` primitive, and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8; decided 2026-12-03, spec 2.3)
+**Then** it has the mirror-selfie scene, built with Story 2.3's `Scene` primitive, and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8; decided 2026-12-03, spec 2.3) (2026-12-06, spec 2.6 part 2, SE: «the hub's stickers» means the hub's sticker look, the same sticker component. On 01 they are the mockup's three teasers «Første jobb», «Konsert lørdag?» and «Kredittkort fra 18», with the job, message and card icons, as plain text, not links, since a logged-out player has no areas to open; 01's scene has no marker.)
 
 **Given** the same start state, draws and choices
 **When** a playthrough is replayed from its `action_log`

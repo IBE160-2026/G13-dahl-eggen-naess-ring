@@ -9,19 +9,32 @@
 // look. An unknown look id falls back to `look-1`. The room layers come with Epic 8.
 // `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
 // behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
-// The stickers (UX-DR9, Story 2.6; mockup `.scene-stk`) are real links placed over the
-// scene as siblings of the image, never inside `role="img"`, each with its count or state
-// as text. Only built areas get one, so the hub passes none until the first area exists.
+// The stickers (UX-DR9, Story 2.6; mockup `.scene-stk` and `.stk`) sit over the scene as
+// siblings of the image, never inside `role="img"`, as a list read after it. A sticker
+// with `href` is a real link, its text saying the count or state; one without is plain
+// text. The page decides which. A sticker with blank text is left out, since nothing
+// would name it. Its icon sits in a coloured circle and is hidden from screen readers.
 import Link from "next/link";
 import { useId, useRef, type CSSProperties } from "react";
+import { Icon, type IconName } from "../Icon/Icon";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
 import { useMarkerFit } from "./useMarkerFit";
 
 export type SceneArt = "selfie" | "glad";
 
-/** A sticker: a link to a built area, its text saying the count or state («2 nye»). */
-export type SceneSticker = { href: string; text: string };
+/** The circle behind a sticker's icon (mockup: `--in`, `--cobalt`, `--ink`). */
+export type StickerTone = "money-in" | "cobalt" | "ink";
+
+/**
+ * A sticker: with `href`, a link to a built area, its text saying the count or state
+ * («2 nye»); without, plain text.
+ */
+export type SceneSticker = {
+  href?: string;
+  text: string;
+  icon?: { name: IconName; tone: StickerTone };
+};
 
 type SceneProps = {
   art: SceneArt;
@@ -33,7 +46,7 @@ type SceneProps = {
   look?: string;
   /** The dimmed mirror of an event (surface 12). */
   dim?: boolean;
-  /** Links over the scene, outside the image; none until an area is built. */
+  /** Stickers over the scene, outside the image; on the hub none until an area is built. */
   stickers?: readonly SceneSticker[];
 };
 
@@ -57,6 +70,7 @@ export function Scene({ art, alt, marker, look, dim = false, stickers = [] }: Sc
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const markerRef = useRef<HTMLDivElement>(null);
   useMarkerFit(markerRef, marker, styles.markerSmall);
+  const shown = stickers.filter((sticker) => sticker.text.trim() !== "");
 
   return (
     <div
@@ -81,17 +95,44 @@ export function Scene({ art, alt, marker, look, dim = false, stickers = [] }: Sc
           </div>
         )}
       </div>
-      {stickers.length > 0 && (
-        <ul className={styles.stickers} data-testid="scene-stickers">
-          {stickers.map((sticker) => (
-            <li key={sticker.href}>
-              <Link className={styles.sticker} href={sticker.href}>
-                {sticker.text}
-              </Link>
+      {shown.length > 0 && (
+        // list-style: none drops the list in VoiceOver on Safari; the role keeps it a list.
+        <ul className={styles.stickers} data-testid="scene-stickers" role="list">
+          {shown.map((sticker, index) => (
+            <li key={`${index}:${sticker.href ?? sticker.text}`}>
+              <StickerPill sticker={sticker} />
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+function StickerPill({ sticker }: { sticker: SceneSticker }) {
+  const className = [styles.sticker, sticker.icon ? styles.withIcon : undefined]
+    .filter(Boolean)
+    .join(" ");
+  const content = (
+    <>
+      {sticker.icon && (
+        <span
+          className={styles.stickerIcon}
+          data-tone={sticker.icon.tone}
+          data-testid="sticker-icon"
+          aria-hidden="true"
+        >
+          <Icon name={sticker.icon.name} size="sm" />
+        </span>
+      )}
+      {sticker.text}
+    </>
+  );
+  return sticker.href ? (
+    <Link className={className} href={sticker.href}>
+      {content}
+    </Link>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }
