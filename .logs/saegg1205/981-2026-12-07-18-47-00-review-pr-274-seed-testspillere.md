@@ -1,0 +1,47 @@
+# Review av PR #274 (Story 2.9, seed-testspillere)
+
+## 2026-12-07 kl. 18:47 — saegg1205
+
+### Oppgave
+Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes gjennom pipelinen, og Vitest-fixturer som dumpes fra motoren. Brukeren ville ha en gjennomgang og en maskinell review, med godkjenning av valg underveis.
+
+### Plan
+- **bmad-walkthrough:** orientering, gjennomgang langs seks tema, fem risikopunkter som ble avklart ett for ett, og manuell test.
+- **bmad-review:** tre linser (adversarial, edge-case-hunter og verification-gap) på diffen `37aba2b..2d7419e`. Diffen var uten `library/test-v1`, de dumpede JSON-filene og `.logs/`. Funnene fra forfatterens egen triage (20 rader i spec-en) var holdt utenfor.
+- **Posting:** funnene ble triagert i tre grupper (krav, forslag og avvist), godkjent av brukeren og postet som én review.
+
+### Resultat
+- **Lokal gren:** `review/pr-274-seed-testspillere` ble laget fra PR-hodet `2d7419e`, uten commits. Compose-stacken er bygd fra den.
+- **Risikopunktene:**
+  - Start-overstyringen: OK.
+  - Vernet med `APP_ENV`: OK, med et spørsmål om `DATABASE_URL`.
+  - Rekkefølgen mot #275: et verifisert funn, se under.
+  - Halvt spilte testspillere: et forslag om `seed --fresh`.
+  - Fixturer justert for hånd (`stage()` og januar-resultat i april): OK.
+- **Verifisert konflikt med #275:**
+  - `content check` fra #275 på innholdet fra begge PR-ene gir `ERROR library/test-v1/texts: kind 'hub' has no text with the key 'summary_first'`. Da starter ikke backend etter at begge er merget.
+  - `git merge-tree`: #274 med #275 gir konflikt i `envelopes.ts`. #274 med #270 gir konflikt i `kernel.py`, `life/contrib.py`, `envelopes.ts` og `sprint-status.yaml`.
+  - `main` er ikke beskyttet, og CI krever ikke at grenen er à jour.
+  - Brukeren valgte at #274 merges først, og at brukeren selv synker #275 etterpå.
+- **Manuell test** på lokal compose:
+  - `seed` laget alle 12 brukerne og traff alle mål.
+  - `midt-i-livet` står i måned 30, 17 år, «Hjem, juni».
+  - `hendelse-venter` har en hendelse som venter i april.
+  - `ci-hendelse` har «Mangler 2 500 kr» på det låste valget.
+  - Når `seed` ble kjørt på nytt, kom det bare «exists».
+  - Testen med tom database (`down -v`) ble valgt bort. CI-jobben «Compose smoke test» dekker den, og der ble backend klar på 16 sekunder.
+  - `library/test-v1` er identisk med `v1`, bortsett fra manifestet.
+- **Maskinell review:** 20 funn, som ble 15 ulike saker.
+  - **Krav i reviewen:**
+    - sensorbrukerne er ikke dekket av noen test som kan feile;
+    - `dump-view-fixtures` sletter alle `.json` i `--output`, og sletter før den skriver;
+    - `test_seed.py:346` krever at v1 er ufrosset, og blir rød i Story 10.3;
+    - `epic-2-context.md` motsier PR-en (frozen `test-v1`, seed fra `secrets`);
+    - `plan_version` fylles bare på `continue`.
+  - **Forslag:** seks stykker (exit-koden, sjekk av seeden i compose-jobben, det låste valget som mål, sensorområder som ikke kan feile, `sh -c` i README og kallenavnet i dumpen).
+  - **Avvist:** fire stykker (tid ved oppstart, gammel fane etter ny seed, fixtur-tautologi, inaktivitetsjobben og brudd i forbindelsen).
+- **Review postet** som «Request changes»: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6226578922
+
+### Åpne punkter
+- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. (#281)
+- Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)
