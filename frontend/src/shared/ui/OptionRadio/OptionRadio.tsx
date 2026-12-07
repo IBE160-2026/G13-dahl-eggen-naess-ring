@@ -31,6 +31,8 @@ type OptionProps = {
   meaning?: ReactNode;
   /** Locked while a request is out: still focusable, changes are ignored by the owner. */
   locked?: boolean;
+  /** An element that says why it is locked, such as the offline bar (Story 2.8). */
+  describedBy?: string;
   onSelect: (value: string) => void;
 };
 
@@ -42,6 +44,7 @@ export function OptionRadio({
   amount,
   meaning,
   locked = false,
+  describedBy,
   onSelect,
 }: OptionProps) {
   function onChange(event: ChangeEvent<HTMLInputElement>) {
@@ -56,6 +59,7 @@ export function OptionRadio({
         value={value}
         checked={checked}
         aria-disabled={locked ? "true" : undefined}
+        aria-describedby={describedBy}
         onChange={onChange}
       />
       <span className={styles.body}>

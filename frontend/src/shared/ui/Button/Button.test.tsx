@@ -53,4 +53,19 @@ describe("Button", () => {
     expect(button).toHaveClass("extra");
     expect(button.className).not.toBe(`${resting} extra`);
   });
+
+  it("is aria-disabled, focusable and described by its reason when locked", () => {
+    render(
+      <>
+        <Button variant="primary" locked aria-describedby="why">
+          Velg utseende
+        </Button>
+        <p id="why">Ingen nett.</p>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Velg utseende" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Ingen nett.");
+  });
 });

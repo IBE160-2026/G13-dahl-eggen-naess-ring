@@ -140,6 +140,44 @@ test.describe("first screen at 768px", () => {
   });
 });
 
+// The stickers' stuck-on look (DESIGN «Stuck on», «Sticker»): tilted by position and
+// straightened on hover with motion on. Reduced motion is checked in the motion test below.
+test("the stickers tilt by position and straighten on hover", async ({ page }) => {
+  await page.goto("/");
+  const stickers = page.getByTestId("scene-stickers");
+  const rotations = await stickers
+    .getByRole("listitem")
+    .evaluateAll((items) => items.map((li) => getComputedStyle(li.firstElementChild!).rotate));
+  expect(rotations).toEqual(["-3deg", "2deg", "-2deg"]);
+
+  const sticker = stickers.getByText("Konsert lørdag?");
+  await sticker.hover();
+  await expect
+    .poll(() => sticker.evaluate((el) => getComputedStyle(el).rotate))
+    .toMatch(/^0(deg)?$/);
+});
+
+// No page passes a long sticker yet, so the test swaps a teaser's text in place: at 320px it
+// wraps inside the scene, 10px from its left edge, and never reaches past it.
+test.describe("a long sticker at 320px", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test("wraps inside the scene", async ({ page }) => {
+    await page.goto("/");
+    const sticker = page.getByTestId("scene-stickers").getByText("Kredittkort fra 18");
+    const before = (await sticker.boundingBox())!;
+    await sticker.evaluate((el) => {
+      el.lastChild!.textContent =
+        "Kredittkort fra 18 år, med en rente som er altfor høy for de fleste";
+    });
+    const scene = (await page.getByTestId("scene").boundingBox())!;
+    const after = (await sticker.boundingBox())!;
+    expect(after.height).toBeGreaterThan(before.height);
+    expect(after.x).toBeGreaterThanOrEqual(scene.x + 8);
+    expect(after.x + after.width).toBeLessThanOrEqual(scene.x + scene.width);
+  });
+});
+
 // The /api half checks Caddy's routing (/api never reaches Next); next.config.test.ts checks
 // the CSP's `source` itself.
 test("every page carries the CSP, and /api does not", async ({ request }) => {

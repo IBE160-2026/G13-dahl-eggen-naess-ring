@@ -19,7 +19,9 @@ the `continue` phase's slots for M and closes M in the ledger. After month 60 it
 `after_last` slots with month 60 and sets the life `completed`, keeping month 60;
 otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots, ending
 with the selection step (AD-8). Every slot handler is checked against its owner's
-section, and only the pipeline writes `core`. Any other action goes to the handler its
+section, and only the pipeline writes `core`. A slot handler must not refuse: it runs after
+every refusal, so an `ActionRefused` from one is a `KernelError` (a logged 500), not a turn
+refusal that would hold the player in the month. Any other action goes to the handler its
 slice registered with it, and is `game_ended` on a life that isn't active. A handler
 refuses by raising `ActionRefused` before it changes anything (AD-13).
 """
@@ -39,6 +41,7 @@ from app.shared.engine.kernel import (
     MONTH_STEPS,
     OPEN,
     Kernel,
+    KernelError,
     check_owned_sections,
 )
 from app.shared.engine.ledger import close_month, open_month
@@ -114,7 +117,13 @@ def _phase(
         if name == DECEMBER_SLOT and (month - 1) % 12 != 11:
             continue
         for step in kernel.slot_steps(name):
-            after = step.run(state, _context(state, content, seed, kernel), month)
+            try:
+                after = step.run(state, _context(state, content, seed, kernel), month)
+            except ActionRefused as refused:
+                raise KernelError(
+                    f"the {name} step of {step.owner!r} refused ({refused.code}); a month "
+                    "step runs after every refusal and must not refuse"
+                ) from refused
             check_sections(kernel, state, after, step.owner)
             state = after
     return state

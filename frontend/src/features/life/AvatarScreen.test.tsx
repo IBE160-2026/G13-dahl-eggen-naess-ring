@@ -2,19 +2,25 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlayerView } from "@/shared/api/client";
+import type { PendingAction } from "@/shared/api/store";
 import { AVATAR_VIEW } from "@/shared/test/fixtures/envelopes";
+import { pendingAction } from "@/shared/test/fixtures/pending";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { AvatarScreen } from "./AvatarScreen";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 const sendAction = vi.fn();
+const retryNow = vi.fn();
 vi.mock("@/shared/api/game", () => ({
   sendAction: (...args: unknown[]) => sendAction(...args),
+  retryNow: () => retryNow(),
 }));
 
 afterEach(() => {
   replace.mockReset();
   sendAction.mockReset();
+  retryNow.mockReset();
 });
 
 const NAMES = [
@@ -26,16 +32,31 @@ const NAMES = [
   "Rød genser",
 ];
 
-function show(props: { view?: PlayerView; pending?: boolean; chrome?: string | null } = {}) {
+type Props = {
+  view?: PlayerView;
+  pendingAction?: PendingAction | null;
+  offline?: boolean;
+  chrome?: string | null;
+};
+
+function screenWith(props: Props = {}) {
   const view = props.view ?? AVATAR_VIEW;
-  return render(
-    <AvatarScreen
-      view={view}
-      avatar={view.avatar!}
-      pending={props.pending ?? false}
-      chrome={props.chrome ?? null}
-    />,
+  return (
+    <>
+      <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
+      <AvatarScreen
+        view={view}
+        avatar={view.avatar!}
+        pendingAction={props.pendingAction ?? null}
+        offline={props.offline ?? false}
+        chrome={props.chrome ?? null}
+      />
+    </>
   );
+}
+
+function show(props: Props = {}) {
+  return render(screenWith(props));
 }
 
 function hoodie(): string {
@@ -108,23 +129,16 @@ describe("the look screen", () => {
 
   it("sends the picked look once on a double tap", async () => {
     const user = userEvent.setup();
-    let pending = false;
-    sendAction.mockImplementation(() => {
-      pending = true;
+    let pending: PendingAction | null = null;
+    sendAction.mockImplementation((action) => {
+      pending = pendingAction(action);
       return new Promise(() => {});
     });
     const { rerender } = show();
     await user.click(screen.getByRole("radio", { name: "Rød genser" }));
     const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
     await user.click(confirm);
-    rerender(
-      <AvatarScreen
-        view={AVATAR_VIEW}
-        avatar={AVATAR_VIEW.avatar!}
-        pending={pending}
-        chrome={null}
-      />,
-    );
+    rerender(screenWith({ pendingAction: pending }));
     await user.click(screen.getByRole("button", { name: "Lagrer …" }));
     expect(sendAction).toHaveBeenCalledExactlyOnceWith(
       { type: "avatar_choice", look: "look-6" },
@@ -139,7 +153,7 @@ describe("the look screen", () => {
     const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
     confirm.focus();
     rerender(
-      <AvatarScreen view={AVATAR_VIEW} avatar={AVATAR_VIEW.avatar!} pending={true} chrome={null} />,
+      screenWith({ pendingAction: pendingAction({ type: "avatar_choice", look: "look-2" }) }),
     );
     const saving = screen.getByRole("button", { name: "Lagrer …" });
     expect(saving).toHaveFocus();
@@ -166,5 +180,34 @@ describe("the look screen", () => {
     show();
     await user.click(screen.getByRole("button", { name: /Start som 15-åring/ }));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+  });
+
+  it("a remount mid-save shows the look being saved and «Prøver fortsatt …» when still trying", async () => {
+    const user = userEvent.setup();
+    show({ pendingAction: pendingAction({ type: "avatar_choice", look: "look-5" }, true) });
+    expect(screen.getByRole("radio", { name: "Svart genser" })).toBeChecked();
+    expect(hoodie()).toBe("var(--sc-look-5-hoodie)");
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(retryNow).toHaveBeenCalledOnce();
+  });
+
+  it("offline: the looks and the confirm are locked, described by the bar, and send nothing", async () => {
+    const user = userEvent.setup();
+    show({ offline: true });
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("aria-disabled", "true");
+      expect(radio).toHaveAccessibleDescription("Ingen nett.");
+    }
+    await user.click(screen.getByRole("radio", { name: "Svart genser" }));
+    expect(screen.getByRole("radio", { name: "Blå genser" })).toBeChecked();
+    const confirm = screen.getByRole("button", { name: /Start som 15-åring/ });
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveAccessibleDescription("Ingen nett.");
+    await user.click(confirm);
+    expect(sendAction).not.toHaveBeenCalled();
   });
 });

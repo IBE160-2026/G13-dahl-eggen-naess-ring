@@ -5,9 +5,10 @@
 // `required`; the password is the server's to check. Deleting is single-flight with the menu's
 // logouts and never retried by itself (AD-18). After a lost answer one GET /api/game decides:
 // a 401 means the user is gone (`/`, no message); otherwise the sheet says so and the submit
-// reads «Prøv igjen» for as long as the menu is mounted. A 200 there proves the user was not
-// deleted, so a later 401 is an ordinary logout; only a check that couldn't decide (transport or
-// another refusal) lets the next attempt's 401 count as «deleted» (retro R1, #244).
+// reads «Prøv igjen» for as long as the menu is mounted. A 200 there shows the user was not
+// deleted when it was checked, so a later 401 is an ordinary logout; only a check that couldn't
+// decide (transport or another refusal) lets the next attempt's 401 count as «deleted» (retro R1,
+// #244). Accepted: a delete that commits on the server after the 200 is then shown as a logout.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   deleteAccount,
@@ -60,7 +61,7 @@ export function DeleteAccountSheet({
   // After a transport failure (AD-18): `lost` makes the submit say «Prøv igjen» for as long as
   // the menu is mounted; `previousLost` holds only while the very previous attempt in this sheet
   // was that failure and its check couldn't decide, since only then does a 401 mean that attempt
-  // deleted the user. A check that got 200 proved the user was still there.
+  // deleted the user. A check that got 200 showed the user was still there at that moment.
   const [lost, setLost] = useState(false);
   const previousLost = useRef(false);
   const [focusField, setFocusField] = useState(0);
@@ -137,7 +138,8 @@ export function DeleteAccountSheet({
         return;
       }
       release();
-      // A 200 proves the user is still there: a later 401 is a logout, not this delete.
+      // A 200 shows the user was still there: a later 401 is a logout, not this delete (a
+      // delete that commits after the check reads as a logout too, accepted in #244).
       previousLost.current = game.kind !== "ok";
       setLost(true);
       showNotice(TRANSPORT_MESSAGE);
