@@ -65,7 +65,7 @@ It reads each `continue`'s `duration_ms` from its `app.access` log record (the s
 - `backend/tests/helpers.py` -- `sign_up`, `start_body`, `avatar_body`, `gift_body`, `event_body`, `continue_body`.
 - `backend/tests/test_game_api.py:1193-1212` -- the `_play_to` loop: in an event month, answer with the first option that isn't locked, then continue. Copy the loop; do not import between test modules.
 - `backend/tests/test_replay.py:31,45` (`SEED`, `_next_action`) -- `SEED = 20_261_206` and the first look and first gift option. Define the same constant locally.
-- Seed: `monkeypatch.setattr("app.shared.persistence.game.secrets.randbits", lambda bits: SEED)` before the start. This is the only randomness that reaches the draws. It patches the global `secrets` module for the test, which is harmless: `game.py:234` is its only caller.
+- Seed: `monkeypatch.setattr("app.shared.persistence.game.secrets", SimpleNamespace(randbits=lambda bits: SEED))` before the start. This is the only randomness that reaches the draws. Only `game.py`'s own `secrets` name is swapped, so the global module stays untouched for every other caller (review pass 2, row 16; the first version patched `secrets.randbits` globally).
 - `.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md:144` -- AD-7's «only CI steps that load a play library». Add the timing gate, with a dated reason.
 - `.github/workflows/ci.yml:78-97` -- add the step «Month p90 bound (NFR-9)»: `uv run pytest tests/test_month_p90.py -s`. Add its `--ignore` to «Other tests on Postgres 17».
 
@@ -111,6 +111,18 @@ Pass 1 (2026-12-07): Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap 
 | 9 | BH | With `-s`, the app's JSON log lines bury the p90 line; write it to `$GITHUB_STEP_SUMMARY` | low | The line is printed last and readable; the summary is a new feature beyond the spec | rejected |
 | 10 | BH | No recorded measurement behind 200 ms | low | The fix edits this spec; the PR states the measured p90 (local 54.8–58.1 ms) | rejected |
 | 11 | BH | A failure names only the slowest month, not all slow months | low | An enhancement; the p90, max and slowest month are what the spec asks for | rejected |
+
+Pass 2 (2026-12-07): the whole-story review of Story 2.6 (bmad-review: adversarial, edge-case-hunter, verification-gap; session log `.logs/sarahnaess/961-2026-12-07-10-43-46-review-story-2-6.md`, findings in #264). Five findings on this part.
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 12 | adversarial | `month_p90_bound_ms` has `le=299` in the app's `Settings`, so `MONTH_P90_BOUND_MS=400` stops the backend and every test fails | low | Real, but the frozen intent puts the bound in config with 1–299 (Always, matrix row 3), and pydantic's error names the field. Moving it to the test module would renegotiate frozen lines. Fix within the spec: README and `.env.example` say 299 is the ceiling and what a higher value does | patch (docs) |
+| 13 | adversarial | The p90 is the 54th of 60, so a slowdown in six months or fewer (December's months 12–60, or month 60) never moves it | medium | `check_bound` now also fails when the slowest month is above NFR-9's 300 ms (`BUDGET_MS`). CI's max is 16.9 ms and local max 94.8 ms, so the budget has room. Two new tests: one month at 301 ms fails with a p90 of 20 ms; one at 300 ms passes | patch |
+| 14 | edge-case | The run never checks that the costly path ran: if selection broke and every month were quiet, the gate would pass more easily | low | `_play` counts the months with `pending == "event"`, and the test asserts at least one | patch |
+| 15 | edge-case | The 60th `continue` can return 200 with the life still `active` | low | `_play` fails, naming month 60 and the status, unless the life is `completed` after it | patch |
+| 16 | adversarial | The seed patch replaces `secrets.randbits` on the global module, so every caller gets the constant during the test | low | Now swaps only `game.py`'s `secrets` name with a namespace; the Code Map line is updated | patch |
+
+Each new check fails when the code it guards is removed (the budget check, the event counter, and the completed check run against `active`).
 
 ## Verification
 

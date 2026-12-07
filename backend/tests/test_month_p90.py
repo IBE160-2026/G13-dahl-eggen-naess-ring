@@ -5,7 +5,9 @@ the start, the first look, the first gift option the view shows, then 60 `contin
 answering each drawn event with its first option the view doesn't lock. Each `continue`'s
 server time is read from its `app.access` record (`duration_ms`, the time the playtest
 reads too), never timed around the client call. CI fails when the nearest-rank p90 of
-the 60 samples is above `Settings.month_p90_bound_ms`, which sits below NFR-9's 300 ms.
+the 60 samples is above `Settings.month_p90_bound_ms`, which sits below NFR-9's 300 ms,
+or when any one month is above the 300 ms itself: the p90 is the 54th of 60, so it can't
+see a slowdown in six months or fewer (December's months, or month 60).
 
 AD-7 lets this gate load a play library: the month must be timed over the real library,
 which grows in Epic 8. It asserts timing only, never content outcomes. No warm-up run and
@@ -15,6 +17,7 @@ no retry: a slow month must show.
 import logging
 import math
 from collections.abc import Sequence
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -30,6 +33,9 @@ ACTIONS = "/api/game/actions"
 # each other.
 SEED = 20_261_206
 MONTHS = 60
+# NFR-9's budget per month process and save (the spine's Performance row). No one month
+# may pass it, whatever the p90.
+BUDGET_MS = 300
 
 Sample = tuple[int, float]  # (month, duration_ms)
 
@@ -44,7 +50,8 @@ def p90(durations: Sequence[float]) -> float:
 
 
 def check_bound(samples: Sequence[Sample], bound: int) -> str:
-    """Fails when the p90 is above `bound`; else the line the CI log prints."""
+    """Fails when the p90 is above `bound`, or the slowest month above `BUDGET_MS`; else
+    the line the CI log prints."""
     value = p90([duration for _, duration in samples])
     slowest_month, slowest = max(samples, key=lambda sample: sample[1])
     line = (
@@ -53,6 +60,8 @@ def check_bound(samples: Sequence[Sample], bound: int) -> str:
     )
     if value > bound:
         pytest.fail(f"month p90 above the bound (NFR-9): {line}")
+    if slowest > BUDGET_MS:
+        pytest.fail(f"month {slowest_month} above the {BUDGET_MS} ms budget (NFR-9): {line}")
     return line
 
 
@@ -80,8 +89,9 @@ def _post(client: TestClient, body: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
-def _play(client: TestClient, caplog: pytest.LogCaptureFixture) -> list[Sample]:
-    """The seeded life to its end; the `continue` samples as (month, duration_ms)."""
+def _play(client: TestClient, caplog: pytest.LogCaptureFixture) -> tuple[list[Sample], int]:
+    """The seeded life to its end: the `continue` samples as (month, duration_ms), and how
+    many months drew an event."""
     sign_up(client)
     shown = client.get("/api/game").json()["state"]["start"]["library_version"]
     state = _post(client, start_body(shown))
@@ -90,11 +100,13 @@ def _play(client: TestClient, caplog: pytest.LogCaptureFixture) -> list[Sample]:
     state = _post(client, gift_body(playthrough, state["gift"]["options"][0]["option"]))
 
     samples: list[Sample] = []
+    drawn_months = 0
     for _ in range(MONTHS):
         month = state["calendar"]["month"]
         if state["status"] != "active":
             pytest.fail(f"the life stopped in month {month} with status {state['status']}")
         if state["pending"] == "event":
+            drawn_months += 1
             event = state["event"]
             option = next((o["option"] for o in event["options"] if not o["locked"]), None)
             if option is None:
@@ -111,20 +123,27 @@ def _play(client: TestClient, caplog: pytest.LogCaptureFixture) -> list[Sample]:
             pytest.fail(
                 f"month {month}: continue left the month at {after}, status {state['status']}"
             )
-    return samples
+        if month == MONTHS and state["status"] != "completed":
+            pytest.fail(f"month {MONTHS}: continue left the life {state['status']}")
+    return samples, drawn_months
 
 
 def test_the_seeded_life_keeps_the_month_p90_under_the_bound(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
-    # The start's seed is the only randomness that reaches the draws (game.py).
-    monkeypatch.setattr("app.shared.persistence.game.secrets.randbits", lambda bits: SEED)
+    # The start's seed is the only randomness that reaches the draws (game.py). Only that
+    # module's `secrets` is swapped; the global module stays as it is for every other caller.
+    monkeypatch.setattr(
+        "app.shared.persistence.game.secrets", SimpleNamespace(randbits=lambda bits: SEED)
+    )
     caplog.set_level(logging.INFO)
     # No `content`: create_app loads the play library itself (AD-7's timing gate).
     with TestClient(create_app(build_kernel(), settings)) as client:
-        samples = _play(client, caplog)
+        samples, drawn_months = _play(client, caplog)
 
     assert [month for month, _ in samples] == list(range(1, MONTHS + 1))
+    # The costly path ran: a run of quiet months only would pass the gate too easily.
+    assert drawn_months > 0, "no month drew an event, so the gate timed quiet months only"
     print(f"\n{check_bound(samples, settings.month_p90_bound_ms)}")
 
 
@@ -167,6 +186,23 @@ def test_a_slow_run_fails_naming_the_p90_bound_max_and_slowest_month() -> None:
     assert "p90 250.0 ms" in message
     assert "bound 200 ms" in message
     assert "max 900.0 ms (month 31)" in message
+
+
+def test_one_month_above_the_budget_fails_even_with_a_low_p90() -> None:
+    # December's months (12, 24, 36, 48, 60) are five of 60: they can't move the p90.
+    samples = [(month, 20.0) for month in range(1, MONTHS + 1)]
+    samples[59] = (60, 301.0)
+    with pytest.raises(pytest.fail.Exception) as failed:
+        check_bound(samples, 200)
+    message = str(failed.value)
+    assert "month 60 above the 300 ms budget" in message
+    assert "p90 20.0 ms" in message
+
+
+def test_a_month_on_the_budget_passes() -> None:
+    samples = [(month, 20.0) for month in range(1, MONTHS + 1)]
+    samples[11] = (12, 300.0)
+    check_bound(samples, 200)
 
 
 def test_pick_record_takes_the_one_new_access_record() -> None:
