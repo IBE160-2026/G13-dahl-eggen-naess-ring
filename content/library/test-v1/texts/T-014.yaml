@@ -1,0 +1,7 @@
+# Surface 13: the outcome line for the savings account, before → after.
+id: T-014
+version: 1
+kind: result
+key: outcome.savings
+placeholders: [before, after]
+text: "Sparekontoen: {before} → {after}"

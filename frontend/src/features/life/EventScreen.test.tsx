@@ -67,12 +67,9 @@ describe("the event screen", () => {
       .getAllByRole("definition")
       .map((value) => value.textContent);
     expect(terms).toEqual(["Brukskonto", "Sparekonto", "Gjeld", "Faste utgifter"]);
-    expect(values).toEqual([
-      `0${NBSP}kr`,
-      `9${NBSP}000${NBSP}kr`,
-      `0${NBSP}kr`,
-      `−139${NBSP}kr i mnd.`,
-    ]);
+    // The texts come from the view as the engine wrote them (AD-13).
+    expect(values).toEqual(EVENT.facts.map((fact) => fact.text));
+    expect(values[0]).toBe(`0${NBSP}kr`);
     // The timeline is inert and «Meny» is the only link (AD-17).
     expect(screen.getByTestId("timeline")).toHaveAttribute("inert");
     expect(screen.getAllByRole("link")).toHaveLength(1);

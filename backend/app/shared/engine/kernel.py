@@ -19,8 +19,9 @@ handler, registered by the slice `lists.yaml` names as its owner. Story 2.6 adds
 month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 table, each
 `run(state, ctx, month) -> state`), the continue guards and the selection proposers, and
 every action member declares whether its effect starts next month. Story 2.7 adds the
-kernel's `wellbeing` section and its continue-phase step. The others come with the
-stories that first need them.
+kernel's `wellbeing` section and its continue-phase step. Story 2.9 adds the seed
+scenarios (AD-21 «CLI, jobs, seeds»): named test users the seed CLI makes by scripted
+play through the pipeline. The others come with the stories that first need them.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -28,7 +29,7 @@ and args, so the kernel imports no sqlalchemy, argparse types or settings.
 
 import re
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from types import MappingProxyType
 from typing import Annotated, Any, Union, get_args
@@ -257,6 +258,51 @@ class CliCommand:
     run: CliRun
 
 
+# `rule(view) -> action | None`: the next action for a player view, as the action log
+# stores it (`request_id`, `playthrough_id`, `month` and `plan_version` are filled by the
+# seed CLI), or None to stop. `PlayerView` is composed at `build()`, so it takes a
+# `BaseModel`.
+SeedRule = Callable[[BaseModel], dict[str, Any] | None]
+
+
+@dataclass(frozen=True, slots=True)
+class SeedScenario:
+    """A seeded test user (Story 2.9, AD-21 «CLI, jobs, seeds»).
+
+    - `name`: the user's name, `<name>@lifemode.test`; unique across the kernel.
+    - `seed`: the playthrough's seed, pinned by the start override (AD-4).
+    - `library_version`: the library the start pins, with the config its manifest names;
+      None for the newest play library.
+    - `actions`: stored choices, played in order (a CI user, on `library/test-v1`), or
+      empty when `rule` plays instead.
+    - `rule`: a pure function of the player view, played on the newest library (an
+      examiner user); None for a CI user.
+    - `targets`: facts the user's state must equal after the run (CI users).
+    - `ranges`: facts the user's state must fall in after the run, as `(low, high)` with
+      None for an open end (examiner users).
+    - `nickname`: the user's nickname.
+    """
+
+    name: str
+    seed: int
+    library_version: str | None = None
+    actions: tuple[dict[str, Any], ...] = ()
+    rule: SeedRule | None = None
+    targets: Mapping[str, object] = MappingProxyType({})
+    ranges: Mapping[str, tuple[int | None, int | None]] = MappingProxyType({})
+    nickname: str = "Mak"
+    owner: str = ""
+
+    @property
+    def is_ci(self) -> bool:
+        """A CI user plays stored choices on test content; an examiner user a rule."""
+        return self.rule is None
+
+    @property
+    def starts_a_life(self) -> bool:
+        return bool(self.actions) or self.rule is not None
+
+
 @dataclass(frozen=True, slots=True)
 class Kernel:
     """Every registration, frozen. Built once per process by `registry.build_kernel()`."""
@@ -287,6 +333,8 @@ class Kernel:
     continue_guards: tuple[ContinueGuard, ...] = ()
     # Sorted by kind, then `order`.
     selection_proposers: tuple[SelectionProposer, ...] = ()
+    # In registration order; the seed CLI makes them in this order.
+    seed_scenarios: tuple[SeedScenario, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
@@ -370,6 +418,7 @@ class Kernel:
             f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
             for p in self.selection_proposers
         ]
+        lines += [f"seed_scenario {s.name} owner={s.owner}" for s in self.seed_scenarios]
         return lines
 
 
@@ -419,6 +468,7 @@ class KernelBuilder:
         self._month_steps: list[MonthStep] = []
         self._continue_guards: list[ContinueGuard] = []
         self._selection_proposers: list[SelectionProposer] = []
+        self._seed_scenarios: list[SeedScenario] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -567,6 +617,14 @@ class KernelBuilder:
             SelectionProposer(kind, order, propose, self._slice_owner())
         )
 
+    def add_seed_scenario(self, scenario: SeedScenario) -> None:
+        """A seeded test user (Story 2.9). It has stored actions or a rule, never both
+        (neither: a user with no life); a duplicate name is refused at `build()`."""
+        self._check_open()
+        if scenario.actions and scenario.rule is not None:
+            raise KernelError(f"seed scenario {scenario.name!r} has both actions and a rule")
+        self._seed_scenarios.append(replace(scenario, owner=self._slice_owner()))
+
     def build(self) -> Kernel:
         self._check_open()
         _unique_orders("state section", [s.order for s in self._sections])
@@ -598,6 +656,9 @@ class KernelBuilder:
         for kind in PROPOSER_KINDS:
             orders = [p.order for p in self._selection_proposers if p.kind == kind]
             _unique_orders(f"selection proposer {kind!r}", orders)
+        scenario_names = [scenario.name for scenario in self._seed_scenarios]
+        if len(set(scenario_names)) != len(scenario_names):
+            raise KernelError(f"seed scenario names repeat: {sorted(scenario_names)}")
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -626,6 +687,7 @@ class KernelBuilder:
             selection_proposers=tuple(
                 sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
             ),
+            seed_scenarios=tuple(self._seed_scenarios),
         )
 
     def _slice_owner(self) -> str:

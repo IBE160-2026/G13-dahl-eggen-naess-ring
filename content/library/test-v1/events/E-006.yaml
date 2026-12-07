@@ -1,0 +1,36 @@
+id: E-006
+version: 1
+type: regular
+title: Jonas mangler penger
+text: >-
+  Jonas har ikke fått lønn ennå, og billettene til konserten dere snakket om blir
+  utsolgt i kveld. Han spør om du kan låne ham til billetten.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 19y5m}
+sender:
+  id: jonas
+  text: Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!
+boomerang:
+  pair: jonas_borrows
+  role: opener
+  delay: {min: 2, max: 6}
+teaching_point: Å låne bort penger er å stole på at de kommer tilbake.
+lk20: [SAF01-05]
+source:
+  - param: price_arena_concert
+options:
+  - text: Låne Jonas pengene
+    effects:
+      - {kind: money, amount: -750}
+      - kind: flag_set
+        flag: lent_money_to_jonas
+        text: Jonas skylder deg penger for konsertbilletten.
+    stress: 2
+    social: 5
+    result: Du lånte Jonas pengene.
+    marker: Lånt bort
+  - text: Si at du ikke har penger å låne bort nå
+    stress: 1
+    social: -3
+    result: Du sa nei til Jonas denne gangen.
+    marker: Sa nei

@@ -1169,7 +1169,7 @@ So that I can see the game mid-life without playing from the start (NFR-6, AD-14
 
 **Given** the local stack starts on an empty database
 **When** the entrypoint runs `cli seed --if-empty`
-**Then** each seeded user is made by scripted play from month 1 through the pipeline with a fixed seed, never by writing state, in two sets: CI's users play `config/test-v1` and the frozen test library `content/library/test-v1/` (Epic 2's starter set, which content PRs don't touch) by stored choices, and the examiner's users play the newest library by rule-based scripts, such as taking the first free option
+**Then** each seeded user is made by scripted play from month 1 through the pipeline with a fixed seed, never by writing state, in two sets: CI's users play `config/test-v1` and the test library `content/library/test-v1/` (Epic 2's starter set, which content PRs never touch; it stays unfrozen so engine stories can add the text keys the engine requires, Story 2.9 spec 2026-12-07) by stored choices, and the examiner's users play the newest library by rule-based scripts, such as taking the first free option
 **And** seeding is refused outside `local` and `ci`, and the README lists each seeded user, its state and its password
 
 **Given** CI
@@ -1178,7 +1178,7 @@ So that I can see the game mid-life without playing from the start (NFR-6, AD-14
 
 **Given** the seeded states
 **When** `cli dump-view-fixtures` runs
-**Then** it writes their player views to `frontend/src/shared/test/fixtures/`, CI fails if they are stale, and Vitest uses them (AD-20)
+**Then** it writes CI's users' player views to `frontend/src/shared/test/fixtures/views/`, CI fails if they are stale, and Vitest uses them (AD-20); the examiner's users' views are never dumped, since they move with every content PR
 
 ### Story 2.10: See only my own game
 

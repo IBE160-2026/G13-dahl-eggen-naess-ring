@@ -1,0 +1,7 @@
+# Surface 12: the label of the current account fact.
+id: T-021
+version: 1
+kind: event
+key: fact.current
+placeholders: []
+text: Brukskonto

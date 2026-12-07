@@ -1,0 +1,26 @@
+id: E-003
+version: 1
+type: regular
+title: Kantina eller matpakke
+text: >-
+  Kantina på skolen har varm mat og baguetter. Vennene dine spiser der hver dag,
+  mens du har med matpakke.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 18y11m}
+teaching_point: Det du kjøper hver dag, kan bli en av de største utgiftene dine.
+lk20: [MAT01-06]
+source:
+  - param: price_canteen_lunch
+options:
+  - text: Kjøpe lunsj i kantina tre dager i uka
+    effects:
+      - {kind: monthly_cost, amount: 637, card_payable: true}
+    stress: -2
+    social: 5
+    result: Du kjøper lunsj i kantina.
+    marker: Kantina
+  - text: Fortsette med matpakke og sitte sammen med dem likevel
+    stress: 0
+    social: 1
+    result: Du har med matpakke og sitter med dem.
+    marker: Matpakke

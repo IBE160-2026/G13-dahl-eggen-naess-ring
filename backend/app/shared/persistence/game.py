@@ -13,6 +13,9 @@
   `cannot_continue`) to its code and status, updates the row and logs the action with
   the `result_id` of the entry it appended (none for continue, whose new month starts an
   empty result list). It never commits: the request session does.
+- `StartOverride`: what a start pins instead of a fresh seed, id and versions. Only the
+  seed CLI passes one (Story 2.9, AD-4), so seeded lives are deterministic; no route
+  does, and the request body can't carry one.
 - `load_envelope(...)`: `GET /api/game`. It reads, never writes.
 
 Read paths and refusals read rows as data (Core selects), never ORM objects, because
@@ -77,6 +80,28 @@ def indexed_columns(state: BaseModel) -> dict[str, Any]:
         "library_version": core.library_version,
         "state_schema": core.state_schema,
     }
+
+
+@dataclass(frozen=True, slots=True)
+class StartOverride:
+    """A start's seed, library and playthrough id, fixed by the seed CLI (AD-4).
+
+    The config is the one the library's manifest names. Nothing random is used when it
+    is given: no `secrets`, no `uuid4`.
+    """
+
+    seed: int
+    library_version: str
+    playthrough_id: uuid.UUID
+
+
+def _override_versions(content: ContentSet, override: StartOverride) -> tuple[str, str]:
+    library = content.libraries.get(override.library_version)
+    if library is None:
+        raise ValueError(
+            f"the start override names an unknown library {override.library_version!r}"
+        )
+    return library.name, library.manifest.config
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,9 +191,17 @@ async def run_game_request(
     kernel: Kernel,
     settings: Settings,
     now: datetime,
+    start_override: StartOverride | None = None,
 ) -> GameAnswer:
-    """The one pipeline (AD-4). `body` is a validated `kernel.game_request_type`."""
+    """The one pipeline (AD-4). `body` is a validated `kernel.game_request_type`.
+
+    `start_override` is the seed CLI's only (Story 2.9): a start then pins its seed,
+    library (with the config its manifest names) and playthrough id instead of fresh
+    ones. Every other action ignores it.
+    """
     versions = _require_versions(content, settings)
+    if start_override is not None and isinstance(body.action, StartAction):
+        versions = _override_versions(content, start_override)
 
     # Locks: the user, then the user's sessions, then the playthrough (AD-4).
     user = (
@@ -231,10 +264,15 @@ async def run_game_request(
         raise _refuse(ErrorCode.wrong_month, 409, current, user_id)
 
     # Every refusal is above; the writes follow.
-    seed = secrets.randbits(63)
+    if start_override is not None:
+        seed = start_override.seed
+        playthrough_id = start_override.playthrough_id
+    else:
+        seed = secrets.randbits(63)
+        playthrough_id = uuid.uuid4()
     state = new_state(
         kernel,
-        playthrough_id=uuid.uuid4(),
+        playthrough_id=playthrough_id,
         config_version=versions[1],
         library_version=versions[0],
     )

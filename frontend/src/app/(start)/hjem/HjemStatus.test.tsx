@@ -34,7 +34,9 @@ import {
   envelope,
 } from "@/shared/test/fixtures/envelopes";
 
-const GIFT_HEADING = "Du har fått 18\u00a0000\u00a0kr";
+const GIFT_HEADING = SETUP_VIEW.gift!.heading;
+// «Sett alt på sparekontoen», with the drawn gift's amount from the view.
+const SAVE_ALL = SETUP_VIEW.gift!.options[0];
 const AVATAR_HEADING = "Hvordan ser du ut?";
 
 const replace = vi.fn();
@@ -259,7 +261,9 @@ describe("/hjem, the game root", () => {
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(
-      screen.getByRole("button", { name: /Sett alt på sparekontoen.*18\u00a0000\u00a0kr spart/ }),
+      screen.getByRole("button", {
+        name: (name) => name.includes(SAVE_ALL.text) && name.includes(SAVE_ALL.amount_text),
+      }),
     ).toBeInTheDocument();
     // The timeline is inert: nothing in it is focusable, and «Meny» is the only link.
     expect(screen.getByTestId("timeline")).toHaveAttribute("inert");
@@ -288,8 +292,8 @@ describe("/hjem, the game root", () => {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
     // Only the chosen option reads «Lagrer …»; the others keep their amount.
-    expect(screen.getByRole("button", { name: /Sett alt på sparekontoen/ })).toHaveTextContent(
-      /18.000.kr spart/,
+    expect(screen.getByRole("button", { name: /Sett alt på sparekontoen/ }).textContent).toContain(
+      SAVE_ALL.amount_text,
     );
     expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
 
@@ -389,10 +393,14 @@ describe("/hjem, the game root", () => {
   it("closes the gift's result first, then shows the event with focus and one announcement", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
-    // The gift's answer names its result; the month's event is already stored with it.
+    // The gift's answer names its result, and an event is already stored with it. Month 1
+    // never draws one, so the seeded April event view gets the gift's result here.
     postAction.mockResolvedValue({
       kind: "ok",
-      data: envelope(EVENT_VIEW, { result: { result_id: "1-1", replayed: false } }),
+      data: envelope(
+        { ...EVENT_VIEW, results: HUB_VIEW.results },
+        { result: { result_id: HUB_VIEW.results[0].id, replayed: false } },
+      ),
     });
     render(<HjemStatus />);
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
@@ -419,7 +427,7 @@ describe("/hjem, the game root", () => {
     await user.click(live);
     expect(postAction).toHaveBeenCalledOnce();
     expect(postAction.mock.calls[0][0]).toMatchObject({
-      month: 1,
+      month: EVENT_VIEW.calendar!.month,
       action: { type: "event_choice", option: 1 },
     });
     expect(live).toHaveTextContent("Lagrer …");
@@ -438,7 +446,7 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Du lever med sprekkene. · LifeMode");
     expect(announce).toHaveBeenLastCalledWith("Du lever med sprekkene.");
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
-    await expectHub();
+    await expectHub(EVENT_DONE_VIEW.hub!.heading);
   });
 
   it("a refusal on the event shows the server's message under the options", async () => {
@@ -460,7 +468,7 @@ describe("/hjem, the game root", () => {
   it("a reload after the event choice shows the hub, no result gate", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(EVENT_DONE_VIEW) });
     render(<HjemStatus />);
-    await expectHub();
+    await expectHub(EVENT_DONE_VIEW.hub!.heading);
   });
 
   it("a reload after the choice shows no result gate", async () => {
@@ -642,9 +650,10 @@ describe("/hjem, the game root", () => {
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
     // No CTA: the wellbeing tile's (i) is the only button, on month 60's figures.
     expect(screen.getAllByRole("button")).toEqual([INFO()]);
-    expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(
-      "Snittet ditt er 61. Trivselsmålet er 50.",
-    );
+    // Month 60's footer leads with the average (ci-ferdig).
+    const footer = COMPLETED_VIEW.wellbeing!.footer;
+    expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
+    expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {

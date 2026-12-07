@@ -1,0 +1,48 @@
+{
+  "avatar": null,
+  "calendar": null,
+  "event": null,
+  "gift": null,
+  "hub": null,
+  "life": {
+    "goal": null,
+    "look": "look-1"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "none",
+  "plan_version": 0,
+  "playthrough_id": null,
+  "results": [],
+  "start": {
+    "goals": [
+      {
+        "id": "save_big",
+        "meaning": "Spart når du er 20",
+        "name": "Spare til noe stort",
+        "target": 100000,
+        "target_text": "100 000 kr"
+      },
+      {
+        "id": "debt_free",
+        "meaning": "På konto hele det siste året, og ingen gjeld",
+        "name": "Ingen gjeld og en buffer",
+        "target": 30000,
+        "target_text": "30 000 kr"
+      },
+      {
+        "id": "experience",
+        "meaning": "Interrail i åtte uker, uten lån",
+        "name": "En stor opplevelse",
+        "target": 60000,
+        "target_text": "60 000 kr"
+      }
+    ],
+    "heading": "Hei, Mak",
+    "library_version": "test-v1",
+    "question": "Hva vil du ha klart når du fyller 20?"
+  },
+  "state_version": 0,
+  "status": "none",
+  "wellbeing": null
+}
