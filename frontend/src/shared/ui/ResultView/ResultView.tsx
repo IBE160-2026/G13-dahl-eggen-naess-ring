@@ -2,12 +2,13 @@
 // the option's marker, the heading, the money chips and the list «Hva endret seg», then
 // «Fortsett». «Meny» stays a live link over the gate, as on surfaces 05 and 07 (AD-17).
 // Every text and amount comes from the engine; the mirror figure wears the view's look.
-// A chip's kind (saved, spent, received) only picks its colour key. The chips get no
-// `role="status"`: the gate change announces the heading in the one live region. The room
-// (FR-34, Story 8.1) is the view's `room` part: the mirror shows its layers, its text
-// alternative for this result (what changed first, then every belonging) follows the
-// scene's own, and its line («Mobilen er sprukket nå.», or «Rommet er som før.») ends the
-// outcome list.
+// A chip's kind (saved, spent, received, and the wellbeing kinds stress and social) only
+// picks its colour key; stress and social keep the neutral key on purpose (Story 2.7).
+// The chips get no `role="status"`: the gate change announces the heading in the one
+// live region. The room (FR-34, Story 8.1) is the view's `room` part: the mirror shows its
+// layers, its text alternative for this result (what changed first, then every belonging)
+// follows the scene's own, and its line («Mobilen er sprukket nå.», or «Rommet er som
+// før.») ends the outcome list.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";

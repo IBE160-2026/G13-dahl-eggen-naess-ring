@@ -123,6 +123,7 @@ Code review 2026-12-07 (`origin/main...story/8.1-eiendeler-i-rommet` without gen
 
 - 2026-12-07, merge of main (Story 2.6): main already had the `content_flags` fact with its `life` provider, every derived flag declared in `DERIVED_FLAGS`, and `event_flags_set(facts)`, which gives the same flags as `playthrough_flags`. To keep one function (AD-16), the room uses `event_flags_set`, and `playthrough_flags` and the second provider are gone; the frozen «Flags» decision reads with that name. The hub now exists, so `Hub` passes `view.room` to its `Scene`, as the frozen «No hub yet» decision foresaw (#278). Spine (Facts row) and `epics.md` note updated. KEEP: every layer, state and text as decided.
 - 2026-12-07, code review: the room's hook for 8.2 (`changed_flag()` is a content flag's hook, refused for derived flags by the content check) and the room's change detection (no before/after compare) are recorded as limits for Stories 8.2 and 8.6, and E-004's crack stays out of the room until 8.6 (decisions 1a, 2a, 3a). The scene's alt gets a full stop before the room's when it has none. KEEP: the frozen decisions.
+- 2026-12-07, second merge of main (Story 2.7): the result's chips now end with the wellbeing chips, and the kernel's outcome list still ends before the room's line, which the `room` part adds. Only docstrings and tests were combined. KEEP: every decision.
 
 ## Review Triage Log
 

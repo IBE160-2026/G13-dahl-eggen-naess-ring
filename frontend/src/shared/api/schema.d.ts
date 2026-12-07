@@ -281,7 +281,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "saved" | "spent" | "received";
+            kind: "saved" | "spent" | "received" | "stress" | "social";
             /** Amount */
             amount: number;
             /** Text */
@@ -610,6 +610,7 @@ export interface components {
             life: components["schemas"]["LifePart"] | null;
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
+            wellbeing: components["schemas"]["WellbeingPart"] | null;
         };
         /**
          * ResetComplete
@@ -762,6 +763,55 @@ export interface components {
             goals: components["schemas"]["StartGoal"][];
             /** Library Version */
             library_version: string;
+        };
+        /**
+         * WellbeingFigure
+         * @description A wellbeing figure (AD-13): the integer shown, its band and the band's word.
+         */
+        WellbeingFigure: {
+            /** Value */
+            value: number;
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "good" | "warn" | "bad";
+            /** Word */
+            word: string;
+        };
+        /**
+         * WellbeingPart
+         * @description The hub's wellbeing tile (FR-33, UX-DR13): the open month's figures.
+         */
+        WellbeingPart: {
+            /** Label */
+            label: string;
+            /** Info Label */
+            info_label: string;
+            /** Info Title */
+            info_title: string;
+            /** Info Body */
+            info_body: string;
+            score: components["schemas"]["WellbeingFigure"];
+            stress: components["schemas"]["WellbeingFigure"];
+            free_time: components["schemas"]["WellbeingFigure"];
+            social: components["schemas"]["WellbeingFigure"];
+            part_labels: components["schemas"]["WellbeingPartLabels"];
+            average: components["schemas"]["WellbeingFigure"] | null;
+            /** Footer */
+            footer: string;
+        };
+        /**
+         * WellbeingPartLabels
+         * @description The three bars' labels: «Stress», «Fritid», «Sosialt».
+         */
+        WellbeingPartLabels: {
+            /** Stress */
+            stress: string;
+            /** Free Time */
+            free_time: string;
+            /** Social */
+            social: string;
         };
     };
     responses: never;

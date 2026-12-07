@@ -4,8 +4,8 @@ Tests never read `content/config/v1` or `content/library/v1`, so each test write
 the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
-`event`, `result`, `avatar` and `hub`, and a room with one layer, `moped`, in two states
-(Story 8.1). Edit the dicts before `write()` to plant a problem.
+`event`, `result`, `avatar`, `hub` and `wellbeing`, and a room with one layer, `moped`, in
+two states (Story 8.1). Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -28,6 +28,7 @@ from app.shared.tests.engine_fixtures import (
     HUB_TEXTS,
     LOOKS,
     PRICES,
+    WELLBEING_TEXTS,
     flag_clear,
     flag_set,
     gift_event,
@@ -56,6 +57,18 @@ _VALUES: dict[str, Any] = {
     },
     "wellbeing_threshold": 50,
     "wellbeing_band_offset": 10,
+    "wellbeing_changes": {
+        "rise": 5,
+        "rise_stop": 50,
+        "crisis_rise": 10,
+        "fall": 5,
+        "fall_floor": 20,
+        "spending_social": 2,
+        "free_time_low": 50,
+        "free_time_social": 5,
+        "social_low": 20,
+    },
+    "wellbeing_activity_limits": {"each": 10, "total": 15},
     "goal_target_save_big": 100000,
     "goal_buffer_debt_free": 30000,
     "experience_price": 60000,
@@ -89,7 +102,17 @@ def lists() -> dict[str, Any]:
         "mechanisms": ["everyday_spending", "fixed_costs"],
         "senders": [{"id": "emma", "kind": "friend", "name": "Emma"}],
         "lk20_codes": ["MAT01-06", "SAF01-05"],
-        "placeholders": ["month", "nickname", "amount", "before", "after", "marker"],
+        "placeholders": [
+            "month",
+            "nickname",
+            "amount",
+            "before",
+            "after",
+            "marker",
+            "points",
+            "threshold",
+            "average",
+        ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),
         "room_layers": ["moped"],
@@ -186,7 +209,7 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 
 def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
-    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

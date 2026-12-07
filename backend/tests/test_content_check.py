@@ -121,6 +121,18 @@ def test_repo_content_passes_the_content_check() -> None:
     assert figures.start_year.value == 2026
     assert figures.wellbeing_threshold.value == 50
     assert figures.wellbeing_band_offset.value == 10
+    assert figures.wellbeing_changes.value.model_dump() == {
+        "rise": 5,
+        "rise_stop": 50,
+        "crisis_rise": 10,
+        "fall": 5,
+        "fall_floor": 20,
+        "spending_social": 2,
+        "free_time_low": 50,
+        "free_time_social": 5,
+        "social_low": 20,
+    }
+    assert figures.wellbeing_activity_limits.value.model_dump() == {"each": 10, "total": 15}
     assert figures.active_months.value == [1, 4, 7, 10]
     assert (
         figures.pengegave_min.value,

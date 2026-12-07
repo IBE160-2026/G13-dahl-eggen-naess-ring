@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7, FR-33): the footer's sentence in front of the trivselsmål once
+# month 19 is closed: the average from month 19 so far. A draft the group may polish.
+id: T-053
+version: 1
+kind: wellbeing
+key: footer.average
+placeholders: [average]
+text: "Snittet ditt er {average}."

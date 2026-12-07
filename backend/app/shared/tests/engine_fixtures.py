@@ -177,6 +177,31 @@ HUB_TEXTS: list[tuple[str, str, str]] = [
     ("hub", "completed", "Livet er ferdig."),
 ]
 
+# (kind, key, text) of the wellbeing chips and the hub's wellbeing tile (Story 2.7), test
+# wording.
+WELLBEING_TEXTS: list[tuple[str, str, str]] = [
+    ("result", "chip.stress", "Stress {points}"),
+    ("result", "chip.social", "Sosialt {points}"),
+    ("wellbeing", "label", "Trivsel"),
+    ("wellbeing", "info_label", "Hva er trivselsmålet?"),
+    ("wellbeing", "info_title", "Trivselsmålet"),
+    ("wellbeing", "info_body", "Målet er {threshold}."),
+    ("wellbeing", "part.stress", "Stress"),
+    ("wellbeing", "part.free_time", "Fritid"),
+    ("wellbeing", "part.social", "Sosialt"),
+    ("wellbeing", "score.good", "Det går bra"),
+    ("wellbeing", "score.warn", "Helt ok"),
+    ("wellbeing", "score.bad", "Tungt nå"),
+    ("wellbeing", "level.good", "bra"),
+    ("wellbeing", "level.warn", "ok"),
+    ("wellbeing", "level.bad", "lite"),
+    ("wellbeing", "stress.good", "lavt"),
+    ("wellbeing", "stress.warn", "middels"),
+    ("wellbeing", "stress.bad", "høyt"),
+    ("wellbeing", "footer.threshold", "Trivselsmålet er {threshold}."),
+    ("wellbeing", "footer.average", "Snittet ditt er {average}."),
+]
+
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
 EFFECT_KINDS: list[dict[str, str]] = [
     {"kind": kind, "owner": "life"} for kind in ("money", "monthly_cost", "flag_set", "flag_clear")
@@ -420,6 +445,19 @@ def gift_event(**extra: Any) -> dict[str, Any]:
     return deepcopy(GIFT_EVENT) | extra
 
 
+# Rule 12's monthly changes as in v1 (FR-33, OQ-8; Story 2.7).
+WELLBEING_CHANGES: dict[str, int] = {
+    "rise": 5,
+    "rise_stop": 50,
+    "crisis_rise": 10,
+    "fall": 5,
+    "fall_floor": 20,
+    "spending_social": 2,
+    "free_time_low": 50,
+    "free_time_social": 5,
+    "social_low": 20,
+}
+
 _VALUES: dict[str, Any] = {
     **PRICES,
     "start_year": 2026,
@@ -435,6 +473,8 @@ _VALUES: dict[str, Any] = {
     },
     "wellbeing_threshold": 50,
     "wellbeing_band_offset": 10,
+    "wellbeing_changes": WELLBEING_CHANGES,
+    "wellbeing_activity_limits": {"each": 10, "total": 15},
     "goal_target_save_big": 100000,
     "goal_buffer_debt_free": 30000,
     "experience_price": 60000,
@@ -477,7 +517,7 @@ def library(
     gift: dict[str, Any] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
-    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -499,7 +539,16 @@ def library(
             mechanisms=["everyday_spending"],
             senders=[],
             lk20_codes=["SAF01-05"],
-            placeholders=["nickname", "amount", "before", "after", "marker"],
+            placeholders=[
+                "nickname",
+                "amount",
+                "before",
+                "after",
+                "marker",
+                "points",
+                "threshold",
+                "average",
+            ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),
             room_layers=list(ROOM_LAYERS),

@@ -10,8 +10,9 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
 room layers (Story 8.1), the room states (Story 8.1), and the texts of kinds `start`,
-`avatar`, `gift`, `event` and `result` (PRD addendum «Event schema», «Room state schema»,
-«Fixed lists», «Text schema»). Crisis events, the card warning, activities,
+`avatar`, `gift`, `event`, `result`, `hub` and `wellbeing` (`wellbeing` since Story 2.7;
+PRD addendum «Event schema», «Room state schema», «Fixed lists», «Text schema»). Crisis
+events, the card warning, activities,
 messages, open options, the other text kinds and expenses come with the stories that
 use them.
 
@@ -154,6 +155,47 @@ class WellbeingWeights(ContentModel):
         return self
 
 
+class WellbeingChanges(ContentModel):
+    """Rule 12's monthly changes (FR-33: configuration, OQ-8). A rise adds `rise` stress
+    and stops at `rise_stop`; a crisis adds `crisis_rise` with no stop; with no rise, stress
+    falls by `fall`, not below `fall_floor`. Low and high spending move social life by
+    `spending_social`; free time under `free_time_low` costs `free_time_social` social
+    life; social life under `social_low` is a rise."""
+
+    rise: int
+    rise_stop: int
+    crisis_rise: int
+    fall: int
+    fall_floor: int
+    spending_social: int
+    free_time_low: int
+    free_time_social: int
+    social_low: int
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        for name, value in self:
+            if not 0 <= value <= 100:
+                raise ValueError(f"wellbeing change {name} must be 0-100")
+        if self.fall_floor > self.rise_stop:
+            raise ValueError("fall_floor can't be above rise_stop")
+        return self
+
+
+class ActivityLimits(ContentModel):
+    """Rule 12's activity caps (FR-53, OQ-8): each activity effect within ±`each`, and a
+    month's activities together within ±`total` on each part."""
+
+    each: int
+    total: int
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not 0 <= self.each <= 100 or not 0 <= self.total <= 100:
+            raise ValueError("activity limits must be 0-100")
+        return self
+
+
 class ConfigFigures(ContentModel):
     """`content/config/vN/figures.yaml`. Every field is required: no figure has a default."""
 
@@ -170,6 +212,8 @@ class ConfigFigures(ContentModel):
     wellbeing_weights: Figure[dict[LifeGoal, WellbeingWeights]]
     wellbeing_threshold: Figure[int]
     wellbeing_band_offset: Figure[int]
+    wellbeing_changes: Figure[WellbeingChanges]
+    wellbeing_activity_limits: Figure[ActivityLimits]
     # Prices the starter events cite.
     price_music_streaming: Figure[int]
     price_video_streaming: Figure[int]
@@ -717,7 +761,7 @@ class RoomState(ContentModel):
         return set(self.requires) <= flags and not set(self.blocks) & flags
 
 
-TextKind = Literal["start", "avatar", "gift", "event", "result", "hub"]
+TextKind = Literal["start", "avatar", "gift", "event", "result", "hub", "wellbeing"]
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -742,11 +786,14 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "missing",
         "per_month",
     ),
-    # Surface 13: the chips, the outcome lines and the mirror's text alternative.
+    # Surface 13: the chips (money, and a wellbeing chip per non-zero part, Story 2.7),
+    # the outcome lines and the mirror's text alternative.
     "result": (
         "chip.saved",
         "chip.spent",
         "chip.received",
+        "chip.stress",
+        "chip.social",
         "outcome.current",
         "outcome.savings",
         "outcome.fixed_costs",
@@ -758,6 +805,29 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # held an event, `summary_last` in month 60, FR-49), and the text that stands in for
     # the CTA once the life is completed (until Story 4.4).
     "hub": ("scene_alt", "summary", "summary_event", "summary_last", "completed"),
+    # The hub's wellbeing tile (Story 2.7, UX-DR13): its label, the (i) and its sheet, the
+    # three parts' labels, the words of each band (the score; free time and social life;
+    # stress), and the footer's sentences.
+    "wellbeing": (
+        "label",
+        "info_label",
+        "info_title",
+        "info_body",
+        "part.stress",
+        "part.free_time",
+        "part.social",
+        "score.good",
+        "score.warn",
+        "score.bad",
+        "level.good",
+        "level.warn",
+        "level.bad",
+        "stress.good",
+        "stress.warn",
+        "stress.bad",
+        "footer.threshold",
+        "footer.average",
+    ),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -765,8 +835,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "avatar": frozenset({"nickname"}),
     "gift": frozenset({"amount", "nickname"}),
     "event": frozenset({"amount", "nickname"}),
-    "result": frozenset({"amount", "before", "after", "marker"}),
+    "result": frozenset({"amount", "before", "after", "marker", "points"}),
     "hub": frozenset({"nickname"}),
+    "wellbeing": frozenset({"threshold", "average"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -785,6 +856,8 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("result", "chip.saved"): frozenset({"amount"}),
     ("result", "chip.spent"): frozenset({"amount"}),
     ("result", "chip.received"): frozenset({"amount"}),
+    ("result", "chip.stress"): frozenset({"points"}),
+    ("result", "chip.social"): frozenset({"points"}),
     ("result", "outcome.current"): frozenset({"before", "after"}),
     ("result", "outcome.savings"): frozenset({"before", "after"}),
     ("result", "outcome.fixed_costs"): frozenset({"amount"}),
@@ -795,6 +868,24 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("hub", "summary_event"): frozenset(),
     ("hub", "summary_last"): frozenset(),
     ("hub", "completed"): frozenset(),
+    ("wellbeing", "label"): frozenset(),
+    ("wellbeing", "info_label"): frozenset(),
+    ("wellbeing", "info_title"): frozenset(),
+    ("wellbeing", "part.stress"): frozenset(),
+    ("wellbeing", "part.free_time"): frozenset(),
+    ("wellbeing", "part.social"): frozenset(),
+    ("wellbeing", "score.good"): frozenset(),
+    ("wellbeing", "score.warn"): frozenset(),
+    ("wellbeing", "score.bad"): frozenset(),
+    ("wellbeing", "level.good"): frozenset(),
+    ("wellbeing", "level.warn"): frozenset(),
+    ("wellbeing", "level.bad"): frozenset(),
+    ("wellbeing", "stress.good"): frozenset(),
+    ("wellbeing", "stress.warn"): frozenset(),
+    ("wellbeing", "stress.bad"): frozenset(),
+    ("wellbeing", "info_body"): frozenset({"threshold"}),
+    ("wellbeing", "footer.threshold"): frozenset({"threshold"}),
+    ("wellbeing", "footer.average"): frozenset({"average"}),
 }
 
 
