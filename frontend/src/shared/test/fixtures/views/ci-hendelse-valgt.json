@@ -1,0 +1,71 @@
+{
+  "avatar": null,
+  "calendar": {
+    "age": 15,
+    "calendar_month": 4,
+    "heading": "April · 15 år · 2026",
+    "meta": "15 år · 2026",
+    "month": 4,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "April",
+    "next_month_name": "Mai",
+    "year": 2026
+  },
+  "event": null,
+  "gift": null,
+  "hub": {
+    "completed": null,
+    "continue_label": "Fortsett til mai",
+    "heading": "Hjem, april",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "Det skjedde noe denne måneden, og du tok et valg."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "none",
+  "plan_version": 0,
+  "playthrough_id": "ac5c94e5-495d-560e-890a-815b77023545",
+  "results": [
+    {
+      "chips": [],
+      "heading": "Du lever med sprekkene.",
+      "id": "4-1",
+      "outcomes": [
+        {
+          "direction": "same",
+          "text": "Rommet er som før."
+        }
+      ],
+      "scene": {
+        "alt": "Speilbildet smiler: Sprukket",
+        "marker": "Sprukket"
+      }
+    }
+  ],
+  "start": null,
+  "state_version": 7,
+  "status": "active"
+}

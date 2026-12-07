@@ -38,6 +38,44 @@ Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` t
 
 Playtesten kjører det samme oppsettet på Vercel, Railway og Supabase. Hvordan den settes opp og driftes, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og resultatene fra hosting-spiken i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
 
+### Testspillere
+
+Første gang `docker compose up` starter på en tom database, lager backenden testspillere, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten.
+
+For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres):
+
+| E-post | Tilstand |
+|---|---|
+| `midt-i-livet@lifemode.test` | Måned 30 (juni, 17 år), på hjemskjermen |
+| `hendelse-venter@lifemode.test` | April det første året, en hendelse venter på et valg |
+| `siste-maned@lifemode.test` | Måned 60 (desember, 19 år), siste måned |
+
+For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `library/test-v1`, så tilstanden er nøyaktig den samme hver gang; kallenavn `Mak`):
+
+| E-post | Tilstand |
+|---|---|
+| `ci-ny@lifemode.test` | Ingen liv ennå, velger livsmål |
+| `ci-start@lifemode.test` | Livsmål valgt, velger utseende |
+| `ci-gave@lifemode.test` | Utseende valgt, pengegaven venter |
+| `ci-resultat@lifemode.test` | Pengegaven valgt, resultatet i januar |
+| `ci-stille@lifemode.test` | Februar, en rolig måned |
+| `ci-hendelse@lifemode.test` | April, en hendelse med ett låst valg venter |
+| `ci-hendelse-valgt@lifemode.test` | April, etter valget i hendelsen |
+| `ci-siste@lifemode.test` | Måned 60, siste måned |
+| `ci-ferdig@lifemode.test` | Livet er ferdig |
+
+Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` med `APP_ENV` og `DATABASE_URL` satt som for testene):
+
+```sh
+python -m app.cli seed --if-empty        # gjør ingenting hvis det finnes brukere (det entrypoint kjører)
+python -m app.cli seed                   # lager testspillerne som mangler
+python -m app.cli clear-game-data && python -m app.cli seed   # sletter ALLE liv i databasen, også ditt eget, og spiller testspillernes liv på nytt
+```
+
+`dump-view-fixtures` kjører du fra `backend/` på din egen maskin, ikke i containeren: der finnes ikke `frontend/`, så filene havner ingen nyttig plass.
+
+Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-spillerne, og `backend/tests/test_seed.py` feiler når de er utdaterte. Endrer du motoren eller visningen så en CI-spiller endrer seg, lager du dem på nytt fra `backend/` på din egen maskin, mot den lokale databasen (livene spilles på nytt med den nye motoren): `uv run python -m app.cli clear-game-data && uv run python -m app.cli seed && uv run python -m app.cli dump-view-fixtures`, og committer filene. `clear-game-data` sletter alle liv i den databasen, også ditt eget; kontoene beholdes.
+
 ### Tester og sjekker (for utviklere)
 
 Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:

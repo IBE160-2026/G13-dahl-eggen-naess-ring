@@ -1,0 +1,55 @@
+{
+  "avatar": null,
+  "calendar": {
+    "age": 19,
+    "calendar_month": 12,
+    "heading": "Desember · 19 år · 2030",
+    "meta": "19 år · 2030",
+    "month": 60,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "Desember",
+    "next_month_name": null,
+    "year": 2030
+  },
+  "event": null,
+  "gift": null,
+  "hub": {
+    "completed": null,
+    "continue_label": "Se hvordan det gikk",
+    "heading": "Hjem, desember",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "Siste måned. Når du fortsetter, er livet ferdig."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "none",
+  "plan_version": 0,
+  "playthrough_id": "fce0f720-d13b-5312-86e7-d3004fc416d0",
+  "results": [],
+  "start": null,
+  "state_version": 71,
+  "status": "active"
+}

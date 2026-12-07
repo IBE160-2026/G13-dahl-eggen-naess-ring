@@ -1,0 +1,33 @@
+id: E-009
+version: 1
+type: regular
+title: Salg i byen
+text: >-
+  Det er salg i alle butikkene i sentrum, og Ida vil at du blir med en tur.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 19y11m}
+sender:
+  id: ida
+  text: Salg overalt i byen! Blir du med etter skolen?
+teaching_point: Salg sparer deg bare penger hvis du kjøper noe du ville kjøpt uansett.
+lk20: [SAF01-05]
+source:
+  - param: price_shopping_trip
+options:
+  - text: Bli med og handle klær
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
+    stress: 0
+    social: 4
+    result: Du handlet klær på salget.
+    marker: Nye klær
+  - text: Bli med, men bare se
+    stress: 1
+    social: 3
+    result: Du ble med, men handlet ikke.
+    marker: Bare kikket
+  - text: Si at du ikke har tid
+    stress: 0
+    social: -2
+    result: Du sa at du ikke hadde tid.
+    marker: Ble hjemme

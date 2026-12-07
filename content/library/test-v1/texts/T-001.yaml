@@ -1,0 +1,7 @@
+# The life-goal screen (surface 05, FR-9).
+id: T-001
+version: 1
+kind: start
+key: heading
+placeholders: [nickname]
+text: "Hei, {nickname}"

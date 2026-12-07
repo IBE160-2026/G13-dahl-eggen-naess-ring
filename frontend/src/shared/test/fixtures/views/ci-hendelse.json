@@ -1,0 +1,108 @@
+{
+  "avatar": null,
+  "calendar": {
+    "age": 15,
+    "calendar_month": 4,
+    "heading": "April · 15 år · 2026",
+    "meta": "15 år · 2026",
+    "month": 4,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "April",
+    "next_month_name": "Mai",
+    "year": 2026
+  },
+  "event": {
+    "event_id": "E-004",
+    "facts": [
+      {
+        "amount": 0,
+        "key": "current",
+        "label": "Brukskonto",
+        "text": "0 kr"
+      },
+      {
+        "amount": 9500,
+        "key": "savings",
+        "label": "Sparekonto",
+        "text": "9 500 kr"
+      },
+      {
+        "amount": 0,
+        "key": "debt",
+        "label": "Gjeld",
+        "text": "0 kr"
+      },
+      {
+        "amount": 0,
+        "key": "fixed",
+        "label": "Faste utgifter",
+        "text": "0 kr i mnd."
+      }
+    ],
+    "heading": "Hva gjør du?",
+    "options": [
+      {
+        "amount": -2500,
+        "amount_text": "−2 500 kr",
+        "locked": true,
+        "missing_text": "Mangler 2 500 kr",
+        "option": 0,
+        "text": "Reparere skjermen nå"
+      },
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "locked": false,
+        "missing_text": null,
+        "option": 1,
+        "text": "Leve med sprekkene"
+      }
+    ],
+    "scene": {
+      "alt": "Speilet: Mak tenker seg om.",
+      "marker": "Mak"
+    },
+    "text": "Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men den virker fortsatt.",
+    "title": "Skjermen sprakk"
+  },
+  "gift": null,
+  "hub": {
+    "completed": null,
+    "continue_label": "Fortsett til mai",
+    "heading": "Hjem, april",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "Det skjedde noe denne måneden, og du tok et valg."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "event",
+  "plan_version": 0,
+  "playthrough_id": "1aa0e91c-49a9-5b9f-aac3-8268e11572c4",
+  "results": [],
+  "start": null,
+  "state_version": 6,
+  "status": "active"
+}

@@ -44,6 +44,7 @@ from app.features.life.engine.view import (
     build_life,
     build_start,
 )
+from app.features.life.seeds import SCENARIOS
 from app.shared.engine.kernel import KernelBuilder
 from app.shared.engine.selection import EVENT
 
@@ -80,3 +81,5 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("gift", GiftPart, build_gift)
     builder.add_view_part("life", LifePart, build_life)
     builder.add_view_part("start", StartPart, build_start)
+    for scenario in SCENARIOS:
+        builder.add_seed_scenario(scenario)

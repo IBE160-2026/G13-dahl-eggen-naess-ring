@@ -107,7 +107,11 @@ describe("the life-goal screen", () => {
     sendAction.mockResolvedValue("sent");
     await user.click(confirm);
     expect(sendAction).toHaveBeenCalledExactlyOnceWith(
-      { type: "start", life_goal: "experience", library_version: "v1" },
+      {
+        type: "start",
+        life_goal: "experience",
+        library_version: NONE_VIEW.start!.library_version,
+      },
       NONE_VIEW,
     );
   });

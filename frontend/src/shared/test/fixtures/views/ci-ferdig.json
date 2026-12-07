@@ -1,0 +1,82 @@
+{
+  "avatar": null,
+  "calendar": {
+    "age": 19,
+    "calendar_month": 12,
+    "heading": "Desember · 19 år · 2030",
+    "meta": "19 år · 2030",
+    "month": 60,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "Desember",
+    "next_month_name": null,
+    "year": 2030
+  },
+  "event": null,
+  "gift": null,
+  "hub": {
+    "completed": "Livet ditt er ferdig. Slutten kommer snart.",
+    "continue_label": null,
+    "heading": "Hjem, desember",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "En rolig måned. Ingenting nytt skjedde."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "none",
+  "plan_version": 0,
+  "playthrough_id": "0dc1df4e-af43-5d4a-924c-0cf60c539c6d",
+  "results": [],
+  "start": {
+    "goals": [
+      {
+        "id": "save_big",
+        "meaning": "Spart når du er 20",
+        "name": "Spare til noe stort",
+        "target": 100000,
+        "target_text": "100 000 kr"
+      },
+      {
+        "id": "debt_free",
+        "meaning": "På konto hele det siste året, og ingen gjeld",
+        "name": "Ingen gjeld og en buffer",
+        "target": 30000,
+        "target_text": "30 000 kr"
+      },
+      {
+        "id": "experience",
+        "meaning": "Interrail i åtte uker, uten lån",
+        "name": "En stor opplevelse",
+        "target": 60000,
+        "target_text": "60 000 kr"
+      }
+    ],
+    "heading": "Hei, Mak",
+    "library_version": "test-v1",
+    "question": "Hva vil du ha klart når du fyller 20?"
+  },
+  "state_version": 72,
+  "status": "completed"
+}
