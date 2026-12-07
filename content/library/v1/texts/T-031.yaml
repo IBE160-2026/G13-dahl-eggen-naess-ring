@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.6, UX-DR7): the mirror-selfie scene's text alternative on the hub. The
+# marker is the nickname; the room joins with Epic 8. A draft the group may polish.
+id: T-031
+version: 1
+kind: hub
+key: scene_alt
+placeholders: [nickname]
+text: "Speilet: {nickname} tar en speilselfie på rommet sitt."

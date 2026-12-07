@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  APRIL_DONE_VIEW,
+  APRIL_EVENT_VIEW,
   AVATAR_VIEW,
+  COMPLETED_VIEW,
   EVENT_DONE_VIEW,
   EVENT_RESULT_ID,
   EVENT_VIEW,
   HUB_VIEW,
   NONE_VIEW,
+  QUIET_VIEW,
   PLAYTHROUGH_ID,
   RESULT_ID,
   SETUP_VIEW,
@@ -24,6 +28,10 @@ describe("gateFor", () => {
     ["hub", "an active life with nothing pending", envelope(HUB_VIEW)],
     ["event", "the month's event waiting", envelope(EVENT_VIEW)],
     ["hub", "the event chosen", envelope(EVENT_DONE_VIEW)],
+    ["hub", "a quiet month after continue", envelope(QUIET_VIEW)],
+    ["event", "an active month's drawn event after continue", envelope(APRIL_EVENT_VIEW)],
+    ["hub", "an active month once its event is chosen", envelope(APRIL_DONE_VIEW)],
+    ["hub", "a completed life (until the ending, Story 4.4)", envelope(COMPLETED_VIEW)],
   ] as const)("is %s for %s", (gate, _, env) => {
     expect(gateFor(env)).toBe(gate);
   });

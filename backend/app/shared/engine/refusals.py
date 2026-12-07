@@ -20,16 +20,27 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "wrong_step": "turn",
         # An option that isn't there, or not open for this player now (422).
         "invalid_option": "input",
+        # Continue while something must be done first, the first guard's reason (409).
+        "cannot_continue": "turn",
+        # Continue (or a plan action) sent with a stale `plan_version` (409).
+        "plan_changed": "turn",
+        # Any action on a life that is no longer active (409).
+        "game_ended": "turn",
     }
 )
 
 
 class ActionRefused(Exception):
-    """A refusal an engine handler raises; nothing has been written."""
+    """A refusal an engine handler raises; nothing has been written.
 
-    def __init__(self, code: str) -> None:
+    `reason` is the first continue guard's reason with `cannot_continue` (AD-21), for the
+    refusal's log line; the player sees the code's message.
+    """
+
+    def __init__(self, code: str, reason: str | None = None) -> None:
         if code not in REFUSALS:
             raise ValueError(f"{code!r} isn't an engine refusal code")
         super().__init__(code)
         self.code = code
         self.tag: RefusalTag = REFUSALS[code]
+        self.reason = reason

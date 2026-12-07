@@ -13,6 +13,12 @@ kroner string comes from `format_kroner`. One renderer serves the pengegave and 
 regular events (Story 2.5): money lines become chips, and the outcome list is the
 savings and current account before → after, a fixed-cost line for a monthly cost, each
 line's own text from content (a flag change), and the room.
+
+The hub (surface 08, Story 2.6) is the kernel's too: its visually hidden heading, the
+sentence under «Denne måneden» (`hub` texts) and the CTA's label, «Fortsett til <next
+month>», or «Se hvordan det gikk» in month 60. A completed life has no CTA: the hub
+shows the `completed` text instead, until Story 4.4 builds the ending. In month 60 the
+view lists the action members whose effect starts next month as having none (FR-49).
 """
 
 import uuid
@@ -32,8 +38,8 @@ from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
 from app.shared.engine.format import MONTH_LABELS, MONTH_NAMES, format_kroner, render
 from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
-from app.shared.engine.selection import open_event
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.selection import SelectionSection, open_event
+from app.shared.engine.state import LAST_MONTH, GameCore, section
 
 if TYPE_CHECKING:
     from app.shared.engine.kernel import Kernel
@@ -44,6 +50,11 @@ Pending = Literal["none", "setup_avatar", "setup_gift", "event", "crisis_step"]
 # The age the game starts at: month 1 is January of the year the player turns 15.
 START_AGE = 15
 RESULT_TEXTS = "result"
+HUB_TEXTS = "hub"
+# The hub's own words beside the month name (mockup V.hjem, EXPERIENCE «Focus moves»).
+HUB_HEADING = "Hjem, {month}"
+CONTINUE_LABEL = "Fortsett til {month}"
+LAST_CONTINUE_LABEL = "Se hvordan det gikk"
 
 
 class Calendar(BaseModel):
@@ -59,6 +70,8 @@ class Calendar(BaseModel):
     # «Januar · 15 år · 2026».
     heading: str
     month_labels: list[str]
+    # The month after this one, «Februar»; null in month 60.
+    next_month_name: str | None
 
 
 class SceneView(BaseModel):
@@ -98,6 +111,22 @@ class ResultView(BaseModel):
     outcomes: list[OutcomeView]
 
 
+class HubView(BaseModel):
+    """Surface 08's own texts (Story 2.6), for an active or a completed life."""
+
+    # The visually hidden h1, «Hjem, januar».
+    heading: str
+    # The mirror-selfie scene; its marker is the nickname.
+    scene: SceneView
+    # The sentence under «Denne måneden» while the hub has no money chips.
+    summary: str
+    # The CTA, «Fortsett til februar», or «Se hvordan det gikk» in month 60; null once
+    # the life is completed.
+    continue_label: str | None
+    # Shown instead of the CTA once the life is completed (until Story 4.4); else null.
+    completed: str | None
+
+
 class ViewBase(BaseModel):
     """The kernel's fields of `PlayerView`; `build_kernel()` adds one field per part."""
 
@@ -113,6 +142,11 @@ class ViewBase(BaseModel):
     calendar: Calendar | None
     # The open month's results, in engine order; empty with no row.
     results: list[ResultView]
+    # Null with no row and for an ended life.
+    hub: HubView | None
+    # In month 60, the action types whose effect starts next month and so has none
+    # (FR-49), sorted; empty in every other month.
+    no_effect_actions: list[str]
 
 
 # The single-winner `pending` (AD-21): the first true row wins, else `none`. Each row
@@ -180,6 +214,39 @@ def calendar_for(month: int, config: ConfigVersion) -> Calendar:
         meta=meta,
         heading=f"{month_name} · {meta}",
         month_labels=list(MONTH_LABELS),
+        next_month_name=MONTH_NAMES[month % 12] if month < LAST_MONTH else None,
+    )
+
+
+def hub_for(
+    core: GameCore,
+    selection: SelectionSection,
+    calendar: Calendar,
+    library: LibraryVersion,
+    nickname: str,
+) -> HubView | None:
+    """The hub's texts for an active or a completed life; None for an ended one.
+    «Denne måneden» says something happened when this month's selection stored an event,
+    and that the month was quiet otherwise; while month 60 is open, it says instead that
+    continuing ends this life (FR-49)."""
+    if core.status not in ("active", "completed"):
+        return None
+    completed = core.status == "completed"
+    label = None
+    if not completed:
+        nxt = calendar.next_month_name
+        label = CONTINUE_LABEL.format(month=nxt.lower()) if nxt else LAST_CONTINUE_LABEL
+    alt = render(library.text(HUB_TEXTS, "scene_alt").text, {"nickname": nickname})
+    held_event = selection.month == core.current_month and selection.event is not None
+    summary_key = "summary_event" if held_event else "summary"
+    if not completed and core.current_month == LAST_MONTH:
+        summary_key = "summary_last"
+    return HubView(
+        heading=HUB_HEADING.format(month=calendar.month_name.lower()),
+        scene=SceneView(alt=alt, marker=nickname),
+        summary=render(library.text(HUB_TEXTS, summary_key).text, {}),
+        continue_label=label,
+        completed=render(library.text(HUB_TEXTS, "completed").text, {}) if completed else None,
     )
 
 
@@ -301,13 +368,18 @@ def view(
     )
     parts = {part.name: part.build(vctx) for part in kernel.view_parts}
     calendar = None
+    hub = None
+    no_effect: list[str] = []
     results: list[ResultView] = []
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
+        hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname)
         results = [
             render_result(entry, library, kernel.effects)
             for entry in section(state, ResultsSection).entries
         ]
+        if core.status == "active" and core.current_month == LAST_MONTH:
+            no_effect = list(kernel.next_month_actions)
     return kernel.player_view_type.model_validate(
         {
             "status": core.status if core is not None else "none",
@@ -318,6 +390,8 @@ def view(
             "nickname": nickname,
             "calendar": calendar,
             "results": results,
+            "hub": hub,
+            "no_effect_actions": no_effect,
             **parts,
         }
     )

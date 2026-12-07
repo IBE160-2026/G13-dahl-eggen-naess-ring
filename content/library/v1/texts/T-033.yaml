@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.6, FR-49): «Denne måneden»'s sentence while month 60 is open: it
+# says continuing ends this life. A draft the group may polish.
+id: T-033
+version: 1
+kind: hub
+key: summary_last
+placeholders: []
+text: Siste måned. Når du fortsetter, er livet ferdig.

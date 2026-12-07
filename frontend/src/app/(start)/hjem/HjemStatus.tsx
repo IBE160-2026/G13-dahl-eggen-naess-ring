@@ -7,8 +7,12 @@
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
 // to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
-// the event's id. The hub keeps Epic 1's body until Story 2.6. «Fortsett» on a
-// result closes it in the store, which leads to the gate behind it. A 401 resets the client
+// the event's id. The hub (surface 08, Story 2.6) is `Hub`: its key holds the month, so a
+// quiet continue moves focus to the new month's h1 and announces it, and a completed life
+// changes it too; that change reads the completed text after the heading, so a screen
+// reader hears that the life ended. A view without the hub's texts falls back to a plain
+// «Hjem» with «Meny». «Fortsett» on a result closes it in the store, which leads to the
+// gate behind it. A 401 resets the client
 // and goes to /logg-inn?utlogget=1, also when a retry in the background finds the session
 // gone. Another refusal shows the server's own message. A refusal that lands on the hub
 // (a choice already made in another tab) shows its line there.
@@ -32,6 +36,7 @@ import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
+import { Hub } from "./Hub";
 
 // The result gate's title is its heading and the event gate's the event's title, set
 // below; the setup gate's comes from its step.
@@ -97,19 +102,25 @@ export function HjemStatus() {
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
   else title = TITLES[gate === "result" || gate === "event" ? "hub" : gate];
+  const hubKey = `hub:${view.calendar?.month ?? 0}${view.status === "completed" ? ":completed" : ""}`;
   const gateKey = result
     ? `result:${result.id}`
     : gate === "setup"
       ? `setup:${view.pending}`
       : gate === "event" && monthEvent
         ? `event:${monthEvent.event_id}`
-        : gate;
+        : gate === "hub"
+          ? hubKey
+          : gate;
 
   const state = { pendingAction, offline, chrome };
+  // The completed text replaces the CTA without its own heading, so it is read with the
+  // hub's when the key turns `:completed`; a refusal line still comes first.
+  const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
   return (
     <>
       {bar}
-      <FocusManager gateKey={gateKey} title={title} message={chrome}>
+      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
         {gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (
@@ -125,10 +136,11 @@ export function HjemStatus() {
             look={view.life?.look}
             onContinue={closeResult}
           />
+        ) : view.hub ? (
+          <Hub view={view} hub={view.hub} {...state} />
         ) : (
           <div className={styles.view}>
             <h1 tabIndex={-1}>Hjem</h1>
-            <p>Du er logget inn.</p>
             {chrome && <p>{chrome}</p>}
             <p>
               <Link href="/meny">Meny</Link>

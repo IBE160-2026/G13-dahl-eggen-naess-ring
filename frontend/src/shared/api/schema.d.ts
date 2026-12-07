@@ -262,6 +262,8 @@ export interface components {
             heading: string;
             /** Month Labels */
             month_labels: string[];
+            /** Next Month Name */
+            next_month_name: string | null;
         };
         /**
          * ChangePasswordRequest
@@ -296,6 +298,20 @@ export interface components {
             idle_refetch_s: number;
         };
         /**
+         * ContinueAction
+         * @description Close the month and open the next (FR-49, AD-4), with the `plan_version` the player
+         *     saw; a stale one is `409 plan_changed`.
+         */
+        ContinueAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Plan Version */
+            plan_version: number;
+        };
+        /**
          * DeleteAccountRequest
          * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -307,7 +323,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -435,7 +451,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
         };
         /**
          * GameResult
@@ -493,6 +509,21 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * HubView
+         * @description Surface 08's own texts (Story 2.6), for an active or a completed life.
+         */
+        HubView: {
+            /** Heading */
+            heading: string;
+            scene: components["schemas"]["SceneView"];
+            /** Summary */
+            summary: string;
+            /** Continue Label */
+            continue_label: string | null;
+            /** Completed */
+            completed: string | null;
         };
         /** LifeGoalView */
         LifeGoalView: {
@@ -570,6 +601,9 @@ export interface components {
             calendar: components["schemas"]["Calendar"] | null;
             /** Results */
             results: components["schemas"]["ResultView"][];
+            hub: components["schemas"]["HubView"] | null;
+            /** No Effect Actions */
+            no_effect_actions: string[];
             avatar: components["schemas"]["AvatarPart"] | null;
             event: components["schemas"]["EventPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
@@ -1210,7 +1244,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1270,7 +1304,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over. */
             409: {
                 headers: {
                     [name: string]: unknown;

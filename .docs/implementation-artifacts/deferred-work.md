@@ -139,5 +139,18 @@
 ## Deferred from: spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md (2026-12-06)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md`
-  summary: For Story 2.6: the hub's «Fortsett» (continue) must read `offline` and the pending action from the game store as the event options do: locked (`aria-disabled`) and described by the offline bar (`OFFLINE_BAR_ID`) while offline, «Lagrer …» / «Prøver fortsatt …» from `pendingAction` (also after a remount), and «Prøv igjen» in the chrome line once `stillTrying`.
+  summary: (Resolved 2026-12-07 in PR #258 by merging `main` into Story 2.6: `Hub.tsx` takes `pendingAction` and `offline`, tests in `Hub.test.tsx`; #254.) For Story 2.6: the hub's «Fortsett» (continue) must read `offline` and the pending action from the game store as the event options do: locked (`aria-disabled`) and described by the offline bar (`OFFLINE_BAR_ID`) while offline, «Lagrer …» / «Prøver fortsatt …» from `pendingAction` (also after a remount), and «Prøv igjen» in the chrome line once `stillTrying`.
   evidence: Story 2.8 built these rules into `shared/api/` and the four screens of Epic 2 so far (`LifeGoalScreen`, `AvatarScreen`, `GiftScreen`, `EventScreen`); 2.6 runs in parallel and adds the continue control, which 2.8 can't reach.
+
+## Deferred from: scope split of Story 2.6 (2026-12-06)
+
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
+  summary: Story 2.6, part 2: the first screen (surface 01) gets the mirror-selfie scene built with Story 2.3's `Scene` primitive and the hub's stickers, as the 2026-11-11 mockup draws it (moved from Epic 8, spec 2.3).
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It doesn't depend on the month loop and can be merged on its own as a `Story 2.6:` PR.
+- source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
+  summary: Story 2.6, part 3: CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms.
+  evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It needs the continue action from part 1 and comes as its own `Story 2.6:` PR after it.
+
+## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
+
+- A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.

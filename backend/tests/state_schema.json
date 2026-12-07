@@ -84,6 +84,31 @@
         "title": "ChoicesSection",
         "type": "object"
       },
+      "ClosedMonth": {
+        "description": "A closed month's totals by flow class and part (AD-9's per-month list).",
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "totals": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "ClosedMonth",
+        "type": "object"
+      },
       "DrawStore": {
         "description": "The kernel section `draws`: each drawn result by `\"<month>:<key>\"`.",
         "properties": {
@@ -164,6 +189,14 @@
             "default": {},
             "title": "Choice Money",
             "type": "object"
+          },
+          "closed": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ClosedMonth"
+            },
+            "title": "Closed",
+            "type": "array"
           },
           "current": {
             "$ref": "#/$defs/Balance",

@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.6): «Denne måneden»'s sentence for a month that held an event, once
+# it is chosen, until the chips exist (Epics 3 and 6). A draft the group may polish.
+id: T-032
+version: 1
+kind: hub
+key: summary_event
+placeholders: []
+text: Det skjedde noe denne måneden, og du tok et valg.

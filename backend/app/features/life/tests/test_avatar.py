@@ -136,10 +136,11 @@ def test_a_look_after_the_gift_is_already_chosen_even_with_none_stored(kernel: K
 
 
 @pytest.mark.parametrize("status", ["completed", "ended"])
-def test_a_look_in_a_life_that_isnt_active_is_already_chosen(kernel: Kernel, status: str) -> None:
+def test_a_look_in_a_life_that_isnt_active_is_game_ended(kernel: Kernel, status: str) -> None:
+    # The pipeline refuses every action on a life that isn't active first (Story 2.6).
     state = _goal_set(kernel)
     state = with_section(state, section(state, GameCore).model_copy(update={"status": status}))
-    assert _refusal(kernel, state, "look-2") == "already_chosen"
+    assert _refusal(kernel, state, "look-2") == "game_ended"
 
 
 @pytest.mark.parametrize("look", ["look-7", "", "look-0", "Look-1", "look-1 "])

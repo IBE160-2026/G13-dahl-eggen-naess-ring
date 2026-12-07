@@ -9,16 +9,25 @@ import {
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
 import {
+  APRIL_DONE_VIEW,
+  APRIL_EVENT_VIEW,
   AVATAR_ENVELOPE,
   AVATAR_VIEW,
+  COMPLETED_VIEW,
+  EVENT_SUMMARY,
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
   EVENT_TITLE,
   EVENT_VIEW,
+  HUB,
   HUB_VIEW,
+  LAST_MONTH_VIEW,
+  LAST_SUMMARY,
   NONE_ENVELOPE,
   NONE_VIEW,
+  QUIET_ENVELOPE,
+  QUIET_VIEW,
   RESULT_ENVELOPE,
   SETUP_ENVELOPE,
   SETUP_VIEW,
@@ -93,26 +102,63 @@ afterEach(() => {
   announce.mockReset();
 });
 
-async function expectHub(): Promise<void> {
-  const heading = await screen.findByRole("heading", { level: 1, name: "Hjem" });
-  expect(heading).toHaveFocus();
+async function expectHub(heading = HUB.heading): Promise<void> {
+  const h1 = await screen.findByRole("heading", { level: 1, name: heading });
+  expect(h1).toHaveFocus();
   expect(document.title).toBe("Hjem · LifeMode");
-  expect(screen.getByText("Du er logget inn.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
 }
 
+const CTA = { name: /Fortsett til februar/ };
+
 describe("/hjem, the game root", () => {
-  it("keeps Epic 1's hub body until Story 2.6: «Hjem» with focus and title, and Meny", async () => {
+  it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
     render(<HjemStatus />);
     await expectHub();
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.getByTestId("timeline")).not.toHaveAttribute("inert");
+    expect(screen.getByText("Januar · 15 år · 2026")).toBeInTheDocument();
+    const images = screen.getAllByRole("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAccessibleName(HUB.scene.alt);
+    expect(screen.getByTestId("scene-marker")).toHaveTextContent("Mak");
+    // The hub's mirror wears the stored look.
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-4-hoodie)",
+    );
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    expect(month).toHaveTextContent(HUB.summary);
+    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", CTA)]);
+    // No area is built yet, so the scene has no stickers; «Meny» is the only link.
+    expect(screen.queryByTestId("scene-stickers")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
-  it("falls back to the hub when a start view comes without the start texts", async () => {
+  it("«Denne måneden» shows the quiet sentence in a quiet month", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(QUIET_VIEW) });
+    render(<HjemStatus />);
+    await expectHub("Hjem, februar");
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    expect(month).toHaveTextContent(HUB.summary);
+    expect(month).not.toHaveTextContent(EVENT_SUMMARY);
+  });
+
+  it("«Denne måneden» says something happened once the month's event is chosen", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(APRIL_DONE_VIEW) });
+    render(<HjemStatus />);
+    await expectHub("Hjem, april");
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    expect(month).toHaveTextContent(EVENT_SUMMARY);
+    expect(month).not.toHaveTextContent(HUB.summary);
+  });
+
+  it("falls back to a plain «Hjem» when a start view comes without the start texts", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope({ ...NONE_VIEW, start: null }) });
     render(<HjemStatus />);
-    await expectHub();
+    await expectHub("Hjem");
     expect(screen.queryByRole("group", { name: "Livsmål" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows «Laster …», then the life-goal gate with title and focus, unannounced", async () => {
@@ -249,7 +295,7 @@ describe("/hjem, the game root", () => {
     const look = (records: MutationRecord[]) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node.textContent?.includes("Du er logget inn.")) hubSeen();
+          if (node.textContent?.includes(HUB.summary)) hubSeen();
         }
       }
     };
@@ -264,7 +310,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith("Du sparte halvparten.");
     expect(announce.mock.calls.filter(([m]) => m === "Du sparte halvparten.")).toHaveLength(1);
     expect(hubSeen).not.toHaveBeenCalled();
-    expect(screen.queryByText("Du er logget inn.")).toBeNull();
+    expect(screen.queryByText(HUB.summary)).toBeNull();
     const changes = screen.getByRole("list", { name: "Hva endret seg" });
     expect(changes.querySelectorAll("li")).toHaveLength(3);
     // The result's mirror wears the view's look.
@@ -274,7 +320,7 @@ describe("/hjem, the game root", () => {
 
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub();
-    expect(announce).toHaveBeenLastCalledWith("Hjem");
+    expect(announce).toHaveBeenLastCalledWith(HUB.heading);
   });
 
   it("a refusal on the gift shows the server's message under the options", async () => {
@@ -304,7 +350,7 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Hjem" })).toHaveFocus();
+    expect(await screen.findByRole("heading", { level: 1, name: HUB.heading })).toHaveFocus();
     expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
     expect(screen.queryByText(message)).toBeNull();
   });
@@ -488,6 +534,152 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     expect(await screen.findByText("Fant ikke siden.")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  // --- the hub's CTA (Story 2.6) ---------------------------------------------------------
+
+  it("the CTA sends one continue with the plan version; «Lagrer …» keeps focus", async () => {
+    const user = userEvent.setup();
+    // A plan version other than 0, so a hardcoded value would fail (Story 6.1 raises it).
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, plan_version: 3 }),
+    });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await expectHub();
+
+    const cta = screen.getByRole("button", CTA);
+    await user.click(cta);
+    await user.click(cta);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      playthrough_id: HUB_VIEW.playthrough_id,
+      month: 1,
+      action: { type: "continue", plan_version: 3 },
+    });
+    expect(cta).toHaveTextContent("Lagrer …");
+    expect(cta).toHaveAttribute("aria-disabled", "true");
+    expect(cta).toHaveFocus();
+    await act(async () => answer({ kind: "ok", data: QUIET_ENVELOPE }));
+  });
+
+  it("a quiet continue opens the next month's hub: focus on its h1, one announcement", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    postAction.mockResolvedValue({ kind: "ok", data: QUIET_ENVELOPE });
+    render(<HjemStatus />);
+    await expectHub();
+
+    await user.click(screen.getByRole("button", CTA));
+    await expectHub("Hjem, februar");
+    expect(announce).toHaveBeenLastCalledWith("Hjem, februar");
+    expect(announce.mock.calls.filter(([m]) => m === "Hjem, februar")).toHaveLength(1);
+    expect(screen.getByText("Februar · 15 år · 2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Fortsett til mars/ })).toBeInTheDocument();
+    // Continue names no result: no result gate.
+    expect(screen.queryByRole("list", { name: "Hva endret seg" })).toBeNull();
+  });
+
+  it("an active continue opens the drawn event with focus and the event's title", async () => {
+    const user = userEvent.setup();
+    const march = {
+      ...QUIET_VIEW,
+      calendar: { ...QUIET_VIEW.calendar!, month: 3, calendar_month: 3, month_name: "Mars" },
+      hub: { ...HUB, heading: "Hjem, mars", continue_label: "Fortsett til april" },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(march) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(APRIL_EVENT_VIEW, { result: { result_id: null, replayed: false } }),
+    });
+    render(<HjemStatus />);
+    await expectHub("Hjem, mars");
+
+    await user.click(screen.getByRole("button", { name: /Fortsett til april/ }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({ month: 3 });
+    expect(await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" })).toHaveFocus();
+    expect(document.title).toBe(`${EVENT_TITLE} · LifeMode`);
+    expect(announce).toHaveBeenLastCalledWith("Hva gjør du?");
+  });
+
+  it("month 60 reads «Se hvordan det gikk», and a completed life shows the text, no CTA", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(LAST_MONTH_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(COMPLETED_VIEW, { result: { result_id: null, replayed: false } }),
+    });
+    render(<HjemStatus />);
+    await expectHub("Hjem, desember");
+    // FR-49: month 60's «Denne måneden» says continuing ends this life.
+    expect(screen.getByRole("region", { name: "Denne måneden" })).toHaveTextContent(LAST_SUMMARY);
+
+    await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({ month: 60 });
+    await vi.waitFor(() =>
+      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    // The completed hub is a new gate: focus goes back to its h1, and it is announced with
+    // the completed text, which has no heading of its own.
+    expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
+    expect(announce).toHaveBeenLastCalledWith(
+      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
+    );
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+  });
+
+  it("a completed life loads on the hub with its text and no CTA", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
+    render(<HjemStatus />);
+    await expectHub("Hjem, desember");
+    expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("a 401 on the CTA resets the client and goes to the login page", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 401,
+      error: { code: "not_logged_in", message: "" },
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    await userEvent.setup().click(screen.getByRole("button", CTA));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+    expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("a hub reached with a step still pending offers no CTA", async () => {
+    // pending "event" without the event part falls back to the hub; continue would only
+    // be refused (cannot_continue), so there is no button.
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, pending: "event" }),
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    expect(screen.queryByRole("button", CTA)).toBeNull();
+  });
+
+  it("a refused continue shows the server's message on the hub", async () => {
+    const user = userEvent.setup();
+    const message = "Gjør ferdig valget ditt før du fortsetter.";
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "cannot_continue", message, state: HUB_VIEW },
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    await user.click(screen.getByRole("button", CTA));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(announce).toHaveBeenLastCalledWith(message);
+    expect(screen.getByRole("button", CTA)).not.toHaveAttribute("aria-disabled");
   });
 });
 

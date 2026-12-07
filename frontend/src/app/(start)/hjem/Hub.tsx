@@ -1,0 +1,103 @@
+"use client";
+
+// Surface 08, «Hjem» (FR-14, FR-49, UX-DR6, UX-DR9, UX-DR38; mockup V.hjem; Story 2.6).
+// A visually hidden h1 («Hjem, januar»), the timeline, the mirror-selfie scene with the
+// nickname marker, «Denne måneden» with the engine's sentence, and one CTA. Every text
+// comes from the view: the CTA reads «Fortsett til <next month>», or «Se hvordan det gikk»
+// in month 60. A tap sends one continue with the view's `plan_version`; while it saves the
+// CTA reads «Lagrer …» and keeps focus, then «Prøver fortsatt …» with «Prøv igjen» in the
+// chrome line once the game client is still trying (Story 2.8). It reads the pending
+// action from the store, so a remount during a save shows the same. Offline, the CTA is
+// locked and described by the offline bar. Continue answers with no result: a quiet month
+// opens on this hub again (the gate key holds the month, so focus and the announcement
+// move), an active month on its event. A completed life has no CTA: the engine's text
+// stands in for it until the ending exists (Story 4.4), and «Meny» still works. The CTA
+// shows only while nothing is pending: the engine refuses continue then (cannot_continue),
+// so a hub reached with a step still open offers no button that always fails. The money
+// chips under «Denne måneden» come with Epics 3 and 6; the scene has no stickers until an
+// area is built. Below 768px the CTA is fixed at the bottom; the page keeps 150px clear
+// under the focused control (EXPERIENCE «Focus not obscured»).
+import { useRouter } from "next/navigation";
+import type { PlayerView } from "@/shared/api/client";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
+import { Button } from "@/shared/ui/Button/Button";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { GateTop } from "@/shared/ui/GateTop/GateTop";
+import { Icon } from "@/shared/ui/Icon/Icon";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
+import { Scene } from "@/shared/ui/Scene/Scene";
+import { Timeline } from "@/shared/ui/Timeline/Timeline";
+import styles from "./Hub.module.css";
+
+/** The month summary's heading (EXPERIENCE word table). */
+export const MONTH_HEADING = "Denne måneden";
+
+type HubPart = NonNullable<PlayerView["hub"]>;
+
+type HubProps = {
+  view: PlayerView;
+  hub: HubPart;
+  pendingAction: PendingAction | null;
+  offline: boolean;
+  chrome: string | null;
+};
+
+export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
+  const router = useRouter();
+  const saving = pendingAction !== null;
+  const stillTrying = pendingAction?.stillTrying ?? false;
+
+  async function continueMonth() {
+    if (saving || offline) return;
+    const outcome = await sendAction({ type: "continue", plan_version: view.plan_version }, view);
+    if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
+  }
+
+  return (
+    <div className={styles.hub}>
+      <GateTop />
+      <h1 tabIndex={-1} className={styles.hidden}>
+        {hub.heading}
+      </h1>
+      {view.calendar && <Timeline calendar={view.calendar} />}
+      <Scene art="selfie" alt={hub.scene.alt} marker={hub.scene.marker} look={view.life?.look} />
+      <section className={styles.month} aria-labelledby="hub-month">
+        <h2 id="hub-month">{MONTH_HEADING}</h2>
+        <p>{hub.summary}</p>
+      </section>
+      {(chrome || stillTrying) && (
+        <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
+          {chrome}
+        </ChromeLine>
+      )}
+      {hub.continue_label && view.pending === "none" ? (
+        <div className={styles.cta}>
+          <Button
+            variant="cta"
+            block
+            saving={saving}
+            locked={offline}
+            aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+            onClick={() => void continueMonth()}
+          >
+            {saving ? (
+              stillTrying ? (
+                STILL_TRYING_MESSAGE
+              ) : (
+                SAVING_MESSAGE
+              )
+            ) : (
+              <>
+                {hub.continue_label}
+                <Icon name="arrow" />
+              </>
+            )}
+          </Button>
+        </div>
+      ) : (
+        hub.completed && <p className={styles.completed}>{hub.completed}</p>
+      )}
+    </div>
+  );
+}
