@@ -160,3 +160,4 @@
 - source_spec: `.docs/implementation-artifacts/spec-gh-256-firefox-axe-crash.md`
   summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
   evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
+  decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.

@@ -36,7 +36,7 @@ Review 1 (2026-12-07; blind-hunter):
 | 1 | "The same answer" holds only when every id reference resolves | low | patch | Correct. axe's `getIdrefsValue` returns the property's resolved elements when it has them, and the raw attribute otherwise. The comment now says the answer is the same when every referenced id exists, and the second test shows that a broken reference is still reported. |
 | 2 | The second test doesn't prove the workaround ran in Firefox | false | reject | The first test is the proof: without the workaround it crashes in Firefox (checked). The second checks what axe still catches once the properties are gone. |
 | 3 | `browser()` is null in a persistent context, so the fix is skipped without a word | low | reject | No spec in the repo uses a persistent context. It would mean extra plumbing for a state nothing reaches. |
-| 4 | Nothing says when to remove the workaround | medium | defer | Filing upstream reaches outside the repo, so the group decides. Logged in `deferred-work.md`, along with the canary idea. |
+| 4 | Nothing says when to remove the workaround | medium | defer | Filing upstream reaches outside the repo, so the group decides. Logged in `deferred-work.md`, along with the canary idea. The group decided not to report it upstream (2026-12-07). |
 | 5 | The prototype stays changed after the axe call | low | patch | Correct: it lasts until the next full page load. The comment now says so, and that the app neither sets nor reads the properties (grep of `src`: none). |
 | 6 | Main frame only | low | patch | The app has no iframes. The comment says so. |
 | 7 | Implementation Notes don't list the files, tests or what was verified | low | patch | Added. |
