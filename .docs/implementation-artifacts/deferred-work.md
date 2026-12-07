@@ -140,3 +140,7 @@
 - source_spec: .docs/implementation-artifacts/spec-2-6-continue-to-the-next-month.md
   summary: Story 2.6, part 3: CI times month process and save over a seeded run and fails when the p90 is above the bound in config, which sits below NFR-9's 300 ms.
   evidence: Split from Story 2.6 by the user's choice (SE, 2026-12-06). It needs the continue action from part 1 and comes as its own `Story 2.6:` PR after it.
+
+## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
+
+- A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.

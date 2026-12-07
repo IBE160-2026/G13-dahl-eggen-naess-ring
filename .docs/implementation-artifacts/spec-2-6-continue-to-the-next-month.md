@@ -142,6 +142,28 @@ Review 1 (2026-12-06): Blind Hunter (BH), Edge Case Hunter (EC), Verification Ga
 | 23 | VG | No test checks that an ended life gets no hub | medium (unverified) | No action can set `ended` in this build | patch (the human's choice): a view test with status `ended` asserts `hub` is null |
 | 24 | VG | `test_the_step_draws_among_the_sorted_eligible_candidates` doesn't assert the sort it describes | low | The sort is covered by `test_a_pre_filled_draw_fixes_the_event` (index 2 → E-006) | reject: covered |
 
+Review 2 (2026-12-07, `bmad-review` on all of Story 2.6, by the human's request; this table holds the #258 findings, and the #263 findings wait in #264): Adversarial (AD), Edge-Case Hunter (EC), Verification Gap (VG). Session log: `.logs/sarahnaess/961-2026-12-07-10-43-46-review-story-2-6.md`.
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 25 | AD, EC | The hub shows the CTA whatever `pending` is, so a hub reached with a step open (the fallback when `pending` is `event` but the view has no event, or `crisis_step` later) offers a button that is always refused with `cannot_continue` | low | The server always sends the event part today, and nothing sets `crisis_step` yet, but the trap is real once it does | patch: `Hub` shows the CTA only while `pending` is `none`; Vitest test |
+| 26 | AD | `hub_for` picks `summary_event` («…og du tok et valg») as soon as an event is stored, before it is answered | false | The hub only shows with an open event in the fallback above, which the server never causes; with #25 that hub has no CTA | reject |
+| 27 | VG | No test for a 401 on the hub's CTA | medium | Every other screen has one; without the redirect an expired session stays on «Laster …» | patch: Vitest test |
+| 28 | VG | The only CTA test uses `plan_version` 0, so a hardcoded 0 passes | medium | Every fixture has 0; Story 6.1 raises it | patch: the test uses 3 |
+| 29 | AD | After the month-60 continue, only the h1 is announced, not the completed text that replaces the CTA | medium | `FocusManager` reads the h1 and the chrome line only | patch: `HjemStatus` passes `hub.completed` as the message when the hub turns completed (a refusal line still comes first); test updated |
+| 30 | VG | No test has a month step change a fact that a later step reads, so a context built once per phase passes every test (AD-21) | low | The stubs only read and write state | patch: a stub fact read by a later slot in the same continue |
+| 31 | AD | A month step that raises `ActionRefused` becomes a 409 the player sees, holding them in the month | low | No slice registers a month step yet | patch: `_phase` turns it into a `KernelError`; test |
+| 32 | AD | `event_flags_set` splits a string into one-character flags | low | Row 13 widened what it accepts | patch: a `TypeError` unless the value is a set, frozenset, list or tuple; tests |
+| 33 | AD | The AD-9 exception sits mid-rule in the spine, so «It» lost its subject | low | Spine `:172` | patch: «The month loop then calls…», the exception moved to the end |
+| 34 | EC | `continue.spec.ts`'s header says every hub is checked with axe; January's isn't | low | `checkEveryWidth` runs on February, the event and April | patch: the comment says which |
+| 35 | AD | The draw store keeps an index into the eligible list, not the event | false | Row 3: the list is a pure function of the state, and `selection.event` keeps the chosen event | reject: covered by row 3 |
+| 36 | EC | An `after_last` handler could move money after `close_month(60)` | maybe-false | Row 18 | reject: no handler exists |
+| 37 | AD | A completed life shows the quiet sentence beside the completed text | false | The human's choice (change log, FR-49 entry) | reject |
+| 38 | AD | The tab title stays «Hjem · LifeMode», and focus lands on a visually hidden h1 | false | EXPERIENCE: «<screen> · LifeMode» and the hidden h1 «Hjem, <month>» (`:249`, `:259`) | reject: as the UX source says |
+| 39 | AD | A continue whose answer is lost shows `wrong_month` on the next tap | false | Story 2.8 (on `main`, not yet in this branch) repeats the request with the same `request_id` | reject: comes with 2.8 when this branch takes `main` |
+| 40 | AD | `_context` rebuilds the facts for every slot step | low | The p90 gate (part 3) measures continue | reject: measured, not guessed |
+| 41 | EC | A stored game with `ledger.month` ≠ `current_month` gives a 500 on every continue | low | Only rows started before Story 2.3 | defer: `deferred-work.md` |
+
 ## Design Notes
 
 The slots carry the spine's rule 1 order now, so later stories only register a handler in a slot (`money` at fixed costs, `work` at income) and never touch the pipeline. Proposers stay free of draws so the uniform draw over the eligible list is one stored kernel draw, and a replay reads it back instead of drawing again.

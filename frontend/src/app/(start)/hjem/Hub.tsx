@@ -8,7 +8,9 @@
 // CTA reads «Lagrer …» and keeps focus. Continue answers with no result: a quiet month
 // opens on this hub again (the gate key holds the month, so focus and the announcement
 // move), an active month on its event. A completed life has no CTA: the engine's text
-// stands in for it until the ending exists (Story 4.4), and «Meny» still works. The money
+// stands in for it until the ending exists (Story 4.4), and «Meny» still works. The CTA
+// shows only while nothing is pending: the engine refuses continue then (cannot_continue),
+// so a hub reached with a step still open offers no button that always fails. The money
 // chips under «Denne måneden» come with Epics 3 and 6; the scene has no stickers until an
 // area is built. Below 768px the CTA is fixed at the bottom; the page keeps 150px clear
 // under the focused control (EXPERIENCE «Focus not obscured»).
@@ -58,7 +60,7 @@ export function Hub({ view, hub, pending, chrome }: HubProps) {
         <p>{hub.summary}</p>
       </section>
       {chrome && <ChromeLine className={styles.chromeGap}>{chrome}</ChromeLine>}
-      {hub.continue_label ? (
+      {hub.continue_label && view.pending === "none" ? (
         <div className={styles.cta}>
           <Button variant="cta" block saving={pending} onClick={() => void continueMonth()}>
             {pending ? (

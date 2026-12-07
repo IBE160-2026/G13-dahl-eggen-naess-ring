@@ -4,8 +4,9 @@
 // tap continues to a quiet February, and two more to April, an active month, which opens
 // on its drawn event. The first option the event doesn't lock is chosen, its result is
 // closed, and «Fortsett» leads back to April's hub, whose «Denne måneden» now says
-// something happened. Each hub and the event are checked at every width with axe, for
-// horizontal scroll and for the one live region; at 320 px the hub keeps the timeline,
+// something happened. February's hub, the event and April's hub are checked at every
+// width with axe, for horizontal scroll and for the one live region (January's hub is the
+// same surface and gets its parts and focus checked); at 320 px the hub keeps the timeline,
 // the mirror, «Denne måneden» and the CTA in view (UX-DR38).
 import { expect, test, type Page } from "@playwright/test";
 import {

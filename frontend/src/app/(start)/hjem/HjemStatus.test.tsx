@@ -530,7 +530,11 @@ describe("/hjem, the game root", () => {
 
   it("the CTA sends one continue with the plan version; «Lagrer …» keeps focus", async () => {
     const user = userEvent.setup();
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    // A plan version other than 0, so a hardcoded value would fail (Story 6.1 raises it).
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, plan_version: 3 }),
+    });
     let answer: (result: GameApiResult) => void = () => {};
     postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     render(<HjemStatus />);
@@ -543,7 +547,7 @@ describe("/hjem, the game root", () => {
     expect(postAction.mock.calls[0][0]).toMatchObject({
       playthrough_id: HUB_VIEW.playthrough_id,
       month: 1,
-      action: { type: "continue", plan_version: 0 },
+      action: { type: "continue", plan_version: 3 },
     });
     expect(cta).toHaveTextContent("Lagrer …");
     expect(cta).toHaveAttribute("aria-disabled", "true");
@@ -608,9 +612,12 @@ describe("/hjem, the game root", () => {
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
     expect(screen.queryByRole("button")).toBeNull();
-    // The completed hub is a new gate: focus goes back to its h1, and it is announced.
+    // The completed hub is a new gate: focus goes back to its h1, and it is announced with
+    // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
-    expect(announce).toHaveBeenLastCalledWith("Hjem, desember");
+    expect(announce).toHaveBeenLastCalledWith(
+      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
+    );
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   });
 
@@ -620,6 +627,32 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("a 401 on the CTA resets the client and goes to the login page", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 401,
+      error: { code: "not_logged_in", message: "" },
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    await userEvent.setup().click(screen.getByRole("button", CTA));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+    expect(getSnapshot().envelope).toBeNull();
+  });
+
+  it("a hub reached with a step still pending offers no CTA", async () => {
+    // pending "event" without the event part falls back to the hub; continue would only
+    // be refused (cannot_continue), so there is no button.
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...HUB_VIEW, pending: "event" }),
+    });
+    render(<HjemStatus />);
+    await expectHub();
+    expect(screen.queryByRole("button", CTA)).toBeNull();
   });
 
   it("a refused continue shows the server's message on the hub", async () => {

@@ -9,7 +9,8 @@
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
 // the event's id. The hub (surface 08, Story 2.6) is `Hub`: its key holds the month, so a
 // quiet continue moves focus to the new month's h1 and announces it, and a completed life
-// changes it too. A view without the hub's texts falls back to a plain «Hjem» with «Meny».
+// changes it too, and that change reads the completed text after the heading, so a
+// screen reader hears that the life ended. A view without the hub's texts falls back to a plain «Hjem» with «Meny».
 // «Fortsett» on a result closes it in the store, which leads to the gate behind it. A 401
 // resets the client and goes to /logg-inn?utlogget=1. Another refusal shows the server's
 // own message; only a transport failure asks the player to check the network. A refusal
@@ -97,8 +98,12 @@ export function HjemStatus() {
           ? hubKey
           : gate;
 
+  // The completed text replaces the CTA without its own heading, so it is read with the
+  // hub's when the key turns `:completed`; a refusal line still comes first.
+  const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
+
   return (
-    <FocusManager gateKey={gateKey} title={title} message={chrome}>
+    <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
       {gate === "start" && view.start ? (
         <LifeGoalScreen view={view} start={view.start} pending={pending} chrome={chrome} />
       ) : gate === "setup" && avatar ? (
