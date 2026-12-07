@@ -19,8 +19,10 @@ handler, registered by the slice `lists.yaml` names as its owner. Story 2.6 adds
 month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 table, each
 `run(state, ctx, month) -> state`), the continue guards and the selection proposers, and
 every action member declares whether its effect starts next month. Story 2.7 adds the
-kernel's `wellbeing` section and its continue-phase step. The others come with the
-stories that first need them.
+kernel's `wellbeing` section and its continue-phase step. Story 3.1 adds the view rows
+(AD-21): `add_row(row_slot, order, build)` puts a slice's row into a shared surface the
+kernel defines (`ROW_SLOTS`; first «Denne måneden»'s chips on Hjem, `hub_month`). The
+others come with the stories that first need them.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -46,7 +48,7 @@ from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
 from app.shared.engine.state import CORE, GameCore
-from app.shared.engine.view import ViewBase
+from app.shared.engine.view import HUB_MONTH, ViewBase
 from app.shared.engine.wellbeing import WellbeingSection
 
 # The owner of the kernel's own registrations.
@@ -93,6 +95,12 @@ MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
 )
 MONTH_SLOTS: tuple[str, ...] = tuple(name for _, kind, name in MONTH_STEPS if kind == SLOT)
 DECEMBER_SLOT = "december_bsu"
+
+# The view-row slots (AD-21): shared surfaces whose rows come from the slices, each
+# `build(vctx) -> row | None`, in `order`. Story 3.1: `hub_month`, the chips under
+# «Denne måneden» on Hjem (`HubChipView`). The year end, the recap and the ending join
+# with their stories.
+ROW_SLOTS: tuple[str, ...] = (HUB_MONTH,)
 
 
 class KernelError(Exception):
@@ -168,6 +176,16 @@ class SelectionProposer:
 class ViewPart:
     name: str
     model: type[BaseModel]
+    build: Callable[..., BaseModel | None]
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class ViewRow:
+    """A row in a shared surface (AD-21): `build(vctx) -> row | None` in `row_slot`."""
+
+    row_slot: str
+    order: int
     build: Callable[..., BaseModel | None]
     owner: str
 
@@ -287,6 +305,8 @@ class Kernel:
     continue_guards: tuple[ContinueGuard, ...] = ()
     # Sorted by kind, then `order`.
     selection_proposers: tuple[SelectionProposer, ...] = ()
+    # Sorted by the slot's place in `ROW_SLOTS`, then by `order`.
+    rows: tuple[ViewRow, ...] = ()
 
     @property
     def action_tags(self) -> frozenset[str]:
@@ -313,6 +333,10 @@ class Kernel:
     def slot_steps(self, slot: str) -> tuple[MonthStep, ...]:
         """The handlers of month-step slot `slot`, in order."""
         return tuple(step for step in self.month_steps if step.slot == slot)
+
+    def slot_rows(self, row_slot: str) -> tuple[ViewRow, ...]:
+        """The rows of view-row slot `row_slot`, in order."""
+        return tuple(row for row in self.rows if row.row_slot == row_slot)
 
     def proposers(self, kind: str) -> tuple[Propose, ...]:
         """The selection proposers of `kind`, in order."""
@@ -370,6 +394,12 @@ class Kernel:
             f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
             for p in self.selection_proposers
         ]
+        for row_slot in ROW_SLOTS:
+            lines.append(f"row_slot {row_slot}")
+            lines += [
+                f"row {r.row_slot} order={r.order} owner={r.owner} {_qualname(r.build)}"
+                for r in self.slot_rows(row_slot)
+            ]
         return lines
 
 
@@ -419,6 +449,7 @@ class KernelBuilder:
         self._month_steps: list[MonthStep] = []
         self._continue_guards: list[ContinueGuard] = []
         self._selection_proposers: list[SelectionProposer] = []
+        self._rows: list[ViewRow] = []
         self._built = False
         self._sections: list[SectionRegistration] = []
         self._actions: list[ActionRegistration] = []
@@ -499,6 +530,12 @@ class KernelBuilder:
         if name in ViewBase.model_fields or any(p.name == name for p in self._view_parts):
             raise KernelError(f"view part {name!r} registered twice")
         self._view_parts.append(ViewPart(name, model, build, self._owner))
+
+    def add_row(self, row_slot: str, order: int, build: Callable[..., BaseModel | None]) -> None:
+        """`build(vctx) -> row | None` in view-row slot `row_slot` (AD-21). An unknown slot
+        or a repeated `order` in a slot is refused at `build()`."""
+        self._check_open()
+        self._rows.append(ViewRow(row_slot, order, build, self._slice_owner()))
 
     def add_on_account_deleted(self, order: int, hook: OnAccountDeleted) -> None:
         """Register an on-account-deleted hook (AD-15). A duplicate `order` is refused at
@@ -598,6 +635,12 @@ class KernelBuilder:
         for kind in PROPOSER_KINDS:
             orders = [p.order for p in self._selection_proposers if p.kind == kind]
             _unique_orders(f"selection proposer {kind!r}", orders)
+        for row in self._rows:
+            if row.row_slot not in ROW_SLOTS:
+                raise KernelError(f"view-row slot {row.row_slot!r} isn't one the kernel defines")
+        for row_slot in ROW_SLOTS:
+            orders = [row.order for row in self._rows if row.row_slot == row_slot]
+            _unique_orders(f"view-row slot {row_slot!r}", orders)
         self._built = True
         sections = tuple(sorted(self._sections, key=lambda s: s.order))
         actions = tuple(sorted(self._actions, key=lambda a: a.type))
@@ -626,6 +669,7 @@ class KernelBuilder:
             selection_proposers=tuple(
                 sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
             ),
+            rows=tuple(sorted(self._rows, key=lambda r: (ROW_SLOTS.index(r.row_slot), r.order))),
         )
 
     def _slice_owner(self) -> str:

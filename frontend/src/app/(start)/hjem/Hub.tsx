@@ -15,11 +15,14 @@
 // shows only while nothing is pending: the engine refuses continue then (cannot_continue),
 // so a hub reached with a step still open offers no button that always fails. Under
 // «Denne måneden» the wellbeing tile shows the view's figures (Story 2.7), full width
-// until Epic 3's bank tile sits beside it. The money
-// chips under «Denne måneden» come with Epics 3 and 6; the scene has no stickers until an
-// area is built. Below 768px the CTA is fixed at the bottom; the page keeps 150px clear
-// under the focused control (EXPERIENCE «Focus not obscured»).
+// until the bank tile sits beside it (deferred, Story 3.1). Under the sentence come the
+// month's chips from the engine (Story 3.1): the interest chip is a button that opens the
+// interest sheet. Wage and spending chips come with Epic 6, and the sentence stays above
+// the chips until then. The scene has no stickers until an area is built. Below 768px the
+// CTA is fixed above the tab bar; the page keeps 150px clear under the focused control
+// (EXPERIENCE «Focus not obscured»).
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
@@ -28,15 +31,20 @@ import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
+import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
+import { InterestSheet, type InterestSheetPart } from "./InterestSheet";
 
 /** The month summary's heading (EXPERIENCE word table). */
 export const MONTH_HEADING = "Denne måneden";
 
 type HubPart = NonNullable<PlayerView["hub"]>;
+
+/** A hub chip's kind picks only its colour key: interest has the round one. */
+const CHIP_KEYS: Record<HubPart["chips"][number]["kind"], MoneyKey> = { interest: "rate" };
 
 type HubProps = {
   view: PlayerView;
@@ -50,6 +58,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
   const router = useRouter();
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
+  const [sheet, setSheet] = useState<InterestSheetPart | null>(null);
 
   async function continueMonth() {
     if (saving || offline) return;
@@ -68,7 +77,23 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
       <section className={styles.month} aria-labelledby="hub-month">
         <h2 id="hub-month">{MONTH_HEADING}</h2>
         <p>{hub.summary}</p>
+        {hub.chips.length > 0 && (
+          <div className={styles.chips}>
+            {hub.chips.map((chip) => {
+              const chipSheet = chip.sheet ?? null;
+              return (
+                <MoneyChip
+                  key={chip.kind}
+                  moneyKey={CHIP_KEYS[chip.kind]}
+                  text={chip.text}
+                  onInfo={chipSheet ? () => setSheet(chipSheet) : undefined}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
+      <InterestSheet sheet={sheet} onClose={() => setSheet(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
       {(chrome || stillTrying) && (
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>

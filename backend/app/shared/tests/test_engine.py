@@ -5,6 +5,8 @@ folders and the real kernel in `backend/tests/test_kernel.py`.
 """
 
 import uuid
+from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Literal
 
 import pytest
@@ -16,9 +18,16 @@ from app.shared.engine.content_model import EffectParams, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.effects import apply_effects
-from app.shared.engine.format import format_kroner, format_points, render
+from app.shared.engine.format import (
+    format_kroner,
+    format_percent,
+    format_points,
+    format_signed_kroner,
+    render,
+)
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
+from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import SelectionSection, StoredItem
 from app.shared.engine.state import (
     STATE_SCHEMA,
@@ -421,6 +430,32 @@ def test_build_refuses_a_bad_effect_handler(register: Any, message: str) -> None
         builder.build()
 
 
+def _no_row(vctx: Any) -> None:
+    return None
+
+
+@pytest.mark.parametrize(
+    ("register", "message"),
+    [
+        (
+            lambda b: b.add_row("year_end", 10, _no_row),
+            "view-row slot 'year_end' isn't one the kernel defines",
+        ),
+        (
+            lambda b: (b.add_row("hub_month", 10, _no_row), b.add_row("hub_month", 10, _no_row)),
+            "view-row slot 'hub_month'",
+        ),
+    ],
+)
+def test_build_refuses_a_bad_view_row(register: Any, message: str) -> None:
+    """Story 3.1: an unknown row slot and a repeated order in one slot are refused."""
+    builder = KernelBuilder()
+    builder.add_slice("stub")
+    with pytest.raises(KernelError, match=message):
+        register(builder)
+        builder.build()
+
+
 def test_an_effect_handler_needs_a_slice() -> None:
     with pytest.raises(KernelError):
         KernelBuilder().add_effect_handler("note", _Params, _possible, _apply_notes)
@@ -502,3 +537,54 @@ def test_format_points(points: int, text: str) -> None:
 def test_format_points_takes_only_whole_numbers(points: Any) -> None:
     with pytest.raises(TypeError):
         format_points(points)
+
+
+# --- Story 3.1: signed kroner, rates, and rule 2's one rounding function ------------------
+
+
+@pytest.mark.parametrize(
+    ("amount", "text"),
+    [
+        (12, "+12\u00a0kr"),
+        (0, "+0\u00a0kr"),
+        (-5, "\u22125\u00a0kr"),
+        (1000, "+1\u00a0000\u00a0kr"),
+    ],
+)
+def test_format_signed_kroner(amount: int, text: str) -> None:
+    assert format_signed_kroner(amount) == text
+
+
+@pytest.mark.parametrize(
+    ("rate", "text"),
+    [
+        ("0.0287", "2,87\u00a0%"),
+        ("0.0561", "5,61\u00a0%"),
+        ("0.03", "3\u00a0%"),
+        ("0.10", "10\u00a0%"),
+    ],
+)
+def test_format_percent(rate: str, text: str) -> None:
+    assert format_percent(Decimal(rate)) == text
+
+
+def test_format_percent_takes_only_a_decimal() -> None:
+    with pytest.raises(TypeError):
+        format_percent(0.0287)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("value", "rounded"),
+    [
+        (Decimal("23.9167"), 24),
+        (Decimal("0.5"), 1),
+        (Decimal("0.4999"), 0),
+        (Decimal("-0.5"), -1),
+        (Fraction(1, 2), 1),
+        (Fraction(5, 2), 3),
+        (Fraction(-5, 2), -3),
+        (Fraction(7, 3), 2),
+    ],
+)
+def test_round_half_up_rounds_half_away_from_zero(value: Decimal | Fraction, rounded: int) -> None:
+    assert round_half_up(value) == rounded

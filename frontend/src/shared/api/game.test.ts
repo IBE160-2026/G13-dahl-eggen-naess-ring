@@ -187,6 +187,43 @@ describe("sendAction", () => {
     },
   );
 
+  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range"])(
+    "the amount refusal %s takes its view and is kept for the field, with no chrome line",
+    async (code) => {
+      accept(RESULT_ENVELOPE);
+      announce.mockClear();
+      postAction.mockResolvedValue(refusal(422, code, HUB_VIEW));
+      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+      expect(getSnapshot().refusal).toEqual({ code, message: "x" });
+      expect(getSnapshot().chrome).toBeNull();
+      // Only «Lagrer …» was announced: the field reads the refusal through its description.
+      expect(announce.mock.calls).toEqual([["Lagrer …"]]);
+      // The next action clears it.
+      postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+      await sendAction({ ...transfer, amount: 10 }, HUB_VIEW);
+      expect(getSnapshot().refusal).toBeNull();
+    },
+  );
+
+  it("another refusal is chrome only: no refusal for the field", async () => {
+    accept(EVENT_ENVELOPE);
+    postAction.mockResolvedValue(refusal(409, "wrong_month", HUB_VIEW));
+    await sendAction({ type: "event_choice", option: 1 }, EVENT_VIEW);
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+  });
+
+  it("an amount refusal naming another playthrough is chrome only", async () => {
+    accept(RESULT_ENVELOPE);
+    postAction.mockResolvedValue(refusal(422, "amount_out_of_range", NONE_VIEW));
+    const transfer = { type: "transfer", source: "savings", amount: 10 } as const;
+    expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+  });
+
   it("a refusal with state null never touches the store, and asks GET /api/game once", async () => {
     postAction.mockResolvedValue(refusal(422, "invalid_input", null));
     const answer = held();
@@ -713,6 +750,7 @@ describe("the game store", () => {
       pendingAction: null,
       offline: false,
       chrome: null,
+      refusal: null,
       heldSeq: 0,
       lastAnswerAt: null,
     });

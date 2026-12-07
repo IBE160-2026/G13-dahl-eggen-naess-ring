@@ -23,6 +23,7 @@ export const NONE_VIEW: PlayerView = {
   event: null,
   life: { goal: null, look: "look-1" },
   wellbeing: null,
+  bank: null,
   start: {
     heading: "Hei, Mak",
     question: "Hva vil du ha klart når du fyller 20?",
@@ -86,8 +87,80 @@ export const HUB: NonNullable<PlayerView["hub"]> = {
   heading: "Hjem, januar",
   scene: { alt: "Speilet: Mak tar en speilselfie på rommet sitt.", marker: "Mak" },
   summary: "En rolig måned. Ingenting nytt skjedde.",
+  chips: [],
   continue_label: "Fortsett til februar",
   completed: null,
+};
+
+type BankPart = NonNullable<PlayerView["bank"]>;
+type Direction = BankPart["directions"][number];
+
+/** The engine's kroner format for a fixture's whole positive amount: «12 300 kr». */
+const kr = (amount: number) => `${String(amount).replace(/\B(?=(\d{3})+$)/g, NBSP)}${NBSP}kr`;
+
+/** A transfer direction as the engine builds it (Story 3.1): from 1 kr up to `max`. */
+function direction(source: "current" | "savings", max: number, locked?: string): Direction {
+  return {
+    source,
+    target: source === "current" ? "savings" : "current",
+    min: 1,
+    max,
+    step: 1,
+    min_text: `1${NBSP}kr`,
+    max_text: kr(max),
+    step_text: `1${NBSP}kr`,
+    range_hint: `Fra 1${NBSP}kr til ${kr(max)}`,
+    range_error: `Velg et beløp fra 1${NBSP}kr til ${kr(max)}.`,
+    locked_reason: locked ?? (max < 1 ? "Du har ingen penger å flytte herfra." : null),
+  };
+}
+
+/** The bank (surface 17, Story 3.1) with `current` and `savings` on the accounts. */
+export function bank(current: number, savings: number, entries: BankPart["entries"] = []) {
+  const part: BankPart = {
+    accounts: [
+      {
+        key: "current",
+        title: "Brukskonto",
+        sub: "Til hverdagen",
+        amount: current,
+        amount_text: kr(current),
+      },
+      {
+        key: "savings",
+        title: "Sparekonto",
+        sub: `Gir 2,87${NBSP}% rente i året`,
+        amount: savings,
+        amount_text: kr(savings),
+      },
+    ],
+    entries,
+    entries_empty: "Ingenting har skjedd på kontoene ennå denne måneden.",
+    directions: [direction("current", current), direction("savings", savings)],
+  };
+  return part;
+}
+
+/** The bank after the half-saved gift: 9 000 kr in savings, nothing on the current account. */
+export const BANK = bank(0, 9000, [
+  { key: "out", text: "Kjøp", amount: -9000, amount_text: `\u22129${NBSP}000${NBSP}kr` },
+  { key: "move", text: "Flyttet til sparekontoen", amount: 9000, amount_text: kr(9000) },
+  { key: "in", text: "Penger inn", amount: 18000, amount_text: `+18${NBSP}000${NBSP}kr` },
+]);
+
+/** The interest chip in February on 9 000 kr (rule 2: 9 000 × 2,87 % ÷ 12 = 22 kr). */
+export const INTEREST_CHIP: NonNullable<PlayerView["hub"]>["chips"][number] = {
+  kind: "interest",
+  amount: 22,
+  text: `+22${NBSP}kr rente`,
+  sheet: {
+    title: "Rente",
+    intro:
+      "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
+    lines: [kr(9000), `× 2,87${NBSP}%`, "÷ 12 måneder", `= 22${NBSP}kr denne måneden`],
+    pointer: "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
+    bsu: `BSU er sparing til egen bolig og gir 5,61${NBSP}% rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.`,
+  },
 };
 
 type WellbeingPart = NonNullable<PlayerView["wellbeing"]>;
@@ -157,6 +230,7 @@ export const AVATAR_VIEW: PlayerView = {
   event: null,
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
   wellbeing: WELLBEING_START,
+  bank: bank(0, 0),
   start: null,
 };
 
@@ -208,6 +282,7 @@ export const SETUP_VIEW: PlayerView = {
   },
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-4" },
   wellbeing: WELLBEING_START,
+  bank: bank(0, 0),
   start: null,
 };
 
@@ -220,6 +295,7 @@ export const HUB_VIEW: PlayerView = {
   pending: "none",
   gift: null,
   wellbeing: WELLBEING,
+  bank: BANK,
   results: [
     {
       id: RESULT_ID,

@@ -4,7 +4,8 @@ Every error leaves the API as the envelope `{code, message, state, fields?, rese
 `message` is plain Norwegian (NFR-8). `state` carries the current player view when
 the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_step`,
 `cannot_continue`, `plan_changed` and `game_ended`, `422 request_id_reused`,
-`422 invalid_option`) and is null otherwise;
+`422 invalid_option` and the money actions' `422 amount_not_whole`, `amount_not_positive`
+and `amount_out_of_range`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -44,6 +45,9 @@ class ErrorCode(StrEnum):
     cannot_continue = "cannot_continue"
     plan_changed = "plan_changed"
     game_ended = "game_ended"
+    amount_not_whole = "amount_not_whole"
+    amount_not_positive = "amount_not_positive"
+    amount_out_of_range = "amount_out_of_range"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -87,6 +91,11 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.cannot_continue: "Gjør ferdig valget ditt før du fortsetter.",
     ErrorCode.plan_changed: "Planen for måneden er endret siden du så den. Se over og prøv igjen.",
     ErrorCode.game_ended: "Dette livet er ferdig.",
+    # Story 3.1 (EXPERIENCE «Amount refused»): the field shows these; out of range shows the
+    # refused view's own range («Velg et beløp fra 1 kr til 300 kr.»).
+    ErrorCode.amount_not_whole: "Skriv beløpet i hele kroner, uten øre.",
+    ErrorCode.amount_not_positive: "Skriv et beløp over 0 kr.",
+    ErrorCode.amount_out_of_range: "Velg et beløp du har på kontoen du flytter fra.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.

@@ -179,6 +179,98 @@
         "title": "GameCore",
         "type": "object"
       },
+      "InterestRecord": {
+        "description": "What the savings interest step did when `month` opened: the savings balance it\nran on (`basis`) and the interest it credited (rule 2), 0 kr included.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "basis",
+          "amount"
+        ],
+        "title": "InterestRecord",
+        "type": "object"
+      },
+      "LedgerEntry": {
+        "description": "One ledger call of the open month (Story 3.1): what moved, from where to where,\nand why. `source` is None for money from outside, `target` None for money leaving.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "flow_class": {
+            "enum": [
+              "in",
+              "out",
+              "tax",
+              "interest",
+              "internal"
+            ],
+            "title": "Flow Class",
+            "type": "string"
+          },
+          "part": {
+            "title": "Part",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "current",
+                  "savings"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "enum": [
+                  "current",
+                  "savings"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "flow_class",
+          "part",
+          "amount",
+          "source",
+          "target",
+          "cause"
+        ],
+        "title": "LedgerEntry",
+        "type": "object"
+      },
       "LedgerSection": {
         "description": "The kernel section `ledger`.",
         "properties": {
@@ -204,6 +296,14 @@
               "amount": 0,
               "parts": {}
             }
+          },
+          "entries": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/LedgerEntry"
+            },
+            "title": "Entries",
+            "type": "array"
           },
           "month": {
             "default": 0,
@@ -299,6 +399,24 @@
           }
         },
         "title": "LifeSection",
+        "type": "object"
+      },
+      "MoneySection": {
+        "description": "The interest step's last record. Every field has a default, so a document from\nbefore Story 3.1 loads with no upgrade step (AD-21).",
+        "properties": {
+          "interest": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/InterestRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "MoneySection",
         "type": "object"
       },
       "MonthWellbeing": {
@@ -610,6 +728,9 @@
       },
       "life": {
         "$ref": "#/$defs/LifeSection"
+      },
+      "money": {
+        "$ref": "#/$defs/MoneySection"
       },
       "results": {
         "$ref": "#/$defs/ResultsSection"

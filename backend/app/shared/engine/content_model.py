@@ -9,9 +9,9 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4) and the effect kinds (Story 2.5), and
-the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub` and `wellbeing`
-(`wellbeing` since Story 2.7; PRD addendum «Event schema», «Fixed lists», «Text
-schema»). Crisis events, the card warning, activities,
+the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing` and
+`money` (`wellbeing` since Story 2.7, `money` since Story 3.1; PRD addendum «Event
+schema», «Fixed lists», «Text schema»). Crisis events, the card warning, activities,
 messages, open options, the other text kinds and expenses come with the stories that
 use them.
 
@@ -235,6 +235,9 @@ class ConfigFigures(ContentModel):
     goal_target_save_big: Figure[int]
     goal_buffer_debt_free: Figure[int]
     experience_price: Figure[int]
+    # Interest (rule 2, FR-22, Story 3.1): yearly rates, credited monthly.
+    savings_interest_rate: Figure[Rate]
+    bsu_interest_rate: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -267,6 +270,9 @@ class ConfigFigures(ContentModel):
         for name in ("goal_target_save_big", "goal_buffer_debt_free", "experience_price"):
             if getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be 1 or more")
+        for name in ("savings_interest_rate", "bsu_interest_rate"):
+            if not 0 <= getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be a yearly rate from 0 up to 1")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         for name, figure in self:
@@ -720,7 +726,26 @@ class GiftEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
 
 
-TextKind = Literal["start", "avatar", "gift", "event", "result", "hub", "wellbeing"]
+TextKind = Literal["start", "avatar", "gift", "event", "result", "hub", "wellbeing", "money"]
+# The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
+# (flow class, part) of the ledger has one, and a transfer between the current account
+# and savings is named by its direction, so a later story's ledger calls show in the bank.
+MONEY_ENTRY_KINDS: tuple[str, ...] = (
+    "to_savings",
+    "to_current",
+    "internal_transfer",
+    "in_wage",
+    "in_bsu_deduction",
+    "in_other",
+    "out_spending",
+    "out_costs",
+    "out_unexpected",
+    "out_activities",
+    "out_purchases",
+    "tax_tax",
+    "interest_earned",
+    "interest_charged",
+)
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -787,6 +812,22 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "footer.threshold",
         "footer.average",
     ),
+    # The bank (surface 17, Story 3.1): the account names and sub lines, the line for a
+    # month with no transactions, each transaction kind, the interest chip's word and the
+    # interest sheet's sentences (its four lines are the engine's).
+    "money": (
+        "account.current",
+        "account.current_sub",
+        "account.savings",
+        "account.savings_sub",
+        "entries_empty",
+        *(f"entry.{kind}" for kind in MONEY_ENTRY_KINDS),
+        "chip.interest",
+        "sheet.title",
+        "sheet.intro",
+        "sheet.pointer",
+        "sheet.bsu",
+    ),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -797,6 +838,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "result": frozenset({"amount", "before", "after", "marker", "points"}),
     "hub": frozenset({"nickname"}),
     "wellbeing": frozenset({"threshold", "average"}),
+    # Only config's yearly rates: the bank's live figures (balances, interest) are
+    # statuses beside the text, never placeholders (AD-13).
+    "money": frozenset({"rate"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -845,6 +889,22 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("wellbeing", "info_body"): frozenset({"threshold"}),
     ("wellbeing", "footer.threshold"): frozenset({"threshold"}),
     ("wellbeing", "footer.average"): frozenset({"average"}),
+    ("money", "account.savings_sub"): frozenset({"rate"}),
+    ("money", "sheet.bsu"): frozenset({"rate"}),
+    **{
+        ("money", key): frozenset()
+        for key in (
+            "account.current",
+            "account.current_sub",
+            "account.savings",
+            "entries_empty",
+            *(f"entry.{kind}" for kind in MONEY_ENTRY_KINDS),
+            "chip.interest",
+            "sheet.title",
+            "sheet.intro",
+            "sheet.pointer",
+        )
+    },
 }
 
 

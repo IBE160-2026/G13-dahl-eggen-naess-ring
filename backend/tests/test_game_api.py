@@ -1,5 +1,6 @@
 """`GET /api/game` and `POST /api/game/actions` through the real app on Postgres
-(the I/O matrices of specs 2.2, 2.3, 2.4, 2.5 and 2.6; AD-2, AD-4, AD-5, AD-8, AD-9, AD-13).
+(the I/O matrices of specs 2.2, 2.3, 2.4, 2.5, 2.6 and 3.1; AD-2, AD-4, AD-5, AD-8, AD-9,
+AD-13).
 
 Each test signs up its own user, because the test database lives for the session.
 """
@@ -35,6 +36,7 @@ from tests.helpers import (
     sign_up,
     sign_up_body,
     start_body,
+    transfer_body,
 )
 
 ACTIONS = "/api/game/actions"
@@ -1241,6 +1243,8 @@ def test_continue_from_month_1_opens_a_quiet_february(
         "heading": "Hjem, januar",
         "scene": {"alt": "Selfie: Mak", "marker": "Mak"},
         "summary": "Rolig måned.",
+        # January opened before the gift: no savings yet, so no interest chip (Story 3.1).
+        "chips": [],
         "continue_label": "Fortsett til februar",
         "completed": None,
     }
@@ -1460,12 +1464,18 @@ def _valid_continue(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return continue_body(gifted["playthrough_id"], 1, gifted["plan_version"])
 
 
+def _valid_transfer(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    return transfer_body(gifted["playthrough_id"], "savings", 100)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
     "gift_choice": _valid_gift_choice,
     "event_choice": _valid_event_choice,
     "continue": _valid_continue,
+    "transfer": _valid_transfer,
 }
 
 
@@ -1508,3 +1518,198 @@ def test_the_game_routes_declare_their_refusals_with_the_game_envelope(app: Fast
         for status in ("401", "409", "422", "500"):
             schema = responses[status]["content"]["application/json"]["schema"]
             assert schema == {"$ref": "#/components/schemas/GameErrorEnvelope"}
+
+
+# --- the bank and the transfer (spec 3.1's I/O matrix) -----------------------------------------
+
+
+def _saved(client: TestClient, gifting: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """The gift saved in full: the state, and what is on the savings account."""
+    state = _past_gift(client, gifting, spend=False)
+    savings = state["bank"]["accounts"][1]["amount"]
+    assert savings > 0
+    return state, savings
+
+
+def _transfer(client: TestClient, state: dict[str, Any], source: str, amount: Any) -> Any:
+    body = transfer_body(state["playthrough_id"], source, amount, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def test_a_transfer_moves_the_money_and_shows_it_in_the_bank(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, savings = _saved(client, gifting)
+    choices = _row(sql, state["playthrough_id"]).state["choices"]
+    moved = _transfer(client, state, "savings", 1000)
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["result"] == {"result_id": None, "replayed": False}
+    back = _transfer(client, moved.json()["state"], "current", 400)
+    assert back.status_code == 200, back.text
+    bank = back.json()["state"]["bank"]
+    assert [(a["key"], a["amount"]) for a in bank["accounts"]] == [
+        ("current", 600),
+        ("savings", savings - 600),
+    ]
+    assert bank["accounts"][0]["amount_text"] == f"600{NBSP}kr"
+    # Newest first: the two transfers, then the gift's own move and the pengegave.
+    assert [(e["key"], e["text"], e["amount"]) for e in bank["entries"][:2]] == [
+        ("move", "Post to_savings", 400),
+        ("move", "Post to_current", 1000),
+    ]
+    to_savings, to_current = bank["directions"]
+    assert (to_savings["max"], to_savings["range_hint"]) == (600, f"Fra 1{NBSP}kr til 600{NBSP}kr")
+    assert to_current["max"] == savings - 600
+    row = _row(sql, state["playthrough_id"])
+    # No choice is used, and the gift's choice still owns the savings (carried causes).
+    assert row.state["choices"] == choices
+    assert set(row.state["ledger"]["savings"]["parts"]) == {"choice:1"}
+    assert row.state["ledger"]["entries"][-1]["cause"] == "system:transfer"
+
+
+def test_a_transfer_above_the_source_is_out_of_range_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, savings = _saved(client, gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    shown = client.get("/api/game").json()["state"]
+    response = _transfer(client, state, "savings", savings + 1)
+    assert_game_refusal(response, 422, ErrorCode.amount_out_of_range, shown)
+    error = response.json()["state"]["bank"]["directions"][1]["range_error"]
+    assert error == f"Velg et beløp fra 1{NBSP}kr til {savings:,}{NBSP}kr.".replace(",", NBSP)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize(
+    ("amount", "code"),
+    [
+        (0, ErrorCode.amount_not_positive),
+        (-5, ErrorCode.amount_not_positive),
+        (12.5, ErrorCode.amount_not_whole),
+        (12.0, ErrorCode.amount_not_whole),
+    ],
+)
+def test_a_zero_negative_or_fractional_amount_is_refused_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, amount: Any, code: ErrorCode
+) -> None:
+    state, _ = _saved(client, gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    shown = client.get("/api/game").json()["state"]
+    assert_game_refusal(_transfer(client, state, "savings", amount), 422, code, shown)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_fractional_amount_reaches_the_server_as_a_json_float(
+    client: TestClient, gifting: dict[str, Any]
+) -> None:
+    """`12.0` stays a float on the wire, so it is `amount_not_whole`, never 12 kroner."""
+    state, _ = _saved(client, gifting)
+    body = transfer_body(state["playthrough_id"], "savings", 0)
+    raw = json.dumps(body).replace('"amount": 0', '"amount": 12.0')
+    response = client.post(ACTIONS, content=raw, headers={"content-type": "application/json"})
+    assert response.json()["code"] == "amount_not_whole"
+
+
+@pytest.mark.parametrize("amount", ["12", True, None])
+def test_a_transfer_amount_of_another_type_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, amount: Any
+) -> None:
+    state, _ = _saved(client, gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _transfer(client, state, "savings", amount)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert {f["field"].split(".")[1] for f in response.json()["fields"]} == {"amount"}
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_transfer_before_the_gift_is_the_wrong_step(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _gift_state(gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _transfer(client, state, "current", 1)
+    assert_game_refusal(response, 409, ErrorCode.wrong_step, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_stale_ended_or_repeated_transfer(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _saved(client, gifting)
+    stale = transfer_body(state["playthrough_id"], "savings", 10, month=2)
+    assert_game_refusal(client.post(ACTIONS, json=stale), 409, ErrorCode.wrong_month, state)
+    body = transfer_body(state["playthrough_id"], "savings", 10)
+    first = client.post(ACTIONS, json=body)
+    assert first.status_code == 200, first.text
+    before = game_rows(sql, gifting["account"]["email"])
+    again = client.post(ACTIONS, json=body)
+    assert again.json()["result"] == {"result_id": None, "replayed": True}
+    assert again.json()["state"] == first.json()["state"]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+    sql(
+        "UPDATE playthroughs SET status = 'completed', "
+        "state = jsonb_set(state, '{core,status}', '\"completed\"') WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    ended = client.get("/api/game").json()["state"]
+    locked = {d["locked_reason"] for d in ended["bank"]["directions"]}
+    assert locked == {"Livet er ferdig, så du kan ikke flytte penger."}
+    refused = client.post(ACTIONS, json=transfer_body(state["playthrough_id"], "savings", 10))
+    assert_game_refusal(refused, 409, ErrorCode.game_ended, ended)
+
+
+def test_an_empty_source_is_locked_in_the_view(client: TestClient, gifting: dict[str, Any]) -> None:
+    state, _ = _saved(client, gifting)
+    to_savings = state["bank"]["directions"][0]
+    assert (to_savings["min"], to_savings["max"]) == (1, 0)
+    assert to_savings["locked_reason"] == "Du har ingen penger å flytte herfra."
+
+
+def test_a_transfer_works_while_the_months_event_waits(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """Under the event gate the bank still works: an option is paid from the current
+    account, so the player may move savings there first (AD-17)."""
+    state, _ = _saved(client, gifting)
+    state = _with_event(client, sql, state, "E-001")
+    assert state["pending"] == "event"
+    assert state["event"]["options"][0]["locked"] is True
+    moved = _transfer(client, state, "savings", 100)
+    assert moved.status_code == 200, moved.text
+    shown = moved.json()["state"]
+    assert shown["pending"] == "event"
+    assert shown["event"]["options"][0]["locked"] is False
+
+
+def test_continue_credits_interest_and_the_hub_shows_the_chip(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, savings = _saved(client, gifting)
+    assert state["hub"]["chips"] == []
+    response = _continue(client, state)
+    assert response.status_code == 200, response.text
+    shown = response.json()["state"]
+    (chip,) = shown["hub"]["chips"]
+    row = _row(sql, state["playthrough_id"])
+    earned = row.state["ledger"]["totals"]["interest"]["earned"]
+    assert chip["kind"] == "interest" and chip["amount"] == earned
+    assert chip["text"] == f"+{earned}{NBSP}kr rente"
+    assert chip["sheet"]["lines"][-1] == f"= {earned}{NBSP}kr denne måneden"
+    assert row.state["ledger"]["savings"]["amount"] == savings + earned
+    assert row.state["money"]["interest"] == {"month": 2, "basis": savings, "amount": earned}
+
+
+def test_a_document_from_before_story_3_1_loads_and_plays_on(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """No `money` section and no ledger entries: the defaults read it (no schema bump)."""
+    state, _ = _saved(client, gifting)
+    sql(
+        "UPDATE playthroughs SET state = (state - 'money') #- '{ledger,entries}' WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    shown = client.get("/api/game").json()["state"]
+    assert shown["bank"]["entries"] == [] and shown["hub"]["chips"] == []
+    response = _transfer(client, shown, "savings", 10)
+    assert response.status_code == 200, response.text

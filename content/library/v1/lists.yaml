@@ -53,7 +53,8 @@ lk20_codes:
 # never writes a month name or a year (AD-13). `amount`, `before` and `after` take
 # kroner the engine formats; `marker` takes an option's marker word (Story 2.3).
 # `points` takes signed wellbeing points the engine formats («+4», «−2»), `threshold`
-# the trivselsmål and `average` the wellbeing average so far (Story 2.7).
+# the trivselsmål and `average` the wellbeing average so far (Story 2.7). `rate` takes a
+# yearly interest rate from config, formatted by the engine («2,87 %», Story 3.1).
 placeholders:
   - nickname
   - month
@@ -64,6 +65,7 @@ placeholders:
   - points
   - threshold
   - average
+  - rate
 
 # The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
 # `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.

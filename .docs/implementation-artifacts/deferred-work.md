@@ -161,3 +161,9 @@
   summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
   evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
   decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.
+
+## Deferred from: spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
+  summary: The hub's accounts tile (mockup V.hjem `.tile`, «Brukskonto» with the savings line and «Åpne banken») beside the wellbeing tile, and the bank in the right pane from 1100 px (UX-DR3; DESIGN «Phone, bank and job» in the device frame).
+  evidence: The hub has no tile grid and no pane yet (the wellbeing tile is full width, Story 2.7), so Story 3.1 reaches the bank through the Penger tab only. The tile also shows the savings target, which comes with Story 3.4 (FR-57).

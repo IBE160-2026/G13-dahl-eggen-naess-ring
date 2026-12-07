@@ -17,7 +17,13 @@ from app.settings import Settings
 from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.content.loader import ContentLoadError, collect_content, load_content
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
-from app.shared.tests.engine_fixtures import flag_clear, flag_set, money, monthly_cost
+from app.shared.tests.engine_fixtures import (
+    MONEY_TEXTS,
+    flag_clear,
+    flag_set,
+    money,
+    monthly_cost,
+)
 from tests.content_fixtures import EFFECTS, Tree, option, text
 
 DB = "postgresql://u:p@localhost:5432/lifemode"
@@ -51,7 +57,7 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 54)]
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 54 + len(MONEY_TEXTS))]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 

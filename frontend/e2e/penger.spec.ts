@@ -1,0 +1,196 @@
+// Surface 17 «Banken» and the interest chip (spec 3.1), in all three browsers against the
+// compose stack: sign up, pick a goal and a look, save the whole pengegave and close its
+// result. The Penger tab opens /penger: the accounts, January's transactions and the
+// transfer. The current account is empty, so the transfer starts on «Til brukskontoen»;
+// an amount above the savings is refused at the field with the engine's range and keeps
+// what was typed, and 1 000 kr moves, clears the field and keeps its focus, with the newest
+// row first. E-004 «Skjermen sprakk» is then stored as the month's event: under the event
+// gate the bank stays reachable, and moving 1 500 kr more unlocks the 2 500 kr repair.
+// After the event, «Fortsett til februar» credits the savings interest: «Denne måneden»
+// shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
+// amount. The bank and the hub with the chip and the sheet are checked at every width with
+// axe, for horizontal scroll and for the one live region.
+import { expect, test, type Page } from "@playwright/test";
+import {
+  expectNoHorizontalScroll,
+  expectNoSeriousAxeFindings,
+  expectOneLiveRegion,
+  prepareEvent,
+  watchRequests,
+  WIDTHS,
+} from "./helpers";
+
+const NBSP = " ";
+
+function uniqueEmail(): string {
+  return `e2e.penger.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@eksempel.no`;
+}
+
+async function checkEveryWidth(page: Page) {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoHorizontalScroll(page);
+    await expectNoSeriousAxeFindings(page);
+    await expectOneLiveRegion(page);
+  }
+}
+
+/** Signs up, saves the whole gift and closes its result; returns the address. */
+async function throughTheGift(page: Page): Promise<string> {
+  const email = uniqueEmail();
+  const signUp = await page.request.post("/api/account", {
+    data: { email, password: "riktig hest batteri", nickname: "Mak", stay_logged_in: false },
+  });
+  expect(signUp.status()).toBe(204);
+  await page.goto("/hjem");
+  // A full-screen gate: no tabs (Story 3.1).
+  await expect(page.getByRole("radio", { name: /Spare til noe stort/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Hovedmeny" })).toHaveCount(0);
+  await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
+  await page.getByRole("button", { name: /Velg utseende/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" })).toBeFocused();
+  await page.getByRole("button", { name: /Start som 15-åring/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Du har fått / })).toBeFocused();
+  await page.getByRole("button", { name: /Sett alt på sparekontoen/ }).click();
+  await page.getByRole("button", { name: "Fortsett" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
+  return email;
+}
+
+/** The kroner in an engine text such as «18 000 kr» (for comparing two texts only). */
+function kroner(text: string): number {
+  return Number(text.replace(/[^\d]/g, ""));
+}
+
+test("the bank moves money, refuses at the field, works under the event gate, and the hub shows the interest", async ({
+  page,
+  baseURL,
+}) => {
+  // Five gates, three surfaces at four widths with axe, and a reload.
+  test.slow();
+  const requests = watchRequests(page, baseURL!);
+  const email = await throughTheGift(page);
+
+  // Hjem shows the tabs: only Hjem and Penger, never an unbuilt area.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const tabs = page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true");
+  await expect(tabs.getByRole("link")).toHaveText(["Hjem", "Penger"]);
+  await tabs.getByRole("link", { name: "Penger" }).click();
+
+  await expect(page).toHaveURL(/\/penger$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+  await expect(page).toHaveTitle("Banken · LifeMode");
+  const accounts = page.getByRole("region", { name: "Kontoene dine" }).getByRole("listitem");
+  await expect(accounts).toHaveText([/^Brukskonto.*0 kr$/, /^Sparekonto.*kr$/]);
+  const savings = kroner((await accounts.nth(1).textContent())!.replace(/^.*året/, ""));
+  expect(savings).toBeGreaterThan(5000);
+  const month = page.getByRole("region", { name: "Januar" });
+  await expect(month.getByRole("listitem").first()).toContainText("Flyttet til sparekontoen");
+
+  const toCurrent = page.getByRole("button", { name: "Til brukskontoen" });
+  await expect(toCurrent).toHaveAttribute("aria-pressed", "true");
+  const field = page.getByRole("textbox", { name: "Beløp å flytte" });
+  const range = `1${NBSP}kr til ${savings.toLocaleString("nb-NO").replace(/\s/g, NBSP)}${NBSP}kr`;
+  await expect(field).toHaveAccessibleDescription(`Fra ${range}`);
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  // The current account is empty: that direction opens no field.
+  await page.getByRole("button", { name: "Til sparekontoen" }).click();
+  await expect(field).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Flytt" })).toHaveAccessibleDescription(
+    "Du har ingen penger å flytte herfra.",
+  );
+  await toCurrent.click();
+
+  // Above the savings: refused at the field, which keeps what was typed.
+  await field.fill(String(savings + 1));
+  await page.getByRole("button", { name: "Flytt" }).click();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveValue(String(savings + 1));
+  await expect(field).toHaveAccessibleDescription(`Fra ${range} Velg et beløp fra ${range}.`);
+  await expect(field).toBeFocused();
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  // A client check: nothing is sent.
+  await field.fill("12,5");
+  await field.press("Enter");
+  await expect(field).toHaveAccessibleDescription(
+    `Fra ${range} Skriv beløpet i hele kroner, uten øre.`,
+  );
+
+  // 1 000 kr to the current account.
+  await field.fill("1 000");
+  await page.getByRole("button", { name: "Flytt" }).click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await expect(field).not.toHaveAttribute("aria-invalid");
+  await expect(accounts.first()).toHaveText(/1 000 kr$/);
+  await expect(month.getByRole("listitem").first()).toHaveText(
+    `Flyttet til brukskontoen1${NBSP}000${NBSP}kr`,
+  );
+
+  // The month's event waits: the bank is still reachable, and the repair needs 1 500 kr more.
+  prepareEvent(email, "E-004");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+  await expect(page).toHaveURL(/\/penger$/);
+  // Both accounts hold money now, so the bank starts on the first direction again.
+  await expect(page.getByRole("button", { name: "Til sparekontoen" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await toCurrent.click();
+  await field.fill("1500");
+  await page.getByRole("button", { name: "Flytt" }).click();
+  await expect(field).toHaveValue("");
+  await expect(accounts.first()).toHaveText(/2 500 kr$/);
+  await tabs.getByRole("link", { name: "Hjem" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeFocused();
+  const repair = page.getByRole("button", { name: /Reparere skjermen nå/ });
+  await expect(repair).not.toHaveAttribute("aria-disabled");
+  await page.getByRole("button", { name: /Leve med sprekkene/ }).click();
+  await page.getByRole("button", { name: "Fortsett" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
+  // January opened before the gift: no savings then, so no interest chip.
+  const thisMonth = page.getByRole("region", { name: "Denne måneden" });
+  await expect(thisMonth.getByRole("button")).toHaveCount(0);
+
+  // February: the interest on what was in savings when it opened.
+  await page.getByRole("button", { name: /Fortsett til februar/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, februar" })).toBeFocused();
+  const chip = thisMonth.getByRole("button", { name: /^\+\d+\s+kr rente$/ });
+  await expect(chip).toBeVisible();
+  const earned = kroner((await chip.textContent())!);
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  // By key, so WebKit, which doesn't focus a clicked button, also returns focus to it.
+  await chip.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Rente" });
+  await expect(sheet).toBeVisible();
+  const lines = sheet.getByRole("listitem");
+  await expect(lines).toHaveCount(4);
+  await expect(lines.nth(1)).toHaveText(`× 2,87${NBSP}%`);
+  await expect(lines.nth(2)).toHaveText("÷ 12 måneder");
+  await expect(lines.nth(3)).toHaveText(`= ${earned}${NBSP}kr denne måneden`);
+  expect(kroner((await lines.nth(0).textContent())!)).toBe(savings - 2500);
+  await expect(sheet).toContainText("Vil du ha mer? Spar mer");
+  await expect(sheet.getByRole("link")).toHaveCount(0);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoHorizontalScroll(page);
+    await expectNoSeriousAxeFindings(page);
+  }
+  await sheet.getByRole("button", { name: "Skjønner" }).click();
+  await expect(chip).toBeFocused();
+
+  // The bank lists the interest as February's newest row.
+  await tabs.getByRole("link", { name: "Penger" }).click();
+  const february = page.getByRole("region", { name: "Februar" });
+  await expect(february.getByRole("listitem").first()).toHaveText(
+    `Rente du har fått+${earned}${NBSP}kr`,
+  );
+
+  expect(requests.offOrigin).toEqual([]);
+});

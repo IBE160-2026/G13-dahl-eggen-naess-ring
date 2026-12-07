@@ -15,7 +15,7 @@ import {
   SETUP_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
-import { gateFor, shownResultOf } from "./gateFor";
+import { FULL_SCREEN_GATES, gateFor, shownResultOf } from "./gateFor";
 
 const SHOWN = { playthroughId: PLAYTHROUGH_ID, shownResult: RESULT_ID };
 
@@ -64,5 +64,11 @@ describe("gateFor", () => {
     expect(gateFor(envelope({ ...HUB_VIEW, results: [] }), SHOWN)).toBe("hub");
     expect(gateFor(envelope(HUB_VIEW), { ...SHOWN, shownResult: "2-1" })).toBe("hub");
     expect(gateFor(envelope(HUB_VIEW), { ...SHOWN, shownResult: null })).toBe("hub");
+  });
+});
+
+describe("FULL_SCREEN_GATES (Story 3.1)", () => {
+  it("are the start and the setup steps: the result, event and hub gates keep the tabs", () => {
+    expect([...FULL_SCREEN_GATES].sort()).toEqual(["setup", "start"]);
   });
 });

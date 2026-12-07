@@ -1234,6 +1234,8 @@ So that I learn how saving grows over time (FR-22, FR-45).
 **Then** savings interest at 2.87 % a year (config) is added at the rule 1 step under rule 2's rounding, and NOK 10,000 kept for 12 months gives NOK 10,289 (worked example 2, F2)
 **And** small interest is shown as it is, and the interest chip opens the interest sheet with the four-line calculation from the engine (UX-DR10, UX-DR16)
 
+**Built (2026-12-07, spec 3.1):** a new `money` slice. The tab bar and rail show only Hjem and Penger, and only when no full-screen gate (start, setup) is up, so the bank is reachable under the result and event gates. A transfer carries the system cause `transfer` and keeps the source's cause parts (`carry_parts`). The interest runs at the `savings_interest` slot when a month opens, so the first interest chip shows in February. «Denne måneden» keeps its sentence above the chips until wage and spending exist (Epic 6). The hub's accounts tile and the bank in the ≥1100 px pane are deferred (`deferred-work.md`).
+
 ### Story 3.2: Save in a BSU
 
 **Tier:** Core

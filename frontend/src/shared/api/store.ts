@@ -22,6 +22,11 @@ export type PendingAction = {
   stillTrying: boolean;
 };
 
+/** The last amount refusal (Story 3.1) of the view the player acted on: its code and the
+ *  server's message, for the amount field. The next action, or the field's screen closing,
+ *  clears it. */
+export type Refusal = { code: string; message: string };
+
 export type GameStoreState = {
   envelope: GameEnvelope | null;
   session: PageSession | null;
@@ -32,6 +37,8 @@ export type GameStoreState = {
   offline: boolean;
   /** One line of UI chrome under the controls, e.g. after a refusal. */
   chrome: string | null;
+  /** The last amount refusal for the amount field, until the next action is sent. */
+  refusal: Refusal | null;
   /** The sequence number of the request whose envelope is held (0: none). */
   heldSeq: number;
   /** When the held envelope arrived (`Date.now()`), for the idle refetch (FR-8). */
@@ -44,6 +51,7 @@ export const EMPTY_STORE: GameStoreState = {
   pendingAction: null,
   offline: false,
   chrome: null,
+  refusal: null,
   heldSeq: 0,
   lastAnswerAt: null,
 };
@@ -155,6 +163,11 @@ export function setOffline(offline: boolean): void {
 
 export function setChrome(chrome: string | null): void {
   emit({ ...state, chrome });
+}
+
+export function setRefusal(refusal: Refusal | null): void {
+  if (state.refusal === refusal) return;
+  emit({ ...state, refusal });
 }
 
 /** Called by reset() only. */

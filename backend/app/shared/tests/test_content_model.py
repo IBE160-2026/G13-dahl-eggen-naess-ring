@@ -207,6 +207,8 @@ def _figures(**values: Any) -> dict[str, Any]:
             "social_low": 20,
         },
         "wellbeing_activity_limits": {"each": 10, "total": 15},
+        "savings_interest_rate": "0.0287",
+        "bsu_interest_rate": "0.0561",
     } | values
     return {
         name: {
@@ -236,6 +238,8 @@ def test_valid_figures_load() -> None:
         # Without January, November to March are quiet over the turn of the year.
         ({"active_months": [4, 7, 10]}, "more than two quiet months"),
         ({"active_months": [7, 1]}, "in order"),
+        ({"savings_interest_rate": "1"}, "savings_interest_rate must be a yearly rate"),
+        ({"bsu_interest_rate": "-0.01"}, "bsu_interest_rate must be a yearly rate"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

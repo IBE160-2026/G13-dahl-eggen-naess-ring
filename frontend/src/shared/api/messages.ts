@@ -13,3 +13,7 @@ export const OTHER_DEVICE_MESSAGE = "Spillet ble oppdatert på en annen enhet.";
 export const FIGURES_CHANGED_MESSAGE = "Tallene i spillet er oppdatert. Se over og velg på nytt.";
 /** Where a 401 on a game route goes (AD-18). */
 export const LOGGED_OUT_HREF = "/logg-inn?utlogget=1";
+/** The amount field's own checks before sending (EXPERIENCE «Amount missing or not whole
+ *  kroner», Story 3.1): nothing typed, and anything that isn't a whole number. */
+export const AMOUNT_MISSING_MESSAGE = "Skriv et beløp.";
+export const AMOUNT_NOT_WHOLE_MESSAGE = "Skriv beløpet i hele kroner, uten øre.";

@@ -216,6 +216,25 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AccountView
+         * @description An account row (DESIGN «Account row»).
+         */
+        AccountView: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "current" | "savings";
+            /** Title */
+            title: string;
+            /** Sub */
+            sub: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+        };
+        /**
          * AvatarChoiceAction
          * @description Pick the preset look `look` (`look-1`..`look-6`).
          */
@@ -240,6 +259,20 @@ export interface components {
             looks: components["schemas"]["LookView"][];
             /** Selected */
             selected: string;
+        };
+        /**
+         * BankPart
+         * @description Surface 17 (Story 3.1): the accounts, the month's transactions and the transfer.
+         */
+        BankPart: {
+            /** Accounts */
+            accounts: components["schemas"]["AccountView"][];
+            /** Entries */
+            entries: components["schemas"]["EntryView"][];
+            /** Entries Empty */
+            entries_empty: string;
+            /** Directions */
+            directions: components["schemas"]["TransferDirectionView"][];
         };
         /**
          * Calendar
@@ -320,10 +353,27 @@ export interface components {
             password: string;
         };
         /**
+         * EntryView
+         * @description A transaction row (DESIGN «Transaction row»): its key, text and amount.
+         */
+        EntryView: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "in" | "out" | "rate" | "move";
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+        };
+        /**
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -429,7 +479,7 @@ export interface components {
         };
         /**
          * GameErrorEnvelope
-         * @description A game refusal; `state` is the current view on `409`, `422 request_id_reused` and `422 invalid_option`, else null.
+         * @description A game refusal; `state` is the current view on `409`, `422 request_id_reused`, `422 invalid_option` and the `422 amount_*` codes, else null.
          */
         GameErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -451,7 +501,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -511,6 +561,23 @@ export interface components {
             status: "ok";
         };
         /**
+         * HubChipView
+         * @description A money chip under «Denne måneden» (UX-DR10). With a `sheet` it is a button that
+         *     opens it (the interest chip, with its (i)).
+         */
+        HubChipView: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "interest";
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+            sheet: components["schemas"]["InterestSheetView"] | null;
+        };
+        /**
          * HubView
          * @description Surface 08's own texts (Story 2.6), for an active or a completed life.
          */
@@ -520,10 +587,30 @@ export interface components {
             scene: components["schemas"]["SceneView"];
             /** Summary */
             summary: string;
+            /** Chips */
+            chips: components["schemas"]["HubChipView"][];
             /** Continue Label */
             continue_label: string | null;
             /** Completed */
             completed: string | null;
+        };
+        /**
+         * InterestSheetView
+         * @description The interest sheet (UX-DR16): what interest is, the engine's four-line calculation
+         *     («5 048 kr», «× 2,87 %», «÷ 12 måneder», «= 12 kr denne måneden»), a pointer to
+         *     earning more and the BSU rate, all plain sentences.
+         */
+        InterestSheetView: {
+            /** Title */
+            title: string;
+            /** Intro */
+            intro: string;
+            /** Lines */
+            lines: string[];
+            /** Pointer */
+            pointer: string;
+            /** Bsu */
+            bsu: string;
         };
         /** LifeGoalView */
         LifeGoalView: {
@@ -605,6 +692,7 @@ export interface components {
             /** No Effect Actions */
             no_effect_actions: string[];
             avatar: components["schemas"]["AvatarPart"] | null;
+            bank: components["schemas"]["BankPart"] | null;
             event: components["schemas"]["EventPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
@@ -726,6 +814,58 @@ export interface components {
             goals: components["schemas"]["StartGoal"][];
             /** Library Version */
             library_version: string;
+        };
+        /**
+         * TransferAction
+         * @description Move `amount` kroner from `source` to the other account.
+         */
+        TransferAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transfer";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "current" | "savings";
+            /** Amount */
+            amount: number;
+        };
+        /**
+         * TransferDirectionView
+         * @description One direction of the transfer (UX-DR44): from `source` to `target`.
+         */
+        TransferDirectionView: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "current" | "savings";
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "current" | "savings";
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+            /** Step */
+            step: number;
+            /** Min Text */
+            min_text: string;
+            /** Max Text */
+            max_text: string;
+            /** Step Text */
+            step_text: string;
+            /** Range Hint */
+            range_hint: string;
+            /** Range Error */
+            range_error: string;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * WellbeingFigure
@@ -1303,7 +1443,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused` or `invalid_option`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1363,7 +1503,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused` or `invalid_option`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`. */
             422: {
                 headers: {
                     [name: string]: unknown;

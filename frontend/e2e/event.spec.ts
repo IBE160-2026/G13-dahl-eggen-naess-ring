@@ -98,7 +98,11 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByText(`Mangler 2${NBSP}500${NBSP}kr`)).toBeVisible();
   // The timeline is inert: «Meny» is the only link.
   await expect(page.getByTestId("timeline")).toHaveAttribute("inert", "");
-  await expect(page.getByRole("link")).toHaveCount(1);
+  // The tabs show over the event gate, so the bank is reachable (Story 3.1).
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  await expect(
+    page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
+  ).toHaveText(["Hjem", "Penger"]);
   await checkEveryWidth(page);
 
   // A tap on the locked option sends nothing; the free option is chosen.
@@ -117,7 +121,11 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page).toHaveTitle("Du lever med sprekkene. · LifeMode");
   await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Sprukket");
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  await expect(page.getByRole("link")).toHaveCount(1);
+  // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  await expect(
+    page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
+  ).toHaveText(["Hjem", "Penger"]);
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();

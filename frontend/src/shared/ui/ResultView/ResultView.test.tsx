@@ -56,7 +56,7 @@ describe("ResultView", () => {
     };
     render(<ResultView result={received} calendar={CALENDAR} onContinue={() => {}} />);
     const chip = screen.getByText("750 kr inn på brukskontoen");
-    expect(chip).toHaveAttribute("data-kind", "received");
+    expect(chip.querySelector("[data-key]")).toHaveAttribute("data-key", "in");
   });
 
   it("shows a wellbeing chip per non-zero part after the money chips, each with its own key", () => {
@@ -73,12 +73,13 @@ describe("ResultView", () => {
     render(<ResultView result={both} calendar={CALENDAR} onContinue={() => {}} />);
     spy.mockRestore();
     expect(errors).toEqual([]);
-    const chips = Array.from(document.querySelectorAll("[data-kind]"));
-    expect(chips.map((chip) => [chip.getAttribute("data-kind"), chip.textContent])).toEqual([
-      ["saved", RESULT.chips[0].text],
-      ["spent", RESULT.chips[1].text],
-      ["stress", "Stress \u22122"],
-      ["social", "Sosialt +4"],
+    const keys = Array.from(document.querySelectorAll("[data-key]"));
+    const chips = keys.map((key) => [key.getAttribute("data-key"), key.parentElement?.textContent]);
+    expect(chips).toEqual([
+      ["neutral", RESULT.chips[0].text],
+      ["out", RESULT.chips[1].text],
+      ["neutral", "Stress \u22122"],
+      ["neutral", "Sosialt +4"],
     ]);
   });
 });

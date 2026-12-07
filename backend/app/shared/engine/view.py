@@ -20,6 +20,10 @@ sentence under «Denne måneden» (`hub` texts) and the CTA's label, «Fortsett 
 month>», or «Se hvordan det gikk» in month 60. A completed life has no CTA: the hub
 shows the `completed` text instead, until Story 4.4 builds the ending. In month 60 the
 view lists the action members whose effect starts next month as having none (FR-49).
+
+«Denne måneden»'s chips (Story 3.1) are the hub's view rows (AD-21): each row the slices
+registered in the `hub_month` slot builds a `HubChipView` or nothing, in order, under the
+sentence. Their kinds (`HubChipKind`) are the hub's own, apart from the result's chips.
 """
 
 import uuid
@@ -108,6 +112,38 @@ class ChipView(BaseModel):
     text: str
 
 
+# The view-row slot of «Denne måneden»'s chips on Hjem (AD-21, Story 3.1).
+HUB_MONTH = "hub_month"
+# A hub chip's kind (Story 3.1): `interest`, the month's savings interest. Wage and
+# spending join with Epics 3 and 6.
+HubChipKind = Literal["interest"]
+
+
+class InterestSheetView(BaseModel):
+    """The interest sheet (UX-DR16): what interest is, the engine's four-line calculation
+    («5 048 kr», «× 2,87 %», «÷ 12 måneder», «= 12 kr denne måneden»), a pointer to
+    earning more and the BSU rate, all plain sentences."""
+
+    title: str
+    intro: str
+    lines: list[str]
+    pointer: str
+    bsu: str
+
+
+class HubChipView(BaseModel):
+    """A money chip under «Denne måneden» (UX-DR10). With a `sheet` it is a button that
+    opens it (the interest chip, with its (i))."""
+
+    kind: HubChipKind
+    # Raw signed kroner, for comparisons only; the UI shows `text`.
+    amount: int
+    # «+12 kr rente».
+    text: str
+    # The interest sheet the chip opens; null for a chip that is no button.
+    sheet: InterestSheetView | None
+
+
 class OutcomeView(BaseModel):
     direction: Direction
     text: str
@@ -130,8 +166,11 @@ class HubView(BaseModel):
     heading: str
     # The mirror-selfie scene; its marker is the nickname.
     scene: SceneView
-    # The sentence under «Denne måneden» while the hub has no money chips.
+    # The sentence under «Denne måneden»; it stays above the chips until wage and spending
+    # exist (Epic 6).
     summary: str
+    # «Denne måneden»'s chips, from the `hub_month` rows in order (Story 3.1).
+    chips: list[HubChipView]
     # The CTA, «Fortsett til februar», or «Se hvordan det gikk» in month 60; null once
     # the life is completed.
     continue_label: str | None
@@ -236,6 +275,7 @@ def hub_for(
     calendar: Calendar,
     library: LibraryVersion,
     nickname: str,
+    chips: list[HubChipView] | None = None,
 ) -> HubView | None:
     """The hub's texts for an active or a completed life; None for an ended one.
     «Denne måneden» says something happened when this month's selection stored an event,
@@ -259,6 +299,7 @@ def hub_for(
         summary=render(library.text(HUB_TEXTS, summary_key).text, {}),
         continue_label=label,
         completed=render(library.text(HUB_TEXTS, "completed").text, {}) if completed else None,
+        chips=chips or [],
     )
 
 
@@ -395,7 +436,14 @@ def view(
     results: list[ResultView] = []
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
-        hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname)
+        chips: list[HubChipView] = []
+        for row in kernel.slot_rows(HUB_MONTH):
+            chip = row.build(vctx)
+            if chip is not None and not isinstance(chip, HubChipView):
+                raise TypeError(f"a {HUB_MONTH} row of {row.owner!r} built a {type(chip)}")
+            if chip is not None:
+                chips.append(chip)
+        hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname, chips)
         records = {record.seq: record for record in section(state, ChoicesSection).records}
         results = [
             render_result(entry, library, kernel.effects, records.get(entry.choice))

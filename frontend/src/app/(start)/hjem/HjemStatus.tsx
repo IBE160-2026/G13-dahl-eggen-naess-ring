@@ -2,8 +2,8 @@
 
 // The game root on /hjem (AD-17, AD-18). One GET /api/game on entry fills the game store;
 // gateFor picks the screen from the latest envelope, and the one focus manager handles
-// focus, the title and the announcement when the gate changes. The start, setup and result
-// gates are full-screen; the setup gate shows the step `pending` names: the look
+// focus, the title and the announcement when the gate changes. The start and setup gates
+// are full-screen; the setup gate shows the step `pending` names: the look
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
 // to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
@@ -16,6 +16,12 @@
 // and goes to /logg-inn?utlogget=1, also when a retry in the background finds the session
 // gone. Another refusal shows the server's own message. A refusal that lands on the hub
 // (a choice already made in another tab) shows its line there.
+//
+// Story 3.1: the shell is rendered here. Its tabs (Hjem and Penger) show only when no
+// full-screen gate is up: not while loading, and not on the start or a setup step. Under
+// the result and event gates and on the hub they show, so the bank stays reachable (an
+// event option is paid from the current account). The shell keeps the screen mounted when
+// the tabs come in, so focus and the announcement still follow the gate key.
 //
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
@@ -32,7 +38,8 @@ import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { closeResult } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
-import { gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import { FULL_SCREEN_GATES, gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
@@ -69,21 +76,29 @@ export function HjemStatus() {
   if (!envelope) {
     if (failure) {
       return (
-        <div className={styles.view}>
-          <h1>Hjem</h1>
-          <p>{failure}</p>
-        </div>
+        <AppShell>
+          <div className={styles.view}>
+            <h1>Hjem</h1>
+            <p>{failure}</p>
+          </div>
+        </AppShell>
       );
     }
     if (offline) {
       return (
-        <div className={styles.view}>
-          {bar}
-          <h1>Hjem</h1>
-        </div>
+        <AppShell>
+          <div className={styles.view}>
+            {bar}
+            <h1>Hjem</h1>
+          </div>
+        </AppShell>
       );
     }
-    return <p className={styles.view}>Laster …</p>;
+    return (
+      <AppShell>
+        <p className={styles.view}>Laster …</p>
+      </AppShell>
+    );
   }
 
   const view = envelope.state;
@@ -117,8 +132,9 @@ export function HjemStatus() {
   // The completed text replaces the CTA without its own heading, so it is read with the
   // hub's when the key turns `:completed`; a refusal line still comes first.
   const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
+  const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;
   return (
-    <>
+    <AppShell tabs={tabs} current="Hjem">
       {bar}
       <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
         {gate === "start" && view.start ? (
@@ -148,6 +164,6 @@ export function HjemStatus() {
           </div>
         )}
       </FocusManager>
-    </>
+    </AppShell>
   );
 }

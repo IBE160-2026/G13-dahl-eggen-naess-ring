@@ -9,6 +9,10 @@ import type { PageSession } from "@/shared/api/store";
 
 export type Gate = "start" | "setup" | "result" | "event" | "hub";
 
+/** The gates that fill the screen (Story 3.1): no tabs while one is up, and /penger sends
+ *  the player to /hjem. Under the result and event gates the bank stays reachable. */
+export const FULL_SCREEN_GATES: ReadonlySet<Gate> = new Set<Gate>(["start", "setup"]);
+
 export function gateFor(envelope: GameEnvelope, session: PageSession | null = null): Gate {
   const { status, pending, results } = envelope.state;
   if (status === "none" || status === "ended") return "start";

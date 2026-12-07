@@ -1,14 +1,17 @@
 """The one formatting function for game text (AD-13). Pure.
 
-Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212
-for minus, and «kr» after the number. Wellbeing points come from `format_points`
-(«+4», «−2», Story 2.7). `render` fills a content template's
-placeholders from named, already formatted parameters. Month names are engine
-constants too: content never writes a month name or a year (AD-7, AD-13).
+Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212 for
+minus, and «kr» after the number; `format_signed_kroner` adds «+» to a flow that isn't
+negative («+12 kr rente», Story 3.1). Wellbeing points come from `format_points` («+4»,
+«−2», Story 2.7), and a yearly rate from `format_percent` («2,87 %», Story 3.1).
+`render` fills a content template's placeholders from named, already formatted
+parameters. Month names are engine constants too: content never writes a month name or a
+year (AD-7, AD-13).
 """
 
 import re
 from collections.abc import Mapping
+from decimal import Decimal
 
 NBSP = "\u00a0"  # no-break space, the group separator
 MINUS = "\u2212"  # minus sign
@@ -52,6 +55,21 @@ def format_kroner(amount: int) -> str:
     digits = f"{abs(amount):,}".replace(",", NBSP)
     sign = MINUS if amount < 0 else ""
     return f"{sign}{digits}{NBSP}kr"
+
+
+def format_signed_kroner(amount: int) -> str:
+    """A flow with its sign: `12` → «+12 kr», `0` → «+0 kr», `-5` → «−5 kr»."""
+    text = format_kroner(amount)
+    return text if amount < 0 else f"+{text}"
+
+
+def format_percent(rate: Decimal) -> str:
+    """A rate as a percentage with a decimal comma: `Decimal("0.0287")` → «2,87 %»
+    (U+00A0 before the sign), `Decimal("0.03")` → «3 %»."""
+    if not isinstance(rate, Decimal):
+        raise TypeError("a rate is a Decimal")
+    digits = format((rate * 100).normalize(), "f").replace(".", ",")
+    return f"{digits}{NBSP}%"
 
 
 def format_points(points: int) -> str:

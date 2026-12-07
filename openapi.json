@@ -572,7 +572,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
+            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -644,7 +644,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
+            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -669,6 +669,44 @@
   },
   "components": {
     "schemas": {
+      "AccountView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "current",
+              "savings"
+            ],
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "sub",
+          "amount",
+          "amount_text"
+        ],
+        "title": "AccountView",
+        "description": "An account row (DESIGN «Account row»)."
+      },
       "AvatarChoiceAction": {
         "description": "Pick the preset look `look` (`look-1`..`look-6`).",
         "properties": {
@@ -719,6 +757,44 @@
         ],
         "title": "AvatarPart",
         "description": "Surface 06: the six preset looks (FR-10)."
+      },
+      "BankPart": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountView"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryView"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "entries_empty": {
+            "type": "string",
+            "title": "Entries Empty"
+          },
+          "directions": {
+            "items": {
+              "$ref": "#/components/schemas/TransferDirectionView"
+            },
+            "type": "array",
+            "title": "Directions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "entries",
+          "entries_empty",
+          "directions"
+        ],
+        "title": "BankPart",
+        "description": "Surface 17 (Story 3.1): the accounts, the month's transactions and the transfer."
       },
       "Calendar": {
         "properties": {
@@ -886,6 +962,41 @@
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "EntryView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "rate",
+              "move"
+            ],
+            "title": "Key"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "text",
+          "amount",
+          "amount_text"
+        ],
+        "title": "EntryView",
+        "description": "A transaction row (DESIGN «Transaction row»): its key, text and amount."
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -907,6 +1018,9 @@
           "cannot_continue",
           "plan_changed",
           "game_ended",
+          "amount_not_whole",
+          "amount_not_positive",
+          "amount_out_of_range",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -1223,7 +1337,7 @@
           "message"
         ],
         "title": "GameErrorEnvelope",
-        "description": "A game refusal; `state` is the current view on `409`, `422 request_id_reused` and `422 invalid_option`, else null."
+        "description": "A game refusal; `state` is the current view on `409`, `422 request_id_reused`, `422 invalid_option` and the `422 amount_*` codes, else null."
       },
       "GameRequest": {
         "properties": {
@@ -1255,7 +1369,8 @@
                 "continue": "#/components/schemas/ContinueAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
-                "start": "#/components/schemas/StartAction"
+                "start": "#/components/schemas/StartAction",
+                "transfer": "#/components/schemas/TransferAction"
               },
               "propertyName": "type"
             },
@@ -1274,6 +1389,9 @@
               },
               {
                 "$ref": "#/components/schemas/StartAction"
+              },
+              {
+                "$ref": "#/components/schemas/TransferAction"
               }
             ],
             "title": "Action"
@@ -1412,6 +1530,42 @@
         ],
         "title": "HealthOk"
       },
+      "HubChipView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "interest",
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterestSheetView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "text",
+          "sheet"
+        ],
+        "title": "HubChipView",
+        "description": "A money chip under «Denne måneden» (UX-DR10). With a `sheet` it is a button that\nopens it (the interest chip, with its (i))."
+      },
       "HubView": {
         "properties": {
           "heading": {
@@ -1424,6 +1578,13 @@
           "summary": {
             "type": "string",
             "title": "Summary"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/HubChipView"
+            },
+            "type": "array",
+            "title": "Chips"
           },
           "continue_label": {
             "anyOf": [
@@ -1453,11 +1614,49 @@
           "heading",
           "scene",
           "summary",
+          "chips",
           "continue_label",
           "completed"
         ],
         "title": "HubView",
         "description": "Surface 08's own texts (Story 2.6), for an active or a completed life."
+      },
+      "InterestSheetView": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "intro": {
+            "type": "string",
+            "title": "Intro"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "pointer": {
+            "type": "string",
+            "title": "Pointer"
+          },
+          "bsu": {
+            "type": "string",
+            "title": "Bsu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "intro",
+          "lines",
+          "pointer",
+          "bsu"
+        ],
+        "title": "InterestSheetView",
+        "description": "The interest sheet (UX-DR16): what interest is, the engine's four-line calculation\n(«5 048 kr», «× 2,87 %», «÷ 12 måneder», «= 12 kr denne måneden»), a pointer to\nearning more and the BSU rate, all plain sentences."
       },
       "LifeGoalView": {
         "properties": {
@@ -1676,6 +1875,16 @@
               }
             ]
           },
+          "bank": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BankPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "event": {
             "anyOf": [
               {
@@ -1740,6 +1949,7 @@
           "hub",
           "no_effect_actions",
           "avatar",
+          "bank",
           "event",
           "gift",
           "life",
@@ -1985,6 +2195,121 @@
         ],
         "title": "StartPart",
         "description": "The start screens' texts and figures, from the versions a start would pin now."
+      },
+      "TransferAction": {
+        "description": "Move `amount` kroner from `source` to the other account.",
+        "properties": {
+          "type": {
+            "const": "transfer",
+            "title": "Type",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "current",
+              "savings"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "amount"
+        ],
+        "title": "TransferAction",
+        "type": "object"
+      },
+      "TransferDirectionView": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "current",
+              "savings"
+            ],
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "current",
+              "savings"
+            ],
+            "title": "Target"
+          },
+          "min": {
+            "type": "integer",
+            "title": "Min"
+          },
+          "max": {
+            "type": "integer",
+            "title": "Max"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "min_text": {
+            "type": "string",
+            "title": "Min Text"
+          },
+          "max_text": {
+            "type": "string",
+            "title": "Max Text"
+          },
+          "step_text": {
+            "type": "string",
+            "title": "Step Text"
+          },
+          "range_hint": {
+            "type": "string",
+            "title": "Range Hint"
+          },
+          "range_error": {
+            "type": "string",
+            "title": "Range Error"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "min",
+          "max",
+          "step",
+          "min_text",
+          "max_text",
+          "step_text",
+          "range_hint",
+          "range_error",
+          "locked_reason"
+        ],
+        "title": "TransferDirectionView",
+        "description": "One direction of the transfer (UX-DR44): from `source` to `target`."
       },
       "WellbeingFigure": {
         "properties": {

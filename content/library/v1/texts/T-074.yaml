@@ -1,0 +1,6 @@
+# The interest sheet's title (UX-DR16). (Story 3.1.) A draft the group may polish.
+id: T-074
+version: 1
+kind: money
+key: sheet.title
+text: "Rente"

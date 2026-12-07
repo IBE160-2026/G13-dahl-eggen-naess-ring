@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
@@ -114,6 +114,20 @@ const CTA = { name: /Fortsett til februar/ };
 /** The wellbeing tile's (i) (Story 2.7). */
 const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" });
 
+/** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other link. */
+function expectTabsAndMeny() {
+  const navs = screen.getAllByRole("navigation", { name: "Hovedmeny" });
+  expect(navs).toHaveLength(2);
+  for (const nav of navs) {
+    const labels = within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(labels).toEqual(["Hjem", "Penger"]);
+  }
+  const others = screen.getAllByRole("link").filter((link) => !link.closest("nav"));
+  expect(others.map((link) => link.textContent)).toEqual(["Meny"]);
+}
+
 describe("/hjem, the game root", () => {
   it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
@@ -134,9 +148,10 @@ describe("/hjem, the game root", () => {
     expect(month).toHaveTextContent(HUB.summary);
     // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
     expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
-    // No area is built yet, so the scene has no stickers; «Meny» is the only link.
+    // No area is built yet, so the scene has no stickers; «Meny» is the only link outside
+    // the tabs, which show Hjem and Penger (Story 3.1).
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expectTabsAndMeny();
   });
 
   it("«Denne måneden» shows the quiet sentence in a quiet month", async () => {
@@ -174,6 +189,8 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Livsmål · LifeMode");
     expect(announce).not.toHaveBeenCalled();
     expect(getGameAnswer).toHaveBeenCalledOnce();
+    // A full-screen gate: no tabs (Story 3.1).
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("after a confirmed goal: focus on the look heading, the title, an announcement", async () => {
@@ -383,7 +400,8 @@ describe("/hjem, the game root", () => {
     expect(
       screen.getByRole("button", { name: /Reparere skjermen nå/ }),
     ).toHaveAccessibleDescription("Mangler 2 500 kr");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // The bank stays reachable under the event gate (Story 3.1).
+    expectTabsAndMeny();
   });
 
   it("closes the gift's result first, then shows the event with focus and one announcement", async () => {

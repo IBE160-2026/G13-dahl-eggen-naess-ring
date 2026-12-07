@@ -1,0 +1,32 @@
+/* The interest sheet's calculation (mockup `.calc`, lines 490-492): a white box with one
+   line each, the total in weight 800 under a 1.5px ink rule. */
+.calc {
+  display: grid;
+  gap: 6px;
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.total {
+  padding-top: 6px;
+  border-top: 1.5px solid var(--color-ink);
+  font-weight: 800;
+}
+
+.bsu {
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.actions {
+  margin-top: var(--space-4);
+}

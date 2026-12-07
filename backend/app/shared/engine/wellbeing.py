@@ -4,16 +4,15 @@ The kernel section `wellbeing` holds the usual stress and social life, the value
 carry over from month to month, each closed month's figures, and a running stress and
 social total per choice cause for FR-42's ranking (Story 2.7). The usual values are
 `None` until the first wellbeing step, and `None` reads as config's start values, so a
-document from before this story needs no upgrade step.
-
-`rule12` is rule 12 as one pure function over every input it names: weekly work hours,
-the spending level, debt interest, a postponed family-loan instalment, a crisis and the
-planned activities. The order is the rule's: the month's choice effects, then the rows
-(spending; debt interest; free time under 50; social life under 20; a postponed
-instalment; each rise stops at 50 and never lowers stress; a crisis with no stop), then
-the fall of 5 when no rise's condition held, then 0-100 on each part. Activities after
-that count for the month only. Free time is worked out exactly (`Fraction`) and rounded
-half up once; the score is rounded half up (rule 2). The sizes (5, 50, 10, 20 …) and the
+document from before this story needs no upgrade step. `rule12` is rule 12 as one pure
+function over every input it names: weekly work hours, the spending level, debt
+interest, a postponed family-loan instalment, a crisis and the planned activities. The
+order is the rule's: the month's choice effects, then the rows (spending; debt interest;
+free time under 50; social life under 20; a postponed instalment; each rise stops at 50
+and never lowers stress; a crisis with no stop), then the fall of 5 when no rise's
+condition held, then 0-100 on each part. Activities after that count for the month only.
+Free time is worked out exactly (`Fraction`) and rounded half up once; the score is
+rounded half up (rule 2, `rounding.round_half_up`). The sizes (5, 50, 10, 20 …) and the
 activity caps are config's `wellbeing_changes` and `wellbeing_activity_limits` (FR-33:
 the monthly changes are configuration, OQ-8); the numbers above are v1's.
 
@@ -25,10 +24,8 @@ choice effects only: work hours are 0, and spending, debt interest, a postponed
 instalment, a crisis and activities are off.
 """
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Literal
 
@@ -44,6 +41,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import choice_cause
+from app.shared.engine.rounding import round_half_up
 from app.shared.engine.state import section, with_section
 
 Part = Literal["stress", "social"]
@@ -132,13 +130,6 @@ def _clamp(value: int, low: int, high: int) -> int:
     return max(low, min(high, value))
 
 
-def _half_up(value: Fraction | Decimal) -> int:
-    """Rounded to a whole number, 0.5 up (rule 2)."""
-    if isinstance(value, Decimal):
-        return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    return math.floor(value + Fraction(1, 2))
-
-
 def weekly_hours(monthly_hours: Fraction | int) -> Fraction:
     """A month's hours as weekly hours, exact: × 12 / 52 (rule 12)."""
     return Fraction(monthly_hours) * 12 / 52
@@ -155,13 +146,13 @@ def school_hours(month: int) -> int:
 def free_time(school: int, weekly: Fraction | int) -> int:
     """100 − 2 × (school + weekly − 30), rounded half up once, within 0-100."""
     exact = Fraction(100) - FREE_TIME_FACTOR * (school + Fraction(weekly) - FREE_TIME_BASE)
-    return _clamp(_half_up(exact), LOW, HIGH)
+    return _clamp(round_half_up(exact), LOW, HIGH)
 
 
 def score(stress: int, free: int, social: int, weights: WellbeingWeights) -> int:
     """Weights × (100 − stress, free time, social life), rounded half up (rule 2)."""
     total = weights.calm * (HIGH - stress) + weights.free_time * free + weights.social * social
-    return _half_up(total)
+    return round_half_up(total)
 
 
 def _capped_sum(values: Sequence[int], limits: ActivityLimits) -> int:
@@ -336,4 +327,4 @@ def average_from_19(state: BaseModel) -> int | None:
     scores = [m.score for m in section(state, WellbeingSection).months if m.month >= AVERAGE_FROM]
     if not scores:
         return None
-    return _half_up(Fraction(sum(scores), len(scores)))
+    return round_half_up(Fraction(sum(scores), len(scores)))

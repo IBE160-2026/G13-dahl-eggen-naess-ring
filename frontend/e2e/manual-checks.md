@@ -43,3 +43,16 @@ tester list, and keep the file outside the repo, so it can't be committed (NFR-3
 | FR-50: an unlisted address on `/ny-bruker` shows «Påmeldingen er bare for inviterte testere. …» on the email field, focus there, no links, and no user is made (`/hjem` not reached) | Chromium (Playwright 1.65.1), Windows 11, compose stack | OK     | 2026-12-03 | Sara-se-dev (run by Claude) |
 | FR-50: an unlisted address that already has a user shows the same sign-up-closed text, never the email-in-use text or its links                                                      | Chromium (Playwright 1.65.1), Windows 11, compose stack | OK     | 2026-12-03 | Sara-se-dev (run by Claude) |
 | FR-50: a listed address on `/ny-bruker` reaches `/hjem`                                                                                                                              | Chromium (Playwright 1.65.1), Windows 11, compose stack | OK     | 2026-12-03 | Sara-se-dev (run by Claude) |
+
+## Story 3.1: the bank, the transfer and the interest chip
+
+`penger.spec.ts` covers a transfer, a refusal at the field, the event gate and the interest
+chip with its sheet. These checks need a person. No manual run yet.
+
+| Check                                                                                                                                       | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| NFR-1: `/penger` on a phone (iOS Safari, Android Chrome): the numeric keyboard opens for «Beløp å flytte», and «kr» stays inside the field  |               |        |      |     |
+| NFR-2: keyboard only on `/penger`: the toggles, the field, «Flytt» (Enter in the field sends), and focus kept in the field after a transfer |               |        |      |     |
+| NFR-2: screen reader: the hint is read with the field, a refusal is read after it, and the newest transaction is announced after a transfer |               |        |      |     |
+| NFR-2: screen reader on Hjem: the interest chip is a button, and the sheet reads the four lines in order                                    |               |        |      |     |
+| NFR-2: 320 px at 200 % zoom: the toggles wrap without cutting text, and nothing hides behind the tab bar                                    |               |        |      |     |

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel, StartAction
+from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, draw_index, pengegave_key, store_key
@@ -329,3 +330,95 @@ def test_a_handler_that_writes_another_slices_section_is_refused() -> None:
     kernel = _kernel(owner="intruder")
     with pytest.raises(KernelError, match="changed the section 'notes' owned by 'notes'"):
         apply(_started(kernel), Poke(type="poke", target="notes"), content_set(), 7, kernel)
+
+
+# --- Story 3.1: entries, carried causes, interest and the choice sign ---------------------------
+
+
+def test_every_call_appends_an_entry_and_opening_a_month_empties_them() -> None:
+    state = _with_money(1000)
+    state = ledger.transfer(
+        state,
+        400,
+        source="current",
+        target="savings",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+    )
+    state = ledger.pay(state, 100, cause=choice_cause(1), flow_class="out", part="purchases")
+    entries = section(state, LedgerSection).entries
+    assert [(e.flow_class, e.part, e.amount, e.source, e.target, e.cause) for e in entries] == [
+        ("in", "other", 1000, None, "current", GIFT),
+        ("internal", "transfer", 400, "current", "savings", "system:transfer"),
+        ("out", "purchases", 100, "current", None, "choice:1"),
+    ]
+    assert section(ledger.open_month(state, 2), LedgerSection).entries == []
+
+
+def test_a_transfer_relabels_by_default_and_carries_parts_when_asked() -> None:
+    state = _with_money()
+    state = ledger.receive(state, 750, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.receive(state, 250, cause=GIFT, flow_class="in", part="other")
+    common = {
+        "source": "current",
+        "target": "savings",
+        "cause": system_cause("transfer"),
+        "flow_class": "internal",
+        "part": "transfer",
+    }
+    relabelled = ledger.transfer(state, 400, **common)  # type: ignore[arg-type]
+    assert section(relabelled, LedgerSection).savings.parts == {"system:transfer": 400}
+    carried = ledger.transfer(state, 400, carry_parts=True, **common)  # type: ignore[arg-type]
+    book = section(carried, LedgerSection)
+    assert book.savings == ledger.Balance(amount=400, parts={GIFT: 100, "choice:1": 300})
+    assert book.current == ledger.Balance(amount=600, parts={GIFT: 150, "choice:1": 450})
+    # Internal moves never count toward a choice's money (AD-9).
+    assert book.choice_money == {"choice:1": 750}
+
+
+def test_interest_is_split_by_largest_remainder_and_counts_for_each_choice() -> None:
+    state = _with_money()
+    state = ledger.receive(state, 2, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.receive(state, 1, cause=choice_cause(2), flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        3,
+        source="current",
+        target="savings",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    # 5 kr over 2 and 1: 3.33 and 1.67, so 3 and 2 (the larger remainder gets the krone).
+    state = ledger.add_interest(state, 5, account="savings")
+    book = section(state, LedgerSection)
+    assert book.savings == ledger.Balance(amount=8, parts={"choice:1": 5, "choice:2": 3})
+    assert book.totals["interest"] == {"earned": 5}
+    assert book.choice_money == {"choice:1": 2 + 3, "choice:2": 1 + 2}
+    assert book.entries[-1].cause == "system:savings_interest"
+    assert book.entries[-1].target == "savings"
+
+
+def test_interest_on_an_empty_account_is_a_ledger_error() -> None:
+    with pytest.raises(LedgerError, match="no interest"):
+        ledger.add_interest(_with_money(100), 1, account="savings")
+
+
+def test_charged_interest_counts_against_a_choice() -> None:
+    """The choice sign is keyed by (flow class, part): earned +1, charged −1 (AD-9)."""
+    assert ledger._CHOICE_SIGN[("interest", "earned")] == 1
+    assert ledger._CHOICE_SIGN[("interest", "charged")] == -1
+    assert ("internal", "transfer") not in ledger._CHOICE_SIGN
+    assert ("tax", "tax") not in ledger._CHOICE_SIGN
+
+
+def test_an_entry_with_an_unknown_cause_is_a_cause_link_error() -> None:
+    state = _with_money(100)
+    book = section(state, LedgerSection)
+    stray = book.entries[0].model_copy(update={"cause": "system:nobody"})
+    state = with_section(state, book.model_copy(update={"entries": [stray]}))
+    assert cause_link_errors(state) == [
+        "ledger.entries[0]: 'system:nobody' points to no choice and no rule"
+    ]

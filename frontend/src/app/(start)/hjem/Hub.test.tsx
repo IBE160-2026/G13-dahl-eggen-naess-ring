@@ -1,11 +1,11 @@
 // The hub's CTA under Story 2.8's rules (#254): it reads the pending action and `offline`
 // from the game store as the other screens do. The flows through the whole game root are
 // in HjemStatus.test.tsx.
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PendingAction } from "@/shared/api/store";
-import { HUB_VIEW } from "@/shared/test/fixtures/envelopes";
+import { HUB_VIEW, INTEREST_CHIP } from "@/shared/test/fixtures/envelopes";
 import { pendingAction } from "@/shared/test/fixtures/pending";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Hub } from "./Hub";
@@ -103,5 +103,40 @@ describe("Hub, the wellbeing tile (Story 2.7)", () => {
       />,
     );
     expect(screen.queryByRole("region", { name: "Trivsel" })).toBeNull();
+  });
+});
+
+describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
+  const withChip = { ...HUB_VIEW.hub!, chips: [INTEREST_CHIP] };
+
+  it("shows no chip when the engine sends none", () => {
+    show();
+    expect(screen.queryByRole("button", { name: /rente/ })).toBeNull();
+  });
+
+  it("shows the interest chip under the sentence; it opens the interest sheet", async () => {
+    render(
+      <Hub view={HUB_VIEW} hub={withChip} pendingAction={null} offline={false} chrome={null} />,
+    );
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    const chip = within(month).getByRole("button", { name: INTEREST_CHIP.text });
+    expect(chip).toHaveAttribute("aria-haspopup", "dialog");
+    expect(month.textContent?.indexOf(HUB_VIEW.hub!.summary)).toBeLessThan(
+      month.textContent!.indexOf(INTEREST_CHIP.text),
+    );
+    await userEvent.setup().click(chip);
+    const sheet = screen.getByRole("dialog", { name: "Rente" });
+    const sheetPart = INTEREST_CHIP.sheet!;
+    const lines = within(sheet)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(lines).toEqual(sheetPart.lines);
+    expect(sheet.textContent).toContain(sheetPart.intro);
+    expect(sheet.textContent).toContain(sheetPart.pointer);
+    expect(sheet.textContent).toContain(sheetPart.bsu);
+    // The pointer and the BSU line are sentences, not links.
+    expect(within(sheet).queryByRole("link")).toBeNull();
+    await userEvent.setup().click(within(sheet).getByRole("button", { name: "Skjønner" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

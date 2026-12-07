@@ -133,6 +133,24 @@ experience_price:
   seen: 2026-11-29
   status: partly_sourced
 
+# --- interest (rule 2, FR-22, Story 3.1) -------------------------------------------
+# Yearly rates as quoted strings (AD-6). The engine credits balance × rate / 12 each
+# month, rounded half up.
+
+savings_interest_rate:
+  value: "0.0287"
+  rule_set_row: Savings account interest
+  source: "SSB table 11018, households, Aug 2026"
+  seen: 2026-12-07
+  status: settled
+
+bsu_interest_rate:
+  value: "0.0561"
+  rule_set_row: BSU interest
+  source: "SSB table 11018, households, Aug 2026"
+  seen: 2026-12-07
+  status: settled
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

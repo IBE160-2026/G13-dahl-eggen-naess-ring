@@ -85,7 +85,11 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
   await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Spart");
   // The menu stays reachable over the result gate (AD-17).
-  await expect(page.getByRole("link")).toHaveCount(1);
+  // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  await expect(
+    page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
+  ).toHaveText(["Hjem", "Penger"]);
   await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   await checkEveryWidth(page);
 

@@ -157,3 +157,17 @@ def prepare_event(sql: SqlRunner, playthrough_id: str, event_id: str, version: i
         version=version,
         id=uuid.UUID(playthrough_id),
     )
+
+
+def transfer_body(
+    playthrough_id: str, source: str, amount: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `transfer` request (Story 3.1): `amount` from `source` to the other account."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "transfer", "source": source, "amount": amount},
+    }
+    body.update(overrides)
+    return body
