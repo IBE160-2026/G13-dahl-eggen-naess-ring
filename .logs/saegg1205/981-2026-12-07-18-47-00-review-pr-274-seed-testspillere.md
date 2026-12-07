@@ -52,7 +52,17 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
   - Tester: backend 1202 passed, `content check` uten feil, ruff rent, frontend rent og Vitest 442 passed.
   - PR-teksten til #275 er oppdatert, og det er lagt en kommentar i #281.
   - Synk-grenen har fortsatt T-034 i `test-v1`, og den må byttes til T-054.
+- **Rettelsene i #274 er gjort av revieweren** etter avtale med forfatteren, på `story/2.9-review-rettelser`, og pushet rett til `story/2.9-seed-testspillere` (`2d7419e..63807a1`):
+  - `4dcc7a8`: synk med main etter #270 (#272). `test-v1` har fått T-034–T-053 og `lists.yaml`, visningene er dumpet på nytt, og `WELLBEING_LATE` overstyrer tallene på trivselen fra `ci-ferdig`.
+  - `323345a`: `dump-view-fixtures` skriver først, sletter bare `ci-*.json`, skriver LF og bruker scenarioets kallenavn.
+  - `821a147`: `plan_version` fylles på alle handlinger som har feltet.
+  - `35103cb`: sensorregelen testes på `test-v1` med nyeste bibliotek fryst (sjekket med mutasjon), testene tåler frysingen, og exit-kode 1 er testet.
+  - `63807a1`: `epic-2-context.md`, README og spec 2.9 (rad 21–30).
+  - Tester: backend 1240 passed, Vitest 442 passed, og alle lint- og formatsjekker rene.
+  - Kommentar på PR-en: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7493122007
+  - #274 kan merges. #272 er lukket.
+- Den lokale synk-grenen `story/2.6-januartekst-synk` er foreldet, fordi #275 har fått T-054 og #274 er endret. Synken (#281) gjøres rett på #275 etter merge.
 
 ### Åpne punkter
-- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Dette er forberedt lokalt, og det som gjenstår er å merge main inn etter #274, bytte T-034 til T-054 i `test-v1` og pushe til #275. (#281)
+- Synk PR #275 med main etter at #274 er merget. Januarteksten (nå T-054) må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Det gjøres rett på `story/2.6-januartekst` når #274 er merget: merge main inn, legg T-054 i `test-v1`, kjør seed og dump på nytt. (#281)
 - Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)
