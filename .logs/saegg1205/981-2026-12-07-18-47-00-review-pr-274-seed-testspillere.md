@@ -61,6 +61,7 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
   - Tester: backend 1240 passed, Vitest 442 passed, og alle lint- og formatsjekker rene.
   - Kommentar på PR-en: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7493122007
   - #274 kan merges. #272 er lukket.
+- **#274 er godkjent** ([Approve](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6228066977)), og «Changes requested» er erstattet. Sarahnaess har godtatt rettelsene over Teams uten å se over dem på nytt. saegg1205 tok over PR-en og merget den (`3c03f33`). CI og review er krysset av i PR-teksten. Story 2.9 er satt til `done` i `sprint-status.yaml`.
 - Den lokale synk-grenen `story/2.6-januartekst-synk` er foreldet, fordi #275 har fått T-054 og #274 er endret. Synken (#281) gjøres rett på #275 etter merge.
 
 ### Åpne punkter
