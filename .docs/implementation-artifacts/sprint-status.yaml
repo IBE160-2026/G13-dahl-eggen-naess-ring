@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-07-2026 12:44
+last_updated: 12-07-2026 19:13
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -109,7 +109,7 @@ development_status:
   epic-7-retrospective: optional
 
   epic-8: in-progress
-  8-1-see-my-belongings-in-the-room: in-progress
+  8-1-see-my-belongings-in-the-room: done
   8-2-take-the-moped-licence: backlog
   8-3-buy-own-and-sell-a-moped: backlog
   8-4-get-a-moped-as-a-gift: backlog

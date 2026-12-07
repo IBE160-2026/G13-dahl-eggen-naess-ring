@@ -30,7 +30,7 @@ describe("ResultView", () => {
     // «Meny» is the only link: the menu stays reachable over the gate (AD-17).
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
-    expect(screen.getByRole("img")).toHaveAccessibleName(`${RESULT.scene.alt} ${ROOM_ALT}`);
+    expect(screen.getByRole("img")).toHaveAccessibleName(`${RESULT.scene.alt}. ${ROOM_ALT}`);
   });
 
   it("names a changed belonging first in the alt and ends the outcomes with its line", () => {
@@ -49,9 +49,9 @@ describe("ResultView", () => {
     };
     render(<ResultView result={RESULT} calendar={null} room={room} onContinue={() => {}} />);
     const image = screen.getByRole("img");
-    expect(image).toHaveAccessibleName(`${RESULT.scene.alt} ${alt}`);
+    expect(image).toHaveAccessibleName(`${RESULT.scene.alt}. ${alt}`);
     expect(image.getAttribute("aria-label")).toMatch(
-      /^Speilbildet smiler: Litt av begge Mobilen er sprukket nå\. /,
+      /^Speilbildet smiler: Litt av begge\. Mobilen er sprukket nå\. /,
     );
     const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
       "listitem",

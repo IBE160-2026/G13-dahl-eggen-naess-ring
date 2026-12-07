@@ -110,7 +110,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page).toHaveTitle("Du lever med sprekkene. · LifeMode");
   await expect(page.getByRole("img")).toHaveAccessibleName(
     // The scene's own alt, then the room's (Story 8.1).
-    "Speilbildet smiler: Sprukket Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "Speilbildet smiler: Sprukket. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
   );
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
   await expect(page.getByRole("link")).toHaveCount(1);

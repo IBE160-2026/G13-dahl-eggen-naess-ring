@@ -88,9 +88,13 @@ const PICTURES: Record<string, Record<string, string>> = {
   },
 };
 
-/** The scene's own text alternative, then the room's. */
+/** The scene's own text alternative, then the room's. A scene alt with no closing
+ * punctuation (the result's «Speilbildet smiler: {marker}») gets a full stop first, so a
+ * screen reader doesn't read the two as one sentence (NFR-2). */
 export function sceneAlt(alt: string, room: SceneRoom | null | undefined): string {
-  return [alt, room?.alt].filter(Boolean).join(" ");
+  if (!room?.alt) return alt;
+  const head = /[.!?…]$/.test(alt) ? alt : `${alt}.`;
+  return alt ? `${head} ${room.alt}` : room.alt;
 }
 
 /** The custom properties that put the room's layers in the scene. */

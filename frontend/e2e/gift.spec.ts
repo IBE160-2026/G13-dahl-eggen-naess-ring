@@ -85,8 +85,12 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
   await expect(page.getByRole("img")).toHaveAccessibleName(
     // The scene's own alt, then the room's (Story 8.1).
-    "Speilbildet smiler: Spart Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "Speilbildet smiler: Spart. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
   );
+  // A new life's room draws no belonging: every layer group is hidden by its variable.
+  for (const name of ["moped", "hjelm", "lapp", "sprekk"]) {
+    await expect(page.locator(`[data-group$="-lag-${name}"]`)).toBeHidden();
+  }
   // The menu stays reachable over the result gate (AD-17).
   await expect(page.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");

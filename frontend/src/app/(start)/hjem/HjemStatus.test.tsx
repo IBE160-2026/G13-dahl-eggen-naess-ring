@@ -204,6 +204,10 @@ describe("/hjem, the game root", () => {
     expect(screen.getByRole("radio", { name: "Blå genser" })).toBeChecked();
     expect(screen.queryByTestId("timeline")).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    // The look's mirror shows the room too (Story 8.1).
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      `${AVATAR_VIEW.avatar!.scene.alt} ${ROOM_ALT}`,
+    );
   });
 
   it("after a confirmed look: focus on the gift heading, the title, one announcement", async () => {
@@ -491,7 +495,7 @@ describe("/hjem, the game root", () => {
     );
     await screen.findByRole("heading", { level: 1, name: "Du lever med sprekkene." });
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      `Speilbildet smiler: Sprukket ${crackedAlt}`,
+      `Speilbildet smiler: Sprukket. ${crackedAlt}`,
     );
     expect(screen.getByTestId("scene").style.getPropertyValue("--lag-sprekk")).toBe("inline");
     const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(

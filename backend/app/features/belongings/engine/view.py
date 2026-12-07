@@ -14,9 +14,13 @@ says what the choice changed: a result changed a layer when one of its lines cam
 effect whose `changed_flag()` is among the flags the layer's states name. Each changed
 layer adds its current state's `changed` text to the outcome list, and those texts come
 first in that result's `alt`; a result that changed no layer gets «Rommet er som før.».
-The part names no effect kind, so Stories 8.2-8.5's typed effects only need to return
-their derived flag from `changed_flag()`. Known limit: when one layer changes twice in a
-month, both results show its latest state.
+The part names no effect kind. `changed_flag()` is a content flag's hook, and the content
+check refuses a derived flag there (AD-16), so Story 8.2 decides how its typed effects
+tell the room which derived flags they change. Known limits until Story 8.6 makes the
+room compare states: the state before and after isn't compared, so an effect on a flag
+that changes nothing (already set, or outranked by another flag) still shows the
+`changed` text; and when one layer changes twice in a month, both results show its
+latest state.
 """
 
 from pydantic import BaseModel

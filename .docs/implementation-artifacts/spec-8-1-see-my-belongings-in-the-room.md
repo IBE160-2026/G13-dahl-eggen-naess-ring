@@ -2,7 +2,7 @@
 title: 'Story 8.1: See my belongings in the room'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '84e0f8ad019713308d634e3073593ea1cfa4b29b'
@@ -80,6 +80,37 @@ context:
 - Given the slice list, when `build_kernel()` runs, then `belongings` is registered and the golden order file matches.
 - Given an event result that changed the phone, when it shows, then the scene's alt names the change first and the outcome list ends with the room line.
 
+### Review Findings
+
+Code review 2026-12-07 (`origin/main...story/8.1-eiendeler-i-rommet` without generated files; Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor).
+
+- [x] [Review][Decision] The room's hook for Stories 8.2-8.5 is refused by the content check — `view.py`'s docstring and Design Notes say 8.2's typed effects "only need to return their derived flag from `changed_flag()`", but `check.py` `_name_errors` (Story 2.6, AD-16) refuses any effect whose `changed_flag()` is a derived flag («content may require or block it, never set or clear it»), and `EffectParams.changed_flag()` is documented as the *content* flag. A moped purchase that returns `owns_moped` would fail the check. `changed_flag()` also returns one flag, so one effect can change only one room flag. **Resolved (1a):** `view.py`'s docstring and the Design Notes say so, and `epics.md` Story 8.2 has a note: 8.2 decides how its typed effects tell the room.
+- [x] [Review][Decision] A result can claim a room change that didn't happen — `changed_layers` never compares the layer's state before and after: `phone_cracked` set while `phone_used` holds shows «Nå har du en brukt, grå mobil.»; setting an already-set flag repeats the «nå» text; and with two changes to one layer in a month the earlier result shows the later state's `changed` text (worse than the recorded limit). Not reachable in v1 (no v1 event sets a room flag); reachable from 8.6. A real fix needs each result's state before the choice, which the Never-list's "no schema bump" rules out now. **Resolved (2a):** a known limit in `view.py`'s docstring and the `epics.md` 8.1 note; Story 8.6 makes the room compare states (`epics.md` 8.6 note).
+- [x] [Review][Decision] v1's E-004 «Leve med sprekkene» shows «Sprukket», but the room says «Mobilen er hel.» and «Rommet er som før.» — the option sets no `phone_cracked` (Never: phone-flag events, 8.6-8.10), and `e2e/event.spec.ts` now asserts that pair. **Resolved (3a):** the boundary stays; `epics.md` Story 8.6 notes the gap.
+- [x] [Review][Patch] The scene's alt and the room's alt run together: «Speilbildet smiler: Spart Det står ingen moped …» [frontend/src/shared/ui/Scene/Scene.tsx:92]
+- [x] [Review][Patch] No test sees the look screen (06) lose the room: assert its image's name ends with the room's alt [frontend/src/app/(start)/hjem/HjemStatus.test.tsx:197]
+- [x] [Review][Patch] Scene test only checks that each layer group has some class; assert moped/hjelm → `lagMoped`, lapp → `lagLapp`, sprekk → `lagSprekk`, and in e2e that the default room hides the moped group [frontend/src/shared/ui/Scene/Scene.test.tsx:187]
+- [x] [Review][Patch] The `epics.md` 8.1 note says both that 2.6 isn't built and that it's merged [.docs/planning-artifacts/epics.md:2226]
+- [x] [Review][Patch] `test_the_content_flags_fact_is_the_set_flags` is left from the removed second provider and repeats 2.6's `test_life_provides_the_content_flags_that_are_set` [backend/app/features/life/tests/test_life_engine.py:66]
+- [x] [Review][Patch] T-015's comment still says the room is Epic 8's and the kernel's; the `belongings` slice reads it now [content/library/v1/texts/T-015.yaml:1]
+
+**Rejected:**
+- Spec body (Code Map, Tasks, Design Notes) still names `playthrough_flags` and the `life` provider — the fix edits the spec under review; the Spec Change Log records the rename.
+- `current_states` raises `ContentIdMissing`, whose advice is `clear-game-data` — low: unreachable, the content check proves exactly one state per flag combination.
+- `picture` keys have no contract with the frontend map — low: only a content typo hits it, and the fix is a cross-stack test.
+- Room `results` and the kernel's `results` have different preconditions — false: `view()` raises when a pinned config is missing, so content without config never reaches `build_room`.
+- An empty `room_layers` still adds «Rommet er som før.» — false as harm: the kernel added that line to every result before this story.
+- `render_result` lost its room line, so a result could show an empty list — false: `room` is null only with no library, and results need the library.
+- A placeholder in a room text is reported twice — low: bad content only, and both messages are right.
+- `ROOM_MAX_LAYER_FLAGS = 10` isn't in the addendum or a test — low: a guard v1's three-flag layers never reach.
+- A changed result's alt repeats the change («… sprukket nå. … sprukket.») — follows the frozen «Text alternative» decision; the wording is the group's.
+- The `changed` texts' word order is uneven — text polish, the group's.
+- E-008 in the shared `REGULAR_EVENTS` moves `test_month` and `test_month_loop` — low: updated on purpose in the merge.
+- The crack sits under the phone's shade in the selfie art — low: matches the mockup's order.
+- The hub's layer variables aren't tested — low: the hub alt test proves `view.room` reaches its `Scene`, and `Scene.test` covers the variables.
+- Room lines use `direction: "same"` — the kernel's room line did too; the spec keeps it.
+- Spec says `in-review`, sprint status `in-progress` — this review's status step sets both.
+
 ## Implementation Notes
 
 - **Picture keys.** The frontend maps each layer's `picture` (the addendum's «named key the frontend maps to its drawing») rather than the state id, so the car licence reuses the card without a frontend rule: `moped` → `--lag-moped`, `card` → `--lag-lapp`, `phone_cracked` → `--lag-sprekk`, `phone_used` → the used phone's colours, and `none`/`phone` draw nothing extra. An unknown key draws nothing.
@@ -91,11 +122,13 @@ context:
 ## Spec Change Log
 
 - 2026-12-07, merge of main (Story 2.6): main already had the `content_flags` fact with its `life` provider, every derived flag declared in `DERIVED_FLAGS`, and `event_flags_set(facts)`, which gives the same flags as `playthrough_flags`. To keep one function (AD-16), the room uses `event_flags_set`, and `playthrough_flags` and the second provider are gone; the frozen «Flags» decision reads with that name. The hub now exists, so `Hub` passes `view.room` to its `Scene`, as the frozen «No hub yet» decision foresaw (#278). Spine (Facts row) and `epics.md` note updated. KEEP: every layer, state and text as decided.
+- 2026-12-07, code review: the room's hook for 8.2 (`changed_flag()` is a content flag's hook, refused for derived flags by the content check) and the room's change detection (no before/after compare) are recorded as limits for Stories 8.2 and 8.6, and E-004's crack stays out of the room until 8.6 (decisions 1a, 2a, 3a). The scene's alt gets a full stop before the room's when it has none. KEEP: the frozen decisions.
+
 ## Review Triage Log
 
 ## Design Notes
 
-The room part is pure over `vctx`: `flags = playthrough_flags(vctx.facts, library)`; per layer, the one state with `requires ⊆ flags` and `blocks ∩ flags = ∅`. For results it reads `section(state, ResultsSection).entries` and each line's effect params through `vctx.effects` (as the kernel's `_line_params` does) and asks `changed_flag()`. It names no effect kind, so 8.2's typed effects only need to return their derived flag from that method.
+The room part is pure over `vctx`: `flags = event_flags_set(vctx.facts)` (`playthrough_flags` until the merge of main, see Spec Change Log); per layer, the one state with `requires ⊆ flags` and `blocks ∩ flags = ∅`. For results it reads `section(state, ResultsSection).entries` and each line's effect params through `vctx.effects` (as the kernel's `_line_params` does) and asks `changed_flag()`. It names no effect kind. `changed_flag()` is a content flag's hook and the content check refuses a derived flag there (AD-16), so Story 8.2 decides how its typed effects tell the room (code review 2026-12-07, `epics.md` 8.2 note).
 
 ## Verification
 

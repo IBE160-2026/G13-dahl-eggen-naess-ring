@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ROOM, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
 import { Scene, type RoomLayer } from "./Scene";
+import styles from "./Scene.module.css";
 
 const LAG_VARS = ["--lag-moped", "--lag-lapp", "--lag-sprekk", "--sc-phone", "--sc-phone-shade"];
 
@@ -181,10 +182,18 @@ describe("Scene", () => {
       "the %s scene has every named room group, each switched by its variable",
       (art) => {
         const { container } = render(<Scene art={art} alt="Speilet" marker="" />);
-        for (const name of ["moped", "hjelm", "lapp", "sprekk"]) {
+        // The helmet comes with the moped; each class reads its own `--lag-*` variable.
+        const classes = {
+          moped: styles.lagMoped,
+          hjelm: styles.lagMoped,
+          lapp: styles.lagLapp,
+          sprekk: styles.lagSprekk,
+        };
+        for (const [name, className] of Object.entries(classes)) {
           const group = container.querySelector(`[data-group="sc-${art}-lag-${name}"]`);
           expect(group, name).not.toBeNull();
-          expect(group?.getAttribute("class"), name).toBeTruthy();
+          expect(className, name).toBeTruthy();
+          expect(group?.classList.contains(className), name).toBe(true);
         }
       },
     );
@@ -242,6 +251,15 @@ describe("Scene", () => {
       const images = screen.getAllByRole("img");
       expect(images).toHaveLength(1);
       expect(images[0]).toHaveAccessibleName(`Speilet: Mak. ${ROOM_ALT}`);
+    });
+
+    it("ends a scene alt with no full stop before the room's, so they read as two sentences", () => {
+      render(
+        <Scene art="glad" alt="Speilbildet smiler: Spart" marker="Spart" room={DEFAULT_ROOM} />,
+      );
+      expect(screen.getByRole("img")).toHaveAccessibleName(
+        `Speilbildet smiler: Spart. ${ROOM_ALT}`,
+      );
     });
 
     it("without a room keeps the scene's own alt", () => {
