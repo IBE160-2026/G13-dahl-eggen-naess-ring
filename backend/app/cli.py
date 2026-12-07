@@ -17,36 +17,63 @@
   for the manifest of a version being frozen (AD-7).
 - `python -m app.cli clear-game-data [--yes]`: delete every playthrough and action log
   row; accounts are kept (AD-7, #123). Outside `local`/`ci` it needs `--yes`.
+- `python -m app.cli seed [--if-empty]`: make the seed users, one per seed scenario in
+  the kernel, by scripted play from month 1 through the one pipeline (Story 2.9, AD-4,
+  AD-20). Only in `local`/`ci`. It makes the users that are missing, and plays the life
+  again for a user whose scenario starts one but who has none (after `clear-game-data`).
+  With `--if-empty` it does nothing when `users` has any row; the local entrypoint runs
+  it so. After each user it checks the user's targets: a CI user's miss exits 1; an
+  examiner user's miss or error warns while the newest library is unfrozen and exits 1
+  once it is frozen (AD-7). Every password is `testspiller`.
+- `python -m app.cli dump-view-fixtures [--output <dir>]`: write each CI seed user's
+  player view as JSON for the Vitest fixtures (default
+  `frontend/src/shared/test/fixtures/views/`), then remove the folder's other `ci-*.json`
+  files, so a mistyped `--output` never deletes another JSON file (AD-20).
+  `tests/test_seed.py` fails when the committed files are stale.
 - Every command a slice registers in the kernel (`add_cli_command`, AD-21), e.g.
   `python -m app.cli playtest ...` (Story 1.8).
 """
 
 import argparse
 import asyncio
+import json
 import logging
 import sys
 import time
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from alembic import command
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import select, text
+from pydantic import BaseModel, TypeAdapter
+from sqlalchemy import delete, exists, func, insert, select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.features.account.reset_links import create_reset_link
 from app.features.account.validation import is_valid_email, normalize_email
+from app.features.life.seeds import seed_facts
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.api.auth import create_session, hash_password
+from app.shared.api.errors import AppError
 from app.shared.api.logging import configure_logging
 from app.shared.api.schema import render_openapi
 from app.shared.content.check_runner import run_content_check
-from app.shared.content.loader import collect_content
+from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentSet
+from app.shared.engine.kernel import Kernel, SeedScenario
+from app.shared.engine.state import load_state
+from app.shared.engine.view import view
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
-from app.shared.persistence.models import User
+from app.shared.persistence.game import StartOverride, run_game_request, start_versions
+from app.shared.persistence.models import Playthrough, User, UserSession
 from migrations.config import make_alembic_config
 
 logger = logging.getLogger("app.cli")
@@ -55,6 +82,24 @@ WAIT_ATTEMPTS = 60
 WAIT_INTERVAL_S = 1.0
 NO_SUCH_USER = "Ingen bruker med den e-posten."
 NO_BASE_URL = "PUBLIC_BASE_URL må være satt for å lage en lenke."
+
+# --- seed users (Story 2.9) -----------------------------------------------------------------
+
+# The namespace of the seed users' playthrough and request ids: uuid5 under it, so seeded
+# states and dumped views are the same on every run. Never change it: the fixtures hold it.
+SEED_NAMESPACE = uuid.UUID("5eed2009-0000-4000-8000-000000000209")
+SEED_PASSWORD = "testspiller"
+SEED_EMAIL_DOMAIN = "lifemode.test"
+SEED_ENVIRONMENTS = ("local", "ci")
+SEED_REFUSED = "Testspillere lages bare i local og ci, ikke i {env}. Ingenting ble endret."
+SEED_COMMAND = "python -m app.cli seed"
+# The versions every dumped view renders its start screen from, so the fixtures depend
+# only on test content and the engine (AD-20).
+FIXTURE_VERSIONS = ("test-v1", "test-v1")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FIXTURES_DIR = REPO_ROOT / "frontend" / "src" / "shared" / "test" / "fixtures" / "views"
+# Every CI seed user's name starts with it, and the dump removes only stale files named so.
+CI_FIXTURE_PREFIX = "ci-"
 
 
 async def _database_error(database_url: str) -> str | None:
@@ -228,6 +273,313 @@ def clear_game_data(yes: bool) -> int:
     return 0
 
 
+def seed_email(name: str) -> str:
+    return f"{name}@{SEED_EMAIL_DOMAIN}"
+
+
+def seed_playthrough_id(name: str) -> uuid.UUID:
+    return uuid.uuid5(SEED_NAMESPACE, name)
+
+
+def seed_library(scenario: SeedScenario, content: ContentSet) -> str:
+    """The library a scenario's start pins: its own, or the newest play library."""
+    if scenario.library_version is not None:
+        return scenario.library_version
+    return content.candidate_libraries[-1].name
+
+
+def target_misses(scenario: SeedScenario, facts: Mapping[str, Any]) -> list[str]:
+    """Each target or range the facts miss, as «<field>: expected <x>, got <y>»."""
+    misses = [
+        f"{name}: expected {expected!r}, got {facts.get(name)!r}"
+        for name, expected in scenario.targets.items()
+        if facts.get(name) != expected
+    ]
+    for name, (low, high) in scenario.ranges.items():
+        got = facts.get(name)
+        inside = isinstance(got, int) and (low is None or got >= low)
+        inside = inside and (high is None or got <= high)
+        if not inside:
+            span = f"{'' if low is None else low}..{'' if high is None else high}"
+            misses.append(f"{name}: expected {span}, got {got!r}")
+    return misses
+
+
+@dataclass
+class SeedOutcome:
+    """What `seed` printed and whether it failed."""
+
+    failed: bool = False
+    lines: list[str] = field(default_factory=list)
+
+
+def _seed_request(name: str, index: int, shown: Any, action: Mapping[str, Any]) -> dict[str, Any]:
+    """The request for `action` on the view `shown`: the ids, month and (on every action
+    that carries it) `plan_version` from the view, the `request_id` from the scenario and
+    the index."""
+    filled = dict(action)
+    # Every action that carries `plan_version` (continue, and the month-plan members from
+    # Epic 6, AD-4) gets the view's, as AD-21 says.
+    if "plan_version" in filled:
+        filled["plan_version"] = shown.plan_version
+    return {
+        "request_id": str(uuid.uuid5(SEED_NAMESPACE, f"{name}/{index}")),
+        "playthrough_id": str(shown.playthrough_id) if shown.playthrough_id else None,
+        "month": shown.calendar.month if shown.calendar is not None else 1,
+        "action": filled,
+    }
+
+
+async def _play_seed(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    scenario: SeedScenario,
+    user_id: uuid.UUID,
+    settings: Settings,
+    content: ContentSet,
+    kernel: Kernel,
+) -> None:
+    """The scenario's life from month 1, each action through `run_game_request` in its own
+    transaction under a session made for the run and deleted after it. Raises on a
+    refusal (`AppError`) or a rule's error."""
+    library = seed_library(scenario, content)
+    override = StartOverride(
+        seed=scenario.seed,
+        library_version=library,
+        playthrough_id=seed_playthrough_id(scenario.name),
+    )
+    versions = (library, content.libraries[library].manifest.config)
+    adapter: TypeAdapter[Any] = TypeAdapter(kernel.game_request_type)
+    async with sessionmaker() as db, db.begin():
+        session, _ = await create_session(
+            db, user_id=user_id, stay_logged_in=True, now=datetime.now(UTC), settings=settings
+        )
+        session_id = session.id
+    try:
+        shown: Any = view(
+            None, content, kernel, nickname=scenario.nickname, start_versions=versions
+        )
+        index = 0
+        while True:
+            if scenario.rule is not None:
+                action = scenario.rule(shown)
+            else:
+                action = scenario.actions[index] if index < len(scenario.actions) else None
+            if action is None:
+                return
+            body = adapter.validate_json(
+                json.dumps(_seed_request(scenario.name, index, shown, action))
+            )
+            async with sessionmaker() as db, db.begin():
+                answer = await run_game_request(
+                    db,
+                    user_id=user_id,
+                    session_id=session_id,
+                    body=body,
+                    content=content,
+                    kernel=kernel,
+                    settings=settings,
+                    now=datetime.now(UTC),
+                    start_override=override,
+                )
+            shown = answer.view
+            index += 1
+    finally:
+        async with sessionmaker() as db, db.begin():
+            await db.execute(delete(UserSession).where(UserSession.id == session_id))
+
+
+async def read_seed_facts(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    nickname: str,
+    settings: Settings,
+    content: ContentSet,
+    kernel: Kernel,
+) -> dict[str, Any]:
+    """The user's facts, read from its row (the only read the targets need)."""
+    document = await db.scalar(select(Playthrough.state).where(Playthrough.user_id == user_id))
+    state = load_state(kernel, document) if document is not None else None
+    shown = view(
+        state, content, kernel, nickname=nickname, start_versions=start_versions(content, settings)
+    )
+    return seed_facts(state, shown)
+
+
+async def seed_users(
+    settings: Settings, content: ContentSet, kernel: Kernel, *, if_empty: bool = False
+) -> SeedOutcome:
+    """`seed`'s core. Refuses outside `local`/`ci` before it opens the database."""
+    outcome = SeedOutcome()
+    if settings.app_env not in SEED_ENVIRONMENTS:
+        outcome.failed = True
+        print(SEED_REFUSED.format(env=settings.app_env), file=sys.stderr)
+        return outcome
+
+    def say(line: str) -> None:
+        outcome.lines.append(line)
+        print(f"seed: {line}")
+
+    newest_frozen = content.candidate_libraries[-1].manifest.frozen
+    engine = create_null_pool_engine(settings.database_url)
+    sessionmaker = create_sessionmaker(engine)
+    try:
+        if if_empty:
+            async with sessionmaker() as db:
+                users = await db.scalar(select(func.count()).select_from(User))
+            if users:
+                say(f"the database has {users} users, so --if-empty seeds nothing")
+                return outcome
+        for scenario in kernel.seed_scenarios:
+            email = seed_email(scenario.name)
+            async with sessionmaker() as db, db.begin():
+                user_id = await db.scalar(select(User.id).where(User.email == email))
+                played = user_id is not None and bool(
+                    await db.scalar(select(exists().where(Playthrough.user_id == user_id)))
+                )
+                created = user_id is None
+                if user_id is None:
+                    now = datetime.now(UTC)
+                    user_id = await db.scalar(
+                        insert(User)
+                        .values(
+                            id=uuid.uuid4(),
+                            email=email,
+                            password_hash=hash_password(SEED_PASSWORD),
+                            nickname=scenario.nickname,
+                            created_at=now,
+                            last_active_at=now,
+                        )
+                        .returning(User.id)
+                    )
+            assert user_id is not None
+            if not created and (played or not scenario.starts_a_life):
+                say(f"{email} exists")
+                continue
+            error = None
+            if scenario.starts_a_life:
+                try:
+                    await _play_seed(sessionmaker, scenario, user_id, settings, content, kernel)
+                except Exception as exc:  # any error in the run is a miss (AD-7)
+                    error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
+            async with sessionmaker() as db:
+                facts = await read_seed_facts(
+                    db, user_id, scenario.nickname, settings, content, kernel
+                )
+            misses = [error] if error else []
+            misses += target_misses(scenario, facts)
+            shown = ", ".join(f"{name} {facts[name]}" for name in sorted(facts))
+            say(f"{email} {'created' if created else 'played again'}: {shown}")
+            for miss in misses:
+                if scenario.is_ci or newest_frozen:
+                    outcome.failed = True
+                    say(f"FAILED {scenario.name}: {miss}")
+                else:
+                    say(f"WARNING {scenario.name}: {miss} (the newest library is unfrozen)")
+    finally:
+        await engine.dispose()
+    return outcome
+
+
+def _seed_error(exc: Exception) -> str:
+    if isinstance(exc, AppError):
+        return exc.code.value
+    return str(exc)
+
+
+def seed(if_empty: bool) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    if settings.app_env not in SEED_ENVIRONMENTS:
+        print(SEED_REFUSED.format(env=settings.app_env), file=sys.stderr)
+        return 1
+    kernel = build_kernel()
+    content = load_content(CONTENT_ROOT, kernel.effect_table)
+    outcome = asyncio.run(seed_users(settings, content, kernel, if_empty=if_empty))
+    return 1 if outcome.failed else 0
+
+
+def render_fixture(shown: BaseModel) -> str:
+    """A dumped view: JSON with indent 2, sorted keys, non-ASCII kept, a final newline."""
+    data = shown.model_dump(mode="json")
+    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+async def view_fixtures(
+    settings: Settings, content: ContentSet, kernel: Kernel
+) -> dict[str, str] | str:
+    """Each CI seed user's view as `{<name>.json: text}`, rendered from
+    `FIXTURE_VERSIONS` with the scenario's nickname, so a nickname changed in a local
+    database never reaches a fixture; or the refusal naming the first user missing."""
+    files: dict[str, str] = {}
+    unnamed = [
+        s.name
+        for s in kernel.seed_scenarios
+        if s.is_ci and not s.name.startswith(CI_FIXTURE_PREFIX)
+    ]
+    if unnamed:
+        return f"a CI seed user's name must start with {CI_FIXTURE_PREFIX!r}: {', '.join(unnamed)}"
+    engine = create_null_pool_engine(settings.database_url)
+    try:
+        async with create_sessionmaker(engine)() as db:
+            for scenario in kernel.seed_scenarios:
+                if not scenario.is_ci:
+                    continue
+                user = (
+                    await db.execute(select(User.id).where(User.email == seed_email(scenario.name)))
+                ).first()
+                document = None
+                if user is not None:
+                    document = await db.scalar(
+                        select(Playthrough.state).where(Playthrough.user_id == user.id)
+                    )
+                if user is None or (scenario.starts_a_life and document is None):
+                    return (
+                        f"{seed_email(scenario.name)} is missing or has no life: "
+                        f"run {SEED_COMMAND} first"
+                    )
+                state = load_state(kernel, document) if document is not None else None
+                shown = view(
+                    state,
+                    content,
+                    kernel,
+                    nickname=scenario.nickname,
+                    start_versions=FIXTURE_VERSIONS,
+                )
+                files[f"{scenario.name}.json"] = render_fixture(shown)
+    finally:
+        await engine.dispose()
+    return files
+
+
+async def dump_view_fixtures(
+    settings: Settings, content: ContentSet, kernel: Kernel, output: Path
+) -> int:
+    """`dump-view-fixtures`' core: writes every file, then removes the folder's other
+    `ci-*.json` files, so a failed write never leaves the folder half emptied. Writes
+    nothing when a CI user is missing. The files get LF line ends on every OS."""
+    files = await view_fixtures(settings, content, kernel)
+    if isinstance(files, str):
+        print(files, file=sys.stderr)
+        return 1
+    output.mkdir(parents=True, exist_ok=True)
+    for name, rendered in files.items():
+        (output / name).write_text(rendered, encoding="utf-8", newline="\n")
+        print(f"wrote {name}")
+    for stale in sorted(output.glob(f"{CI_FIXTURE_PREFIX}*.json")):
+        if stale.name not in files:
+            stale.unlink()
+            print(f"removed {stale.name}")
+    return 0
+
+
+def dump_view_fixtures_command(output: Path) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    kernel = build_kernel()
+    content = load_content(CONTENT_ROOT, kernel.effect_table)
+    return asyncio.run(dump_view_fixtures(settings, content, kernel, output))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -260,6 +612,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     clear.add_argument("--yes", action="store_true", help="required outside local and ci")
 
+    seed_parser = commands.add_parser(
+        "seed", help="make the seed users by scripted play (local and ci only)"
+    )
+    seed_parser.add_argument(
+        "--if-empty", action="store_true", help="do nothing when any user exists"
+    )
+    dump = commands.add_parser(
+        "dump-view-fixtures", help="write the CI seed users' views for the Vitest fixtures"
+    )
+    dump.add_argument("--output", type=Path, default=FIXTURES_DIR)
+
     # The slices' own commands, registered in the kernel (AD-21).
     registered = {entry.name: entry for entry in build_kernel().cli_commands}
     for entry in registered.values():
@@ -272,6 +635,10 @@ def main(argv: list[str] | None = None) -> int:
         return registered[args.command].run(args, settings)
     if args.command == "clear-game-data":
         return clear_game_data(args.yes)
+    if args.command == "seed":
+        return seed(args.if_empty)
+    if args.command == "dump-view-fixtures":
+        return dump_view_fixtures_command(args.output)
     if args.command == "schema":
         if args.schema_command == "wait":
             return schema_wait()

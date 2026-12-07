@@ -1,0 +1,34 @@
+id: E-008
+version: 1
+type: regular
+title: Treningssenter med binding
+text: >-
+  Treningssenteret har en lav månedspris hvis du binder deg for et helt år. Uten
+  binding betaler du mer hver måned, men du kan slutte når du vil.
+mechanisms: [fixed_costs]
+age: {from: 15y0m, to: 19y11m}
+teaching_point: Bindingstid gir lavere pris, men du betaler hver måned, også de månedene du ikke trener.
+lk20: [MAT01-06]
+source:
+  - param: price_gym_month
+  - param: price_gym_month_no_binding
+options:
+  - text: Binde deg for et år og betale mindre hver måned
+    effects:
+      - {kind: monthly_cost, amount: 349, card_payable: true, binding_months: 12}
+    stress: -4
+    social: 1
+    result: Du bandt deg for et år.
+    marker: Bundet
+  - text: Betale måned for måned og kunne slutte når du vil
+    effects:
+      - {kind: monthly_cost, amount: 549, card_payable: true}
+    stress: -4
+    social: 1
+    result: Du betaler måned for måned.
+    marker: Fri til å gå
+  - text: Trene ute gratis i stedet
+    stress: -2
+    social: 0
+    result: Du trener ute gratis.
+    marker: Trener ute

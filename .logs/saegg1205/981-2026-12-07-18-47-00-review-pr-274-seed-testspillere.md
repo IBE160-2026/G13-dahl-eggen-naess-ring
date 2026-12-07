@@ -46,7 +46,25 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
   - `77d6b90`: T-034 er kopiert til `library/test-v1`, og visningene er dumpet på nytt i en engangsdatabase. Bare januar-setningen i `ci-start`, `ci-gave` og `ci-resultat` endret seg. Setningen ligger også i oppsettvisningene, men huben vises ikke under oppsettet (`HjemStatus.tsx`).
   - Tester: backend 1142 passed (uten p90-testen), ruff rent, `content check` uten feil og med 8 advarsler. Frontend lint, typecheck og format rene, Vitest 434 passed.
 - **Kommentar på #274:** `dump-view-fixtures` skriver CRLF på Windows (`cli.py:559`), og `newline="\n"` foreslås: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7491421519
+- **#275 synket med main** etter at #270 (Story 2.7) ble merget, i `76ff6ca` på `story/2.6-januartekst`, som er pushet.
+  - #270 brukte T-034 til «Stress {points}», så januarteksten har fått **T-054**.
+  - Konfliktene i `content_model.py` (hub og wellbeing), `test_content_loader.py` (T-001–T-054) og `HjemStatus.test.tsx` (FIRST_SUMMARY og (i)-knappen) er løst. Spec 2.6 nevner den nye ID-en.
+  - Tester: backend 1202 passed, `content check` uten feil, ruff rent, frontend rent og Vitest 442 passed.
+  - PR-teksten til #275 er oppdatert, og det er lagt en kommentar i #281.
+  - Synk-grenen har fortsatt T-034 i `test-v1`, og den må byttes til T-054.
+- **Rettelsene i #274 er gjort av revieweren** etter avtale med forfatteren, på `story/2.9-review-rettelser`, og pushet rett til `story/2.9-seed-testspillere` (`2d7419e..63807a1`):
+  - `4dcc7a8`: synk med main etter #270 (#272). `test-v1` har fått T-034–T-053 og `lists.yaml`, visningene er dumpet på nytt, og `WELLBEING_LATE` overstyrer tallene på trivselen fra `ci-ferdig`.
+  - `323345a`: `dump-view-fixtures` skriver først, sletter bare `ci-*.json`, skriver LF og bruker scenarioets kallenavn.
+  - `821a147`: `plan_version` fylles på alle handlinger som har feltet.
+  - `35103cb`: sensorregelen testes på `test-v1` med nyeste bibliotek fryst (sjekket med mutasjon), testene tåler frysingen, og exit-kode 1 er testet.
+  - `63807a1`: `epic-2-context.md`, README og spec 2.9 (rad 21–30).
+  - Tester: backend 1240 passed, Vitest 442 passed, og alle lint- og formatsjekker rene.
+  - Kommentar på PR-en: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7493122007
+  - #274 kan merges. #272 er lukket.
+- **#274 er godkjent** ([Approve](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6228066977)), og «Changes requested» er erstattet. Sarahnaess har godtatt rettelsene over Teams uten å se over dem på nytt. saegg1205 tok over PR-en og merget den (`3c03f33`). CI og review er krysset av i PR-teksten. Story 2.9 er satt til `done` i `sprint-status.yaml`.
+- Den lokale synk-grenen `story/2.6-januartekst-synk` er foreldet, fordi #275 har fått T-054 og #274 er endret. Synken (#281) gjøres rett på #275 etter merge.
+- **#275 er synket med main etter #274** (`9e86d12`): T-054 ligger i `library/test-v1`, og visningene er dumpet på nytt. Bare januarsetningen endret seg (`ci-start`, `ci-gave`, `ci-resultat`), og `envelopes.ts` bruker mains dumpede visninger. Tester: backend 1241 passed, Vitest 442 passed, og alle lint- og formatsjekker rene. PR-teksten er oppdatert med `Closes #281`.
 
 ### Åpne punkter
-- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Dette er forberedt lokalt, og det som gjenstår er å merge main inn etter #274 og pushe til #275. (#281)
+- #275 trenger review fra en annen i gruppa. #281 lukkes når den merges. (#281)
 - Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)

@@ -1,0 +1,6 @@
+# The life-goal screen (surface 05, FR-9). The engine writes the target beside the name.
+id: T-004
+version: 1
+kind: start
+key: goal_meaning.save_big
+text: Spart når du er 20

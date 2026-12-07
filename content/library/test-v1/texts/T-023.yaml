@@ -1,0 +1,7 @@
+# Surface 12: the label of the debt fact (0 until Epic 7).
+id: T-023
+version: 1
+kind: event
+key: fact.debt
+placeholders: []
+text: Gjeld

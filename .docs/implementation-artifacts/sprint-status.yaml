@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-07-2026 20:32
+last_updated: 12-07-2026 21:05
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -57,7 +57,7 @@ development_status:
   2-6-continue-to-the-next-month: done
   2-7-see-how-i-m-doing: done
   2-8-keep-playing-on-a-bad-connection-and-on-another-device: done
-  2-9-log-in-as-a-seeded-test-player: backlog
+  2-9-log-in-as-a-seeded-test-player: done
   2-10-see-only-my-own-game: done
   epic-2-retrospective: optional
 

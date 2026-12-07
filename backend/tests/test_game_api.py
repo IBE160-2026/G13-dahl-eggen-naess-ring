@@ -5,6 +5,7 @@ Each test signs up its own user, because the test database lives for the session
 """
 
 import asyncio
+import inspect
 import json
 import logging
 import uuid
@@ -21,11 +22,15 @@ from sqlalchemy import event, text
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
+from app.shared.api import game as game_api
+from app.shared.api.auth import create_session
 from app.shared.api.errors import MESSAGES, AppError, ErrorCode
+from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
-from app.shared.persistence.game import run_game_request
+from app.shared.persistence.game import StartOverride, run_game_request
 from tests.conftest import SqlRunner
+from tests.content_fixtures import EFFECTS, Tree
 from tests.helpers import (
     avatar_body,
     continue_body,
@@ -521,6 +526,108 @@ async def test_two_concurrent_starts_make_one_life(app: FastAPI, database_url: s
     finally:
         await engine.dispose()
     assert tuple(counts) == (1, 1)
+
+
+# --- the start override (Story 2.9, AD-4) ---------------------------------------------------
+
+
+def test_a_route_cant_reach_the_start_override(client: TestClient, sql: SqlRunner) -> None:
+    # The body's extra fields are ignored, and the route never passes an override.
+    assert "start_override" not in inspect.getsource(game_api)
+    account = sign_up(client)
+    pinned = uuid.UUID("00000000-0000-4000-8000-000000002909")
+    body = start_body(shown_version(client)) | {
+        "seed": 7,
+        "start_override": {"seed": 7, "library_version": "test-v1", "playthrough_id": str(pinned)},
+    }
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 200, response.text
+    rows, _ = game_rows(sql, account["email"])
+    (row,) = sql("SELECT id, library_version FROM playthroughs WHERE id = :id", id=rows[0][0])
+    assert row.id != pinned
+    assert row.library_version == "v1"
+
+
+async def test_the_start_override_pins_the_seed_versions_and_id(
+    settings: Settings, database_url: str, tmp_path: Any
+) -> None:
+    tree = Tree(tmp_path / "content")
+    tree.libraries["test-v1"] = {**tree.library, "manifest": {"config": "test-v1", "frozen": False}}
+    content = load_content(tree.write(), EFFECTS)
+    kernel = build_kernel()
+    app = create_app(kernel, settings, content)
+    pinned = uuid.UUID("00000000-0000-4000-8000-000000002910")
+    override = StartOverride(seed=4242, library_version="test-v1", playthrough_id=pinned)
+    transport = httpx.ASGITransport(app=app)
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            account = sign_up_body()
+            assert (await client.post("/api/account", json=account)).status_code == 204
+    finally:
+        await app.state.engine.dispose()
+    engine = create_null_pool_engine(database_url)
+    sessionmaker = create_sessionmaker(engine)
+    request = kernel.game_request_type.model_validate_json(
+        json.dumps(
+            {
+                "request_id": str(uuid.uuid4()),
+                "playthrough_id": None,
+                "month": 1,
+                "action": {"type": "start", "life_goal": "save_big", "library_version": "test-v1"},
+            }
+        )
+    )
+    try:
+        async with sessionmaker() as db, db.begin():
+            user_id = (
+                await db.execute(
+                    text("SELECT id FROM users WHERE email = :e"), {"e": account["email"]}
+                )
+            ).scalar_one()
+            session, _ = await create_session(
+                db, user_id=user_id, stay_logged_in=False, now=datetime.now(UTC), settings=settings
+            )
+        async with sessionmaker() as db, db.begin():
+            answer = await run_game_request(
+                db,
+                user_id=user_id,
+                session_id=session.id,
+                body=request,
+                content=content,
+                kernel=kernel,
+                settings=settings,
+                now=datetime.now(UTC),
+                start_override=override,
+            )
+        async with engine.connect() as connection:
+            row = (
+                await connection.execute(
+                    text(
+                        "SELECT id, seed, library_version, config_version FROM playthroughs "
+                        "WHERE user_id = :u"
+                    ),
+                    {"u": user_id},
+                )
+            ).one()
+        # An unknown library is a programming error, not a refusal.
+        unknown = StartOverride(seed=1, library_version="v9", playthrough_id=uuid.uuid4())
+        with pytest.raises(ValueError, match="v9"):
+            async with sessionmaker() as db, db.begin():
+                await run_game_request(
+                    db,
+                    user_id=user_id,
+                    session_id=session.id,
+                    body=request,
+                    content=content,
+                    kernel=kernel,
+                    settings=settings,
+                    now=datetime.now(UTC),
+                    start_override=unknown,
+                )
+    finally:
+        await engine.dispose()
+    assert tuple(row) == (pinned, 4242, "test-v1", "test-v1")
+    assert answer.view.playthrough_id == pinned  # type: ignore[attr-defined]
 
 
 # The options a gift shows, by index in the gift event (the fixture mirrors v1's E-000).

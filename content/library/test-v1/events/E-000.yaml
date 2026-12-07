@@ -1,0 +1,75 @@
+# The pengegave (FR-11, surface 07): the fixed event every playthrough shares. Its id
+# sorts first. `title` is the question and `text` the heading; the engine fills in the
+# drawn amount. The options are candidates, and one eligibility check in `life` decides
+# which a player sees: the save options always, a purchase only for gifts in its range
+# (shown_from-shown_to). Every gift amount shows exactly 4 options (decided 2026-12-03),
+# and the mix of tech, clothes and travel means nobody gets only gender-coded choices.
+# Story 2.6's selection step never draws this event.
+id: E-000
+version: 1
+type: gift
+title: Hva gjør du med pengegaven?
+text: Du har fått {amount}
+mechanisms: [saving_and_bsu, everyday_spending]
+teaching_point: Det du setter av med en gang, er lettest å la være å bruke.
+lk20: [SAF01-05]
+source:
+  - param: price_phone_new
+  - param: price_phone_newest
+  - param: price_clothes_wardrobe
+  - param: price_language_trip
+  - param: price_gaming_pc
+options:
+  - text: Sett alt på sparekontoen
+    save_pct: 100
+    stress: -2
+    social: -2
+    result: Du sparte hele pengegaven.
+    marker: Spart
+  - text: Spar halvparten, bruk resten
+    save_pct: 50
+    spend_pct: 50
+    stress: 0
+    social: 2
+    result: Du sparte halvparten.
+    marker: Litt av begge
+  - text: Kjøp ny mobil
+    price: 9490
+    shown_from: 10000
+    shown_to: 15000
+    stress: 0
+    social: 3
+    result: Du kjøpte ny mobil.
+    marker: Ny mobil
+  - text: Kjøp den nyeste mobilen
+    price: 15990
+    shown_from: 16000
+    shown_to: 19000
+    stress: 0
+    social: 5
+    result: Du kjøpte den nyeste mobilen.
+    marker: Ny mobil!
+  - text: Handle nye klær
+    price: 4120
+    shown_from: 10000
+    shown_to: 15000
+    stress: 0
+    social: 4
+    result: Du handlet nye klær.
+    marker: Nye klær
+  - text: Språkreise til England i to uker
+    price: 12800
+    shown_from: 16000
+    shown_to: 30000
+    stress: -2
+    social: 6
+    result: Du skal på språkreise!
+    marker: England!
+  - text: Kjøp gaming-PC
+    price: 18495
+    shown_from: 20000
+    shown_to: 30000
+    stress: 0
+    social: 4
+    result: Du kjøpte en gaming-PC.
+    marker: Ny PC

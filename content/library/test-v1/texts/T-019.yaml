@@ -1,0 +1,7 @@
+# Surface 12 (Story 2.5): the event screen's heading.
+id: T-019
+version: 1
+kind: event
+key: heading
+placeholders: []
+text: Hva gjør du?

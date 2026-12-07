@@ -54,3 +54,15 @@ month continue kernel_step close_month
 month after_last slot ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
+seed_scenario ci-ny owner=life
+seed_scenario ci-start owner=life
+seed_scenario ci-gave owner=life
+seed_scenario ci-resultat owner=life
+seed_scenario ci-stille owner=life
+seed_scenario ci-hendelse owner=life
+seed_scenario ci-hendelse-valgt owner=life
+seed_scenario ci-siste owner=life
+seed_scenario ci-ferdig owner=life
+seed_scenario midt-i-livet owner=life
+seed_scenario hendelse-venter owner=life
+seed_scenario siste-maned owner=life

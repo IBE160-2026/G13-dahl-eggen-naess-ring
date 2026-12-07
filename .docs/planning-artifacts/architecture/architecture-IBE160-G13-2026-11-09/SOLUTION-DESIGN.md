@@ -135,7 +135,7 @@ content/
   config/v1/       figures from Rule Set v1, each with source and date
   config/test-v1/  frozen figures for the worked examples
   library/v1/      events/ activities/ messages/ room/ shifts/ options/ expenses/ texts/, lists.yaml
-  library/test-v1/ the frozen test library for CI's seeded users
+  library/test-v1/ the test library for CI's seeded users (content PRs never touch it)
 ```
 
 - **A playthrough keeps the version it started with (NFR-4).** A changed figure or event only reaches games started afterwards.

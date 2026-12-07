@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7): the name of the (i) button on the wellbeing tile, read by screen
+# readers. A draft the group may polish.
+id: T-037
+version: 1
+kind: wellbeing
+key: info_label
+placeholders: []
+text: Hva er trivselsmålet?

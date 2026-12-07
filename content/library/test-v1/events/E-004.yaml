@@ -1,0 +1,27 @@
+id: E-004
+version: 1
+type: regular
+title: Skjermen sprakk
+text: >-
+  Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men
+  den virker fortsatt.
+mechanisms: [unexpected_expenses]
+age: {from: 15y0m, to: 19y11m}
+teaching_point: En buffer på sparekontoen gjør en uventet regning mindre skummel.
+lk20: [SAK01-01]
+source:
+  - param: price_phone_screen
+options:
+  - text: Reparere skjermen nå
+    effects:
+      - {kind: money, amount: -2500, card_payable: true}
+    stress: -3
+    social: 0
+    result: Du reparerte skjermen.
+    marker: Hel igjen
+    tip: Spør et uavhengig verksted om pris før du bestemmer deg.
+  - text: Leve med sprekkene
+    stress: 4
+    social: -1
+    result: Du lever med sprekkene.
+    marker: Sprukket

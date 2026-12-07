@@ -5,6 +5,8 @@ playwright-report/
 test-results/
 next-env.d.ts
 
-# The lockfile and the generated API types
+# The lockfile, the generated API types and the view fixtures `python -m app.cli
+# dump-view-fixtures` writes (Story 2.9)
 package-lock.json
 src/shared/api/schema.d.ts
+src/shared/test/fixtures/views/

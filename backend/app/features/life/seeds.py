@@ -1,0 +1,227 @@
+"""The Epic 2 seed scenarios (Story 2.9, AD-20, AD-21 «CLI, jobs, seeds»). Pure.
+
+`python -m app.cli seed` makes one user per scenario by scripted play from month 1
+through the one pipeline (AD-4), never by writing state. There are two sets:
+
+- **CI users** (`ci-*`) replay stored choices on `config/test-v1` + `library/test-v1`,
+  so their states are exact: every target must equal. `dump-view-fixtures` writes their
+  player views for the Vitest fixtures, so a content PR on a play library never moves
+  one.
+- **Examiner users** play a rule, `first_free_option`, on the newest library, so they
+  follow content PRs; their targets are ranges, and a miss warns while that library is
+  unfrozen and fails once it is frozen (AD-7).
+
+A rule is a pure function of the player view, so later stories add their users the
+same way: 7.1 one that keeps a wage until 18, 7.7 one that lets the money run out, 10.5
+one per ending. `seed_facts` reads the facts every target names from a user's state and
+view.
+"""
+
+from typing import Any
+
+from pydantic import BaseModel
+
+from app.shared.engine.content_model import LifeGoal
+from app.shared.engine.kernel import SeedRule, SeedScenario
+from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.state import GameCore, section
+
+# The CI users' starter set (AD-14): pinned by the start override.
+CI_LIBRARY = "test-v1"
+CI_GOAL: LifeGoal = "save_big"
+# «Lilla genser», as the hand-written fixtures had it.
+CI_LOOK = "look-4"
+# «Spar halvparten, bruk resten»: it leaves the current account at 0, so an event's paid
+# option is locked with its «Mangler» text.
+CI_GIFT_OPTION = 1
+# The CI users' seed, picked so that April draws an event with a locked option.
+CI_SEED = 28
+# The examiner users' seed.
+EXAMINER_SEED = 20_261_207
+
+
+def start(library_version: str = CI_LIBRARY, life_goal: LifeGoal = CI_GOAL) -> dict[str, Any]:
+    return {"type": "start", "life_goal": life_goal, "library_version": library_version}
+
+
+def look(look_id: str = CI_LOOK) -> dict[str, Any]:
+    return {"type": "avatar_choice", "look": look_id}
+
+
+def gift(option: int = CI_GIFT_OPTION) -> dict[str, Any]:
+    return {"type": "gift_choice", "option": option}
+
+
+def choose(option: int) -> dict[str, Any]:
+    """An event choice: the option's index in the month's event."""
+    return {"type": "event_choice", "option": option}
+
+
+def continues(n: int) -> tuple[dict[str, Any], ...]:
+    """`n` continues; the seed CLI fills in each one's `plan_version` from the view."""
+    return tuple({"type": "continue", "plan_version": 0} for _ in range(n))
+
+
+def first_free_option(goal: LifeGoal, until_month: int) -> SeedRule:
+    """The examiner rule: from the view alone, the first thing a player could do.
+
+    Before the start, a start with the library the view shows; then the first look, the
+    first gift option shown, the first option of the month's event that isn't locked,
+    and `continue`. It stops (None) once the open month is `until_month`, or the life
+    isn't active. An event with every option locked is an error.
+    """
+
+    def rule(view: BaseModel) -> dict[str, Any] | None:
+        shown: Any = view
+        if shown.status == "none":
+            return start(shown.start.library_version, goal)
+        if shown.status != "active" or shown.calendar.month == until_month:
+            return None
+        if shown.pending == "setup_avatar":
+            return look(shown.avatar.looks[0].id)
+        if shown.pending == "setup_gift":
+            return gift(shown.gift.options[0].option)
+        if shown.pending == "event":
+            free = [option.option for option in shown.event.options if not option.locked]
+            if not free:
+                raise ValueError(f"every option of event {shown.event.event_id} is locked")
+            return choose(free[0])
+        return {"type": "continue", "plan_version": shown.plan_version}
+
+    return rule
+
+
+def seed_facts(state: BaseModel | None, view: BaseModel) -> dict[str, Any]:
+    """The facts a target names: `month`, `age`, `status`, `pending` and `balance` (the
+    current account in kroner). With no playthrough only `status` and `pending` have a
+    value."""
+    shown: Any = view
+    if state is None:
+        return {"month": None, "age": None, "status": "none", "pending": "none", "balance": None}
+    core = section(state, GameCore)
+    return {
+        "month": core.current_month,
+        "age": shown.calendar.age if shown.calendar is not None else None,
+        "status": core.status,
+        "pending": shown.pending,
+        "balance": section(state, LedgerSection).current.amount,
+    }
+
+
+# --- the CI set: stored choices on test-v1 -------------------------------------------------
+
+CI_START = (start(),)
+CI_GAVE = (*CI_START, look())
+CI_RESULTAT = (*CI_GAVE, gift())
+# Month 1 continued: a quiet February.
+CI_STILLE = (*CI_RESULTAT, *continues(1))
+# February and March continued: April's drawn event waits.
+CI_HENDELSE = (*CI_STILLE, *continues(2))
+CI_HENDELSE_VALGT = (*CI_HENDELSE, choose(1))
+# The rest of the life up to month 60's hub: three months to each active month, whose
+# drawn event is answered with an option the view doesn't lock (the current account
+# stays at 0), until test-v1's events run out after month 28. The draws come from
+# `CI_SEED` on test-v1: a draw that moves makes the seed's targets fail.
+CI_EVENT_OPTIONS = (1, 1, 0, 2, 0, 0, 2, 0)
+CI_SISTE = (
+    *CI_HENDELSE_VALGT,
+    *(action for option in CI_EVENT_OPTIONS for action in (*continues(3), choose(option))),
+    *continues(32),
+)
+CI_FERDIG = (*CI_SISTE, *continues(1))
+
+CI_SCENARIOS: tuple[SeedScenario, ...] = (
+    SeedScenario(
+        name="ci-ny",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        targets={"status": "none", "pending": "none"},
+    ),
+    SeedScenario(
+        name="ci-start",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_START,
+        targets={"month": 1, "status": "active", "pending": "setup_avatar", "balance": 19_000},
+    ),
+    SeedScenario(
+        name="ci-gave",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_GAVE,
+        targets={"month": 1, "status": "active", "pending": "setup_gift", "balance": 19_000},
+    ),
+    SeedScenario(
+        name="ci-resultat",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_RESULTAT,
+        targets={"month": 1, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-stille",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_STILLE,
+        targets={"month": 2, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-hendelse",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_HENDELSE,
+        targets={"month": 4, "status": "active", "pending": "event", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-hendelse-valgt",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_HENDELSE_VALGT,
+        targets={"month": 4, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-siste",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_SISTE,
+        targets={"month": 60, "age": 19, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-ferdig",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_FERDIG,
+        targets={"month": 60, "age": 19, "status": "completed", "pending": "none", "balance": 0},
+    ),
+)
+
+# --- the examiner set: a rule on the newest library -----------------------------------------
+
+EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
+    SeedScenario(
+        name="midt-i-livet",
+        seed=EXAMINER_SEED,
+        rule=first_free_option("save_big", 30),
+        targets={"month": 30, "status": "active", "pending": "none"},
+        ranges={"age": (17, 17), "balance": (0, None)},
+        nickname="Ola",
+    ),
+    SeedScenario(
+        name="hendelse-venter",
+        seed=EXAMINER_SEED,
+        rule=first_free_option("debt_free", 4),
+        targets={"month": 4, "status": "active", "pending": "event"},
+        ranges={"age": (15, 15), "balance": (0, None)},
+        nickname="Kari",
+    ),
+    SeedScenario(
+        name="siste-maned",
+        seed=EXAMINER_SEED,
+        rule=first_free_option("experience", 60),
+        targets={"month": 60, "status": "active", "pending": "none"},
+        ranges={"age": (19, 19), "balance": (0, None)},
+        nickname="Nora",
+    ),
+)
+
+SCENARIOS = CI_SCENARIOS + EXAMINER_SCENARIOS

@@ -20,6 +20,7 @@ pytestmark = pytest.mark.skipif(SH is None, reason="needs sh")
 WAIT = "python -m app.cli schema wait"
 UPGRADE = "python -m app.cli schema upgrade"
 CHECK_HEAD = "python -m app.cli schema check-head"
+SEED = "python -m app.cli seed --if-empty"
 UVICORN = (
     "uvicorn --factory app.main:make_app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log"
 )
@@ -65,8 +66,17 @@ def test_playtest_refuses_to_start_when_the_schema_isnt_at_head(tmp_path: Path) 
     assert calls == [WAIT, CHECK_HEAD]
 
 
-def test_local_waits_and_migrates(tmp_path: Path) -> None:
-    assert _run(tmp_path, "local") == [WAIT, UPGRADE, UVICORN]
+def test_local_waits_migrates_and_seeds_an_empty_database(tmp_path: Path) -> None:
+    assert _run(tmp_path, "local") == [WAIT, UPGRADE, SEED, UVICORN]
+
+
+def test_a_failing_local_seed_still_starts_uvicorn(tmp_path: Path) -> None:
+    # An examiner's stack must start; pytest catches a broken seed before the merge.
+    assert _run(tmp_path, "local", fail_on=SEED) == [WAIT, UPGRADE, SEED, UVICORN]
+
+
+def test_ci_migrates_but_doesnt_seed(tmp_path: Path) -> None:
+    assert _run(tmp_path, "ci") == [WAIT, UPGRADE, UVICORN]
 
 
 def test_arguments_run_as_given_and_nothing_else(tmp_path: Path) -> None:

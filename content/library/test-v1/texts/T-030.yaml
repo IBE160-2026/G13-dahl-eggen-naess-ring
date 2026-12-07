@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.6): stands in for the CTA once the life is completed, until Story 4.4
+# builds the ending. A draft the group may polish.
+id: T-030
+version: 1
+kind: hub
+key: completed
+placeholders: []
+text: Livet ditt er ferdig. Slutten kommer snart.

@@ -18,6 +18,7 @@ import {
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
+  EVENT_RESULT_ID,
   EVENT_TITLE,
   EVENT_VIEW,
   HUB,
@@ -33,9 +34,12 @@ import {
   SETUP_ENVELOPE,
   SETUP_VIEW,
   envelope,
+  withRoom,
 } from "@/shared/test/fixtures/envelopes";
 
-const GIFT_HEADING = "Du har fått 18\u00a0000\u00a0kr";
+const GIFT_HEADING = SETUP_VIEW.gift!.heading;
+// «Sett alt på sparekontoen», with the drawn gift's amount from the view.
+const SAVE_ALL = SETUP_VIEW.gift!.options[0];
 const AVATAR_HEADING = "Hvordan ser du ut?";
 
 const replace = vi.fn();
@@ -117,7 +121,7 @@ const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" }
 
 describe("/hjem, the game root", () => {
   it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(HUB_VIEW)) });
     render(<HjemStatus />);
     await expectHub();
     expect(announce).not.toHaveBeenCalled();
@@ -199,7 +203,7 @@ describe("/hjem, the game root", () => {
   });
 
   it("resumes on the look step with no recap, the goal not asked, «Blå genser» checked", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(AVATAR_VIEW) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(AVATAR_VIEW)) });
     render(<HjemStatus />);
     expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
     expect(document.title).toBe("Utseende · LifeMode");
@@ -255,7 +259,7 @@ describe("/hjem, the game root", () => {
   });
 
   it("goes straight to the gift for a started life: one image, options as buttons", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(SETUP_VIEW)) });
     render(<HjemStatus />);
     expect(await screen.findByRole("heading", { level: 1, name: GIFT_HEADING })).toHaveFocus();
     expect(announce).not.toHaveBeenCalled();
@@ -266,7 +270,9 @@ describe("/hjem, the game root", () => {
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(
-      screen.getByRole("button", { name: /Sett alt på sparekontoen.*18\u00a0000\u00a0kr spart/ }),
+      screen.getByRole("button", {
+        name: (name) => name.includes(SAVE_ALL.text) && name.includes(SAVE_ALL.amount_text),
+      }),
     ).toBeInTheDocument();
     // The timeline is inert: nothing in it is focusable, and «Meny» is the only link.
     expect(screen.getByTestId("timeline")).toHaveAttribute("inert");
@@ -295,8 +301,8 @@ describe("/hjem, the game root", () => {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
     // Only the chosen option reads «Lagrer …»; the others keep their amount.
-    expect(screen.getByRole("button", { name: /Sett alt på sparekontoen/ })).toHaveTextContent(
-      /18.000.kr spart/,
+    expect(screen.getByRole("button", { name: /Sett alt på sparekontoen/ }).textContent).toContain(
+      SAVE_ALL.amount_text,
     );
     expect(screen.getAllByText("Lagrer …")).toHaveLength(1);
 
@@ -396,10 +402,14 @@ describe("/hjem, the game root", () => {
   it("closes the gift's result first, then shows the event with focus and one announcement", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
-    // The gift's answer names its result; the month's event is already stored with it.
+    // The gift's answer names its result, and an event is already stored with it. Month 1
+    // never draws one, so the seeded April event view gets the gift's result here.
     postAction.mockResolvedValue({
       kind: "ok",
-      data: envelope(EVENT_VIEW, { result: { result_id: "1-1", replayed: false } }),
+      data: envelope(
+        { ...EVENT_VIEW, results: HUB_VIEW.results },
+        { result: { result_id: HUB_VIEW.results[0].id, replayed: false } },
+      ),
     });
     render(<HjemStatus />);
     await user.click(await screen.findByRole("button", { name: /Spar halvparten/ }));
@@ -426,7 +436,7 @@ describe("/hjem, the game root", () => {
     await user.click(live);
     expect(postAction).toHaveBeenCalledOnce();
     expect(postAction.mock.calls[0][0]).toMatchObject({
-      month: 1,
+      month: EVENT_VIEW.calendar!.month,
       action: { type: "event_choice", option: 1 },
     });
     expect(live).toHaveTextContent("Lagrer …");
@@ -445,18 +455,19 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Du lever med sprekkene. · LifeMode");
     expect(announce).toHaveBeenLastCalledWith("Du lever med sprekkene.");
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
-    await expectHub();
+    await expectHub(EVENT_DONE_VIEW.hub!.heading);
   });
 
   it("fills the event's and the result's scenes with the view's room (Story 8.1)", async () => {
     const user = userEvent.setup();
     const owned = { layer: "moped", state: "owned", picture: "moped" };
     const ownedAlt = "Mopeden står utenfor vinduet, og hjelmen ligger på esken.";
+    const room = withRoom(EVENT_VIEW).room!;
     const eventView: PlayerView = {
       ...EVENT_VIEW,
       room: {
-        ...EVENT_VIEW.room!,
-        layers: [owned, ...EVENT_VIEW.room!.layers.slice(1)],
+        ...room,
+        layers: [owned, ...room.layers.slice(1)],
         alt: ownedAlt,
       },
     };
@@ -481,9 +492,8 @@ describe("/hjem, the game root", () => {
         ],
         alt: "Det står ingen moped utenfor vinduet. Mobilen er sprukket.",
         results: [
-          ...EVENT_DONE_VIEW.room!.results.slice(0, 1),
           {
-            result_id: "1-2",
+            result_id: EVENT_RESULT_ID,
             outcomes: [{ direction: "same", text: cracked }],
             alt: crackedAlt,
           },
@@ -494,7 +504,7 @@ describe("/hjem, the game root", () => {
     await act(async () =>
       answer({
         kind: "ok",
-        data: envelope(done, { result: { result_id: "1-2", replayed: false } }),
+        data: envelope(done, { result: { result_id: EVENT_RESULT_ID, replayed: false } }),
       }),
     );
     await screen.findByRole("heading", { level: 1, name: "Du lever med sprekkene." });
@@ -527,7 +537,7 @@ describe("/hjem, the game root", () => {
   it("a reload after the event choice shows the hub, no result gate", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(EVENT_DONE_VIEW) });
     render(<HjemStatus />);
-    await expectHub();
+    await expectHub(EVENT_DONE_VIEW.hub!.heading);
   });
 
   it("a reload after the choice shows no result gate", async () => {
@@ -709,9 +719,10 @@ describe("/hjem, the game root", () => {
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
     // No CTA: the wellbeing tile's (i) is the only button, on month 60's figures.
     expect(screen.getAllByRole("button")).toEqual([INFO()]);
-    expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(
-      "Snittet ditt er 61. Trivselsmålet er 50.",
-    );
+    // Month 60's footer leads with the average (ci-ferdig).
+    const footer = COMPLETED_VIEW.wellbeing!.footer;
+    expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
+    expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {

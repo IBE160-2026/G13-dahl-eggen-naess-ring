@@ -1,0 +1,6 @@
+# Surface 13: the last outcome line while the room doesn't change (room layers: Epic 8).
+id: T-015
+version: 1
+kind: result
+key: outcome.room_same
+text: Rommet er som før.
