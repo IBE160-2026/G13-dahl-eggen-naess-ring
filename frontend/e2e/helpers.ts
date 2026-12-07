@@ -38,7 +38,26 @@ export async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/** Playwright's Firefox (build 1572) crashes the tab when an ARIA element reflection
+ *  property such as `ariaLabelledByElements` is read from both the page's world and
+ *  Playwright's isolated one, in either order (#256). Role queries read it in the isolated
+ *  world, axe in the page's. This removes the properties from the page's world only, so
+ *  axe falls back to the `aria-*` id attributes. That gives the same answer as long as
+ *  every referenced id exists (a broken one is still reported) and the app never sets
+ *  or reads the properties, which it doesn't. They stay gone until the next full page
+ *  load. Playwright's role queries keep their own copy. Main frame only: the app has no
+ *  iframes. */
+async function dropAriaElementReflection(page: Page) {
+  if (page.context().browser()?.browserType().name() !== "firefox") return;
+  await page.evaluate(() => {
+    for (const name of Object.getOwnPropertyNames(Element.prototype)) {
+      if (/^aria\w+Elements?$/.test(name)) Reflect.deleteProperty(Element.prototype, name);
+    }
+  });
+}
+
 export async function expectNoSeriousAxeFindings(page: Page) {
+  await dropAriaElementReflection(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const serious = results.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

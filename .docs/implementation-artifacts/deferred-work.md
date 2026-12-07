@@ -154,3 +154,9 @@
 ## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
 
 - A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
+
+## Deferred from: spec-gh-256-firefox-axe-crash.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-256-firefox-axe-crash.md`
+  summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
+  evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
