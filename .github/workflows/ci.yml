@@ -88,6 +88,12 @@ jobs:
         working-directory: backend
         run: uv run pytest tests/test_schema.py
 
+      # The seed users made by scripted play (CI targets exact), and the committed Vitest
+      # view fixtures equal to a fresh dump (Story 2.9).
+      - name: Seed states and view fixtures (AD-14, AD-20)
+        working-directory: backend
+        run: uv run pytest tests/test_seed.py
+
       - name: Other tests on Postgres 17
         working-directory: backend
         run: >-
@@ -95,6 +101,7 @@ jobs:
           --ignore=tests/test_boundaries.py
           --ignore=tests/test_openapi.py
           --ignore=tests/test_schema.py
+          --ignore=tests/test_seed.py
           --ignore=tests/test_month_p90.py
 
       # A seeded life on the play library; fails when the p90 of its 60 `continue`s is

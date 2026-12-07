@@ -1,0 +1,9 @@
+# Surface 13 (Story 2.7, FR-13): the wellbeing chip for the choice's stress effect, shown
+# only when it isn't 0. The engine writes the sign («+3», «−2»). A draft the group may
+# polish.
+id: T-034
+version: 1
+kind: result
+key: chip.stress
+placeholders: [points]
+text: "Stress {points}"

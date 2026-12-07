@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_VIEW,
   HUB_VIEW,
@@ -177,10 +178,11 @@ describe("sendAction", () => {
   it.each(["wrong_month", "already_chosen", "wrong_step", "plan_changed"])(
     "the turn refusal %s takes its view and shows the other-device line",
     async (code) => {
+      // Another device chose first: its view is newer than the event's.
       accept(EVENT_ENVELOPE);
-      postAction.mockResolvedValue(refusal(409, code, HUB_VIEW));
+      postAction.mockResolvedValue(refusal(409, code, EVENT_DONE_VIEW));
       expect(await sendAction({ type: "event_choice", option: 1 }, EVENT_VIEW)).toBe("refused");
-      expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+      expect(getSnapshot().envelope?.state).toEqual(EVENT_DONE_VIEW);
       expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
       expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
       expect(getSnapshot().pendingAction).toBeNull();

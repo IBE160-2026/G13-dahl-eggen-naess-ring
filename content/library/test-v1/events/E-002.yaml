@@ -1,0 +1,34 @@
+id: E-002
+version: 1
+type: regular
+title: Seriekveld
+text: >-
+  Alle i klassen snakker om den samme serien. Den ligger bare på én strømmetjeneste,
+  og du har den ikke.
+mechanisms: [fixed_costs, everyday_spending]
+age: {from: 15y0m, to: 19y11m}
+sender:
+  id: ida
+  text: Har du sett siste episode? Vi må snakke om slutten!
+teaching_point: Flere små abonnementer kan til sammen koste mer enn du tror.
+lk20: [MAT01-06]
+source:
+  - param: price_video_streaming
+options:
+  - text: Skaffe deg et eget abonnement
+    effects:
+      - {kind: monthly_cost, amount: 119, card_payable: true}
+    stress: -1
+    social: 4
+    result: Du skaffet deg et eget abonnement.
+    marker: Eget abo
+  - text: Se serien hjemme hos Ida i helgene
+    stress: 0
+    social: 3
+    result: Du ser serien hos Ida i helgene.
+    marker: Hos Ida
+  - text: Droppe serien
+    stress: 1
+    social: -2
+    result: Du droppet serien.
+    marker: Droppet

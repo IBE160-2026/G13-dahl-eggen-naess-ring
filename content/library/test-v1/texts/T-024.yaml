@@ -1,0 +1,7 @@
+# Surface 12: the label of the monthly fixed costs fact.
+id: T-024
+version: 1
+kind: event
+key: fact.fixed
+placeholders: []
+text: Faste utgifter

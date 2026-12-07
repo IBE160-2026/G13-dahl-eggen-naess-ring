@@ -1,0 +1,7 @@
+# Library test-v1, built for config test-v1 (AD-7, AD-14): the starter set the CI seed
+# users play (Story 2.9), a copy of library v1 when it was made. Never a candidate for a
+# playthrough. Content PRs never touch it: only engine stories edit it, e.g. to add a
+# text key the engine requires, and then they rerun the seed and the fixture dump.
+# Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
+config: test-v1
+frozen: false

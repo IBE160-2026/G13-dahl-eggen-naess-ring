@@ -1,0 +1,6 @@
+# The life-goal screen (surface 05, FR-9). The engine writes the target beside the name.
+id: T-006
+version: 1
+kind: start
+key: goal_meaning.debt_free
+text: På konto hele det siste året, og ingen gjeld
