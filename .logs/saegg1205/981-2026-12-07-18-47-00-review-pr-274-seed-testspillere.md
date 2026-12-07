@@ -46,7 +46,13 @@ Review av PR #274 fra sarahnaess. Den gjelder Story 2.9: testspillere som seedes
   - `77d6b90`: T-034 er kopiert til `library/test-v1`, og visningene er dumpet på nytt i en engangsdatabase. Bare januar-setningen i `ci-start`, `ci-gave` og `ci-resultat` endret seg. Setningen ligger også i oppsettvisningene, men huben vises ikke under oppsettet (`HjemStatus.tsx`).
   - Tester: backend 1142 passed (uten p90-testen), ruff rent, `content check` uten feil og med 8 advarsler. Frontend lint, typecheck og format rene, Vitest 434 passed.
 - **Kommentar på #274:** `dump-view-fixtures` skriver CRLF på Windows (`cli.py:559`), og `newline="\n"` foreslås: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#issuecomment-7491421519
+- **#275 synket med main** etter at #270 (Story 2.7) ble merget, i `76ff6ca` på `story/2.6-januartekst`, som er pushet.
+  - #270 brukte T-034 til «Stress {points}», så januarteksten har fått **T-054**.
+  - Konfliktene i `content_model.py` (hub og wellbeing), `test_content_loader.py` (T-001–T-054) og `HjemStatus.test.tsx` (FIRST_SUMMARY og (i)-knappen) er løst. Spec 2.6 nevner den nye ID-en.
+  - Tester: backend 1202 passed, `content check` uten feil, ruff rent, frontend rent og Vitest 442 passed.
+  - PR-teksten til #275 er oppdatert, og det er lagt en kommentar i #281.
+  - Synk-grenen har fortsatt T-034 i `test-v1`, og den må byttes til T-054.
 
 ### Åpne punkter
-- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Dette er forberedt lokalt, og det som gjenstår er å merge main inn etter #274 og pushe til #275. (#281)
+- Synk PR #275 med main etter at #274 er merget. T-034 må inn i `library/test-v1`, `seed` og `dump-view-fixtures` må kjøres på nytt, og `envelopes.ts` må løses mot de dumpede visningene. Dette er forberedt lokalt, og det som gjenstår er å merge main inn etter #274, bytte T-034 til T-054 i `test-v1` og pushe til #275. (#281)
 - Beslutning til gruppa: slå på «Require branches to be up to date before merging» for `main`. Det krever en admin. (#282)
