@@ -1,10 +1,17 @@
-"""The `life` slice's view parts (AD-13): `start`, `life`, `avatar`, `gift` and `event`. Pure.
+"""The `life` slice's view parts (AD-13): `start`, `life`, `avatar`, `gift`, `event` and
+`wellbeing`. Pure.
 
-Every text comes from the library (`texts/` of kinds `start`, `avatar`, `gift` and
-`event`, the looks in `lists.yaml`, the gift event and the month's event), and every
-amount is formatted by the engine's `format_kroner`; the frontend never computes or
+Every text comes from the library (`texts/` of kinds `start`, `avatar`, `gift`, `event`
+and `wellbeing`, the looks in `lists.yaml`, the gift event and the month's event), and
+every amount is formatted by the engine's `format_kroner`; the frontend never computes or
 formats an amount. The nickname is filled in here, at view time. No part carries an
 option's wellbeing effect before the pick (FR-13, AD-13).
+
+The `wellbeing` part (Story 2.7, FR-33, UX-DR13) is the hub's tile: the open month's
+rule 12 result from `shared/engine/wellbeing.py`, the choices made so far included,
+computed on the live state and never stored; a completed life shows month 60's stored
+figures. Each figure carries its band from the engine's one band function and its word,
+so the frontend never computes or bands a figure.
 """
 
 from collections.abc import Callable
@@ -20,13 +27,21 @@ from app.shared.engine.context import ViewContext
 from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
 from app.shared.engine.format import format_kroner, render
 from app.shared.engine.ledger import LedgerSection
-from app.shared.engine.state import section
+from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import SceneView
+from app.shared.engine.wellbeing import (
+    Band,
+    average_from_19,
+    band,
+    month_figures,
+    stored_month,
+)
 
 TEXT_KIND = "start"
 AVATAR_TEXTS = "avatar"
 GIFT_TEXTS = "gift"
 EVENT_TEXTS = "event"
+WELLBEING_TEXTS = "wellbeing"
 # The look the scene shows while none is stored (FR-10): before the look step, and in a
 # playthrough from before Story 2.4 that is past the gift.
 DEFAULT_LOOK = "look-1"
@@ -324,4 +339,101 @@ def build_event(vctx: ViewContext) -> EventPart | None:
             _option_view(vctx, index, option, book.current.amount)
             for index, option in enumerate(event.options)
         ],
+    )
+
+
+class WellbeingFigure(BaseModel):
+    """A wellbeing figure (AD-13): the integer shown, its band and the band's word."""
+
+    value: int
+    band: Band
+    # «Det går bra», «lavt», «ok»: the word is always shown beside the colour.
+    word: str
+
+
+class WellbeingPartLabels(BaseModel):
+    """The three bars' labels: «Stress», «Fritid», «Sosialt»."""
+
+    stress: str
+    free_time: str
+    social: str
+
+
+class WellbeingPart(BaseModel):
+    """The hub's wellbeing tile (FR-33, UX-DR13): the open month's figures."""
+
+    # «Trivsel», the tile's heading.
+    label: str
+    # The (i) button's name, «Hva er trivselsmålet?», and the sheet it opens.
+    info_label: str
+    info_title: str
+    info_body: str
+    # The score out of 100, with the pill's band and word.
+    score: WellbeingFigure
+    # The raw stress (its band is on 100 − stress), free time and social life.
+    stress: WellbeingFigure
+    free_time: WellbeingFigure
+    social: WellbeingFigure
+    part_labels: WellbeingPartLabels
+    # The average over the closed months from 19, banded; null until month 19 is closed.
+    average: WellbeingFigure | None
+    # «Snittet ditt er 61. Trivselsmålet er 50.», or only the trivselsmål before month 20.
+    footer: str
+
+
+def _wellbeing_text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(WELLBEING_TEXTS, key).text, params or {})
+
+
+def build_wellbeing(vctx: ViewContext) -> WellbeingPart | None:
+    """Null with no row, no life goal, or an ended life; a completed life reads month 60's
+    stored figures, an active one the open month's rule 12 result (not stored)."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None or vctx.facts["life_goal"] is None:
+        return None
+    core = section(state, GameCore)
+    if core.status == "completed":
+        stored = stored_month(state, LAST_MONTH)
+        if stored is None:
+            return None
+        values = (stored.score, stored.stress, stored.free_time, stored.social)
+    elif core.status == "active":
+        figures = month_figures(state, config, vctx.facts, core.current_month)
+        if figures is None:
+            return None
+        values = (figures.score, figures.stress, figures.free_time, figures.social)
+    else:
+        return None
+    threshold = config.figures.wellbeing_threshold.value
+    offset = config.figures.wellbeing_band_offset.value
+
+    def figure(value: int, words: str, *, inverted: bool = False) -> WellbeingFigure:
+        level = band(value, threshold, offset, inverted=inverted)
+        return WellbeingFigure(
+            value=value, band=level, word=_wellbeing_text(library, f"{words}.{level}")
+        )
+
+    score, stress, free_time, social = values
+    average_value = average_from_19(state)
+    average = figure(average_value, "score") if average_value is not None else None
+    footer = _wellbeing_text(library, "footer.threshold", {"threshold": str(threshold)})
+    if average is not None:
+        lead = _wellbeing_text(library, "footer.average", {"average": str(average.value)})
+        footer = f"{lead} {footer}"
+    return WellbeingPart(
+        label=_wellbeing_text(library, "label"),
+        info_label=_wellbeing_text(library, "info_label"),
+        info_title=_wellbeing_text(library, "info_title"),
+        info_body=_wellbeing_text(library, "info_body", {"threshold": str(threshold)}),
+        score=figure(score, "score"),
+        stress=figure(stress, "stress", inverted=True),
+        free_time=figure(free_time, "level"),
+        social=figure(social, "level"),
+        part_labels=WellbeingPartLabels(
+            stress=_wellbeing_text(library, "part.stress"),
+            free_time=_wellbeing_text(library, "part.free_time"),
+            social=_wellbeing_text(library, "part.social"),
+        ),
+        average=average,
+        footer=footer,
     )

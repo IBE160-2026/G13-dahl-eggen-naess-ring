@@ -13,11 +13,14 @@
 // move), an active month on its event. A completed life has no CTA: the engine's text
 // stands in for it until the ending exists (Story 4.4), and «Meny» still works. The CTA
 // shows only while nothing is pending: the engine refuses continue then (cannot_continue),
-// so a hub reached with a step still open offers no button that always fails. The money
+// so a hub reached with a step still open offers no button that always fails. Under
+// «Denne måneden» the wellbeing tile shows the view's figures (Story 2.7), full width
+// until Epic 3's bank tile sits beside it. The money
 // chips under «Denne måneden» come with Epics 3 and 6; the scene has no stickers until an
 // area is built. Below 768px the CTA is fixed at the bottom; the page keeps 150px clear
 // under the focused control (EXPERIENCE «Focus not obscured»).
 import { useRouter } from "next/navigation";
+import { WellbeingTile } from "@/features/life/WellbeingTile";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
@@ -66,6 +69,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
         <h2 id="hub-month">{MONTH_HEADING}</h2>
         <p>{hub.summary}</p>
       </section>
+      {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
       {(chrome || stillTrying) && (
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
           {chrome}

@@ -1121,8 +1121,8 @@ So that I understand how my choices affect my life, not only my money (FR-33).
 **Given** the month closes
 **When** wellbeing is calculated under rule 12
 **Then** the score is the parts weighted by the life goal, each part and the score stay within 0-100, and weights, start values, monthly changes and the threshold come from config
-**And** an option's result shows its wellbeing chip from here on (Story 2.5)
-**And** from month 19 the view carries the average so far, rounded under rule 2, and null before that
+**And** an option's result shows its wellbeing chip from here on (Story 2.5): one chip per part that isn't 0, and none when both are 0
+**And** once month 19 is closed the view carries the average so far (months 19 to the last closed month), rounded under rule 2, and null before that, so it first shows on month 20's hub (FR-33, AD-13; reworded in Story 2.7, decided 2026-12-07)
 
 ### Story 2.8: Keep playing on a bad connection and on another device
 

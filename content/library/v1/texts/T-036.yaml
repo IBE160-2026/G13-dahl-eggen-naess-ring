@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7, UX-DR13): the wellbeing tile's label. A draft the group may
+# polish.
+id: T-036
+version: 1
+kind: wellbeing
+key: label
+placeholders: []
+text: Trivsel

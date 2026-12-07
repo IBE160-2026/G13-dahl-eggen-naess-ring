@@ -82,3 +82,26 @@ describe("Hub, the CTA (Story 2.8 rules)", () => {
     expect(sendAction.mock.calls[0][0]).toEqual(CONTINUE);
   });
 });
+
+describe("Hub, the wellbeing tile (Story 2.7)", () => {
+  it("shows the tile after «Denne måneden» when the view has wellbeing", () => {
+    show();
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    const tile = screen.getByRole("region", { name: "Trivsel" });
+    expect(month.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tile).toHaveTextContent("81/100 Det går bra");
+  });
+
+  it("shows no tile when the view has none", () => {
+    render(
+      <Hub
+        view={{ ...HUB_VIEW, wellbeing: null }}
+        hub={HUB_VIEW.hub!}
+        pendingAction={null}
+        offline={false}
+        chrome={null}
+      />,
+    );
+    expect(screen.queryByRole("region", { name: "Trivsel" })).toBeNull();
+  });
+});

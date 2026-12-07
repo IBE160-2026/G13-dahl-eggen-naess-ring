@@ -16,7 +16,7 @@ from app.shared.engine.content_model import EffectParams, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.effects import apply_effects
-from app.shared.engine.format import format_kroner, render
+from app.shared.engine.format import format_kroner, format_points, render
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
 from app.shared.engine.selection import SelectionSection, StoredItem
@@ -135,6 +135,7 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
         ("choices", "kernel"),
         ("results", "kernel"),
         ("selection", "kernel"),
+        ("wellbeing", "kernel"),
         ("notes", "notes"),
         ("other", "other"),
     ]
@@ -490,3 +491,14 @@ def test_an_action_may_change_another_slices_section_only_through_its_effect(
         # `other` owns an effect handler, but none ran: the write is refused (AD-21).
         with pytest.raises(KernelError, match="changed the section 'other' owned by 'other'"):
             apply(started, action, content_set(), 7, kernel)
+
+
+@pytest.mark.parametrize(("points", "text"), [(4, "+4"), (-2, "\u22122"), (0, "0"), (15, "+15")])
+def test_format_points(points: int, text: str) -> None:
+    assert format_points(points) == text
+
+
+@pytest.mark.parametrize("points", [True, False, 2.0, "4", None])
+def test_format_points_takes_only_whole_numbers(points: Any) -> None:
+    with pytest.raises(TypeError):
+        format_points(points)
