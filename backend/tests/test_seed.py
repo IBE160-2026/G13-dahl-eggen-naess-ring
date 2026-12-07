@@ -235,15 +235,43 @@ def test_the_dump_writes_the_files_and_removes_others(
     kernel: Kernel,
     tmp_path: Any,
 ) -> None:
-    (tmp_path / "gone.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "ci-gone.json").write_text("{}\n", encoding="utf-8")
+    # Only stale `ci-*.json` files go: a mistyped `--output` keeps every other file.
+    (tmp_path / "package.json").write_text("{}\n", encoding="utf-8")
     (tmp_path / "keep.txt").write_text("not a fixture\n", encoding="utf-8")
     assert asyncio.run(dump_view_fixtures(seed_settings, real_content, kernel, tmp_path)) == 0
     names = sorted(path.name for path in tmp_path.iterdir())
     expected = sorted(f"{s.name}.json" for s in kernel.seed_scenarios if s.is_ci)
-    assert names == sorted([*expected, "keep.txt"])
-    text_ = (tmp_path / "ci-hendelse.json").read_text(encoding="utf-8")
+    assert names == sorted([*expected, "keep.txt", "package.json"])
+    raw = (tmp_path / "ci-hendelse.json").read_bytes()
+    assert b"\r" not in raw, "LF line ends on every OS"
+    text_ = raw.decode("utf-8")
     assert text_.endswith("}\n")
     assert " " in text_, "non-ASCII is kept as written"
+
+
+def test_the_dump_uses_the_scenarios_nickname_not_the_stored_one(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # A nickname changed in a local database («Kallenavn» in the menu) never reaches a fixture.
+    email = seed_email("ci-resultat")
+    _rows(seed_settings, "UPDATE users SET nickname = 'Annet' WHERE email = :e", e=email)
+    try:
+        files = asyncio.run(view_fixtures(seed_settings, real_content, kernel))
+    finally:
+        _rows(seed_settings, "UPDATE users SET nickname = 'Mak' WHERE email = :e", e=email)
+    assert isinstance(files, dict)
+    assert "Annet" not in files["ci-resultat.json"]
+    on_disk = (FIXTURES_DIR / "ci-resultat.json").read_text(encoding="utf-8")
+    assert files["ci-resultat.json"] == on_disk
+
+
+def test_the_dump_refuses_a_ci_user_not_named_ci(
+    seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    odd = SeedScenario(name="odd", seed=1, library_version="test-v1", targets={"status": "none"})
+    refused = asyncio.run(view_fixtures(seed_settings, real_content, _only(kernel, odd)))
+    assert refused == "a CI seed user's name must start with 'ci-': odd"
 
 
 # --- runs on a seeded database ---------------------------------------------------------------

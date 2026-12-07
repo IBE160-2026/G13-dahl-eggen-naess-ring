@@ -27,8 +27,9 @@
   once it is frozen (AD-7). Every password is `testspiller`.
 - `python -m app.cli dump-view-fixtures [--output <dir>]`: write each CI seed user's
   player view as JSON for the Vitest fixtures (default
-  `frontend/src/shared/test/fixtures/views/`), and remove the folder's other JSON files
-  (AD-20). `tests/test_seed.py` fails when the committed files are stale.
+  `frontend/src/shared/test/fixtures/views/`), then remove the folder's other `ci-*.json`
+  files, so a mistyped `--output` never deletes another JSON file (AD-20).
+  `tests/test_seed.py` fails when the committed files are stale.
 - Every command a slice registers in the kernel (`add_cli_command`, AD-21), e.g.
   `python -m app.cli playtest ...` (Story 1.8).
 """
@@ -97,6 +98,8 @@ SEED_COMMAND = "python -m app.cli seed"
 FIXTURE_VERSIONS = ("test-v1", "test-v1")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES_DIR = REPO_ROOT / "frontend" / "src" / "shared" / "test" / "fixtures" / "views"
+# Every CI seed user's name starts with it, and the dump removes only stale files named so.
+CI_FIXTURE_PREFIX = "ci-"
 
 
 async def _database_error(database_url: str) -> str | None:
@@ -502,8 +505,16 @@ async def view_fixtures(
     settings: Settings, content: ContentSet, kernel: Kernel
 ) -> dict[str, str] | str:
     """Each CI seed user's view as `{<name>.json: text}`, rendered from
-    `FIXTURE_VERSIONS`; or the refusal naming the first user missing."""
+    `FIXTURE_VERSIONS` with the scenario's nickname, so a nickname changed in a local
+    database never reaches a fixture; or the refusal naming the first user missing."""
     files: dict[str, str] = {}
+    unnamed = [
+        s.name
+        for s in kernel.seed_scenarios
+        if s.is_ci and not s.name.startswith(CI_FIXTURE_PREFIX)
+    ]
+    if unnamed:
+        return f"a CI seed user's name must start with {CI_FIXTURE_PREFIX!r}: {', '.join(unnamed)}"
     engine = create_null_pool_engine(settings.database_url)
     try:
         async with create_sessionmaker(engine)() as db:
@@ -511,11 +522,7 @@ async def view_fixtures(
                 if not scenario.is_ci:
                     continue
                 user = (
-                    await db.execute(
-                        select(User.id, User.nickname).where(
-                            User.email == seed_email(scenario.name)
-                        )
-                    )
+                    await db.execute(select(User.id).where(User.email == seed_email(scenario.name)))
                 ).first()
                 document = None
                 if user is not None:
@@ -532,7 +539,7 @@ async def view_fixtures(
                     state,
                     content,
                     kernel,
-                    nickname=user.nickname,
+                    nickname=scenario.nickname,
                     start_versions=FIXTURE_VERSIONS,
                 )
                 files[f"{scenario.name}.json"] = render_fixture(shown)
@@ -545,19 +552,20 @@ async def dump_view_fixtures(
     settings: Settings, content: ContentSet, kernel: Kernel, output: Path
 ) -> int:
     """`dump-view-fixtures`' core: writes every file, then removes the folder's other
-    JSON files. Writes nothing when a CI user is missing."""
+    `ci-*.json` files, so a failed write never leaves the folder half emptied. Writes
+    nothing when a CI user is missing. The files get LF line ends on every OS."""
     files = await view_fixtures(settings, content, kernel)
     if isinstance(files, str):
         print(files, file=sys.stderr)
         return 1
     output.mkdir(parents=True, exist_ok=True)
-    for stale in sorted(output.glob("*.json")):
+    for name, rendered in files.items():
+        (output / name).write_text(rendered, encoding="utf-8", newline="\n")
+        print(f"wrote {name}")
+    for stale in sorted(output.glob(f"{CI_FIXTURE_PREFIX}*.json")):
         if stale.name not in files:
             stale.unlink()
             print(f"removed {stale.name}")
-    for name, rendered in files.items():
-        (output / name).write_text(rendered, encoding="utf-8")
-        print(f"wrote {name}")
     return 0
 
 
