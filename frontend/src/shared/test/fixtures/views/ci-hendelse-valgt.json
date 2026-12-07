@@ -50,7 +50,18 @@
   "playthrough_id": "ac5c94e5-495d-560e-890a-815b77023545",
   "results": [
     {
-      "chips": [],
+      "chips": [
+        {
+          "amount": 4,
+          "kind": "stress",
+          "text": "Stress +4"
+        },
+        {
+          "amount": -1,
+          "kind": "social",
+          "text": "Sosialt −1"
+        }
+      ],
       "heading": "Du lever med sprekkene.",
       "id": "4-1",
       "outcomes": [
@@ -67,5 +78,38 @@
   ],
   "start": null,
   "state_version": 7,
-  "status": "active"
+  "status": "active",
+  "wellbeing": {
+    "average": null,
+    "footer": "Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "value": 100,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "good",
+      "value": 80,
+      "word": "Det går bra"
+    },
+    "social": {
+      "band": "good",
+      "value": 61,
+      "word": "bra"
+    },
+    "stress": {
+      "band": "good",
+      "value": 20,
+      "word": "lavt"
+    }
+  }
 }

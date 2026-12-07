@@ -84,6 +84,25 @@ export const LAST_SUMMARY = LAST_MONTH_VIEW.hub!.summary;
  *  (ci-ferdig). */
 export const COMPLETED_VIEW = stage(ciFerdig);
 
+/** The wellbeing tile's texts and figures (Story 2.7, UX-DR13), from the dumped views:
+ *  January's start values before the gift (ci-start), January after the half-saved gift
+ *  (ci-resultat), and a completed life with its average (ci-ferdig). */
+export const WELLBEING_START = AVATAR_VIEW.wellbeing!;
+export const WELLBEING = HUB_VIEW.wellbeing!;
+/** Month 60's figures with every band showing, on ci-ferdig's wellbeing. The CI life ends
+ *  with every part «bra» (it saves and answers each event freely), so no seed user shows
+ *  the warn and bad bands; only the figures, words and footer are set here, and every
+ *  label and text comes from the dump. */
+export const WELLBEING_LATE: NonNullable<PlayerView["wellbeing"]> = {
+  ...COMPLETED_VIEW.wellbeing!,
+  score: { value: 54, band: "warn", word: "Helt ok" },
+  stress: { value: 45, band: "warn", word: "middels" },
+  free_time: { value: 76, band: "good", word: "bra" },
+  social: { value: 38, band: "bad", word: "lite" },
+  average: { value: 61, band: "good", word: "Det går bra" },
+  footer: "Snittet ditt er 61. Trivselsmålet er 50.",
+};
+
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
     result: null,

@@ -43,5 +43,6 @@
     "question": "Hva vil du ha klart når du fyller 20?"
   },
   "state_version": 0,
-  "status": "none"
+  "status": "none",
+  "wellbeing": null
 }

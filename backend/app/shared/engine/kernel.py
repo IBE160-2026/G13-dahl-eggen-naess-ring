@@ -18,10 +18,10 @@ kernel's `selection` section and the effect handlers: each option effect kind ha
 handler, registered by the slice `lists.yaml` names as its owner. Story 2.6 adds the
 month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 table, each
 `run(state, ctx, month) -> state`), the continue guards and the selection proposers, and
-every action member declares whether its effect starts next month. Story 2.9 adds the
-seed scenarios (AD-21 «CLI, jobs, seeds»): named test users the seed CLI makes by
-scripted play through the pipeline. The others come with the stories that first need
-them.
+every action member declares whether its effect starts next month. Story 2.7 adds the
+kernel's `wellbeing` section and its continue-phase step. Story 2.9 adds the seed
+scenarios (AD-21 «CLI, jobs, seeds»): named test users the seed CLI makes by scripted
+play through the pipeline. The others come with the stories that first need them.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -48,6 +48,7 @@ from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import ViewBase
+from app.shared.engine.wellbeing import WellbeingSection
 
 # The owner of the kernel's own registrations.
 KERNEL = "kernel"
@@ -59,6 +60,7 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("choices", ChoicesSection, CORE_SECTION_ORDER + 3),
     ("results", ResultsSection, CORE_SECTION_ORDER + 4),
     ("selection", SelectionSection, CORE_SECTION_ORDER + 5),
+    ("wellbeing", WellbeingSection, CORE_SECTION_ORDER + 6),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -68,9 +70,10 @@ _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 # phase for month M, then the kernel closes M; after month 60 it runs `after_last` with
 # month = 60 and the life is completed; otherwise it opens M + 1 and runs the `open`
 # phase for M + 1, ending with the selection step. `december_bsu` runs in December only.
-# The kernel's later steps join here with their stories: wellbeing after the planned
-# activities (Story 2.7), rule 8 before the close (Epic 7), `goals.record_month_end`
-# after it (Story 3.6) and the rule 13 check after month 60 (Story 4.4).
+# The kernel step `wellbeing` follows the planned activities (rule 12, Story 2.7; together
+# they are AD-4's `apply_plan`). The kernel's later steps join here with their stories:
+# rule 8 before the close (Epic 7), `goals.record_month_end` after it (Story 3.6) and the
+# rule 13 check after month 60 (Story 4.4).
 OPEN, CONTINUE, AFTER_LAST = "open", "continue", "after_last"
 SLOT, KERNEL_STEP = "slot", "kernel_step"
 MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
@@ -84,6 +87,7 @@ MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
     (OPEN, SLOT, "crisis_recheck"),
     (OPEN, KERNEL_STEP, "selection"),
     (CONTINUE, SLOT, "planned_activities"),
+    (CONTINUE, KERNEL_STEP, "wellbeing"),
     (CONTINUE, SLOT, "december_bsu"),
     (CONTINUE, KERNEL_STEP, "close_month"),
     (AFTER_LAST, SLOT, "ending"),

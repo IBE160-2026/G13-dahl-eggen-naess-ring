@@ -78,5 +78,42 @@
     "question": "Hva vil du ha klart når du fyller 20?"
   },
   "state_version": 72,
-  "status": "completed"
+  "status": "completed",
+  "wellbeing": {
+    "average": {
+      "band": "good",
+      "value": 89,
+      "word": "Det går bra"
+    },
+    "footer": "Snittet ditt er 89. Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "value": 100,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "good",
+      "value": 89,
+      "word": "Det går bra"
+    },
+    "social": {
+      "band": "good",
+      "value": 78,
+      "word": "bra"
+    },
+    "stress": {
+      "band": "good",
+      "value": 10,
+      "word": "lavt"
+    }
+  }
 }

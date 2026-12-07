@@ -900,8 +900,20 @@ def test_a_gift_choice_moves_the_money_and_shows_the_result(
     (entry,) = after["results"]
     assert entry["id"] == "1-1"
     assert entry["heading"] == "Du sparte alt."
-    assert [c["kind"] for c in entry["chips"]] == ["saved"]
+    # Saving all: stress −2 and social −2 show as wellbeing chips after the money (Story 2.7).
+    assert [(c["kind"], c["text"]) for c in entry["chips"]][1:] == [
+        ("stress", "Stress \u22122"),
+        ("social", "Sosialt \u22122"),
+    ]
+    assert entry["chips"][0]["kind"] == "saved"
     assert [o["direction"] for o in entry["outcomes"]] == ["up", "down", "same"]
+    # The hub's wellbeing tile moves with the choice before continue: 18 (no fall at or
+    # under 20), free time 100, social 58; 0.4 × 82 + 30 + 17.4 = 80.2.
+    tile = after["wellbeing"]
+    assert (tile["score"]["value"], tile["score"]["band"]) == (80, "good")
+    assert [tile[part]["value"] for part in ("stress", "free_time", "social")] == [18, 100, 58]
+    assert tile["average"] is None
+    assert tile["footer"] == "Trivselsmålet er 50."
 
     (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(state["playthrough_id"]))
     assert row.state_version == 3
@@ -1109,9 +1121,15 @@ def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
             "missing_text": None,
         },
     ]
-    # No wellbeing effect of an option before the pick (FR-13, AD-13).
-    raw = client.get("/api/game").text
-    assert "stress" not in raw and "social" not in raw
+    # No wellbeing effect of an option before the pick (FR-13, AD-13): the event part's
+    # options carry no stress or social field (the wellbeing tile and the gift's result
+    # chips name them, so the whole view can't be searched).
+    shown = client.get("/api/game").json()["state"]
+    event = json.dumps(shown["event"])
+    assert "stress" not in event and "social" not in event
+    # No other part names them either: only the tile and the results do.
+    rest = json.dumps({k: v for k, v in shown.items() if k not in ("wellbeing", "results")})
+    assert "stress" not in rest and "social" not in rest
 
 
 def test_an_event_choice_pays_records_and_shows_the_result(
@@ -1131,7 +1149,11 @@ def test_an_event_choice_pays_records_and_shows_the_result(
     entry = after["results"][-1]
     assert entry["id"] == "1-2"
     assert entry["heading"] == "Du valgte: Betale."
-    assert entry["chips"] == [{"kind": "spent", "amount": -100, "text": f"\u2212100{NBSP}kr brukt"}]
+    assert entry["chips"] == [
+        {"kind": "spent", "amount": -100, "text": f"\u2212100{NBSP}kr brukt"},
+        # The option's stress is 0, so only social life gets a chip (Story 2.7).
+        {"kind": "social", "amount": 1, "text": "Sosialt +1"},
+    ]
     assert [o["direction"] for o in entry["outcomes"]] == ["down", "same"]
 
     row = _row(sql, state["playthrough_id"])

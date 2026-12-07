@@ -65,6 +65,7 @@ const PATHS = {
   ),
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   dash: <path d="M6 12h12" />,
+  info: <path d="M12 11v6M12 7.5v.5" />,
   wallet: (
     <>
       <rect x="3" y="6" width="18" height="14" rx="2" />

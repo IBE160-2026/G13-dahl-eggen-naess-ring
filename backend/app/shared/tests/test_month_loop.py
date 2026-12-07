@@ -13,6 +13,8 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.actions import ActionModel, ContinueAction, StartAction
+from app.shared.engine.causes import cause_link_errors
+from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import Event
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, selection_key, store_key
@@ -24,6 +26,7 @@ from app.shared.engine.facts import (
     merged_facts,
 )
 from app.shared.engine.kernel import MONTH_SLOTS, Kernel, KernelBuilder, KernelError
+from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import (
@@ -37,6 +40,7 @@ from app.shared.engine.selection import (
 )
 from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section, with_section
 from app.shared.engine.view import view
+from app.shared.engine.wellbeing import MonthWellbeing, PartTotals, WellbeingSection
 from app.shared.tests.engine_fixtures import REGULAR_EVENTS, content_set
 
 SEED = 99
@@ -298,6 +302,66 @@ def test_after_month_60_the_after_last_slot_runs_with_month_60_and_the_life_comp
     with pytest.raises(ActionRefused) as refused:
         _continue(kernel, state)
     assert refused.value.code == "game_ended"
+
+
+# --- the wellbeing step (rule 12, Story 2.7) ---------------------------------------------------
+
+
+def _goal(b: KernelBuilder) -> None:
+    b.add_fact("life_goal", 10, lambda state: "save_big")
+
+
+def test_the_wellbeing_step_runs_after_the_planned_activities_and_before_the_close() -> None:
+    def activities(state: Any, ctx: KernelContext, month: int) -> Any:
+        # Nothing of month 1 is stored yet when the planned activities run.
+        assert section(state, WellbeingSection).months == []
+        return _record("activities")(state, ctx, month)
+
+    def register(b: KernelBuilder) -> None:
+        _goal(b)
+        b.add_month_step("planned_activities", 10, activities)
+
+    kernel = _kernel(register)
+    state = _continue(kernel, _started(kernel))
+    assert [m.month for m in section(state, WellbeingSection).months] == [1]
+    assert section(state, LedgerSection).closed[-1].month == 1
+
+
+def test_continue_applies_the_months_choice_once_and_stores_the_month() -> None:
+    # Month 4 from 20/60, an option of stress +3 and social −5: 23, then the fall (a choice
+    # is no rise), so the usual stress is 20 and social life 55.
+    kernel = _kernel(_goal)
+    state = _at_month(kernel, _started(kernel), 4)
+    state, seq = record_choice(
+        state, month=4, event_id="E-001", event_version=1, option=0, stress=3, social=-5
+    )
+    state = _continue(kernel, state)
+    own = section(state, WellbeingSection)
+    assert (own.stress, own.social) == (20, 55)
+    assert [m.month for m in own.months] == [1, 2, 3, 4]
+    assert own.months[-1] == MonthWellbeing(month=4, stress=20, free_time=100, social=55, score=79)
+    assert own.choice_totals == {f"choice:{seq}": PartTotals(stress=3, social=-5)}
+    assert cause_link_errors(state) == []
+    # Month 5 starts from the stored usual values, and the choice isn't applied again.
+    state = _continue(kernel, state)
+    assert section(state, WellbeingSection).months[-1].social == 55
+
+
+def test_after_month_60_its_figures_are_stored_once() -> None:
+    kernel = _kernel(_goal)
+    state = _continue(kernel, _at_month(kernel, _started(kernel), LAST_MONTH))
+    months = section(state, WellbeingSection).months
+    assert [m.month for m in months] == list(range(1, LAST_MONTH + 1))
+    # Out of school from month 55 (rule 11): free time 100 with no work.
+    assert months[-1] == MonthWellbeing(
+        month=LAST_MONTH, stress=20, free_time=100, social=60, score=80
+    )
+
+
+def test_with_no_life_goal_the_wellbeing_step_stores_nothing() -> None:
+    kernel = _kernel()
+    state = _continue(kernel, _started(kernel))
+    assert section(state, WellbeingSection) == WellbeingSection()
 
 
 def _guard_refuses_second(state: Any, ctx: KernelContext) -> str | None:

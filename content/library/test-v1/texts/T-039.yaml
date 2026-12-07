@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7, FR-33): the sheet on the trivselsmål. The engine fills in the
+# threshold. A draft the group may polish.
+id: T-039
+version: 1
+kind: wellbeing
+key: info_body
+placeholders: [threshold]
+text: "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er {threshold}. Har du minst {threshold} i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet."

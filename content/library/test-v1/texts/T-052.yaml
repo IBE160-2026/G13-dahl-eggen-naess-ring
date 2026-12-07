@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7, FR-33): the tile's footer, the trivselsmål. The engine fills it
+# in. A draft the group may polish.
+id: T-052
+version: 1
+kind: wellbeing
+key: footer.threshold
+placeholders: [threshold]
+text: "Trivselsmålet er {threshold}."

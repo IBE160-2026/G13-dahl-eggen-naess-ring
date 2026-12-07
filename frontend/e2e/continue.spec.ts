@@ -7,7 +7,10 @@
 // something happened. February's hub, the event and April's hub are checked at every
 // width with axe, for horizontal scroll and for the one live region (January's hub is the
 // same surface and gets its parts and focus checked); at 320 px the hub keeps the timeline,
-// the mirror, «Denne måneden» and the CTA in view (UX-DR38).
+// the mirror, «Denne måneden» and the CTA in view (UX-DR38). Story 2.7: the gift's result
+// shows its wellbeing chips, each hub shows the wellbeing tile under «Denne måneden» (its
+// (i) opens the sheet on the trivselsmål), and April's result shows the chosen option's
+// wellbeing chip; the hubs with the tile get the same width, axe and scroll checks.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -38,6 +41,20 @@ async function expectHubParts(page: Page, cta: RegExp) {
   await expect(page.getByRole("button", { name: cta })).toBeVisible();
 }
 
+/** The wellbeing tile under «Denne måneden» (Story 2.7, UX-DR13): the score out of 100
+ *  with its pill word, and the three parts each with a value and a word. */
+async function expectWellbeingTile(page: Page, footer: string) {
+  const tile = page.getByRole("region", { name: "Trivsel" });
+  await expect(tile).toBeVisible();
+  await expect(tile.getByText("/100")).toBeVisible();
+  await expect(tile.getByRole("listitem")).toHaveText([
+    /^Stress \d+ (lavt|middels|høyt)$/,
+    /^Fritid \d+ (bra|ok|lite)$/,
+    /^Sosialt \d+ (bra|ok|lite)$/,
+  ]);
+  await expect(tile.getByText(footer, { exact: true })).toBeVisible();
+}
+
 /** Signs up, picks a goal and a look, saves the whole gift and closes its result. */
 async function throughTheGift(page: Page): Promise<void> {
   const signUp = await page.request.post("/api/account", {
@@ -59,6 +76,9 @@ async function throughTheGift(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", { level: 1, name: "Du sparte hele pengegaven." }),
   ).toBeFocused();
+  // Saving it all: stress −2 and social −2, one chip each after the money (Story 2.7).
+  await expect(page.getByText("Stress \u22122", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sosialt \u22122", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Fortsett" }).click();
 }
 
@@ -80,6 +100,16 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByRole("img")).toHaveCount(1);
   await expect(page.getByTestId("scene-marker")).toHaveText("Mak");
   await expect(page.getByRole("link")).toHaveCount(1);
+  // January after saving the whole gift: stress 18, free time 100, social 58 (ok: 50-59);
+  // score 80.
+  await expectWellbeingTile(page, "Trivselsmålet er 50.");
+  const january = page.getByRole("region", { name: "Trivsel" });
+  await expect(january.getByRole("listitem")).toHaveText([
+    "Stress 18 lavt",
+    "Fritid 100 bra",
+    "Sosialt 58 ok",
+  ]);
+  await expect(january.getByText("Det går bra")).toBeVisible();
 
   // One tap: a quiet February, the hub again with focus on its new h1.
   await page.getByRole("button", { name: /Fortsett til februar/ }).click();
@@ -88,10 +118,25 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByText("Februar · 15 år · 2026")).toBeAttached();
   await expectHubParts(page, /Fortsett til mars/);
   await expect(page.getByText("En rolig måned. Ingenting nytt skjedde.")).toBeVisible();
+  await expectWellbeingTile(page, "Trivselsmålet er 50.");
+  // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it. It is
+  // opened from the keyboard: WebKit's click doesn't focus a button, so there would be no
+  // opener to return to.
+  const info = page.getByRole("button", { name: "Hva er trivselsmålet?" });
+  await info.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Trivselsmålet" });
+  await expect(sheet).toBeVisible();
+  await expectNoSeriousAxeFindings(page);
+  await sheet.getByRole("button", { name: "Skjønner" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(info).toBeFocused();
   await checkEveryWidth(page);
   await page.setViewportSize({ width: 320, height: 800 });
   await expectHubParts(page, /Fortsett til mars/);
-  // All four parts in view at once at 320 px (UX-DR38).
+  // All four parts in view at once at 320 px (UX-DR38), from the top of the page: the
+  // (i) closed above keeps focus further down, under the wellbeing tile.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByTestId("timeline")).toBeInViewport();
   await expect(page.getByTestId("scene")).toBeInViewport();
   await expect(page.getByRole("heading", { level: 2, name: "Denne måneden" })).toBeInViewport();
@@ -113,12 +158,15 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   // The first option the engine doesn't lock; its result, then April's hub.
   await page.locator('main button:not([aria-disabled="true"])').first().click();
   await expect(page.getByRole("list", { name: "Hva endret seg" })).toBeVisible();
+  // Every option has a wellbeing effect: at least one wellbeing chip (Story 2.7).
+  await expect(page.getByText(/^(Stress|Sosialt) [+\u2212]\d+$/).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("button", { name: "Fortsett" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeFocused();
   await expectHubParts(page, /Fortsett til mai/);
   // April held an event: «Denne måneden» says something happened.
   await expect(page.getByText("Det skjedde noe denne måneden, og du tok et valg.")).toBeVisible();
+  await expectWellbeingTile(page, "Trivselsmålet er 50.");
   await checkEveryWidth(page);
   expect(requests.offOrigin).toEqual([]);
 });

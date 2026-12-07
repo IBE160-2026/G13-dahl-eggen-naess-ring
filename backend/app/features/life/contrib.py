@@ -38,11 +38,13 @@ from app.features.life.engine.view import (
     GiftPart,
     LifePart,
     StartPart,
+    WellbeingPart,
     build_avatar,
     build_event,
     build_gift,
     build_life,
     build_start,
+    build_wellbeing,
 )
 from app.features.life.seeds import SCENARIOS
 from app.shared.engine.kernel import KernelBuilder
@@ -81,5 +83,6 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("gift", GiftPart, build_gift)
     builder.add_view_part("life", LifePart, build_life)
     builder.add_view_part("start", StartPart, build_start)
+    builder.add_view_part("wellbeing", WellbeingPart, build_wellbeing)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

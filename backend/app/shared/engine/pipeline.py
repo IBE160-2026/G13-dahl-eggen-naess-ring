@@ -15,7 +15,8 @@ The start opens month 1 in the ledger (AD-9), then runs each slice's start hook 
 order. Continue (Story 2.6) closes month M and opens M + 1 in one step (AD-4): it refuses
 first (`game_ended` on a life that isn't active, `plan_changed` on a stale
 `plan_version`, then `cannot_continue` with the first continue guard's reason), then runs
-the `continue` phase's slots for M and closes M in the ledger. After month 60 it runs the
+the `continue` phase for M (the planned activities, then the wellbeing step, rule 12)
+and closes M in the ledger. After month 60 it runs the
 `after_last` slots with month 60 and sets the life `completed`, keeping month 60;
 otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots, ending
 with the selection step (AD-8). Every slot handler is checked against its owner's
@@ -48,6 +49,7 @@ from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import EVENT, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
+from app.shared.engine.wellbeing import apply_month
 
 
 def _context(state: BaseModel, content: ContentSet, seed: int, kernel: Kernel) -> KernelContext:
@@ -100,6 +102,8 @@ def _kernel_step(
         return close_month(state, month)
     if name == "selection":
         return select_month(state, ctx, month, kernel.proposers(EVENT))
+    if name == "wellbeing":
+        return apply_month(state, ctx, month)
     raise KeyError(f"the kernel has no month step {name!r}")
 
 

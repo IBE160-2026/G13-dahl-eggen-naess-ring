@@ -7,6 +7,7 @@ section ledger order=2 owner=kernel
 section choices order=3 owner=kernel
 section results order=4 owner=kernel
 section selection order=5 owner=kernel
+section wellbeing order=6 owner=kernel
 section life order=20 owner=life
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action continue owner=kernel
@@ -24,6 +25,7 @@ view_part event owner=life EventPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
 view_part start owner=life StartPart
+view_part wellbeing owner=life WellbeingPart
 daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions
 daily_job account.expired_reset_links order=20 owner=account app.features.account.jobs.delete_expired_reset_links
 daily_job account.old_attempts order=30 owner=account app.features.account.jobs.delete_old_attempts
@@ -44,6 +46,7 @@ month open slot savings_interest
 month open slot crisis_recheck
 month open kernel_step selection
 month continue slot planned_activities
+month continue kernel_step wellbeing
 month continue slot december_bsu
 month continue kernel_step close_month
 month after_last slot ending

@@ -810,7 +810,9 @@
             "enum": [
               "saved",
               "spent",
-              "received"
+              "received",
+              "stress",
+              "social"
             ],
             "title": "Kind"
           },
@@ -1713,6 +1715,16 @@
                 "type": "null"
               }
             ]
+          },
+          "wellbeing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1731,7 +1743,8 @@
           "event",
           "gift",
           "life",
-          "start"
+          "start",
+          "wellbeing"
         ],
         "title": "PlayerView"
       },
@@ -1972,6 +1985,124 @@
         ],
         "title": "StartPart",
         "description": "The start screens' texts and figures, from the versions a start would pin now."
+      },
+      "WellbeingFigure": {
+        "properties": {
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "band": {
+            "type": "string",
+            "enum": [
+              "good",
+              "warn",
+              "bad"
+            ],
+            "title": "Band"
+          },
+          "word": {
+            "type": "string",
+            "title": "Word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "band",
+          "word"
+        ],
+        "title": "WellbeingFigure",
+        "description": "A wellbeing figure (AD-13): the integer shown, its band and the band's word."
+      },
+      "WellbeingPart": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "info_label": {
+            "type": "string",
+            "title": "Info Label"
+          },
+          "info_title": {
+            "type": "string",
+            "title": "Info Title"
+          },
+          "info_body": {
+            "type": "string",
+            "title": "Info Body"
+          },
+          "score": {
+            "$ref": "#/components/schemas/WellbeingFigure"
+          },
+          "stress": {
+            "$ref": "#/components/schemas/WellbeingFigure"
+          },
+          "free_time": {
+            "$ref": "#/components/schemas/WellbeingFigure"
+          },
+          "social": {
+            "$ref": "#/components/schemas/WellbeingFigure"
+          },
+          "part_labels": {
+            "$ref": "#/components/schemas/WellbeingPartLabels"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "footer": {
+            "type": "string",
+            "title": "Footer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "info_label",
+          "info_title",
+          "info_body",
+          "score",
+          "stress",
+          "free_time",
+          "social",
+          "part_labels",
+          "average",
+          "footer"
+        ],
+        "title": "WellbeingPart",
+        "description": "The hub's wellbeing tile (FR-33, UX-DR13): the open month's figures."
+      },
+      "WellbeingPartLabels": {
+        "properties": {
+          "stress": {
+            "type": "string",
+            "title": "Stress"
+          },
+          "free_time": {
+            "type": "string",
+            "title": "Free Time"
+          },
+          "social": {
+            "type": "string",
+            "title": "Social"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stress",
+          "free_time",
+          "social"
+        ],
+        "title": "WellbeingPartLabels",
+        "description": "The three bars' labels: «Stress», «Fritid», «Sosialt»."
       }
     }
   }
