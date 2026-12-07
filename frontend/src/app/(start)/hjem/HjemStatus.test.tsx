@@ -113,6 +113,9 @@ async function expectHub(heading = HUB.heading): Promise<void> {
 
 const CTA = { name: /Fortsett til februar/ };
 
+/** The wellbeing tile's (i) (Story 2.7). */
+const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" });
+
 describe("/hjem, the game root", () => {
   it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
@@ -132,7 +135,8 @@ describe("/hjem, the game root", () => {
     const month = screen.getByRole("region", { name: "Denne måneden" });
     // #257: January's sentence names the pengegave, the month's only choice.
     expect(month).toHaveTextContent(FIRST_SUMMARY);
-    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", CTA)]);
+    // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
+    expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
     // No area is built yet, so the scene has no stickers; «Meny» is the only link.
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -625,7 +629,7 @@ describe("/hjem, the game root", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("button")).toEqual([INFO()]);
     // The completed hub is a new gate: focus goes back to its h1, and it is announced with
     // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
@@ -640,7 +644,11 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    // No CTA: the wellbeing tile's (i) is the only button, on month 60's figures.
+    expect(screen.getAllByRole("button")).toEqual([INFO()]);
+    expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(
+      "Snittet ditt er 61. Trivselsmålet er 50.",
+    );
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {

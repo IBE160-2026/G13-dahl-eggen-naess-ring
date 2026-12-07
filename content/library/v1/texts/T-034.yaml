@@ -1,8 +1,9 @@
-# Surface 08 (#257): «Denne måneden»'s sentence in month 1, after the pengegave: month 1
-# never draws an event, so its only choice is the gift. A draft the group may polish.
+# Surface 13 (Story 2.7, FR-13): the wellbeing chip for the choice's stress effect, shown
+# only when it isn't 0. The engine writes the sign («+3», «−2»). A draft the group may
+# polish.
 id: T-034
 version: 1
-kind: hub
-key: summary_first
-placeholders: []
-text: Du fikk pengegaven og tok ditt første valg.
+kind: result
+key: chip.stress
+placeholders: [points]
+text: "Stress {points}"

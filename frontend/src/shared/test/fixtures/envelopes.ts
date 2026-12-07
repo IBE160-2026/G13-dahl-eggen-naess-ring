@@ -22,6 +22,7 @@ export const NONE_VIEW: PlayerView = {
   gift: null,
   event: null,
   life: { goal: null, look: "look-1" },
+  wellbeing: null,
   start: {
     heading: "Hei, Mak",
     question: "Hva vil du ha klart når du fyller 20?",
@@ -95,6 +96,44 @@ export const HUB: NonNullable<PlayerView["hub"]> = {
   completed: null,
 };
 
+type WellbeingPart = NonNullable<PlayerView["wellbeing"]>;
+
+/** The wellbeing tile's texts (Story 2.7, UX-DR13), with January's start values: stress
+ *  20, free time 100, social life 60, score 80 (goal 1's weights). */
+export const WELLBEING_START: WellbeingPart = {
+  label: "Trivsel",
+  info_label: "Hva er trivselsmålet?",
+  info_title: "Trivselsmålet",
+  info_body:
+    "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+  score: { value: 80, band: "good", word: "Det går bra" },
+  stress: { value: 20, band: "good", word: "lavt" },
+  free_time: { value: 100, band: "good", word: "bra" },
+  social: { value: 60, band: "good", word: "bra" },
+  part_labels: { stress: "Stress", free_time: "Fritid", social: "Sosialt" },
+  average: null,
+  footer: "Trivselsmålet er 50.",
+};
+
+/** After the half-saved gift (social +2): social life 62, score 81. */
+export const WELLBEING: WellbeingPart = {
+  ...WELLBEING_START,
+  score: { value: 81, band: "good", word: "Det går bra" },
+  social: { value: 62, band: "good", word: "bra" },
+};
+
+/** Month 60's stored figures with the average from month 19 (a completed life): every
+ *  band shows, and the footer starts with the average. */
+export const WELLBEING_LATE: WellbeingPart = {
+  ...WELLBEING_START,
+  score: { value: 54, band: "warn", word: "Helt ok" },
+  stress: { value: 45, band: "warn", word: "middels" },
+  free_time: { value: 76, band: "good", word: "bra" },
+  social: { value: 38, band: "bad", word: "lite" },
+  average: { value: 61, band: "good", word: "Det går bra" },
+  footer: "Snittet ditt er 61. Trivselsmålet er 50.",
+};
+
 /** The look step (surface 06), right after the goal: the start's answer. */
 export const AVATAR_VIEW: PlayerView = {
   status: "active",
@@ -123,6 +162,7 @@ export const AVATAR_VIEW: PlayerView = {
   gift: null,
   event: null,
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
+  wellbeing: WELLBEING_START,
   start: null,
 };
 
@@ -173,6 +213,7 @@ export const SETUP_VIEW: PlayerView = {
     ],
   },
   life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-4" },
+  wellbeing: WELLBEING_START,
   start: null,
 };
 
@@ -184,6 +225,7 @@ export const HUB_VIEW: PlayerView = {
   state_version: 3,
   pending: "none",
   gift: null,
+  wellbeing: WELLBEING,
   results: [
     {
       id: RESULT_ID,
@@ -192,6 +234,7 @@ export const HUB_VIEW: PlayerView = {
       chips: [
         { kind: "saved", amount: 9000, text: `9${NBSP}000${NBSP}kr på sparekontoen` },
         { kind: "spent", amount: -9000, text: `−9${NBSP}000${NBSP}kr brukt` },
+        { kind: "social", amount: 2, text: "Sosialt +2" },
       ],
       outcomes: [
         { direction: "up", text: `Sparekontoen: 0${NBSP}kr → 9${NBSP}000${NBSP}kr` },
@@ -384,6 +427,7 @@ export const COMPLETED_VIEW: PlayerView = {
   ...LAST_MONTH_VIEW,
   status: "completed",
   state_version: 81,
+  wellbeing: WELLBEING_LATE,
   hub: {
     ...LAST_MONTH_VIEW.hub!,
     summary: QUIET_SUMMARY,

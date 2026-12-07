@@ -1,7 +1,8 @@
 """The one formatting function for game text (AD-13). Pure.
 
 Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212
-for minus, and «kr» after the number. `render` fills a content template's
+for minus, and «kr» after the number. Wellbeing points come from `format_points`
+(«+4», «−2», Story 2.7). `render` fills a content template's
 placeholders from named, already formatted parameters. Month names are engine
 constants too: content never writes a month name or a year (AD-7, AD-13).
 """
@@ -51,6 +52,17 @@ def format_kroner(amount: int) -> str:
     digits = f"{abs(amount):,}".replace(",", NBSP)
     sign = MINUS if amount < 0 else ""
     return f"{sign}{digits}{NBSP}kr"
+
+
+def format_points(points: int) -> str:
+    """Signed wellbeing points: `4` → «+4», `-2` → «−2» (U+2212), `0` → «0»."""
+    if isinstance(points, bool) or not isinstance(points, int):
+        raise TypeError("points are a whole number (int)")
+    if points > 0:
+        return f"+{points}"
+    if points < 0:
+        return f"{MINUS}{-points}"
+    return "0"
 
 
 def render(template: str, params: Mapping[str, str]) -> str:

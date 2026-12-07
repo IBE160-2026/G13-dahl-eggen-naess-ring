@@ -58,4 +58,27 @@ describe("ResultView", () => {
     const chip = screen.getByText("750 kr inn på brukskontoen");
     expect(chip).toHaveAttribute("data-kind", "received");
   });
+
+  it("shows a wellbeing chip per non-zero part after the money chips, each with its own key", () => {
+    const both = {
+      ...RESULT,
+      chips: [
+        ...RESULT.chips.filter((chip) => chip.kind !== "social"),
+        { kind: "stress" as const, amount: -2, text: "Stress \u22122" },
+        { kind: "social" as const, amount: 4, text: "Sosialt +4" },
+      ],
+    };
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args));
+    render(<ResultView result={both} calendar={CALENDAR} onContinue={() => {}} />);
+    spy.mockRestore();
+    expect(errors).toEqual([]);
+    const chips = Array.from(document.querySelectorAll("[data-kind]"));
+    expect(chips.map((chip) => [chip.getAttribute("data-kind"), chip.textContent])).toEqual([
+      ["saved", RESULT.chips[0].text],
+      ["spent", RESULT.chips[1].text],
+      ["stress", "Stress \u22122"],
+      ["social", "Sosialt +4"],
+    ]);
+  });
 });

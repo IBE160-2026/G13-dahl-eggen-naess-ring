@@ -10,7 +10,8 @@ The kernel's own fields are the calendar (from config `start_year`; content neve
 writes a year or a month name) and the open month's results, rendered here from the
 pinned content: the option's result heading and marker, and the `result` texts. Every
 kroner string comes from `format_kroner`. One renderer serves the pengegave and the
-regular events (Story 2.5): money lines become chips, and the outcome list is the
+regular events (Story 2.5): money lines become chips, then a wellbeing chip per non-zero
+part of the choice's effect (Story 2.7, from its choice record), and the outcome list is the
 savings and current account before → after, a fixed-cost line for a monthly cost, each
 line's own text from content (a flag change), and the room.
 
@@ -27,6 +28,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ConfigVersion,
     ContentIdMissing,
@@ -36,7 +38,13 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
-from app.shared.engine.format import MONTH_LABELS, MONTH_NAMES, format_kroner, render
+from app.shared.engine.format import (
+    MONTH_LABELS,
+    MONTH_NAMES,
+    format_kroner,
+    format_points,
+    render,
+)
 from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
 from app.shared.engine.selection import SelectionSection, open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
@@ -81,9 +89,12 @@ class SceneView(BaseModel):
     marker: str
 
 
-ChipKind = Literal["saved", "spent", "received"]
+ChipKind = Literal["saved", "spent", "received", "stress", "social"]
 # The result lines shown as money chips, by their `chip.<kind>` text.
 CHIP_KINDS: tuple[ChipKind, ...] = ("saved", "spent", "received")
+# The wellbeing chips (Story 2.7): one per non-zero part of the choice's effect, after the
+# money chips, by their `chip.<kind>` text.
+WELLBEING_CHIP_KINDS: tuple[ChipKind, ...] = ("stress", "social")
 # The line of a monthly cost (life's `monthly_cost` effect), shown as a fixed-cost outcome.
 MONTHLY_COST_LINE = "monthly_cost"
 Direction = Literal["up", "down", "same"]
@@ -91,7 +102,8 @@ Direction = Literal["up", "down", "same"]
 
 class ChipView(BaseModel):
     kind: ChipKind
-    # Raw signed kroner, for comparisons only; the UI shows `text`.
+    # Raw signed kroner, or signed points for a wellbeing chip (`stress`, `social`), for
+    # comparisons only; the UI shows `text`.
     amount: int
     text: str
 
@@ -295,10 +307,15 @@ def _line_outcome(
 
 
 def render_result(
-    entry: ResultEntry, library: LibraryVersion, effects: EffectTable = NO_EFFECTS
+    entry: ResultEntry,
+    library: LibraryVersion,
+    effects: EffectTable = NO_EFFECTS,
+    choice: ChoiceRecord | None = None,
 ) -> ResultView:
     """One result entry with its texts from the pinned library: the option's heading
-    and marker, a chip per money line, then the outcome list in engine order."""
+    and marker, a chip per money line, a wellbeing chip per non-zero part of the
+    choice's effect (`choice`, the entry's record), then the outcome list in engine
+    order."""
     option = library.event(entry.event_id).options[entry.option]
     chips: list[ChipView] = []
     for line in entry.lines:
@@ -306,6 +323,11 @@ def render_result(
             amount = format_kroner(line.amount)
             text = _result_text(library, f"chip.{line.kind}", {"amount": amount})
             chips.append(ChipView(kind=line.kind, amount=line.amount, text=text))
+    if choice is not None:
+        for kind, points in zip(WELLBEING_CHIP_KINDS, (choice.stress, choice.social), strict=True):
+            if points:
+                text = _result_text(library, f"chip.{kind}", {"points": format_points(points)})
+                chips.append(ChipView(kind=kind, amount=points, text=text))
     lines = [
         _balance_line(library, "outcome.savings", entry.savings_before, entry.savings_after),
         _balance_line(library, "outcome.current", entry.current_before, entry.current_after),
@@ -377,8 +399,9 @@ def view(
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
         hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname)
+        records = {record.seq: record for record in section(state, ChoicesSection).records}
         results = [
-            render_result(entry, library, kernel.effects)
+            render_result(entry, library, kernel.effects, records.get(entry.choice))
             for entry in section(state, ResultsSection).entries
         ]
         if core.status == "active" and core.current_month == LAST_MONTH:
