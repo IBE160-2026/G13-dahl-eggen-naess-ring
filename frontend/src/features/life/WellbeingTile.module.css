@@ -75,7 +75,7 @@
   border-radius: var(--radius-full);
   color: var(--color-ink-muted);
   font-family: var(--font-pill-family);
-  font-size: 13px;
+  font-size: var(--font-pill-size);
   font-weight: var(--font-pill-weight);
   white-space: nowrap;
 }

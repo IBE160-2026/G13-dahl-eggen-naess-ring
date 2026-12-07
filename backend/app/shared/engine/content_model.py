@@ -10,8 +10,8 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4) and the effect kinds (Story 2.5), and
 the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub` and `wellbeing`
-(Story 2.7) (PRD addendum «Event
-schema», «Fixed lists», «Text schema»). Crisis events, the card warning, activities,
+(`wellbeing` since Story 2.7; PRD addendum «Event schema», «Fixed lists», «Text
+schema»). Crisis events, the card warning, activities,
 messages, open options, the other text kinds and expenses come with the stories that
 use them.
 
@@ -153,6 +153,47 @@ class WellbeingWeights(ContentModel):
         return self
 
 
+class WellbeingChanges(ContentModel):
+    """Rule 12's monthly changes (FR-33: configuration, OQ-8). A rise adds `rise` stress
+    and stops at `rise_stop`; a crisis adds `crisis_rise` with no stop; with no rise, stress
+    falls by `fall`, not below `fall_floor`. Low and high spending move social life by
+    `spending_social`; free time under `free_time_low` costs `free_time_social` social
+    life; social life under `social_low` is a rise."""
+
+    rise: int
+    rise_stop: int
+    crisis_rise: int
+    fall: int
+    fall_floor: int
+    spending_social: int
+    free_time_low: int
+    free_time_social: int
+    social_low: int
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        for name, value in self:
+            if not 0 <= value <= 100:
+                raise ValueError(f"wellbeing change {name} must be 0-100")
+        if self.fall_floor > self.rise_stop:
+            raise ValueError("fall_floor can't be above rise_stop")
+        return self
+
+
+class ActivityLimits(ContentModel):
+    """Rule 12's activity caps (FR-53, OQ-8): each activity effect within ±`each`, and a
+    month's activities together within ±`total` on each part."""
+
+    each: int
+    total: int
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not 0 <= self.each <= 100 or not 0 <= self.total <= 100:
+            raise ValueError("activity limits must be 0-100")
+        return self
+
+
 class ConfigFigures(ContentModel):
     """`content/config/vN/figures.yaml`. Every field is required: no figure has a default."""
 
@@ -169,6 +210,8 @@ class ConfigFigures(ContentModel):
     wellbeing_weights: Figure[dict[LifeGoal, WellbeingWeights]]
     wellbeing_threshold: Figure[int]
     wellbeing_band_offset: Figure[int]
+    wellbeing_changes: Figure[WellbeingChanges]
+    wellbeing_activity_limits: Figure[ActivityLimits]
     # Prices the starter events cite.
     price_music_streaming: Figure[int]
     price_video_streaming: Figure[int]

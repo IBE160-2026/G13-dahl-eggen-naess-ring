@@ -230,6 +230,22 @@ def test_the_tile_reads_the_threshold_from_config(kernel: Kernel) -> None:
     assert tile.social.model_dump() == {"value": 60, "band": "warn", "word": "ok"}
 
 
+def test_the_tile_reads_the_band_offset_from_config(kernel: Kernel) -> None:
+    # Start at stress 47 (falls to 42: 100 − 42 = 58) and social 55. With offset 10 both
+    # are ok (below 60); with offset 5 both are good (from 55), so a hard-coded 10 fails.
+    def tile(offset: int) -> Any:
+        figures = config(
+            wellbeing_band_offset=offset, wellbeing_start_stress=47, wellbeing_start_social=55
+        )
+        content = ContentSet(configs={"v1": figures}, libraries={"v1": library()})
+        shown = view(_started(kernel), content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+        return shown.wellbeing  # type: ignore[attr-defined]
+
+    assert (tile(10).stress.value, tile(10).social.value) == (42, 55)
+    assert (tile(10).stress.band, tile(10).social.band) == ("warn", "warn")
+    assert (tile(5).stress.band, tile(5).social.band) == ("good", "good")
+
+
 def test_the_open_months_tile_is_what_continue_stores(kernel: Kernel) -> None:
     # Month 1 with a choice (stress +4, social −3): the tile before continue is the month
     # the wellbeing step stores at continue (one rule 12 function, AD-13).

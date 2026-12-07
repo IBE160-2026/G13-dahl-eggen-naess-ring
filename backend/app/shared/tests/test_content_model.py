@@ -195,6 +195,18 @@ def _figures(**values: Any) -> dict[str, Any]:
         },
         "wellbeing_threshold": 50,
         "wellbeing_band_offset": 10,
+        "wellbeing_changes": {
+            "rise": 5,
+            "rise_stop": 50,
+            "crisis_rise": 10,
+            "fall": 5,
+            "fall_floor": 20,
+            "spending_social": 2,
+            "free_time_low": 50,
+            "free_time_social": 5,
+            "social_low": 20,
+        },
+        "wellbeing_activity_limits": {"each": 10, "total": 15},
     } | values
     return {
         name: {

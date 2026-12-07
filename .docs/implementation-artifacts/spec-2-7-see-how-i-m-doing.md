@@ -99,6 +99,35 @@ context:
 - Given a hub at 320 px, when the tile shows, then the pill sits beside the score, or wraps under it when the tile is too narrow for both (DESIGN «Wellbeing tile»), and there is no horizontal scroll.
 - Given the repo, when backend and frontend checks run, then all pass and the generated files are current.
 
+### Review Findings
+
+Code review of PR #270, 2026-12-07 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor; findings that repeat a rejection in the Review Triage Log were dropped unless they brought new evidence, per retro action A4).
+
+- [x] [Review][Decision] Rule 12's monthly changes and the activity caps are hard-coded — PRD FR-33 and the epic's Story 2.7 AC want them in config. Decided by the human (2026-12-07): move them now. They are the config figures `wellbeing_changes` (rise 5, stop 50, crisis 10, fall 5, floor 20, spending 2, free time under 50: 5, social under 20) and `wellbeing_activity_limits` (each 10, total 15) in `content/config/{v1,test-v1}/figures.yaml`, with a new Rule Set v1 row «Wellbeing monthly changes»; `rule12` takes them as arguments, and tests with other sizes prove they are read.
+- [x] [Review][Patch] e2e `event.spec.ts` fails in CI in all three browsers: the whole-view check for «stress»/«social» now hits the `wellbeing` part [frontend/e2e/event.spec.ts:69]
+- [x] [Review][Patch] The band offset is never tested with a value other than 10 (triage #21 covered only the threshold); add a test with `wellbeing_band_offset=5` where social 55 turns `good` [backend/app/features/life/tests/test_life_engine.py:221]
+- [x] [Review][Patch] `test_gift.py` lost its whole-view FR-13 check; search the view without `wellbeing` and `results`, as triage #6 did for `test_event.py` and `test_game_api.py` [backend/app/features/life/tests/test_gift.py:139]
+- [x] [Review][Patch] Spine AD-21 row still says `add` «is the one writer of its three parts», and the new note says it is called «once per choice»; the code writes the usual values and months in `apply_month`, and `add` keeps only `choice_totals`, once per choice per part [.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md:38]
+- [x] [Review][Patch] Spine AD-4: «Until Epic 6 builds `apply_plan` (Story 2.7)» reads as if 2.7 builds `apply_plan`; move the story reference [.docs/planning-artifacts/architecture/architecture-IBE160-G13-2026-11-09/ARCHITECTURE-SPINE.md:92]
+- [x] [Review][Patch] The pill's font size is 13px, but DESIGN `status-pill` uses `{typography.pill}` (15px); use `var(--font-pill-size)` [frontend/src/features/life/WellbeingTile.module.css:78]
+- [x] [Review][Patch] The module docstring breaks mid-sentence and stacks two parentheticals: «… `wellbeing`\n(Story 2.7) (PRD addendum «Event …»; reflow it [backend/app/shared/engine/content_model.py:12]
+
+**Rejected:**
+- false: `apply_month` run twice for one month: same claim as triage #1; continue runs the step once per month.
+- false: the result view drops chips when a choice has no record: same claim as triage #3; `causes.py` flags it.
+- false: wellbeing is in the view before the pick: the matrix's «Start month» and «No goal yet» rows define a month-1 tile; «before the pick» is about the options' effects (FR-13), and no option effect leaks.
+- false: the spec says `done` while sprint-status says `review`: this is the convention (Story 2.5's spec was `done` in its story commit, and sprint-status goes to `done` after the merge).
+- false: the diff under review is incomplete: the generated files and the spec were left out on purpose, and `ResultView.tsx`'s only change is the comment.
+- low: nothing enforces that only `wellbeing.py` writes the section: the kernel's non-core sections are open to handlers by design (AD-21, as for the ledger), and no handler writes it.
+- low: games started before 2.7 restart from start values and have a partial average: the spec's «Old games» decision; only development data.
+- low: a chip («Stress +4») can disagree with the tile when the fall of 5 swallows the choice: the spec's chip and order decisions (a choice never counts as a rise); fixing it would change the spec. Worth raising with the group before the playtest.
+- low: the average's band and word are sent but not shown: the Code Map defines `average` as a figure, and the spec's footer shows only the number.
+- low: the wellbeing chips share the «saved» chip's neutral key: the spec's choice, as in triage #11.
+- low: T-039 implies wellbeing alone wins the life: same text as triage #13; the texts are drafts the group polishes.
+- low: «Skjønner» is a frontend constant: noted in Implementation Notes, like the hub's other chrome; a text key adds content and contract for no visible change.
+- low: `LAST_MONTH_VIEW` has month 1's wellbeing: the tile ignores status, and the footer with the average is tested.
+- low: a screen reader reads «80/100» as «80 skråstrek 100»: still understandable, and the fix needs a visually-hidden helper the frontend doesn't have yet.
+
 ## Implementation Notes
 
 - Implemented by a fresh subagent from this spec. Verified afterwards: ruff, lint-imports, `content check` (exit 0, 4 old warnings), full `pytest` (1198 passed), frontend lint, format, `tsc`, `vitest` (442 passed), `api:check`, and the generated files regenerate unchanged. `e2e/continue.spec.ts` passed in chromium, webkit and firefox; the full e2e suite was not run (sign-up rate limit, 429).
@@ -107,6 +136,7 @@ context:
 
 ## Spec Change Log
 
+- 2026-12-07, code review of PR #270: rule 12's monthly changes and the activity caps move from constants in `wellbeing.py` to config (`wellbeing_changes`, `wellbeing_activity_limits`), as FR-33 and the epic AC say (decided by the human). The spine's AD-21 row now says so, and the Rule Set v1 parameter table gets the row «Wellbeing monthly changes». KEEP: v1's values are unchanged, so worked examples 17a and 26 give the same figures.
 - 2026-12-07, implementation check: the 320 px criterion said the pill always wraps under the score. That assumed the mockup's half-width tile beside the bank tile; the tile is full width until Epic 3 (Decisions), and in the mockup the tile is full width below 360 px too, so «82/100 · Det går bra» fits on one line. DESIGN says the pill wraps «when the tile is narrow», and the CSS does that (`flex-wrap`). The criterion now says so. KEEP: no horizontal scroll at 320 px.
 - 2026-12-07, implementation check: added a test that a choice with stress and social both 0 gets no wellbeing chip (matrix: chips «none»), `test_event.py`.
 

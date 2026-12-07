@@ -64,10 +64,17 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   prepareEvent(email, "E-004");
   const game = await page.request.get("/api/game");
   expect(game.status()).toBe(200);
-  // No wellbeing effect of an option before the pick (FR-13, AD-13).
-  const raw = await game.text();
-  expect(raw).not.toContain("stress");
-  expect(raw).not.toContain("social");
+  // No wellbeing effect of an option before the pick (FR-13, AD-13). The wellbeing tile and
+  // the results' chips name stress and social life (Story 2.7), so they are left out, as
+  // in the backend's test_game_api.py; the event part and every other part are searched.
+  const { state: shown } = (await game.json()) as { state: Record<string, unknown> };
+  const rest = Object.fromEntries(
+    Object.entries(shown).filter(([key]) => key !== "wellbeing" && key !== "results"),
+  );
+  for (const part of [JSON.stringify(shown.event), JSON.stringify(rest)]) {
+    expect(part).not.toContain("stress");
+    expect(part).not.toContain("social");
+  }
 
   await page.reload();
   const heading = page.getByRole("heading", { level: 1, name: "Hva gjør du?" });

@@ -138,6 +138,9 @@ def test_the_view_holds_no_draw_store_and_no_wellbeing_effect(kernel: Kernel) ->
     gift = shown.gift.model_dump_json()
     assert "stress" not in gift and "social" not in gift
     assert (shown.wellbeing.stress.value, shown.wellbeing.social.value) == (20, 60)
+    # No other part names stress or social life: only the tile and the results do.
+    rest = shown.model_dump_json(exclude={"wellbeing", "results"})
+    assert "stress" not in rest and "social" not in rest
 
 
 def test_the_calendar_comes_from_the_config(kernel: Kernel) -> None:

@@ -320,6 +320,19 @@ def gift_event(**extra: Any) -> dict[str, Any]:
     return deepcopy(GIFT_EVENT) | extra
 
 
+# Rule 12's monthly changes as in v1 (FR-33, OQ-8; Story 2.7).
+WELLBEING_CHANGES: dict[str, int] = {
+    "rise": 5,
+    "rise_stop": 50,
+    "crisis_rise": 10,
+    "fall": 5,
+    "fall_floor": 20,
+    "spending_social": 2,
+    "free_time_low": 50,
+    "free_time_social": 5,
+    "social_low": 20,
+}
+
 _VALUES: dict[str, Any] = {
     **PRICES,
     "start_year": 2026,
@@ -335,6 +348,8 @@ _VALUES: dict[str, Any] = {
     },
     "wellbeing_threshold": 50,
     "wellbeing_band_offset": 10,
+    "wellbeing_changes": WELLBEING_CHANGES,
+    "wellbeing_activity_limits": {"each": 10, "total": 15},
     "goal_target_save_big": 100000,
     "goal_buffer_debt_free": 30000,
     "experience_price": 60000,

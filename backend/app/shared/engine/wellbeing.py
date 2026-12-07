@@ -13,7 +13,9 @@ planned activities. The order is the rule's: the month's choice effects, then th
 instalment; each rise stops at 50 and never lowers stress; a crisis with no stop), then
 the fall of 5 when no rise's condition held, then 0-100 on each part. Activities after
 that count for the month only. Free time is worked out exactly (`Fraction`) and rounded
-half up once; the score is rounded half up (rule 2).
+half up once; the score is rounded half up (rule 2). The sizes (5, 50, 10, 20 …) and the
+activity caps are config's `wellbeing_changes` and `wellbeing_activity_limits` (FR-33:
+the monthly changes are configuration, OQ-8); the numbers above are v1's.
 
 The continue phase's kernel step `apply_month` (after `planned_activities`) writes month
 M's figures once and the usual values that carry over; the view calls `month_figures`
@@ -33,7 +35,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.choices import ChoicesSection
-from app.shared.engine.content_model import ConfigVersion, LifeGoal, WellbeingWeights
+from app.shared.engine.content_model import (
+    ActivityLimits,
+    ConfigVersion,
+    LifeGoal,
+    WellbeingChanges,
+    WellbeingWeights,
+)
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import choice_cause
 from app.shared.engine.state import section, with_section
@@ -43,19 +51,6 @@ Band = Literal["good", "warn", "bad"]
 Spending = Literal["low", "normal", "high"]
 
 LOW, HIGH = 0, 100
-# Rule 12's row sizes.
-ROW_RISE = 5
-RISE_STOP = 50
-CRISIS_RISE = 10
-FALL = 5
-FALL_FLOOR = 20
-SPENDING_SOCIAL = 2
-FREE_TIME_LOW = 50
-FREE_TIME_SOCIAL = 5
-SOCIAL_LOW = 20
-# Activities (FR-53): each effect within ±10, their sum within ±15 per part.
-ACTIVITY_LIMIT = 10
-ACTIVITY_SUM_LIMIT = 15
 # Free time = 100 − 2 × (school hours + weekly work hours − 30).
 FREE_TIME_BASE = 30
 FREE_TIME_FACTOR = 2
@@ -169,9 +164,9 @@ def score(stress: int, free: int, social: int, weights: WellbeingWeights) -> int
     return _half_up(total)
 
 
-def _capped_sum(values: Sequence[int]) -> int:
-    each = [_clamp(value, -ACTIVITY_LIMIT, ACTIVITY_LIMIT) for value in values]
-    return _clamp(sum(each), -ACTIVITY_SUM_LIMIT, ACTIVITY_SUM_LIMIT)
+def _capped_sum(values: Sequence[int], limits: ActivityLimits) -> int:
+    each = [_clamp(value, -limits.each, limits.each) for value in values]
+    return _clamp(sum(each), -limits.total, limits.total)
 
 
 def rule12(
@@ -182,41 +177,50 @@ def rule12(
     inputs: MonthInputs,
     effects: Sequence[tuple[int, int]],
     weights: WellbeingWeights,
+    changes: WellbeingChanges,
+    limits: ActivityLimits,
 ) -> Rule12Result:
     """Rule 12 for one month from the usual `stress` and `social`: `effects` are the
-    month's choice effects, (stress, social) each."""
+    month's choice effects, (stress, social) each. `changes` and `limits` are config's
+    monthly changes and activity caps (FR-33, OQ-8)."""
     free = free_time(school, inputs.weekly_hours)
     s = stress + sum(effect[0] for effect in effects)
     so = social + sum(effect[1] for effect in effects)
 
     if inputs.spending == "low":
-        so -= SPENDING_SOCIAL
+        so -= changes.spending_social
     elif inputs.spending == "high" and not inputs.debt_interest:
-        so += SPENDING_SOCIAL
+        so += changes.spending_social
 
     rose = False
 
     def rise(value: int) -> int:
-        # A rise stops at 50 and never lowers stress already above it.
-        return min(RISE_STOP, value + ROW_RISE) if value < RISE_STOP else value
+        # A rise stops at `rise_stop` (50) and never lowers stress already above it.
+        if value >= changes.rise_stop:
+            return value
+        return min(changes.rise_stop, value + changes.rise)
 
     if inputs.debt_interest:
         s, rose = rise(s), True
-    if free < FREE_TIME_LOW:
+    if free < changes.free_time_low:
         s, rose = rise(s), True
-        so -= FREE_TIME_SOCIAL
-    if so < SOCIAL_LOW:
+        so -= changes.free_time_social
+    if so < changes.social_low:
         s, rose = rise(s), True
     if inputs.postponed_instalment:
         s, rose = rise(s), True
     if inputs.crisis:
-        s, rose = s + CRISIS_RISE, True
-    if not rose and s > FALL_FLOOR:
-        s = max(FALL_FLOOR, s - FALL)
+        s, rose = s + changes.crisis_rise, True
+    if not rose and s > changes.fall_floor:
+        s = max(changes.fall_floor, s - changes.fall)
 
     usual_stress, usual_social = _clamp(s, LOW, HIGH), _clamp(so, LOW, HIGH)
-    month_stress = _clamp(usual_stress + _capped_sum([a[0] for a in inputs.activities]), LOW, HIGH)
-    month_social = _clamp(usual_social + _capped_sum([a[1] for a in inputs.activities]), LOW, HIGH)
+    month_stress = _clamp(
+        usual_stress + _capped_sum([a[0] for a in inputs.activities], limits), LOW, HIGH
+    )
+    month_social = _clamp(
+        usual_social + _capped_sum([a[1] for a in inputs.activities], limits), LOW, HIGH
+    )
     return Rule12Result(
         usual_stress=usual_stress,
         usual_social=usual_social,
@@ -262,6 +266,8 @@ def month_figures(
         inputs=MonthInputs(),
         effects=month_effects(state, month),
         weights=weights_for(config, goal),  # type: ignore[arg-type]
+        changes=config.figures.wellbeing_changes.value,
+        limits=config.figures.wellbeing_activity_limits.value,
     )
 
 

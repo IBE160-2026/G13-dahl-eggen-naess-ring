@@ -14,7 +14,7 @@ import pytest
 from app.shared.engine.actions import StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import record_choice
-from app.shared.engine.content_model import WellbeingWeights
+from app.shared.engine.content_model import ActivityLimits, WellbeingChanges, WellbeingWeights
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
@@ -37,11 +37,14 @@ from app.shared.engine.wellbeing import (
     usual,
     weekly_hours,
 )
-from app.shared.tests.engine_fixtures import config, content_set
+from app.shared.tests.engine_fixtures import WELLBEING_CHANGES, config, content_set
 
 GOAL_1 = WellbeingWeights.model_validate(
     {"calm": "0.40", "free_time": "0.30", "social": "0.30"}, strict=False
 )
+# Config v1's monthly changes and activity caps (FR-33, OQ-8).
+CHANGES = WellbeingChanges.model_validate(WELLBEING_CHANGES)
+LIMITS = ActivityLimits(each=10, total=15)
 
 
 def _run(
@@ -58,6 +61,8 @@ def _run(
         inputs=MonthInputs(**inputs),
         effects=list(effects),
         weights=GOAL_1,
+        changes=CHANGES,
+        limits=LIMITS,
     )
 
 
@@ -203,6 +208,8 @@ def test_worked_example_17a_row_by_row() -> None:
             ),  # type: ignore[arg-type]
             effects=effects,
             weights=GOAL_1,
+            changes=CHANGES,
+            limits=LIMITS,
         )
         assert list(_month(result)) == expected, f"W+{row}"
         stress, social = _usual(result)
@@ -216,6 +223,8 @@ def test_the_design_notes_example_is_17a_w6() -> None:
         inputs=MonthInputs(weekly_hours=Fraction(20), spending="low"),
         effects=[(0, 10)],
         weights=GOAL_1,
+        changes=CHANGES,
+        limits=LIMITS,
     )
     assert _usual(result) == (45, 58)
     assert _month(result) == (45, 60, 58, 57)
@@ -402,3 +411,42 @@ def test_the_score_uses_the_life_goals_own_weights() -> None:
     # Stress 50 falls to 45 (calm 55), free time 100, social 70: 22 + 30 + 21 = 73;
     # 27.5 + 25 + 17.5 = 70; 16.5 + 30 + 28 = 74.5, rounded up to 75.
     assert scores == {"save_big": 73, "debt_free": 70, "experience": 75}
+
+
+def test_the_monthly_changes_and_activity_caps_come_from_config() -> None:
+    # FR-33: the monthly changes are configuration (OQ-8). Other sizes than v1's change
+    # the figures, so a size left in code would fail here.
+    kernel = _goal_kernel()
+    state = with_section(_state(kernel), WellbeingSection(stress=40, social=60))
+    facts = merged_facts(state, kernel)
+    v1 = month_figures(state, config(), facts, 1)
+    assert v1 is not None and v1.stress == 35  # the fall of 5
+    tuned = config(wellbeing_changes=WELLBEING_CHANGES | {"fall": 3, "fall_floor": 38})
+    figures = month_figures(state, tuned, facts, 1)
+    assert figures is not None and figures.stress == 38  # 37, but not below 38
+    # Social life 18 is under v1's 20 (a rise blocks the fall), but not under 15.
+    low = with_section(_state(kernel), WellbeingSection(stress=40, social=18))
+    assert month_figures(low, config(), facts, 1).stress == 45  # type: ignore[union-attr]
+    raised = config(wellbeing_changes=WELLBEING_CHANGES | {"social_low": 15, "rise": 2})
+    assert month_figures(low, raised, facts, 1).stress == 35  # type: ignore[union-attr]
+    assert (
+        month_figures(
+            with_section(low, WellbeingSection(stress=40, social=10)), raised, facts, 1
+        ).stress
+        == 42
+    )  # type: ignore[union-attr]
+
+
+def test_the_activity_caps_come_from_config() -> None:
+    capped = ActivityLimits(each=4, total=6)
+    result = rule12(
+        stress=30,
+        social=55,
+        school=30,
+        inputs=MonthInputs(activities=((-10, 10), (-10, 10))),
+        effects=[],
+        weights=GOAL_1,
+        changes=CHANGES,
+        limits=capped,
+    )
+    assert (result.stress, result.social) == (25 - 6, 55 + 6)  # each 4, together 6
