@@ -169,6 +169,23 @@ Code review, 2026-12-07 (three subagent layers: blind, edge case, verification g
 | 19 | Nothing in CI stops a content PR from editing `library/test-v1` | low | reject | Only an edit that moves a CI user matters, and the staleness test catches it. |
 | 20 | `sprint-status.yaml` says in-progress while the spec says in-review | false | reject | The workflow syncs the sprint status when the story is presented. |
 
+PR review, 2026-12-07 (saegg1205: bmad-walkthrough, then bmad-review with adversarial, edge-case and verification-gap; [the review](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/274#pullrequestreview-6226578922)). The reviewer made the fixes on `story/2.9-review-rettelser`, agreed with the author:
+
+| # | Finding | Route | Fix |
+|---|---|---|---|
+| 21 | The examiner rule is never run to a target that can fail: its misses and run errors only warn, so `midt-i-livet` could stop in January with CI green | patch | A test plays the three examiner rules on `library/test-v1` with the newest library frozen. A mutation in the gift branch fails it; the old tests passed with it |
+| 22 | `dump-view-fixtures` deleted every `*.json` in `--output` (`--output ../frontend` takes `package.json`), and deleted before writing | patch | It writes first, then removes only stale `ci-*.json`; a CI user must be named `ci-*` |
+| 23 | Two tests asserted that `v1` is unfrozen, so the content freeze (Story 10.3) turns them red | patch | `_newest(content, frozen=…)` sets the flag in the test |
+| 24 | `epic-2-context.md` said «frozen `test-v1`» and «seed from `secrets`» | patch | Both lines say what this story changed |
+| 25 | `_seed_request` filled `plan_version` on `continue` only, while AD-21 says the CLI fills it and AD-4 requires it on the month-plan members | patch | Filled on every action that carries it; the log check compares without it |
+| 26 | The dump wrote CRLF on Windows, and used the stored nickname, so a renamed local CI user could never match CI | patch | LF line ends (`newline`) and the scenario's nickname |
+| 27 | No test of `main(["seed"])` exiting 1 on a missed CI target | patch | One test |
+| 28 | README: `docker compose exec backend` before an `&&` chain covers only the first command | patch | `sh -c "… && …"` |
+| 29 | Merging with #275 (`hub/summary_first` required) makes `test-v1` miss a key | defer | #281: #275 adds the text to `test-v1` after this PR merges |
+| 30 | `seed --fresh`, a locked-option target for `ci-hendelse`, a seed check in the compose job, examiner ranges that can fail, and a `DATABASE_URL` guard | defer | Suggestions in the review, not required |
+
+Also in this round, the merge of `main` after Story 2.7 (#270, #272): `library/test-v1` got 2.7's texts (T-034–T-053) and `lists.yaml`, the views were dumped again with no CI user moving, and `WELLBEING_LATE` sets its figures on `ci-ferdig`'s wellbeing, since no CI user shows all three bands.
+
 ## Design Notes
 
 Each examiner rule is a pure function of the player view, so later stories add their users the same way: 7.1 adds a rule that keeps a wage until 18, 7.7 one that lets the money run out, and 10.5 one that steers toward each ending.

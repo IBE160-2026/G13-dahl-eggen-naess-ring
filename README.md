@@ -64,7 +64,7 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 | `ci-siste@lifemode.test` | Måned 60, siste måned |
 | `ci-ferdig@lifemode.test` | Livet er ferdig |
 
-Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` med `APP_ENV` og `DATABASE_URL` satt som for testene):
+Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` med `APP_ENV` og `DATABASE_URL` satt som for testene). En kjede med `&&` kjører du i containeren som `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"`; ellers gjelder `exec` bare den første kommandoen:
 
 ```sh
 python -m app.cli seed --if-empty        # gjør ingenting hvis det finnes brukere (det entrypoint kjører)
