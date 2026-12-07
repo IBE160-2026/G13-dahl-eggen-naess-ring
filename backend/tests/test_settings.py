@@ -259,3 +259,21 @@ def test_job_settings_refuse_out_of_range_values(
     clean_env.setenv(name, value)
     with pytest.raises(ValidationError, match=name.lower()):
         get_settings()
+
+
+def test_month_p90_bound_defaults_to_200(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", DB)
+    assert get_settings().month_p90_bound_ms == 200
+
+
+@pytest.mark.parametrize("value", ["0", "300"])
+def test_month_p90_bound_stays_below_the_nfr_9_budget(
+    clean_env: pytest.MonkeyPatch, value: str
+) -> None:
+    # NFR-9's budget is 300 ms; the CI bound sits below it, so it has headroom.
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", DB)
+    clean_env.setenv("MONTH_P90_BOUND_MS", value)
+    with pytest.raises(ValidationError, match="month_p90_bound_ms"):
+        get_settings()
