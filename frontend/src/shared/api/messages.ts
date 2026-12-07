@@ -1,6 +1,14 @@
 // UI chrome the game client shows or announces (AD-13: the frontend owns chrome text).
 export const TRANSPORT_MESSAGE = "Fikk ikke kontakt med LifeMode. Sjekk nettet og prøv igjen.";
 export const SAVING_MESSAGE = "Lagrer …";
+/** Replaces «Lagrer …» on the saving control after `client_times.saving_notice_s` (FR-6). */
+export const STILL_TRYING_MESSAGE = "Prøver fortsatt …";
+/** The button that sends a pending retry at once (FR-6), and retries a failed load. */
+export const RETRY_LABEL = "Prøv igjen";
+/** The offline bar's text (EXPERIENCE: State Patterns → Offline; FR-8). */
+export const OFFLINE_MESSAGE = "Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.";
+/** Announced once when the connection is back (decided by the human, 2026-12-06). */
+export const ONLINE_AGAIN_MESSAGE = "Du er på nett igjen.";
 export const OTHER_DEVICE_MESSAGE = "Spillet ble oppdatert på en annen enhet.";
 export const FIGURES_CHANGED_MESSAGE = "Tallene i spillet er oppdatert. Se over og velg på nytt.";
 /** Where a 401 on a game route goes (AD-18). */

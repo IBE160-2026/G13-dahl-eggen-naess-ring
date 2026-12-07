@@ -13,6 +13,8 @@ type LockedButtonProps = {
   reason: ReactNode;
   variant?: Exclude<ButtonVariant, "ghost">;
   block?: boolean;
+  /** Another element that also says why, such as the offline bar (Story 2.8). */
+  describedBy?: string;
 };
 
 function swallow(event: MouseEvent<HTMLButtonElement>) {
@@ -20,14 +22,14 @@ function swallow(event: MouseEvent<HTMLButtonElement>) {
   event.stopPropagation();
 }
 
-export function LockedButton({ children, reason, variant, block }: LockedButtonProps) {
+export function LockedButton({ children, reason, variant, block, describedBy }: LockedButtonProps) {
   const reasonId = useId();
   return (
     <span className={block ? styles.blockWrap : styles.wrap}>
       <button
         type="button"
         aria-disabled="true"
-        aria-describedby={reasonId}
+        aria-describedby={describedBy ? `${reasonId} ${describedBy}` : reasonId}
         onClick={swallow}
         className={buttonClassName(variant, block, styles.locked)}
       >

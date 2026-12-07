@@ -5,7 +5,10 @@
 // nickname marker, «Denne måneden» with the engine's sentence, and one CTA. Every text
 // comes from the view: the CTA reads «Fortsett til <next month>», or «Se hvordan det gikk»
 // in month 60. A tap sends one continue with the view's `plan_version`; while it saves the
-// CTA reads «Lagrer …» and keeps focus. Continue answers with no result: a quiet month
+// CTA reads «Lagrer …» and keeps focus, then «Prøver fortsatt …» with «Prøv igjen» in the
+// chrome line once the game client is still trying (Story 2.8). It reads the pending
+// action from the store, so a remount during a save shows the same. Offline, the CTA is
+// locked and described by the offline bar. Continue answers with no result: a quiet month
 // opens on this hub again (the gate key holds the month, so focus and the announcement
 // move), an active month on its event. A completed life has no CTA: the engine's text
 // stands in for it until the ending exists (Story 4.4), and «Meny» still works. The CTA
@@ -16,12 +19,13 @@
 // under the focused control (EXPERIENCE «Focus not obscured»).
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE } from "@/shared/api/messages";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
@@ -34,15 +38,18 @@ type HubPart = NonNullable<PlayerView["hub"]>;
 type HubProps = {
   view: PlayerView;
   hub: HubPart;
-  pending: boolean;
+  pendingAction: PendingAction | null;
+  offline: boolean;
   chrome: string | null;
 };
 
-export function Hub({ view, hub, pending, chrome }: HubProps) {
+export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
   const router = useRouter();
+  const saving = pendingAction !== null;
+  const stillTrying = pendingAction?.stillTrying ?? false;
 
   async function continueMonth() {
-    if (pending) return;
+    if (saving || offline) return;
     const outcome = await sendAction({ type: "continue", plan_version: view.plan_version }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
   }
@@ -59,12 +66,27 @@ export function Hub({ view, hub, pending, chrome }: HubProps) {
         <h2 id="hub-month">{MONTH_HEADING}</h2>
         <p>{hub.summary}</p>
       </section>
-      {chrome && <ChromeLine className={styles.chromeGap}>{chrome}</ChromeLine>}
+      {(chrome || stillTrying) && (
+        <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
+          {chrome}
+        </ChromeLine>
+      )}
       {hub.continue_label && view.pending === "none" ? (
         <div className={styles.cta}>
-          <Button variant="cta" block saving={pending} onClick={() => void continueMonth()}>
-            {pending ? (
-              SAVING_MESSAGE
+          <Button
+            variant="cta"
+            block
+            saving={saving}
+            locked={offline}
+            aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+            onClick={() => void continueMonth()}
+          >
+            {saving ? (
+              stillTrying ? (
+                STILL_TRYING_MESSAGE
+              ) : (
+                SAVING_MESSAGE
+              )
             ) : (
               <>
                 {hub.continue_label}

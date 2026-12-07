@@ -67,7 +67,7 @@
   summary: (Fixed 2026-12-03, #202.) A checked option radio may be indistinguishable in forced-colors mode (Windows High Contrast).
   evidence: Unverified, medium if true. `frontend/src/shared/ui/OptionRadio/OptionRadio.module.css` sets `appearance: none` on `.input` and draws the checked state as a `radial-gradient` background plus a border-colour change; there is no `@media (forced-colors: active)` rule. Settle it by emulating forced colors (Chrome DevTools → Rendering) and checking that a picked goal is visible (review 2 of PR #196, BH). Resolution: confirmed with Chrome's forced-colors emulation (no dot, only the thicker border); `OptionRadio.module.css` now has a forced-colors rule that draws the dot and a card outline in `Highlight`, checked by the human in Chrome.
 - source_spec: `.docs/implementation-artifacts/spec-2-2-choose-my-life-goal-and-start-a-life.md`
-  summary: For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
+  summary: (Resolved 2026-12-06 by Story 2.8: the store holds the pending action, and the four screens derive the saving control from it.) For Story 2.8: a game screen that remounts while a save is still pending should show «Lagrer …» / «Prøver fortsatt …», not its idle locked state.
   evidence: `pending` lives in the game store and survives navigation, but the picked option is the screen's local state. Leaving via «Meny» mid-save and coming back shows `LifeGoalScreen` with locked radios and the pick-first `LockedButton` until the answer arrives. Invisible with millisecond saves; with 2.8's retries it can last seconds (review 2 of PR #196, decision on «Meny» staying live).
 
 ## Deferred from: spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
@@ -131,6 +131,16 @@
 
 - The daily check (`.github/workflows/daily-check.yml`) passes when `railway logs --since 1d --json` returns zero lines (wrong service name, token scope, no deployment), so a check that read no logs is green. Unverified (medium if true): zero lines may be normal, since the backend runs with `--no-access-log`. Spike item 15 settles it by reading a normal day's real output. If a normal day has lines, fail on zero lines for `backend`.
 - (Resolved 2026-12-06 in the same code review: the check-head patch rewrote the sentence.) `spec-1-9-caddy-healthcheck-and-schema-head-check.md` said «The last two fake one side» about the `check-head` tests, but `test_schema_check_head_reads_the_real_heads` fakes nothing (it only reads the database). Cosmetic; correct the sentence the next time that spec is touched.
+
+## Deferred from: code review of spec-gh-244-herding-sesjonslogg-issues-4.md (2026-12-06)
+
+- `spec-1-7-delete-my-user.md`'s frozen block (l. 69, matrix row 107) and triage C10 (l. 224) still state the old rule: a 401 after a lost delete always goes to `/`. Herding 4 (#244) narrowed it, and only the Spec Change Log (l. 186) points there. Updating the frozen block needs the human's renegotiation (A2, #242).
+
+## Deferred from: spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md (2026-12-06)
+
+- source_spec: `.docs/implementation-artifacts/spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md`
+  summary: (Resolved 2026-12-07 in PR #258 by merging `main` into Story 2.6: `Hub.tsx` takes `pendingAction` and `offline`, tests in `Hub.test.tsx`; #254.) For Story 2.6: the hub's «Fortsett» (continue) must read `offline` and the pending action from the game store as the event options do: locked (`aria-disabled`) and described by the offline bar (`OFFLINE_BAR_ID`) while offline, «Lagrer …» / «Prøver fortsatt …» from `pendingAction` (also after a remount), and «Prøv igjen» in the chrome line once `stillTrying`.
+  evidence: Story 2.8 built these rules into `shared/api/` and the four screens of Epic 2 so far (`LifeGoalScreen`, `AvatarScreen`, `GiftScreen`, `EventScreen`); 2.6 runs in parallel and adds the continue control, which 2.8 can't reach.
 
 ## Deferred from: scope split of Story 2.6 (2026-12-06)
 
