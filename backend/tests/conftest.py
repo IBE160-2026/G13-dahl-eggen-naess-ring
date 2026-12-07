@@ -6,6 +6,10 @@ dropped, created and migrated once per test session.
 
 The app gets its content from the `content` fixture: a small tree written once per
 session by `tests.content_fixtures.Tree`, so no test reads the play library (AD-7).
+The exceptions are AD-7's four CI steps that may load a play library: the content check,
+the seed-state check, the replay check (`test_replay.py`) and the month timing gate
+(`test_month_p90.py`). The timing gate builds its own app on the play library, because
+the month must be timed over the real library; it asserts timing only, never content.
 """
 
 import asyncio
@@ -59,6 +63,7 @@ SETTINGS_ENV = (
     "JOBS_HOUR_UTC",
     "ACCOUNT_INACTIVE_MONTHS",
     "PLAYTEST_RECORDS",
+    "MONTH_P90_BOUND_MS",
 )
 
 

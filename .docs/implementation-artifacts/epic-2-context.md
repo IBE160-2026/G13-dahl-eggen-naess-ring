@@ -64,7 +64,7 @@ Build the game's core loop and the kernel every later epic plugs into. A logged-
 
 - **Done:** 2.1–2.5, 2.8, 2.10 and 2.6 part 1 (month loop and slots, continue with its guard and `plan_version`, the selection step with the drawn-event proposer, the `content_flags` fact, month-60 completion, the live timeline, the `Scene` stickers slot and the hub). 2.8 was merged before continue, so the hub's «Fortsett» follows 2.8's offline and saving rules itself (#254). The e2e helper still prepares `selection` to put a given event in month 1, which is never drawn.
 - **2.6 part 2 done:** 01 has the selfie scene with no marker and the three plain-text teasers in the shared sticker look.
-- **2.6 remaining:** part 3, the CI p90 timing gate, as its own `Story 2.6:` PR; the story stays in progress until it is merged.
+- **2.6 part 3 done:** CI's own step «Month p90 bound (NFR-9)» (`tests/test_month_p90.py`) plays a seeded life on the play library and fails when the p90 of its 60 `continue`s' logged server time is above `MONTH_P90_BOUND_MS` (default 200 ms). AD-7 names it as the fourth CI step that may load a play library. All three parts of 2.6 are built.
 - **2.7** fills the wellbeing step in the continue phase and adds the wellbeing chip. **2.9** covers every action added before it, continue included; its seeds play through the pipeline from month 1, so they depend on continue.
 - **Later:** Epic 3 registers money slots (costs, interest, `monthly_cost` charging) and, with Epic 6, the hub's chips; 4.1/4.4 add the year end and the ending after month 60; 6.1 adds plan actions that bump and check `plan_version`; 7.5 adds the crisis guard and `continue_warning`; Epic 8 adds room layers and the full event library.
 
