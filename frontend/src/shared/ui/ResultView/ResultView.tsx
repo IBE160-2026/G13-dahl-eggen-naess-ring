@@ -9,14 +9,15 @@
 // live region. The room (FR-34, Story 8.1) is the view's `room` part: the mirror shows its
 // layers, its text alternative for this result (what changed first, then every belonging)
 // follows the scene's own, and its line («Mobilen er sprukket nå.», or «Rommet er som
-// før.») ends the outcome list.
+// før.») ends the outcome list. The timeline's «Året ›» and its month bar lead to /aaret
+// (Story 4.2).
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
-import { Timeline, type Calendar } from "@/shared/ui/Timeline/Timeline";
+import { Timeline, YEAR_HREF, type Calendar } from "@/shared/ui/Timeline/Timeline";
 import styles from "./ResultView.module.css";
 
 export type ResultEntry = components["schemas"]["ResultView"];
@@ -55,7 +56,7 @@ export function ResultView({ result, calendar, look, room, onContinue }: ResultV
   return (
     <div className={styles.result}>
       <GateTop />
-      {calendar && <Timeline calendar={calendar} />}
+      {calendar && <Timeline calendar={calendar} yearHref={YEAR_HREF} />}
       <Scene
         art="glad"
         alt={result.scene.alt}

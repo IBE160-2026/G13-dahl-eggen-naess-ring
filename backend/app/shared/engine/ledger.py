@@ -35,8 +35,9 @@ The month loop calls `close_month(M)` as the last step of closing month M (AD-4,
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
 `open_month(M + 1)` starts the next month's empty totals.
 
-`year_totals` (Story 4.1) is the one place that sums months: the year end (and later
-`/aaret`) read a calendar year's totals from it, never adding months their own way.
+`year_totals` (Story 4.1) is the one place that sums months, and `year_months` (Story 4.2)
+the one place that reads them one by one: the year end and `/aaret` read a calendar year's
+totals from them, never adding or picking months their own way.
 
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
@@ -45,7 +46,7 @@ it raises `LedgerError`.
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
@@ -389,6 +390,41 @@ def year_totals(state: BaseModel, month: int) -> dict[str, dict[str, int]]:
             for part, amount in parts.items():
                 row[part] = row.get(part, 0) + amount
     return summed
+
+
+MonthKind = Literal["closed", "open", "unknown", "later"]
+
+
+class YearMonthTotals(NamedTuple):
+    """One month of a calendar year as the ledger knows it (Story 4.2)."""
+
+    # The game month, 1-60.
+    month: int
+    kind: MonthKind
+    # The month's totals by flow class and part; None for an `unknown` or `later` month.
+    totals: dict[str, dict[str, int]] | None
+
+
+def year_months(state: BaseModel, month: int) -> list[YearMonthTotals]:
+    """The twelve months of `month`'s calendar year, January first (Story 4.2): `closed`
+    with its totals from `closed`, `open` with the running totals when it is the open
+    month and isn't closed yet, `unknown` for a month up to `month` with no `closed` row
+    (closed before the totals were kept), and `later` after `month`. The same months
+    `year_totals` sums: a month with totals here is a month it counts."""
+    ledger = section(state, LedgerSection)
+    first = _first_of_year(month)
+    closed = {row.month: row.totals for row in ledger.closed if first <= row.month <= month}
+    months: list[YearMonthTotals] = []
+    for game_month in range(first, first + 12):
+        if game_month in closed:
+            months.append(YearMonthTotals(game_month, "closed", closed[game_month]))
+        elif game_month == month and ledger.month == month:
+            months.append(YearMonthTotals(game_month, "open", ledger.totals))
+        elif game_month <= month:
+            months.append(YearMonthTotals(game_month, "unknown", None))
+        else:
+            months.append(YearMonthTotals(game_month, "later", None))
+    return months
 
 
 def flow_total(totals: Mapping[str, Mapping[str, int]], flow_class: FlowClass) -> int:

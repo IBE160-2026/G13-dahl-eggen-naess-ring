@@ -8,13 +8,14 @@
 // close the gate in the page session (AD-17): «Fortsett» to the hub, where December goes on;
 // «Ferdig for nå» to the hub with the line that everything is saved. Nothing here sends a
 // request, so nothing locks the player out. The chips get no `role="status"`: the gate
-// change announces the heading in the one live region.
+// change announces the heading in the one live region. The timeline's «Året ›» and its
+// month bar lead to /aaret (Story 4.2).
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Scene } from "@/shared/ui/Scene/Scene";
-import { Timeline } from "@/shared/ui/Timeline/Timeline";
+import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import styles from "./YearEndScreen.module.css";
 
 export type YearEnd = NonNullable<NonNullable<PlayerView["year"]>["end"]>;
@@ -39,7 +40,7 @@ export function YearEndScreen({ view, end, onContinue, onDone }: YearEndScreenPr
   return (
     <div className={styles.yearEnd}>
       <GateTop />
-      {view.calendar && <Timeline calendar={view.calendar} />}
+      {view.calendar && <Timeline calendar={view.calendar} yearHref={YEAR_HREF} />}
       <Scene art="glad" alt={end.scene.alt} marker={end.scene.marker} look={view.life?.look} />
       <h1 tabIndex={-1} className={styles.heading}>
         {end.heading}
