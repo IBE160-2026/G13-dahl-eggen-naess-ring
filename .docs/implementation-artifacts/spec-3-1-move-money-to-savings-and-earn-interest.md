@@ -2,7 +2,7 @@
 title: 'Story 3.1: Move money to savings and earn interest'
 type: 'feature'
 created: '2026-12-07'
-status: 'review'
+status: 'done'
 baseline_commit: '7258c105a7c4ffc071425baace25507d41aba2e4'
 route: 'dispatch'
 review_loop_iteration: 0
