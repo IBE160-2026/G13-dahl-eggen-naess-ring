@@ -410,7 +410,7 @@ def hub_for(
     nickname: str,
     chips: list[HubChipView] | None = None,
     *,
-    event_waiting: bool = False,
+    event_waiting: bool,
 ) -> HubView | None:
     """The hub's texts for an active or a completed life; None for an ended one.
     «Denne måneden» says something happened once this month's stored event has been
