@@ -10,12 +10,20 @@
 // shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
 // amount. The bank and the hub with the chip and the sheet are checked at every width with
 // axe, for horizontal scroll and for the one live region.
+//
+// The BSU (spec 3.2): 6 000 kr back to the current account, then «Til BSU» puts 2 000 kr
+// in and opens the BSU row and «Ta ut hele BSU-en». With the year's deposits set to 26 000
+// kr, a 3 000 kr deposit is cut to 1 500 kr: the note says so, and «Til BSU» is locked
+// with the cap's reason. The withdrawal's confirm sheet shows the payout; confirming
+// closes it, puts focus on the accounts' heading, reads the BSU row «Avsluttet» and locks
+// «Til BSU» with «BSU-en er avsluttet.». The bank and the sheet are checked at every width.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
   prepareEvent,
+  setBsuDeposited,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -194,6 +202,94 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(february.getByRole("listitem").first()).toHaveText(
     `Rente du har fått+${earned}${NBSP}kr`,
   );
+
+  expect(requests.offOrigin).toEqual([]);
+});
+
+test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole", async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const requests = watchRequests(page, baseURL!);
+  const email = await throughTheGift(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  const tabs = page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true");
+  await tabs.getByRole("link", { name: "Penger" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+
+  const field = page.getByRole("textbox", { name: "Beløp å flytte" });
+  const flytt = page.getByRole("button", { name: "Flytt" });
+  const toBsu = page.getByRole("button", { name: "Til BSU" });
+  const accounts = page.getByRole("region", { name: "Kontoene dine" }).getByRole("listitem");
+  const withdraw = page.getByRole("button", { name: "Ta ut hele BSU-en" });
+  await field.fill("6000");
+  await flytt.click();
+  await expect(accounts.first()).toHaveText(/6 000 kr$/);
+  await expect(withdraw).toHaveCount(0);
+
+  // The first deposit opens the BSU.
+  await toBsu.click();
+  await expect(toBsu).toHaveAttribute("aria-pressed", "true");
+  await expect(field).toHaveAccessibleDescription(
+    `Fra 1${NBSP}kr til 6${NBSP}000${NBSP}kr. Igjen av årets BSU-tak: 27${NBSP}500${NBSP}kr.`,
+  );
+  await field.fill("2000");
+  await flytt.click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await expect(accounts).toHaveCount(3);
+  await expect(accounts.nth(2)).toHaveText(`BSUGir 5,61${NBSP}% rente i året2${NBSP}000${NBSP}kr`);
+  const month = page.getByRole("region", { name: "Januar" });
+  await expect(month.getByRole("listitem").first()).toHaveText(
+    `Satt inn på BSU2${NBSP}000${NBSP}kr`,
+  );
+  await expect(withdraw).toBeVisible();
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  // 1 500 kr left of the cap: a 3 000 kr deposit is cut, and the note says so.
+  setBsuDeposited(email, 26_000);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+  await toBsu.click();
+  await field.fill("3000");
+  await flytt.click();
+  const note = `Bare 1${NBSP}500${NBSP}kr fikk plass under årets BSU-tak. 1${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
+  await expect(page.getByRole("paragraph").filter({ hasText: note })).toBeVisible();
+  await expect(field).toHaveCount(0);
+  await expect(flytt).toHaveAccessibleDescription("Årets BSU-tak er brukt opp.");
+  await expect(accounts.nth(2)).toHaveText(/3 500 kr$/);
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  // The withdrawal: the confirm sheet, safe first, then the BSU closes.
+  await withdraw.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Ta ut hele BSU-en?" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("definition").first()).toHaveText(`3${NBSP}500${NBSP}kr`);
+  await expect(sheet).toContainText("BSU-en avsluttes for resten av spillet.");
+  await expect(sheet.getByRole("button", { name: /Avbryt|Ta ut hele BSU-en/ })).toHaveText([
+    "Avbryt",
+    "Ta ut hele BSU-en",
+  ]);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoHorizontalScroll(page);
+    await expectNoSeriousAxeFindings(page);
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  await sheet.getByRole("button", { name: "Ta ut hele BSU-en" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: "Kontoene dine" })).toBeFocused();
+  await expect(accounts.nth(2)).toHaveText(`BSUAvsluttet0${NBSP}kr`);
+  await expect(withdraw).toHaveCount(0);
+  await expect(month.getByRole("listitem").first()).toHaveText(
+    `Tatt ut av BSU3${NBSP}500${NBSP}kr`,
+  );
+  await toBsu.click();
+  await expect(flytt).toHaveAccessibleDescription("BSU-en er avsluttet.");
+  await checkEveryWidth(page);
 
   expect(requests.offOrigin).toEqual([]);
 });

@@ -114,3 +114,35 @@ export function prepareEvent(email: string, eventId: string, version = 1): void 
   ).trim();
   expect(out).toBe("UPDATE 1");
 }
+
+/** Sets this calendar year's BSU deposits to `deposited` in the playthrough of the user
+ *  with `email` (Story 3.2): how an e2e test reaches the year's cap without a 27 500 kr
+ *  gift. psql in the compose stack's `db` container, the values as psql variables, as
+ *  `prepareEvent` does. */
+export function setBsuDeposited(email: string, deposited: number): void {
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{money,bsu,deposited}',
+      to_jsonb(:'deposited'::int))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+  const out = execFileSync(
+    "docker",
+    [
+      "compose",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-U",
+      "lifemode",
+      "-d",
+      "lifemode",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `email=${email}`,
+      "-v",
+      `deposited=${deposited}`,
+    ],
+    { encoding: "utf8", input: sql },
+  ).trim();
+  expect(out).toBe("UPDATE 1");
+}

@@ -1,0 +1,8 @@
+# Surface 23: the expected BSU deduction, paid when the player continues from December.
+# (Story 3.2.) A draft the group may polish.
+id: T-124
+version: 1
+kind: money
+key: deduction.amount
+placeholders: [amount]
+text: "Forventet BSU-fradrag: {amount}. Det kommer inn på brukskontoen når du fortsetter."

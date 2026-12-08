@@ -97,13 +97,14 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: "
             "the turn or the game has moved on; `wrong_step`: an earlier setup step comes "
             "first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life "
-            "is over.",
+            "is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to "
+            "withdraw.",
         },
         422: {
             "model": error_type,
             "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, "
             "or a money action's amount: `amount_not_whole`, `amount_not_positive`, "
-            "`amount_out_of_range`.",
+            "`amount_out_of_range`, `bsu_cap_used`.",
         },
         500: {
             "model": error_type,

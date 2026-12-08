@@ -56,3 +56,16 @@ chip with its sheet. These checks need a person. No manual run yet.
 | NFR-2: screen reader: the hint is read with the field, a refusal is read after it, and the newest transaction is announced after a transfer |               |        |      |     |
 | NFR-2: screen reader on Hjem: the interest chip is a button, and the sheet reads the four lines in order                                    |               |        |      |     |
 | NFR-2: 320 px at 200 % zoom: the toggles wrap without cutting text, and nothing hides behind the tab bar                                    |               |        |      |     |
+
+## Story 3.2: the BSU
+
+`penger.spec.ts` covers a deposit, a deposit cut to the year's cap, the withdrawal's
+confirm sheet and the closed BSU, with axe at every width. These checks need a person. No
+manual run yet.
+
+| Check                                                                                                                                                                                    | Device / tool | Result | Date | By  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| NFR-2: keyboard only on `/penger`: «Til BSU», the deposit, «Ta ut hele BSU-en», Esc and «Avbryt» close the sheet and return focus to the button                                          |               |        |      |     |
+| NFR-2: screen reader: the cap left is read with the field, a cut deposit's note is announced, and after the withdrawal focus is on «Kontoene dine» and «BSU-en er tatt ut: X kr» is read |               |        |      |     |
+| NFR-2: 320 px at 200 % zoom: «Til BSU» takes its own row in the segmented control without cutting text, and the sheet's two figures and buttons fit                                      |               |        |      |     |
+| Year end with a BSU: the expected deduction line under the money chips reads «Forventet BSU-fradrag: …» with the reason                                                                  |               |        |      |     |

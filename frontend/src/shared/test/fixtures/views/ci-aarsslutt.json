@@ -17,8 +17,13 @@
         "title": "Sparekonto"
       }
     ],
+    "bsu_note": null,
+    "bsu_withdraw": null,
     "directions": [
       {
+        "cap_left": null,
+        "id": "to_savings",
+        "kind": "transfer",
         "locked_reason": "Du har ingen penger å flytte herfra.",
         "max": 0,
         "max_text": "0 kr",
@@ -32,6 +37,9 @@
         "target": "savings"
       },
       {
+        "cap_left": null,
+        "id": "to_current",
+        "kind": "transfer",
         "locked_reason": null,
         "max": 9753,
         "max_text": "9 753 kr",
@@ -43,6 +51,22 @@
         "step": 1,
         "step_text": "1 kr",
         "target": "current"
+      },
+      {
+        "cap_left": 27500,
+        "id": "to_bsu",
+        "kind": "bsu_deposit",
+        "locked_reason": "Du har ingen penger å sette inn.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr. Igjen av årets BSU-tak: 27 500 kr.",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "bsu"
       }
     ],
     "entries": [
@@ -50,6 +74,7 @@
         "amount": 23,
         "amount_text": "+23 kr",
         "key": "rate",
+        "kind": "interest_earned",
         "text": "Rente du har fått"
       }
     ],
@@ -208,6 +233,7 @@
         }
       ],
       "heading": "2026 er over",
+      "money_rows": [],
       "scene": {
         "alt": "Speilet: Mak smiler til speilbildet sitt.",
         "marker": "Godt nytt år"

@@ -26,6 +26,8 @@ from tests.conftest import SqlRunner
 from tests.helpers import (
     PASSWORD,
     avatar_body,
+    bsu_deposit_body,
+    bsu_withdraw_body,
     gift_body,
     sign_up_body,
     start_body,
@@ -190,6 +192,32 @@ def test_a_transfer_moves_only_my_money_and_naming_the_other_game_is_game_change
     assert moved.json()["state"]["bank"]["accounts"][0]["amount"] == 10
     assert footprint(sql, a) == before_a
     assert game_state(client, a)["bank"]["accounts"][0]["amount"] == 0
+
+
+def test_a_bsu_deposit_and_withdrawal_touch_only_my_bsu(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """Story 3.2: the BSU is per player; naming the other game is game_changed."""
+    a, b = two
+    assert a.playthrough_id is not None and b.playthrough_id is not None
+    _past_the_gift(client, a)
+    own = _past_the_gift(client, b)
+    before_a = footprint(sql, a)
+    with playing_as(client, b) as c:
+        moved = c.post(ACTIONS, json=transfer_body(b.playthrough_id, "savings", 10))
+        assert moved.status_code == 200, moved.text
+        own = moved.json()["state"]
+        wrong = c.post(ACTIONS, json=bsu_deposit_body(a.playthrough_id, 10))
+        assert_game_refusal(wrong, 409, ErrorCode.game_changed, own)
+        wrong = c.post(ACTIONS, json=bsu_withdraw_body(a.playthrough_id))
+        assert_game_refusal(wrong, 409, ErrorCode.game_changed, own)
+        deposited = c.post(ACTIONS, json=bsu_deposit_body(b.playthrough_id, 10))
+        assert deposited.status_code == 200, deposited.text
+        withdrawn = c.post(ACTIONS, json=bsu_withdraw_body(b.playthrough_id))
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()["state"]["bank"]["accounts"][2]["sub"] == "Avsluttet"
+    assert footprint(sql, a) == before_a
+    assert [x["key"] for x in game_state(client, a)["bank"]["accounts"]] == ["current", "savings"]
 
 
 def test_a_start_naming_the_other_players_game_is_game_changed(

@@ -1,0 +1,7 @@
+# Surface 17: the BSU's sub line once it is withdrawn and closed. (Story 3.2.) A draft
+# the group may polish.
+id: T-115
+version: 1
+kind: money
+key: account.bsu_closed_sub
+text: "Avsluttet"

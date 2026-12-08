@@ -10,6 +10,8 @@ part) from `FLOW_PARTS`:
   only; the card and the savings-cover rows come with Epics 3 and 7).
 - `transfer` moves money between the player's own accounts.
 - `add_interest` adds interest earned to an account (Story 3.1).
+- `withdraw_all` empties an account into the current account (Story 3.2's BSU): the
+  clawback leaves first as `out/bsu_deduction`, then the rest moves with its parts.
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -53,13 +55,16 @@ from app.shared.engine.results import reset_results
 from app.shared.engine.state import section, with_section
 
 FlowClass = Literal["in", "out", "tax", "interest", "internal"]
-Account = Literal["current", "savings"]
+# Story 3.2 adds the BSU: it holds deposits and its interest, never pays for anything.
+Account = Literal["current", "savings", "bsu"]
 
 # Every flow class and its parts (AD-9, #116). The calling step picks one pair.
 FLOW_PARTS: Mapping[FlowClass, frozenset[str]] = MappingProxyType(
     {
         "in": frozenset({"wage", "bsu_deduction", "other"}),
-        "out": frozenset({"spending", "costs", "unexpected", "activities", "purchases"}),
+        "out": frozenset(
+            {"spending", "costs", "unexpected", "activities", "purchases", "bsu_deduction"}
+        ),
         "tax": frozenset({"tax"}),
         "interest": frozenset({"earned", "charged"}),
         "internal": frozenset({"transfer"}),
@@ -80,8 +85,19 @@ SYSTEM = "system"
 CHOICE = "choice"
 # Every rule that moves money without a choice, by name (AD-9, F10). Story 2.3: the
 # pengegave. Story 3.1: the player's transfers between their accounts (a money action is
-# never a choice) and savings interest. Later stories add theirs (wages, tax, costs, ...).
-SYSTEM_CAUSES: frozenset[str] = frozenset({"pengegave", "transfer", "savings_interest"})
+# never a choice) and savings interest. Story 3.2: the BSU's deposit, withdrawal, interest
+# and December deduction (rule 9). Later stories add theirs (wages, tax, costs, ...).
+SYSTEM_CAUSES: frozenset[str] = frozenset(
+    {
+        "pengegave",
+        "transfer",
+        "savings_interest",
+        "bsu_deposit",
+        "bsu_withdrawal",
+        "bsu_interest",
+        "bsu_deduction",
+    }
+)
 
 
 class LedgerError(Exception):
@@ -127,6 +143,8 @@ class LedgerSection(BaseModel):
 
     current: Balance = Balance()
     savings: Balance = Balance()
+    # The BSU (Story 3.2); a document from before it has none, so it starts at 0.
+    bsu: Balance = Balance()
     # The open month; 0 before the start opens month 1.
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
@@ -364,12 +382,50 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause
     return with_section(state, booked)
 
 
+def withdraw_all[S: BaseModel](state: S, *, source: Literal["bsu"], cause: str, clawback: int) -> S:
+    """Everything on `source` out (Story 3.2, rule 9: a BSU is only ever withdrawn whole).
+
+    `clawback` (the deductions received) leaves `source` first as `out/bsu_deduction`,
+    taken from its parts in proportion by largest remainder like `pay()`; it is booked
+    under `cause`, a system cause, so no choice's money total changes. Then the rest moves
+    to the current account with its parts carried, as `internal/transfer`. Either call is
+    skipped at 0. The clawback comes from `source`, never the current account, so a
+    negative current account can't break it."""
+    cause_order(cause)
+    ledger = _ledger(state)
+    balance: Balance = getattr(ledger, source)
+    if isinstance(clawback, bool) or not isinstance(clawback, int) or clawback < 0:
+        raise LedgerError(f"a clawback is 0 or more whole kroner, not {clawback!r}")
+    if clawback > balance.amount:
+        raise LedgerError(f"can't claw back {clawback} from a balance of {balance.amount}")
+    if clawback:
+        ledger = ledger.model_copy(update={source: _reduced(balance, clawback)})
+        ledger = _booked(
+            ledger, clawback, cause, "out", "bsu_deduction", source=source, target=None
+        )
+    rest = getattr(ledger, source).amount
+    if rest:
+        reduced, taken = _taken(getattr(ledger, source), rest)
+        added = _added_parts(ledger.current, taken)
+        ledger = ledger.model_copy(update={source: reduced, "current": added})
+        ledger = _booked(
+            ledger, rest, cause, "internal", "transfer", source=source, target="current"
+        )
+    return with_section(state, ledger)
+
+
 # --- reading the totals ----------------------------------------------------------------------
 
 
 def _first_of_year(month: int) -> int:
     """The game month of January in `month`'s calendar year."""
     return month - (month - 1) % 12
+
+
+def year_of(month: int) -> int:
+    """The game year of `month`, from 0: game month 1 is January, so months 1-12 are year
+    0 and month 13 starts year 1 (Story 3.2's BSU cap is per calendar year)."""
+    return (month - 1) // 12
 
 
 def year_totals(state: BaseModel, month: int) -> dict[str, dict[str, int]]:

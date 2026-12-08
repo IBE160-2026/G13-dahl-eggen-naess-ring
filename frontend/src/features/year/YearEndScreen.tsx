@@ -1,7 +1,8 @@
 // Surface 23, the year end (FR-15, UX-DR35; mockup V.aarsslutt; Story 4.1). A Hjem gate
 // after December's result, event or crisis step: the timeline, the glad mirror with its
-// marker, the h1 («2026 er over»), the year's money chips, «Hva endret seg i år» and the
-// teaser, then «Fortsett» and «Ferdig for nå». Every text, figure and band comes from the
+// marker, the h1 («2026 er over»), the year's money chips with the engine's money lines
+// under them (the expected BSU deduction, Story 3.2; the tax line with Story 6.5), «Hva
+// endret seg i år» and the teaser, then «Fortsett» and «Ferdig for nå». Every text, figure and band comes from the
 // engine's `year.end`; the frontend only lays them out (AD-13). The teaser's post-it is
 // yellow and locked (DESIGN «Locked post-it»), with the name in Kalam and the age under it;
 // the sentence and the price sit beside it. The ending teaser has no post-it. Both buttons
@@ -52,6 +53,13 @@ export function YearEndScreen({ view, end, onContinue, onDone }: YearEndScreenPr
           </span>
         ))}
       </div>
+      {end.money_rows.length > 0 && (
+        <div className={styles.moneyRows}>
+          {end.money_rows.map((row) => (
+            <p key={row.id}>{row.text}</p>
+          ))}
+        </div>
+      )}
       {end.changed.length > 0 && (
         <ul className={styles.rows} aria-label={CHANGED_LABEL}>
           {end.changed.map((row) => (

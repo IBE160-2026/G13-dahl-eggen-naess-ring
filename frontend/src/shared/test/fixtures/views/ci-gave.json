@@ -17,8 +17,13 @@
         "title": "Sparekonto"
       }
     ],
+    "bsu_note": null,
+    "bsu_withdraw": null,
     "directions": [
       {
+        "cap_left": null,
+        "id": "to_savings",
+        "kind": "transfer",
         "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
         "max": 19000,
         "max_text": "19 000 kr",
@@ -32,6 +37,9 @@
         "target": "savings"
       },
       {
+        "cap_left": null,
+        "id": "to_current",
+        "kind": "transfer",
         "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
         "max": 0,
         "max_text": "0 kr",
@@ -43,6 +51,22 @@
         "step": 1,
         "step_text": "1 kr",
         "target": "current"
+      },
+      {
+        "cap_left": 27500,
+        "id": "to_bsu",
+        "kind": "bsu_deposit",
+        "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
+        "max": 19000,
+        "max_text": "19 000 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 19 000 kr.",
+        "range_hint": "Fra 1 kr til 19 000 kr. Igjen av årets BSU-tak: 27 500 kr.",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "bsu"
       }
     ],
     "entries": [
@@ -50,6 +74,7 @@
         "amount": 19000,
         "amount_text": "+19 000 kr",
         "key": "in",
+        "kind": "in_other",
         "text": "Penger inn"
       }
     ],

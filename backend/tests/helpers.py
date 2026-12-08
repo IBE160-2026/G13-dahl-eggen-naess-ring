@@ -171,3 +171,29 @@ def transfer_body(
     }
     body.update(overrides)
     return body
+
+
+def bsu_deposit_body(
+    playthrough_id: str, amount: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `bsu_deposit` request (Story 3.2): `amount` from the current account."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "bsu_deposit", "amount": amount},
+    }
+    body.update(overrides)
+    return body
+
+
+def bsu_withdraw_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
+    """A `bsu_withdraw` request (Story 3.2): the whole BSU out."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "bsu_withdraw"},
+    }
+    body.update(overrides)
+    return body

@@ -54,6 +54,15 @@
   background: var(--color-money-rate);
 }
 
+/* The engine's money lines under the chips (the expected BSU deduction): plain body
+   sentences, each a figure and why, read before what changed. */
+.moneyRows {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 65ch;
+  margin-top: var(--space-3);
+}
+
 .rows {
   display: grid;
   gap: var(--space-2);

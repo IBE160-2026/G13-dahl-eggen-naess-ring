@@ -1,24 +1,33 @@
 "use client";
 
 // Surface 17, «Banken» (FR-22, FR-45, UX-DR44; DESIGN «Account row», «Transaction row»,
-// «Segmented»; EXPERIENCE «Amount entry»; Story 3.1). From the top: a round back link to
-// Hjem below 768px, the h1, the accounts (Brukskonto, Sparekonto with its rate), the
-// transfer, and the open month's transactions newest first. Every figure and game text
-// comes from the view (AD-13); the labels here are UI chrome.
+// «Segmented»; EXPERIENCE «Amount entry»; Stories 3.1 and 3.2). From the top: a round back
+// link to Hjem below 768px, the h1, the accounts (Brukskonto, Sparekonto with its rate, and
+// the BSU once a deposit opened it) with «Ta ut hele BSU-en» under them, the transfer, and
+// the open month's transactions newest first. Every figure and game text comes from the
+// view (AD-13); the labels here are UI chrome.
 //
-// The transfer: two toggle buttons pick the direction, then one field «Beløp å flytte»
+// The transfer: toggle buttons pick the direction (each by the view's `id`, sending its
+// `kind`: a transfer, or a BSU deposit for «Til BSU»), then one field «Beløp å flytte»
 // with «kr» and the engine's range as its hint, and «Flytt». It starts on the first
-// direction that has money to move. When the view's `max` is below `min` no field opens:
-// a locked «Flytt» shows with the engine's reason. The client checks only that a whole
+// direction that has money to move. When the view gives a direction a `locked_reason` no
+// field opens: a locked «Flytt» shows with the engine's reason. The client checks only that a whole
 // number is typed (`parseAmount`); nothing is sent otherwise. Sending is a money action
 // with the Saving state: «Lagrer …», then «Prøver fortsatt …» with «Prøv igjen», and
 // locked while offline; the direction toggles and the field are read-only meanwhile. On
 // success the field clears (unless it no longer holds what was sent) and keeps focus, and
-// the newest transaction is announced when it is this move, else «Pengene er flyttet.».
+// the newest transaction is announced when it is this move, else «Pengene er flyttet.»; a
+// BSU deposit cut to the year's cap announces the engine's note instead (worked example 14).
 // On an amount refusal the field keeps what was typed and shows the code's text: the
 // refused view's `range_error` for out of range, else the server's message; leaving the
 // bank clears it, and a refusal that lands after the bank is gone is a chrome notice. A
 // transfer is never a choice, so no result opens.
+//
+// «Ta ut hele BSU-en» (Story 3.2) shows while the BSU is open, locked like «Flytt»
+// (offline, while saving, a finished life or the setup). It opens the confirm sheet; on
+// success the sheet closes, focus goes to the accounts' heading and «BSU-en er tatt ut: X»
+// is announced from the newest `from_bsu` row. A refusal closes the sheet, and its message
+// is the chrome line.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -49,6 +58,7 @@ import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { TransactionRow, transactionListClass } from "@/shared/ui/TransactionRow/TransactionRow";
 import styles from "./Bank.module.css";
+import { BsuWithdrawSheet, WITHDRAW_BUTTON_ID, WITHDRAW_LABEL } from "./BsuWithdrawSheet";
 
 export const BANK_TITLE = "Banken";
 export const BACK_LABEL = "Tilbake til Hjem";
@@ -57,22 +67,31 @@ export const DIRECTION_LABEL = "Hvor skal pengene?";
 export const AMOUNT_LABEL = "Beløp å flytte";
 export const MOVE_LABEL = "Flytt";
 export const ACCOUNTS_LABEL = "Kontoene dine";
-
-type Account = "current" | "savings";
-
-/** «Flytt», which reads «Lagrer …» while saving: it says why the toggles are locked. */
-const SAVING_BUTTON_ID = "bank-move-button";
-
-/** Each direction's toggle, by the account the money goes to. */
-export const DIRECTION_LABELS: Record<Account, string> = {
-  savings: "Til sparekontoen",
-  current: "Til brukskontoen",
-};
-
-const ACCOUNT_ICONS: Record<Account, IconName> = { current: "wallet", savings: "piggy" };
+/** Announced after a withdrawal, before the payout row's amount. */
+export const WITHDRAWN_MESSAGE = "BSU-en er tatt ut";
 
 type BankPart = NonNullable<PlayerView["bank"]>;
 type Direction = BankPart["directions"][number];
+type DirectionId = Direction["id"];
+type Account = BankPart["accounts"][number]["key"];
+
+/** «Flytt», which reads «Lagrer …» while saving: it says why the toggles are locked. */
+const SAVING_BUTTON_ID = "bank-move-button";
+const ACCOUNTS_HEADING_ID = "bank-accounts";
+
+/** Each direction's toggle, by its id. */
+export const DIRECTION_LABELS: Record<DirectionId, string> = {
+  to_savings: "Til sparekontoen",
+  to_current: "Til brukskontoen",
+  to_bsu: "Til BSU",
+};
+
+/** The BSU is boligsparing: the house. */
+const ACCOUNT_ICONS: Record<Account, IconName> = {
+  current: "wallet",
+  savings: "piggy",
+  bsu: "home",
+};
 
 type BankProps = {
   view: PlayerView;
@@ -86,8 +105,15 @@ type BankProps = {
 };
 
 /** The first direction with money to move, else the first. */
-function firstOpen(directions: Direction[]): Account {
-  return (directions.find((d) => d.locked_reason === null) ?? directions[0]).source;
+function firstOpen(directions: Direction[]): DirectionId {
+  return (directions.find((d) => d.locked_reason === null) ?? directions[0]).id;
+}
+
+/** The action a direction sends. */
+function actionFor(direction: Direction, amount: number) {
+  return direction.kind === "bsu_deposit"
+    ? ({ type: "bsu_deposit", amount } as const)
+    : ({ type: "transfer", source: direction.source, amount } as const);
 }
 
 export function Bank({
@@ -100,15 +126,27 @@ export function Bank({
   refusal,
 }: BankProps) {
   const router = useRouter();
-  const [source, setSource] = useState<Account>(() => firstOpen(bank.directions));
+  const [selected, setSelected] = useState<DirectionId>(() => firstOpen(bank.directions));
   const [value, setValue] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  // The withdrawal the sheet was opened for: it stays mounted after the BSU closes, so it
+  // can close and hand focus on (the view's `bsu_withdraw` is null by then).
+  const [opened, setOpened] = useState<BankPart["bsu_withdraw"]>(null);
+  const confirmingRef = useRef(false);
+  const focusAccountsOnClose = useRef(false);
   const field = useRef<HTMLInputElement>(null);
-  const toggles = useRef<Partial<Record<Account, HTMLButtonElement | null>>>({});
+  const accountsHeading = useRef<HTMLHeadingElement>(null);
+  const toggles = useRef<Partial<Record<DirectionId, HTMLButtonElement | null>>>({});
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
-  const direction = bank.directions.find((d) => d.source === source) ?? bank.directions[0];
+  const withdrawing = pendingAction?.action.type === "bsu_withdraw";
+  const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
   const locked = direction.locked_reason;
+  const withdraw = bank.bsu_withdraw;
+  const sheetWithdraw = withdraw ?? opened;
+  // What says why the bank's controls are locked while an action saves.
+  const savingId = withdrawing ? WITHDRAW_BUTTON_ID : SAVING_BUTTON_ID;
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
   // back. While the bank is on screen an amount refusal goes to its field; a transfer still
@@ -131,9 +169,9 @@ export function Bank({
       : null;
   const error = clientError ?? refused;
 
-  function pick(next: Account) {
-    if (saving || next === source) return;
-    setSource(next);
+  function pick(next: DirectionId) {
+    if (saving || next === selected) return;
+    setSelected(next);
     setClientError(null);
     dismissRefusal();
   }
@@ -146,7 +184,51 @@ export function Bank({
       if (message && document.activeElement === input) announce(message);
       input.focus();
     } else {
-      toggles.current[source]?.focus();
+      toggles.current[selected]?.focus();
+    }
+  }
+
+  function openConfirm(next: boolean) {
+    confirmingRef.current = next;
+    setConfirming(next);
+  }
+
+  /** The sheet closed (Esc, the scrim, ×, «Avbryt» or after the answer). */
+  function onSheetClose() {
+    openConfirm(false);
+    if (focusAccountsOnClose.current) {
+      focusAccountsOnClose.current = false;
+      accountsHeading.current?.focus();
+    }
+  }
+
+  async function withdrawAll() {
+    if (saving || offline || !withdraw || withdraw.locked_reason) return;
+    const outcome = await sendAction({ type: "bsu_withdraw" }, view);
+    if (outcome === "logged-out") {
+      router.replace(LOGGED_OUT_HREF);
+      return;
+    }
+    if (outcome === "sent") {
+      const payout = getSnapshot().envelope?.state.bank?.entries.find((e) => e.kind === "from_bsu");
+      announce(payout ? `${WITHDRAWN_MESSAGE}: ${payout.amount_text}` : `${WITHDRAWN_MESSAGE}.`);
+      if (confirmingRef.current) {
+        focusAccountsOnClose.current = true;
+        openConfirm(false);
+      } else {
+        accountsHeading.current?.focus();
+      }
+      return;
+    }
+    // A refusal's message is the chrome line; the sheet closes to show it, and focus goes
+    // to the accounts' heading (the withdrawal button may be gone: bsu_closed).
+    if (outcome === "refused") {
+      if (confirmingRef.current) {
+        focusAccountsOnClose.current = true;
+        openConfirm(false);
+      } else {
+        accountsHeading.current?.focus();
+      }
     }
   }
 
@@ -161,21 +243,25 @@ export function Bank({
     }
     setClientError(null);
     const sent = value;
-    const outcome = await sendAction(
-      { type: "transfer", source: direction.source, amount: parsed.amount },
-      view,
-    );
+    const sentDirection = direction;
+    const outcome = await sendAction(actionFor(sentDirection, parsed.amount), view);
     if (outcome === "logged-out") {
       router.replace(LOGGED_OUT_HREF);
       return;
     }
     if (outcome === "sent") {
       setValue((now) => (now === sent ? "" : now));
-      const newest = getSnapshot().envelope?.state.bank?.entries[0];
+      const shown = getSnapshot().envelope?.state.bank;
+      const newest = shown?.entries[0];
       // After the render that may have closed the field (nothing left to move).
       requestAnimationFrame(() => focusField());
+      // A deposit cut to the year's cap says how much went in and how much stayed.
+      if (sentDirection.kind === "bsu_deposit" && shown?.bsu_note) {
+        announce(shown.bsu_note);
+        return;
+      }
       // The newest row is this move unless another device's came after it.
-      const ours = newest?.key === "move" && newest.amount === parsed.amount;
+      const ours = newest?.kind === sentDirection.id && newest.amount === parsed.amount;
       announce(ours ? `${newest.text}: ${newest.amount_text}` : MOVED_MESSAGE);
       return;
     }
@@ -183,7 +269,7 @@ export function Bank({
       const shown = getSnapshot().refusal;
       if (shown && AMOUNT_REFUSALS.has(shown.code)) {
         const after = getSnapshot().envelope?.state.bank?.directions.find(
-          (d) => d.source === direction.source,
+          (d) => d.id === sentDirection.id,
         );
         const message =
           shown.code === "amount_out_of_range" ? (after?.range_error ?? null) : shown.message;
@@ -201,8 +287,11 @@ export function Bank({
         <h1 tabIndex={-1}>{BANK_TITLE}</h1>
       </div>
 
-      <section className={styles.card} aria-label={ACCOUNTS_LABEL}>
-        <ul className={accountListClass}>
+      <section className={styles.card} aria-labelledby={ACCOUNTS_HEADING_ID}>
+        <h2 id={ACCOUNTS_HEADING_ID} ref={accountsHeading} tabIndex={-1} className={styles.heading}>
+          {ACCOUNTS_LABEL}
+        </h2>
+        <ul className={`${accountListClass} ${styles.accounts}`}>
           {bank.accounts.map((account) => (
             <AccountRow
               key={account.key}
@@ -213,27 +302,63 @@ export function Bank({
             />
           ))}
         </ul>
+        {withdraw && (
+          <div className={styles.withdraw}>
+            {withdraw.locked_reason ? (
+              <LockedButton variant="secondary" block reason={withdraw.locked_reason}>
+                {WITHDRAW_LABEL}
+              </LockedButton>
+            ) : (
+              <Button
+                variant="secondary"
+                block
+                locked={offline || saving}
+                aria-describedby={offline ? OFFLINE_BAR_ID : saving ? savingId : undefined}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  if (offline || saving) return;
+                  setOpened(withdraw);
+                  openConfirm(true);
+                }}
+              >
+                {WITHDRAW_LABEL}
+              </Button>
+            )}
+          </div>
+        )}
+        {sheetWithdraw && (
+          <BsuWithdrawSheet
+            open={confirming}
+            onClose={onSheetClose}
+            withdraw={sheetWithdraw}
+            saving={withdrawing}
+            stillTrying={withdrawing && stillTrying}
+            offline={offline}
+            onConfirm={() => void withdrawAll()}
+            onRetry={retryNow}
+          />
+        )}
       </section>
 
-      <section className={styles.card} aria-labelledby="bank-move">
+      <section className={`${styles.card} ${styles.moveCard}`} aria-labelledby="bank-move">
         <h2 id="bank-move" className={styles.heading}>
           {MOVE_HEADING}
         </h2>
         <div className={styles.segmented} role="group" aria-label={DIRECTION_LABEL}>
           {bank.directions.map((d) => (
             <button
-              key={d.source}
+              key={d.id}
               ref={(element) => {
-                toggles.current[d.source] = element;
+                toggles.current[d.id] = element;
               }}
               type="button"
               className={styles.toggle}
-              aria-pressed={d.source === source}
+              aria-pressed={d.id === selected}
               aria-disabled={saving ? "true" : undefined}
-              aria-describedby={saving ? SAVING_BUTTON_ID : undefined}
-              onClick={() => pick(d.source)}
+              aria-describedby={saving ? savingId : undefined}
+              onClick={() => pick(d.id)}
             >
-              {DIRECTION_LABELS[d.target]}
+              {DIRECTION_LABELS[d.id]}
             </button>
           ))}
         </div>
@@ -259,16 +384,28 @@ export function Bank({
               type="submit"
               variant="primary"
               block
-              saving={saving}
-              locked={offline}
-              aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+              saving={saving && !withdrawing}
+              locked={offline || withdrawing}
+              aria-describedby={
+                offline ? OFFLINE_BAR_ID : withdrawing ? WITHDRAW_BUTTON_ID : undefined
+              }
             >
-              {saving ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : MOVE_LABEL}
+              {saving && !withdrawing
+                ? stillTrying
+                  ? STILL_TRYING_MESSAGE
+                  : SAVING_MESSAGE
+                : MOVE_LABEL}
             </Button>
           </form>
         )}
-        {(chrome || stillTrying) && (
-          <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
+        {direction.kind === "bsu_deposit" && bank.bsu_note && (
+          <p className={styles.note}>{bank.bsu_note}</p>
+        )}
+        {(chrome || (stillTrying && !withdrawing)) && (
+          <ChromeLine
+            className={styles.chromeGap}
+            onRetry={stillTrying && !withdrawing ? retryNow : undefined}
+          >
             {chrome}
           </ChromeLine>
         )}

@@ -64,7 +64,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
   await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, subscribe } =
+const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, setChrome, subscribe } =
   await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
@@ -191,7 +191,7 @@ describe("sendAction", () => {
     },
   );
 
-  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range"])(
+  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range", "bsu_cap_used"])(
     "the amount refusal %s takes its view and is kept for the field, with no chrome line",
     async (code) => {
       const release = holdAmountField();
@@ -274,6 +274,36 @@ describe("sendAction", () => {
       expect(getSnapshot().refusal).toEqual({ code: "amount_out_of_range", message: "x" });
       expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
       expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
+    } finally {
+      release();
+    }
+  });
+
+  it("a BSU deposit refused after the cap was used on another device says so in chrome", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      // Same `max`, but the year's cap is used up meanwhile (Story 3.2).
+      const bank = HUB_VIEW.bank!;
+      const used = {
+        ...HUB_VIEW,
+        bank: {
+          ...bank,
+          directions: bank.directions.map((d) =>
+            d.kind === "bsu_deposit" ? { ...d, cap_left: 0 } : d,
+          ),
+        },
+      };
+      postAction.mockResolvedValue(refusal(422, "bsu_cap_used", used));
+      const deposit = { type: "bsu_deposit", amount: 10 } as const;
+      expect(await sendAction(deposit, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "bsu_cap_used", message: "x" });
+      expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+      // The same view again: nothing changed, so no chrome line.
+      setChrome(null);
+      postAction.mockResolvedValue(refusal(422, "bsu_cap_used", used));
+      expect(await sendAction(deposit, used)).toBe("refused");
+      expect(getSnapshot().chrome).toBeNull();
     } finally {
       release();
     }

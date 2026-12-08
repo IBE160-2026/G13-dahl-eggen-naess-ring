@@ -130,11 +130,15 @@ LOOK = {"type": "avatar_choice", "look": "look-1"}
 # A gift of 30 000 (pre-drawn) spent on the gaming PC leaves 11 505 on the current account.
 GIFT = 30000
 PC = {"type": "gift_choice", "option": 6}
+BSU_DEPOSIT = {"type": "bsu_deposit", "amount": 2000}
 HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = {
     "avatar_choice": ([], LOOK),
     "gift_choice": ([LOOK], {"type": "gift_choice", "option": 0}),
     "event_choice": ([LOOK, PC], {"type": "event_choice", "option": 0}),
     "transfer": ([LOOK, PC], {"type": "transfer", "source": "current", "amount": 5000}),
+    # Story 3.2: a BSU deposit, and a withdrawal after one.
+    "bsu_deposit": ([LOOK, PC], BSU_DEPOSIT),
+    "bsu_withdraw": ([LOOK, PC, BSU_DEPOSIT], {"type": "bsu_withdraw"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
