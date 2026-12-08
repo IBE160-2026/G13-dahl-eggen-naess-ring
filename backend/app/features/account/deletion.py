@@ -24,9 +24,13 @@ async def delete_account(
     user_id: uuid.UUID,
     kernel: Kernel,
     *,
+    playtest_records: bool,
     inactive_before: datetime | None = None,
 ) -> DeletedUser | None:
     """Deletes the user and runs the on-account-deleted hooks; `None` if nothing was deleted.
+
+    `playtest_records` is the PLAYTEST_RECORDS switch, passed on to the hooks in
+    `DeletedUser` (Story 10.1): the kernel is built without settings.
 
     AD-4's lock order: `users … FOR UPDATE`, then the user's `sessions … FOR UPDATE`
     (Story 2.2 adds the playthrough after them). `None`, with nothing deleted and no hook
@@ -64,10 +68,13 @@ async def delete_account(
     )
     if deleted_id is None:
         return None
-    # `is_test` is Story 1.8's `users.is_test`, set by `playtest mark-test`. `removed` is
-    # set by the playtest's own removal (Story 10.1). Both are only passed on.
+    # `is_test` is Story 1.8's `users.is_test`, set by `playtest mark-test`; the switch
+    # comes from settings. Both are only passed on.
     deleted = DeletedUser(
-        user_id=deleted_id, normalized_email=user.email, is_test=user.is_test, removed=False
+        user_id=deleted_id,
+        normalized_email=user.email,
+        is_test=user.is_test,
+        playtest_records=playtest_records,
     )
     for entry in kernel.on_account_deleted:
         try:

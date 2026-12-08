@@ -130,8 +130,8 @@ development_status:
   9-5-pin-a-savings-target-and-see-this-year-s-activity-spend: backlog
   epic-9-retrospective: optional
 
-  epic-10: backlog
-  10-1-record-what-testers-do: backlog
+  epic-10: in-progress
+  10-1-record-what-testers-do: review
   10-2-export-the-records-by-tester-code: backlog
   10-3-freeze-and-tune-the-content-before-the-playtest: backlog
   10-4-check-devices-accessibility-and-speed-by-hand-before-the-pla: backlog

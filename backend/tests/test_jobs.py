@@ -245,7 +245,9 @@ async def _delete_inactive(database_url: str, user_id: uuid.UUID, cutoff: dateti
     engine = create_null_pool_engine(database_url)
     try:
         async with create_sessionmaker(engine)() as session, session.begin():
-            return await delete_account(session, user_id, build_kernel(), inactive_before=cutoff)
+            return await delete_account(
+                session, user_id, build_kernel(), playtest_records=False, inactive_before=cutoff
+            )
     finally:
         await engine.dispose()
 
@@ -435,7 +437,7 @@ def test_one_failing_account_is_skipped_and_the_others_deleted(
             raise RuntimeError("hook failed")
 
     caplog.set_level(logging.INFO, logger="app.jobs")
-    run_jobs(database_url, kernel_with((10, refuse_one)), settings, now)
+    run_jobs(database_url, kernel_with((110, refuse_one)), settings, now)
 
     assert exists(sql, failing)
     assert len(sql("SELECT id FROM sessions WHERE user_id = :id", id=failing)) == 1

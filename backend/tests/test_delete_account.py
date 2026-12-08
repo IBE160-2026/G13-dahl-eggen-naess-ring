@@ -134,7 +134,7 @@ def test_delete_removes_the_user_every_session_and_the_reset_link(
         assert gone is None
         calls.append(deleted)
 
-    app = create_app(kernel_with((10, record)), settings, content)
+    app = create_app(kernel_with((110, record)), settings, content)
     with TestClient(app, raise_server_exceptions=False) as client:
         email, user_id = new_user(client, sql)
         other = device(client, email)
@@ -150,7 +150,7 @@ def test_delete_removes_the_user_every_session_and_the_reset_link(
         assert not user_exists(sql, email)
         assert sessions_of(sql, user_id) == []
         assert sql("SELECT id FROM reset_links WHERE user_id = :id", id=user_id) == []
-        assert calls == [DeletedUser(user_id, email, is_test=False, removed=False)]
+        assert calls == [DeletedUser(user_id, email, is_test=False, playtest_records=False)]
         assert_not_logged_in(client.get("/api/game"))
         assert_not_logged_in(as_device(client, other, "GET", "/api/game"))
 
@@ -168,12 +168,12 @@ def test_a_marked_test_user_is_passed_on_as_is_test(
     async def record(session: Any, deleted: DeletedUser) -> None:
         calls.append(deleted)
 
-    app = create_app(kernel_with((10, record)), settings, content)
+    app = create_app(kernel_with((110, record)), settings, content)
     with TestClient(app, raise_server_exceptions=False) as client:
         email, user_id = new_user(client, sql)
         sql("UPDATE users SET is_test = true WHERE id = :id", id=user_id)
         assert delete_account(client, ip).status_code == 204
-    assert calls == [DeletedUser(user_id, email, is_test=True, removed=False)]
+    assert calls == [DeletedUser(user_id, email, is_test=True, playtest_records=False)]
 
 
 def test_the_same_address_can_sign_up_again(client: TestClient, sql: SqlRunner, ip: str) -> None:
@@ -466,17 +466,18 @@ def test_hooks_run_in_order_after_the_delete(
 ) -> None:
     order: list[int] = []
 
-    async def twenty(session: Any, deleted: DeletedUser) -> None:
-        order.append(20)
+    async def later(session: Any, deleted: DeletedUser) -> None:
+        order.append(120)
 
-    async def ten(session: Any, deleted: DeletedUser) -> None:
-        order.append(10)
+    async def earlier(session: Any, deleted: DeletedUser) -> None:
+        order.append(110)
 
-    app = create_app(kernel_with((20, twenty), (10, ten)), settings, content)
+    # The playtest slice's own hook takes order 10, so the test hooks use 110 and 120.
+    app = create_app(kernel_with((120, later), (110, earlier)), settings, content)
     with TestClient(app, raise_server_exceptions=False) as client:
         new_user(client, sql)
         assert delete_account(client, ip).status_code == 204
-    assert order == [10, 20]
+    assert order == [110, 120]
 
 
 @pytest.mark.parametrize(
@@ -498,7 +499,7 @@ def test_a_raising_hook_rolls_the_deletion_back(
     async def fail(session: Any, deleted: DeletedUser) -> None:
         raise error
 
-    app = create_app(kernel_with((10, fail)), settings, content)
+    app = create_app(kernel_with((110, fail)), settings, content)
     with TestClient(app, raise_server_exceptions=False) as client:
         email, user_id = new_user(client, sql)
         response = delete_account(client, ip)
