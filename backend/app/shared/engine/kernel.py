@@ -50,7 +50,13 @@ from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
 from app.shared.engine.state import CORE, GameCore
-from app.shared.engine.view import HUB_MONTH, HubChipView, ViewBase
+from app.shared.engine.view import (
+    HUB_MONTH,
+    YEAR_END_CHANGED,
+    ChangedRow,
+    HubChipView,
+    ViewBase,
+)
 from app.shared.engine.wellbeing import WellbeingSection
 
 # The owner of the kernel's own registrations.
@@ -101,9 +107,12 @@ DECEMBER_SLOT = "december_bsu"
 # The view-row slots (AD-21): shared surfaces whose rows come from the slices, each slot
 # with its row model; a row is `build(vctx) -> Model | None`, in `order`. `build()` checks
 # each row's declared return type once, so `view()` takes the rows as they come. Story
-# 3.1: `hub_month`, the chips under «Denne måneden» on Hjem. The year end, the recap and
-# the ending join with their stories.
-ROW_SLOTS: dict[str, type[BaseModel]] = {HUB_MONTH: HubChipView}
+# 3.1: `hub_month`, the chips under «Denne måneden» on Hjem. Story 4.1: `year_end.changed`,
+# the year end's «Hva endret seg i år». The recap and the ending join with their stories.
+ROW_SLOTS: dict[str, type[BaseModel]] = {
+    HUB_MONTH: HubChipView,
+    YEAR_END_CHANGED: ChangedRow,
+}
 _ROW_SLOT_PLACES = {row_slot: place for place, row_slot in enumerate(ROW_SLOTS)}
 
 

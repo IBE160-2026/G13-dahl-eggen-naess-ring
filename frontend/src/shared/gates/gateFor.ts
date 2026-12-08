@@ -2,12 +2,14 @@
 // record. It reads `status` and `pending` from the view and never infers a step from the
 // month. The result gate comes after setup, and only for a result the player hasn't closed
 // that is still in the view's results. The event gate (Story 2.5) comes after the result:
-// a result shown last is closed with «Fortsett» before the month's event. The hub is last.
-// The ending, recap, crisis step and year end join the order with their stories.
+// a result shown last is closed with «Fortsett» before the month's event. The year end
+// (Story 4.1) comes after the event: the view's `year_end` is true in December once nothing
+// is pending, and the gate shows until the page session closed it for that month. The hub
+// is last. The ending, recap and crisis step join the order with their stories.
 import type { GameEnvelope } from "@/shared/api/client";
 import type { PageSession } from "@/shared/api/store";
 
-export type Gate = "start" | "setup" | "result" | "event" | "hub";
+export type Gate = "start" | "setup" | "result" | "event" | "yearEnd" | "hub";
 
 /** The gates that fill the screen (Story 3.1): no tabs while one is up, and /penger sends
  *  the player to /hjem. Under the result and event gates the bank stays reachable. */
@@ -20,6 +22,7 @@ export function gateFor(envelope: GameEnvelope, session: PageSession | null = nu
   const shown = session?.shownResult;
   if (shown && results.some((result) => result.id === shown)) return "result";
   if (pending === "event") return "event";
+  if (envelope.state.year_end && !yearEndClosed(envelope, session)) return "yearEnd";
   return "hub";
 }
 
@@ -27,4 +30,17 @@ export function gateFor(envelope: GameEnvelope, session: PageSession | null = nu
 export function shownResultOf(envelope: GameEnvelope, session: PageSession | null) {
   const shown = session?.shownResult;
   return shown ? (envelope.state.results.find((result) => result.id === shown) ?? null) : null;
+}
+
+/** The open month's year end was closed in this page session (Story 4.1). */
+export function yearEndClosed(envelope: GameEnvelope, session: PageSession | null): boolean {
+  const month = envelope.state.calendar?.month;
+  return month !== undefined && session?.closedYearEnd === month;
+}
+
+/** The hub's saved line shows: «Ferdig for nå» closed the open month's year end, and the
+ *  life can still continue (a completed month 60 never says so). */
+export function savedLineShown(envelope: GameEnvelope, session: PageSession | null): boolean {
+  const month = envelope.state.calendar?.month;
+  return envelope.state.status === "active" && month !== undefined && session?.savedMonth === month;
 }

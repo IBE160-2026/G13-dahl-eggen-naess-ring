@@ -24,6 +24,9 @@
 // the result and event gates and on the hub they show, so the bank stays reachable (an
 // event option is paid from the current account). The shell keeps the screen mounted when
 // the tabs come in, so focus and the announcement still follow the gate key.
+// Story 4.1: the year end (surface 23) is a Hjem gate after the event: its title is its
+// heading and its key holds the month. It counts as Hjem, so the tabs show. «Fortsett» and «Ferdig for nå» close it in the page
+// session; «Ferdig for nå» also shows the hub's saved line, read after the hub's heading.
 //
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
@@ -36,20 +39,27 @@ import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
+import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
-import { LOGGED_OUT_HREF } from "@/shared/api/messages";
-import { closeResult } from "@/shared/api/store";
+import { LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
+import { closeResult, closeYearEnd } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
-import { FULL_SCREEN_GATES, gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
+import {
+  FULL_SCREEN_GATES,
+  gateFor,
+  savedLineShown,
+  shownResultOf,
+  type Gate,
+} from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 import { Hub } from "./Hub";
 
-// The result gate's title is its heading and the event gate's the event's title, set
-// below; the setup gate's comes from its step.
-const TITLES: Record<Exclude<Gate, "result" | "setup" | "event">, string> = {
+// The result and year-end gates' titles are their headings and the event gate's the
+// event's title, set below; the setup gate's comes from its step.
+const TITLES: Record<Exclude<Gate, "result" | "setup" | "event" | "yearEnd">, string> = {
   start: LIFE_GOAL_TITLE,
   hub: "Hjem",
 };
@@ -113,12 +123,15 @@ export function HjemStatus() {
   if (gate === "start" && !view.start) gate = "hub";
   if (gate === "setup" && !avatar && !gift) gate = "hub";
   if (gate === "event" && !monthEvent) gate = "hub";
+  const yearEnd = gate === "yearEnd" ? (view.year?.end ?? null) : null;
+  if (gate === "yearEnd" && !yearEnd) gate = "hub";
   const result = gate === "result" ? shownResultOf(envelope, session) : null;
   let title: string;
   if (result) title = result.heading;
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
-  else title = TITLES[gate === "result" || gate === "event" ? "hub" : gate];
+  else if (yearEnd) title = yearEnd.heading;
+  else title = TITLES[gate === "result" || gate === "event" || gate === "yearEnd" ? "hub" : gate];
   const hubKey = `hub:${view.calendar?.month ?? 0}${view.status === "completed" ? ":completed" : ""}`;
   const gateKey = result
     ? `result:${result.id}`
@@ -126,19 +139,24 @@ export function HjemStatus() {
       ? `setup:${view.pending}`
       : gate === "event" && monthEvent
         ? `event:${monthEvent.event_id}`
-        : gate === "hub"
-          ? hubKey
-          : gate;
+        : yearEnd
+          ? `year-end:${view.calendar?.month ?? 0}`
+          : gate === "hub"
+            ? hubKey
+            : gate;
 
   const state = { pendingAction, offline, chrome };
   // The completed text replaces the CTA without its own heading, so it is read with the
   // hub's when the key turns `:completed`; a refusal line still comes first.
   const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
   const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;
+  // «Ferdig for nå» on the year end: the hub shows and reads the saved line (Story 4.1).
+  const savedLine = gate === "hub" && savedLineShown(envelope, session) ? SAVED_LINE : null;
+  const yearMonth = view.calendar?.month ?? 0;
   return (
     <AppShell tabs={tabs} current="Hjem">
       {bar}
-      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
+      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine ?? savedLine}>
         {gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (
@@ -155,8 +173,15 @@ export function HjemStatus() {
             room={view.room}
             onContinue={closeResult}
           />
+        ) : yearEnd ? (
+          <YearEndScreen
+            view={view}
+            end={yearEnd}
+            onContinue={() => closeYearEnd(yearMonth, false)}
+            onDone={() => closeYearEnd(yearMonth, true)}
+          />
         ) : view.hub ? (
-          <Hub view={view} hub={view.hub} {...state} />
+          <Hub view={view} hub={view.hub} saved={savedLine} {...state} />
         ) : (
           <div className={styles.view}>
             <h1 tabIndex={-1}>Hjem</h1>

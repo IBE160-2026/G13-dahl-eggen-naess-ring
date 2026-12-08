@@ -6,6 +6,7 @@ import {
   FIGURES_CHANGED_MESSAGE,
   OFFLINE_MESSAGE,
   OTHER_DEVICE_MESSAGE,
+  SAVED_LINE,
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
 import {
@@ -35,6 +36,8 @@ import {
   ROOM_ALT,
   SETUP_ENVELOPE,
   SETUP_VIEW,
+  YEAR_END,
+  YEAR_END_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
 
@@ -728,6 +731,10 @@ describe("/hjem, the game root", () => {
       data: envelope(COMPLETED_VIEW, { result: { result_id: null, replayed: false } }),
     });
     render(<HjemStatus />);
+    // Month 60 is a December: its year end comes first, with the ending teaser (Story 4.1).
+    await screen.findByRole("heading", { level: 1, name: LAST_MONTH_VIEW.year!.end!.heading });
+    expect(screen.getByText(LAST_MONTH_VIEW.year!.end!.teaser!.sentence)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub("Hjem, desember");
     // FR-49: month 60's «Denne måneden» says continuing ends this life.
     expect(screen.getByRole("region", { name: "Denne måneden" })).toHaveTextContent(LAST_SUMMARY);
@@ -745,6 +752,106 @@ describe("/hjem, the game root", () => {
       "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
     );
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+  });
+
+  it("December opens on the year end: focus on its h1, its title, then «Fortsett» to the hub", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(YEAR_END_VIEW) });
+    render(<HjemStatus />);
+    const h1 = await screen.findByRole("heading", { level: 1, name: "2026 er over" });
+    expect(h1).toHaveFocus();
+    expect(document.title).toBe("2026 er over · LifeMode");
+    expect(screen.getByText(YEAR_END.teaser!.sentence, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    await expectHub("Hjem, desember");
+    expect(announce).toHaveBeenLastCalledWith("Hjem, desember");
+    expect(screen.queryByText(SAVED_LINE)).toBeNull();
+    // Nothing locks the player out: December goes on from the hub.
+    expect(screen.getByRole("button", { name: /Fortsett til januar/ })).toBeInTheDocument();
+  });
+
+  it("«Ferdig for nå» lands on the hub with the saved line announced, and continue works", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(YEAR_END_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(
+        { ...YEAR_END_VIEW, year_end: false, year: { end: null } },
+        { result: { result_id: null, replayed: false } },
+      ),
+    });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "2026 er over" });
+    await user.click(screen.getByRole("button", { name: "Ferdig for nå" }));
+    await expectHub("Hjem, desember");
+    expect(screen.getByText(SAVED_LINE)).toBeInTheDocument();
+    expect(announce).toHaveBeenLastCalledWith(`Hjem, desember. ${SAVED_LINE}`);
+    await user.click(screen.getByRole("button", { name: /Fortsett til januar/ }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({ month: 12, action: { type: "continue" } });
+  });
+
+  it("no saved line on the completed hub after «Ferdig for nå» in month 60", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(LAST_MONTH_VIEW) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(COMPLETED_VIEW, { result: { result_id: null, replayed: false } }),
+    });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: LAST_MONTH_VIEW.year!.end!.heading });
+    await user.click(screen.getByRole("button", { name: "Ferdig for nå" }));
+    await expectHub("Hjem, desember");
+    expect(screen.getByText(SAVED_LINE)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    await vi.waitFor(() =>
+      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(SAVED_LINE)).toBeNull();
+  });
+
+  it("a December event's choice shows its result, then the year end, then the hub", async () => {
+    const user = userEvent.setup();
+    const december = YEAR_END_VIEW.calendar!;
+    const waiting: PlayerView = {
+      ...EVENT_VIEW,
+      calendar: december,
+      year_end: false,
+      year: { end: null },
+    };
+    const chosen: PlayerView = {
+      ...YEAR_END_VIEW,
+      results: [EVENT_DONE_VIEW.results[EVENT_DONE_VIEW.results.length - 1]],
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(waiting) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(chosen, { result: { result_id: chosen.results[0].id, replayed: false } }),
+    });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    await user.click(screen.getByRole("button", { name: /Leve med sprekkene/ }));
+    await screen.findByRole("heading", { level: 1, name: chosen.results[0].heading });
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    const h1 = await screen.findByRole("heading", { level: 1, name: "2026 er over" });
+    expect(h1).toHaveFocus();
+    expect(announce).toHaveBeenLastCalledWith("2026 er over");
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    await expectHub("Hjem, desember");
+  });
+
+  it("a reload shows the year end once more", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(YEAR_END_VIEW) });
+    const { unmount } = render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "2026 er over" });
+    await user.click(screen.getByRole("button", { name: "Fortsett" }));
+    await expectHub("Hjem, desember");
+    // A reload starts a new page session.
+    unmount();
+    reset();
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "2026 er over" });
   });
 
   it("a completed life loads on the hub with its text and no CTA", async () => {

@@ -10,6 +10,7 @@
 // its own.
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
 
+import ciAarsslutt from "./views/ci-aarsslutt.json";
 import ciFerdig from "./views/ci-ferdig.json";
 import ciGave from "./views/ci-gave.json";
 import ciHendelseValgt from "./views/ci-hendelse-valgt.json";
@@ -96,8 +97,14 @@ export const EVENT_RESULT_ID = EVENT_DONE_VIEW.results[EVENT_DONE_VIEW.results.l
 /** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
 export const EVENT_SUMMARY = EVENT_DONE_VIEW.hub!.summary;
 
-/** December of the last year, month 60: the CTA reads «Se hvordan det gikk», and
- *  «Denne måneden» says continuing ends this life (ci-siste). */
+/** December of the first year, month 12, nothing pending: the year end is due, with the
+ *  moped licence teaser (ci-aarsslutt, Story 4.1). */
+export const YEAR_END_VIEW = stage(ciAarsslutt);
+export const YEAR_END = YEAR_END_VIEW.year!.end!;
+
+/** December of the last year, month 60: the year end with the ending teaser; behind it the
+ *  CTA reads «Se hvordan det gikk», and «Denne måneden» says continuing ends this life
+ *  (ci-siste). */
 export const LAST_MONTH_VIEW = stage(ciSiste);
 
 /** «Denne måneden»'s sentence while month 60 is open (FR-49). */

@@ -61,6 +61,7 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 | `ci-stille@lifemode.test` | Februar, en rolig måned |
 | `ci-hendelse@lifemode.test` | April, en hendelse med ett låst valg venter |
 | `ci-hendelse-valgt@lifemode.test` | April, etter valget i hendelsen |
+| `ci-aarsslutt@lifemode.test` | Desember det første året, årsslutten |
 | `ci-siste@lifemode.test` | Måned 60, siste måned |
 | `ci-ferdig@lifemode.test` | Livet er ferdig |
 

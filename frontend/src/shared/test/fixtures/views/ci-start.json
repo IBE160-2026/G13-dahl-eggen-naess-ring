@@ -194,5 +194,9 @@
       "value": 20,
       "word": "lavt"
     }
-  }
+  },
+  "year": {
+    "end": null
+  },
+  "year_end": false
 }

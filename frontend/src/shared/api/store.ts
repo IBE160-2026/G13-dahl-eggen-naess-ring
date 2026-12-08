@@ -7,10 +7,19 @@ export type PlayerView = components["schemas"]["PlayerView"];
 type GameRequest = components["schemas"]["GameRequest"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
- *  stories add recapDue, playAgain, dismissed gates and the rest.
+ *  stories add recapDue, playAgain and the rest.
  *  `shownResult` is the result entry the player has yet to close with «Fortsett»: set by an
- *  action's answer that names one, so a reload shows no result gate (AD-17). */
-export type PageSession = { playthroughId: string | null; shownResult: string | null };
+ *  action's answer that names one, so a reload shows no result gate (AD-17).
+ *  `closedYearEnd` is the month whose year end was closed (Story 4.1): with the record's
+ *  `playthroughId` it keys the closed gate as (`playthrough_id`, month), so a reload may show
+ *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
+ *  shows the saved line while that month is open. */
+export type PageSession = {
+  playthroughId: string | null;
+  shownResult: string | null;
+  closedYearEnd?: number | null;
+  savedMonth?: number | null;
+};
 
 /** The game action that is out, until it settles (Story 2.8). A screen that remounts reads
  *  from it which control reads «Lagrer …»; a retry resends `request` as stored, never a
@@ -137,6 +146,14 @@ export function showLateResult(view: PlayerView, resultId: string): boolean {
 export function closeResult(): void {
   if (!state.session || state.session.shownResult === null) return;
   emit({ ...state, session: { ...state.session, shownResult: null } });
+}
+
+/** «Fortsett» or «Ferdig for nå» on the year end of `month`: it closes in this page session.
+ *  `saved` («Ferdig for nå») also shows the hub's line that everything is saved. */
+export function closeYearEnd(month: number, saved: boolean): void {
+  if (!state.session) return;
+  const session = { ...state.session, closedYearEnd: month, savedMonth: saved ? month : null };
+  emit({ ...state, session });
 }
 
 /** A refusal's view replaces the held one, by the same rule as an envelope; the envelope's
