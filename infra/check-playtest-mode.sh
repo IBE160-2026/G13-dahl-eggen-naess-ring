@@ -89,7 +89,7 @@ expect_health() {
 
 case "${1:-}" in
 guard)
-	[ -n "$TIMEOUT" ] || fail "guard needs timeout (Linux/CI) or coreutils' gtimeout (macOS)"
+	[ -n "$TIMEOUT" ] || fail "guard needs timeout (Linux/CI) or coreutils' gtimeout (macOS: brew install coreutils)"
 	ok_proxy="-e TRUSTED_PROXIES=10.0.0.0/8 -e CLIENT_IP_HEADERS=X-Forwarded-For"
 	# shellcheck disable=SC2086
 	refused "short secret (31 bytes)" ORIGIN_SECRET -e CADDY_MODE=playtest $ok_proxy \
