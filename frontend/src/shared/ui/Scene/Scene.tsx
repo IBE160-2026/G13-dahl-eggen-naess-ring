@@ -6,7 +6,11 @@
 // which holds the whole marker text. The look (FR-10) recolours the figure's hoodie: the
 // scene root sets `--sc-hoodie` and `--sc-hoodie-shade` from DESIGN's `scene-look-N-*`
 // tokens, so two scenes on a page never fight; `--sc-hoodie-line` stays navy for every
-// look. An unknown look id falls back to `look-1`. The room layers come with Epic 8.
+// look. An unknown look id falls back to `look-1`. The room (FR-34, Story 8.1) comes from
+// the view's `room` part, which the route passes down: each layer's picture key turns its
+// named groups on (`--lag-moped`, `--lag-lapp`, `--lag-sprekk`) or puts the used phone's
+// colours on `--sc-phone` and `--sc-phone-shade`, and the room's text alternative is added
+// after the scene's own, so the image names every belonging. An unknown key draws nothing.
 // `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
 // behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
 // The stickers (UX-DR9, Story 2.6; mockup `.scene-stk` and `.stk`) sit over the scene as
@@ -16,12 +20,17 @@
 // would name it. Its icon sits in a coloured circle and is hidden from screen readers.
 import Link from "next/link";
 import { useId, useRef, type CSSProperties } from "react";
+import type { components } from "@/shared/api/schema";
 import { Icon, type IconName } from "../Icon/Icon";
 import { GladArt, SelfieArt } from "./art";
 import styles from "./Scene.module.css";
 import { useMarkerFit } from "./useMarkerFit";
 
 export type SceneArt = "selfie" | "glad";
+
+export type RoomLayer = components["schemas"]["RoomLayerView"];
+/** The room the scene shows: the view's layers and the text alternative for them. */
+export type SceneRoom = { layers: RoomLayer[]; alt: string };
 
 /** The circle behind a sticker's icon (mockup: `--in`, `--cobalt`, `--ink`). */
 export type StickerTone = "money-in" | "cobalt" | "ink";
@@ -46,6 +55,8 @@ type SceneProps = {
   look?: string;
   /** The dimmed mirror of an event (surface 12). */
   dim?: boolean;
+  /** The room from the view (`view.room`); an empty room when left out. */
+  room?: SceneRoom | null;
   /** Stickers over the scene, outside the image; on the hub none until an area is built. */
   stickers?: readonly SceneSticker[];
 };
@@ -64,7 +75,36 @@ export function lookStyle(look: string | undefined): CSSProperties {
   } as CSSProperties;
 }
 
-export function Scene({ art, alt, marker, look, dim = false, stickers = [] }: SceneProps) {
+const SHOWN = "inline";
+
+/** What each picture key (the view's `RoomLayerView.picture`) puts on the scene root. */
+const PICTURES: Record<string, Record<string, string>> = {
+  moped: { "--lag-moped": SHOWN },
+  card: { "--lag-lapp": SHOWN },
+  phone_cracked: { "--lag-sprekk": SHOWN },
+  phone_used: {
+    "--sc-phone": "var(--sc-phone-used)",
+    "--sc-phone-shade": "var(--sc-phone-used-shade)",
+  },
+};
+
+/** The scene's own text alternative, then the room's. A scene alt with no closing
+ * punctuation (the result's «Speilbildet smiler: {marker}») gets a full stop first, so a
+ * screen reader doesn't read the two as one sentence (NFR-2). */
+export function sceneAlt(alt: string, room: SceneRoom | null | undefined): string {
+  if (!room?.alt) return alt;
+  const head = /[.!?…]$/.test(alt) ? alt : `${alt}.`;
+  return alt ? `${head} ${room.alt}` : room.alt;
+}
+
+/** The custom properties that put the room's layers in the scene. */
+export function roomStyle(layers: RoomLayer[] | undefined): CSSProperties {
+  const style: Record<string, string> = {};
+  for (const layer of layers ?? []) Object.assign(style, PICTURES[layer.picture]);
+  return style as CSSProperties;
+}
+
+export function Scene({ art, alt, marker, look, dim = false, room, stickers = [] }: SceneProps) {
   const Art = ARTS[art];
   // useId gives «:r1:»-style ids; keep only what is safe inside url(#…).
   const glass = `sc-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -75,11 +115,11 @@ export function Scene({ art, alt, marker, look, dim = false, stickers = [] }: Sc
   return (
     <div
       className={[styles.scene, dim ? styles.dim : undefined].filter(Boolean).join(" ")}
-      style={lookStyle(look)}
+      style={{ ...lookStyle(look), ...roomStyle(room?.layers) }}
       data-testid="scene"
       data-dim={dim ? "true" : undefined}
     >
-      <div className={styles.inner} role="img" aria-label={alt}>
+      <div className={styles.inner} role="img" aria-label={sceneAlt(alt, room)}>
         <svg
           className={styles.art}
           viewBox="14 140 362 470"

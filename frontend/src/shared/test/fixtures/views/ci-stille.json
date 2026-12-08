@@ -123,6 +123,27 @@
   "plan_version": 0,
   "playthrough_id": "2334823f-1172-53d0-8c51-af4fd243e084",
   "results": [],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": []
+  },
   "start": null,
   "state_version": 4,
   "status": "active",

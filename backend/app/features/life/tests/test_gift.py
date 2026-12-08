@@ -226,7 +226,6 @@ def test_after_the_choice_nothing_is_pending_and_the_result_is_shown(kernel: Ker
         "outcomes": [
             {"direction": "up", "text": "Spar: 0 kr → 9 000 kr"},
             {"direction": "down", "text": "Bruk: 18 000 kr → 0 kr"},
-            {"direction": "same", "text": "Rommet er likt."},
         ],
     }
 
@@ -237,7 +236,6 @@ def test_a_purchase_result_has_one_chip_and_no_savings_line(kernel: Kernel) -> N
     assert _plain([c.text for c in entry.chips]) == ["−4 120 kr brukt", "Sosialt +4"]
     assert _plain([o.text for o in entry.outcomes]) == [
         "Bruk: 12 000 kr → 7 880 kr",
-        "Rommet er likt.",
     ]
 
 

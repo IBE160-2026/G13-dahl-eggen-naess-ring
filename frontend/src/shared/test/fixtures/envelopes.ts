@@ -22,6 +22,8 @@ import ciStille from "./views/ci-stille.json";
 
 const RESULT_VIEW = ciResultat as PlayerView;
 
+export type Room = NonNullable<PlayerView["room"]>;
+
 /** The life's id, shared by every stage's view. */
 export const PLAYTHROUGH_ID = RESULT_VIEW.playthrough_id!;
 
@@ -52,6 +54,17 @@ export const HUB: NonNullable<PlayerView["hub"]> = HUB_VIEW.hub!;
 export const FIRST_SUMMARY = HUB.summary;
 
 export const RESULT_ID = HUB_VIEW.results[0].id;
+
+// The room (Story 8.1). The CI users play `library/test-v1`, which has library v1's room,
+// so every dumped view carries its room: in the default states for these lives.
+
+/** January's room: no moped, no licence, a whole phone, and its result's «Rommet er som
+ *  før.» (ci-resultat). */
+export const ROOM: Room = HUB_VIEW.room!;
+/** The room's text alternative in its default states. */
+export const ROOM_ALT = ROOM.alt;
+/** The room's line on a result that changed nothing in it. */
+export const ROOM_SAME = ROOM.results[0].outcomes[0].text;
 
 /** February after a continue from January: a quiet month, nothing pending and no
  *  results yet (ci-stille). */

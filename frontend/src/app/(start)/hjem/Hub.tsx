@@ -79,7 +79,13 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
         {hub.heading}
       </h1>
       {view.calendar && <Timeline calendar={view.calendar} />}
-      <Scene art="selfie" alt={hub.scene.alt} marker={hub.scene.marker} look={view.life?.look} />
+      <Scene
+        art="selfie"
+        alt={hub.scene.alt}
+        marker={hub.scene.marker}
+        look={view.life?.look}
+        room={view.room}
+      />
       <section className={styles.month} aria-labelledby="hub-month">
         <h2 id="hub-month">{MONTH_HEADING}</h2>
         <p>{hub.summary}</p>

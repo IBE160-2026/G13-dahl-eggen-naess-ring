@@ -119,7 +119,10 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   const result = page.getByRole("heading", { level: 1, name: "Du lever med sprekkene." });
   await expect(result).toBeFocused();
   await expect(page).toHaveTitle("Du lever med sprekkene. · LifeMode");
-  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Sprukket");
+  await expect(page.getByRole("img")).toHaveAccessibleName(
+    // The scene's own alt, then the room's (Story 8.1).
+    "Speilbildet smiler: Sprukket. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+  );
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
   // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);

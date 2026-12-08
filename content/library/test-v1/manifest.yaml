@@ -2,6 +2,9 @@
 # users play (Story 2.9), a copy of library v1 when it was made. Never a candidate for a
 # playthrough. Content PRs never touch it: only engine stories edit it, e.g. to add a
 # text key the engine requires, and then they rerun the seed and the fixture dump.
+# Story 8.1 copied in library v1's room (`room/`, `room_layers` and the phone flags) on
+# 2026-12-08, so the dumped views carry the room; a story that changes the room's
+# layers or picture keys updates this copy too.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

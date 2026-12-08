@@ -138,18 +138,45 @@
       ],
       "heading": "Du lever med sprekkene.",
       "id": "4-1",
-      "outcomes": [
-        {
-          "direction": "same",
-          "text": "Rommet er som før."
-        }
-      ],
+      "outcomes": [],
       "scene": {
         "alt": "Speilbildet smiler: Sprukket",
         "marker": "Sprukket"
       }
     }
   ],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": [
+      {
+        "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+        "outcomes": [
+          {
+            "direction": "same",
+            "text": "Rommet er som før."
+          }
+        ],
+        "result_id": "4-1"
+      }
+    ]
+  },
   "start": null,
   "state_version": 7,
   "status": "active",

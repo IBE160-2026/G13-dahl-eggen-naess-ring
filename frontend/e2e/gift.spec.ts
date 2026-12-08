@@ -83,7 +83,16 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page).toHaveTitle("Du sparte hele pengegaven. · LifeMode");
   await expect(page.getByRole("list", { name: "Hva endret seg" })).toBeVisible();
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Spart");
+  await expect(page.getByRole("img")).toHaveAccessibleName(
+    // The scene's own alt, then the room's (Story 8.1).
+    "Speilbildet smiler: Spart. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+  );
+  // A new life's room draws no belonging: every layer group is hidden by its variable.
+  for (const name of ["moped", "hjelm", "lapp", "sprekk"]) {
+    // toBeHidden() also passes on no match, so the group must be there first.
+    await expect(page.locator(`[data-group$="-lag-${name}"]`)).toHaveCount(1);
+    await expect(page.locator(`[data-group$="-lag-${name}"]`)).toBeHidden();
+  }
   // The menu stays reachable over the result gate (AD-17).
   // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);

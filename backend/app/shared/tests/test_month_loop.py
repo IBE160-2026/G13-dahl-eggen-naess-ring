@@ -539,7 +539,7 @@ def test_with_no_proposer_an_active_month_is_quiet() -> None:
     assert section(state, SelectionSection) == SelectionSection(month=4, event=None)
 
 
-@pytest.mark.parametrize("index", [-1, 4])
+@pytest.mark.parametrize("index", [-1, 5])
 def test_a_stored_draw_outside_the_eligible_list_is_a_selection_error(index: int) -> None:
     def propose(state: Any, ctx: KernelContext, month: int) -> list[StoredItem]:
         return [StoredItem(id=id, version=1) for id in sorted(REGULAR_EVENTS)]
@@ -549,7 +549,7 @@ def test_a_stored_draw_outside_the_eligible_list_is_a_selection_error(index: int
     store = section(state, DrawStore)
     key = store_key(4, selection_key("event"))
     state = with_section(state, DrawStore(values={**store.values, key: index}))
-    with pytest.raises(SelectionError, match="outside 0..3"):
+    with pytest.raises(SelectionError, match="outside 0..4"):
         select_month(state, _ctx(kernel, state), 4, [propose])
 
 

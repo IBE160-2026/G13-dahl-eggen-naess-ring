@@ -182,3 +182,37 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-1-pr-284-review-fixes.md`
   summary: Two e2e tests failed once and passed on a rerun in the local full run: `frontend/e2e/reset.spec.ts` (/glemt-passord axe, WebKit) and `frontend/e2e/continue.spec.ts` (Firefox).
   evidence: Seen while verifying the review fixes of PR #284 on a loaded machine; neither file was changed by Story 3.1. If CI shows them again, they need a look at timing.
+
+## Deferred from: review of PR #283, Story 8.1 (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
+  summary: Adding a field with a default to `Lists` (as Story 8.1 did with `room_layers`) changes every library's fingerprint, because `canonical` in `backend/app/shared/content/fingerprint.py` hashes every non-text field, defaults included. After the content freeze (#126), the next story that adds a list field would fail `_check_frozen` for every frozen library.
+  evidence: Unverified, medium if true. Harmless today, since v1 and test-v1 are both `frozen: false`. To settle it, freeze a copy of a library, add a defaulted field to `Lists`, and run the content check. Then decide before the freeze whether `canonical` skips fields left at their default or such additions need a new library version.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: The `belongings` slice has no `frontend/src/features/belongings/`. The picture-key map (`PICTURES`) lives in `frontend/src/shared/ui/Scene/Scene.tsx`, but the spine's Slices rule says each slice has the same name in `backend/app/features/` and `frontend/src/features/`.
+  evidence: Low. Stories 8.2-8.5 will add picture keys to a shared component that no slice owns. The fix edits the spine (say the map lives in `shared/ui/Scene`, because every surface's scene uses it) or moves the map into the slice. The group decides.
+
+## Deferred from: bmad-review of PR #283, Story 8.1 (2026-12-08)
+
+The review rested on three lenses (adversarial, edge-case, verification-gap). The test-v1 T-015 comment, a test for a layer going back to its default, and tests for `blocks` and `changed` in the room check were fixed in the PR. These wait:
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: A room state's `picture` isn't checked against the picture keys the frontend draws (`PICTURES` in `frontend/src/shared/ui/Scene/Scene.tsx`). A typo passes `content check`, and the scene draws nothing while the alt says the belonging is there.
+  evidence: Medium once Stories 8.2-8.5 add picture keys. Belongs with the item above on where the picture map lives: a shared list of keys could serve both the check and the scene.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
+  summary: The room exists in three hand-kept copies: `library/v1/room/`, `library/test-v1/room/` and `ROOM_STATES` in `backend/app/shared/tests/engine_fixtures.py`. No test checks that they match, so a change to v1's room leaves Vitest and the engine tests on a stale room.
+  evidence: Low today (the copies match). A test that compares the non-text fields of the three would close it.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: `frontend/e2e/room.spec.ts` swaps only `room.layers` and leaves `room.alt` on the default room, so no browser test checks that the alt matches the drawing. It also hard-codes the RGB values of `--sc-phone`, `--sc-phone-used` and `--sc-phone-used-shade`, so a token change turns it red.
+  evidence: Low. Scene.test.tsx checks the alt in Vitest.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: `room` is an optional prop on `AvatarScreen`, `GiftScreen`, `EventScreen` and `ResultView`, though they already get `view.room`. A new surface that forgets it shows an empty room with no room alt and no type error.
+  evidence: Low. Make it required (`SceneRoom | null`) or read it from `view` when the next surface (crisis, month summary) is built.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: Smaller content-check slips: a room state that parses but fails `check_item` (a typo'd flag) still feeds `room_errors`, so one typo gives many coverage errors (`backend/app/shared/content/loader.py:288-292`); a file named `room` instead of a folder is skipped silently (`loader.py:268`); an unlisted placeholder in a room text gives two errors; and `sceneAlt` in `Scene.tsx:94-98` adds a full stop after an alt that ends in `»` or `)`.
+  evidence: Low. Each shows a confusing message or odd punctuation, never a wrong room.

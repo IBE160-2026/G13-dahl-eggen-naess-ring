@@ -1,4 +1,5 @@
 slice account
+slice belongings
 slice life
 slice money
 slice playtest
@@ -28,6 +29,7 @@ view_part bank owner=money BankPart
 view_part event owner=life EventPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
+view_part room owner=belongings RoomPart
 view_part start owner=life StartPart
 view_part wellbeing owner=life WellbeingPart
 daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions

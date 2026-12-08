@@ -1,0 +1,9 @@
+# The room's licence layer (FR-34, Story 8.1). No licence: the default.
+id: R-003
+version: 1
+layer: licence
+state: none
+blocks: [has_moped_licence, has_car_licence]
+picture: none
+text: "Ingen lapp henger på speilet."
+changed: "Nå henger ingen lapp på speilet."

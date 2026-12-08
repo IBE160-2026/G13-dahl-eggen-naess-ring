@@ -2225,6 +2225,8 @@ As a player,
 I want the room in the mirror to show what I own,
 So that my choices are visible in my world (FR-34).
 
+**Note (Story 8.1, 2026-12-06, updated 2026-12-07):** The room layers show on every scene with the mirror: the look (06), the pengegave (07), the hub (08, since Story 2.6 was merged), the event (12, dimmed) and the result (13). The room line for each result («Rommet er som før.», or what changed) moved from the kernel's result renderer into the `room` part. Known limit: a result counts a layer as changed when one of its effects names a flag of that layer, without comparing the state before and after; if one layer changes twice in a month, both results show the latest state (see Story 8.6).
+
 **Acceptance Criteria:**
 
 **Given** the mirror scene on the hub
@@ -2248,6 +2250,8 @@ So that my choices are visible in my world (FR-34).
 As a player from 16,
 I want to pay for the moped licence,
 So that I can own a moped (FR-28).
+
+**Note (Story 8.1 code review, 2026-12-07):** The room (Story 8.1) sees a result's change through the effect's `changed_flag()`, but the content check (Story 2.6, AD-16) refuses an effect whose `changed_flag()` is a derived flag, and the method returns one flag. This story decides how its typed effects tell the room which derived flags they change: a separate hook the room reads, or a check that lets typed belonging effects name their derived flag.
 
 **Acceptance Criteria:**
 
@@ -2341,6 +2345,8 @@ So that I meet the costs and choices that come with driving (FR-30, FR-23).
 As a player aged 15,
 I want varied events written for my age,
 So that this year of my life feels different (FR-17, FR-19, NFR-8).
+
+**Note (Story 8.1 code review, 2026-12-07):** v1's phone event E-004 sets no phone flag, so «Leve med sprekkene» shows «Sprukket» while the room still says «Mobilen er hel.»; the phone events that set `phone_cracked` and `phone_used` come here. The room's change detection doesn't compare a layer's state before and after a result: cracking a phone that is already used, or setting a flag that is already set, still shows the `changed` text, and two changes to one layer in a month both show the latest. When this story's events set the phone flags, it makes the room compare the states (each result's state before the choice). That needs each result entry to store the room's flags or layer states from before the choice: a state-schema bump with an upgrade step (AD-5) (review of PR #283, 2026-12-08).
 
 **Acceptance Criteria:**
 

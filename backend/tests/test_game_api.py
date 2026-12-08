@@ -119,6 +119,12 @@ def test_no_playthrough_answers_status_none_with_the_start_screen(
     assert state["nickname"] == "Ola"
     assert state["life"] == {"goal": None, "look": "look-1"}
     assert state["avatar"] is None
+    # The room's default states, from the library a start would pin (Story 8.1).
+    assert state["room"] == {
+        "layers": [{"layer": "moped", "state": "none", "picture": "none"}],
+        "alt": "Rommet: moped none.",
+        "results": [],
+    }
     start = state["start"]
     assert start["heading"] == "Hei, Ola"
     assert start["question"] == "Hva er målet?"
@@ -908,7 +914,15 @@ def test_a_gift_choice_moves_the_money_and_shows_the_result(
         ("social", "Sosialt \u22122"),
     ]
     assert entry["chips"][0]["kind"] == "saved"
-    assert [o["direction"] for o in entry["outcomes"]] == ["up", "down", "same"]
+    assert [o["direction"] for o in entry["outcomes"]] == ["up", "down"]
+    # The room's line for the result comes from the `belongings` slice (Story 8.1).
+    assert after["room"]["results"] == [
+        {
+            "result_id": "1-1",
+            "outcomes": [{"direction": "same", "text": "Rommet er likt."}],
+            "alt": "Rommet: moped none.",
+        }
+    ]
     # The hub's wellbeing tile moves with the choice before continue: 18 (no fall at or
     # under 20), free time 100, social 58; 0.4 × 82 + 30 + 17.4 = 80.2.
     tile = after["wellbeing"]
@@ -1156,7 +1170,7 @@ def test_an_event_choice_pays_records_and_shows_the_result(
         # The option's stress is 0, so only social life gets a chip (Story 2.7).
         {"kind": "social", "amount": 1, "text": "Sosialt +1"},
     ]
-    assert [o["direction"] for o in entry["outcomes"]] == ["down", "same"]
+    assert [o["direction"] for o in entry["outcomes"]] == ["down"]
 
     row = _row(sql, state["playthrough_id"])
     assert row.state_schema == 2
@@ -1188,10 +1202,11 @@ def test_several_effects_apply_in_content_order_over_http(
         ("flag_set", 1),
     ]
     entry = response.json()["state"]["results"][-1]
-    assert [o["text"] for o in entry["outcomes"]][-2:] == [
-        "Emma skylder deg penger.",
-        "Rommet er likt.",
-    ]
+    assert [o["text"] for o in entry["outcomes"]][-1:] == ["Emma skylder deg penger."]
+    room = response.json()["state"]["room"]
+    assert room["results"][-1]["outcomes"] == [{"direction": "same", "text": "Rommet er likt."}]
+    # A reload (or another device) gets the same room: it follows the stored state.
+    assert client.get("/api/game").json()["state"]["room"] == room
 
 
 def test_an_option_the_account_cant_cover_is_invalid_option_and_saves_nothing(

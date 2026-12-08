@@ -12,8 +12,10 @@ pinned content: the option's result heading and marker, and the `result` texts. 
 kroner string comes from `format_kroner`. One renderer serves the pengegave and the
 regular events (Story 2.5): money lines become chips, then a wellbeing chip per non-zero
 part of the choice's effect (Story 2.7, from its choice record), and the outcome list is the
-savings and current account before → after, a fixed-cost line for a monthly cost, each
-line's own text from content (a flag change), and the room.
+savings and current account before → after, a fixed-cost line for a monthly cost, and
+each line's own text from content (a flag change). The room's line for each result
+(what changed, or «Rommet er som før.») is the `belongings` slice's `room` view part
+(Story 8.1); the frontend adds it to the end of the outcome list.
 
 The hub (surface 08, Story 2.6) is the kernel's too: its visually hidden heading, the
 sentence under «Denne måneden» (`hub` texts) and the CTA's label, «Fortsett til <next
@@ -319,10 +321,11 @@ def _balance_line(library: LibraryVersion, key: str, before: int, after: int) ->
     return OutcomeView(direction="up" if after > before else "down", text=text)
 
 
-def _line_params(
+def line_params(
     entry: ResultEntry, line: ResultLine, library: LibraryVersion, effects: EffectTable
 ) -> EffectParams | None:
-    """The params of the option effect a line came from, typed, for its own text."""
+    """The params of the option effect a line came from, typed: for its own text, and for
+    the flag it changed (the room, Story 8.1)."""
     if line.effect is None:
         return None
     option = library.event(entry.event_id).options[entry.option]
@@ -342,7 +345,7 @@ def _line_outcome(
     if line.kind == MONTHLY_COST_LINE:
         text = _result_text(library, "outcome.fixed_costs", {"amount": format_kroner(line.amount)})
         return OutcomeView(direction="down", text=text)
-    params = _line_params(entry, line, library, effects)
+    params = line_params(entry, line, library, effects)
     own = params.result_text() if params is not None else None
     return OutcomeView(direction="same", text=own) if own else None
 
@@ -379,8 +382,6 @@ def render_result(
         ),
     ]
     outcomes = [line for line in lines if line is not None]
-    room = _result_text(library, "outcome.room_same", {})
-    outcomes.append(OutcomeView(direction="same", text=room))
     return ResultView(
         id=entry.id,
         heading=option.result,

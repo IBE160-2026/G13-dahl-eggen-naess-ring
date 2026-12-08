@@ -1,0 +1,9 @@
+# The room's moped layer (FR-34, Story 8.1). No moped: the default, and after it is sold.
+id: R-001
+version: 1
+layer: moped
+state: none
+blocks: [owns_moped]
+picture: none
+text: "Det står ingen moped utenfor vinduet."
+changed: "Mopeden er borte fra vinduet."

@@ -149,12 +149,13 @@ def test_the_same_seed_and_choices_draw_the_same_events(kernel: Kernel) -> None:
 
 
 def test_with_every_event_seen_an_active_month_is_quiet(kernel: Kernel) -> None:
-    state = _to_month(kernel, 15)
+    # Five regular events (E-008 since Story 8.1) fill the active months 4 to 16.
+    state = _to_month(kernel, 18)
     seen = {record.event_id for record in section(state, ChoicesSection).records}
     assert set(REGULAR_EVENTS) <= seen
-    # Month 16 is April of the second year: active, but nothing is left.
+    # Month 19 is July of the second year: active, but nothing is left.
     state = _continue(kernel, state)
-    assert section(state, SelectionSection) == SelectionSection(month=16, event=None)
+    assert section(state, SelectionSection) == SelectionSection(month=19, event=None)
     assert _view(kernel, state).pending == "none"
 
 
