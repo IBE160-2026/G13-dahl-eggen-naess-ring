@@ -1,0 +1,9 @@
+# The room's moped layer (FR-34, Story 8.1). The moped outside the window and the helmet on the boxes.
+id: R-002
+version: 1
+layer: moped
+state: owned
+requires: [owns_moped]
+picture: moped
+text: "Mopeden står utenfor vinduet, og hjelmen ligger på esken."
+changed: "Mopeden står nå utenfor vinduet."

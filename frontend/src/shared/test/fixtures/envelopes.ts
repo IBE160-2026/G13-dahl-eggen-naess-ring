@@ -24,37 +24,6 @@ const RESULT_VIEW = ciResultat as PlayerView;
 
 export type Room = NonNullable<PlayerView["room"]>;
 
-// The room (Story 8.1). The CI users play `library/test-v1`, which has no room layers, so
-// their dumped views carry an empty room. Tests of the room itself use this one, written
-// by hand from library v1's texts.
-
-/** The room's text alternative in its default states (library v1's texts). */
-export const ROOM_ALT =
-  "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.";
-export const ROOM_SAME = "Rommet er som før.";
-
-/** A new life's room: no moped, no licence, a whole phone. */
-export const DEFAULT_ROOM: Room = {
-  layers: [
-    { layer: "moped", state: "none", picture: "none" },
-    { layer: "licence", state: "none", picture: "none" },
-    { layer: "phone", state: "whole", picture: "phone" },
-  ],
-  alt: ROOM_ALT,
-  results: [],
-};
-
-/** The room's part of a result that changed nothing in it. */
-export function roomSame(resultId: string): Room["results"][number] {
-  return { result_id: resultId, outcomes: [{ direction: "same", text: ROOM_SAME }], alt: ROOM_ALT };
-}
-
-/** `view` with the default room in place of its empty one, and the room's «Rommet er
- *  som før.» for each of its results, as library v1 would show it. */
-export function withRoom(view: PlayerView): PlayerView {
-  return { ...view, room: { ...DEFAULT_ROOM, results: view.results.map((r) => roomSame(r.id)) } };
-}
-
 /** The life's id, shared by every stage's view. */
 export const PLAYTHROUGH_ID = RESULT_VIEW.playthrough_id!;
 
@@ -82,6 +51,17 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = HUB_VIEW.calendar!;
 export const HUB: NonNullable<PlayerView["hub"]> = HUB_VIEW.hub!;
 
 export const RESULT_ID = HUB_VIEW.results[0].id;
+
+// The room (Story 8.1). The CI users play `library/test-v1`, which has library v1's room,
+// so every dumped view carries its room: in the default states for these lives.
+
+/** January's room: no moped, no licence, a whole phone, and its result's «Rommet er som
+ *  før.» (ci-resultat). */
+export const ROOM: Room = HUB_VIEW.room!;
+/** The room's text alternative in its default states. */
+export const ROOM_ALT = ROOM.alt;
+/** The room's line on a result that changed nothing in it. */
+export const ROOM_SAME = ROOM.results[0].outcomes[0].text;
 
 /** February after a continue from January: a quiet month, nothing pending and no
  *  results yet (ci-stille). */

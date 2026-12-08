@@ -1,0 +1,10 @@
+# The room's licence layer (FR-34, Story 8.1). The moped licence: the pink card in the frame.
+id: R-004
+version: 1
+layer: licence
+state: moped
+requires: [has_moped_licence]
+blocks: [has_car_licence]
+picture: card
+text: "Mopedlappen henger på speilet."
+changed: "Mopedlappen henger nå på speilet."

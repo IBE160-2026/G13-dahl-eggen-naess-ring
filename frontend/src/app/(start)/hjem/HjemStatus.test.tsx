@@ -34,7 +34,6 @@ import {
   SETUP_ENVELOPE,
   SETUP_VIEW,
   envelope,
-  withRoom,
 } from "@/shared/test/fixtures/envelopes";
 
 const GIFT_HEADING = SETUP_VIEW.gift!.heading;
@@ -121,7 +120,7 @@ const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" }
 
 describe("/hjem, the game root", () => {
   it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(HUB_VIEW)) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
     render(<HjemStatus />);
     await expectHub();
     expect(announce).not.toHaveBeenCalled();
@@ -203,7 +202,7 @@ describe("/hjem, the game root", () => {
   });
 
   it("resumes on the look step with no recap, the goal not asked, «Blå genser» checked", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(AVATAR_VIEW)) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(AVATAR_VIEW) });
     render(<HjemStatus />);
     expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
     expect(document.title).toBe("Utseende · LifeMode");
@@ -259,7 +258,7 @@ describe("/hjem, the game root", () => {
   });
 
   it("goes straight to the gift for a started life: one image, options as buttons", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withRoom(SETUP_VIEW)) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(SETUP_VIEW) });
     render(<HjemStatus />);
     expect(await screen.findByRole("heading", { level: 1, name: GIFT_HEADING })).toHaveFocus();
     expect(announce).not.toHaveBeenCalled();
@@ -461,8 +460,14 @@ describe("/hjem, the game root", () => {
   it("fills the event's and the result's scenes with the view's room (Story 8.1)", async () => {
     const user = userEvent.setup();
     const owned = { layer: "moped", state: "owned", picture: "moped" };
-    const ownedAlt = "Mopeden står utenfor vinduet, og hjelmen ligger på esken.";
-    const room = withRoom(EVENT_VIEW).room!;
+    const room = EVENT_VIEW.room!;
+    // The dumped room in its default states, with only the moped swapped to «owned».
+    const noMoped = "Det står ingen moped utenfor vinduet.";
+    expect(room.alt).toContain(noMoped);
+    const ownedAlt = room.alt.replace(
+      noMoped,
+      "Mopeden står utenfor vinduet, og hjelmen ligger på esken.",
+    );
     const eventView: PlayerView = {
       ...EVENT_VIEW,
       room: {
@@ -482,15 +487,18 @@ describe("/hjem, the game root", () => {
     // The choice cracked the phone: the room's line ends the outcome list, and the
     // result's alt names the change first.
     const cracked = "Mobilen er sprukket nå.";
-    const crackedAlt = `${cracked} Det står ingen moped utenfor vinduet.`;
+    // The dumped room after the choice, with only the phone swapped to «cracked».
+    const doneRoom = EVENT_DONE_VIEW.room!;
+    expect(doneRoom.alt).toContain("Mobilen er hel.");
+    const crackedRoomAlt = doneRoom.alt.replace("Mobilen er hel.", "Mobilen er sprukket.");
+    const crackedAlt = `${cracked} ${crackedRoomAlt}`;
     const done: PlayerView = {
       ...EVENT_DONE_VIEW,
       room: {
-        layers: [
-          { layer: "moped", state: "none", picture: "none" },
-          { layer: "phone", state: "cracked", picture: "phone_cracked" },
-        ],
-        alt: "Det står ingen moped utenfor vinduet. Mobilen er sprukket.",
+        layers: doneRoom.layers.map((l) =>
+          l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+        ),
+        alt: crackedRoomAlt,
         results: [
           {
             result_id: EVENT_RESULT_ID,

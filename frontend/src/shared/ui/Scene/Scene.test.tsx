@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ROOM, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
+import { ROOM, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
 import { Scene, type RoomLayer } from "./Scene";
 import styles from "./Scene.module.css";
 
@@ -17,7 +17,7 @@ function roomVars(root: HTMLElement): Record<string, string> {
 }
 
 function withLayer(layer: RoomLayer) {
-  const layers = DEFAULT_ROOM.layers.map((l) => (l.layer === layer.layer ? layer : l));
+  const layers = ROOM.layers.map((l) => (l.layer === layer.layer ? layer : l));
   return { layers, alt: ROOM_ALT };
 }
 
@@ -199,7 +199,7 @@ describe("Scene", () => {
     );
 
     it("a new life's room sets no layer: no moped, no card, a whole coral phone", () => {
-      render(<Scene art="selfie" alt="Speilet" marker="Mak" room={DEFAULT_ROOM} />);
+      render(<Scene art="selfie" alt="Speilet" marker="Mak" room={ROOM} />);
       expect(roomVars(screen.getByTestId("scene"))).toEqual({});
     });
 
@@ -247,16 +247,14 @@ describe("Scene", () => {
     });
 
     it("adds the room's text alternative after the scene's own", () => {
-      render(<Scene art="selfie" alt="Speilet: Mak." marker="Mak" room={DEFAULT_ROOM} />);
+      render(<Scene art="selfie" alt="Speilet: Mak." marker="Mak" room={ROOM} />);
       const images = screen.getAllByRole("img");
       expect(images).toHaveLength(1);
       expect(images[0]).toHaveAccessibleName(`Speilet: Mak. ${ROOM_ALT}`);
     });
 
     it("ends a scene alt with no full stop before the room's, so they read as two sentences", () => {
-      render(
-        <Scene art="glad" alt="Speilbildet smiler: Spart" marker="Spart" room={DEFAULT_ROOM} />,
-      );
+      render(<Scene art="glad" alt="Speilbildet smiler: Spart" marker="Spart" room={ROOM} />);
       expect(screen.getByRole("img")).toHaveAccessibleName(
         `Speilbildet smiler: Spart. ${ROOM_ALT}`,
       );

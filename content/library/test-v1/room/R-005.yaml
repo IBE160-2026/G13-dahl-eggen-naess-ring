@@ -1,0 +1,9 @@
+# The room's licence layer (FR-34, Story 8.1). The car licence wins over the moped licence and reuses the card.
+id: R-005
+version: 1
+layer: licence
+state: car
+requires: [has_car_licence]
+picture: card
+text: "Førerkortet henger på speilet."
+changed: "Førerkortet henger nå på speilet."

@@ -1,17 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  CALENDAR,
-  HUB_VIEW,
-  ROOM_ALT,
-  ROOM_SAME,
-  withRoom,
-} from "@/shared/test/fixtures/envelopes";
+import { CALENDAR, HUB_VIEW, ROOM, ROOM_ALT, ROOM_SAME } from "@/shared/test/fixtures/envelopes";
 import { ResultView } from "./ResultView";
 
 const RESULT = HUB_VIEW.results[0];
-const ROOM = withRoom(HUB_VIEW).room!;
 
 describe("ResultView", () => {
   it("shows the heading, the chips without a live region, and the outcomes in engine order", () => {
@@ -41,6 +34,8 @@ describe("ResultView", () => {
 
   it("names a changed belonging first in the alt and ends the outcomes with its line", () => {
     const changed = "Mobilen er sprukket nå.";
+    // The dumped default room names a whole phone; the cracked room swaps that sentence.
+    expect(ROOM_ALT).toContain("Mobilen er hel.");
     const alt = `${changed} ${ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket.")}`;
     const room = {
       layers: [

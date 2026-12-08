@@ -1,0 +1,9 @@
+# The room's phone layer (FR-34, Story 8.1). A used, grey phone wins over a cracked one (it has no crack).
+id: R-008
+version: 1
+layer: phone
+state: used
+requires: [phone_used]
+picture: phone_used
+text: "Mobilen er en brukt, grå mobil."
+changed: "Nå har du en brukt, grå mobil."
