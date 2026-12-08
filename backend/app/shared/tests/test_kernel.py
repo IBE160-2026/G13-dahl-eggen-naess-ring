@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from app.shared.engine.kernel import DeletedUser, Kernel, KernelBuilder, KernelError
+from app.shared.engine.kernel import DeletedUser, Kernel, KernelBuilder, KernelError, SeedScenario
 
 
 def test_builder_returns_a_frozen_kernel() -> None:
@@ -186,3 +186,54 @@ def test_no_sign_up_guard_or_cli_command_after_build() -> None:
         builder.add_sign_up_guard(10, _let_through)
     with pytest.raises(KernelError):
         builder.add_cli_command("tools", "one", _configure, _run)
+
+
+# --- seed scenarios (Story 2.9) -------------------------------------------------------------
+
+START = {"type": "start", "life_goal": "save_big", "library_version": "test-v1"}
+
+
+def _stop(view: object) -> None:
+    return None
+
+
+def test_seed_scenarios_keep_their_order_and_record_their_owner() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("life")
+    builder.add_seed_scenario(SeedScenario(name="b", seed=1, actions=(START,)))
+    builder.add_seed_scenario(SeedScenario(name="a", seed=2, rule=_stop))
+    builder.add_seed_scenario(SeedScenario(name="c", seed=3))
+    kernel = builder.build()
+    assert [(s.name, s.owner) for s in kernel.seed_scenarios] == [
+        ("b", "life"),
+        ("a", "life"),
+        ("c", "life"),
+    ]
+    assert [(s.is_ci, s.starts_a_life) for s in kernel.seed_scenarios] == [
+        (True, True),
+        (False, True),
+        (True, False),
+    ]
+    assert kernel.order_lines()[-3:] == [
+        "seed_scenario b owner=life",
+        "seed_scenario a owner=life",
+        "seed_scenario c owner=life",
+    ]
+
+
+def test_builder_refuses_a_repeated_seed_scenario_name() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("life")
+    builder.add_seed_scenario(SeedScenario(name="ci-x", seed=1))
+    builder.add_seed_scenario(SeedScenario(name="ci-x", seed=2))
+    with pytest.raises(KernelError, match="seed scenario names repeat"):
+        builder.build()
+
+
+def test_a_seed_scenario_has_actions_or_a_rule_never_both_and_needs_a_slice() -> None:
+    builder = KernelBuilder()
+    with pytest.raises(KernelError):
+        builder.add_seed_scenario(SeedScenario(name="x", seed=1))
+    builder.add_slice("life")
+    with pytest.raises(KernelError, match="both"):
+        builder.add_seed_scenario(SeedScenario(name="x", seed=1, actions=(START,), rule=_stop))

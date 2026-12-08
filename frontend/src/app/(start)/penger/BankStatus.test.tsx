@@ -9,6 +9,7 @@ import { OFFLINE_MESSAGE, OTHER_DEVICE_MESSAGE, STILL_TRYING_MESSAGE } from "@/s
 import {
   BANK,
   COMPLETED_VIEW,
+  EMPTY_SOURCE_REASON,
   EVENT_ENVELOPE,
   HUB_VIEW,
   NONE_ENVELOPE,
@@ -54,14 +55,16 @@ const { BankStatus } = await import("./BankStatus");
 const { reset } = await import("@/shared/api/reset");
 
 const HUB_ENVELOPE = envelope(HUB_VIEW);
-/** The engine's hint for 9 000 kr in savings. */
-const RANGE = `Fra 1${NBSP}kr til 9${NBSP}000${NBSP}kr`;
+/** The dumped bank's savings direction (ci-resultat): the half-saved gift. */
+const SAVINGS = BANK.directions.find((d) => d.source === "savings")!;
+/** The engine's hint for what savings hold. */
+const RANGE = SAVINGS.range_hint;
 
 /** After moving 1 000 kr from savings: the newest row first. */
 const MOVED_VIEW: PlayerView = {
   ...HUB_VIEW,
   state_version: HUB_VIEW.state_version + 1,
-  bank: bank(1000, 8000, [
+  bank: bank(1000, SAVINGS.max - 1000, [
     {
       key: "move",
       text: "Flyttet til brukskontoen",
@@ -71,6 +74,11 @@ const MOVED_VIEW: PlayerView = {
     ...BANK.entries,
   ]),
 };
+
+/** The hint after moving 1 000 kr from savings. */
+const MOVED_RANGE = MOVED_VIEW.bank!.directions.find((d) => d.source === "savings")!.range_hint;
+/** One krone more than savings hold. */
+const ABOVE = String(SAVINGS.max + 1);
 
 function refused(code: string, state: PlayerView, message = "Fra serveren."): GameApiResult {
   return { kind: "refused", status: 422, error: { code, message, state } as never };
@@ -109,8 +117,7 @@ describe("/penger, the bank", () => {
     expect(document.title).toBe("Banken · LifeMode");
     const accounts = within(screen.getByRole("region", { name: "Kontoene dine" }));
     expect(accounts.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      `BrukskontoTil hverdagen0${NBSP}kr`,
-      `SparekontoGir 2,87${NBSP}% rente i året9${NBSP}000${NBSP}kr`,
+      ...BANK.accounts.map((account) => `${account.title}${account.sub}${account.amount_text}`),
     ]);
     const month = within(screen.getByRole("region", { name: "Januar" }));
     expect(month.getAllByRole("listitem").map((row) => row.textContent)).toEqual(
@@ -124,9 +131,9 @@ describe("/penger, the bank", () => {
   });
 
   it("shows the engine's empty line when nothing happened this month", async () => {
-    await showBank(envelope({ ...HUB_VIEW, bank: bank(0, 9000) }));
+    await showBank(envelope({ ...HUB_VIEW, bank: bank(0, SAVINGS.max, []) }));
     const month = screen.getByRole("region", { name: "Januar" });
-    expect(month).toHaveTextContent("Ingenting har skjedd på kontoene ennå denne måneden.");
+    expect(month).toHaveTextContent(BANK.entries_empty);
     expect(within(month).queryByRole("list")).toBeNull();
   });
 
@@ -148,7 +155,7 @@ describe("/penger, the bank", () => {
     await user.click(screen.getByRole("button", { name: "Til sparekontoen" }));
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(flytt()).toHaveAttribute("aria-disabled", "true");
-    expect(flytt()).toHaveAccessibleDescription("Du har ingen penger å flytte herfra.");
+    expect(flytt()).toHaveAccessibleDescription(EMPTY_SOURCE_REASON);
     await user.click(flytt());
     expect(postAction).not.toHaveBeenCalled();
   });
@@ -184,12 +191,12 @@ describe("/penger, the bank", () => {
     const emptied: PlayerView = {
       ...HUB_VIEW,
       state_version: HUB_VIEW.state_version + 1,
-      bank: bank(9000, 0, [
+      bank: bank(SAVINGS.max, 0, [
         {
           key: "move",
           text: "Flyttet til brukskontoen",
-          amount: 9000,
-          amount_text: `9${NBSP}000${NBSP}kr`,
+          amount: SAVINGS.max,
+          amount_text: SAVINGS.max_text,
         },
         ...BANK.entries,
       ]),
@@ -199,13 +206,13 @@ describe("/penger, the bank", () => {
       data: envelope(emptied, { result: { result_id: null, replayed: false } }),
     });
     await showBank();
-    await user.type(field(), "9000");
+    await user.type(field(), String(SAVINGS.max));
     await user.click(flytt());
     const toggle = screen.getByRole("button", { name: "Til brukskontoen" });
     await waitFor(() => expect(toggle).toHaveFocus());
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(flytt()).toHaveAccessibleDescription("Du har ingen penger å flytte herfra.");
-    expect(announce).toHaveBeenLastCalledWith(`Flyttet til brukskontoen: 9${NBSP}000${NBSP}kr`);
+    expect(flytt()).toHaveAccessibleDescription(EMPTY_SOURCE_REASON);
+    expect(announce).toHaveBeenLastCalledWith(`Flyttet til brukskontoen: ${SAVINGS.max_text}`);
   });
 
   it("a transfer: «Lagrer …», then the new balances, the field cleared and focused, the newest row announced", async () => {
@@ -235,7 +242,7 @@ describe("/penger, the bank", () => {
     await waitFor(() => expect(field()).toHaveFocus());
     expect(field()).toHaveValue("");
     expect(field()).not.toHaveAttribute("aria-invalid");
-    expect(field()).toHaveAccessibleDescription(`Fra 1${NBSP}kr til 8${NBSP}000${NBSP}kr`);
+    expect(field()).toHaveAccessibleDescription(MOVED_RANGE);
     expect(announce).toHaveBeenLastCalledWith(`Flyttet til brukskontoen: 1${NBSP}000${NBSP}kr`);
     const month = within(screen.getByRole("region", { name: "Januar" }));
     expect(month.getAllByRole("listitem")[0]).toHaveTextContent("Flyttet til brukskontoen");
@@ -247,14 +254,12 @@ describe("/penger, the bank", () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue(refused("amount_out_of_range", HUB_VIEW));
     await showBank();
-    await user.type(field(), "9001");
+    await user.type(field(), ABOVE);
     await user.click(flytt());
     await waitFor(() => expect(field()).toHaveAttribute("aria-invalid", "true"));
-    expect(field()).toHaveValue("9001");
+    expect(field()).toHaveValue(ABOVE);
     expect(field()).toHaveFocus();
-    expect(field()).toHaveAccessibleDescription(
-      `${RANGE} Velg et beløp fra 1${NBSP}kr til 9${NBSP}000${NBSP}kr.`,
-    );
+    expect(field()).toHaveAccessibleDescription(`${RANGE} ${SAVINGS.range_error}`);
     // The field shows it, so no chrome line under the controls.
     expect(screen.queryByText("Fra serveren.")).toBeNull();
   });
@@ -282,7 +287,7 @@ describe("/penger, the bank", () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue(refused("amount_out_of_range", HUB_VIEW));
     const { unmount } = await showBankRendered();
-    await user.type(field(), "9001");
+    await user.type(field(), ABOVE);
     await user.click(flytt());
     await waitFor(() => expect(field()).toHaveAttribute("aria-invalid", "true"));
     unmount();
@@ -298,7 +303,7 @@ describe("/penger, the bank", () => {
     let answer: (result: GameApiResult) => void = () => {};
     postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     const { unmount } = await showBankRendered();
-    await user.type(field(), "9001");
+    await user.type(field(), ABOVE);
     await user.click(flytt());
     unmount();
     await act(async () => answer(refused("amount_out_of_range", HUB_VIEW)));
@@ -343,9 +348,7 @@ describe("/penger, the bank", () => {
       expect(screen.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
       expect(announce).toHaveBeenCalledWith(STILL_TRYING_MESSAGE);
       await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
-      await waitFor(() =>
-        expect(field()).toHaveAccessibleDescription(`Fra 1${NBSP}kr til 8${NBSP}000${NBSP}kr`),
-      );
+      await waitFor(() => expect(field()).toHaveAccessibleDescription(MOVED_RANGE));
       expect(postAction).toHaveBeenCalledTimes(2);
       expect(postAction.mock.calls[1][0]).toEqual(postAction.mock.calls[0][0]);
     } finally {
@@ -375,12 +378,12 @@ describe("/penger, the bank", () => {
   });
 
   it("a finished life: the bank shows, both directions locked with the engine's reason", async () => {
-    const ended = "Livet er ferdig, så du kan ikke flytte penger.";
-    const part = bank(0, 9000);
-    part.directions = part.directions.map((d) => ({ ...d, locked_reason: ended }));
-    await showBank(envelope({ ...COMPLETED_VIEW, bank: part }));
+    const [first, second] = COMPLETED_VIEW.bank!.directions;
+    // ci-ferdig: both directions carry the same reason, also the one with money in it.
+    expect(second.locked_reason).toBe(first.locked_reason);
+    await showBank(envelope(COMPLETED_VIEW));
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(flytt()).toHaveAccessibleDescription(ended);
+    expect(flytt()).toHaveAccessibleDescription(first.locked_reason!);
   });
 
   it("stays under the event gate: the transfer works there", async () => {

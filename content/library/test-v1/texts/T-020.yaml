@@ -1,0 +1,7 @@
+# Surface 12: the dimmed mirror's text alternative.
+id: T-020
+version: 1
+kind: event
+key: scene_alt
+placeholders: [nickname]
+text: "Speilet: {nickname} tenker seg om."

@@ -1,0 +1,7 @@
+# Surface 17: a transaction, money moved from the current account to savings. (Story
+# 3.1.) A draft the group may polish.
+id: T-059
+version: 1
+kind: money
+key: entry.to_savings
+text: "Flyttet til sparekontoen"

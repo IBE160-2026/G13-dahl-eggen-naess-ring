@@ -1,0 +1,7 @@
+# Surface 06 (FR-10): the avatar step's heading.
+id: T-017
+version: 1
+kind: avatar
+key: heading
+placeholders: []
+text: Hvordan ser du ut?

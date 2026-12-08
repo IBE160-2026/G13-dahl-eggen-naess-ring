@@ -1,198 +1,110 @@
-// Game envelopes for unit tests, written by hand for Stories 2.2-2.6 in the shape
-// GET /api/game returns. Story 2.9 replaces them with views dumped from the seed states
-// (AD-20).
+// Game envelopes for unit tests, in the shape GET /api/game returns. Every view is
+// dumped from a CI seed user (Story 2.9, AD-20): `python -m app.cli seed`, then
+// `python -m app.cli dump-view-fixtures` writes `views/*.json`, and
+// `backend/tests/test_seed.py` fails when they are stale. The CI users play stored
+// choices on test content, so a content PR never moves them; only an engine or view
+// change does, and then the fixtures are regenerated (README «Testspillere»).
+//
+// Each CI user is one stage of the same life (seed, goal, look and gift), so the views
+// share one `playthrough_id` here, as one player's views would; the seed gives each user
+// its own.
 import type { GameEnvelope, PlayerView } from "@/shared/api/client";
 
-const NBSP = "\u00a0";
+import ciFerdig from "./views/ci-ferdig.json";
+import ciGave from "./views/ci-gave.json";
+import ciHendelseValgt from "./views/ci-hendelse-valgt.json";
+import ciHendelse from "./views/ci-hendelse.json";
+import ciNy from "./views/ci-ny.json";
+import ciResultat from "./views/ci-resultat.json";
+import ciSiste from "./views/ci-siste.json";
+import ciStart from "./views/ci-start.json";
+import ciStille from "./views/ci-stille.json";
 
-export const PLAYTHROUGH_ID = "6f1c2b9e-3d4a-4b5c-8d7e-9f0a1b2c3d4e";
+const RESULT_VIEW = ciResultat as PlayerView;
 
-export const NONE_VIEW: PlayerView = {
-  status: "none",
-  playthrough_id: null,
-  state_version: 0,
-  plan_version: 0,
-  pending: "none",
-  nickname: "Mak",
-  calendar: null,
-  results: [],
-  hub: null,
-  no_effect_actions: [],
-  avatar: null,
-  gift: null,
-  event: null,
-  life: { goal: null, look: "look-1" },
-  wellbeing: null,
-  bank: null,
-  start: {
-    heading: "Hei, Mak",
-    question: "Hva vil du ha klart når du fyller 20?",
-    library_version: "v1",
-    goals: [
-      {
-        id: "save_big",
-        name: "Spare til noe stort",
-        target: 100000,
-        target_text: `100${NBSP}000${NBSP}kr`,
-        meaning: "Spart når du er 20",
-      },
-      {
-        id: "debt_free",
-        name: "Ingen gjeld og en buffer",
-        target: 30000,
-        target_text: `30${NBSP}000${NBSP}kr`,
-        meaning: "På konto hele det siste året, og ingen gjeld",
-      },
-      {
-        id: "experience",
-        name: "En stor opplevelse",
-        target: 60000,
-        target_text: `60${NBSP}000${NBSP}kr`,
-        meaning: "Interrail i åtte uker, uten lån",
-      },
-    ],
-  },
-};
+/** The life's id, shared by every stage's view. */
+export const PLAYTHROUGH_ID = RESULT_VIEW.playthrough_id!;
 
-export const CALENDAR: NonNullable<PlayerView["calendar"]> = {
-  month: 1,
-  calendar_month: 1,
-  year: 2026,
-  age: 15,
-  month_name: "Januar",
-  meta: "15 år · 2026",
-  heading: "Januar · 15 år · 2026",
-  month_labels: [
-    "jan",
-    "feb",
-    "mar",
-    "apr",
-    "mai",
-    "jun",
-    "jul",
-    "aug",
-    "sep",
-    "okt",
-    "nov",
-    "des",
-  ],
-  next_month_name: "Februar",
-};
+function stage(dumped: unknown): PlayerView {
+  const shown = dumped as PlayerView;
+  return shown.playthrough_id === null ? shown : { ...shown, playthrough_id: PLAYTHROUGH_ID };
+}
 
-/** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
-export const EVENT_SUMMARY = "Det skjedde noe denne måneden, og du tok et valg.";
+/** No life yet: the goal screen (ci-ny). */
+export const NONE_VIEW = stage(ciNy);
+
+/** The look step (surface 06), right after the goal: the start's answer (ci-start). */
+export const AVATAR_VIEW = stage(ciStart);
+
+/** The gift step (surface 07), after «Lilla genser» was picked (ci-gave). */
+export const SETUP_VIEW = stage(ciGave);
+
+/** January after «Spar halvparten, bruk resten» on the gift (ci-resultat). */
+export const HUB_VIEW = stage(ciResultat);
+
+/** January on the calendar (FR-46a). */
+export const CALENDAR: NonNullable<PlayerView["calendar"]> = HUB_VIEW.calendar!;
 
 /** The hub's texts in January (surface 08, Story 2.6). */
-export const HUB: NonNullable<PlayerView["hub"]> = {
-  heading: "Hjem, januar",
-  scene: { alt: "Speilet: Mak tar en speilselfie på rommet sitt.", marker: "Mak" },
-  summary: "En rolig måned. Ingenting nytt skjedde.",
-  chips: [],
-  continue_label: "Fortsett til februar",
-  completed: null,
-};
+export const HUB: NonNullable<PlayerView["hub"]> = HUB_VIEW.hub!;
 
-type BankPart = NonNullable<PlayerView["bank"]>;
-type Direction = BankPart["directions"][number];
+/** «Denne måneden»'s sentence in month 1, after the pengegave (#257). */
+export const FIRST_SUMMARY = HUB.summary;
 
-/** The engine's kroner format for a fixture's whole positive amount: «12 300 kr». */
-const kr = (amount: number) => `${String(amount).replace(/\B(?=(\d{3})+$)/g, NBSP)}${NBSP}kr`;
+export const RESULT_ID = HUB_VIEW.results[0].id;
 
-/** A transfer direction as the engine builds it (Story 3.1): from 1 kr up to `max`. */
-function direction(source: "current" | "savings", max: number, locked?: string): Direction {
-  return {
-    source,
-    target: source === "current" ? "savings" : "current",
-    min: 1,
-    max,
-    step: 1,
-    min_text: `1${NBSP}kr`,
-    max_text: kr(max),
-    step_text: `1${NBSP}kr`,
-    range_hint: `Fra 1${NBSP}kr til ${kr(max)}`,
-    range_error: `Velg et beløp fra 1${NBSP}kr til ${kr(max)}.`,
-    locked_reason: locked ?? (max < 1 ? "Du har ingen penger å flytte herfra." : null),
-  };
-}
+/** February after a continue from January: a quiet month, nothing pending and no
+ *  results yet (ci-stille). */
+export const QUIET_VIEW = stage(ciStille);
 
-/** The bank (surface 17, Story 3.1) with `current` and `savings` on the accounts. */
-export function bank(current: number, savings: number, entries: BankPart["entries"] = []) {
-  const part: BankPart = {
-    accounts: [
-      {
-        key: "current",
-        title: "Brukskonto",
-        sub: "Til hverdagen",
-        amount: current,
-        amount_text: kr(current),
-      },
-      {
-        key: "savings",
-        title: "Sparekonto",
-        sub: `Gir 2,87${NBSP}% rente i året`,
-        amount: savings,
-        amount_text: kr(savings),
-      },
-    ],
-    entries,
-    entries_empty: "Ingenting har skjedd på kontoene ennå denne måneden.",
-    directions: [direction("current", current), direction("savings", savings)],
-  };
-  return part;
-}
+/** «Denne måneden»'s sentence in a quiet month. */
+export const QUIET_SUMMARY = QUIET_VIEW.hub!.summary;
 
-/** The bank after the half-saved gift: 9 000 kr in savings, nothing on the current account. */
-export const BANK = bank(0, 9000, [
-  { key: "out", text: "Kjøp", amount: -9000, amount_text: `\u22129${NBSP}000${NBSP}kr` },
-  { key: "move", text: "Flyttet til sparekontoen", amount: 9000, amount_text: kr(9000) },
-  { key: "in", text: "Penger inn", amount: 18000, amount_text: `+18${NBSP}000${NBSP}kr` },
-]);
+/** February's interest chip (Story 3.1, UX-DR10/UX-DR16): the month opened on the
+ *  half-saved gift in savings, so rule 2 paid interest on it (ci-stille). */
+export const INTEREST_CHIP = QUIET_VIEW.hub!.chips[0];
 
-/** The interest chip in February on 9 000 kr (rule 2: 9 000 × 2,87 % ÷ 12 = 22 kr). */
-export const INTEREST_CHIP: NonNullable<PlayerView["hub"]>["chips"][number] = {
-  kind: "interest",
-  amount: 22,
-  text: `+22${NBSP}kr rente`,
-  sheet: {
-    title: "Rente",
-    intro:
-      "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
-    lines: [kr(9000), `× 2,87${NBSP}%`, "÷ 12 måneder", `= 22${NBSP}kr denne måneden`],
-    pointer: "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
-    bsu: `BSU er sparing til egen bolig og gir 5,61${NBSP}% rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.`,
-  },
-};
+/** April opened by a continue from March: its drawn event waits, with a paid option
+ *  locked with what it lacks, since the gift left the current account at 0
+ *  (ci-hendelse). Month 1 never draws an event. */
+export const APRIL_EVENT_VIEW = stage(ciHendelse);
+/** Surface 12 (Story 2.5): the month's stored event. */
+export const EVENT_VIEW = APRIL_EVENT_VIEW;
+export const APRIL_CALENDAR: NonNullable<PlayerView["calendar"]> = EVENT_VIEW.calendar!;
+export const EVENT_ID = EVENT_VIEW.event!.event_id;
+export const EVENT_TITLE = EVENT_VIEW.event!.title;
 
-type WellbeingPart = NonNullable<PlayerView["wellbeing"]>;
+/** April after its event is chosen with the free option: nothing pending, the event's
+ *  result appended, and the hub says something happened (ci-hendelse-valgt). */
+export const APRIL_DONE_VIEW = stage(ciHendelseValgt);
+export const EVENT_DONE_VIEW = APRIL_DONE_VIEW;
+export const EVENT_RESULT_ID = EVENT_DONE_VIEW.results[EVENT_DONE_VIEW.results.length - 1].id;
 
-/** The wellbeing tile's texts (Story 2.7, UX-DR13), with January's start values: stress
- *  20, free time 100, social life 60, score 80 (goal 1's weights). */
-export const WELLBEING_START: WellbeingPart = {
-  label: "Trivsel",
-  info_label: "Hva er trivselsmålet?",
-  info_title: "Trivselsmålet",
-  info_body:
-    "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
-  score: { value: 80, band: "good", word: "Det går bra" },
-  stress: { value: 20, band: "good", word: "lavt" },
-  free_time: { value: 100, band: "good", word: "bra" },
-  social: { value: 60, band: "good", word: "bra" },
-  part_labels: { stress: "Stress", free_time: "Fritid", social: "Sosialt" },
-  average: null,
-  footer: "Trivselsmålet er 50.",
-};
+/** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
+export const EVENT_SUMMARY = EVENT_DONE_VIEW.hub!.summary;
 
-/** After the half-saved gift (social +2): social life 62, score 81. */
-export const WELLBEING: WellbeingPart = {
-  ...WELLBEING_START,
-  score: { value: 81, band: "good", word: "Det går bra" },
-  social: { value: 62, band: "good", word: "bra" },
-};
+/** December of the last year, month 60: the CTA reads «Se hvordan det gikk», and
+ *  «Denne måneden» says continuing ends this life (ci-siste). */
+export const LAST_MONTH_VIEW = stage(ciSiste);
 
-/** Month 60's stored figures with the average from month 19 (a completed life): every
- *  band shows, and the footer starts with the average. */
-export const WELLBEING_LATE: WellbeingPart = {
-  ...WELLBEING_START,
+/** «Denne måneden»'s sentence while month 60 is open (FR-49). */
+export const LAST_SUMMARY = LAST_MONTH_VIEW.hub!.summary;
+
+/** After the continue in month 60: the life is completed and the hub has no CTA
+ *  (ci-ferdig). */
+export const COMPLETED_VIEW = stage(ciFerdig);
+
+/** The wellbeing tile's texts and figures (Story 2.7, UX-DR13), from the dumped views:
+ *  January's start values before the gift (ci-start), January after the half-saved gift
+ *  (ci-resultat), and a completed life with its average (ci-ferdig). */
+export const WELLBEING_START = AVATAR_VIEW.wellbeing!;
+export const WELLBEING = HUB_VIEW.wellbeing!;
+/** Month 60's figures with every band showing, on ci-ferdig's wellbeing. The CI life ends
+ *  with every part «bra» (it saves and answers each event freely), so no seed user shows
+ *  the warn and bad bands; only the figures, words and footer are set here, and every
+ *  label and text comes from the dump. */
+export const WELLBEING_LATE: NonNullable<PlayerView["wellbeing"]> = {
+  ...COMPLETED_VIEW.wellbeing!,
   score: { value: 54, band: "warn", word: "Helt ok" },
   stress: { value: 45, band: "warn", word: "middels" },
   free_time: { value: 76, band: "good", word: "bra" },
@@ -201,181 +113,56 @@ export const WELLBEING_LATE: WellbeingPart = {
   footer: "Snittet ditt er 61. Trivselsmålet er 50.",
 };
 
-/** The look step (surface 06), right after the goal: the start's answer. */
-export const AVATAR_VIEW: PlayerView = {
-  status: "active",
-  playthrough_id: PLAYTHROUGH_ID,
-  state_version: 1,
-  plan_version: 0,
-  pending: "setup_avatar",
-  nickname: "Mak",
-  calendar: CALENDAR,
-  results: [],
-  hub: HUB,
-  no_effect_actions: [],
-  avatar: {
-    heading: "Hvordan ser du ut?",
-    scene: { alt: "Speilet: Mak ser seg selv.", marker: "Mak" },
-    looks: [
-      { id: "look-1", name: "Blå genser" },
-      { id: "look-2", name: "Gul genser" },
-      { id: "look-3", name: "Grønn genser" },
-      { id: "look-4", name: "Lilla genser" },
-      { id: "look-5", name: "Svart genser" },
-      { id: "look-6", name: "Rød genser" },
-    ],
-    selected: "look-1",
-  },
-  gift: null,
-  event: null,
-  life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-1" },
-  wellbeing: WELLBEING_START,
-  bank: bank(0, 0),
-  start: null,
-};
+type BankPart = NonNullable<PlayerView["bank"]>;
+type Direction = BankPart["directions"][number];
 
-/** The gift step (surface 07), after «Lilla genser» was picked. */
-export const SETUP_VIEW: PlayerView = {
-  status: "active",
-  playthrough_id: PLAYTHROUGH_ID,
-  state_version: 2,
-  plan_version: 0,
-  pending: "setup_gift",
-  nickname: "Mak",
-  calendar: CALENDAR,
-  results: [],
-  hub: HUB,
-  no_effect_actions: [],
-  avatar: null,
-  event: null,
-  gift: {
-    amount: 18000,
-    heading: `Du har fått 18${NBSP}000${NBSP}kr`,
-    question: "Hva gjør du med pengegaven?",
-    scene: { alt: "Speilet: Mak har fått en pengegave.", marker: "Mak" },
-    options: [
-      {
-        option: 0,
-        text: "Sett alt på sparekontoen",
-        amount: 18000,
-        amount_text: `18${NBSP}000${NBSP}kr spart`,
-      },
-      {
-        option: 1,
-        text: "Spar halvparten, bruk resten",
-        amount: -9000,
-        amount_text: `−9${NBSP}000${NBSP}kr`,
-      },
-      {
-        option: 3,
-        text: "Kjøp den nyeste mobilen",
-        amount: -15990,
-        amount_text: `−15${NBSP}990${NBSP}kr`,
-      },
-      {
-        option: 5,
-        text: "Språkreise til England i to uker",
-        amount: -12800,
-        amount_text: `−12${NBSP}800${NBSP}kr`,
-      },
-    ],
-  },
-  life: { goal: { id: "save_big", name: "Spare til noe stort" }, look: "look-4" },
-  wellbeing: WELLBEING_START,
-  bank: bank(0, 0),
-  start: null,
-};
+/** The bank (surface 17, Story 3.1) after the half-saved gift: the gift in savings,
+ *  nothing on the current account, and January's three entries (ci-resultat). */
+export const BANK: BankPart = HUB_VIEW.bank!;
 
-export const RESULT_ID = "1-1";
+/** The engine's reason when a direction's source is empty (ci-resultat's current). */
+export const EMPTY_SOURCE_REASON = BANK.directions.find((d) => d.max < d.min)!.locked_reason!;
 
-/** After «Spar halvparten, bruk resten» on the 18 000 kr gift. */
-export const HUB_VIEW: PlayerView = {
-  ...SETUP_VIEW,
-  state_version: 3,
-  pending: "none",
-  gift: null,
-  wellbeing: WELLBEING,
-  bank: BANK,
-  results: [
-    {
-      id: RESULT_ID,
-      heading: "Du sparte halvparten.",
-      scene: { alt: "Speilbildet smiler: Litt av begge", marker: "Litt av begge" },
-      chips: [
-        { kind: "saved", amount: 9000, text: `9${NBSP}000${NBSP}kr på sparekontoen` },
-        { kind: "spent", amount: -9000, text: `−9${NBSP}000${NBSP}kr brukt` },
-        { kind: "social", amount: 2, text: "Sosialt +2" },
-      ],
-      outcomes: [
-        { direction: "up", text: `Sparekontoen: 0${NBSP}kr → 9${NBSP}000${NBSP}kr` },
-        { direction: "down", text: `Brukskontoen: 18${NBSP}000${NBSP}kr → 0${NBSP}kr` },
-        { direction: "same", text: "Rommet er som før." },
-      ],
-    },
-  ],
-};
+const NBSP = "\u00a0";
 
-export const EVENT_ID = "E-004";
-export const EVENT_TITLE = "Skjermen sprakk";
-export const EVENT_RESULT_ID = "1-2";
+/** The engine's kroner format for a whole amount ≥ 0: «12 300 kr». */
+export const kr = (amount: number) =>
+  `${String(amount).replace(/\B(?=(\d{3})+$)/g, NBSP)}${NBSP}kr`;
 
-/** Surface 12 after the gift (Story 2.5): E-004 stored for the month. The gift was half
- *  saved and half spent, so nothing is left on the current account and the repair is
- *  locked with what it lacks. The gift's result is still in the open month's results. */
-export const EVENT_VIEW: PlayerView = {
-  ...HUB_VIEW,
-  state_version: 3,
-  pending: "event",
-  event: {
-    event_id: EVENT_ID,
-    title: EVENT_TITLE,
-    heading: "Hva gjør du?",
-    text: "Mobilen glir ut av lomma og treffer asfalten.",
-    scene: { alt: "Speilet: Mak tenker seg om.", marker: "Mak" },
-    facts: [
-      { key: "current", label: "Brukskonto", amount: 0, text: `0${NBSP}kr` },
-      { key: "savings", label: "Sparekonto", amount: 9000, text: `9${NBSP}000${NBSP}kr` },
-      { key: "debt", label: "Gjeld", amount: 0, text: `0${NBSP}kr` },
-      { key: "fixed", label: "Faste utgifter", amount: -139, text: `−139${NBSP}kr i mnd.` },
-    ],
-    options: [
-      {
-        option: 0,
-        text: "Reparere skjermen nå",
-        amount: -2500,
-        amount_text: `−2${NBSP}500${NBSP}kr`,
-        locked: true,
-        missing_text: `Mangler 2${NBSP}500${NBSP}kr`,
-      },
-      {
-        option: 1,
-        text: "Leve med sprekkene",
-        amount: 0,
-        amount_text: `0${NBSP}kr`,
-        locked: false,
-        missing_text: null,
-      },
-    ],
-  },
-};
+/** `text` with its last `from` replaced: a range text's upper bound. */
+function lastReplaced(text: string, from: string, to: string): string {
+  const at = text.lastIndexOf(from);
+  return at < 0 ? text : text.slice(0, at) + to + text.slice(at + from.length);
+}
 
-/** After «Leve med sprekkene»: nothing pending, the event's result appended. */
-export const EVENT_DONE_VIEW: PlayerView = {
-  ...EVENT_VIEW,
-  state_version: 4,
-  pending: "none",
-  event: null,
-  results: [
-    ...HUB_VIEW.results,
-    {
-      id: EVENT_RESULT_ID,
-      heading: "Du lever med sprekkene.",
-      scene: { alt: "Speilbildet smiler: Sprukket", marker: "Sprukket" },
-      chips: [],
-      outcomes: [{ direction: "same", text: "Rommet er som før." }],
-    },
-  ],
-};
+/** A dumped direction with another `max`: no seed user holds every balance, so a test
+ *  that needs one (after a transfer, or another device's change) sets it here, with the
+ *  dumped texts as the template. */
+function withMax(direction: Direction, max: number): Direction {
+  return {
+    ...direction,
+    max,
+    max_text: kr(max),
+    range_hint: lastReplaced(direction.range_hint, direction.max_text, kr(max)),
+    range_error: lastReplaced(direction.range_error, direction.max_text, kr(max)),
+    locked_reason: max < direction.min ? EMPTY_SOURCE_REASON : null,
+  };
+}
+
+/** The dumped bank with other balances and entries: a state no seed user reaches. */
+export function bank(current: number, savings: number, entries = BANK.entries): BankPart {
+  const amounts = { current, savings };
+  return {
+    ...BANK,
+    accounts: BANK.accounts.map((account) => ({
+      ...account,
+      amount: amounts[account.key],
+      amount_text: kr(amounts[account.key]),
+    })),
+    entries,
+    directions: BANK.directions.map((d) => withMax(d, amounts[d.source])),
+  };
+}
 
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
@@ -410,91 +197,6 @@ export const EVENT_ENVELOPE = envelope(EVENT_VIEW);
 export const EVENT_RESULT_ENVELOPE = envelope(EVENT_DONE_VIEW, {
   result: { result_id: EVENT_RESULT_ID, replayed: false },
 });
-
-/** February after a continue from January (Story 2.6): a quiet month, nothing pending
- *  and no results yet. */
-export const QUIET_VIEW: PlayerView = {
-  ...EVENT_DONE_VIEW,
-  state_version: 5,
-  calendar: {
-    ...CALENDAR,
-    month: 2,
-    calendar_month: 2,
-    month_name: "Februar",
-    heading: "Februar · 15 år · 2026",
-    next_month_name: "Mars",
-  },
-  results: [],
-  hub: { ...HUB, heading: "Hjem, februar", continue_label: "Fortsett til mars" },
-};
-
-export const APRIL_CALENDAR: NonNullable<PlayerView["calendar"]> = {
-  ...CALENDAR,
-  month: 4,
-  calendar_month: 4,
-  month_name: "April",
-  heading: "April · 15 år · 2026",
-  next_month_name: "Mai",
-};
-
-/** April opened by a continue from March: its drawn event waits (Story 2.6). */
-export const APRIL_EVENT_VIEW: PlayerView = {
-  ...EVENT_VIEW,
-  state_version: 7,
-  calendar: APRIL_CALENDAR,
-  results: [],
-  hub: { ...HUB, heading: "Hjem, april", continue_label: "Fortsett til mai" },
-};
-
-/** April after its event is chosen: the hub says something happened this month. */
-export const APRIL_DONE_VIEW: PlayerView = {
-  ...APRIL_EVENT_VIEW,
-  state_version: 8,
-  pending: "none",
-  event: null,
-  hub: { ...APRIL_EVENT_VIEW.hub!, summary: EVENT_SUMMARY },
-};
-
-/** «Denne måneden»'s sentence while month 60 is open (FR-49). */
-export const LAST_SUMMARY = "Siste måned. Når du fortsetter, er livet ferdig.";
-
-/** December of the last year, month 60: the CTA reads «Se hvordan det gikk», and
- *  «Denne måneden» says continuing ends this life. */
-export const LAST_MONTH_VIEW: PlayerView = {
-  ...QUIET_VIEW,
-  state_version: 80,
-  calendar: {
-    ...CALENDAR,
-    month: 60,
-    calendar_month: 12,
-    year: 2030,
-    age: 19,
-    month_name: "Desember",
-    meta: "19 år · 2030",
-    heading: "Desember · 19 år · 2030",
-    next_month_name: null,
-  },
-  hub: {
-    ...HUB,
-    heading: "Hjem, desember",
-    summary: LAST_SUMMARY,
-    continue_label: "Se hvordan det gikk",
-  },
-};
-
-/** After the continue in month 60: the life is completed and the hub has no CTA. */
-export const COMPLETED_VIEW: PlayerView = {
-  ...LAST_MONTH_VIEW,
-  status: "completed",
-  state_version: 81,
-  wellbeing: WELLBEING_LATE,
-  hub: {
-    ...LAST_MONTH_VIEW.hub!,
-    summary: HUB.summary,
-    continue_label: null,
-    completed: "Livet ditt er ferdig. Slutten kommer snart.",
-  },
-};
 
 /** The answer to a continue: no result to show. */
 export const QUIET_ENVELOPE = envelope(QUIET_VIEW, {

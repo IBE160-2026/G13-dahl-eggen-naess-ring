@@ -161,6 +161,9 @@
   summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
   evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
   decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.
+- source_spec: `.docs/implementation-artifacts/spec-2-9-log-in-as-a-seeded-test-player.md`
+  summary: The hub's «Denne måneden» says «Det skjedde noe denne måneden, og du tok et valg.» while the month's event still waits, since `backend/app/shared/engine/view.py:240` keys `summary_event` on a stored event, not on a chosen one.
+  evidence: The dumped `ci-hendelse.json` (pending `event`, no results) has that summary. It doesn't show today, because the event gate hides the hub until the choice is made. It came with Story 2.6, not 2.9.
 
 ## Deferred from: spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
 

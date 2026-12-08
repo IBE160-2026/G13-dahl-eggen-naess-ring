@@ -1,0 +1,215 @@
+{
+  "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 9569,
+        "amount_text": "9 569 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "directions": [
+      {
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "locked_reason": null,
+        "max": 9569,
+        "max_text": "9 569 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 9 569 kr.",
+        "range_hint": "Fra 1 kr til 9 569 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      }
+    ],
+    "entries": [
+      {
+        "amount": 23,
+        "amount_text": "+23 kr",
+        "key": "rate",
+        "text": "Rente du har fått"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+  },
+  "calendar": {
+    "age": 15,
+    "calendar_month": 4,
+    "heading": "April · 15 år · 2026",
+    "meta": "15 år · 2026",
+    "month": 4,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "April",
+    "next_month_name": "Mai",
+    "year": 2026
+  },
+  "event": {
+    "event_id": "E-004",
+    "facts": [
+      {
+        "amount": 0,
+        "key": "current",
+        "label": "Brukskonto",
+        "text": "0 kr"
+      },
+      {
+        "amount": 9569,
+        "key": "savings",
+        "label": "Sparekonto",
+        "text": "9 569 kr"
+      },
+      {
+        "amount": 0,
+        "key": "debt",
+        "label": "Gjeld",
+        "text": "0 kr"
+      },
+      {
+        "amount": 0,
+        "key": "fixed",
+        "label": "Faste utgifter",
+        "text": "0 kr i mnd."
+      }
+    ],
+    "heading": "Hva gjør du?",
+    "options": [
+      {
+        "amount": -2500,
+        "amount_text": "−2 500 kr",
+        "locked": true,
+        "missing_text": "Mangler 2 500 kr",
+        "option": 0,
+        "text": "Reparere skjermen nå"
+      },
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "locked": false,
+        "missing_text": null,
+        "option": 1,
+        "text": "Leve med sprekkene"
+      }
+    ],
+    "scene": {
+      "alt": "Speilet: Mak tenker seg om.",
+      "marker": "Mak"
+    },
+    "text": "Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men den virker fortsatt.",
+    "title": "Skjermen sprakk"
+  },
+  "gift": null,
+  "hub": {
+    "chips": [
+      {
+        "amount": 23,
+        "kind": "interest",
+        "sheet": {
+          "bsu": "BSU er sparing til egen bolig og gir 5,61 % rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.",
+          "intro": "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
+          "lines": [
+            "9 546 kr",
+            "× 2,87 %",
+            "÷ 12 måneder",
+            "= 23 kr denne måneden"
+          ],
+          "pointer": "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
+          "title": "Rente"
+        },
+        "text": "+23 kr rente"
+      }
+    ],
+    "completed": null,
+    "continue_label": "Fortsett til mai",
+    "heading": "Hjem, april",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "Det skjedde noe denne måneden, og du tok et valg."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "event",
+  "plan_version": 0,
+  "playthrough_id": "1aa0e91c-49a9-5b9f-aac3-8268e11572c4",
+  "results": [],
+  "start": null,
+  "state_version": 6,
+  "status": "active",
+  "wellbeing": {
+    "average": null,
+    "footer": "Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "value": 100,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "good",
+      "value": 81,
+      "word": "Det går bra"
+    },
+    "social": {
+      "band": "good",
+      "value": 62,
+      "word": "bra"
+    },
+    "stress": {
+      "band": "good",
+      "value": 20,
+      "word": "lavt"
+    }
+  }
+}

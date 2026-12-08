@@ -48,9 +48,14 @@ describe("gateFor", () => {
   });
 
   it("puts a shown result before the month's event, and the event before the hub", () => {
-    // The gift's result, still open when the event arrives: «Fortsett» leads to the event.
-    expect(gateFor(envelope(EVENT_VIEW), SHOWN)).toBe("result");
-    expect(gateFor(envelope(EVENT_VIEW), { ...SHOWN, shownResult: null })).toBe("event");
+    // A result still open when the month's event waits: «Fortsett» leads to the event.
+    // Month 1 never draws an event, so the seeded April event view gets January's
+    // result here.
+    const open = envelope({ ...EVENT_VIEW, results: HUB_VIEW.results });
+    expect(gateFor(open, SHOWN)).toBe("result");
+    expect(gateFor(open, { ...SHOWN, shownResult: null })).toBe("event");
+    // A new month's event has no result open yet.
+    expect(gateFor(envelope(EVENT_VIEW), SHOWN)).toBe("event");
     // After the choice, its own result, then the hub.
     const chosen = { ...SHOWN, shownResult: EVENT_RESULT_ID };
     expect(gateFor(envelope(EVENT_DONE_VIEW), chosen)).toBe("result");

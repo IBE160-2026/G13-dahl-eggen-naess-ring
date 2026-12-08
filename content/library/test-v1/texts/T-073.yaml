@@ -1,0 +1,7 @@
+# Surface 08: the word after the interest chip's signed amount («+12 kr rente»). (Story
+# 3.1.) A draft the group may polish.
+id: T-073
+version: 1
+kind: money
+key: chip.interest
+text: "rente"

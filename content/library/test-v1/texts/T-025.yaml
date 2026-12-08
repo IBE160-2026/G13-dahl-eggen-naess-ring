@@ -1,0 +1,7 @@
+# Surface 12: what a locked option lacks on the current account (FR-45).
+id: T-025
+version: 1
+kind: event
+key: missing
+placeholders: [amount]
+text: "Mangler {amount}"

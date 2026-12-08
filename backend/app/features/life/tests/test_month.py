@@ -230,7 +230,7 @@ def test_the_hub_names_the_month_and_the_next_one(kernel: Kernel) -> None:
     assert shown.hub.model_dump() == {
         "heading": "Hjem, januar",
         "scene": {"alt": "Selfie: Ola", "marker": "Ola"},
-        "summary": "Rolig måned.",
+        "summary": "Første valg.",
         "continue_label": "Fortsett til februar",
         "completed": None,
         "chips": [],
@@ -256,6 +256,14 @@ def test_a_quiet_month_says_it_was_quiet(kernel: Kernel) -> None:
     # An event stored for another month doesn't count for this one.
     stale = with_section(quiet, SelectionSection(month=1, event=StoredItem(id="E-004", version=1)))
     assert _view(kernel, stale).hub.summary == "Rolig måned."
+
+
+def test_month_1_says_the_gift_was_the_first_choice(kernel: Kernel) -> None:
+    # #257: month 1 never draws an event, so its sentence names the pengegave instead.
+    january = _past_gift(kernel)
+    assert section(january, SelectionSection).event is None
+    assert _view(kernel, january).hub.summary == "Første valg."
+    assert _view(kernel, _continue(kernel, january)).hub.summary == "Rolig måned."
 
 
 def test_month_60_says_continuing_ends_this_life_and_month_59_is_quiet(kernel: Kernel) -> None:

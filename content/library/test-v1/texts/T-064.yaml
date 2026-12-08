@@ -1,0 +1,7 @@
+# Surface 17: a transaction, money in that isn't a wage: the pengegave, a gift, a sale.
+# (Story 3.1.) A draft the group may polish.
+id: T-064
+version: 1
+kind: money
+key: entry.in_other
+text: "Penger inn"

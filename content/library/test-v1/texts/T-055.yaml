@@ -1,0 +1,7 @@
+# Surface 17: the current account's sub line (mockup #penger). (Story 3.1.) A draft the
+# group may polish.
+id: T-055
+version: 1
+kind: money
+key: account.current_sub
+text: "Til hverdagen"

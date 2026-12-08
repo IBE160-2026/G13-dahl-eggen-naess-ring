@@ -1,0 +1,7 @@
+# Surface 17: a transaction, interest charged on the card or a loan (Epic 7). (Story
+# 3.1.) A draft the group may polish.
+id: T-072
+version: 1
+kind: money
+key: entry.interest_charged
+text: "Rente du har betalt"

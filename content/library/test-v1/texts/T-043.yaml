@@ -1,0 +1,8 @@
+# Surface 08 (Story 2.7, EXPERIENCE «Wellbeing status»): the score's word in the good
+# band. A draft the group may polish.
+id: T-043
+version: 1
+kind: wellbeing
+key: score.good
+placeholders: []
+text: Det går bra

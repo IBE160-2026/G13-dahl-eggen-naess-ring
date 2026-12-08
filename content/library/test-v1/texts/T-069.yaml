@@ -1,0 +1,7 @@
+# Surface 17: a transaction, something an option bought. (Story 3.1.) A draft the group
+# may polish.
+id: T-069
+version: 1
+kind: money
+key: entry.out_purchases
+text: "Kjøp"

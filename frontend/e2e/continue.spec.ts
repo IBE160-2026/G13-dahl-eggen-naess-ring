@@ -97,6 +97,8 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
   await expect(page).toHaveTitle("Hjem · LifeMode");
   await expectHubParts(page, /Fortsett til februar/);
+  // #257: January's «Denne måneden» names the pengegave, the month's only choice.
+  await expect(page.getByText("Du fikk pengegaven og tok ditt første valg.")).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(1);
   await expect(page.getByTestId("scene-marker")).toHaveText("Mak");
   // «Meny» and the tabs, Hjem and Penger (Story 3.1).
