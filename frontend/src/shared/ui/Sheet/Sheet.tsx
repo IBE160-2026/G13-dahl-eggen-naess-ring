@@ -3,8 +3,11 @@
 // The sheet (DESIGN: Sheet; AD-19): a native modal <dialog> on paper, sliding up on mobile
 // and centred from 768px, with a grab handle, a title, a round × and a 50% scrim.
 // Focus moves in when it opens and back to the opener when it closes (or to the screen's
-// heading if the opener is gone). Esc and a scrim click close it. Sheets are one level
-// deep: a sheet never opens while another is open.
+// heading if the opener is gone). The opener is the focused element, or the last control
+// pressed when focus is on the page or on a container around that control: WebKit doesn't
+// focus a clicked button, and focuses the nearest focusable ancestor instead, such as
+// <main tabindex="-1"> (#269). Esc and a scrim click close it. Sheets are one level deep:
+// a sheet never opens while another is open.
 import {
   useEffect,
   useId,
@@ -26,8 +29,34 @@ type SheetProps = {
 
 let openSheet: HTMLDialogElement | null = null;
 
+/** The control the last pointer press landed on, for an opener WebKit didn't focus. */
+let lastPressed: HTMLElement | null = null;
+
+// One listener for the whole page, in the capture phase so it runs before the press
+// opens anything; registered once, when the module loads in the browser.
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      lastPressed = target?.closest<HTMLElement>("button, a[href], [tabindex]") ?? null;
+    },
+    { capture: true },
+  );
+}
+
 function isFocusable(element: Element | null): element is HTMLElement {
   return element instanceof HTMLElement && element.isConnected && element !== document.body;
+}
+
+/** The focused element, or the last pressed control when focus is on the page or on a
+ * container around it. A control inside a sheet is never an opener (one level deep): its
+ * sheet has closed. */
+function currentOpener(): HTMLElement | null {
+  const active = document.activeElement;
+  const pressed = isFocusable(lastPressed) && !lastPressed.closest("dialog") ? lastPressed : null;
+  if (!isFocusable(active)) return pressed;
+  return pressed && active !== pressed && active.contains(pressed) ? pressed : active;
 }
 
 /** Where focus goes when the opener is gone: the screen's heading. */
@@ -52,8 +81,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         console.error("Sheet: a sheet can't open over another sheet (one level deep).");
         return;
       }
-      const active = document.activeElement;
-      openerRef.current = isFocusable(active) ? active : null;
+      openerRef.current = currentOpener();
       dialog.showModal();
       openSheet = dialog;
     } else if (open && dialog.open) {

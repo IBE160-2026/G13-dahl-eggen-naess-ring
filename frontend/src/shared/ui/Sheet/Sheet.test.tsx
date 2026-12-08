@@ -115,6 +115,60 @@ describe("Sheet", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
+  it("returns focus to a pressed opener that didn't get focus, as in WebKit (issue 269)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Rente" });
+    // WebKit's click doesn't focus the button: the press and the click, with body focused.
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(dialog().open).toBe(false);
+    expect(opener).toHaveFocus();
+  });
+
+  it("returns focus to a pressed opener when WebKit focused a container around it", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    // WebKit moves focus to the nearest focusable ancestor, such as <main tabindex="-1">.
+    const main = screen.getByRole("main");
+    main.setAttribute("tabindex", "-1");
+    main.focus();
+    const opener = screen.getByRole("button", { name: "Rente" });
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
+  it("returns focus to the heading when a pressed opener is gone", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Rente" });
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Fjern", hidden: true }));
+    });
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("prefers the focused opener over an earlier press", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    // A press elsewhere first, then the opener by keyboard.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Fjern" }));
+    const opener = screen.getByRole("button", { name: "Rente" });
+    opener.focus();
+    await user.keyboard("{Enter}");
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
   it("does not open over another sheet", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
