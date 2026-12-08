@@ -257,7 +257,7 @@ def regular_event(id: str, *options: dict[str, Any], **extra: Any) -> dict[str, 
 # The regular events of the engine tests: a one-off cost (E-004, as v1's phone screen),
 # a monthly cost (E-001), several effects in one option (E-006, as v1's loan to Jonas,
 # with a monthly cost added), money received (E-007) and a flag the room reads (E-008,
-# Story 8.1: the phone cracks, or a cover is bought).
+# Story 8.1: the phone cracks, a cover is bought, or the screen is replaced).
 REGULAR_EVENTS: dict[str, dict[str, Any]] = {
     "E-001": regular_event(
         "E-001",
@@ -297,6 +297,7 @@ REGULAR_EVENTS: dict[str, dict[str, Any]] = {
         "E-008",
         regular_option("Mista mobilen", flag_set("phone_cracked", "Skjermen sprakk."), stress=3),
         regular_option("Kjøpe deksel", money(-100), stress=-1),
+        regular_option("Bytte skjerm", flag_clear("phone_cracked", "Skjermen er hel igjen.")),
         title="Mobilen glapp",
     ),
 }

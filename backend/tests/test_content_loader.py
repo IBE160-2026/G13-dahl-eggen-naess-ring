@@ -1079,6 +1079,12 @@ def test_a_room_state_must_name_a_listed_layer_and_listed_flags(tree: Tree) -> N
     ]
 
 
+def test_a_room_state_may_only_block_listed_flags(tree: Tree) -> None:
+    tree.library["room"]["R-001"]["blocks"] = ["owns_moped", "owns_bike"]
+    errors = errors_of(tree)
+    assert "library/v1/room/R-001.yaml: blocks: 'owns_bike' isn't a flag in lists.yaml" in errors
+
+
 def test_a_room_state_needs_both_texts_and_a_picture(tree: Tree) -> None:
     del tree.library["room"]["R-002"]["changed"]
     del tree.library["room"]["R-002"]["picture"]
@@ -1095,6 +1101,14 @@ def test_a_room_text_is_shown_as_written(tree: Tree) -> None:
         "so it can't use {nickname}",
         "library/v1/room/R-002.yaml: text: game text can't write a year (a number 1900-2099 "
         "counts as one); the engine writes years and amounts",
+    ]
+
+
+def test_a_room_changed_text_is_shown_as_written_too(tree: Tree) -> None:
+    tree.library["room"]["R-002"]["changed"] = "Mopeden til {nickname} står nå ute."
+    assert errors_of(tree) == [
+        "library/v1/room/R-002.yaml: changed: the room's texts are shown as written, "
+        "so it can't use {nickname}",
     ]
 
 

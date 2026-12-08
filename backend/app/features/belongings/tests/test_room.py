@@ -2,10 +2,10 @@
 row of the spec's I/O matrix, through a test kernel with stub fact providers.
 
 The slice reads facts and kernel sections only, so the tests stub the facts it reads
-(`owns_moped`, the licences and `content_flags`) and the one effect kind a result line
-needs (`flag_set`, whose `changed_flag()` names the flag). The library is the engine
-fixtures', whose room mirrors v1's `room/`. A choice through the real `life` slice is in
-`backend/tests/test_room.py`.
+(`owns_moped`, the licences and `content_flags`) and the effect kinds a result line
+needs (`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). The library
+is the engine fixtures', whose room mirrors v1's `room/`. A choice through the real
+`life` slice is in `backend/tests/test_room.py`.
 """
 
 import uuid
@@ -53,6 +53,7 @@ def _kernel(**facts: object) -> Kernel:
     for order, (name, value) in enumerate(sorted(facts.items()), start=1):
         builder.add_fact(name, order, lambda state, value=value: value)
     builder.add_effect_handler("flag_set", StubFlagParams, lambda *a: True, _unchanged)
+    builder.add_effect_handler("flag_clear", StubFlagParams, lambda *a: True, _unchanged)
     return builder.build()
 
 
@@ -171,6 +172,20 @@ def test_a_result_that_cracks_the_phone_says_so_first_and_shows_the_crack() -> N
         "Mobilen er sprukket nå. Det står ingen moped utenfor vinduet. "
         "Ingen lapp henger på speilet. Mobilen er sprukket."
     )
+
+
+def test_a_result_that_mends_the_phone_says_so_first_and_shows_it_whole() -> None:
+    """Back to a layer's default state: the fixtures' E-008 option 2 is `flag_clear
+    phone_cracked`, so the flag is gone once the effect has applied."""
+    kernel = _kernel(content_flags=frozenset())
+    state = _with_result(_state(kernel), "E-008", 2, 0)
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("whole", "phone")
+    (result,) = room.results
+    assert [o.model_dump() for o in result.outcomes] == [
+        {"direction": "same", "text": "Mobilen er hel nå."}
+    ]
+    assert result.alt == f"Mobilen er hel nå. {DEFAULT_ALT}"
 
 
 def test_a_result_with_no_room_flag_says_the_room_is_as_before() -> None:
