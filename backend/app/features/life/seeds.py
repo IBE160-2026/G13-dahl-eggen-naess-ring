@@ -133,6 +133,13 @@ CI_HENDELSE_VALGT = (*CI_HENDELSE, choose(1))
 # stays at 0), until test-v1's events run out after month 28. The draws come from
 # `CI_SEED` on test-v1: a draw that moves makes the seed's targets fail.
 CI_EVENT_OPTIONS = (1, 1, 0, 2, 0, 0, 2, 0)
+# July's and October's events answered, then November and December: the first year end
+# (Story 4.1).
+CI_AARSSLUTT = (
+    *CI_HENDELSE_VALGT,
+    *(action for option in CI_EVENT_OPTIONS[:2] for action in (*continues(3), choose(option))),
+    *continues(2),
+)
 CI_SISTE = (
     *CI_HENDELSE_VALGT,
     *(action for option in CI_EVENT_OPTIONS for action in (*continues(3), choose(option))),
@@ -194,6 +201,13 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
         library_version=CI_LIBRARY,
         actions=CI_HENDELSE_VALGT,
         targets={"month": 4, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-aarsslutt",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_AARSSLUTT,
+        targets={"month": 12, "age": 15, "status": "active", "pending": "none", "balance": 0},
     ),
     SeedScenario(
         name="ci-siste",

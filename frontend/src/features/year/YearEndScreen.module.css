@@ -1,0 +1,139 @@
+/* Surface 23 (mockup V.aarsslutt): the result's layout (ResultView) with the year's chips,
+   the rows of «Hva endret seg i år», the teaser's locked post-it and two block buttons. */
+.yearEnd {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.heading {
+  margin-top: var(--space-5);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* DESIGN «Money chip»: a square key for in and out, a round one for interest. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-family: var(--font-chip-family);
+  font-size: var(--font-chip-size);
+  font-weight: var(--font-chip-weight);
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-ink-muted);
+}
+
+.chip[data-kind="in"] .key {
+  background: var(--color-money-in);
+}
+
+.chip[data-kind="out"] .key {
+  background: var(--color-money-out);
+}
+
+.chip[data-kind="interest"] .key {
+  border-radius: var(--radius-full);
+  background: var(--color-money-rate);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+[data-direction="up"] .icon {
+  border-color: var(--color-money-in);
+  background: var(--color-money-in-soft);
+  color: var(--color-tag-offer-text);
+}
+
+[data-direction="down"] .icon {
+  border-color: var(--color-money-out);
+  background: var(--color-money-out-soft);
+  color: var(--color-tag-worse-text);
+}
+
+.teaser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  margin-top: var(--space-5);
+}
+
+/* DESIGN «Locked post-it»: yellow, square, rotated, a lock, a Kalam title and the age. */
+.postit {
+  position: relative;
+  flex: 0 0 150px;
+  padding: var(--space-3);
+  background: var(--color-locked);
+  box-shadow: var(--elevation-resting);
+  transform: rotate(-2deg);
+}
+
+.postitName {
+  font-family: var(--font-marker-family);
+  font-size: var(--font-marker-size);
+  font-weight: var(--font-marker-weight);
+  line-height: var(--font-marker-line-height);
+}
+
+.lock {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.sentence {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.price {
+  white-space: nowrap;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}

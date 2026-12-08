@@ -183,5 +183,51 @@
       "value": 10,
       "word": "lavt"
     }
-  }
+  },
+  "year": {
+    "end": {
+      "changed": [
+        {
+          "band": "good",
+          "direction": "up",
+          "id": "year.wellbeing",
+          "text": "Trivselen din var 89 i snitt i år. Trivselsmålet er 50."
+        }
+      ],
+      "chips": [
+        {
+          "amount": 0,
+          "kind": "in",
+          "text": "+0 kr inn"
+        },
+        {
+          "amount": 0,
+          "kind": "out",
+          "text": "0 kr ut"
+        },
+        {
+          "amount": 310,
+          "kind": "interest",
+          "text": "+310 kr i rente"
+        }
+      ],
+      "heading": "2030 er over",
+      "scene": {
+        "alt": "Speilet: Mak smiler til speilbildet sitt.",
+        "marker": "Godt nytt år"
+      },
+      "teaser": {
+        "age": null,
+        "age_text": null,
+        "kind": "ending",
+        "name": null,
+        "option": null,
+        "price": null,
+        "price_text": null,
+        "sentence": "Snart fyller du 20. Da ser du hvordan det gikk."
+      },
+      "year": 2030
+    }
+  },
+  "year_end": true
 }

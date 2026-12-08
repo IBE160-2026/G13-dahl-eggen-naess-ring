@@ -35,6 +35,9 @@ The month loop calls `close_month(M)` as the last step of closing month M (AD-4,
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
 `open_month(M + 1)` starts the next month's empty totals.
 
+`year_totals` (Story 4.1) is the one place that sums months: the year end (and later
+`/aaret`) read a calendar year's totals from it, never adding months their own way.
+
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
 it raises `LedgerError`.
@@ -359,3 +362,35 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause
         ledger, amount, cause, "interest", "earned", source=None, target=account, shares=shares
     )
     return with_section(state, booked)
+
+
+# --- reading the totals ----------------------------------------------------------------------
+
+
+def _first_of_year(month: int) -> int:
+    """The game month of January in `month`'s calendar year."""
+    return month - (month - 1) % 12
+
+
+def year_totals(state: BaseModel, month: int) -> dict[str, dict[str, int]]:
+    """The totals of `month`'s calendar year so far, by flow class and part: the closed
+    months of that year up to `month`, plus the open month's running totals when the open
+    month is `month` and isn't closed yet. A month closed before the totals were kept
+    isn't in `closed`, so the sum holds only what is known."""
+    ledger = section(state, LedgerSection)
+    first = _first_of_year(month)
+    rows = [closed.totals for closed in ledger.closed if first <= closed.month <= month]
+    if ledger.month == month and not any(closed.month == month for closed in ledger.closed):
+        rows.append(ledger.totals)
+    summed: dict[str, dict[str, int]] = {}
+    for totals in rows:
+        for flow_class, parts in totals.items():
+            row = summed.setdefault(flow_class, {})
+            for part, amount in parts.items():
+                row[part] = row.get(part, 0) + amount
+    return summed
+
+
+def flow_total(totals: Mapping[str, Mapping[str, int]], flow_class: FlowClass) -> int:
+    """A flow class's sum over its parts in `totals`; 0 when it has none."""
+    return sum(totals.get(flow_class, {}).values())

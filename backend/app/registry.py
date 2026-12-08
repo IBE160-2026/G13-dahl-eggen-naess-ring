@@ -14,6 +14,7 @@ from app.features.life import contrib as life_contrib
 from app.features.money import contrib as money_contrib
 from app.features.playtest import contrib as playtest_contrib
 from app.features.playtest import models as playtest_models  # noqa: F401
+from app.features.year import contrib as year_contrib
 from app.shared.engine.kernel import Kernel, KernelBuilder
 
 # The kernel's tables (users, sessions, auth_attempts), for the same reason.
@@ -27,6 +28,7 @@ SLICES: tuple[tuple[str, Callable[[KernelBuilder], None]], ...] = (
     ("life", life_contrib.contribute),
     ("money", money_contrib.contribute),
     ("playtest", playtest_contrib.contribute),
+    ("year", year_contrib.contribute),
 )
 
 

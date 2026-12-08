@@ -18,11 +18,14 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, draw_index, pengegave_key, store_key
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.ledger import (
+    ClosedMonth,
     LedgerError,
     LedgerSection,
     choice_cause,
+    flow_total,
     largest_remainder,
     system_cause,
+    year_totals,
 )
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
@@ -441,3 +444,36 @@ def test_an_entry_with_an_unknown_cause_is_a_cause_link_error() -> None:
     assert cause_link_errors(state) == [
         "ledger.entries[0]: 'system:nobody' points to no choice and no rule"
     ]
+
+
+# --- year totals (Story 4.1) ---------------------------------------------------------------
+
+
+def test_year_totals_sum_the_calendar_years_closed_months_and_the_open_one() -> None:
+    ledger = LedgerSection(
+        month=15,
+        totals={"in": {"wage": 7}},
+        closed=[
+            ClosedMonth(month=12, totals={"in": {"wage": 1000}}),
+            ClosedMonth(month=13, totals={"in": {"wage": 100}, "out": {"costs": 30}}),
+            ClosedMonth(month=14, totals={"in": {"other": 10}, "interest": {"earned": 2}}),
+        ],
+    )
+    state = with_section(_fresh(_kernel()), ledger)
+    totals = year_totals(state, 15)
+    assert totals == {
+        "in": {"wage": 107, "other": 10},
+        "out": {"costs": 30},
+        "interest": {"earned": 2},
+    }
+    assert (flow_total(totals, "in"), flow_total(totals, "tax")) == (117, 0)
+    # A month already closed isn't added again from the running totals.
+    closed = ledger.model_copy(
+        update={"closed": [*ledger.closed, ClosedMonth(month=15, totals={"in": {"wage": 7}})]}
+    )
+    assert year_totals(with_section(_fresh(_kernel()), closed), 15)["in"] == {
+        "wage": 107,
+        "other": 10,
+    }
+    # A year with nothing known sums to nothing.
+    assert year_totals(with_section(_fresh(_kernel()), LedgerSection(month=30)), 30) == {}

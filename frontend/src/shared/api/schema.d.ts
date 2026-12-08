@@ -308,6 +308,24 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * ChangedRow
+         * @description One row of the year end's «Hva endret seg i år» (AD-21, Story 4.1): a slice's row in
+         *     the `year_end.changed` slot, in its order.
+         */
+        ChangedRow: {
+            /** Id */
+            id: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down" | "same";
+            /** Text */
+            text: string;
+            /** Band */
+            band: ("good" | "warn" | "bad") | null;
+        };
         /** ChipView */
         ChipView: {
             /**
@@ -691,6 +709,8 @@ export interface components {
             hub: components["schemas"]["HubView"] | null;
             /** No Effect Actions */
             no_effect_actions: string[];
+            /** Year End */
+            year_end: boolean;
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
             event: components["schemas"]["EventPart"] | null;
@@ -699,6 +719,7 @@ export interface components {
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
+            year: components["schemas"]["YearPart"] | null;
         };
         /**
          * ResetComplete
@@ -853,6 +874,31 @@ export interface components {
             library_version: string;
         };
         /**
+         * TeaserView
+         * @description What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23).
+         */
+        TeaserView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "unlock" | "ending";
+            /** Option */
+            option: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | null;
+            /** Name */
+            name: string | null;
+            /** Age */
+            age: number | null;
+            /** Age Text */
+            age_text: string | null;
+            /** Sentence */
+            sentence: string;
+            /** Price */
+            price: number | null;
+            /** Price Text */
+            price_text: string | null;
+        };
+        /**
          * TransferAction
          * @description Move `amount` kroner from `source` to the other account.
          */
@@ -952,6 +998,41 @@ export interface components {
             free_time: string;
             /** Social */
             social: string;
+        };
+        /**
+         * YearChip
+         * @description One of the year's money chips: in, out, or the interest earned.
+         */
+        YearChip: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "in" | "out" | "interest";
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * YearEnd
+         * @description Surface 23: the year that is ending, as the engine worked it out.
+         */
+        YearEnd: {
+            /** Year */
+            year: number;
+            /** Heading */
+            heading: string;
+            scene: components["schemas"]["SceneView"];
+            /** Chips */
+            chips: components["schemas"]["YearChip"][];
+            /** Changed */
+            changed: components["schemas"]["ChangedRow"][];
+            teaser: components["schemas"]["TeaserView"] | null;
+        };
+        /** YearPart */
+        YearPart: {
+            end: components["schemas"]["YearEnd"] | null;
         };
     };
     responses: never;

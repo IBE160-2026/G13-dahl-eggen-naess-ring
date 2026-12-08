@@ -1,0 +1,7 @@
+# The teaser (FR-15, FR-18) (Story 4.1): the sentence beside the post-it for part_time_job_after_school; the age and price are view fields. A draft the group may polish.
+id: T-097
+version: 1
+kind: teaser
+key: sentence.part_time_job_after_school
+placeholders: []
+text: Etter ungdomsskolen kan du jobbe flere timer i uka.

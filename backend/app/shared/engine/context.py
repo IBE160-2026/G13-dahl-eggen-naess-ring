@@ -5,8 +5,8 @@ the merged facts of the current state, `ctx.draws`, the draw functions bound to
 the playthrough's seed (AD-6), and `ctx.effects`, the kernel's effect handlers with
 each section's owner, which `shared/engine/effects.py` runs an option's effects
 through (AD-21). `ViewContext` is what a view part's `build` gets (AD-13), with
-`pending` computed once by `view()` and the effect handlers, so a part can ask whether
-an option is possible.
+`pending` computed once by `view()`, the effect handlers, so a part can ask whether
+an option is possible, and the built rows of the view-row slots (Story 4.1).
 """
 
 from collections.abc import Mapping
@@ -65,3 +65,6 @@ class ViewContext:
     # The derived `pending` of the state (`none` with no playthrough).
     pending: str
     effects: EffectTable = NO_EFFECTS
+    # Each view-row slot's built rows, in order (AD-21, Story 4.1): `view()` builds them
+    # before the parts and passes them on here; empty with no playthrough.
+    rows: Mapping[str, list[BaseModel]] = field(default_factory=lambda: MappingProxyType({}))

@@ -1,0 +1,7 @@
+# Surface 23, the year end (Story 4.1): the year's money in. A draft the group may polish.
+id: T-082
+version: 1
+kind: year_end
+key: chip.in
+placeholders: [amount]
+text: "+{amount} inn"

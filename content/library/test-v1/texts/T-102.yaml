@@ -1,0 +1,7 @@
+# The teaser (FR-15, FR-18) (Story 4.1): the FR-18 row consumer_loan's name on the post-it. A draft the group may polish.
+id: T-102
+version: 1
+kind: teaser
+key: name.consumer_loan
+placeholders: []
+text: Forbrukslån

@@ -23,6 +23,8 @@
 // the sentence stays above the chips until then. The scene has no stickers until an area
 // is built. Below 768px the CTA is fixed above the tab bar; the page keeps 150px clear
 // under the focused control (EXPERIENCE «Focus not obscured»).
+// After «Ferdig for nå» on the year end (Story 4.1) a line says everything is saved; the
+// gate change reads it after the heading, so it has no live region of its own.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
@@ -55,9 +57,11 @@ type HubProps = {
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
+  /** The saved line after «Ferdig for nå» on the year end, or null. */
+  saved?: string | null;
 };
 
-export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
+export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }: HubProps) {
   const router = useRouter();
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
@@ -106,6 +110,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
       </section>
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
+      {saved && <p className={styles.saved}>{saved}</p>}
       {(chrome || stillTrying) && (
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
           {chrome}

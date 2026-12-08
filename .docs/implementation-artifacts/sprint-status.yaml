@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-08-2026 19:31
+last_updated: 12-08-2026 20:15
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -70,8 +70,8 @@ development_status:
   3-6-see-how-close-i-am-to-my-life-goal: backlog
   epic-3-retrospective: optional
 
-  epic-4: backlog
-  4-1-close-the-year-in-december: backlog
+  epic-4: in-progress
+  4-1-close-the-year-in-december: review
   4-2-see-my-year: backlog
   4-3-get-a-recap-when-i-come-back: backlog
   4-4-reach-one-of-four-endings-at-20: backlog

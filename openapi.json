@@ -879,6 +879,52 @@
         "title": "ChangePasswordRequest",
         "description": "Both required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "ChangedRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "same"
+            ],
+            "title": "Direction"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "text",
+          "band"
+        ],
+        "title": "ChangedRow",
+        "description": "One row of the year end's «Hva endret seg i år» (AD-21, Story 4.1): a slice's row in\nthe `year_end.changed` slot, in its order."
+      },
       "ChipView": {
         "properties": {
           "kind": {
@@ -1865,6 +1911,10 @@
             "type": "array",
             "title": "No Effect Actions"
           },
+          "year_end": {
+            "type": "boolean",
+            "title": "Year End"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -1944,6 +1994,16 @@
                 "type": "null"
               }
             ]
+          },
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1958,6 +2018,7 @@
           "results",
           "hub",
           "no_effect_actions",
+          "year_end",
           "avatar",
           "bank",
           "event",
@@ -1965,7 +2026,8 @@
           "life",
           "room",
           "start",
-          "wellbeing"
+          "wellbeing",
+          "year"
         ],
         "title": "PlayerView"
       },
@@ -2288,6 +2350,114 @@
         "title": "StartPart",
         "description": "The start screens' texts and figures, from the versions a start would pin now."
       },
+      "TeaserView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unlock",
+              "ending"
+            ],
+            "title": "Kind"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "savings_bsu",
+                  "part_time_job",
+                  "moped_licence",
+                  "moped",
+                  "summer_job",
+                  "part_time_job_after_school",
+                  "car_licence",
+                  "credit_card",
+                  "consumer_loan",
+                  "experience",
+                  "full_time_job"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "age_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Text"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "option",
+          "name",
+          "age",
+          "age_text",
+          "sentence",
+          "price",
+          "price_text"
+        ],
+        "title": "TeaserView",
+        "description": "What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."
+      },
       "TransferAction": {
         "description": "Move `amount` kroner from `source` to the other account.",
         "properties": {
@@ -2520,6 +2690,104 @@
         ],
         "title": "WellbeingPartLabels",
         "description": "The three bars' labels: «Stress», «Fritid», «Sosialt»."
+      },
+      "YearChip": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "text"
+        ],
+        "title": "YearChip",
+        "description": "One of the year's money chips: in, out, or the interest earned."
+      },
+      "YearEnd": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/YearChip"
+            },
+            "type": "array",
+            "title": "Chips"
+          },
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedRow"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "teaser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "heading",
+          "scene",
+          "chips",
+          "changed",
+          "teaser"
+        ],
+        "title": "YearEnd",
+        "description": "Surface 23: the year that is ending, as the engine worked it out."
+      },
+      "YearPart": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearEnd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "end"
+        ],
+        "title": "YearPart"
       }
     }
   }

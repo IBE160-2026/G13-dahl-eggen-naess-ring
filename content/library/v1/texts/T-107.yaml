@@ -1,0 +1,7 @@
+# The teaser (FR-15, FR-18) (Story 4.1): the sentence beside the post-it for full_time_job; the age and price are view fields. A draft the group may polish.
+id: T-107
+version: 1
+kind: teaser
+key: sentence.full_time_job
+placeholders: []
+text: Etter videregående kan du jobbe fulltid.

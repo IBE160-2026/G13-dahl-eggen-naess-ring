@@ -1424,6 +1424,8 @@ So that I see what the year gave me and what comes next, and can stop for now (F
 **Then** it closes into the page-session record for (`playthrough_id`, month), nothing locks me out, and «Ferdig for nå» returns to the hub with a line that everything is saved (AD-17)
 **And** a reload may show it once more, and it closes for good when December is continued
 
+**As built (2026-12-08):** the year end shows the heading («<year> er over»), the glad mirror, the year's money as chips (in, out, and the interest earned when it is above 0, summed by the ledger's `year_totals`), «Hva endret seg i år» from the kernel's `year_end.changed` row slot (in 4.1 only the year's average wellbeing for January-November against the trivselsmål, banded by the engine) and the teaser. The teaser's age and price are view fields beside its sentence («Pris: 12 000 kr»), never placeholders. Left for later stories: the year's tax (or «0 kr» with why) and the expected BSU deduction (Story 6.5), notes for dropped planned activities (Story 6.2), the boomerang hint in the teaser (Story 5.5), and the rows other slices add to `year_end.changed` (Epics 5, 6 and 8). The FR-18 table is config `unlock_table`, with `price_moped_licence` and `price_car_licence`; the experience row reads `experience_price`.
+
 ### Story 4.2: See my year
 
 **Tier:** Extension. No FR requires this screen (UX surface 19), so the group set the tier (#133). If it isn't built, the year end in 4.1 still shows the year's money, «Året ›» isn't shown, and the timeline doesn't link to `/aaret` (the rule on links above)

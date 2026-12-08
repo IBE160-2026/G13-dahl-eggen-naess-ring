@@ -1,5 +1,6 @@
 """The content model (AD-6, AD-7), with items built in code: no YAML, no content folder."""
 
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -23,7 +24,7 @@ from app.shared.engine.content_model import (
     TextItem,
     WellbeingWeights,
 )
-from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS
+from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS, UNLOCK_TABLE
 
 
 def option(**extra: Any) -> dict[str, Any]:
@@ -210,6 +211,7 @@ def _figures(**values: Any) -> dict[str, Any]:
         "wellbeing_activity_limits": {"each": 10, "total": 15},
         "savings_interest_rate": "0.0287",
         "bsu_interest_rate": "0.0561",
+        "unlock_table": deepcopy(UNLOCK_TABLE),
     } | values
     return {
         name: {
@@ -246,6 +248,43 @@ def test_valid_figures_load() -> None:
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         ConfigFigures.model_validate(_figures(**values))
+
+
+def _unlock_rows(*changes: tuple[int, dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = deepcopy(UNLOCK_TABLE)
+    for index, change in changes:
+        rows[index] = rows[index] | change
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        (_unlock_rows((0, {"month": 61})), "month must be 1-60"),
+        (_unlock_rows((0, {"age": 14})), "age must be 15-20"),
+        (_unlock_rows((2, {"month": 40})), "in order of month"),
+        (_unlock_rows((3, {"option": "moped_licence"})), "listed twice"),
+        (_unlock_rows((2, {"price": "price_nothing"})), "isn't a figure"),
+        (_unlock_rows((2, {"price": "unlock_table"})), "isn't a figure"),
+        (_unlock_rows((2, {"option": "hoverboard"})), "option"),
+        (_unlock_rows((2, {"goal": "rich"})), "goal"),
+    ],
+)
+def test_unlock_table_refusals(rows: list[dict[str, Any]], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        ConfigFigures.model_validate(_figures(unlock_table=rows))
+
+
+def test_unlock_table_prices_read_the_figure_each_row_names() -> None:
+    figures = ConfigFigures.model_validate(
+        _figures(price_moped_licence=12000, experience_price=60000)
+    )
+    rows = {row.option: row for row in figures.unlock_table.value}
+    assert len(rows) == 11
+    assert figures.unlock_price(rows["moped_licence"]) == 12000
+    assert figures.unlock_price(rows["experience"]) == 60000
+    assert figures.unlock_price(rows["full_time_job"]) is None
+    assert rows["experience"].goal == "experience"
 
 
 def test_active_months_may_leave_two_quiet_months_over_new_year() -> None:
