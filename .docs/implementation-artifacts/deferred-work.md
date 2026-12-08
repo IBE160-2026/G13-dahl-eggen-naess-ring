@@ -153,7 +153,7 @@
 
 ## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
 
-- (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`, no code change: the playtest database is created at Story 1.9's deploy (#92; #237 decided to go live with a database), so it holds no row from before 2026-12-03. Reset a local stack that still has one.) A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
+- (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`, no code change: the playtest database is created at Story 1.9's deploy (#92; #237 decided to go live with a database), so it holds no row from before 2026-12-03. Reset a local stack that still has one with `docker compose down -v`, then `docker compose up` again.) A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
 
 ## Deferred from: spec-gh-256-firefox-axe-crash.md (2026-12-07)
 
