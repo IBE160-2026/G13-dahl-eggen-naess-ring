@@ -1,0 +1,8 @@
+# Surface 08 (#257): «Denne måneden»'s sentence in month 1, after the pengegave: month 1
+# never draws an event, so its only choice is the gift. A draft the group may polish.
+id: T-078
+version: 1
+kind: hub
+key: summary_first
+placeholders: []
+text: Du fikk pengegaven og tok ditt første valg.

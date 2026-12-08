@@ -1362,7 +1362,7 @@ def test_continue_from_month_1_opens_a_quiet_february(
     assert state["hub"] == {
         "heading": "Hjem, januar",
         "scene": {"alt": "Selfie: Mak", "marker": "Mak"},
-        "summary": "Rolig måned.",
+        "summary": "Første valg.",
         "continue_label": "Fortsett til februar",
         "completed": None,
     }

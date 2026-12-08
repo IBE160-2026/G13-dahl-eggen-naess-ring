@@ -50,6 +50,9 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = HUB_VIEW.calendar!;
 /** The hub's texts in January (surface 08, Story 2.6). */
 export const HUB: NonNullable<PlayerView["hub"]> = HUB_VIEW.hub!;
 
+/** «Denne måneden»'s sentence in month 1, after the pengegave (#257). */
+export const FIRST_SUMMARY = HUB.summary;
+
 export const RESULT_ID = HUB_VIEW.results[0].id;
 
 // The room (Story 8.1). The CI users play `library/test-v1`, which has library v1's room,
@@ -66,6 +69,9 @@ export const ROOM_SAME = ROOM.results[0].outcomes[0].text;
 /** February after a continue from January: a quiet month, nothing pending and no
  *  results yet (ci-stille). */
 export const QUIET_VIEW = stage(ciStille);
+
+/** «Denne måneden»'s sentence in a quiet month. */
+export const QUIET_SUMMARY = QUIET_VIEW.hub!.summary;
 
 /** April opened by a continue from March: its drawn event waits, with a paid option
  *  locked with what it lacks, since the gift left the current account at 0
