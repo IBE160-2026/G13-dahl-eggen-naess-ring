@@ -1,0 +1,5 @@
+/* The phone's loading and failure state (Story 5.1), as the bank's. */
+.status {
+  max-width: 640px;
+  margin: 0 auto;
+}

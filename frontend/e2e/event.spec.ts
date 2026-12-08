@@ -102,7 +102,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
   // A tap on the locked option sends nothing; the free option is chosen.
@@ -128,7 +128,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();

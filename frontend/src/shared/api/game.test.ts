@@ -64,7 +64,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
   await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, subscribe } =
+const { acceptEnvelope, acceptView, closeResult, getSnapshot, newPageSession, nextSeq, subscribe } =
   await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
@@ -847,11 +847,11 @@ describe("the game store", () => {
 
   it("clears the page-session record when the playthrough changes", () => {
     const before = getSnapshot().session;
-    expect(before).toEqual({ playthroughId: null, shownResult: null });
+    expect(before).toEqual(newPageSession(null));
     accept(NONE_ENVELOPE);
     expect(getSnapshot().session).toBe(before);
     accept(SETUP_ENVELOPE);
-    expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID, shownResult: null });
+    expect(getSnapshot().session).toEqual(newPageSession(PLAYTHROUGH_ID));
     expect(getSnapshot().session).not.toBe(before);
   });
 

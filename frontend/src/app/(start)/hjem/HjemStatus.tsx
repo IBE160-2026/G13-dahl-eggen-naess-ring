@@ -25,6 +25,12 @@
 // event option is paid from the current account). The shell keeps the screen mounted when
 // the tabs come in, so focus and the announcement still follow the gate key.
 //
+// Story 5.1: the tabs add Mobil with its count of new messages not opened in this page,
+// and from 1100px the right pane shows the inbox (the toast is hidden there). When a gate
+// change shows the hub with new messages, the focus manager's one announcement carries
+// «Ny melding fra Emma[, og N til].» after any chrome line: nothing else announces it. On
+// a first load or a reload nothing is announced, as for every gate.
+//
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
@@ -34,11 +40,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
+import { Inbox } from "@/features/phone/Inbox";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
-import { LOGGED_OUT_HREF } from "@/shared/api/messages";
-import { closeResult } from "@/shared/api/store";
+import { arrivalSentence, LOGGED_OUT_HREF } from "@/shared/api/messages";
+import { closeResult, unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor, shownResultOf, type Gate } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
@@ -134,11 +141,20 @@ export function HjemStatus() {
   // The completed text replaces the CTA without its own heading, so it is read with the
   // hub's when the key turns `:completed`; a refusal line still comes first.
   const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
+  const unread = unreadMessages(view, session);
+  // Not on the completed hub: the last month's key turns `:completed` with no month opening,
+  // and its messages were announced when it opened.
+  const arrival =
+    gate === "hub" && view.hub && view.status !== "completed" && unread.length > 0
+      ? arrivalSentence(unread[0].sender_name, unread.length - 1)
+      : null;
+  const message = [chrome ?? completedLine, arrival].filter(Boolean).join(" ") || null;
   const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;
+  const pane = tabs && view.phone ? <Inbox phone={view.phone} session={session} inPane /> : null;
   return (
-    <AppShell tabs={tabs} current="Hjem">
+    <AppShell tabs={tabs} current="Hjem" pane={pane} badges={{ Mobil: unread.length }}>
       {bar}
-      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine}>
+      <FocusManager gateKey={gateKey} title={title} message={message}>
         {gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (
@@ -156,7 +172,7 @@ export function HjemStatus() {
             onContinue={closeResult}
           />
         ) : view.hub ? (
-          <Hub view={view} hub={view.hub} {...state} />
+          <Hub view={view} hub={view.hub} session={session} {...state} />
         ) : (
           <div className={styles.view}>
             <h1 tabIndex={-1}>Hjem</h1>

@@ -1,0 +1,9 @@
+# Surface 10 (FR-54, Story 5.1): the inbox's heading over this month's messages, «Nye i
+# mars». `month` is the open month's name, which the engine fills in. A draft the group
+# may polish.
+id: T-120
+version: 1
+kind: phone
+key: inbox.new
+placeholders: [month]
+text: "Nye i {month}"

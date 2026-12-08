@@ -15,9 +15,10 @@ import {
   SETUP_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
+import { newPageSession } from "@/shared/api/store";
 import { FULL_SCREEN_GATES, gateFor, shownResultOf } from "./gateFor";
 
-const SHOWN = { playthroughId: PLAYTHROUGH_ID, shownResult: RESULT_ID };
+const SHOWN = { ...newPageSession(PLAYTHROUGH_ID), shownResult: RESULT_ID };
 
 describe("gateFor", () => {
   it.each([

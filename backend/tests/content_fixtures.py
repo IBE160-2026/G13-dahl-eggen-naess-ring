@@ -4,8 +4,9 @@ Tests never read `content/config/v1` or `content/library/v1`, so each test write
 the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
-`event`, `result`, `avatar`, `hub`, `wellbeing` and `money`, and a room with one layer,
-`moped`, in two states (Story 8.1). Edit the dicts before `write()` to plant a problem.
+`event`, `result`, `avatar`, `hub`, `wellbeing`, `money` and `phone`, a room with one
+layer, `moped`, in two states (Story 8.1), and one info message from Emma (Story 5.1).
+Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -28,6 +29,7 @@ from app.shared.tests.engine_fixtures import (
     HUB_TEXTS,
     LOOKS,
     MONEY_TEXTS,
+    PHONE_TEXTS,
     PRICES,
     WELLBEING_TEXTS,
     flag_clear,
@@ -214,9 +216,23 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
+    rows += PHONE_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)
+    }
+
+
+def messages() -> dict[str, dict[str, Any]]:
+    """One info message (Story 5.1), test wording."""
+    return {
+        "M-001": {
+            "id": "M-001",
+            "version": 1,
+            "kind": "info",
+            "sender": "emma",
+            "text": "Hei {nickname}!",
+        }
     }
 
 
@@ -267,6 +283,7 @@ class Tree:
                 "events": events(),
                 "texts": texts(),
                 "room": room(),
+                "messages": messages(),
             }
         }
 
@@ -291,6 +308,8 @@ class Tree:
                 dump(folder / "texts" / f"{stem}.yaml", item)
             for stem, item in library.get("room", {}).items():
                 dump(folder / "room" / f"{stem}.yaml", item)
+            for stem, item in library.get("messages", {}).items():
+                dump(folder / "messages" / f"{stem}.yaml", item)
         return self.root
 
 

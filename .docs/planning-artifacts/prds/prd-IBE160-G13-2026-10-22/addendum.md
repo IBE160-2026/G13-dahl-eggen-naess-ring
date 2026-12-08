@@ -107,7 +107,7 @@ Flag gating raises overlap and different choices lower it, so the seeded content
 | mechanism | One or more from the fixed list | Names exist |
 | age range | From and to, in years and months, within 15y0m-19y11m | From ≤ to |
 | requires flags, blocks flags | Lists of flag names | Names exist in the flag list |
-| sender | Optional: who the event comes from (friend, family, employer, bank), and the text of its copy in the phone. The copy isn't a separate message (FR-54) | Sender is from the fixed list |
+| sender | Optional: who the event comes from (friend, family, employer, bank), and the text of its copy in the phone. The copy isn't a separate message (FR-54) | Sender is from the fixed list. *Added 2026-12-08 in Story 5.1: the copy's text may use only `{nickname}` and `{month}` (the event's month). The phone renders the copy with only those two, and any other placeholder would make the whole player view fail.* |
 | boomerang | None, or a pair ID and a role (opener or follow-up). The opener also has a delay range in months | Both halves exist; 2 ≤ min ≤ max ≤ 12; the follow-up requires a flag that an opener option sets |
 | teaching point | One sentence | Not empty |
 | LK20 code | One or more codes from the fixed list, or "none", because no core aim names tax or BSU | Codes exist |

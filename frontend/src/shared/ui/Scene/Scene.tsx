@@ -18,6 +18,9 @@
 // with `href` is a real link, its text saying the count or state; one without is plain
 // text. The page decides which. A sticker with blank text is left out, since nothing
 // would name it. Its icon sits in a coloured circle and is hidden from screen readers.
+// (Story 5.1) A link sticker may carry an accessible name that holds its text («2 nye» is
+// named «2 nye meldinger», UX-DR40), and a coral dot with an ink ring on its icon for
+// something new; the dot is decoration, since the name says it.
 import Link from "next/link";
 import { useId, useRef, type CSSProperties } from "react";
 import type { components } from "@/shared/api/schema";
@@ -42,7 +45,11 @@ export type StickerTone = "money-in" | "cobalt" | "ink";
 export type SceneSticker = {
   href?: string;
   text: string;
+  /** The link's accessible name when the text alone is too short; it starts with the text. */
+  label?: string;
   icon?: { name: IconName; tone: StickerTone };
+  /** The coral «new» dot on the icon (UX-DR40). */
+  newDot?: boolean;
 };
 
 type SceneProps = {
@@ -163,13 +170,14 @@ function StickerPill({ sticker }: { sticker: SceneSticker }) {
           aria-hidden="true"
         >
           <Icon name={sticker.icon.name} size="sm" />
+          {sticker.newDot && <span className={styles.newDot} data-testid="sticker-new" />}
         </span>
       )}
       {sticker.text}
     </>
   );
   return sticker.href ? (
-    <Link className={className} href={sticker.href}>
+    <Link className={className} href={sticker.href} aria-label={sticker.label}>
       {content}
     </Link>
   ) : (

@@ -126,6 +126,25 @@ export const WELLBEING_LATE: NonNullable<PlayerView["wellbeing"]> = {
   footer: "Snittet ditt er 61. Trivselsmålet er 50.",
 };
 
+// The phone (Story 5.1). Messages arrive only with Story 5.2, so the dumped views hold the
+// copies of the events with a sender: month 60's inbox has earlier months' copies under
+// «Tidligere» (ci-siste), and January's has none (ci-resultat).
+export type PhonePart = NonNullable<PlayerView["phone"]>;
+export type PhoneRow = PhonePart["rows"][number];
+export const PHONE_EMPTY: PhonePart = HUB_VIEW.phone!;
+export const PHONE_LATE: PhonePart = LAST_MONTH_VIEW.phone!;
+/** The newest copy in month 60's inbox, from an earlier month. */
+export const EARLIER_COPY: PhoneRow = PHONE_LATE.rows[0];
+/** A copy as it shows while new (its month still open), and a second one: the shape of the
+ *  view's rows in the month an event with a sender arrives. */
+export const NEW_COPY: PhoneRow = { ...EARLIER_COPY, new: true };
+export const NEW_COPY_2: PhoneRow = { ...PHONE_LATE.rows[1], new: true };
+
+/** January's hub with one or two new rows in its phone. */
+export function withNewRows(view: PlayerView, rows: PhoneRow[]): PlayerView {
+  return { ...view, phone: { ...view.phone!, rows } };
+}
+
 type BankPart = NonNullable<PlayerView["bank"]>;
 type Direction = BankPart["directions"][number];
 

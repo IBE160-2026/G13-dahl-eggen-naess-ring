@@ -216,3 +216,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: Smaller content-check slips: a room state that parses but fails `check_item` (a typo'd flag) still feeds `room_errors`, so one typo gives many coverage errors (`backend/app/shared/content/loader.py:288-292`); a file named `room` instead of a folder is skipped silently (`loader.py:268`); an unlisted placeholder in a room text gives two errors; and `sceneAlt` in `Scene.tsx:94-98` adds a full stop after an alt that ends in `»` or `)`.
   evidence: Low. Each shows a confusing message or odd punctuation, never a wrong room.
+
+## Deferred from: spec-5-1-read-my-messages-on-the-phone.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: Area routes in the right pane from 1100 px (EXPERIENCE «Navigation», the ≥ 1100 row; DESIGN «Layout»): Melding, Penger and Jobb should open in the pane while the centre stays on Hjem. Story 5.1 shows the inbox in the pane on Hjem and Penger, and a row opens `/mobil/[id]` in the centre column; `/mobil` and `/mobil/[id]` have no pane beside them.
+  evidence: Decided by the human on 2026-12-08, as Story 3.1 decided for the bank. Opening a route in the pane needs a pane router (parallel routes, or a pane state in the page session) and focus rules for the pane's h1 (EXPERIENCE «Focus moves»). It belongs with the bank in the pane (the Story 3.1 item above), so both move together.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: When Story 5.2 writes `phone.messages`, a stored message's `params` must cover every placeholder its text uses besides `{nickname}` and `{month}`, and a stored version that no longer matches the library's must have a defined outcome. Today `_stored_row` (`backend/app/features/phone/engine/view.py`) renders with whatever is stored and ignores `arrived.version`, so a missing param raises `KeyError` and fails the whole `GET /api/game` view.
+  evidence: Medium, unverified for 5.1. Nothing outside tests writes `phone.messages` in 5.1, so it can't happen yet. To settle it: have 5.2's selection step (or a `placeholders` field on `Message`, checked by the content check) guarantee the params, and test a version mismatch.

@@ -10,6 +10,10 @@ when it runs them, as it does for any content built in code.
 
 The room (Story 8.1) mirrors v1's `room/`: the layers moped, licence and phone with their
 eight states and v1's texts, and the flags they read.
+
+The phone (Story 5.1) has v1's senders, the inbox's two headings and three info
+messages in test wording: M-001 from family, M-002 from Emma with the nickname and M-003
+from the bank with an amount parameter, which the message stores when it arrives.
 """
 
 import re
@@ -29,6 +33,7 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     LibraryVersion,
     Lists,
+    Message,
     RoomState,
     TextItem,
 )
@@ -218,6 +223,42 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "sheet.pointer", "Spar mer."),
     ("money", "sheet.bsu", "BSU gir {rate} rente."),
 ]
+
+# (kind, key, text) of the inbox's headings (Story 5.1), test wording.
+PHONE_TEXTS: list[tuple[str, str, str]] = [
+    ("phone", "inbox.new", "Nye i {month}"),
+    ("phone", "inbox.earlier", "Tidligere"),
+]
+
+# v1's senders (`lists.yaml`): the fictional names the phone shows.
+SENDERS: list[dict[str, str]] = [
+    {"id": "emma", "kind": "friend", "name": "Emma"},
+    {"id": "jonas", "kind": "friend", "name": "Jonas"},
+    {"id": "amir", "kind": "friend", "name": "Amir"},
+    {"id": "ida", "kind": "friend", "name": "Ida"},
+    {"id": "family", "kind": "family", "name": "Mamma"},
+    {"id": "boss", "kind": "employer", "name": "Sjefen"},
+    {"id": "bank", "kind": "bank", "name": "Banken"},
+]
+
+# The phone's info messages (Story 5.1), test wording.
+MESSAGES: dict[str, dict[str, Any]] = {
+    "M-001": {"id": "M-001", "version": 1, "kind": "info", "sender": "family", "text": "Ring meg."},
+    "M-002": {
+        "id": "M-002",
+        "version": 1,
+        "kind": "info",
+        "sender": "emma",
+        "text": "Hei {nickname}! Ses i {month}?",
+    },
+    "M-003": {
+        "id": "M-003",
+        "version": 1,
+        "kind": "info",
+        "sender": "bank",
+        "text": "Du har {amount} på sparekontoen.",
+    },
+}
 
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
 EFFECT_KINDS: list[dict[str, str]] = [
@@ -538,6 +579,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
+    rows += PHONE_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -557,10 +599,11 @@ def library(
         lists=Lists(
             flags=deepcopy(FLAGS),
             mechanisms=["everyday_spending"],
-            senders=[],
+            senders=deepcopy(SENDERS),
             lk20_codes=["SAF01-05"],
             placeholders=[
                 "nickname",
+                "month",
                 "amount",
                 "before",
                 "after",
@@ -577,6 +620,7 @@ def library(
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,
         room=room_states(),
+        messages={id: Message.model_validate(raw) for id, raw in MESSAGES.items()},
         fingerprint="0" * 64,
     )
 

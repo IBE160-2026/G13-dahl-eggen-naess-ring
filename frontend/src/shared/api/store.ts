@@ -5,12 +5,27 @@ import type { components } from "./schema";
 export type GameEnvelope = components["schemas"]["GameEnvelope"];
 export type PlayerView = components["schemas"]["PlayerView"];
 type GameRequest = components["schemas"]["GameRequest"];
+export type MessageRow = components["schemas"]["MessageRowView"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
  *  stories add recapDue, playAgain, dismissed gates and the rest.
  *  `shownResult` is the result entry the player has yet to close with «Fortsett»: set by an
- *  action's answer that names one, so a reload shows no result gate (AD-17). */
-export type PageSession = { playthroughId: string | null; shownResult: string | null };
+ *  action's answer that names one, so a reload shows no result gate (AD-17).
+ *  `openedMessages` holds the keys of the phone's rows opened in this page, and
+ *  `toastClosedMonth` the month whose message toast was closed (Story 5.1). Reading is
+ *  never sent to the server or stored (FR-54): a reload shows the marks and the toast
+ *  again. */
+export type PageSession = {
+  playthroughId: string | null;
+  shownResult: string | null;
+  openedMessages: readonly string[];
+  toastClosedMonth: number | null;
+};
+
+/** A fresh page-session record for `playthroughId`. */
+export function newPageSession(playthroughId: string | null): PageSession {
+  return { playthroughId, shownResult: null, openedMessages: [], toastClosedMonth: null };
+}
 
 /** The game action that is out, until it settles (Story 2.8). A screen that remounts reads
  *  from it which control reads «Lagrer …»; a retry resends `request` as stored, never a
@@ -113,7 +128,7 @@ export function acceptEnvelope(
     return false;
   }
   const kept = state.session && state.session.playthroughId === id ? state.session : null;
-  let session = kept ?? { playthroughId: id, shownResult: null };
+  let session = kept ?? newPageSession(id);
   if (shownResult !== undefined && shownResult !== null) session = { ...session, shownResult };
   emit({ ...state, envelope, session, heldSeq: seq, lastAnswerAt: Date.now() });
   return true;
@@ -137,6 +152,38 @@ export function showLateResult(view: PlayerView, resultId: string): boolean {
 export function closeResult(): void {
   if (!state.session || state.session.shownResult === null) return;
   emit({ ...state, session: { ...state.session, shownResult: null } });
+}
+
+/** A row of the phone was opened (Story 5.1): its mark goes, in this page only. */
+export function openMessage(key: string): void {
+  if (!state.session || state.session.openedMessages.includes(key)) return;
+  const openedMessages = [...state.session.openedMessages, key];
+  emit({ ...state, session: { ...state.session, openedMessages } });
+}
+
+/** The message toast was closed with × or Esc (Story 5.1): it stays closed this month. */
+export function closeToast(month: number): void {
+  if (!state.session || state.session.toastClosedMonth === month) return;
+  emit({ ...state, session: { ...state.session, toastClosedMonth: month } });
+}
+
+/** The phone's new rows not opened in this page, in the view's order (FR-54, UX-DR40). An
+ *  earlier month's row is never new, so it never counts. */
+export function unreadMessages(view: PlayerView, session: PageSession | null): MessageRow[] {
+  const opened = session?.openedMessages ?? [];
+  return (view.phone?.rows ?? []).filter((row) => row.new && !opened.includes(row.key));
+}
+
+/** What the toast shows (UX-DR18): the first unread row in the view's order and how many
+ *  more there are; null with none, or once the toast was closed this month. */
+export function toastOf(
+  view: PlayerView,
+  session: PageSession | null,
+): { row: MessageRow; more: number } | null {
+  const unread = unreadMessages(view, session);
+  const month = view.calendar?.month ?? null;
+  if (unread.length === 0 || month === null || session?.toastClosedMonth === month) return null;
+  return { row: unread[0], more: unread.length - 1 };
 }
 
 /** A refusal's view replaces the held one, by the same rule as an envelope; the envelope's

@@ -19,6 +19,7 @@ from app.shared.content.loader import ContentLoadError, collect_content, load_co
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
 from app.shared.tests.engine_fixtures import (
     MONEY_TEXTS,
+    PHONE_TEXTS,
     flag_clear,
     flag_set,
     money,
@@ -57,7 +58,9 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 55 + len(MONEY_TEXTS))]
+    texts = 55 + len(MONEY_TEXTS) + len(PHONE_TEXTS)
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
+    assert list(library.messages) == ["M-001"]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
@@ -1147,3 +1150,66 @@ def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
     tree.library["room"]["R-002"]["picture"] = "moped_red"
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+# --- messages (Story 5.1; PRD addendum «Message schema») ------------------------------------
+
+
+def test_messages_load_in_id_order(tree: Tree) -> None:
+    first = tree.library["messages"]["M-001"]
+    tree.library["messages"] = {"M-002": first | {"id": "M-002"}, "M-001": first}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert list(library.messages) == ["M-001", "M-002"]
+    assert library.message("M-002").sender == "emma"
+    with pytest.raises(ContentIdMissing):
+        library.message("M-404")
+
+
+def test_a_message_change_changes_the_fingerprint_and_a_text_change_doesnt(
+    tree: Tree,
+) -> None:
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["messages"]["M-001"]["text"] = "Hei {nickname}! Ses?"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["messages"]["M-001"]["version"] = 2
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_a_library_with_no_messages_needs_no_messages_folder(tree: Tree) -> None:
+    tree.library["messages"] = {}
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].messages == {}
+
+
+def test_a_message_names_a_listed_sender_and_a_known_kind(tree: Tree) -> None:
+    first = tree.library["messages"]["M-001"]
+    tree.library["messages"] |= {
+        "M-002": first | {"id": "M-002", "sender": "nobody"},
+        "M-003": first | {"id": "M-003", "kind": "gossip"},
+        "M-004": first | {"id": "M-005"},
+    }
+    errors = errors_of(tree)
+    assert errors[0] == (
+        "library/v1/messages/M-002.yaml: sender: 'nobody' isn't a sender in lists.yaml"
+    )
+    assert errors[1].startswith("library/v1/messages/M-003.yaml: kind: ")
+    assert errors[2] == (
+        "library/v1/messages/M-004.yaml: id: 'M-005' doesn't match the file name 'M-004'"
+    )
+    assert len(errors) == 3
+
+
+def test_a_message_falls_under_the_game_text_rules(tree: Tree) -> None:
+    tree.library["messages"]["M-001"]["text"] = "Hei {nickname}, {unknown} i mars?"
+    assert errors_of(tree) == [
+        "library/v1/messages/M-001.yaml: text: the placeholder {unknown} isn't in lists.yaml",
+        "library/v1/messages/M-001.yaml: text: game text can't name a month ('mars'); "
+        "use the month placeholder",
+    ]
+
+
+def test_an_events_sender_text_uses_only_the_nickname_and_the_month(tree: Tree) -> None:
+    tree.library["events"]["E-002"]["sender"]["text"] = "Kan du låne meg {amount}, {nickname}?"
+    assert errors_of(tree) == [
+        "library/v1/events/E-002.yaml: sender.text: the phone's copy can't use {amount} "
+        "(allowed: month, nickname)"
+    ]

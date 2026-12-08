@@ -32,10 +32,13 @@ import {
   QUIET_SUMMARY,
   QUIET_VIEW,
   RESULT_ENVELOPE,
+  NEW_COPY,
+  NEW_COPY_2,
   ROOM_ALT,
   SETUP_ENVELOPE,
   SETUP_VIEW,
   envelope,
+  withNewRows,
 } from "@/shared/test/fixtures/envelopes";
 
 const GIFT_HEADING = SETUP_VIEW.gift!.heading;
@@ -130,9 +133,11 @@ function expectTabsAndMeny() {
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Hjem", "Penger"]);
+    expect(labels).toEqual(["Hjem", "Mobil", "Penger"]);
   }
-  const others = screen.getAllByRole("link").filter((link) => !link.closest("nav"));
+  const others = screen
+    .getAllByRole("link")
+    .filter((link) => !link.closest("nav") && !link.closest("[data-testid=scene-stickers]"));
   expect(others.map((link) => link.textContent)).toEqual(["Meny"]);
 }
 
@@ -158,9 +163,11 @@ describe("/hjem, the game root", () => {
     expect(month).toHaveTextContent(FIRST_SUMMARY);
     // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
     expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
-    // No area is built yet, so the scene has no stickers; «Meny» is the only link outside
-    // the tabs, which show Hjem and Penger (Story 3.1).
-    expect(screen.queryByTestId("scene-stickers")).toBeNull();
+    // The scene's one sticker is the phone's (Story 5.1): «Mobil», with nothing new in
+    // January. «Meny» is the only other link outside the tabs.
+    const sticker = within(screen.getByTestId("scene-stickers")).getByRole("link");
+    expect(sticker).toHaveAccessibleName("Mobil");
+    expect(sticker).toHaveAttribute("href", "/mobil");
     expectTabsAndMeny();
   });
 
@@ -698,6 +705,44 @@ describe("/hjem, the game root", () => {
     expect(screen.queryByRole("list", { name: "Hva endret seg" })).toBeNull();
   });
 
+  it("a continue to a month with new messages announces the sentence with the hub, once", async () => {
+    // Story 5.1 (UX-DR18): one write to the live region, the hub's heading and then
+    // «Ny melding fra X, og N til.»; the toast never announces on its own.
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    const february = withNewRows(QUIET_VIEW, [NEW_COPY, NEW_COPY_2]);
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(february) });
+    render(<HjemStatus />);
+    await expectHub();
+    expect(announce).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", CTA));
+    await expectHub("Hjem, februar");
+    const sentence = `Ny melding fra ${NEW_COPY.sender_name}, og 1 til.`;
+    // «Lagrer …» while the continue saves, then the hub's one announcement.
+    expect(announce.mock.calls.filter(([m]) => String(m).includes("Ny melding"))).toHaveLength(1);
+    expect(announce).toHaveBeenLastCalledWith(`Hjem, februar. ${sentence}`);
+    expect(screen.getByTestId("message-toast")).toHaveTextContent("og 1 til");
+    for (const nav of screen.getAllByRole("navigation", { name: "Hovedmeny" })) {
+      expect(within(nav).getByRole("link", { name: "Mobil, 2 nye" })).toBeInTheDocument();
+    }
+    // From 1100px the pane holds the inbox (hidden below by CSS).
+    expect(
+      within(screen.getByRole("complementary", { name: "Mobilen" })).getAllByRole("link"),
+    ).toHaveLength(2);
+  });
+
+  it("a first load with new messages announces nothing", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withNewRows(QUIET_VIEW, [NEW_COPY])),
+    });
+    render(<HjemStatus />);
+    await expectHub("Hjem, februar");
+    expect(screen.getByTestId("message-toast")).toBeInTheDocument();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
   it("an active continue opens the drawn event with focus and the event's title", async () => {
     const user = userEvent.setup();
     const march = {
@@ -745,6 +790,32 @@ describe("/hjem, the game root", () => {
       "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
     );
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+  });
+
+  it("month 60's completing continue doesn't announce its new messages a second time", async () => {
+    // The key turns `hub:60:completed` with no month opening: the completed text only.
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withNewRows(LAST_MONTH_VIEW, [NEW_COPY])),
+    });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withNewRows(COMPLETED_VIEW, [NEW_COPY]), {
+        result: { result_id: null, replayed: false },
+      }),
+    });
+    render(<HjemStatus />);
+    await expectHub("Hjem, desember");
+
+    await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    await vi.waitFor(() =>
+      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
+    );
+    expect(announce).toHaveBeenLastCalledWith(
+      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
+    );
+    expect(announce.mock.calls.filter(([m]) => String(m).includes("Ny melding"))).toHaveLength(0);
   });
 
   it("a completed life loads on the hub with its text and no CTA", async () => {
