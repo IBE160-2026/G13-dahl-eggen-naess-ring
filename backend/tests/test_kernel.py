@@ -70,6 +70,8 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "on_account_deleted",
         "daily_jobs",
         "sign_up_guards",
+        "on_action",
+        "extra_locks",
         "month_steps",
         "continue_guards",
         "selection_proposers",

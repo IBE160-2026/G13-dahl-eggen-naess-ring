@@ -49,7 +49,7 @@ async def _job_b(session: object, now: datetime, kernel: Kernel, settings: objec
 
 
 def test_deleted_user_is_frozen() -> None:
-    deleted = DeletedUser(uuid.uuid4(), "a@eksempel.no", is_test=False, removed=False)
+    deleted = DeletedUser(uuid.uuid4(), "a@eksempel.no", is_test=False, playtest_records=False)
     with pytest.raises(dataclasses.FrozenInstanceError):
         deleted.is_test = True  # type: ignore[misc]
 
@@ -186,6 +186,71 @@ def test_no_sign_up_guard_or_cli_command_after_build() -> None:
         builder.add_sign_up_guard(10, _let_through)
     with pytest.raises(KernelError):
         builder.add_cli_command("tools", "one", _configure, _run)
+
+
+# --- on-action hooks and extra locks (Story 10.1) ---------------------------------------------
+
+
+async def _on_action_a(*args: object) -> None:
+    return None
+
+
+async def _on_action_b(*args: object) -> None:
+    return None
+
+
+async def _lock_a(session: object, user_id: uuid.UUID) -> None:
+    return None
+
+
+async def _lock_b(session: object, user_id: uuid.UUID) -> None:
+    return None
+
+
+def test_on_action_hooks_and_locks_are_sorted_by_order_and_record_their_owner() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("account")
+    builder.add_on_action(20, _on_action_a)
+    builder.add_lock(20, _lock_a)
+    builder.add_slice("playtest")
+    builder.add_on_action(10, _on_action_b)
+    builder.add_lock(10, _lock_b)
+    kernel = builder.build()
+    assert [(e.order, e.owner, e.hook) for e in kernel.on_action] == [
+        (10, "playtest", _on_action_b),
+        (20, "account", _on_action_a),
+    ]
+    assert [(e.order, e.owner, e.lock) for e in kernel.extra_locks] == [
+        (10, "playtest", _lock_b),
+        (20, "account", _lock_a),
+    ]
+    assert "on_action order=10 owner=playtest" in "\n".join(kernel.order_lines())
+    assert "extra_lock order=20 owner=account" in "\n".join(kernel.order_lines())
+
+
+def test_builder_refuses_a_repeated_on_action_or_lock_order() -> None:
+    for register in (KernelBuilder.add_on_action, KernelBuilder.add_lock):
+        builder = KernelBuilder()
+        builder.add_slice("account")
+        register(builder, 10, _lock_a)
+        builder.add_slice("playtest")
+        register(builder, 10, _lock_b)
+        with pytest.raises(KernelError):
+            builder.build()
+
+
+def test_on_action_hooks_and_locks_need_a_slice_and_an_open_builder() -> None:
+    builder = KernelBuilder()
+    with pytest.raises(KernelError):
+        builder.add_on_action(10, _on_action_a)
+    with pytest.raises(KernelError):
+        builder.add_lock(10, _lock_a)
+    builder.add_slice("playtest")
+    builder.build()
+    with pytest.raises(KernelError):
+        builder.add_on_action(10, _on_action_a)
+    with pytest.raises(KernelError):
+        builder.add_lock(10, _lock_a)
 
 
 # --- seed scenarios (Story 2.9) -------------------------------------------------------------

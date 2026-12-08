@@ -34,11 +34,14 @@ view_part room owner=belongings RoomPart
 view_part start owner=life StartPart
 view_part wellbeing owner=life WellbeingPart
 view_part year owner=year YearPart
+on_account_deleted order=10 owner=playtest app.features.playtest.records.on_account_deleted
 daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions
 daily_job account.expired_reset_links order=20 owner=account app.features.account.jobs.delete_expired_reset_links
 daily_job account.old_attempts order=30 owner=account app.features.account.jobs.delete_old_attempts
 daily_job account.inactive_accounts order=40 owner=account app.features.account.jobs.delete_inactive_accounts
 sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard
+on_action order=10 owner=playtest app.features.playtest.records.on_action
+extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams

@@ -419,7 +419,9 @@ def build_account_router(kernel: Kernel) -> APIRouter:
 
         if not await _lock_and_reread(db, caller):
             raise _refuse_deletion(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
-        deleted = await delete_account(db, caller.user_id, kernel)
+        deleted = await delete_account(
+            db, caller.user_id, kernel, playtest_records=settings.playtest_records
+        )
         if deleted is None:
             raise _refuse_deletion(AppError(ErrorCode.not_logged_in, 401), caller.user_id)
         await _clear_failures(db, address, network)

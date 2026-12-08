@@ -13,7 +13,8 @@ Story 2.2 adds the extension points the start needs: state sections, actions, st
 hooks, facts and view parts. Story 2.3 adds the kernel's own sections (`draws`,
 `ledger`, `choices`, `results`) and slice actions with their handlers. Story 1.7 adds
 the shell hooks: on-account-deleted hooks and daily jobs, owned by a slice. Story 1.8
-adds the sign-up guards (a shell hook) and the slices' CLI commands. Story 2.5 adds the
+adds the sign-up guards (a shell hook) and the slices' CLI commands. Story 10.1 adds the
+on-action hooks and the extra locks, the pipeline's shell hooks (AD-15). Story 2.5 adds the
 kernel's `selection` section and the effect handlers: each option effect kind has one
 handler, registered by the slice `lists.yaml` names as its owner. Story 2.6 adds the
 month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 table, each
@@ -227,18 +228,38 @@ class EffectHandler:
 class DeletedUser:
     """What an on-account-deleted hook learns about the user just deleted (AD-15).
 
-    `is_test` and `removed` are AD-15's contract fields: Story 1.7 only passes them on,
-    and Story 10.1's playtest hook reads them.
+    `is_test` is `users.is_test`. `playtest_records` is the PLAYTEST_RECORDS switch, set
+    by `delete_account` from settings, because the kernel is built without settings
+    (Story 10.1). A hook decides for itself whether it removed anything.
     """
 
     user_id: UUID
     normalized_email: str
     is_test: bool
-    removed: bool
+    playtest_records: bool
+
+
+@dataclass(frozen=True, slots=True)
+class GameUser:
+    """What an on-action hook learns about the player (AD-15, Story 10.1): the account,
+    when it was created and whether it is a test account. Never the email or nickname."""
+
+    user_id: UUID
+    created_at: datetime
+    is_test: bool
 
 
 # `hook(session, deleted)`, in `delete_account`'s transaction, after the user row is gone.
 OnAccountDeleted = Callable[[Any, DeletedUser], Awaitable[None]]
+# `on_action(session, user, before, after, action, now, kernel)`: after the engine step of
+# every applied action, in the pipeline's transaction, while PLAYTEST_RECORDS is on.
+# `before` is the state before the action, None for a start with no playthrough before;
+# `after` is the state the pipeline stores. `kernel` lets the hook read `merged_facts`.
+OnAction = Callable[
+    [Any, GameUser, BaseModel | None, BaseModel, BaseModel, datetime, "Kernel"], Awaitable[None]
+]
+# `lock(session, user_id)`: an extra row lock, taken right after the playthrough lock.
+ExtraLock = Callable[[Any, UUID], Awaitable[None]]
 # `run(session, now, kernel, settings)`: one daily job (AD-21 «CLI, jobs, seeds»).
 DailyJobRun = Callable[[Any, datetime, "Kernel", Any], Awaitable[None]]
 # `guard(session, normalized_email)` -> an `AppError` refusal, or None to let it through.
@@ -256,6 +277,25 @@ class OnAccountDeletedEntry:
     order: int
     owner: str
     hook: OnAccountDeleted
+
+
+@dataclass(frozen=True, slots=True)
+class OnActionEntry:
+    """A shell hook the pipeline runs after the engine step (AD-15, Story 10.1)."""
+
+    order: int
+    owner: str
+    hook: OnAction
+
+
+@dataclass(frozen=True, slots=True)
+class ExtraLockEntry:
+    """A row lock the pipeline takes after the playthrough lock, or after the sessions lock
+    when the user has no playthrough (AD-4, AD-15, Story 10.1)."""
+
+    order: int
+    owner: str
+    lock: ExtraLock
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,6 +394,10 @@ class Kernel:
     daily_jobs: tuple[DailyJob, ...] = ()
     # Sorted by `order`; sign-up runs them in this order while PLAYTEST_RECORDS is on.
     sign_up_guards: tuple[SignUpGuardEntry, ...] = ()
+    # Sorted by `order`; the pipeline runs them in this order while PLAYTEST_RECORDS is on.
+    on_action: tuple[OnActionEntry, ...] = ()
+    # Sorted by `order`; the pipeline takes them in this order while PLAYTEST_RECORDS is on.
+    extra_locks: tuple[ExtraLockEntry, ...] = ()
     cli_commands: tuple[CliCommand, ...] = ()
     # Sorted by `kind`; one handler per kind (AD-21).
     effect_handlers: tuple[EffectHandler, ...] = ()
@@ -444,6 +488,13 @@ class Kernel:
             f"sign_up_guard order={g.order} owner={g.owner} {_qualname(g.guard)}"
             for g in self.sign_up_guards
         ]
+        lines += [
+            f"on_action order={e.order} owner={e.owner} {_qualname(e.hook)}" for e in self.on_action
+        ]
+        lines += [
+            f"extra_lock order={e.order} owner={e.owner} {_qualname(e.lock)}"
+            for e in self.extra_locks
+        ]
         lines += [f"cli_command {c.name} owner={c.owner}" for c in self.cli_commands]
         lines += [
             f"effect_handler {h.kind} owner={h.owner} {h.param_model.__name__}"
@@ -529,6 +580,8 @@ class KernelBuilder:
         self._on_account_deleted: list[OnAccountDeletedEntry] = []
         self._daily_jobs: list[DailyJob] = []
         self._sign_up_guards: list[SignUpGuardEntry] = []
+        self._on_action: list[OnActionEntry] = []
+        self._extra_locks: list[ExtraLockEntry] = []
         self._cli_commands: list[CliCommand] = []
         self._effect_handlers: list[EffectHandler] = []
         self._month_steps: list[MonthStep] = []
@@ -645,6 +698,17 @@ class KernelBuilder:
             SignUpGuardEntry(order=order, owner=self._slice_owner(), guard=guard)
         )
 
+    def add_on_action(self, order: int, hook: OnAction) -> None:
+        """Register an on-action hook (AD-15). A duplicate `order` is refused at `build()`."""
+        self._check_open()
+        self._on_action.append(OnActionEntry(order=order, owner=self._slice_owner(), hook=hook))
+
+    def add_lock(self, order: int, lock: ExtraLock) -> None:
+        """Register an extra lock (AD-4, AD-15). A duplicate `order` is refused at
+        `build()`."""
+        self._check_open()
+        self._extra_locks.append(ExtraLockEntry(order=order, owner=self._slice_owner(), lock=lock))
+
     def add_cli_command(self, name: str, help: str, configure: CliConfigure, run: CliRun) -> None:
         """Register a CLI command. A duplicate `name` is refused at `build()`."""
         self._check_open()
@@ -709,6 +773,8 @@ class KernelBuilder:
         if len(set(job_names)) != len(job_names):
             raise KernelError(f"daily job names repeat: {sorted(job_names)}")
         _unique_orders("sign_up_guard", [g.order for g in self._sign_up_guards])
+        _unique_orders("on_action", [e.order for e in self._on_action])
+        _unique_orders("extra lock", [e.order for e in self._extra_locks])
         command_names = [command.name for command in self._cli_commands]
         if len(set(command_names)) != len(command_names):
             raise KernelError(f"cli command names repeat: {sorted(command_names)}")
@@ -758,6 +824,8 @@ class KernelBuilder:
             on_account_deleted=tuple(sorted(self._on_account_deleted, key=lambda e: e.order)),
             daily_jobs=tuple(sorted(self._daily_jobs, key=lambda job: job.order)),
             sign_up_guards=tuple(sorted(self._sign_up_guards, key=lambda g: g.order)),
+            on_action=tuple(sorted(self._on_action, key=lambda e: e.order)),
+            extra_locks=tuple(sorted(self._extra_locks, key=lambda e: e.order)),
             cli_commands=tuple(self._cli_commands),
             effect_handlers=tuple(sorted(self._effect_handlers, key=lambda h: h.kind)),
             month_steps=tuple(
