@@ -2,7 +2,7 @@
 title: 'Story 3.1: Move money to savings and earn interest'
 type: 'feature'
 created: '2026-12-07'
-status: 'done'
+status: 'review'
 baseline_commit: '7258c105a7c4ffc071425baace25507d41aba2e4'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -180,6 +180,19 @@ The kernel's `entries` list lets later stories' costs and spending show up in th
   Rebase this branch on `main` after #270 is merged. Then move 2.7's rounding into `shared/engine/rounding.py` as the one rule-2 function, rather than adding a second one, and reuse its icon and sheet pattern for the (i).
 
 ## Spec Change Log
+
+- **2026-12-08, second review of PR #284** (`spec-3-1-pr-284-review-fixes.md`):
+  - **Status:** back to `review` (here and in `sprint-status.yaml`) until PR #284 is merged; a follow-up commit sets `done`, as with Story 2.7. Build step 5 had set `done` before the merge.
+  - **`pay()` and `receive()` record entries.** «Never: `ledger.pay()` changes» meant no change to the payment order or its refusals, and there is none. The Transactions decision needs one entry per ledger call, so `pay()` and `receive()` now pass `source`/`target` to `_booked`, which appends the entry. Without it, the gift's purchase and an event's payment wouldn't show in the bank.
+  - **Interest counts toward a choice's money total.** Interest is booked under a system cause, but each choice's share of it (by the savings parts, largest remainder) adds to that choice's total as `interest/earned` (AD-9 «Totals», updated in the spine). A saved gift's interest therefore counts for the gift's choice (FR-39, FR-42).
+  - **Interest record:** `money.interest` also keeps the `rate` the step used (`InterestRecord.rate: Decimal | None = None`); the sheet's rate line reads it, and the config's for a record written before. A rate changed in config mid-month can't make the lines disagree.
+  - **Sheet's last line:** «= 12 kr denne måneden» only when balance × rate / 12 is whole kroner, else «≈ 12 kr denne måneden» (the decision's example, 5 048 kr, is 12,07 kr, so it reads «≈»). EXPERIENCE «Info button» (UX-DR16) says so.
+  - **Setup lock:** before the gift is done, both directions are locked with «Du kan flytte penger når oppstarten er ferdig.», matching the engine's `wrong_step` (build triage #7 had rejected this because `/penger` redirects then; the view no longer offers an open direction the engine refuses).
+  - **Types:** the action's `source` is `TransferSource = Literal["current", "savings"]`, so `bsu` stays `422 invalid_input` after Story 3.2 adds it to `Account`. `add_interest` takes `cause` explicitly (3.2 passes `bsu_interest`).
+  - **Missing entry text:** `_entry_view` falls back to the engine's generic text by key («Penger inn», «Penger ut», «Rente», «Flyttet») when a pinned library lacks `entry.<kind>`, so `GET /api/game` never fails on it.
+  - **Rows:** `ROW_SLOTS` is `{slot: row model}`; `build()` checks each row's declared return type once, and `view()` builds every slot through `Kernel.build_rows` (spine AD-21).
+  - **Frontend:** the toggles and the field are read-only while saving; the field clears on success only if it still holds the sent text; the newest row is announced only when it is this move, else «Pengene er flyttet.»; an amount refusal with no bank on screen is a chrome notice; a refused bank that differs from the shown one also shows `OTHER_DEVICE_MESSAGE`; `parseAmount` refuses amounts above `Number.MAX_SAFE_INTEGER` with «Beløpet er for stort.» (build triage #6 had rejected this); the interest sheet keeps the chip kind and reads its lines from the current view.
+  - **Documents from before 3.1:** such a document has no `entries`, so the open month's transaction list is empty until the next month opens. This is accepted: one month, and only on documents made before this PR (the I/O matrix's pre-3.1 row covers the load, not the list).
 
 ## Review Triage Log
 

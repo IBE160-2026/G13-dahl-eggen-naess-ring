@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-07-2026 20:55
+last_updated: 12-08-2026 12:00
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -62,7 +62,7 @@ development_status:
   epic-2-retrospective: optional
 
   epic-3: in-progress
-  3-1-move-money-to-savings-and-earn-interest: done
+  3-1-move-money-to-savings-and-earn-interest: review
   3-2-save-in-a-bsu: backlog
   3-3-pay-my-costs-and-choose-how-much-i-spend: backlog
   3-4-let-savings-cover-what-the-current-account-can-t: backlog
