@@ -165,6 +165,7 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   const earned = kroner((await chip.textContent())!);
   await checkEveryWidth(page);
   await page.setViewportSize({ width: 390, height: 800 });
+  // A real click: with continue.spec.ts, the only real-browser WebKit check of #269. Keep it.
   await chip.click();
   const sheet = page.getByRole("dialog", { name: "Rente" });
   await expect(sheet).toBeVisible();

@@ -2,7 +2,7 @@
 title: 'Herding 5: hub sentence, sheet focus in WebKit, guard on macOS, review rules and Epic 2 cleanup'
 type: 'bugfix'
 created: '2026-12-08'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 baseline_commit: 'c25beb9b42558c3f3215a0b1a098ef53c3f75559'
 review_loop_iteration: 0
@@ -26,7 +26,7 @@ context:
 
 Decisions (the user, 2026-12-08: «do what's best» on the proposed triage):
 - **#273:** the event sentence (`summary_event`, T-032) shows only once the month's event has been answered. While it waits, the hub uses the quiet `summary`. The event gate hides the hub then, so a player never sees it.
-- **#269:** the fix stays inside `Sheet`. It remembers the last pressed control. When it opens and nothing focusable has focus, that control is the opener. No caller changes.
+- **#269:** the fix stays inside `Sheet`. It remembers the last clicked control. When the sheet opens and focus is on the page or on a container around that control, that control is the opener. A focused opener (keyboard) still wins, and a control inside a `<dialog>` is never the opener. No caller changes. (Amended 2026-12-08 with the user's approval; see the Spec Change Log.)
 - **#242:** the spec 1.7 frozen line («If the previous attempt … ended in a transport failure, go to `/`») is narrowed to match herding 4's Spec Change Log entry, with a new change-log line. The user approved this here (A2: settle frozen lines in the same session).
 - **#286 is left out:** the chip is content below the fold, and fixing it means choosing what to shrink on the hub, which is a design choice. #277, #280, #288, #289, #290, #294 and #299 stay open: each needs a group decision or a later story.
 
@@ -97,12 +97,18 @@ Decisions (the user, 2026-12-08: «do what's best» on the proposed triage):
 ## Implementation Notes
 
 - **#273:** `hub_for` takes `event_waiting` (keyword, from `open_event(state)` in `view()`), so `summary_event` needs a stored event that is no longer open. `content_model.py`'s comment on the hub keys says the same. Only `ci-hendelse.json` changed when the fixtures were dumped (against a separate compose project, `-p h5`, so no other stack's lives were cleared).
-- **#269, the opener rule is wider than the Decision says (needs the human's approval):** in Playwright's WebKit, a click on the trivselsmål (i) doesn't leave focus on `body`. WebKit focuses the nearest focusable ancestor, `<main tabindex="-1">`, so "only when `activeElement` isn't focusable" still returned focus to `main`, and both e2e tests failed in WebKit. `Sheet` now takes the last pressed control as the opener when focus is on the page *or on a container around that control*; a focused opener of its own (keyboard) still wins, and a control inside a `<dialog>` is never an opener. The matrix rows hold as written. A unit test covers the container case.
+- **#269, the opener rule is wider than the Decision first said (approved, see the Spec Change Log):** in Playwright's WebKit, a click on the trivselsmål (i) doesn't leave focus on `body`. WebKit focuses the nearest focusable ancestor, `<main tabindex="-1">`, so "only when `activeElement` isn't focusable" still returned focus to `main`, and both e2e tests failed in WebKit. `Sheet` now takes the control just clicked as the opener when focus is on the page *or on a container around that control*. The review moved the record from `pointerdown` to a capture-phase `click` (a screen reader's activation has no pointer events), and the click is cleared once read and after its own task, so a later open from code never picks up a stale control; a focused opener of its own (keyboard) still wins, and a control inside a `<dialog>` is never an opener. The matrix rows hold as written. A unit test covers the container case.
 - **#234:** `guard` stops with `FAIL: guard needs timeout (Linux/CI) or coreutils' gtimeout (macOS)` before any `docker run`; the other groups don't need either.
 - **Also resolved in `deferred-work.md`:** the herding 4 code-review entry on spec 1.7's frozen block, since #242 settles it here.
 - `frontend/e2e/nickname.spec.ts` still opens its sheet by keyboard with a WebKit comment (l. 93, 127). It wasn't in the Code Map, so it is unchanged.
 
 ## Spec Change Log
+
+- **2026-12-08, review of herding 5 (approved by the user, Myggsaa):**
+  - **Trigger:** Edge Case Hunter's claim and the implementation notes. The frozen #269 Decision ("when nothing focusable has focus") doesn't fix WebKit in this app. WebKit focuses `<main tabindex="-1">` on the click, so focus went back to `main` and both e2e tests failed.
+  - **Amended:** the Decision now covers focus on a container around the control, a focused opener winning, and no opener from inside a `<dialog>`. It says "clicked", because the review also moved the record from `pointerdown` to `click` (a screen-reader activation sends a click without a press).
+  - **Avoided:** a frozen line that disagrees with the code (retro A2).
+  - **KEEP:** the code stays as built. No revert or re-derivation, since it already met the amended intent.
 
 ## Review Triage Log
 

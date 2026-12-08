@@ -127,6 +127,7 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
   // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it.
   const info = page.getByRole("button", { name: "Hva er trivselsmålet?" });
+  // A real click: with penger.spec.ts, the only real-browser WebKit check of #269. Keep it.
   await info.click();
   const sheet = page.getByRole("dialog", { name: "Trivselsmålet" });
   await expect(sheet).toBeVisible();
