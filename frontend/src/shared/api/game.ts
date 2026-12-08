@@ -13,7 +13,10 @@
 // input is dropped if the game moved on. An answer naming a result opens the result gate.
 // These retries are the only timed requests (AD-10). An amount refusal of the view the
 // player acted on is kept in the store for the amount field until the next action, and it
-// skips the chrome line (Story 3.1).
+// skips the chrome line, while an amount field is on screen (`holdAmountField`); with none,
+// it is chrome like any other. When the refused view's bank differs from the one the player
+// acted on, the field shows the new range and the chrome line says another device changed
+// it (Story 3.1).
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import {
@@ -113,6 +116,8 @@ type Operation = {
 };
 
 let op: Operation | null = null;
+/** The amount fields on screen: an amount refusal goes to the field only while one is. */
+let amountFields = 0;
 let navigatorOffline = false;
 let transportOffline = false;
 let hidden = false;
@@ -290,10 +295,16 @@ async function attemptAction(current: Operation): Promise<void> {
     end(current, "refused");
     acceptView(view, result.seq);
     const { code, message } = result.error;
-    // The field shows an amount refusal of the view the player acted on; another device's
-    // move, and every other refusal, is chrome.
-    if (AMOUNT_REFUSALS.has(code) && view.playthrough_id === shown.playthrough_id) {
+    // The field shows an amount refusal of the view the player acted on while it is on
+    // screen; another device's move, and every other refusal, is chrome. A bank that moved
+    // meanwhile (another device) is said in chrome as well, since the range changed.
+    if (
+      AMOUNT_REFUSALS.has(code) &&
+      view.playthrough_id === shown.playthrough_id &&
+      amountFields > 0
+    ) {
       setRefusal({ code, message });
+      if (JSON.stringify(view.bank) !== JSON.stringify(shown.bank)) notice(OTHER_DEVICE_MESSAGE);
       return;
     }
     notice(refusalMessage(code, message, view, shown));
@@ -466,6 +477,18 @@ export function sendAction(action: GameAction, shown: PlayerView): Promise<SendO
 /** Clears the last refusal, e.g. when the player picks another transfer direction. */
 export function dismissRefusal(): void {
   setRefusal(null);
+}
+
+/** An amount field is on screen until the returned release runs: an amount refusal that
+ *  lands meanwhile goes to the field, else it is a chrome notice. */
+export function holdAmountField(): () => void {
+  amountFields += 1;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    amountFields -= 1;
+  };
 }
 
 function onOnline(): void {

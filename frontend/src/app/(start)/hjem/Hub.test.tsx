@@ -139,4 +139,33 @@ describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
     await userEvent.setup().click(within(sheet).getByRole("button", { name: "Skjønner" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("the open sheet follows the view: a newer chip's lines, closed when the chip is gone", async () => {
+    const hubWith = (chips: typeof withChip.chips) => (
+      <Hub
+        view={HUB_VIEW}
+        hub={{ ...withChip, chips }}
+        pendingAction={null}
+        offline={false}
+        chrome={null}
+      />
+    );
+    const { rerender } = render(hubWith([INTEREST_CHIP]));
+    await userEvent.setup().click(screen.getByRole("button", { name: INTEREST_CHIP.text }));
+    // A newer view (another device, another month) carries another calculation.
+    const newer = {
+      ...INTEREST_CHIP,
+      sheet: { ...INTEREST_CHIP.sheet!, lines: ["1 kr", "× 1 %", "÷ 12 måneder", "≈ 0 kr"] },
+    };
+    rerender(hubWith([newer]));
+    const lines = within(screen.getByRole("dialog", { name: "Rente" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(lines).toEqual(newer.sheet.lines);
+    // The chip is gone: the sheet closes, and a later chip doesn't open it again.
+    rerender(hubWith([]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(hubWith([INTEREST_CHIP]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

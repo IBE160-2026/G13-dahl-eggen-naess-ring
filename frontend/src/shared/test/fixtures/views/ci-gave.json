@@ -19,7 +19,7 @@
     ],
     "directions": [
       {
-        "locked_reason": null,
+        "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
         "max": 19000,
         "max_text": "19 000 kr",
         "min": 1,
@@ -32,7 +32,7 @@
         "target": "savings"
       },
       {
-        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
         "max": 0,
         "max_text": "0 kr",
         "min": 1,

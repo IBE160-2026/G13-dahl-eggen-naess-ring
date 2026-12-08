@@ -72,6 +72,15 @@
   color: var(--color-ink);
 }
 
+/* While a transfer saves the direction is fixed: no hover change, no pointer. */
+.toggle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.toggle[aria-disabled="true"]:not([aria-pressed="true"]):hover {
+  color: var(--color-ink-muted);
+}
+
 .toggle[aria-pressed="true"] {
   background: var(--color-ink);
   color: var(--color-paper);

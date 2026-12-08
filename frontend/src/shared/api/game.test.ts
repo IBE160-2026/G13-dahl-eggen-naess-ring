@@ -60,7 +60,8 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   clearAnnouncements: () => {},
 }));
 
-const { loadGame, onLoggedOut, retryNow, sendAction, useGame } = await import("./game");
+const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
+  await import("./game");
 const { reset } = await import("./reset");
 const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, subscribe } =
   await import("./store");
@@ -192,22 +193,57 @@ describe("sendAction", () => {
   it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range"])(
     "the amount refusal %s takes its view and is kept for the field, with no chrome line",
     async (code) => {
-      accept(RESULT_ENVELOPE);
-      announce.mockClear();
-      postAction.mockResolvedValue(refusal(422, code, HUB_VIEW));
-      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
-      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
-      expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
-      expect(getSnapshot().refusal).toEqual({ code, message: "x" });
-      expect(getSnapshot().chrome).toBeNull();
-      // Only «Lagrer …» was announced: the field reads the refusal through its description.
-      expect(announce.mock.calls).toEqual([["Lagrer …"]]);
-      // The next action clears it.
-      postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
-      await sendAction({ ...transfer, amount: 10 }, HUB_VIEW);
-      expect(getSnapshot().refusal).toBeNull();
+      const release = holdAmountField();
+      try {
+        accept(RESULT_ENVELOPE);
+        announce.mockClear();
+        postAction.mockResolvedValue(refusal(422, code, HUB_VIEW));
+        const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+        expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+        expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+        expect(getSnapshot().refusal).toEqual({ code, message: "x" });
+        expect(getSnapshot().chrome).toBeNull();
+        // Only «Lagrer …» was announced: the field reads the refusal through its description.
+        expect(announce.mock.calls).toEqual([["Lagrer …"]]);
+        // The next action clears it.
+        postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+        await sendAction({ ...transfer, amount: 10 }, HUB_VIEW);
+        expect(getSnapshot().refusal).toBeNull();
+      } finally {
+        release();
+      }
     },
   );
+
+  it("an amount refusal with no amount field on screen is a chrome notice", async () => {
+    // The bank was left while the transfer saved: nothing would show the field's text.
+    const release = holdAmountField();
+    release();
+    release(); // a second release changes nothing
+    accept(RESULT_ENVELOPE);
+    postAction.mockResolvedValue(refusal(422, "amount_out_of_range", HUB_VIEW));
+    const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+    expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe("x");
+    expect(announce).toHaveBeenLastCalledWith("x");
+  });
+
+  it("an amount refusal whose bank moved on another device is kept and said in chrome", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      const moved = { ...HUB_VIEW, bank: { ...HUB_VIEW.bank!, entries: [] } };
+      postAction.mockResolvedValue(refusal(422, "amount_out_of_range", moved));
+      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "amount_out_of_range", message: "x" });
+      expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+      expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
+    } finally {
+      release();
+    }
+  });
 
   it("another refusal is chrome only: no refusal for the field", async () => {
     accept(EVENT_ENVELOPE);

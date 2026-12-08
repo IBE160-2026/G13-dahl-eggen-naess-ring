@@ -173,8 +173,11 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(lines).toHaveCount(4);
   await expect(lines.nth(1)).toHaveText(`× 2,87${NBSP}%`);
   await expect(lines.nth(2)).toHaveText("÷ 12 måneder");
-  await expect(lines.nth(3)).toHaveText(`= ${earned}${NBSP}kr denne måneden`);
-  expect(kroner((await lines.nth(0).textContent())!)).toBe(savings - 2500);
+  const basis = savings - 2500;
+  expect(kroner((await lines.nth(0).textContent())!)).toBe(basis);
+  // «=» when basis × 2,87 % ÷ 12 is whole kroner, else «≈» (UX-DR16).
+  const sign = (basis * 287) % 120_000 === 0 ? "=" : "≈";
+  await expect(lines.nth(3)).toHaveText(`${sign} ${earned}${NBSP}kr denne måneden`);
   await expect(sheet).toContainText("Vil du ha mer? Spar mer");
   await expect(sheet.getByRole("link")).toHaveCount(0);
   for (const width of WIDTHS) {

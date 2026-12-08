@@ -17,8 +17,11 @@
 // «Denne måneden» the wellbeing tile shows the view's figures (Story 2.7), full width
 // until the bank tile sits beside it (deferred, Story 3.1). Under the sentence come the
 // month's chips from the engine (Story 3.1): the interest chip is a button that opens the
-// interest sheet. Wage and spending chips come with Epic 6, and the sentence stays above
-// the chips until then. The scene has no stickers until an area is built. Below 768px the
+// interest sheet. The sheet keeps only the chip's kind and reads its lines from the hub on
+// screen, so a newer view (another month, another device) shows its own calculation, and
+// the sheet closes when that chip is gone. Wage and spending chips come with Epic 6, and
+// the sentence stays above the chips until then. The scene has no stickers until an area
+// is built. Below 768px the
 // CTA is fixed above the tab bar; the page keeps 150px clear under the focused control
 // (EXPERIENCE «Focus not obscured»).
 import { useRouter } from "next/navigation";
@@ -36,15 +39,16 @@ import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
-import { InterestSheet, type InterestSheetPart } from "./InterestSheet";
+import { InterestSheet } from "./InterestSheet";
 
 /** The month summary's heading (EXPERIENCE word table). */
 export const MONTH_HEADING = "Denne måneden";
 
 type HubPart = NonNullable<PlayerView["hub"]>;
+type ChipKind = HubPart["chips"][number]["kind"];
 
 /** A hub chip's kind picks only its colour key: interest has the round one. */
-const CHIP_KEYS: Record<HubPart["chips"][number]["kind"], MoneyKey> = { interest: "rate" };
+const CHIP_KEYS: Record<ChipKind, MoneyKey> = { interest: "rate" };
 
 type HubProps = {
   view: PlayerView;
@@ -58,7 +62,10 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
   const router = useRouter();
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
-  const [sheet, setSheet] = useState<InterestSheetPart | null>(null);
+  // The open sheet's chip kind; its lines come from the chip in the current view. When the
+  // chip is gone the sheet closes (open=false), and its onClose clears the kind.
+  const [sheetKind, setSheetKind] = useState<ChipKind | null>(null);
+  const sheet = hub.chips.find((chip) => chip.kind === sheetKind)?.sheet ?? null;
 
   async function continueMonth() {
     if (saving || offline) return;
@@ -80,20 +87,19 @@ export function Hub({ view, hub, pendingAction, offline, chrome }: HubProps) {
         {hub.chips.length > 0 && (
           <div className={styles.chips}>
             {hub.chips.map((chip) => {
-              const chipSheet = chip.sheet ?? null;
               return (
                 <MoneyChip
                   key={chip.kind}
                   moneyKey={CHIP_KEYS[chip.kind]}
                   text={chip.text}
-                  onInfo={chipSheet ? () => setSheet(chipSheet) : undefined}
+                  onInfo={chip.sheet ? () => setSheetKind(chip.kind) : undefined}
                 />
               );
             })}
           </div>
         )}
       </section>
-      <InterestSheet sheet={sheet} onClose={() => setSheet(null)} />
+      <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
       {(chrome || stillTrying) && (
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>

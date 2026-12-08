@@ -17,3 +17,6 @@ export const LOGGED_OUT_HREF = "/logg-inn?utlogget=1";
  *  kroner», Story 3.1): nothing typed, and anything that isn't a whole number. */
 export const AMOUNT_MISSING_MESSAGE = "Skriv et beløp.";
 export const AMOUNT_NOT_WHOLE_MESSAGE = "Skriv beløpet i hele kroner, uten øre.";
+/** A number too large to send exactly (above `Number.MAX_SAFE_INTEGER`): no source holds
+ *  it, and JSON would round it. */
+export const AMOUNT_TOO_LARGE_MESSAGE = "Beløpet er for stort.";

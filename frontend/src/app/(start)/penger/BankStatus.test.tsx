@@ -1,11 +1,17 @@
 // /penger through the real game store (Story 3.1): the bank, the transfer and its refusals,
 // and the gates that send the player to /hjem. The client's calls are mocked as in
 // HjemStatus.test.tsx.
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
-import { OFFLINE_MESSAGE, OTHER_DEVICE_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
+import {
+  AMOUNT_TOO_LARGE_MESSAGE,
+  OFFLINE_MESSAGE,
+  OTHER_DEVICE_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
+import { getSnapshot } from "@/shared/api/store";
 import {
   BANK,
   COMPLETED_VIEW,
@@ -52,6 +58,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 }));
 
 const { BankStatus } = await import("./BankStatus");
+const { MOVED_MESSAGE } = await import("./Bank");
 const { reset } = await import("@/shared/api/reset");
 
 const HUB_ENVELOPE = envelope(HUB_VIEW);
@@ -164,6 +171,7 @@ describe("/penger, the bank", () => {
     ["", "Skriv et beløp."],
     ["12,5", "Skriv beløpet i hele kroner, uten øre."],
     ["abc", "Skriv beløpet i hele kroner, uten øre."],
+    [`1${"0".repeat(21)}`, AMOUNT_TOO_LARGE_MESSAGE],
   ])("checks %j before sending: %s, marked and focused, nothing sent", async (typed, message) => {
     const user = userEvent.setup();
     await showBank();
@@ -250,6 +258,91 @@ describe("/penger, the bank", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Banken" })).toBeInTheDocument();
   });
 
+  it("while a transfer saves, the field and the direction toggles take no input", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank();
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    expect(field()).toHaveAttribute("readonly");
+    await user.type(field(), "5");
+    expect(field()).toHaveValue("1000");
+    const other = screen.getByRole("button", { name: "Til sparekontoen" });
+    expect(other).toHaveAttribute("aria-disabled", "true");
+    await user.click(other);
+    expect(other).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("textbox")).toBe(field());
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(MOVED_VIEW, { result: { result_id: null, replayed: false } }),
+      }),
+    );
+    expect(field()).not.toHaveAttribute("readonly");
+    expect(other).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("on success the field clears only if it still holds what was sent", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank();
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    // A change that gets past the read-only field (e.g. an assistive tool) is kept.
+    fireEvent.change(field(), { target: { value: "250" } });
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(MOVED_VIEW, { result: { result_id: null, replayed: false } }),
+      }),
+    );
+    await waitFor(() => expect(field()).toHaveFocus());
+    expect(field()).toHaveValue("250");
+  });
+
+  it("announces «Pengene er flyttet.» when the newest row isn't this move", async () => {
+    const user = userEvent.setup();
+    // Another device's move of another amount came after this one.
+    const later: PlayerView = {
+      ...MOVED_VIEW,
+      bank: {
+        ...MOVED_VIEW.bank!,
+        entries: [
+          { key: "move", text: "Flyttet til sparekontoen", amount: 5, amount_text: `5${NBSP}kr` },
+          ...MOVED_VIEW.bank!.entries,
+        ],
+      },
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(later, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank();
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    await waitFor(() => expect(announce).toHaveBeenLastCalledWith(MOVED_MESSAGE));
+  });
+
+  it("refused with a bank another device changed: the new range at the field, and chrome says so", async () => {
+    const user = userEvent.setup();
+    // Meanwhile savings fell to 300 kr on another device.
+    const elsewhere: PlayerView = { ...HUB_VIEW, bank: bank(0, 300) };
+    const after = elsewhere.bank!.directions.find((d) => d.source === "savings")!;
+    postAction.mockResolvedValue(refused("amount_out_of_range", elsewhere));
+    await showBank();
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    await waitFor(() => expect(field()).toHaveAttribute("aria-invalid", "true"));
+    expect(after.range_hint).toBe(`Fra 1${NBSP}kr til 300${NBSP}kr`);
+    expect(field()).toHaveAccessibleDescription(`${after.range_hint} ${after.range_error}`);
+    expect(after.range_error).toBe(`Velg et beløp fra 1${NBSP}kr til 300${NBSP}kr.`);
+    expect(field()).toHaveValue("1000");
+    expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith(OTHER_DEVICE_MESSAGE);
+  });
+
   it("out of range: the field keeps what was typed and shows the refused view's range_error", async () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue(refused("amount_out_of_range", HUB_VIEW));
@@ -307,6 +400,10 @@ describe("/penger, the bank", () => {
     await user.click(flytt());
     unmount();
     await act(async () => answer(refused("amount_out_of_range", HUB_VIEW)));
+    // No field shows it now, so it is a chrome notice, not a stored field error.
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe("Fra serveren.");
+    expect(announce).toHaveBeenLastCalledWith("Fra serveren.");
     render(<BankStatus />);
     await screen.findByRole("heading", { level: 1, name: "Banken" });
     expect(field()).not.toHaveAttribute("aria-invalid");

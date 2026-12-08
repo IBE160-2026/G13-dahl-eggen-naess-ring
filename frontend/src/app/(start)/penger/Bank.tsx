@@ -12,10 +12,13 @@
 // a locked «Flytt» shows with the engine's reason. The client checks only that a whole
 // number is typed (`parseAmount`); nothing is sent otherwise. Sending is a money action
 // with the Saving state: «Lagrer …», then «Prøver fortsatt …» with «Prøv igjen», and
-// locked while offline. On success the field clears and keeps focus, and the newest
-// transaction is announced. On an amount refusal the field keeps what was typed and shows
-// the code's text: the refused view's `range_error` for out of range, else the server's
-// message; leaving the bank clears it. A transfer is never a choice, so no result opens.
+// locked while offline; the direction toggles and the field are read-only meanwhile. On
+// success the field clears (unless it no longer holds what was sent) and keeps focus, and
+// the newest transaction is announced when it is this move, else «Pengene er flyttet.».
+// On an amount refusal the field keeps what was typed and shows the code's text: the
+// refused view's `range_error` for out of range, else the server's message; leaving the
+// bank clears it, and a refusal that lands after the bank is gone is a chrome notice. A
+// transfer is never a choice, so no result opens.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -23,6 +26,7 @@ import type { PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_REFUSALS,
   dismissRefusal,
+  holdAmountField,
   retryNow,
   sendAction,
   type PendingAction,
@@ -48,6 +52,9 @@ export const DIRECTION_LABEL = "Hvor skal pengene?";
 export const AMOUNT_LABEL = "Beløp å flytte";
 export const MOVE_LABEL = "Flytt";
 export const ACCOUNTS_LABEL = "Kontoene dine";
+/** Announced after a transfer when the newest transaction isn't this move (another
+ *  device's came after it). */
+export const MOVED_MESSAGE = "Pengene er flyttet.";
 
 type Account = "current" | "savings";
 
@@ -99,11 +106,16 @@ export function Bank({
   const locked = direction.locked_reason;
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
-  // back, since a transfer still saving when the player left can be refused after that.
-  // A later visit opens an unmarked field.
+  // back. While the bank is on screen an amount refusal goes to its field; a transfer still
+  // saving when the player left is refused as a chrome notice. A later visit opens an
+  // unmarked field.
   useEffect(() => {
     dismissRefusal();
-    return () => dismissRefusal();
+    const release = holdAmountField();
+    return () => {
+      release();
+      dismissRefusal();
+    };
   }, []);
 
   const refused =
@@ -115,7 +127,7 @@ export function Bank({
   const error = clientError ?? refused;
 
   function pick(next: Account) {
-    if (next === source) return;
+    if (saving || next === source) return;
     setSource(next);
     setClientError(null);
     dismissRefusal();
@@ -143,6 +155,7 @@ export function Bank({
       return;
     }
     setClientError(null);
+    const sent = value;
     const outcome = await sendAction(
       { type: "transfer", source: direction.source, amount: parsed.amount },
       view,
@@ -152,11 +165,13 @@ export function Bank({
       return;
     }
     if (outcome === "sent") {
-      setValue("");
+      setValue((now) => (now === sent ? "" : now));
       const newest = getSnapshot().envelope?.state.bank?.entries[0];
       // After the render that may have closed the field (nothing left to move).
       requestAnimationFrame(() => focusField());
-      if (newest) announce(`${newest.text}: ${newest.amount_text}`);
+      // The newest row is this move unless another device's came after it.
+      const ours = newest?.key === "move" && newest.amount === parsed.amount;
+      announce(ours ? `${newest.text}: ${newest.amount_text}` : MOVED_MESSAGE);
       return;
     }
     if (outcome === "refused") {
@@ -209,6 +224,7 @@ export function Bank({
               type="button"
               className={styles.toggle}
               aria-pressed={d.source === source}
+              aria-disabled={saving ? "true" : undefined}
               onClick={() => pick(d.source)}
             >
               {DIRECTION_LABELS[d.target]}
@@ -230,6 +246,7 @@ export function Bank({
               hint={direction.range_hint}
               error={error}
               inputRef={field}
+              readOnly={saving}
             />
             <Button
               type="submit"
