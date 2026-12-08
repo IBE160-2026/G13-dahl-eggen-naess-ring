@@ -1,0 +1,5 @@
+/* Året's loading and failure states, in the page's column. */
+.status {
+  max-width: 640px;
+  margin: 0 auto;
+}

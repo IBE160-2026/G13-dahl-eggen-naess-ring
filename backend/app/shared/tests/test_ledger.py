@@ -25,6 +25,7 @@ from app.shared.engine.ledger import (
     flow_total,
     largest_remainder,
     system_cause,
+    year_months,
     year_totals,
 )
 from app.shared.engine.pipeline import apply
@@ -477,3 +478,38 @@ def test_year_totals_sum_the_calendar_years_closed_months_and_the_open_one() -> 
     }
     # A year with nothing known sums to nothing.
     assert year_totals(with_section(_fresh(_kernel()), LedgerSection(month=30)), 30) == {}
+
+
+# --- year months (Story 4.2) ---------------------------------------------------------------
+
+
+def test_year_months_reads_each_month_of_the_year_as_year_totals_counts_it() -> None:
+    ledger = LedgerSection(
+        month=19,
+        totals={"in": {"wage": 7}},
+        closed=[
+            ClosedMonth(month=12, totals={"in": {"wage": 1000}}),
+            ClosedMonth(month=15, totals={"out": {"costs": 30}}),
+            ClosedMonth(month=17, totals={"in": {"other": 10}}),
+        ],
+    )
+    state = with_section(_fresh(_kernel()), ledger)
+    months = year_months(state, 19)
+    assert [(row.month, row.kind, row.totals) for row in months] == [
+        (13, "unknown", None),
+        (14, "unknown", None),
+        (15, "closed", {"out": {"costs": 30}}),
+        (16, "unknown", None),
+        (17, "closed", {"in": {"other": 10}}),
+        (18, "unknown", None),
+        (19, "open", {"in": {"wage": 7}}),
+        *((month, "later", None) for month in range(20, 25)),
+    ]
+    # The months with totals are the ones `year_totals` sums.
+    assert year_totals(state, 19) == {"in": {"other": 10, "wage": 7}, "out": {"costs": 30}}
+    # A closed open month reads as closed: the life is completed after month 60.
+    done = LedgerSection(
+        month=60, closed=[ClosedMonth(month=m, totals={"in": {"wage": m}}) for m in range(49, 61)]
+    )
+    rows = year_months(with_section(_fresh(_kernel()), done), 60)
+    assert [(row.month, row.kind) for row in rows] == [(m, "closed") for m in range(49, 61)]

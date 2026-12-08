@@ -647,6 +647,22 @@ export interface components {
             look: string;
         };
         /**
+         * LifeYear
+         * @description One age of the life bar: the months played at it, counting the open month.
+         */
+        LifeYear: {
+            /** Age */
+            age: number;
+            /** Label */
+            label: string;
+            /** Months */
+            months: number;
+            /** Months Text */
+            months_text: string;
+            /** Current */
+            current: boolean;
+        };
+        /**
          * LogInRequest
          * @description All three are required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -1030,9 +1046,86 @@ export interface components {
             changed: components["schemas"]["ChangedRow"][];
             teaser: components["schemas"]["TeaserView"] | null;
         };
+        /**
+         * YearFigure
+         * @description One of a month's figures (Story 4.2), as `YearChip` without the kind.
+         */
+        YearFigure: {
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * YearFigures
+         * @description A month's money, or the year's so far: the flow classes' sums (AD-9).
+         */
+        YearFigures: {
+            money_in: components["schemas"]["YearFigure"];
+            money_out: components["schemas"]["YearFigure"];
+            tax: components["schemas"]["YearFigure"];
+            interest_earned: components["schemas"]["YearFigure"];
+            interest_charged: components["schemas"]["YearFigure"];
+        };
+        /**
+         * YearMonth
+         * @description One month of the year with a figure or none: closed, open or unknown.
+         */
+        YearMonth: {
+            /** Month */
+            month: number;
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Open */
+            open: boolean;
+            /** Unknown */
+            unknown: boolean;
+            figures: components["schemas"]["YearFigures"] | null;
+        };
         /** YearPart */
         YearPart: {
             end: components["schemas"]["YearEnd"] | null;
+            /** Months */
+            months: (components["schemas"]["YearMonth"] | null)[];
+            so_far: components["schemas"]["YearSoFar"];
+            /** Life */
+            life: components["schemas"]["LifeYear"][];
+            /** Unlocks */
+            unlocks: components["schemas"]["YearUnlock"][];
+        };
+        /**
+         * YearSoFar
+         * @description The year so far, summed by the ledger's `year_totals`.
+         */
+        YearSoFar: {
+            figures: components["schemas"]["YearFigures"];
+            /** From Month Name */
+            from_month_name: string | null;
+        };
+        /**
+         * YearUnlock
+         * @description One row of the FR-18 table for the player's goal (Story 4.2).
+         */
+        YearUnlock: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job";
+            /** Name */
+            name: string;
+            /** Age */
+            age: number;
+            /** Age Text */
+            age_text: string;
+            /** Price */
+            price: number | null;
+            /** Price Text */
+            price_text: string | null;
+            /** Open */
+            open: boolean;
         };
     };
     responses: never;

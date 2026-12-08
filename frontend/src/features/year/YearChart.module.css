@@ -1,0 +1,326 @@
+/* The year chart (DESIGN «Year chart»; mockup V.aar: `.legend`, `.chart`, `.col`,
+   `.rate-strip`, `.mstep`, `.detail`, `table.data`, `details.tbl`). Money colours fill the
+   marks only; every word and amount is ink. */
+.card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.heading {
+  font-size: 17px;
+}
+
+.meta {
+  margin: 2px 0 var(--space-3);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-key);
+}
+
+.key[data-kind="in"] {
+  background: var(--color-money-in);
+}
+
+.key[data-kind="out"] {
+  background: var(--color-money-out);
+}
+
+.key[data-kind="rate"] {
+  border-radius: var(--radius-full);
+  background: var(--color-money-rate);
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  align-items: stretch;
+}
+
+.col {
+  display: grid;
+  position: relative;
+  grid-template-rows: 96px 2px 72px auto;
+  justify-items: center;
+  min-width: 0;
+  padding: 4px 0;
+  border-radius: var(--radius-md);
+}
+
+button.col:hover,
+.col[aria-pressed="true"] {
+  background: var(--color-paper);
+}
+
+.col[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.up {
+  align-self: end;
+  width: min(14px, 70%);
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+  background: var(--color-money-in);
+}
+
+.base {
+  width: 100%;
+  background: var(--color-ink);
+}
+
+.down {
+  align-self: start;
+  width: min(14px, 70%);
+  border-radius: 0 0 var(--radius-bar) var(--radius-bar);
+  background: var(--color-money-out);
+}
+
+.month {
+  margin-top: 4px;
+  color: var(--color-ink-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.month i {
+  font-style: normal;
+}
+
+/* Visually hidden, still read: a month button's name. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.col[data-state="open"] .month {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+/* A month closed before the totals were kept: «Ingen tall», read upwards in the bar area. */
+.none {
+  align-self: end;
+  margin-bottom: 4px;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.rateLabel {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rateStrip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  align-items: end;
+  height: 40px;
+  margin-top: var(--space-2);
+}
+
+.rateStrip i {
+  justify-self: center;
+  width: min(10px, 60%);
+  border-radius: 3px 3px 0 0;
+  background: var(--color-money-rate);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.stepName {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.note {
+  color: var(--color-ink-muted);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+}
+
+/* The 44px round arrows (mockup `.round`), locked at either end of the months. */
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.round[aria-disabled="true"] {
+  border-color: var(--color-hairline);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.detail div {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+.detail span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.detail b {
+  display: block;
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.soFar {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.soFar b {
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.table summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--color-hairline-soft);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+/* On a narrow phone the chart and the strip take the card's padding too, with no gaps, so
+   each month's button stays 24px wide (WCAG 2.5.8; the arrows are the equivalent control
+   besides, EXPERIENCE «Year chart»). */
+@media (width <= 419px) {
+  .chart,
+  .rateStrip {
+    gap: 0;
+    margin-inline: calc(-1 * var(--space-4));
+  }
+}
+
+@media (width <= 359px) {
+  .month i {
+    display: none;
+  }
+
+  .detail {
+    grid-template-columns: 1fr;
+  }
+
+  .table table {
+    font-size: 13px;
+  }
+}
+
+/* The marks keep their colours in forced colours, as the timeline's segments do, and the
+   picked month keeps a visible outline. */
+@media (forced-colors: active) {
+  .up,
+  .down,
+  .base,
+  .rateStrip i,
+  .key {
+    forced-color-adjust: none;
+  }
+
+  /* The box-shadow and the paper background are gone here: an outline marks the pick. */
+  .col[aria-pressed="true"] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}

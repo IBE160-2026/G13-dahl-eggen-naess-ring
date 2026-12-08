@@ -1452,6 +1452,8 @@ So that I can spot where it comes from and where it goes (UX surface 19).
 **When** the view builds money per month
 **Then** each such month is marked `unknown` (null still means a later month), the chart shows it as «Ingen tall» and inert, and the year so far sums only the months with totals and says which month it counts from («Året så langt, fra mars»), with a test (AD-13, #123)
 
+**As built (2026-12-08):** the `year` part's `months`, `so_far`, `life` and `unlocks` are built for every life with a month open, from the ledger's `year_months` and `year_totals`; after month 60 they show game year 5. Each month and the year so far have in, out, tax, interest earned and interest charged as raw ints and signed texts; the parts are left out until a screen needs them. `/aaret` shows the life bar, the chart (in, out and interest earned), the ‹ › arrows, the three-figure detail read through `announce()`, the year so far, the table and the unlock post-its; «Året ›» and the timeline's month bar on the hub, a result and the year end link to it. A month's button is named by visually hidden text, not `aria-label`, since its visible «jan» is no word of «Januar: inn …» (axe `label-content-name-mismatch`). The chrome copy is a draft for the group (#291).
+
 ### Story 4.3: Get a recap when I come back
 
 **Tier:** Extension (FR-16)
