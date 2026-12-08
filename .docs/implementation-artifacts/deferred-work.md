@@ -165,3 +165,13 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-9-log-in-as-a-seeded-test-player.md`
   summary: The hub's «Denne måneden» says «Det skjedde noe denne måneden, og du tok et valg.» while the month's event still waits, since `backend/app/shared/engine/view.py:240` keys `summary_event` on a stored event, not on a chosen one.
   evidence: The dumped `ci-hendelse.json` (pending `event`, no results) has that summary. It doesn't show today, because the event gate hides the hub until the choice is made. It came with Story 2.6, not 2.9.
+
+## Deferred from: review of PR #283, Story 8.1 (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
+  summary: Adding a field with a default to `Lists` (as Story 8.1 did with `room_layers`) changes every library's fingerprint, because `canonical` in `backend/app/shared/content/fingerprint.py` hashes every non-text field, defaults included. After the content freeze (#126), the next story that adds a list field would fail `_check_frozen` for every frozen library.
+  evidence: Unverified, medium if true. Harmless today, since v1 and test-v1 are both `frozen: false`. To settle it, freeze a copy of a library, add a defaulted field to `Lists`, and run the content check. Then decide before the freeze whether `canonical` skips fields left at their default or such additions need a new library version.
+
+- source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
+  summary: The `belongings` slice has no `frontend/src/features/belongings/`. The picture-key map (`PICTURES`) lives in `frontend/src/shared/ui/Scene/Scene.tsx`, but the spine's Slices rule says each slice has the same name in `backend/app/features/` and `frontend/src/features/`.
+  evidence: Low. Stories 8.2-8.5 will add picture keys to a shared component that no slice owns. The fix edits the spine (say the map lives in `shared/ui/Scene`, because every surface's scene uses it) or moves the map into the slice. The group decides.

@@ -38,11 +38,9 @@ describe("ResultView", () => {
     expect(ROOM_ALT).toContain("Mobilen er hel.");
     const alt = `${changed} ${ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket.")}`;
     const room = {
-      layers: [
-        { layer: "moped", state: "none", picture: "none" },
-        { layer: "licence", state: "none", picture: "none" },
-        { layer: "phone", state: "cracked", picture: "phone_cracked" },
-      ],
+      layers: ROOM.layers.map((l) =>
+        l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+      ),
       alt: ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket."),
       results: [
         { result_id: RESULT.id, outcomes: [{ direction: "same" as const, text: changed }], alt },

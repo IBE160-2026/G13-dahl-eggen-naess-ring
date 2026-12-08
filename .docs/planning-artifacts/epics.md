@@ -2344,7 +2344,7 @@ As a player aged 15,
 I want varied events written for my age,
 So that this year of my life feels different (FR-17, FR-19, NFR-8).
 
-**Note (Story 8.1 code review, 2026-12-07):** v1's phone event E-004 sets no phone flag, so «Leve med sprekkene» shows «Sprukket» while the room still says «Mobilen er hel.»; the phone events that set `phone_cracked` and `phone_used` come here. The room's change detection doesn't compare a layer's state before and after a result: cracking a phone that is already used, or setting a flag that is already set, still shows the `changed` text, and two changes to one layer in a month both show the latest. When this story's events set the phone flags, it makes the room compare the states (each result's state before the choice).
+**Note (Story 8.1 code review, 2026-12-07):** v1's phone event E-004 sets no phone flag, so «Leve med sprekkene» shows «Sprukket» while the room still says «Mobilen er hel.»; the phone events that set `phone_cracked` and `phone_used` come here. The room's change detection doesn't compare a layer's state before and after a result: cracking a phone that is already used, or setting a flag that is already set, still shows the `changed` text, and two changes to one layer in a month both show the latest. When this story's events set the phone flags, it makes the room compare the states (each result's state before the choice). That needs each result entry to store the room's flags or layer states from before the choice: a state-schema bump with an upgrade step (AD-5) (review of PR #283, 2026-12-08).
 
 **Acceptance Criteria:**
 

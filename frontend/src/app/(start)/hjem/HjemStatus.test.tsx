@@ -258,7 +258,7 @@ describe("/hjem, the game root", () => {
   });
 
   it("goes straight to the gift for a started life: one image, options as buttons", async () => {
-    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(SETUP_VIEW) });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     render(<HjemStatus />);
     expect(await screen.findByRole("heading", { level: 1, name: GIFT_HEADING })).toHaveFocus();
     expect(announce).not.toHaveBeenCalled();
@@ -472,7 +472,7 @@ describe("/hjem, the game root", () => {
       ...EVENT_VIEW,
       room: {
         ...room,
-        layers: [owned, ...room.layers.slice(1)],
+        layers: room.layers.map((l) => (l.layer === "moped" ? owned : l)),
         alt: ownedAlt,
       },
     };

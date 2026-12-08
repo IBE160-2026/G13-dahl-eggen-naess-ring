@@ -797,6 +797,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "outcome.current",
         "outcome.savings",
         "outcome.fixed_costs",
+        # Read by the `belongings` slice's `room` part (Story 8.1), not by the kernel's
+        # result renderer: the room line for a result that changed nothing.
         "outcome.room_same",
         "scene_alt",
     ),

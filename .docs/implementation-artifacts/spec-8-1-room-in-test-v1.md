@@ -45,3 +45,23 @@ Blind Hunter, 2026-12-08 (one-shot review of the uncommitted change).
 - **The README still describes `clear-game-data` on the local database** — false. That procedure is valid and says it deletes every life. The throwaway database was only this run's choice.
 - **The «a new life's room» Scene test gets January's room** — low, rejected. `Scene` reads only `layers` and `alt`, and those are a new life's states.
 - **The spec is `in-progress` and lacks a triage log and the 2.9 context** — false. Build's last step sets the status and writes this log, and the seed procedure is in the README.
+
+Review of the whole PR #283, 2026-12-08: `bmad-review` with the adversarial, edge-case and verification-gap lenses, on `origin/main...HEAD` without the generated files.
+
+- **No test sees a layer drawn in a browser, or the used phone turn grey** (verification-gap and adversarial) — medium, patched. The new `e2e/room.spec.ts` keeps the server's view and swaps only the room's layers on the way to the page. It checks that moped, helmet, card and crack are visible, then that a used phone is grey (`rgb(92, 98, 112)`, shade `rgb(62, 67, 78)`) with no crack. It covers Sara's manual checks 2 and 3, and passes in Chromium, WebKit and Firefox against the local stack.
+- **`toBeHidden()` in `gift.spec.ts` passes when no group matches** — low, patched with `toHaveCount(1)` first.
+- **The «owned» room in `HjemStatus.test.tsx` swaps the moped by position** — low, patched to swap by layer name.
+- **`ResultView.test.tsx`'s cracked room has hand-written layers** — low, patched to swap the phone in `ROOM.layers`.
+- **The gift test lost `SETUP_ENVELOPE`'s `result` field** — low, patched. It uses `SETUP_ENVELOPE` again, which now carries the dumped room.
+- **`outcome.room_same` sits in the kernel's required keys, but only `belongings` reads it** — low, patched with a comment naming the reader.
+- **The `epics.md` 8.6 note leaves out the schema cost of comparing states** — low, patched: comparing needs each result's state from before the choice, a state-schema bump with an upgrade step (AD-5).
+- **A defaulted `Lists` field moves every library's fingerprint** — maybe-false (medium if true), deferred. See `deferred-work.md`.
+- **The picture-key map lives in `shared/ui/Scene`, not in a `belongings` frontend slice** — low, deferred because the fix edits the spine. See `deferred-work.md`.
+- **Sprint status and both specs say `done` while the PR is open** — false. Retro item A3 says the sprint-status change goes in the story PR.
+- **`sceneAlt` adds a stray full stop after «….»» or trailing space** — low, rejected. The scene alts come from texts like «Speilbildet smiler: {marker}», and none ends that way.
+- **A `room` file instead of a folder goes unreported** — low, rejected: it happens only with broken content, and the loader reads `room/` only when it is a folder.
+- **An unknown flag in a room state gives extra layer errors** — low, rejected: every message is correct, and it happens only with broken content.
+- **`ResultView` falls back to the room's alt when a result has no room entry** — low, rejected. `build_room` makes one entry per kernel result, and `backend/tests/test_room.py` checks that the ids match.
+- **The 8.1 spec has an empty `## Review Triage Log` heading** — rejected: the fix edits the reviewed spec, and its findings are under Review Findings.
+- **Three type names (`Room`, `RoomPart`, `SceneRoom`) for the room** — low, rejected. `SceneRoom` is the subset `Scene` reads, and TypeScript fails when the generated type drops a field it uses.
+

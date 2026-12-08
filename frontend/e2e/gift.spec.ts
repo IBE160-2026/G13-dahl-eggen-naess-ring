@@ -89,6 +89,8 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   );
   // A new life's room draws no belonging: every layer group is hidden by its variable.
   for (const name of ["moped", "hjelm", "lapp", "sprekk"]) {
+    // toBeHidden() also passes on no match, so the group must be there first.
+    await expect(page.locator(`[data-group$="-lag-${name}"]`)).toHaveCount(1);
     await expect(page.locator(`[data-group$="-lag-${name}"]`)).toBeHidden();
   }
   // The menu stays reachable over the result gate (AD-17).
