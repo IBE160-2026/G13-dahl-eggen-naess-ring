@@ -24,6 +24,9 @@ describe("YearScreen (surface 19)", () => {
       "19 år: 0 av 12 måneder",
     ]);
     expect(ages[0]).toHaveAttribute("data-current", "true");
+    // Each bar is filled by its months played out of twelve.
+    const fill = (age: HTMLElement) => age.querySelector("b")!.style.width;
+    expect(ages.map(fill)).toEqual(["100%", "0%", "0%", "0%", "0%"]);
     const unlocks = within(screen.getByRole("region", { name: "Låses opp etter hvert" }));
     const notes = unlocks.getAllByTestId("year-unlock");
     const rows = YEAR_END_VIEW.year!.unlocks;
@@ -44,6 +47,26 @@ describe("YearScreen (surface 19)", () => {
     expect(screen.getByRole("region", { name: "Pengene dine i år" })).toBeInTheDocument();
   });
 
+  it("a bar part way through an age is filled by the months played out of twelve", () => {
+    const year = YEAR_END_VIEW.year!;
+    const life = year.life.map((age, index) => ({
+      ...age,
+      months: [12, 3, 0, 0, 0][index],
+      current: index === 1,
+    }));
+    render(<YearScreen year={{ ...year, life }} calendar={YEAR_END_VIEW.calendar!} />);
+    const ages = within(screen.getByRole("region", { name: "Hele livet i spillet" })).getAllByRole(
+      "listitem",
+    );
+    expect(ages.map((age) => age.querySelector("b")!.style.width)).toEqual([
+      "100%",
+      "25%",
+      "0%",
+      "0%",
+      "0%",
+    ]);
+  });
+
   it("a completed life shows its last year with a full life bar and every row open", () => {
     show(COMPLETED_VIEW);
     expect(screen.getByRole("heading", { level: 1, name: "19 år · 2030" })).toBeInTheDocument();
@@ -51,6 +74,7 @@ describe("YearScreen (surface 19)", () => {
       "listitem",
     );
     expect(ages.every((age) => age.textContent?.endsWith("12 av 12 måneder"))).toBe(true);
+    expect(ages.every((age) => age.querySelector("b")!.style.width === "100%")).toBe(true);
     for (const note of screen.getAllByTestId("year-unlock")) {
       expect(note).toHaveAttribute("data-open", "true");
     }

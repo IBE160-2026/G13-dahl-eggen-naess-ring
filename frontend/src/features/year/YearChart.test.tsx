@@ -92,6 +92,34 @@ describe("YearChart (surface 19)", () => {
     expect(months.some((f) => f.interest_earned.amount > 0)).toBe(true);
   });
 
+  it("scales each bar to its own max, with a 3px floor for a small amount above 0", () => {
+    const figure = (amount: number) => ({ amount, text: `${amount} kr` });
+    const month = (index: number, money: [number, number, number]): YearMonth => ({
+      ...YEAR.months[index]!,
+      open: false,
+      figures: {
+        ...YEAR.months[index]!.figures!,
+        money_in: figure(money[0]),
+        money_out: figure(-money[1]),
+        interest_earned: figure(money[2]),
+      },
+    });
+    show([
+      month(0, [20000, 8000, 40]),
+      month(1, [10000, 2000, 10]),
+      month(2, [50, 16000, 0]),
+      month(3, [0, 0, 0]),
+      ...Array<null>(8).fill(null),
+    ]);
+    const up = columns().map((c) => (c.children[1] as HTMLElement).style.height);
+    const down = columns().map((c) => (c.children[3] as HTMLElement).style.height);
+    const strip = chart().nextElementSibling!.nextElementSibling!;
+    const rate = [...strip.querySelectorAll("i")].map((i) => i.style.height);
+    expect(up).toEqual(["96px", "48px", "3px", "0px"]);
+    expect(down).toEqual(["36px", "9px", "72px", "0px"]);
+    expect(rate.slice(0, 4)).toEqual(["40px", "10px", "0px", "0px"]);
+  });
+
   it("a month's button shows its three figures and announces them once", async () => {
     const user = userEvent.setup();
     show();
@@ -140,6 +168,8 @@ describe("YearChart (surface 19)", () => {
     const later = chart().querySelectorAll('[data-state="later"]');
     expect(later).toHaveLength(5);
     for (const column of later) expect(column).toHaveAttribute("aria-hidden", "true");
+    // They have no entry, so their labels come from the calendar's twelve.
+    expect([...later].map((column) => column.textContent)).toEqual(CALENDAR.month_labels.slice(7));
     // The arrows skip the unknown June.
     await user.click(previous());
     expect(columns()[0]).toHaveAttribute("aria-pressed", "true");

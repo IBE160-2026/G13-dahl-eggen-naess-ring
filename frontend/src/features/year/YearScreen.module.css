@@ -99,14 +99,15 @@
 }
 
 /* DESIGN «Locked post-it»: yellow, square, rotated, a lock, a Kalam title and the age;
-   white with an open lock in money-in once open. */
+   white with an open lock in money-in once open. Stuck on, with the small offset shadow
+   (DESIGN «Stuck on»). */
 .postit {
   position: relative;
   min-height: 112px;
   padding: var(--space-3);
   border: 1.5px solid var(--color-ink-muted);
   background: var(--color-locked);
-  box-shadow: var(--elevation-resting);
+  box-shadow: var(--elevation-stuck);
   transform: rotate(-2deg);
 }
 

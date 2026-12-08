@@ -145,3 +145,38 @@ The chart is a CSS flex row of 12 columns, with no chart library. Up bars scale 
 | 17 | edge-case | A stale `picked` index survives an envelope refresh | false | The index is the calendar position, and `steps.includes(picked)` drops it when the new year has no such month | reject |
 | 18 | edge-case | No month with figures leaves the chart empty | false | Unreachable for the same reason as #15 | reject |
 | 19 | edge-case | `null` `from_month_name` when months are unknown but none has figures | false | Unreachable for the same reason as #15 | reject |
+
+### Review Findings
+
+Code review of PR #302 (2026-12-08). Four layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor. 0 decision-needed, 9 patch, 1 defer (split from the post-it patch), 20 rejected. All 9 patches are fixed in «Story 4.2: rettinger etter code review av PR #302», after a rebase on `main`; the #291 string is a comment on that issue.
+
+- [x] [Review][Patch] `/aaret`'s failure and offline states have no test: a non-401 refusal and an `offline` load would show «Laster …» forever with all tests green [frontend/src/app/(start)/aaret/YearStatus.test.tsx:65]
+- [x] [Review][Patch] The life bar's fill width is never asserted; a dropped style or wrong divisor leaves the bar empty with every test green [frontend/src/features/year/YearScreen.tsx:54]
+- [x] [Review][Patch] Later months' labels (the `labels[index]` fallback) are never asserted; dropping it blanks the axis before December [frontend/src/features/year/YearChart.tsx:130]
+- [x] [Review][Patch] The bar-scale test can't catch a scaling bug: in `ci-aarsslutt` only January has in and out and every month has the same interest, so proportional heights and the `MIN_PX` floor are never exercised [frontend/src/features/year/YearChart.test.tsx:76]
+- [x] [Review][Patch] Året's post-its use `--elevation-resting`; DESIGN «Stuck on» gives post-its `--elevation-stuck` (as `Scene` does) [frontend/src/features/year/YearScreen.module.css:109]
+- [x] [Review][Patch] «Året så langt» and the table's Inn/Ut/Rente have no money colour key; DESIGN: "Give every amount a sign, a word and a money colour key" [frontend/src/features/year/YearChart.tsx:257]
+- [x] [Review][Patch] The life bar `<ol>` and post-it `<ul>` use `list-style: none`, which drops the list role in Safari/VoiceOver; add `role="list"` as `Scene.tsx:140` does [frontend/src/features/year/YearScreen.tsx:50]
+- [x] [Review][Patch] «Året ›»'s name is «Året, <heading>» («Året, Januar · 15 år · 2026»), but EXPERIENCE «Timeline» says «Året, november 2027, du er 16 år»; this story makes the link live, so the source should say what is built (the name is the engine's heading, AD-13) [.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/EXPERIENCE.md:131]
+- [x] [Review][Patch] The chart group's name «Inn og ut per måned» (`CHART_LABEL`) is missing from the draft-copy list in #291 [frontend/src/features/year/YearChart.tsx:39]
+- [x] [Review][Defer] The year end's post-it also uses `--elevation-resting` instead of `--elevation-stuck` [frontend/src/features/year/YearEndScreen.module.css:109] — deferred: pre-existing (Story 4.1), and this story's Never list rules out year-end changes
+
+#### Rejected
+
+- `false` — «Ut +0 kr» on a month with no spending is untracked: #291 already holds it as the group's copy question (the same as the year-end chips), and triage #16 sent it there.
+- `false` — «Året så langt, fra mai» is wrong when June is unknown between May and July: `close_month` runs at every month close (`pipeline.py:102`), so unknown months are always a prefix of the year (triage #2). The matrix row with a mid-year gap is a frozen spec row, and the fix would edit the spec.
+- `false` — All months unknown and none open gives fake «+0 kr» totals: `open_month(1)` runs before any setup step and `open_month(M + 1)` after each close (`pipeline.py:89,155`), so the open month always has running totals.
+- `false` — January is `unknown` when `current_month` is 0: the month is clamped to 1 and the ledger opens month 1 before any setup step.
+- `false` — Age 19 stays `current` after the life is completed: the frozen Decisions make month 60 the referenced month, so year 5 is the one shown.
+- `false` — No month with figures leaves the chart without a message: unreachable for the same reason as the all-unknown case (triage #18).
+- `false` — The timeline's month list and `aria-current` leave the accessibility tree: EXPERIENCE «Timeline» says the bar "is a duplicate target, hidden from screen readers", and «Året ›» carries the heading (triage #9).
+- `low` — A picked month index can carry over into a new calendar year: `/aaret` loads the envelope once and sends no actions, so the year only changes on a fresh load.
+- `low` — Unlock prices («Pris: 12 000 kr») have no sign: a price is not money moving, the year-end teaser does the same, and a minus sign would read as a debt.
+- `low` — `YearStatus.test.tsx` doesn't render Året under the result or event gate: `gateFor.test.ts` covers `FULL_SCREEN_GATES` (triage #11).
+- `low` — No test of «Året ›» from a result or year-end gate and back: «Tilbake» goes to `/hjem`, which rebuilds the gate from the server envelope; no failure was shown.
+- `false` — `aria-pressed` is the wrong pattern for picking one month: the Design Notes specify `<button aria-pressed>`; the fix would edit the spec.
+- `false` — Post-its read «Åpen» for options that can't be bought yet: the frozen Decisions define `open` as row month ≤ open month, and «Åpen» is draft copy in #291.
+- `false` — Tax and interest charged are sent but never shown: the frozen Decisions send five figures and show three (triage #5).
+- `false` — 12 and 5 are hardcoded (`LIFE_MONTHS`, `LIFE_AGES`, the bar width): no caller diverges (triage #4).
+- `false` — Every envelope carries the full `year` part: the frozen Decisions build it for every life with a month open; no endpoint is added by design.
+- `false`/`low` — The remaining duplicates of the items above, from other layers (the «fra mai» gap, the hidden timeline list, the stale index and the gate tests), were judged with them.

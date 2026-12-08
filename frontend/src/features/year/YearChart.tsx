@@ -54,6 +54,11 @@ function barHeight(amount: number, max: number, px: number): number {
   return Math.max(MIN_PX, Math.round((amount / max) * px));
 }
 
+/** A money colour key, a mark beside the word it keys (DESIGN «Money colours»). */
+function Key({ kind }: { kind: "in" | "out" | "rate" }) {
+  return <i className={styles.key} data-kind={kind} aria-hidden="true" />;
+}
+
 function hasFigures(month: YearMonth | null): month is Figured {
   return month !== null && !month.unknown && month.figures !== null;
 }
@@ -232,21 +237,21 @@ export function YearChart({ months, soFar, labels }: YearChartProps) {
           <div className={styles.detail} data-testid="year-detail">
             <div>
               <span>
-                <i className={styles.key} data-kind="in" aria-hidden="true" />
+                <Key kind="in" />
                 {IN_LABEL}
               </span>
               <b>{shown.figures.money_in.text}</b>
             </div>
             <div>
               <span>
-                <i className={styles.key} data-kind="out" aria-hidden="true" />
+                <Key kind="out" />
                 {OUT_LABEL}
               </span>
               <b>{shown.figures.money_out.text}</b>
             </div>
             <div>
               <span>
-                <i className={styles.key} data-kind="rate" aria-hidden="true" />
+                <Key kind="rate" />
                 {RATE_LABEL}
               </span>
               <b>{shown.figures.interest_earned.text}</b>
@@ -256,8 +261,10 @@ export function YearChart({ months, soFar, labels }: YearChartProps) {
       )}
       <p className={styles.soFar} data-testid="year-so-far">
         {SO_FAR_LABEL}
-        {from ? `, fra ${from}` : ""}: inn <b>{total.money_in.text}</b>, ut{" "}
-        <b>{total.money_out.text}</b>, rente <b>{total.interest_earned.text}</b>
+        {from ? `, fra ${from}` : ""}: <Key kind="in" />
+        inn <b>{total.money_in.text}</b>, <Key kind="out" />
+        ut <b>{total.money_out.text}</b>, <Key kind="rate" />
+        rente <b>{total.interest_earned.text}</b>
       </p>
       <details className={styles.table}>
         <summary>{TABLE_LABEL}</summary>
@@ -267,9 +274,18 @@ export function YearChart({ months, soFar, labels }: YearChartProps) {
             <thead>
               <tr>
                 <th scope="col">{MONTH_LABEL}</th>
-                <th scope="col">{IN_LABEL}</th>
-                <th scope="col">{OUT_LABEL}</th>
-                <th scope="col">{RATE_LABEL}</th>
+                <th scope="col">
+                  <Key kind="in" />
+                  {IN_LABEL}
+                </th>
+                <th scope="col">
+                  <Key kind="out" />
+                  {OUT_LABEL}
+                </th>
+                <th scope="col">
+                  <Key kind="rate" />
+                  {RATE_LABEL}
+                </th>
               </tr>
             </thead>
             <tbody>

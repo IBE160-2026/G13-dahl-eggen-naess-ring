@@ -1,9 +1,10 @@
 // /aaret through the real game store (Story 4.2): Året on the hub's month, under the
-// year-end gate, and the full-screen gates that send the player to /hjem. The client's calls
-// are mocked as in BankStatus.test.tsx.
+// year-end gate, the full-screen gates that send the player to /hjem, and a load that is
+// refused or fails. The client's calls are mocked as in BankStatus.test.tsx.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult } from "@/shared/api/client";
+import { OFFLINE_MESSAGE } from "@/shared/api/messages";
 import {
   COMPLETED_VIEW,
   NONE_ENVELOPE,
@@ -102,5 +103,28 @@ describe("/aaret, Året", () => {
     });
     render(<YearStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+  });
+
+  it("a refused load shows the h1 «Året» and the message in place of «Laster …»", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "refused",
+      status: 500,
+      error: { code: "internal", message: "Noe gikk galt. Prøv igjen.", state: null } as never,
+    });
+    render(<YearStatus />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Året" })).toBeInTheDocument();
+    expect(screen.getByText("Noe gikk galt. Prøv igjen.")).toBeInTheDocument();
+    expect(screen.queryByText("Laster …")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a failed load shows the h1 «Året» and the offline bar in place of «Laster …»", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "transport" });
+    render(<YearStatus />);
+    expect(await screen.findByText(OFFLINE_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Året" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Prøv igjen" })).toBeInTheDocument();
+    expect(screen.queryByText("Laster …")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

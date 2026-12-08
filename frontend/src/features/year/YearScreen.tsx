@@ -47,7 +47,7 @@ export function YearScreen({ year, calendar }: YearScreenProps) {
         <h2 id="year-life" className={styles.heading}>
           {LIFE_HEADING}
         </h2>
-        <ol className={styles.life}>
+        <ol className={styles.life} role="list">
           {year.life.map((age) => (
             <li key={age.age} data-current={age.current || undefined}>
               <span className={styles.lifeBar} aria-hidden="true">
@@ -66,7 +66,7 @@ export function YearScreen({ year, calendar }: YearScreenProps) {
         <h2 id="year-unlocks" className={styles.heading}>
           {UNLOCKS_HEADING}
         </h2>
-        <ul className={styles.notes}>
+        <ul className={styles.notes} role="list">
           {year.unlocks.map((row) => (
             <li
               key={row.option}

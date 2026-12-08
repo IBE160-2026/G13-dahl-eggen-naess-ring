@@ -240,3 +240,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
   summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
+
+## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
+  summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
+  evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.

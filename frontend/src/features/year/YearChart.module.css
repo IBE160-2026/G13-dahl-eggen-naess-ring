@@ -324,3 +324,10 @@ button.col:hover,
     outline-offset: -2px;
   }
 }
+
+/* The keys inline in the year so far and the table's column heads, before their word. */
+.soFar .key,
+.table .key {
+  margin-right: 4px;
+  vertical-align: -1px;
+}
