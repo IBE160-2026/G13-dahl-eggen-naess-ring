@@ -8,4 +8,6 @@ persistent_facts = [
   "When the work is an epic story, the spec file is committed together with the code, and the spec's Intent names the FR, NFR, AD and UX-DR IDs the story cites.",
   "If the build has to differ from the story or its source (PRD, ARCHITECTURE-SPINE.md, DESIGN.md or EXPERIENCE.md), record why in the spec and update the story and that source in the same branch.",
   "When offering a pull request, its title starts with `Story X.Y: ` and its body follows `.github/pull_request_template.md`.",
+  "When a review finds that a spec's frozen block (`<frozen-after-approval>`) disagrees with the code, ask the human in the same session whether the block or the code changes. If the block changes, update it there and add a line to the spec's Spec Change Log; don't leave it for a later issue (Epic 1 retro A2, #242).",
+  "Give every review layer the story's earlier Review Triage Logs (the spec's own, and earlier review logs for the story in `.logs/`), so findings already rejected aren't raised again unless something new changes them (Epic 1 retro A4, #242).",
 ]
