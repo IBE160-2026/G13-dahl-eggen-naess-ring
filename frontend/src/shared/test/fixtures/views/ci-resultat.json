@@ -1,5 +1,72 @@
 {
   "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 9500,
+        "amount_text": "9 500 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "directions": [
+      {
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "locked_reason": null,
+        "max": 9500,
+        "max_text": "9 500 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 9 500 kr.",
+        "range_hint": "Fra 1 kr til 9 500 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      }
+    ],
+    "entries": [
+      {
+        "amount": -9500,
+        "amount_text": "−9 500 kr",
+        "key": "out",
+        "text": "Kjøp"
+      },
+      {
+        "amount": 9500,
+        "amount_text": "9 500 kr",
+        "key": "move",
+        "text": "Flyttet til sparekontoen"
+      },
+      {
+        "amount": 19000,
+        "amount_text": "+19 000 kr",
+        "key": "in",
+        "text": "Penger inn"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+  },
   "calendar": {
     "age": 15,
     "calendar_month": 1,
@@ -27,6 +94,7 @@
   "event": null,
   "gift": null,
   "hub": {
+    "chips": [],
     "completed": null,
     "continue_label": "Fortsett til februar",
     "heading": "Hjem, januar",

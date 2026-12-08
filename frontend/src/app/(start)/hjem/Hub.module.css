@@ -1,6 +1,5 @@
-/* Surface 08 (mockup V.hjem and `.cta`, lines 137-139): one column; the CTA is fixed at
-   the bottom below 768px and sticky at the end from there. /hjem has no tab bar yet, so
-   the CTA sits at the bottom edge instead of above the tabs. */
+/* Surface 08 (mockup V.hjem and `.cta`, lines 137-139): one column; the CTA is fixed above
+   the tab bar below 768px (Story 3.1) and sticky at the end from there. */
 .hub {
   display: grid;
   max-width: 640px;
@@ -31,6 +30,14 @@
   margin-top: var(--space-5);
 }
 
+/* The month's chips under the sentence (Story 3.1). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
 .chromeGap {
   margin-top: var(--space-3);
 }
@@ -40,10 +47,11 @@
   font-weight: 700;
 }
 
+/* Above the tab bar: its 56px tabs and 1px top border, plus the safe area. */
 .cta {
   position: fixed;
   right: var(--space-4);
-  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  bottom: calc(57px + var(--space-3) + env(safe-area-inset-bottom));
   left: var(--space-4);
   z-index: 25;
 }

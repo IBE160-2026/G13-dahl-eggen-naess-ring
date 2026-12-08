@@ -23,7 +23,15 @@ from fastapi.testclient import TestClient
 
 from app.shared.api.errors import MESSAGES, ErrorCode
 from tests.conftest import SqlRunner
-from tests.helpers import PASSWORD, avatar_body, gift_body, sign_up_body, start_body, unique_ip
+from tests.helpers import (
+    PASSWORD,
+    avatar_body,
+    gift_body,
+    sign_up_body,
+    start_body,
+    transfer_body,
+    unique_ip,
+)
 
 ACTIONS = "/api/game/actions"
 NEW_PASSWORD = "et helt annet passord"
@@ -152,6 +160,36 @@ def test_an_action_on_the_other_players_game_is_game_changed(
 
     assert_game_refusal(response, 409, ErrorCode.game_changed, own)
     assert (footprint(sql, a), footprint(sql, b)) == (before_a, before_b)
+
+
+def _past_the_gift(client: TestClient, player: Player) -> dict[str, Any]:
+    """The look and the gift (saved in full) for `player`: the bank is open."""
+    assert player.playthrough_id is not None
+    with playing_as(client, player) as c:
+        assert c.post(ACTIONS, json=avatar_body(player.playthrough_id)).status_code == 200
+        response = c.post(ACTIONS, json=gift_body(player.playthrough_id, 0))
+    assert response.status_code == 200, response.text
+    state: dict[str, Any] = response.json()["state"]
+    return state
+
+
+def test_a_transfer_moves_only_my_money_and_naming_the_other_game_is_game_changed(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """Story 3.1: the bank and the transfer are per player."""
+    a, b = two
+    assert a.playthrough_id is not None and b.playthrough_id is not None
+    _past_the_gift(client, a)
+    own = _past_the_gift(client, b)
+    before_a = footprint(sql, a)
+    with playing_as(client, b) as c:
+        wrong = c.post(ACTIONS, json=transfer_body(a.playthrough_id, "savings", 10))
+        assert_game_refusal(wrong, 409, ErrorCode.game_changed, own)
+        moved = c.post(ACTIONS, json=transfer_body(b.playthrough_id, "savings", 10))
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["state"]["bank"]["accounts"][0]["amount"] == 10
+    assert footprint(sql, a) == before_a
+    assert game_state(client, a)["bank"]["accounts"][0]["amount"] == 0
 
 
 def test_a_start_naming_the_other_players_game_is_game_changed(

@@ -73,6 +73,7 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "month_steps",
         "continue_guards",
         "selection_proposers",
+        "rows",
     }
     ordered = {
         field.name
@@ -131,7 +132,10 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "avatar_choice": ([], LOOK),
     "gift_choice": ([LOOK], {"type": "gift_choice", "option": 0}),
     "event_choice": ([LOOK, PC], {"type": "event_choice", "option": 0}),
+    "transfer": ([LOOK, PC], {"type": "transfer", "source": "current", "amount": 5000}),
 }
+# A transfer to savings after the gift, so the month loop below credits interest.
+TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
 PREPARED_EVENT = {"event_choice": "E-006"}
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
@@ -223,7 +227,7 @@ def test_every_month_step_guard_and_proposer_keeps_to_its_own_section() -> None:
     kernel = build_kernel()
     content = content_set()
     state = _started(kernel, content)
-    for earlier in (LOOK, PC):
+    for earlier in (LOOK, PC, TO_SAVINGS):
         model = next(a.model for a in kernel.actions if a.type == earlier["type"])
         state = apply(state, model.model_validate(earlier), content, 7, kernel)
     while section(state, GameCore).current_month < 13:

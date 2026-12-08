@@ -72,6 +72,13 @@ const PATHS = {
       <path d="M3 10h18M16 15h2" />
     </>
   ),
+  // The savings account's row (mockup `i-piggy`, Story 3.1).
+  piggy: (
+    <>
+      <path d="M5 11a7 6 0 0 1 12-2h2v4l-2 1v3h-3v-2H9v2H6v-3a5 5 0 0 1-1-3z" />
+      <path d="M15 10.5v.1" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -1,5 +1,60 @@
 {
   "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 10938,
+        "amount_text": "10 938 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "directions": [
+      {
+        "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "max": 10938,
+        "max_text": "10 938 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 10 938 kr.",
+        "range_hint": "Fra 1 kr til 10 938 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      }
+    ],
+    "entries": [
+      {
+        "amount": 26,
+        "amount_text": "+26 kr",
+        "key": "rate",
+        "text": "Rente du har fått"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+  },
   "calendar": {
     "age": 19,
     "calendar_month": 12,
@@ -27,6 +82,25 @@
   "event": null,
   "gift": null,
   "hub": {
+    "chips": [
+      {
+        "amount": 26,
+        "kind": "interest",
+        "sheet": {
+          "bsu": "BSU er sparing til egen bolig og gir 5,61 % rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.",
+          "intro": "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
+          "lines": [
+            "10 912 kr",
+            "× 2,87 %",
+            "÷ 12 måneder",
+            "≈ 26 kr denne måneden"
+          ],
+          "pointer": "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
+          "title": "Rente"
+        },
+        "text": "+26 kr rente"
+      }
+    ],
     "completed": "Livet ditt er ferdig. Slutten kommer snart.",
     "continue_label": null,
     "heading": "Hjem, desember",

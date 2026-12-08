@@ -1,6 +1,7 @@
 slice account
 slice belongings
 slice life
+slice money
 slice playtest
 section core order=0 owner=kernel
 section draws order=1 owner=kernel
@@ -10,11 +11,13 @@ section results order=4 owner=kernel
 section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section life order=20 owner=life
+section money order=30 owner=money
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action start owner=kernel
+action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
 fact avatar_done order=25 owner=life
@@ -22,6 +25,7 @@ fact gift_done order=30 owner=life
 fact fixed_costs order=35 owner=life
 fact content_flags order=40 owner=life
 view_part avatar owner=life AvatarPart
+view_part bank owner=money BankPart
 view_part event owner=life EventPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
@@ -45,6 +49,7 @@ month open slot everyday_costs
 month open slot unexpected_expense
 month open slot debt
 month open slot savings_interest
+month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
 month open slot crisis_recheck
 month open kernel_step selection
 month continue slot planned_activities
@@ -54,6 +59,8 @@ month continue kernel_step close_month
 month after_last slot ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
+row_slot hub_month HubChipView
+row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life

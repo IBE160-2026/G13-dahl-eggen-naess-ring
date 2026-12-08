@@ -1,0 +1,60 @@
+/* EXPERIENCE «Amount entry»: the account forms' field (AccountForm.module.css) with «kr»
+   inside its right edge. */
+.field {
+  min-width: 0;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* «kr» sits inside the field's right padding, so the focus ring wraps both. */
+.box {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 50px;
+  padding: 0 calc(var(--space-4) + 28px) 0 var(--space-4);
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.invalid .input {
+  border: 2px solid var(--color-danger);
+}
+
+.unit {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  color: var(--color-ink-muted);
+  font-weight: 700;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.hint {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin-top: var(--space-1);
+  color: var(--color-danger);
+  font-size: 13px;
+  font-weight: 700;
+}

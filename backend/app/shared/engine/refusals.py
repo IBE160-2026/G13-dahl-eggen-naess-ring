@@ -26,6 +26,12 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "plan_changed": "turn",
         # Any action on a life that is no longer active (409).
         "game_ended": "turn",
+        # A money action's amount (Story 3.1, NFR-7), checked in this order (422): not
+        # whole kroner (any JSON number with a fraction part or a decimal point, never used
+        # in arithmetic), zero or below, then more than the source holds.
+        "amount_not_whole": "input",
+        "amount_not_positive": "input",
+        "amount_out_of_range": "input",
     }
 )
 

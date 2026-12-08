@@ -119,6 +119,22 @@ const CTA = { name: /Fortsett til februar/ };
 
 /** The wellbeing tile's (i) (Story 2.7). */
 const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" });
+/** Month 60's interest chip: the CI life keeps its savings to the end (ci-ferdig). */
+const CHIP = () => screen.getByRole("button", { name: COMPLETED_VIEW.hub!.chips[0].text });
+
+/** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other link. */
+function expectTabsAndMeny() {
+  const navs = screen.getAllByRole("navigation", { name: "Hovedmeny" });
+  expect(navs).toHaveLength(2);
+  for (const nav of navs) {
+    const labels = within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(labels).toEqual(["Hjem", "Penger"]);
+  }
+  const others = screen.getAllByRole("link").filter((link) => !link.closest("nav"));
+  expect(others.map((link) => link.textContent)).toEqual(["Meny"]);
+}
 
 describe("/hjem, the game root", () => {
   it("shows the hub: hidden h1, the timeline, the mirror, «Denne måneden» and one CTA", async () => {
@@ -142,9 +158,10 @@ describe("/hjem, the game root", () => {
     expect(month).toHaveTextContent(FIRST_SUMMARY);
     // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
     expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
-    // No area is built yet, so the scene has no stickers; «Meny» is the only link.
+    // No area is built yet, so the scene has no stickers; «Meny» is the only link outside
+    // the tabs, which show Hjem and Penger (Story 3.1).
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expectTabsAndMeny();
   });
 
   it("«Denne måneden» shows the quiet sentence in a quiet month", async () => {
@@ -183,6 +200,8 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Livsmål · LifeMode");
     expect(announce).not.toHaveBeenCalled();
     expect(getGameAnswer).toHaveBeenCalledOnce();
+    // A full-screen gate: no tabs (Story 3.1).
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("after a confirmed goal: focus on the look heading, the title, an announcement", async () => {
@@ -203,6 +222,8 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe("Utseende · LifeMode");
     expect(announce).toHaveBeenLastCalledWith(AVATAR_HEADING);
     expect(screen.getByRole("group", { name: "Utseende" })).toBeInTheDocument();
+    // A setup step is full screen: no tabs (AD-17).
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("resumes on the look step with no recap, the goal not asked, «Blå genser» checked", async () => {
@@ -244,6 +265,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(GIFT_HEADING);
     expect(announce.mock.calls.filter(([m]) => m === GIFT_HEADING)).toHaveLength(1);
     expect(screen.getByText("Hva gjør du med pengegaven?")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).toBeNull();
     // The gift's mirror wears the stored look.
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
       "var(--sc-look-4-hoodie)",
@@ -399,7 +421,8 @@ describe("/hjem, the game root", () => {
     expect(
       screen.getByRole("button", { name: /Reparere skjermen nå/ }),
     ).toHaveAccessibleDescription("Mangler 2 500 kr");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // The bank stays reachable under the event gate (Story 3.1).
+    expectTabsAndMeny();
   });
 
   it("closes the gift's result first, then shows the event with focus and one announcement", async () => {
@@ -714,7 +737,7 @@ describe("/hjem, the game root", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
-    expect(screen.getAllByRole("button")).toEqual([INFO()]);
+    expect(screen.getAllByRole("button")).toEqual([CHIP(), INFO()]);
     // The completed hub is a new gate: focus goes back to its h1, and it is announced with
     // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
@@ -729,8 +752,8 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    // No CTA: the wellbeing tile's (i) is the only button, on month 60's figures.
-    expect(screen.getAllByRole("button")).toEqual([INFO()]);
+    // No CTA: month 60's interest chip and the wellbeing tile's (i) are the only buttons.
+    expect(screen.getAllByRole("button")).toEqual([CHIP(), INFO()]);
     // Month 60's footer leads with the average (ci-ferdig).
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);

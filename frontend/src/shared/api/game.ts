@@ -11,7 +11,12 @@
 // «Prøver fortsatt …» and «Prøv igjen» shows. While offline nothing is sent or queued. Before
 // an input after `idle_refetch_s` or a return to the tab, the game is fetched first, and the
 // input is dropped if the game moved on. An answer naming a result opens the result gate.
-// These retries are the only timed requests (AD-10).
+// These retries are the only timed requests (AD-10). An amount refusal of the view the
+// player acted on is kept in the store for the amount field until the next action, and it
+// skips the chrome line, while an amount field is on screen (`holdAmountField`); with none,
+// it is a chrome notice, «Pengene ble ikke flyttet.» and the server's message. When the
+// refused view's `max` for the acted-on direction differs from the one shown, the field
+// shows the new range and the chrome line says another device changed it (Story 3.1).
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import {
@@ -25,6 +30,7 @@ import {
 } from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
   ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
@@ -41,13 +47,14 @@ import {
   setChrome,
   setOffline,
   setPendingAction,
+  setRefusal,
   setStillTrying,
   showLateResult,
   subscribe,
   type GameStoreState,
 } from "./store";
 
-export type { GameStoreState, PendingAction } from "./store";
+export type { GameStoreState, PendingAction, Refusal } from "./store";
 
 /** What a sendAction call came to. The screen only acts on `logged-out` (it routes);
  *  everything else is already in the store. `dropped`: the check before the input found the
@@ -76,6 +83,14 @@ const TURN_REFUSALS: ReadonlySet<string> = new Set([
   "plan_changed",
 ]);
 
+/** The amount refusals (Story 3.1): the amount field shows them, so they skip the chrome
+ *  line and its announcement. */
+export const AMOUNT_REFUSALS: ReadonlySet<string> = new Set([
+  "amount_not_whole",
+  "amount_not_positive",
+  "amount_out_of_range",
+]);
+
 // Used only before any envelope has named its client_times.
 const FALLBACK_TIMES = { saving_notice_s: 5, idle_refetch_s: 300 };
 
@@ -102,6 +117,8 @@ type Operation = {
 };
 
 let op: Operation | null = null;
+/** The amount fields on screen: an amount refusal goes to the field only while one is. */
+let amountFields = 0;
 let navigatorOffline = false;
 let transportOffline = false;
 let hidden = false;
@@ -224,6 +241,12 @@ function refusalMessage(code: string, message: string, view: PlayerView, shown: 
   return message;
 }
 
+/** The `max` of the bank direction an amount action moved money from, if it has one. */
+function sourceMax(view: PlayerView, action: GameAction): number | undefined {
+  if (action.type !== "transfer") return undefined;
+  return view.bank?.directions.find((d) => d.source === action.source)?.max;
+}
+
 function notice(message: string): void {
   setChrome(message);
   announce(message);
@@ -278,7 +301,22 @@ async function attemptAction(current: Operation): Promise<void> {
   if (view) {
     end(current, "refused");
     acceptView(view, result.seq);
-    notice(refusalMessage(result.error.code, result.error.message, view, shown));
+    const { code, message } = result.error;
+    // The field shows an amount refusal of the view the player acted on while it is on
+    // screen; with no field it is a chrome notice that says what didn't happen. A range
+    // that moved meanwhile (another device) is said in chrome as well. Another
+    // playthrough's refusal, and every other refusal, is chrome.
+    if (AMOUNT_REFUSALS.has(code) && view.playthrough_id === shown.playthrough_id) {
+      if (amountFields === 0) {
+        notice(`${NOT_MOVED_MESSAGE} ${message}`);
+        return;
+      }
+      setRefusal({ code, message });
+      const action = pending.action;
+      if (sourceMax(view, action) !== sourceMax(shown, action)) notice(OTHER_DEVICE_MESSAGE);
+      return;
+    }
+    notice(refusalMessage(code, message, view, shown));
     return;
   }
   // A refusal without a view (a bad body): ask for the current game once.
@@ -432,6 +470,7 @@ export function sendAction(action: GameAction, shown: PlayerView): Promise<SendO
     };
     op = current;
     setChrome(null);
+    setRefusal(null);
     setPendingAction({ action, request, stillTrying: false });
     announce(SAVING_MESSAGE);
     current.noticeTimer = setTimeout(() => {
@@ -442,6 +481,23 @@ export function sendAction(action: GameAction, shown: PlayerView): Promise<SendO
     }, times().saving_notice_s * 1000);
     void (needsRefetch() ? checkThenSend(current) : attemptAction(current));
   });
+}
+
+/** Clears the last refusal, e.g. when the player picks another transfer direction. */
+export function dismissRefusal(): void {
+  setRefusal(null);
+}
+
+/** An amount field is on screen until the returned release runs: an amount refusal that
+ *  lands meanwhile goes to the field, else it is a chrome notice. */
+export function holdAmountField(): () => void {
+  amountFields += 1;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    amountFields -= 1;
+  };
 }
 
 function onOnline(): void {

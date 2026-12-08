@@ -18,6 +18,7 @@ import {
 import type { GameApiResult, GameRequest, SequencedResult } from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
   ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
@@ -60,7 +61,8 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   clearAnnouncements: () => {},
 }));
 
-const { loadGame, onLoggedOut, retryNow, sendAction, useGame } = await import("./game");
+const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
+  await import("./game");
 const { reset } = await import("./reset");
 const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, subscribe } =
   await import("./store");
@@ -188,6 +190,111 @@ describe("sendAction", () => {
       expect(getSnapshot().pendingAction).toBeNull();
     },
   );
+
+  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range"])(
+    "the amount refusal %s takes its view and is kept for the field, with no chrome line",
+    async (code) => {
+      const release = holdAmountField();
+      try {
+        accept(RESULT_ENVELOPE);
+        announce.mockClear();
+        postAction.mockResolvedValue(refusal(422, code, HUB_VIEW));
+        const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+        expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+        expect(getSnapshot().envelope?.state).toEqual(HUB_VIEW);
+        expect(getSnapshot().refusal).toEqual({ code, message: "x" });
+        expect(getSnapshot().chrome).toBeNull();
+        // Only «Lagrer …» was announced: the field reads the refusal through its description.
+        expect(announce.mock.calls).toEqual([["Lagrer …"]]);
+        // The next action clears it.
+        postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+        await sendAction({ ...transfer, amount: 10 }, HUB_VIEW);
+        expect(getSnapshot().refusal).toBeNull();
+      } finally {
+        release();
+      }
+    },
+  );
+
+  it("an amount refusal with no amount field on screen is a chrome notice", async () => {
+    // The bank was left while the transfer saved: nothing would show the field's text.
+    const release = holdAmountField();
+    release();
+    release(); // a second release changes nothing
+    accept(RESULT_ENVELOPE);
+    // The server's real message for amount_out_of_range (backend MESSAGES).
+    const server = "Velg et beløp du har på kontoen du flytter fra.";
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "amount_out_of_range", message: server, state: HUB_VIEW } as never,
+    });
+    const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+    expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+    expect(getSnapshot().refusal).toBeNull();
+    const notice = `${NOT_MOVED_MESSAGE} ${server}`;
+    expect(notice).toBe(
+      "Pengene ble ikke flyttet. Velg et beløp du har på kontoen du flytter fra.",
+    );
+    expect(getSnapshot().chrome).toBe(notice);
+    expect(announce).toHaveBeenLastCalledWith(notice);
+  });
+
+  it("an amount refusal whose bank differs only in its entries has no chrome line", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      const other = { ...HUB_VIEW, bank: { ...HUB_VIEW.bank!, entries: [] } };
+      postAction.mockResolvedValue(refusal(422, "amount_out_of_range", other));
+      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "amount_out_of_range", message: "x" });
+      expect(getSnapshot().chrome).toBeNull();
+    } finally {
+      release();
+    }
+  });
+
+  it("an amount refusal whose range moved on another device is kept and said in chrome", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      // Savings fell to 300 kr meanwhile: the acted-on direction's max differs.
+      const bank = HUB_VIEW.bank!;
+      const moved = {
+        ...HUB_VIEW,
+        bank: {
+          ...bank,
+          directions: bank.directions.map((d) => (d.source === "savings" ? { ...d, max: 300 } : d)),
+        },
+      };
+      postAction.mockResolvedValue(refusal(422, "amount_out_of_range", moved));
+      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "amount_out_of_range", message: "x" });
+      expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+      expect(announce).toHaveBeenLastCalledWith(OTHER_DEVICE_MESSAGE);
+    } finally {
+      release();
+    }
+  });
+
+  it("another refusal is chrome only: no refusal for the field", async () => {
+    accept(EVENT_ENVELOPE);
+    postAction.mockResolvedValue(refusal(409, "wrong_month", HUB_VIEW));
+    await sendAction({ type: "event_choice", option: 1 }, EVENT_VIEW);
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+  });
+
+  it("an amount refusal naming another playthrough is chrome only", async () => {
+    accept(RESULT_ENVELOPE);
+    postAction.mockResolvedValue(refusal(422, "amount_out_of_range", NONE_VIEW));
+    const transfer = { type: "transfer", source: "savings", amount: 10 } as const;
+    expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+    expect(getSnapshot().refusal).toBeNull();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+  });
 
   it("a refusal with state null never touches the store, and asks GET /api/game once", async () => {
     postAction.mockResolvedValue(refusal(422, "invalid_input", null));
@@ -715,6 +822,7 @@ describe("the game store", () => {
       pendingAction: null,
       offline: false,
       chrome: null,
+      refusal: null,
       heldSeq: 0,
       lastAnswerAt: null,
     });

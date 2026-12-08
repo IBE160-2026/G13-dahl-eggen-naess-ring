@@ -1,0 +1,75 @@
+/* DESIGN «Money chip» (mockup `.chip`, `.k`, lines 143-150). The keys are the only place
+   the money colours appear: never as text colour. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-chip-family);
+  font-size: var(--font-chip-size);
+  font-weight: var(--font-chip-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A chip that opens a sheet: a muted border says it can be pressed (mockup `button.chip`). */
+.button {
+  padding-right: 8px;
+  border-color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-cobalt-soft);
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-ink-muted);
+}
+
+.key[data-key="in"] {
+  background: var(--color-money-in);
+}
+
+.key[data-key="out"] {
+  background: var(--color-money-out);
+}
+
+/* Interest has the round key. */
+.key[data-key="rate"] {
+  border-radius: var(--radius-full);
+  background: var(--color-money-rate);
+}
+
+/* The (i) inside the chip (mockup `.chip .info`). */
+.info {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+}
+
+.info svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
+}
+
+@media (forced-colors: active) {
+  .key {
+    forced-color-adjust: none;
+  }
+}

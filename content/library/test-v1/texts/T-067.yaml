@@ -1,0 +1,7 @@
+# Surface 17: a transaction, an unexpected expense (Story 3.5). (Story 3.1.) A draft the
+# group may polish.
+id: T-067
+version: 1
+kind: money
+key: entry.out_unexpected
+text: "Uventet utgift"

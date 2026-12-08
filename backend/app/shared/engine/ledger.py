@@ -9,14 +9,27 @@ part) from `FLOW_PARTS`:
 - `pay` takes money out of the current account (AD-9's FR-45 table, current-account row
   only; the card and the savings-cover rows come with Epics 3 and 7).
 - `transfer` moves money between the player's own accounts.
+- `add_interest` adds interest earned to an account (Story 3.1).
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
-remainder with ties to the earliest cause; `transfer` adds the amount to the target
-under its own cause. Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by
-`cause_order` (system causes by name, then choices by sequence number), never by dict
-order, because JSONB reorders keys. Parts always sum to the balance. A system cause
+remainder with ties to the earliest cause. `transfer` adds the amount to the target
+under its own cause, or, with `carry_parts=True` (a money action, Story 3.1), adds the
+parts it took from the source to the target cause by cause, so savings still trace back
+to the choice that put the money there (FR-39); the default keeps the pengegave's
+relabel to its choice. `add_interest` splits the interest over the account's parts in
+proportion by largest remainder (AD-9), so each cause's part grows with it.
+
+Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by `cause_order` (system
+causes by name, then choices by sequence number), never by dict order, because JSONB
+reorders keys. Parts always sum to the balance. A system cause
 names one of the rules in `SYSTEM_CAUSES`; a story that adds a rule moving money adds
 its name there, so the cause-link check (`causes.py`) knows it (F10, FR-36).
+
+Each call also appends one entry `{flow_class, part, amount, source, target, cause}` to
+the open month's `entries` (Story 3.1), which `open_month` empties: the bank lists them,
+so a later story's costs show there with no change to the `money` slice. A choice's
+money total is `in − out + earned − charged` of the calls it caused (AD-9), keyed by
+(flow class, part); interest counts each choice's share of it.
 
 The month loop calls `close_month(M)` as the last step of closing month M (AD-4, #116):
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
@@ -49,14 +62,23 @@ FLOW_PARTS: Mapping[FlowClass, frozenset[str]] = MappingProxyType(
         "internal": frozenset({"transfer"}),
     }
 )
-# Flow classes that count toward a choice's money total (AD-9: never internal or tax).
-_CHOICE_SIGN: Mapping[str, int] = MappingProxyType({"in": 1, "out": -1})
+# The (flow class, part) pairs that count toward a choice's money total, with their sign:
+# `in − out + earned − charged` (AD-9: never internal or tax).
+_CHOICE_SIGN: Mapping[tuple[str, str], int] = MappingProxyType(
+    {
+        **{("in", part): 1 for part in FLOW_PARTS["in"]},
+        **{("out", part): -1 for part in FLOW_PARTS["out"]},
+        ("interest", "earned"): 1,
+        ("interest", "charged"): -1,
+    }
+)
 
 SYSTEM = "system"
 CHOICE = "choice"
 # Every rule that moves money without a choice, by name (AD-9, F10). Story 2.3: the
-# pengegave. Later stories add theirs (wages, tax, interest, costs, ...).
-SYSTEM_CAUSES: frozenset[str] = frozenset({"pengegave"})
+# pengegave. Story 3.1: the player's transfers between their accounts (a money action is
+# never a choice) and savings interest. Later stories add theirs (wages, tax, costs, ...).
+SYSTEM_CAUSES: frozenset[str] = frozenset({"pengegave", "transfer", "savings_interest"})
 
 
 class LedgerError(Exception):
@@ -70,6 +92,20 @@ class Balance(BaseModel):
 
     amount: int = 0
     parts: dict[str, int] = {}
+
+
+class LedgerEntry(BaseModel):
+    """One ledger call of the open month (Story 3.1): what moved, from where to where,
+    and why. `source` is None for money from outside, `target` None for money leaving."""
+
+    model_config = ConfigDict(frozen=True)
+
+    flow_class: FlowClass
+    part: str
+    amount: int
+    source: Account | None
+    target: Account | None
+    cause: str
 
 
 class ClosedMonth(BaseModel):
@@ -92,8 +128,12 @@ class LedgerSection(BaseModel):
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
     totals: dict[str, dict[str, int]] = {}
-    # Each choice's money total, `in − out` of the calls it caused, by cause key.
+    # Each choice's money total, `in − out + earned − charged` of the calls it caused,
+    # by cause key.
     choice_money: dict[str, int] = {}
+    # The open month's ledger calls, oldest first (Story 3.1); a document from before it
+    # starts the list empty.
+    entries: list[LedgerEntry] = []
     # Every closed month's totals, oldest first (Story 2.6); a document from before it
     # starts the list empty.
     closed: list[ClosedMonth] = []
@@ -154,14 +194,33 @@ def _added(balance: Balance, amount: int, cause: str) -> Balance:
     return Balance(amount=balance.amount + amount, parts=_sorted_parts(parts))
 
 
-def _reduced(balance: Balance, amount: int) -> Balance:
-    if amount > balance.amount:
-        raise LedgerError(f"can't take {amount} from a balance of {balance.amount}")
+def _shares(balance: Balance, amount: int) -> dict[str, int]:
+    """`amount` split over the balance's parts in proportion (largest remainder)."""
     if sum(balance.parts.values()) != balance.amount:
         raise LedgerError("a balance's parts don't sum to its amount")
-    taken = largest_remainder(amount, balance.parts)
+    return largest_remainder(amount, balance.parts)
+
+
+def _taken(balance: Balance, amount: int) -> tuple[Balance, dict[str, int]]:
+    """The balance after `amount` is taken from every part in proportion, and the parts
+    taken."""
+    if amount > balance.amount:
+        raise LedgerError(f"can't take {amount} from a balance of {balance.amount}")
+    taken = _shares(balance, amount)
     parts = {cause: value - taken[cause] for cause, value in balance.parts.items()}
-    return Balance(amount=balance.amount - amount, parts=_sorted_parts(parts))
+    return Balance(amount=balance.amount - amount, parts=_sorted_parts(parts)), taken
+
+
+def _reduced(balance: Balance, amount: int) -> Balance:
+    return _taken(balance, amount)[0]
+
+
+def _added_parts(balance: Balance, shares: Mapping[str, int]) -> Balance:
+    parts = dict(balance.parts)
+    for cause, share in shares.items():
+        cause_order(cause)
+        parts[cause] = parts.get(cause, 0) + share
+    return Balance(amount=balance.amount + sum(shares.values()), parts=_sorted_parts(parts))
 
 
 def _checked(amount: int, flow_class: FlowClass, part: str) -> None:
@@ -172,18 +231,39 @@ def _checked(amount: int, flow_class: FlowClass, part: str) -> None:
 
 
 def _booked(
-    ledger: LedgerSection, amount: int, cause: str, flow_class: FlowClass, part: str
+    ledger: LedgerSection,
+    amount: int,
+    cause: str,
+    flow_class: FlowClass,
+    part: str,
+    *,
+    source: Account | None,
+    target: Account | None,
+    shares: Mapping[str, int] | None = None,
 ) -> LedgerSection:
-    """The month totals and the choice money after one call."""
+    """The month totals, the choice money and the entries after one call. `shares` are
+    the cause shares of an amount split over a balance's parts (interest); else the
+    whole amount is `cause`'s."""
     totals = {name: dict(parts) for name, parts in ledger.totals.items()}
     row = totals.setdefault(flow_class, {})
     row[part] = row.get(part, 0) + amount
     choice_money = dict(ledger.choice_money)
-    sign = _CHOICE_SIGN.get(flow_class)
-    if sign is not None and cause.startswith(f"{CHOICE}:"):
-        choice_money[cause] = choice_money.get(cause, 0) + sign * amount
+    sign = _CHOICE_SIGN.get((flow_class, part))
+    for share_cause, share in (shares if shares is not None else {cause: amount}).items():
+        if sign is not None and share and share_cause.startswith(f"{CHOICE}:"):
+            choice_money[share_cause] = choice_money.get(share_cause, 0) + sign * share
     ordered = {key: choice_money[key] for key in sorted(choice_money, key=cause_order)}
-    return ledger.model_copy(update={"totals": totals, "choice_money": ordered})
+    entry = LedgerEntry(
+        flow_class=flow_class,
+        part=part,
+        amount=amount,
+        source=source,
+        target=target,
+        cause=cause,
+    )
+    return ledger.model_copy(
+        update={"totals": totals, "choice_money": ordered, "entries": [*ledger.entries, entry]}
+    )
 
 
 def _ledger(state: BaseModel) -> LedgerSection:
@@ -197,8 +277,10 @@ def _ledger(state: BaseModel) -> LedgerSection:
 
 
 def open_month[S: BaseModel](state: S, month: int) -> S:
-    """Opens `month`: empty running totals and an empty result list."""
-    ledger = section(state, LedgerSection).model_copy(update={"month": month, "totals": {}})
+    """Opens `month`: empty running totals and entries, and an empty result list."""
+    ledger = section(state, LedgerSection).model_copy(
+        update={"month": month, "totals": {}, "entries": []}
+    )
     return reset_results(with_section(state, ledger), month)
 
 
@@ -221,7 +303,8 @@ def receive[S: BaseModel](
     _checked(amount, flow_class, part)
     ledger = _ledger(state)
     ledger = ledger.model_copy(update={"current": _added(ledger.current, amount, cause)})
-    return with_section(state, _booked(ledger, amount, cause, flow_class, part))
+    booked = _booked(ledger, amount, cause, flow_class, part, source=None, target="current")
+    return with_section(state, booked)
 
 
 def pay[S: BaseModel](state: S, amount: int, *, cause: str, flow_class: FlowClass, part: str) -> S:
@@ -230,7 +313,8 @@ def pay[S: BaseModel](state: S, amount: int, *, cause: str, flow_class: FlowClas
     cause_order(cause)
     ledger = _ledger(state)
     ledger = ledger.model_copy(update={"current": _reduced(ledger.current, amount)})
-    return with_section(state, _booked(ledger, amount, cause, flow_class, part))
+    booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=None)
+    return with_section(state, booked)
 
 
 def transfer[S: BaseModel](
@@ -242,15 +326,36 @@ def transfer[S: BaseModel](
     cause: str,
     flow_class: FlowClass,
     part: str,
+    carry_parts: bool = False,
 ) -> S:
-    """Money from one of the player's accounts to another, under `cause` in the target."""
+    """Money from one of the player's accounts to another. The target gets it under
+    `cause`, or, with `carry_parts`, under the causes it had in the source, in proportion."""
     _checked(amount, flow_class, part)
+    cause_order(cause)
     if source == target:
         raise LedgerError("a transfer needs two different accounts")
     ledger = _ledger(state)
-    moved = {
-        source: _reduced(getattr(ledger, source), amount),
-        target: _added(getattr(ledger, target), amount, cause),
-    }
-    ledger = ledger.model_copy(update=moved)
-    return with_section(state, _booked(ledger, amount, cause, flow_class, part))
+    reduced, taken = _taken(getattr(ledger, source), amount)
+    into = getattr(ledger, target)
+    added = _added_parts(into, taken) if carry_parts else _added(into, amount, cause)
+    ledger = ledger.model_copy(update={source: reduced, target: added})
+    booked = _booked(ledger, amount, cause, flow_class, part, source=source, target=target)
+    return with_section(state, booked)
+
+
+def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause: str) -> S:
+    """Interest earned on `account` (rule 2, Story 3.1), split over its parts in
+    proportion by largest remainder (AD-9). The caller names the rule as `cause`
+    (`system:savings_interest`; Story 3.2's BSU passes `system:bsu_interest`); each
+    choice's share adds to its money total as earned."""
+    _checked(amount, "interest", "earned")
+    ledger = _ledger(state)
+    balance = getattr(ledger, account)
+    if balance.amount <= 0:
+        raise LedgerError(f"no interest on an account of {balance.amount}")
+    shares = _shares(balance, amount)
+    ledger = ledger.model_copy(update={account: _added_parts(balance, shares)})
+    booked = _booked(
+        ledger, amount, cause, "interest", "earned", source=None, target=account, shares=shares
+    )
+    return with_section(state, booked)

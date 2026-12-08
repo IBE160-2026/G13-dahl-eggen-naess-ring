@@ -6,8 +6,8 @@ and validates it with `kernel.game_request_type` in strict JSON mode: unknown fi
 are ignored, and a missing field, a `null` or another type is `422 invalid_input`
 with `state: null`, its field paths without the union tag (`action.life_goal`). The
 pipeline's refusals (`409`, among them `wrong_step` while an earlier setup step is
-open, `422 request_id_reused`, `422 invalid_option`) carry the current view in
-`state`, so both routes declare `GameErrorEnvelope`. No `GET` writes game state.
+open, `422 request_id_reused`, `422 invalid_option`, the `422 amount_*` codes) carry
+the current view in `state`, so both routes declare `GameErrorEnvelope`. No `GET` writes game state.
 """
 
 from datetime import UTC, datetime
@@ -82,7 +82,7 @@ def build_game_router(kernel: Kernel) -> APIRouter:
     error_type = create_model(
         "GameErrorEnvelope",
         __doc__="A game refusal; `state` is the current view on `409`, "
-        "`422 request_id_reused` and `422 invalid_option`, else null.",
+        "`422 request_id_reused`, `422 invalid_option` and the `422 amount_*` codes, else null.",
         code=(ErrorCode, ...),
         message=(str, ...),
         state=(view_type | None, None),
@@ -101,7 +101,9 @@ def build_game_router(kernel: Kernel) -> APIRouter:
         },
         422: {
             "model": error_type,
-            "description": "`invalid_input` (state null), `request_id_reused` or `invalid_option`.",
+            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, "
+            "or a money action's amount: `amount_not_whole`, `amount_not_positive`, "
+            "`amount_out_of_range`.",
         },
         500: {
             "model": error_type,

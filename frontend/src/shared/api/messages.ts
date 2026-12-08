@@ -13,3 +13,16 @@ export const OTHER_DEVICE_MESSAGE = "Spillet ble oppdatert på en annen enhet.";
 export const FIGURES_CHANGED_MESSAGE = "Tallene i spillet er oppdatert. Se over og velg på nytt.";
 /** Where a 401 on a game route goes (AD-18). */
 export const LOGGED_OUT_HREF = "/logg-inn?utlogget=1";
+/** The amount field's own checks before sending (EXPERIENCE «Amount missing or not whole
+ *  kroner», Story 3.1): nothing typed, and anything that isn't a whole number. */
+export const AMOUNT_MISSING_MESSAGE = "Skriv et beløp.";
+export const AMOUNT_NOT_WHOLE_MESSAGE = "Skriv beløpet i hele kroner, uten øre.";
+/** A number too large to send exactly (above `Number.MAX_SAFE_INTEGER`): no source holds
+ *  it, and JSON would round it. */
+export const AMOUNT_TOO_LARGE_MESSAGE = "Beløpet er for stort.";
+/** Announced after a transfer when the newest transaction isn't this move (another
+ *  device's came after it). */
+export const MOVED_MESSAGE = "Pengene er flyttet.";
+/** Before the server's message, when an amount refusal lands after the player left the
+ *  screen with the field: the notice says what didn't happen. */
+export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";

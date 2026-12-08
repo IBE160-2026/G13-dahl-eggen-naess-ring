@@ -1,0 +1,7 @@
+# Surface 17: the savings account's name in the bank's account list. (Story 3.1.) A
+# draft the group may polish.
+id: T-056
+version: 1
+kind: money
+key: account.savings
+text: "Sparekonto"

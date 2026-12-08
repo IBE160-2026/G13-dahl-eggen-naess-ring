@@ -1,0 +1,56 @@
+/* DESIGN «Transaction row» (mockup `.tx`, lines 365-370). */
+.list {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-ink-muted);
+}
+
+.key[data-key="in"] {
+  background: var(--color-money-in);
+}
+
+.key[data-key="out"] {
+  background: var(--color-money-out);
+}
+
+.key[data-key="rate"] {
+  border-radius: var(--radius-full);
+  background: var(--color-money-rate);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .key {
+    forced-color-adjust: none;
+  }
+}

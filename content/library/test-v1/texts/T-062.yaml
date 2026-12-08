@@ -1,0 +1,6 @@
+# Surface 17: a transaction, a wage (Epic 6). (Story 3.1.) A draft the group may polish.
+id: T-062
+version: 1
+kind: money
+key: entry.in_wage
+text: "Lønn"

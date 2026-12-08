@@ -161,10 +161,27 @@
   summary: Report the Firefox crash upstream (Playwright or Mozilla) and add a canary that shows when a Playwright upgrade fixes it, so `dropAriaElementReflection` in `frontend/e2e/helpers.ts` can go.
   evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
   decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.
-
 - source_spec: `.docs/implementation-artifacts/spec-2-9-log-in-as-a-seeded-test-player.md`
   summary: The hub's «Denne måneden» says «Det skjedde noe denne måneden, og du tok et valg.» while the month's event still waits, since `backend/app/shared/engine/view.py:240` keys `summary_event` on a stored event, not on a chosen one.
   evidence: The dumped `ci-hendelse.json` (pending `event`, no results) has that summary. It doesn't show today, because the event gate hides the hub until the choice is made. It came with Story 2.6, not 2.9.
+
+## Deferred from: spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
+  summary: The hub's accounts tile (mockup V.hjem `.tile`, «Brukskonto» with the savings line and «Åpne banken») beside the wellbeing tile, and the bank in the right pane from 1100 px (UX-DR3; DESIGN «Phone, bank and job» in the device frame).
+  evidence: The hub has no tile grid and no pane yet (the wellbeing tile is full width, Story 2.7), so Story 3.1 reaches the bank through the Penger tab only. The tile also shows the savings target, which comes with Story 3.4 (FR-57).
+
+## Deferred from: code review of spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
+  summary: At 390 px the interest chip under «Denne måneden» sits partly behind the fixed CTA and the tab bar until the player scrolls (`frontend/src/app/(start)/hjem/Hub.module.css`).
+  evidence: Story 3.1 moved the CTA above the tab bar and added the chips; keyboard focus still scrolls the chip clear (`scroll-margin-bottom`). Tracked in #286; the fix is a hub layout choice (more room under the section, or a different CTA place).
+
+## Deferred from: code review of spec-3-1-pr-284-review-fixes.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-pr-284-review-fixes.md`
+  summary: Two e2e tests failed once and passed on a rerun in the local full run: `frontend/e2e/reset.spec.ts` (/glemt-passord axe, WebKit) and `frontend/e2e/continue.spec.ts` (Firefox).
+  evidence: Seen while verifying the review fixes of PR #284 on a loaded machine; neither file was changed by Story 3.1. If CI shows them again, they need a look at timing.
 
 ## Deferred from: review of PR #283, Story 8.1 (2026-12-08)
 

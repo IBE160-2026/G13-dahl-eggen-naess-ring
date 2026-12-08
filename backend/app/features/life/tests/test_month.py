@@ -234,6 +234,7 @@ def test_the_hub_names_the_month_and_the_next_one(kernel: Kernel) -> None:
         "summary": "Første valg.",
         "continue_label": "Fortsett til februar",
         "completed": None,
+        "chips": [],
     }
     assert shown.calendar.next_month_name == "Februar"
     assert shown.no_effect_actions == []

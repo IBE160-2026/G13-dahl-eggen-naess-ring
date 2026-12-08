@@ -20,6 +20,7 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    MONEY_ENTRY_KINDS,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -201,6 +202,21 @@ WELLBEING_TEXTS: list[tuple[str, str, str]] = [
     ("wellbeing", "stress.bad", "høyt"),
     ("wellbeing", "footer.threshold", "Trivselsmålet er {threshold}."),
     ("wellbeing", "footer.average", "Snittet ditt er {average}."),
+]
+
+# (kind, key, text) of the bank and the interest chip and sheet (Story 3.1), test wording.
+MONEY_TEXTS: list[tuple[str, str, str]] = [
+    ("money", "account.current", "Brukskonto"),
+    ("money", "account.current_sub", "Til hverdagen"),
+    ("money", "account.savings", "Sparekonto"),
+    ("money", "account.savings_sub", "{rate} rente i året"),
+    ("money", "entries_empty", "Ingenting ennå."),
+    *(("money", f"entry.{kind}", f"Post {kind}") for kind in MONEY_ENTRY_KINDS),
+    ("money", "chip.interest", "rente"),
+    ("money", "sheet.title", "Rente"),
+    ("money", "sheet.intro", "Banken betaler deg."),
+    ("money", "sheet.pointer", "Spar mer."),
+    ("money", "sheet.bsu", "BSU gir {rate} rente."),
 ]
 
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
@@ -480,6 +496,8 @@ _VALUES: dict[str, Any] = {
     "goal_target_save_big": 100000,
     "goal_buffer_debt_free": 30000,
     "experience_price": 60000,
+    "savings_interest_rate": "0.0287",
+    "bsu_interest_rate": "0.0561",
 }
 
 
@@ -519,7 +537,7 @@ def library(
     gift: dict[str, Any] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
-    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS
+    rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -550,6 +568,7 @@ def library(
                 "points",
                 "threshold",
                 "average",
+                "rate",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

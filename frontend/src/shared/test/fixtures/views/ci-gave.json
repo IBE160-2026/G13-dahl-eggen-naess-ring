@@ -1,5 +1,60 @@
 {
   "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 19000,
+        "amount_text": "19 000 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "directions": [
+      {
+        "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
+        "max": 19000,
+        "max_text": "19 000 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 19 000 kr.",
+        "range_hint": "Fra 1 kr til 19 000 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "locked_reason": "Du kan flytte penger når oppstarten er ferdig.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      }
+    ],
+    "entries": [
+      {
+        "amount": 19000,
+        "amount_text": "+19 000 kr",
+        "key": "in",
+        "text": "Penger inn"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+  },
   "calendar": {
     "age": 15,
     "calendar_month": 1,
@@ -61,6 +116,7 @@
     }
   },
   "hub": {
+    "chips": [],
     "completed": null,
     "continue_label": "Fortsett til februar",
     "heading": "Hjem, januar",

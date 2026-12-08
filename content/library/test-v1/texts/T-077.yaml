@@ -1,0 +1,8 @@
+# The interest sheet: the BSU rate from config, a plain sentence (not a link). (Story
+# 3.1.) A draft the group may polish.
+id: T-077
+version: 1
+kind: money
+key: sheet.bsu
+placeholders: [rate]
+text: "BSU er sparing til egen bolig og gir {rate} rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget."

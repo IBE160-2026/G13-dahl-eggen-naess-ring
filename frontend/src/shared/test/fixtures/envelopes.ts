@@ -73,6 +73,10 @@ export const QUIET_VIEW = stage(ciStille);
 /** «Denne måneden»'s sentence in a quiet month. */
 export const QUIET_SUMMARY = QUIET_VIEW.hub!.summary;
 
+/** February's interest chip (Story 3.1, UX-DR10/UX-DR16): the month opened on the
+ *  half-saved gift in savings, so rule 2 paid interest on it (ci-stille). */
+export const INTEREST_CHIP = QUIET_VIEW.hub!.chips[0];
+
 /** April opened by a continue from March: its drawn event waits, with a paid option
  *  locked with what it lacks, since the gift left the current account at 0
  *  (ci-hendelse). Month 1 never draws an event. */
@@ -121,6 +125,57 @@ export const WELLBEING_LATE: NonNullable<PlayerView["wellbeing"]> = {
   average: { value: 61, band: "good", word: "Det går bra" },
   footer: "Snittet ditt er 61. Trivselsmålet er 50.",
 };
+
+type BankPart = NonNullable<PlayerView["bank"]>;
+type Direction = BankPart["directions"][number];
+
+/** The bank (surface 17, Story 3.1) after the half-saved gift: the gift in savings,
+ *  nothing on the current account, and January's three entries (ci-resultat). */
+export const BANK: BankPart = HUB_VIEW.bank!;
+
+/** The engine's reason when a direction's source is empty (ci-resultat's current). */
+export const EMPTY_SOURCE_REASON = BANK.directions.find((d) => d.max < d.min)!.locked_reason!;
+
+const NBSP = "\u00a0";
+
+/** The engine's kroner format for a whole amount ≥ 0: «12 300 kr». */
+export const kr = (amount: number) =>
+  `${String(amount).replace(/\B(?=(\d{3})+$)/g, NBSP)}${NBSP}kr`;
+
+/** `text` with its last `from` replaced: a range text's upper bound. */
+function lastReplaced(text: string, from: string, to: string): string {
+  const at = text.lastIndexOf(from);
+  return at < 0 ? text : text.slice(0, at) + to + text.slice(at + from.length);
+}
+
+/** A dumped direction with another `max`: no seed user holds every balance, so a test
+ *  that needs one (after a transfer, or another device's change) sets it here, with the
+ *  dumped texts as the template. */
+function withMax(direction: Direction, max: number): Direction {
+  return {
+    ...direction,
+    max,
+    max_text: kr(max),
+    range_hint: lastReplaced(direction.range_hint, direction.max_text, kr(max)),
+    range_error: lastReplaced(direction.range_error, direction.max_text, kr(max)),
+    locked_reason: max < direction.min ? EMPTY_SOURCE_REASON : null,
+  };
+}
+
+/** The dumped bank with other balances and entries: a state no seed user reaches. */
+export function bank(current: number, savings: number, entries = BANK.entries): BankPart {
+  const amounts = { current, savings };
+  return {
+    ...BANK,
+    accounts: BANK.accounts.map((account) => ({
+      ...account,
+      amount: amounts[account.key],
+      amount_text: kr(amounts[account.key]),
+    })),
+    entries,
+    directions: BANK.directions.map((d) => withMax(d, amounts[d.source])),
+  };
+}
 
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
