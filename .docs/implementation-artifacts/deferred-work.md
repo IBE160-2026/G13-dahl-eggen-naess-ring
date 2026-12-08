@@ -176,3 +176,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
   summary: At 390 px the interest chip under «Denne måneden» sits partly behind the fixed CTA and the tab bar until the player scrolls (`frontend/src/app/(start)/hjem/Hub.module.css`).
   evidence: Story 3.1 moved the CTA above the tab bar and added the chips; keyboard focus still scrolls the chip clear (`scroll-margin-bottom`). Tracked in #286; the fix is a hub layout choice (more room under the section, or a different CTA place).
+
+## Deferred from: code review of spec-3-1-pr-284-review-fixes.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-1-pr-284-review-fixes.md`
+  summary: Two e2e tests failed once and passed on a rerun in the local full run: `frontend/e2e/reset.spec.ts` (/glemt-passord axe, WebKit) and `frontend/e2e/continue.spec.ts` (Firefox).
+  evidence: Seen while verifying the review fixes of PR #284 on a loaded machine; neither file was changed by Story 3.1. If CI shows them again, they need a look at timing.
