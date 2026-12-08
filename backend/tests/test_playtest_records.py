@@ -344,13 +344,16 @@ def test_a_test_account_is_never_recorded(
     assert record(sql, user_id) is None
 
 
-def test_a_record_holds_no_email_nickname_or_choice(
+def test_a_record_holds_no_email_code_nickname_or_choice(
     on_client: TestClient, sql: SqlRunner, clock: Clock
 ) -> None:
     email, user_id = join(on_client, sql)
     to_hub(on_client)
+    (code,) = sql(
+        "SELECT code FROM tester_codes WHERE normalized_address = :a", a=normalize_email(email)
+    )
     stored = str(tuple(record(sql, user_id)))
-    for secret in (email, "Mak", "gift", "look", "option"):
+    for secret in (email, code.code, "Mak", "gift", "look", "option"):
         assert secret not in stored, secret
 
 
@@ -485,16 +488,10 @@ def test_a_recorded_tester_deleting_the_account_counts_once(
     assert left_count(sql) == left + 1
 
 
-def test_the_inactivity_job_deletes_the_record_and_counts(
-    database_url: str,
-    on_client: TestClient,
-    playtest_settings: Settings,
-    sql: SqlRunner,
-    clock: Clock,
+def run_inactivity_job(
+    database_url: str, sql: SqlRunner, user_id: uuid.UUID, settings: Settings
 ) -> None:
-    left = left_count(sql)
-    _, user_id = join(on_client, sql)
-    to_hub(on_client)
+    """Makes `user_id` 13 months inactive, then runs the daily jobs with `settings`."""
     now = datetime.now(UTC)
     for table, column, key in (
         ("users", "last_active_at", "id"),
@@ -508,18 +505,47 @@ def test_the_inactivity_job_deletes_the_record_and_counts(
         )
 
     async def run() -> None:
-        engine = create_app_engine(database_url, playtest_settings.db_pool_size)
+        engine = create_app_engine(database_url, settings.db_pool_size)
         try:
-            await run_jobs_once(
-                engine, create_sessionmaker(engine), build_kernel(), playtest_settings, now
-            )
+            await run_jobs_once(engine, create_sessionmaker(engine), build_kernel(), settings, now)
         finally:
             await engine.dispose()
 
     asyncio.run(run())
     assert not sql("SELECT id FROM users WHERE id = :id", id=user_id)
+
+
+def test_the_inactivity_job_deletes_the_record_and_counts(
+    database_url: str,
+    on_client: TestClient,
+    playtest_settings: Settings,
+    sql: SqlRunner,
+    clock: Clock,
+) -> None:
+    left = left_count(sql)
+    _, user_id = join(on_client, sql)
+    to_hub(on_client)
+    run_inactivity_job(database_url, sql, user_id, playtest_settings)
     assert record(sql, user_id) is None
     assert left_count(sql) == left + 1
+
+
+def test_the_inactivity_job_with_the_switch_off_deletes_the_record_but_does_not_count(
+    database_url: str,
+    on_client: TestClient,
+    settings: Settings,
+    sql: SqlRunner,
+    clock: Clock,
+) -> None:
+    # A listed tester recorded during the playtest, deleted by the job after the switch
+    # is turned off: the record goes, and the deletion isn't counted (AD-15).
+    left = left_count(sql)
+    _, user_id = join(on_client, sql)
+    to_hub(on_client)
+    assert record(sql, user_id) is not None
+    run_inactivity_job(database_url, sql, user_id, settings)
+    assert record(sql, user_id) is None
+    assert left_count(sql) == left
 
 
 def test_a_deletion_without_a_record_is_not_counted(

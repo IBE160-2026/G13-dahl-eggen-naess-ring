@@ -769,7 +769,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 
 **Given** I am in `/meny`
 **When** I choose «Slett bruker», confirm, and enter my current password
-**Then** one `delete_account(session, user_id, kernel)` deletes the user row and every child row by cascade (sessions, reset links and any table later stories add) and runs every slice's registered on-account-deleted hook after its `DELETE … RETURNING`, in the same transaction, each called as `hook(session, deleted)` with `deleted = DeletedUser(user_id, normalized_email, is_test, playtest_records)` (Story 10.1 registers the playtest records' one, and replaced `removed` with the switch), every device is logged out, and I land on `/`
+**Then** one `delete_account(session, user_id, kernel, playtest_records=…)` deletes the user row and every child row by cascade (sessions, reset links and any table later stories add) and runs every slice's registered on-account-deleted hook after its `DELETE … RETURNING`, in the same transaction, each called as `hook(session, deleted)` with `deleted = DeletedUser(user_id, normalized_email, is_test, playtest_records)` (Story 10.1 registers the playtest records' one, and replaced `removed` with the switch), every device is logged out, and I land on `/`
 **And** the same address can sign up again, and a wrong password gives `403 wrong_password` with nothing deleted
 
 **Given** I enter a wrong current password in «Slett bruker»
@@ -2630,7 +2630,7 @@ So that we can measure the success metrics in §7.1 (FR-50).
 
 **Given** `PLAYTEST_RECORDS` is on
 **When** the pipeline confirms an action
-**Then** one `records.on_action(session, user, before, after, action, now)` updates the account's record in the same transaction: time to the first real choice (from sign-up), session lengths (time between confirmed actions within an in-game year, not counting gaps above the configured 10 minutes), play days in Europe/Oslo, the highest month per playthrough, completed playthroughs with ending, goal and net savings at 20, playing again, starting over, months with applied activities, months whose activities differ from the month before, plan time, and invitations whose activity was applied
+**Then** one `records.on_action(session, user, before, after, action, now, kernel)` updates the account's record in the same transaction: time to the first real choice (from sign-up), session lengths (time between confirmed actions within an in-game year, not counting gaps above 10 minutes, a constant in the playtest slice), play days in Europe/Oslo, the highest month per playthrough, completed playthroughs with ending, goal and net savings at 20, playing again, starting over, months with applied activities, months whose activities differ from the month before, plan time, and invitations whose activity was applied
 **And** all times come from the server's `now`, records are never rebuilt from `action_log`, and they hold no choices, game content, email address or nickname
 
 **Given** the metric definitions in PRD §7.1 (#82)

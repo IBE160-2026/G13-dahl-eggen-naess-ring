@@ -51,7 +51,8 @@ RECORDS = PlaytestRecord.__table__
 COUNTERS = PlaytestCounter.__table__
 COUNTER_ID = 1
 
-# A longer gap between two actions is a break, not play (FR-50: "configuration").
+# A longer gap between two actions is a break, not play (FR-50). A constant, not a
+# setting: the hook gets no settings.
 SESSION_GAP = timedelta(minutes=10)
 OSLO = "Europe/Oslo"
 MONTHS_PER_YEAR = 12
@@ -116,9 +117,6 @@ def updated(
     day: date,
 ) -> Record:
     """The record after one confirmed action. Pure: `now` and its Oslo `day` come in."""
-    # The action that first makes a record mid-life (the switch turned on later) may
-    # follow earlier, unrecorded choices, so it never times the first choice.
-    existed = record is not None
     record = record or Record()
     after_core = section(after, GameCore)
     new_playthrough = (
@@ -158,8 +156,11 @@ def updated(
         }
     )
 
+    # Timed only when the record saw the account's first start: a record first made later
+    # (mid-life, or at a new life, with the switch turned on after) may follow unrecorded
+    # choices, on its first action and every later one.
     first_choice_s = record.first_choice_s
-    if first_choice_s is None and (existed or new_playthrough):
+    if first_choice_s is None and entries[0].started == "first":
         known = set() if before is None or new_playthrough else set(result_ids(before))
         if any(entry_id not in known for entry_id in result_ids(after)):
             first_choice_s = max(0, int((now - created_at).total_seconds()))

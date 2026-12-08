@@ -19,7 +19,7 @@ Make the 3-day playtest with 10-20 invited 18-20-year-old testers measurable, fa
 
 - **Records hold only what serves a metric:**
   - time from account creation to the first confirmed real choice (server time)
-  - session lengths: gaps between confirmed actions within one in-game year, ignoring gaps above a configurable 10 minutes
+  - session lengths: gaps between confirmed actions within one in-game year, ignoring gaps above 10 minutes (a constant in the slice)
   - play days as Europe/Oslo dates
   - the highest month per playthrough
   - completed playthroughs with ending, goal and net savings at 20

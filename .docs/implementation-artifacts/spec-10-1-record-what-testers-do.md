@@ -90,6 +90,37 @@ context:
 - Given a recorded tester deletes the account and signs up again, when they play, then a new row exists and `testers_left` is not lowered.
 - Given `schema` tests, when they run, then the new tables have RLS and the migration head matches the models.
 
+### Review Findings
+
+Code review of PR #295 (2026-12-08, sarahnaess), after rebasing onto `main` with Story 4.1 merged. Four layers ran: Blind Hunter, Edge Case Hunter, Verification Gap and Acceptance Auditor. No acceptance criterion is broken.
+
+- [x] [Review][Patch] `first_choice_s` is still set by the second action on a record first made mid-life. Triage #3 only stopped the action that makes the record, and on the next one `existed` is True. All four layers found this. [backend/app/features/playtest/records.py:162]
+- [x] [Review][Patch] No test runs the inactivity job with the switch off. Passing `playtest_records=True` in `jobs.py` keeps every test green. [backend/app/features/account/jobs.py:76]
+- [x] [Review][Patch] Some docs still give the old signatures:
+  - `delete_account(session, user_id, kernel)` in the spine's shell-hooks row and at the start of its "Account deletion" rule, and in the Story 1.7 AC in `epics.md`
+  - `records.on_action(…, now)` without `kernel` in the Story 10.1 AC
+
+  [.docs/planning-artifacts/epics.md:2633]
+- [x] [Review][Patch] The spine's ER diagram draws `users ||--o| playtest_records`, though the text says there is no foreign key, and it has no attribute block for the table. [ARCHITECTURE-SPINE.md:448]
+- [x] [Review][Patch] The privacy test doesn't check that the tester code is absent from the record, though AD-15 names it. [backend/tests/test_playtest_records.py]
+- [x] [Review][Patch] PRD FR-50 still calls the 10-minute gap "(configuration)", and the Story 10.1 AC says "the configured 10 minutes". The spec chose a constant (triage #9), so the source has to say so as well (CLAUDE.md: a deviation from the source is written into the source in the same PR). [prd.md FR-50]
+- [x] [Review][Defer] An account marked `is_test` after it was recorded keeps its record until it is deleted. Story 10.2's export must filter on `users.is_test`, or `playtest mark-test` must delete the record. [backend/app/features/playtest/records.py:204] — deferred: belongs in Story 10.2.
+- [x] [Review][Defer] Stories 3.6, 4.4, 5.2, 6.1 and 6.2 have no AC telling them to fill the record; it is only in 10.1's "As built" note. New fields on `PlaythroughEntry` need defaults so that rows already written still validate. [.docs/planning-artifacts/epics.md] — deferred: the fix edits other stories.
+
+**Rejected:**
+- A playthrough started while the switch was off merges into the old entry. false: this needs a second playthrough, which only Story 4.6 allows (triage #16).
+- `ended` gets the label `play_again` and is not recorded. false: nothing sets `ended` before Story 4.6 (triage #12).
+- After `clear-game-data`, a new start gets another `first` entry. low: the clear runs before testers arrive (triage #17).
+- `merged_facts(...)["life_goal"]` can raise `KeyError`. false: `life` always registers the fact, and `kernel_order.txt` guards it.
+- `year_seconds` raises `IndexError` above month 60. false: `LAST_MONTH = 60` completes the life.
+- The hook adds extra round trips per action. low: a few single-row queries while the playtest runs (triage #10).
+- `DeletedUser.playtest_records` puts a slice name into the kernel. false: AD-15's contract already had a playtest field (`removed`), and the spine records why.
+- The test hooks were moved to orders 110/120. low: cosmetic.
+- The `Clock` fixture replaces `datetime` in `app.shared.api.game`. low: the module only calls `datetime.now`, and its annotations are evaluated at import.
+- The switch-off test-account test adds nothing. low: it covers the AC's "one test each" and is harmless.
+- `test_kernel.py` registers lock callables with `add_on_action`. low: the test only checks orders (triage #18).
+- The deletion hook deletes even with the switch off. false: this is deliberate and documented (NFR-3, AD-15).
+
 ## Implementation Notes
 
 - The real `playtest` slice now registers its on-account-deleted hook at order 10. The hook-order tests in `tests/test_delete_account.py` and `tests/test_jobs.py` moved their own hooks to 110 and 120.
@@ -99,7 +130,7 @@ context:
 - **`before`** is None for a start with no playthrough before. A new playthrough is `before is None` or another `playthrough_id`, so Story 4.6 only has to pass the old state: `_start_kind` already gives `play_again` after an ending and `start_over` before 20, with a unit test.
 - **Seconds per in-game year are kept per playthrough** (`year_seconds`, five ints, in each playthrough entry), since gaps only count within one playthrough; summing them is up to the export. An action's year is the year of the month it was taken in (a continue from 12 is in year 1). Each counted gap is rounded to whole seconds.
 - **Working fields:** `last_action_at` and `last_month` (the previous action) make the gap rule work without `action_log`.
-- **The switch turned on mid-life:** a non-start action with no entry starts an entry with `started: null`, and the action that first makes a record mid-life never sets `first_choice_s`, since earlier choices went unrecorded.
+- **The switch turned on mid-life:** a non-start action with no entry starts an entry with `started: null`, and a record whose first entry didn't start as `first` never sets `first_choice_s`, on its first action or any later one, since earlier choices went unrecorded (changed in the code review of PR #295: the second action used to set it).
 - **Oslo dates come from Postgres** (`timezone('Europe/Oslo', now)`): the slim image and Windows have no `tzdata`, and adding a dependency for one date wasn't worth it.
 - **The deletion hook always deletes the record**, the switch off included, so a record never outlives its account (NFR-3); only the count is gated. The counter is an upsert on its one row, so a missing row can't block a deletion.
 - **A failing on-action hook** is re-raised as a `RuntimeError`, like `delete_account`'s, so an `AppError` from a hook can't be committed by the request session.

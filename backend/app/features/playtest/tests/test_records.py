@@ -72,6 +72,39 @@ def test_a_record_first_seen_mid_life_starts_an_unknown_entry() -> None:
         savings_after=0,
     )[0]
     assert apply(None, before, chose, T0).first_choice_s is None
+    # Nor does a later choice on that record: the earlier ones are still unrecorded.
+    chose_again = append_result(
+        after,
+        choice=2,
+        event_id="E-002",
+        option=0,
+        lines=[],
+        current_before=0,
+        current_after=0,
+        savings_before=0,
+        savings_after=0,
+    )[0]
+    assert apply(new, after, chose_again, T0 + timedelta(minutes=1)).first_choice_s is None
+
+
+def test_a_record_first_seen_at_a_new_life_never_times_the_first_choice() -> None:
+    # The switch turned on after the old life's choices: the new life's start is not the
+    # account's first, so its first choice isn't either.
+    started = state(1)
+    new = apply(None, state(30), started, T0)
+    assert [e.started for e in new.playthroughs] == ["start_over"]
+    chose = append_result(
+        started,
+        choice=1,
+        event_id="E-001",
+        option=0,
+        lines=[],
+        current_before=0,
+        current_after=0,
+        savings_before=0,
+        savings_after=0,
+    )[0]
+    assert apply(new, started, chose, T0 + timedelta(minutes=1)).first_choice_s is None
 
 
 def test_only_gaps_from_zero_to_ten_minutes_count() -> None:

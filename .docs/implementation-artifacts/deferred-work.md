@@ -230,3 +230,13 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
   summary: The config `unlock_table` holds only each FR-18 row's opening month and age, not its offer-message month, the summer job's repeat months (30, 42) or the experience's closing month (56).
   evidence: PRD FR-18's table has those columns; Story 5.3 reads the same table to open the options and send the offers, and will need to add them.
+
+## Deferred from: code review of spec-10-1-record-what-testers-do.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
+  summary: An account marked `users.is_test` after it was recorded keeps its `playtest_records` row until the account is deleted. `records.on_action` only stops new writes.
+  evidence: `backend/app/features/playtest/records.py` `on_action` returns early for `is_test` and never deletes the row. Story 10.2's export must filter on `users.is_test`, or `playtest mark-test` must delete the record.
+
+- source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
+  summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
+  evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
