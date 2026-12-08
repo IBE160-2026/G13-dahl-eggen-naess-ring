@@ -6,13 +6,19 @@ open month's transactions newest first (the kernel ledger's `entries`, so a late
 costs show here with no change to this slice), and the transfer's two directions. Each
 direction carries `min`, `max` and `step` as integers with formatted strings, the range
 hint and the out-of-range text (engine constants filled by `format_kroner`, never library
-templates), and the reason it is locked: nothing to move (`max < min`), or a life that is
-no longer active. The part is null with no playthrough.
+templates), and the reason it is locked: a life that is no longer active, the start's
+setup steps still open (the transfer is refused `wrong_step` then), or nothing to move
+(`max < min`). The part is null with no playthrough. A transaction whose `entry.<kind>`
+text a pinned library lacks shows the engine's generic text for its key, so the view
+never fails on it.
 
 The `hub_month` row builds the interest chip under «Denne måneden»: only when the interest
 step ran for the open month on savings above 0, even when it came to 0 kr («shown as it
 is», FR-22); with savings at 0 there is no chip. Its sheet carries the engine's four
-lines, whose last equals the ledger's `interest/earned` for the month.
+lines, whose last equals the ledger's `interest/earned` for the month: «= 12 kr denne
+måneden» when balance × rate / 12 is whole kroner, else «≈ 24 kr denne måneden». The
+rate line shows the rate the step used (`InterestRecord.rate`), the config's for a
+record written before it was kept.
 """
 
 from decimal import Decimal
@@ -20,10 +26,16 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.features.money.engine.interest import MONTHS_PER_YEAR
+from app.features.money.engine.interest import MONTHS_PER_YEAR, is_whole
 from app.features.money.engine.section import MoneySection
-from app.features.money.engine.transfer import MIN_AMOUNT, STEP, TARGETS, transfer_max
-from app.shared.engine.content_model import LibraryVersion
+from app.features.money.engine.transfer import (
+    MIN_AMOUNT,
+    STEP,
+    TARGETS,
+    TransferSource,
+    transfer_max,
+)
+from app.shared.engine.content_model import ContentIdMissing, LibraryVersion
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import (
     format_kroner,
@@ -43,14 +55,25 @@ RANGE_ERROR = "Velg et beløp fra {min} til {max}."
 # Why a direction is locked (EXPERIENCE «No amount possible»).
 LOCKED_EMPTY = "Du har ingen penger å flytte herfra."
 LOCKED_ENDED = "Livet er ferdig, så du kan ikke flytte penger."
+LOCKED_SETUP = "Du kan flytte penger når oppstarten er ferdig."
 # The interest sheet's calculation, after the balance line (UX-DR16).
 SHEET_RATE_LINE = "× {rate}"
 SHEET_MONTHS_LINE = f"÷ {MONTHS_PER_YEAR} måneder"
 SHEET_TOTAL_LINE = "= {amount} denne måneden"
+# The last line when balance × rate / 12 isn't whole kroner, so the amount is rounded.
+SHEET_ROUNDED_LINE = "≈ {amount} denne måneden"
 
 # A transaction's colour key (DESIGN «Transaction row»): money in, money out, interest,
 # or a move between the player's own accounts.
 EntryKey = Literal["in", "out", "rate", "move"]
+# Each key's generic text, for a transaction whose `entry.<kind>` text a pinned library
+# lacks (an older library, or a part added after it was frozen).
+ENTRY_FALLBACK: dict[EntryKey, str] = {
+    "in": "Penger inn",
+    "out": "Penger ut",
+    "rate": "Rente",
+    "move": "Flyttet",
+}
 
 
 class AccountView(BaseModel):
@@ -77,7 +100,7 @@ class EntryView(BaseModel):
 class TransferDirectionView(BaseModel):
     """One direction of the transfer (UX-DR44): from `source` to `target`."""
 
-    source: Account
+    source: TransferSource
     target: Account
     min: int
     max: int
@@ -121,11 +144,21 @@ def entry_kind(entry: LedgerEntry) -> str:
     return f"{entry.flow_class}_{entry.part}"
 
 
+def _entry_text(library: LibraryVersion, entry: LedgerEntry, key: EntryKey) -> str:
+    """The entry's `entry.<kind>` text, or its key's generic text when the library lacks it."""
+    try:
+        return _text(library, f"entry.{entry_kind(entry)}")
+    except ContentIdMissing:
+        return ENTRY_FALLBACK[key]
+
+
 def _entry_view(library: LibraryVersion, entry: LedgerEntry) -> EntryView:
-    text = _text(library, f"entry.{entry_kind(entry)}")
     if entry.flow_class == "internal":
         return EntryView(
-            key="move", text=text, amount=entry.amount, amount_text=format_kroner(entry.amount)
+            key="move",
+            text=_entry_text(library, entry, "move"),
+            amount=entry.amount,
+            amount_text=format_kroner(entry.amount),
         )
     if entry.flow_class == "interest":
         signed = entry.amount if entry.part == "earned" else -entry.amount
@@ -134,13 +167,31 @@ def _entry_view(library: LibraryVersion, entry: LedgerEntry) -> EntryView:
         signed, key = entry.amount, "in"
     else:
         signed, key = -entry.amount, "out"
-    return EntryView(key=key, text=text, amount=signed, amount_text=format_signed_kroner(signed))
+    return EntryView(
+        key=key,
+        text=_entry_text(library, entry, key),
+        amount=signed,
+        amount_text=format_signed_kroner(signed),
+    )
 
 
-def _direction(state: BaseModel, source: Account, active: bool) -> TransferDirectionView:
+def _locked_reason(active: bool, set_up: bool, most: int) -> str | None:
+    """Why no amount can be sent from a source holding `most`, or None."""
+    if not active:
+        return LOCKED_ENDED
+    if not set_up:
+        return LOCKED_SETUP
+    if most < MIN_AMOUNT:
+        return LOCKED_EMPTY
+    return None
+
+
+def _direction(
+    state: BaseModel, source: TransferSource, active: bool, set_up: bool
+) -> TransferDirectionView:
     most = transfer_max(state, source)
     texts = {"min": format_kroner(MIN_AMOUNT), "max": format_kroner(most)}
-    locked = LOCKED_ENDED if not active else LOCKED_EMPTY if most < MIN_AMOUNT else None
+    locked = _locked_reason(active, set_up, most)
     return TransferDirectionView(
         source=source,
         target=TARGETS[source],
@@ -157,12 +208,14 @@ def _direction(state: BaseModel, source: Account, active: bool) -> TransferDirec
 
 
 def build_bank(vctx: ViewContext) -> BankPart | None:
-    """Null with no playthrough; both directions locked once the life isn't active."""
+    """Null with no playthrough; both directions locked during the setup steps and once
+    the life isn't active."""
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
         return None
     book = section(state, LedgerSection)
     active = section(state, GameCore).status == "active"
+    set_up = bool(vctx.facts["gift_done"])
     rate = format_percent(config.figures.savings_interest_rate.value)
     accounts = [
         AccountView(
@@ -184,7 +237,7 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         accounts=accounts,
         entries=[_entry_view(library, entry) for entry in reversed(book.entries)],
         entries_empty=_text(library, "entries_empty"),
-        directions=[_direction(state, source, active) for source in TARGETS],
+        directions=[_direction(state, source, active, set_up) for source in TARGETS],
     )
 
 
@@ -198,7 +251,8 @@ def build_interest_chip(vctx: ViewContext) -> HubChipView | None:
     if record is None or record.month != month or record.basis <= 0:
         return None
     figures = config.figures
-    rate: Decimal = figures.savings_interest_rate.value
+    rate: Decimal = record.rate if record.rate is not None else figures.savings_interest_rate.value
+    total = SHEET_TOTAL_LINE if is_whole(record.basis, rate) else SHEET_ROUNDED_LINE
     sheet = InterestSheetView(
         title=_text(library, "sheet.title"),
         intro=_text(library, "sheet.intro"),
@@ -206,7 +260,7 @@ def build_interest_chip(vctx: ViewContext) -> HubChipView | None:
             format_kroner(record.basis),
             SHEET_RATE_LINE.format(rate=format_percent(rate)),
             SHEET_MONTHS_LINE,
-            SHEET_TOTAL_LINE.format(amount=format_kroner(record.amount)),
+            total.format(amount=format_kroner(record.amount)),
         ],
         pointer=_text(library, "sheet.pointer"),
         bsu=_text(library, "sheet.bsu", {"rate": format_percent(figures.bsu_interest_rate.value)}),

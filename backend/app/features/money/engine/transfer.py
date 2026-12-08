@@ -27,8 +27,13 @@ from app.shared.engine.state import section
 
 # The system cause of a transfer (AD-9: a money action is never a choice).
 TRANSFER_CAUSE = ledger.system_cause("transfer")
-# Each source and the account its money goes to.
-TARGETS: dict[Account, Account] = {"current": "savings", "savings": "current"}
+# The accounts a transfer moves money from (FR-22). Its own type, not `Account`: when
+# Story 3.2 adds `bsu` to the ledger's accounts, a transfer from the BSU is still refused
+# by request validation (`422 invalid_input`), since a BSU deposit and withdrawal are
+# their own actions (rule 9).
+TransferSource = Literal["current", "savings"]
+# Each source and the account its money goes to; a test checks every source has one.
+TARGETS: dict[TransferSource, Account] = {"current": "savings", "savings": "current"}
 # The smallest amount and the step of a transfer, in kroner (UX-DR44).
 MIN_AMOUNT = 1
 STEP = 1
@@ -38,11 +43,11 @@ class TransferAction(ActionModel):
     """Move `amount` kroner from `source` to the other account."""
 
     type: Literal["transfer"]
-    source: Account
+    source: TransferSource
     amount: StrictInt | StrictFloat
 
 
-def transfer_max(state: BaseModel, source: Account) -> int:
+def transfer_max(state: BaseModel, source: TransferSource) -> int:
     """The most a transfer from `source` can move: what it holds (the view's `max`)."""
     return getattr(section(state, LedgerSection), source).amount
 

@@ -35,7 +35,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from types import MappingProxyType
-from typing import Annotated, Any, Union, get_args
+from typing import Annotated, Any, Union, get_args, get_type_hints
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
@@ -50,7 +50,7 @@ from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
 from app.shared.engine.state import CORE, GameCore
-from app.shared.engine.view import HUB_MONTH, ViewBase
+from app.shared.engine.view import HUB_MONTH, HubChipView, ViewBase
 from app.shared.engine.wellbeing import WellbeingSection
 
 # The owner of the kernel's own registrations.
@@ -98,11 +98,13 @@ MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
 MONTH_SLOTS: tuple[str, ...] = tuple(name for _, kind, name in MONTH_STEPS if kind == SLOT)
 DECEMBER_SLOT = "december_bsu"
 
-# The view-row slots (AD-21): shared surfaces whose rows come from the slices, each
-# `build(vctx) -> row | None`, in `order`. Story 3.1: `hub_month`, the chips under
-# «Denne måneden» on Hjem (`HubChipView`). The year end, the recap and the ending join
-# with their stories.
-ROW_SLOTS: tuple[str, ...] = (HUB_MONTH,)
+# The view-row slots (AD-21): shared surfaces whose rows come from the slices, each slot
+# with its row model; a row is `build(vctx) -> Model | None`, in `order`. `build()` checks
+# each row's declared return type once, so `view()` takes the rows as they come. Story
+# 3.1: `hub_month`, the chips under «Denne måneden» on Hjem. The year end, the recap and
+# the ending join with their stories.
+ROW_SLOTS: dict[str, type[BaseModel]] = {HUB_MONTH: HubChipView}
+_ROW_SLOT_PLACES = {row_slot: place for place, row_slot in enumerate(ROW_SLOTS)}
 
 
 class KernelError(Exception):
@@ -387,6 +389,15 @@ class Kernel:
         """The rows of view-row slot `row_slot`, in order."""
         return tuple(row for row in self.rows if row.row_slot == row_slot)
 
+    def build_rows(self, vctx: Any) -> dict[str, list[BaseModel]]:
+        """Every view-row slot's rows for `vctx`, in order, the ones that built None left
+        out: the one place `view()` builds rows. Each is its slot's model (`build()`)."""
+        built: dict[str, list[BaseModel]] = {}
+        for row_slot in ROW_SLOTS:
+            rows = (row.build(vctx) for row in self.slot_rows(row_slot))
+            built[row_slot] = [row for row in rows if row is not None]
+        return built
+
     def proposers(self, kind: str) -> tuple[Propose, ...]:
         """The selection proposers of `kind`, in order."""
         return tuple(p.propose for p in self.selection_proposers if p.kind == kind)
@@ -443,14 +454,28 @@ class Kernel:
             f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
             for p in self.selection_proposers
         ]
-        for row_slot in ROW_SLOTS:
-            lines.append(f"row_slot {row_slot}")
+        for row_slot, row_model in ROW_SLOTS.items():
+            lines.append(f"row_slot {row_slot} {row_model.__name__}")
             lines += [
                 f"row {r.row_slot} order={r.order} owner={r.owner} {_qualname(r.build)}"
                 for r in self.slot_rows(row_slot)
             ]
         lines += [f"seed_scenario {s.name} owner={s.owner}" for s in self.seed_scenarios]
         return lines
+
+
+def _check_row_type(row: ViewRow) -> None:
+    """A row's `build` must declare that it returns its slot's model or None."""
+    model = ROW_SLOTS[row.row_slot]
+    try:
+        returned = get_type_hints(row.build).get("return")
+    except NameError:
+        returned = None
+    if set(get_args(returned)) != {model, type(None)}:
+        raise KernelError(
+            f"a {row.row_slot!r} row of {row.owner!r} must return {model.__name__} | None, "
+            f"not {returned!r}"
+        )
 
 
 def _qualname(fn: Callable[..., Any]) -> str:
@@ -697,6 +722,7 @@ class KernelBuilder:
         for row in self._rows:
             if row.row_slot not in ROW_SLOTS:
                 raise KernelError(f"view-row slot {row.row_slot!r} isn't one the kernel defines")
+            _check_row_type(row)
         for row_slot in ROW_SLOTS:
             orders = [row.order for row in self._rows if row.row_slot == row_slot]
             _unique_orders(f"view-row slot {row_slot!r}", orders)
@@ -731,7 +757,7 @@ class KernelBuilder:
             selection_proposers=tuple(
                 sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
             ),
-            rows=tuple(sorted(self._rows, key=lambda r: (ROW_SLOTS.index(r.row_slot), r.order))),
+            rows=tuple(sorted(self._rows, key=lambda r: (_ROW_SLOT_PLACES[r.row_slot], r.order))),
             seed_scenarios=tuple(self._seed_scenarios),
         )
 

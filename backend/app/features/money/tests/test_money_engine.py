@@ -10,7 +10,7 @@ recorded for the purpose, so the cause shares can be followed.
 import json
 import uuid
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import pytest
 from pydantic import BaseModel, ConfigDict
@@ -18,19 +18,19 @@ from pydantic import BaseModel, ConfigDict
 from app.features.money import contrib
 from app.features.money.engine.interest import monthly_interest
 from app.features.money.engine.section import InterestRecord, MoneySection
-from app.features.money.engine.transfer import TransferAction
+from app.features.money.engine.transfer import TARGETS, TransferAction, TransferSource
 from app.shared.engine import ledger
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection, record_choice
-from app.shared.engine.content_model import MONEY_ENTRY_KINDS
+from app.shared.engine.content_model import MONEY_ENTRY_KINDS, ContentSet
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import LedgerSection, choice_cause, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.tests.engine_fixtures import config, content_set, library
 
 SEED = 99
 GIFT = system_cause("pengegave")
@@ -100,8 +100,9 @@ def _continue(state: Any) -> Any:
     return apply(state, action, content_set(), SEED, KERNEL)
 
 
-def _view(state: Any) -> Any:
-    return view(state, content_set(), KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+def _view(state: Any, content: ContentSet | None = None) -> Any:
+    shown = content if content is not None else content_set()
+    return view(state, shown, KERNEL, nickname="Ola", start_versions=("v1", "v1"))
 
 
 def _book(state: Any) -> LedgerSection:
@@ -186,6 +187,22 @@ def test_a_transfer_on_a_finished_life_is_game_ended() -> None:
     assert _refused(state, 100) == "game_ended"
 
 
+def test_every_transfer_source_has_a_target() -> None:
+    assert set(get_args(TransferSource)) == set(TARGETS)
+    assert TransferAction.model_fields["source"].annotation == TransferSource
+
+
+@pytest.mark.parametrize("source", ["bsu", "loan"])
+def test_a_source_that_isnt_a_transfer_source_is_invalid_input(source: str) -> None:
+    """A transfer moves money between the current account and savings only, also once
+    Story 3.2 adds `bsu` to the ledger's accounts (rule 9 has its own actions)."""
+    model = KERNEL.game_request_type
+    base = {"request_id": str(uuid.uuid4()), "playthrough_id": None, "month": 1}
+    body = {**base, "action": {"type": "transfer", "source": source, "amount": 12}}
+    with pytest.raises(ValueError):
+        model.model_validate_json(json.dumps(body), strict=True)
+
+
 def test_a_transfer_is_strict_about_its_type() -> None:
     model = KERNEL.game_request_type
     base = {"request_id": str(uuid.uuid4()), "playthrough_id": None, "month": 1}
@@ -245,7 +262,9 @@ def test_the_step_runs_on_the_balance_when_the_month_opens_and_records_it() -> N
             cause=system_cause("savings_interest"),
         )
     ]
-    assert section(state, MoneySection).interest == InterestRecord(month=2, basis=5048, amount=12)
+    assert section(state, MoneySection).interest == InterestRecord(
+        month=2, basis=5048, amount=12, rate=Decimal("0.0287")
+    )
 
 
 def test_small_savings_earn_0_kr_with_no_ledger_call() -> None:
@@ -253,12 +272,16 @@ def test_small_savings_earn_0_kr_with_no_ledger_call() -> None:
     book = _book(state)
     assert book.savings.amount == 100
     assert book.entries == [] and "interest" not in book.totals
-    assert section(state, MoneySection).interest == InterestRecord(month=2, basis=100, amount=0)
+    assert section(state, MoneySection).interest == InterestRecord(
+        month=2, basis=100, amount=0, rate=Decimal("0.0287")
+    )
 
 
 def test_no_savings_still_records_the_month() -> None:
     state = _continue(_started(current=500))
-    assert section(state, MoneySection).interest == InterestRecord(month=2, basis=0, amount=0)
+    assert section(state, MoneySection).interest == InterestRecord(
+        month=2, basis=0, amount=0, rate=Decimal("0.0287")
+    )
 
 
 def test_interest_is_split_over_the_savings_causes() -> None:
@@ -323,6 +346,49 @@ def test_every_ledger_part_has_an_entry_text() -> None:
                 assert f"{flow_class}_{part}" in MONEY_ENTRY_KINDS
 
 
+def _without_text(key: str) -> ContentSet:
+    """The test content with library v1 missing the money text `key`, as a pinned older
+    library would be."""
+    base = library()
+    texts = {id_: item for id_, item in base.texts.items() if item.key != key}
+    return ContentSet(
+        configs={"v1": config()}, libraries={"v1": base.model_copy(update={"texts": texts})}
+    )
+
+
+@pytest.mark.parametrize(
+    ("missing", "make", "key", "text"),
+    [
+        ("entry.in_other", lambda: _started(current=1000), "in", "Penger inn"),
+        (
+            "entry.out_purchases",
+            lambda: ledger.pay(
+                _started(current=1000), 250, cause=GIFT, flow_class="out", part="purchases"
+            ),
+            "out",
+            "Penger ut",
+        ),
+        ("entry.interest_earned", lambda: _continue(_started(savings=5048)), "rate", "Rente"),
+        ("entry.to_savings", lambda: _transfer(_started(current=1000), 400), "move", "Flyttet"),
+    ],
+)
+def test_an_entry_whose_text_the_library_lacks_shows_its_keys_generic_text(
+    missing: str, make: Any, key: str, text: str
+) -> None:
+    """GET never fails on a pinned library that lacks an `entry.<kind>` text."""
+    newest = _view(make(), _without_text(missing)).bank.entries[0]
+    assert (newest.key, newest.text) == (key, text)
+
+
+def test_the_setup_steps_lock_both_directions_with_their_reason() -> None:
+    """Before the gift is done the engine refuses a transfer (`wrong_step`), so the view
+    offers none: both directions are locked, also the one with money in it."""
+    bank = _view(_started(current=1000, gift_done=False)).bank
+    reasons = [d.locked_reason for d in bank.directions]
+    assert reasons == ["Du kan flytte penger når oppstarten er ferdig."] * 2
+    assert bank.directions[0].max == 1000
+
+
 def test_an_empty_source_locks_its_direction() -> None:
     bank = _view(_started(current=500)).bank
     assert bank.directions[1].max == 0
@@ -346,17 +412,51 @@ def test_the_interest_chip_opens_the_sheet_with_the_ledgers_figure() -> None:
     state = _continue(_started(savings=5048))
     (chip,) = _view(state).hub.chips
     assert (chip.kind, chip.amount, chip.text) == ("interest", 12, f"+12{NBSP}kr rente")
+    # 5 048 × 2,87 % ÷ 12 = 12,07…, rounded to 12 kr: the last line says «≈».
     assert chip.sheet.lines == [
         f"5{NBSP}048{NBSP}kr",
         f"× 2,87{NBSP}%",
         "÷ 12 måneder",
-        f"= 12{NBSP}kr denne måneden",
+        f"≈ 12{NBSP}kr denne måneden",
     ]
-    assert chip.sheet.lines[-1] == f"= {_book(state).totals['interest']['earned']}{NBSP}kr" + (
+    assert chip.sheet.lines[-1] == f"≈ {_book(state).totals['interest']['earned']}{NBSP}kr" + (
         " denne måneden"
     )
     assert chip.sheet.bsu == f"BSU gir 5,61{NBSP}% rente."
     assert (chip.sheet.title, chip.sheet.pointer) == ("Rente", "Spar mer.")
+
+
+def test_an_exact_interest_reads_equals() -> None:
+    """120 000 × 2,87 % ÷ 12 is exactly 287 kr: no rounding, so «=»."""
+    state = _continue(_started(savings=120_000))
+    (chip,) = _view(state).hub.chips
+    assert chip.sheet.lines[-1] == f"= 287{NBSP}kr denne måneden"
+    assert _book(state).totals["interest"] == {"earned": 287}
+
+
+def test_the_sheet_uses_the_rate_the_step_used() -> None:
+    """A config rate changed after the month opened can't make the lines disagree: the
+    sheet shows the record's rate, and the lines add up to the record's amount."""
+    state = _continue(_started(savings=10_000))
+    record = section(state, MoneySection).interest
+    assert record is not None and record.rate == Decimal("0.0287")
+    other = record.model_copy(update={"rate": Decimal("0.06"), "amount": 50})
+    (chip,) = _view(with_section(state, MoneySection(interest=other))).hub.chips
+    assert chip.sheet.lines == [
+        f"10{NBSP}000{NBSP}kr",
+        f"× 6{NBSP}%",
+        "÷ 12 måneder",
+        f"= 50{NBSP}kr denne måneden",
+    ]
+
+
+def test_a_record_from_before_the_rate_was_kept_uses_the_configs() -> None:
+    state = _continue(_started(savings=10_000))
+    record = section(state, MoneySection).interest
+    assert record is not None
+    older = record.model_copy(update={"rate": None})
+    (chip,) = _view(with_section(state, MoneySection(interest=older))).hub.chips
+    assert chip.sheet.lines[1:] == [f"× 2,87{NBSP}%", "÷ 12 måneder", f"≈ 24{NBSP}kr denne måneden"]
 
 
 def test_a_small_interest_shows_as_it_is() -> None:

@@ -28,7 +28,7 @@ sentence. Their kinds (`HubChipKind`) are the hub's own, apart from the result's
 
 import uuid
 from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from pydantic import BaseModel
 
@@ -439,13 +439,9 @@ def view(
     results: list[ResultView] = []
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
-        chips: list[HubChipView] = []
-        for row in kernel.slot_rows(HUB_MONTH):
-            chip = row.build(vctx)
-            if chip is not None and not isinstance(chip, HubChipView):
-                raise TypeError(f"a {HUB_MONTH} row of {row.owner!r} built a {type(chip)}")
-            if chip is not None:
-                chips.append(chip)
+        rows = kernel.build_rows(vctx)
+        # The kernel checked each row's model at build (AD-21).
+        chips = cast(list[HubChipView], rows[HUB_MONTH])
         hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname, chips)
         records = {record.seq: record for record in section(state, ChoicesSection).records}
         results = [

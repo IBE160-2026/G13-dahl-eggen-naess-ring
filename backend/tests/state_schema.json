@@ -180,7 +180,7 @@
         "type": "object"
       },
       "InterestRecord": {
-        "description": "What the savings interest step did when `month` opened: the savings balance it\nran on (`basis`) and the interest it credited (rule 2), 0 kr included.",
+        "description": "What the savings interest step did when `month` opened: the savings balance it\nran on (`basis`), the yearly rate it used (`rate`) and the interest it credited\n(rule 2), 0 kr included. The interest sheet reads the rate from here, so a config\nrate changed mid-month can't make its lines disagree; a record written before the\nrate was kept has none, and the sheet falls back to the config's.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -193,6 +193,21 @@
           "month": {
             "title": "Month",
             "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rate"
           }
         },
         "required": [

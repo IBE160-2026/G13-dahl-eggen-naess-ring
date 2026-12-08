@@ -1730,10 +1730,27 @@ def test_a_transfer_amount_of_another_type_is_invalid_input(
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
+@pytest.mark.parametrize("source", ["bsu", "loan"])
+def test_a_transfer_from_an_account_that_isnt_a_source_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, source: str
+) -> None:
+    """Only the current account and savings are transfer sources, also after Story 3.2
+    adds `bsu` to the ledger's accounts (spec 3.1 review fixes' matrix)."""
+    state, _ = _saved(client, gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _transfer(client, state, source, 1)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
 def test_a_transfer_before_the_gift_is_the_wrong_step(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
     state = _gift_state(gifting)
+    # The bank offers none: both directions are locked with the setup's reason.
+    reasons = {d["locked_reason"] for d in state["bank"]["directions"]}
+    assert reasons == {"Du kan flytte penger når oppstarten er ferdig."}
     before = game_rows(sql, gifting["account"]["email"])
     response = _transfer(client, state, "current", 1)
     assert_game_refusal(response, 409, ErrorCode.wrong_step, state)
@@ -1802,9 +1819,17 @@ def test_continue_credits_interest_and_the_hub_shows_the_chip(
     earned = row.state["ledger"]["totals"]["interest"]["earned"]
     assert chip["kind"] == "interest" and chip["amount"] == earned
     assert chip["text"] == f"+{earned}{NBSP}kr rente"
-    assert chip["sheet"]["lines"][-1] == f"= {earned}{NBSP}kr denne måneden"
+    # The gift's savings × 2,87 % ÷ 12 isn't whole kroner, so the last line says «≈».
+    assert (savings * 287) % 120_000 != 0
+    assert chip["sheet"]["lines"][-1] == f"≈ {earned}{NBSP}kr denne måneden"
     assert row.state["ledger"]["savings"]["amount"] == savings + earned
-    assert row.state["money"]["interest"] == {"month": 2, "basis": savings, "amount": earned}
+    # The record keeps the rate it used, as a quoted string (AD-6).
+    assert row.state["money"]["interest"] == {
+        "month": 2,
+        "basis": savings,
+        "amount": earned,
+        "rate": "0.0287",
+    }
 
 
 def test_a_document_from_before_story_3_1_loads_and_plays_on(

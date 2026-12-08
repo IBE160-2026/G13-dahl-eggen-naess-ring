@@ -392,7 +392,7 @@ def test_interest_is_split_by_largest_remainder_and_counts_for_each_choice() -> 
         carry_parts=True,
     )
     # 5 kr over 2 and 1: 3.33 and 1.67, so 3 and 2 (the larger remainder gets the krone).
-    state = ledger.add_interest(state, 5, account="savings")
+    state = ledger.add_interest(state, 5, account="savings", cause=system_cause("savings_interest"))
     book = section(state, LedgerSection)
     assert book.savings == ledger.Balance(amount=8, parts={"choice:1": 5, "choice:2": 3})
     assert book.totals["interest"] == {"earned": 5}
@@ -403,7 +403,26 @@ def test_interest_is_split_by_largest_remainder_and_counts_for_each_choice() -> 
 
 def test_interest_on_an_empty_account_is_a_ledger_error() -> None:
     with pytest.raises(LedgerError, match="no interest"):
-        ledger.add_interest(_with_money(100), 1, account="savings")
+        ledger.add_interest(
+            _with_money(100), 1, account="savings", cause=system_cause("savings_interest")
+        )
+
+
+def test_interest_books_the_cause_its_caller_names() -> None:
+    """The caller names the rule (Story 3.2's BSU passes its own), never a fixed one."""
+    state = ledger.receive(_with_money(), 100, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        100,
+        source="current",
+        target="savings",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    state = ledger.add_interest(state, 1, account="savings", cause=system_cause("pengegave"))
+    assert section(state, LedgerSection).entries[-1].cause == system_cause("pengegave")
 
 
 def test_charged_interest_counts_against_a_choice() -> None:

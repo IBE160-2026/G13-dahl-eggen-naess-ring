@@ -343,10 +343,11 @@ def transfer[S: BaseModel](
     return with_section(state, booked)
 
 
-def add_interest[S: BaseModel](state: S, amount: int, *, account: Account) -> S:
+def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause: str) -> S:
     """Interest earned on `account` (rule 2, Story 3.1), split over its parts in
-    proportion by largest remainder (AD-9). The entry's cause is the rule
-    `savings_interest`; each choice's share adds to its money total as earned."""
+    proportion by largest remainder (AD-9). The caller names the rule as `cause`
+    (`system:savings_interest`; Story 3.2's BSU passes `system:bsu_interest`); each
+    choice's share adds to its money total as earned."""
     _checked(amount, "interest", "earned")
     ledger = _ledger(state)
     balance = getattr(ledger, account)
@@ -354,7 +355,6 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account) -> S:
         raise LedgerError(f"no interest on an account of {balance.amount}")
     shares = _shares(balance, amount)
     ledger = ledger.model_copy(update={account: _added_parts(balance, shares)})
-    cause = system_cause("savings_interest")
     booked = _booked(
         ledger, amount, cause, "interest", "earned", source=None, target=account, shares=shares
     )

@@ -37,7 +37,7 @@ from app.shared.engine.state import (
     upgrade,
     with_section,
 )
-from app.shared.engine.view import pending_for, view
+from app.shared.engine.view import ChipView, HubChipView, pending_for, view
 from app.shared.tests.engine_fixtures import content_set
 
 
@@ -430,8 +430,20 @@ def test_build_refuses_a_bad_effect_handler(register: Any, message: str) -> None
         builder.build()
 
 
-def _no_row(vctx: Any) -> None:
+def _no_row(vctx: Any) -> HubChipView | None:
     return None
+
+
+def _untyped_row(vctx):  # type: ignore[no-untyped-def]
+    return None
+
+
+def _wrong_row(vctx: Any) -> ChipView | None:
+    return None
+
+
+def _never_none_row(vctx: Any) -> HubChipView:
+    return HubChipView(kind="interest", amount=0, text="")
 
 
 @pytest.mark.parametrize(
@@ -445,10 +457,23 @@ def _no_row(vctx: Any) -> None:
             lambda b: (b.add_row("hub_month", 10, _no_row), b.add_row("hub_month", 10, _no_row)),
             "view-row slot 'hub_month'",
         ),
+        (
+            lambda b: b.add_row("hub_month", 10, _wrong_row),
+            "'hub_month' row of 'stub' must return HubChipView | None",
+        ),
+        (
+            lambda b: b.add_row("hub_month", 10, _untyped_row),
+            "'hub_month' row of 'stub' must return HubChipView | None",
+        ),
+        (
+            lambda b: b.add_row("hub_month", 10, _never_none_row),
+            "'hub_month' row of 'stub' must return HubChipView | None",
+        ),
     ],
 )
 def test_build_refuses_a_bad_view_row(register: Any, message: str) -> None:
-    """Story 3.1: an unknown row slot and a repeated order in one slot are refused."""
+    """Story 3.1: an unknown row slot, a repeated order in one slot and a row whose build
+    doesn't declare its slot's model (`ROW_SLOTS`) are refused, once, at build."""
     builder = KernelBuilder()
     builder.add_slice("stub")
     with pytest.raises(KernelError, match=message):

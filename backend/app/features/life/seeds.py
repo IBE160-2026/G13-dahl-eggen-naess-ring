@@ -92,19 +92,28 @@ def first_free_option(goal: LifeGoal, until_month: int) -> SeedRule:
 
 
 def seed_facts(state: BaseModel | None, view: BaseModel) -> dict[str, Any]:
-    """The facts a target names: `month`, `age`, `status`, `pending` and `balance` (the
-    current account in kroner). With no playthrough only `status` and `pending` have a
-    value."""
+    """The facts a target names: `month`, `age`, `status`, `pending`, `balance` (the
+    current account in kroner) and `savings` (the savings account in kroner, Story 3.1).
+    With no playthrough only `status` and `pending` have a value."""
     shown: Any = view
     if state is None:
-        return {"month": None, "age": None, "status": "none", "pending": "none", "balance": None}
+        return {
+            "month": None,
+            "age": None,
+            "status": "none",
+            "pending": "none",
+            "balance": None,
+            "savings": None,
+        }
     core = section(state, GameCore)
+    book = section(state, LedgerSection)
     return {
         "month": core.current_month,
         "age": shown.calendar.age if shown.calendar is not None else None,
         "status": core.status,
         "pending": shown.pending,
-        "balance": section(state, LedgerSection).current.amount,
+        "balance": book.current.amount,
+        "savings": book.savings.amount,
     }
 
 
@@ -113,7 +122,8 @@ def seed_facts(state: BaseModel | None, view: BaseModel) -> dict[str, Any]:
 CI_START = (start(),)
 CI_GAVE = (*CI_START, look())
 CI_RESULTAT = (*CI_GAVE, gift())
-# Month 1 continued: a quiet February.
+# Month 1 continued: a quiet February. The gift's 9 500 kr in savings earned February's
+# interest when the month opened: 9 500 × 2,87 % ÷ 12 ≈ 23 kr (rule 2, Story 3.1).
 CI_STILLE = (*CI_RESULTAT, *continues(1))
 # February and March continued: April's drawn event waits.
 CI_HENDELSE = (*CI_STILLE, *continues(2))
@@ -163,7 +173,13 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
         seed=CI_SEED,
         library_version=CI_LIBRARY,
         actions=CI_STILLE,
-        targets={"month": 2, "status": "active", "pending": "none", "balance": 0},
+        targets={
+            "month": 2,
+            "status": "active",
+            "pending": "none",
+            "balance": 0,
+            "savings": 9_523,
+        },
     ),
     SeedScenario(
         name="ci-hendelse",
