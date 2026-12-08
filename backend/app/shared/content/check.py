@@ -16,11 +16,17 @@ validate against the handler's `ParamModel`. The checked event holds the typed p
 `lists.yaml` itself fails when a listed kind has no handler, or its handler belongs to
 another slice than the one listed. With an empty table every effect fails, so a caller
 that forgets the kernel can't let an effect through.
+
+A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.yaml`, and
+its texts are shown as written, so they hold no placeholder. `room_errors` is the
+library-level rule (PRD addendum «Room state schema»): for every combination of the flags
+a layer's states name, exactly one of its states matches.
 """
 
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import combinations
 from types import MappingProxyType
 from typing import Any, Literal
 
@@ -40,6 +46,7 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     Lists,
     Option,
+    RoomState,
     TextItem,
     allowed_placeholders,
     text_marker,
@@ -49,7 +56,7 @@ from app.shared.engine.kernel import EffectHandler
 EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
 
-Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event", "text"]
+Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event", "text", "room"]
 
 MODELS: dict[Kind, type[BaseModel]] = {
     "config_manifest": ConfigManifest,
@@ -57,6 +64,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "library_manifest": LibraryManifest,
     "lists": Lists,
     "text": TextItem,
+    "room": RoomState,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -553,6 +561,62 @@ def missing_text_keys(texts: Mapping[str, TextItem]) -> list[str]:
     ]
 
 
+def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
+    """The layer and the flags are in `lists.yaml`; the texts are shown as written."""
+    errors = []
+    if lists is not None:
+        if item.layer not in lists.room_layers:
+            errors.append(f"layer: {item.layer!r} isn't a room layer in lists.yaml")
+        for where, names in (("requires", item.requires), ("blocks", item.blocks)):
+            for name in names:
+                if name not in lists.flag_names:
+                    errors.append(f"{where}: {name!r} isn't a flag in lists.yaml")
+    for where in ("text", "changed"):
+        for token in PLACEHOLDER.findall(getattr(item, where)):
+            errors.append(
+                f"{where}: the room's texts are shown as written, "
+                f"so it can't use {{{_placeholder_name(token)}}}"
+            )
+    return errors
+
+
+# A layer's flags are few (three in v1), so trying every combination is cheap; this bound
+# keeps a content slip from making the check explode.
+ROOM_MAX_LAYER_FLAGS = 10
+
+
+def room_errors(states: Mapping[str, RoomState], lists: Lists) -> list[str]:
+    """For each room layer, exactly one state matches every combination of the flags its
+    states name (PRD addendum «Room state schema»); a (layer, state) pair is used once."""
+    errors = []
+    for layer in lists.room_layers:
+        own = [state for state in states.values() if state.layer == layer]
+        names = [state.state for state in own]
+        for name in sorted({n for n in names if names.count(n) > 1}):
+            ids = ", ".join(sorted(s.id for s in own if s.state == name))
+            errors.append(f"room layer {layer!r}: the state {name!r} is used by {ids}")
+        flags = sorted({flag for state in own for flag in (*state.requires, *state.blocks)})
+        if len(flags) > ROOM_MAX_LAYER_FLAGS:
+            errors.append(
+                f"room layer {layer!r}: its states name {len(flags)} flags "
+                f"(at most {ROOM_MAX_LAYER_FLAGS})"
+            )
+            continue
+        for size in range(len(flags) + 1):
+            for chosen in combinations(flags, size):
+                set_flags = frozenset(chosen)
+                matching = sorted(state.id for state in own if state.matches(set_flags))
+                if len(matching) == 1:
+                    continue
+                shown = ", ".join(chosen) or "no flags"
+                found = f"{len(matching)} ({', '.join(matching)})" if matching else "none"
+                errors.append(
+                    f"room layer {layer!r}: with {shown} set, {found} of its states match; "
+                    "exactly one must"
+                )
+    return errors
+
+
 def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | None, list[str]]:
     """Check one item: its schema, then names, references and the year, month and amount
     rules."""
@@ -590,5 +654,8 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _effect_kinds_list_errors(item, ctx.effects)
     elif isinstance(item, TextItem):
         errors += _text_item_errors(item, ctx.texts)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, RoomState):
+        errors += _room_state_errors(item, ctx.lists)
         errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

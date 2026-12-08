@@ -22,7 +22,7 @@ import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import styles from "./AvatarScreen.module.css";
 
 export const AVATAR_TITLE = "Utseende";
@@ -33,12 +33,21 @@ type AvatarPart = NonNullable<PlayerView["avatar"]>;
 type AvatarScreenProps = {
   view: PlayerView;
   avatar: AvatarPart;
+  /** The view's room (`view.room`), passed down by the route (FR-34). */
+  room?: SceneRoom | null;
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
 };
 
-export function AvatarScreen({ view, avatar, pendingAction, offline, chrome }: AvatarScreenProps) {
+export function AvatarScreen({
+  view,
+  avatar,
+  room,
+  pendingAction,
+  offline,
+  chrome,
+}: AvatarScreenProps) {
   const router = useRouter();
   const ids = avatar.looks.map((option) => option.id);
   // Local preview state, limited to the looks the engine sent.
@@ -68,7 +77,13 @@ export function AvatarScreen({ view, avatar, pendingAction, offline, chrome }: A
   return (
     <div className={styles.screen}>
       <GateTop />
-      <Scene art="selfie" alt={avatar.scene.alt} marker={avatar.scene.marker} look={look} />
+      <Scene
+        art="selfie"
+        alt={avatar.scene.alt}
+        marker={avatar.scene.marker}
+        look={look}
+        room={room}
+      />
       <h1 tabIndex={-1} className={styles.heading}>
         {avatar.heading}
       </h1>

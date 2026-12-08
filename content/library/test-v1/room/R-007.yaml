@@ -1,0 +1,10 @@
+# The room's phone layer (FR-34, Story 8.1). White cracks on the phone.
+id: R-007
+version: 1
+layer: phone
+state: cracked
+requires: [phone_cracked]
+blocks: [phone_used]
+picture: phone_cracked
+text: "Mobilen er sprukket."
+changed: "Mobilen er sprukket nå."

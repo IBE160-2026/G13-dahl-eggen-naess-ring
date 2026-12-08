@@ -1,14 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CALENDAR, HUB_VIEW } from "@/shared/test/fixtures/envelopes";
+import { CALENDAR, HUB_VIEW, ROOM, ROOM_ALT, ROOM_SAME } from "@/shared/test/fixtures/envelopes";
 import { ResultView } from "./ResultView";
 
 const RESULT = HUB_VIEW.results[0];
 
 describe("ResultView", () => {
   it("shows the heading, the chips without a live region, and the outcomes in engine order", () => {
-    render(<ResultView result={RESULT} calendar={CALENDAR} onContinue={() => {}} />);
+    render(<ResultView result={RESULT} calendar={CALENDAR} room={ROOM} onContinue={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: RESULT.heading })).toBeInTheDocument();
     for (const chip of RESULT.chips) {
       expect(screen.getByText(chip.text, { normalizer: (text) => text })).toBeInTheDocument();
@@ -17,7 +17,11 @@ describe("ResultView", () => {
     const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
       "listitem",
     );
-    expect(items.map((item) => item.textContent)).toEqual(RESULT.outcomes.map((o) => o.text));
+    // The engine's outcomes, then the room's line (Story 8.1).
+    expect(items.map((item) => item.textContent)).toEqual([
+      ...RESULT.outcomes.map((o) => o.text),
+      ROOM_SAME,
+    ]);
     expect(
       items.map((item) => item.querySelector("[data-icon]")?.getAttribute("data-icon")),
     ).toEqual(["check", "down", "dash"]);
@@ -25,7 +29,43 @@ describe("ResultView", () => {
     // «Meny» is the only link: the menu stays reachable over the gate (AD-17).
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    expect(screen.getByRole("img")).toHaveAccessibleName(`${RESULT.scene.alt}. ${ROOM_ALT}`);
+  });
+
+  it("names a changed belonging first in the alt and ends the outcomes with its line", () => {
+    const changed = "Mobilen er sprukket nå.";
+    // The dumped default room names a whole phone; the cracked room swaps that sentence.
+    expect(ROOM_ALT).toContain("Mobilen er hel.");
+    const alt = `${changed} ${ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket.")}`;
+    const room = {
+      layers: ROOM.layers.map((l) =>
+        l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+      ),
+      alt: ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket."),
+      results: [
+        { result_id: RESULT.id, outcomes: [{ direction: "same" as const, text: changed }], alt },
+      ],
+    };
+    render(<ResultView result={RESULT} calendar={null} room={room} onContinue={() => {}} />);
+    const image = screen.getByRole("img");
+    expect(image).toHaveAccessibleName(`${RESULT.scene.alt}. ${alt}`);
+    expect(image.getAttribute("aria-label")).toMatch(
+      /^Speilbildet smiler: Litt av begge\. Mobilen er sprukket nå\. /,
+    );
+    const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.at(-1)).toHaveTextContent(changed);
+    expect(items.at(-1)).toHaveAttribute("data-direction", "same");
+    expect(screen.getByTestId("scene").style.getPropertyValue("--lag-sprekk")).toBe("inline");
+  });
+
+  it("without a room shows only the engine's outcomes and the scene's own alt", () => {
+    render(<ResultView result={RESULT} calendar={null} onContinue={() => {}} />);
     expect(screen.getByRole("img")).toHaveAccessibleName(RESULT.scene.alt);
+    expect(
+      within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole("listitem"),
+    ).toHaveLength(RESULT.outcomes.length);
   });
 
   it("«Fortsett» calls onContinue", async () => {

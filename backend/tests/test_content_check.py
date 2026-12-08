@@ -57,6 +57,18 @@ def test_schema_error_fails_the_check(tree: Tree, capsys: pytest.CaptureFixture[
     assert "ERROR config/v1/figures.yaml: wellbeing_threshold.value: 0.4 is a float" in out
 
 
+def test_a_room_layer_with_two_matching_states_fails_the_check(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tree.library["room"]["R-002"]["requires"] = []
+    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    out = capsys.readouterr().out
+    assert (
+        "ERROR library/v1/room: room layer 'moped': with no flags set, 2 (R-001, R-002) of "
+        "its states match; exactly one must"
+    ) in out
+
+
 def test_events_per_year_count_only_drawable_events(tree: Tree) -> None:
     events = tree.library["events"]
     events["E-001"]["age"] = {"from": "16y0m", "to": "17y11m"}
@@ -139,3 +151,19 @@ def test_repo_gift_event_shows_the_decided_options_for_every_amount() -> None:
     )
     for amount in amounts:
         assert eligible_gift_options(gift, amount) == expected_gift_options(amount), amount
+
+
+def test_repo_room_has_v1s_three_layers_with_their_states() -> None:
+    """v1's `room/` against spec 8.1: moped, licence and phone, in that order."""
+    library = load_content(CONTENT_ROOT, EFFECTS).libraries["v1"]
+    assert library.lists.room_layers == ["moped", "licence", "phone"]
+    states = {
+        layer: [s.state for s in library.room_states(layer)]
+        for layer in ("moped", "licence", "phone")
+    }
+    assert states == {
+        "moped": ["none", "owned"],
+        "licence": ["none", "moped", "car"],
+        "phone": ["whole", "cracked", "used"],
+    }
+    assert {"phone_cracked", "phone_used"} <= library.lists.flag_names - library.lists.derived_flags

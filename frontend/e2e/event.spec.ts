@@ -115,7 +115,10 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   const result = page.getByRole("heading", { level: 1, name: "Du lever med sprekkene." });
   await expect(result).toBeFocused();
   await expect(page).toHaveTitle("Du lever med sprekkene. · LifeMode");
-  await expect(page.getByRole("img")).toHaveAccessibleName("Speilbildet smiler: Sprukket");
+  await expect(page.getByRole("img")).toHaveAccessibleName(
+    // The scene's own alt, then the room's (Story 8.1).
+    "Speilbildet smiler: Sprukket. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+  );
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
   await expect(page.getByRole("link")).toHaveCount(1);
   await checkEveryWidth(page);

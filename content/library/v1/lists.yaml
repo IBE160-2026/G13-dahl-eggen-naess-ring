@@ -1,6 +1,6 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds, expense kinds, room layers, crisis
-# actions, open option kinds and conditions.
+# that isn't here. Later stories add activity kinds, expense kinds, crisis actions, open
+# option kinds and conditions.
 
 # Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
 # content may require or block them, never set or clear them (AD-16).
@@ -16,6 +16,9 @@ flags:
   - {name: has_payment_plan, derived: true}
   # Content flags, set and cleared by options.
   - {name: lent_money_to_jonas, derived: false}
+  # The phone in the room (Story 8.1): set by events in Stories 8.6-8.10.
+  - {name: phone_cracked, derived: false}
+  - {name: phone_used, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:
@@ -85,3 +88,8 @@ effect_kinds:
   - {kind: monthly_cost, owner: life}
   - {kind: flag_set, owner: life}
   - {kind: flag_clear, owner: life}
+
+# The room's layers, one per belonging (FR-34, Story 8.1), at most six, in the order
+# the room's text alternative names them. Each layer's states are in `room/`, and the
+# content check wants exactly one state for every combination of the flags they name.
+room_layers: [moped, licence, phone]

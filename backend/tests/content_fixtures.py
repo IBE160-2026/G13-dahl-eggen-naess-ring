@@ -3,13 +3,14 @@
 Tests never read `content/config/v1` or `content/library/v1`, so each test writes
 the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift event
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
-boomerang pair), the six looks, the effect kinds and the texts of kinds `start`, `gift`,
-`event`, `result`, `avatar`, `hub` and `wellbeing`. Edit the dicts before `write()` to
-plant a problem.
+boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
+`event`, `result`, `avatar`, `hub` and `wellbeing`, and a room with one layer, `moped`, in
+two states (Story 8.1). Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
 
+from collections.abc import Sequence
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
@@ -114,6 +115,7 @@ def lists() -> dict[str, Any]:
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),
+        "room_layers": ["moped"],
     }
 
 
@@ -214,6 +216,37 @@ def texts() -> dict[str, dict[str, Any]]:
     }
 
 
+def room_state(
+    id: str,
+    layer: str,
+    state: str,
+    *,
+    requires: Sequence[str] = (),
+    blocks: Sequence[str] = (),
+    **extra: Any,
+) -> dict[str, Any]:
+    """A room state (Story 8.1), test wording."""
+    base: dict[str, Any] = {
+        "id": id,
+        "version": 1,
+        "layer": layer,
+        "state": state,
+        "requires": list(requires),
+        "blocks": list(blocks),
+        "picture": state,
+        "text": f"Rommet: {layer} {state}.",
+        "changed": f"Nå: {layer} {state}.",
+    }
+    return base | extra
+
+
+def room() -> dict[str, dict[str, Any]]:
+    return {
+        "R-001": room_state("R-001", "moped", "none", blocks=["owns_moped"]),
+        "R-002": room_state("R-002", "moped", "owned", requires=["owns_moped"]),
+    }
+
+
 class Tree:
     """A content tree as plain data; `write()` puts it on disk under `root`."""
 
@@ -229,6 +262,7 @@ class Tree:
                 "lists": lists(),
                 "events": events(),
                 "texts": texts(),
+                "room": room(),
             }
         }
 
@@ -251,6 +285,8 @@ class Tree:
             (folder / "texts").mkdir(parents=True, exist_ok=True)
             for stem, item in library.get("texts", {}).items():
                 dump(folder / "texts" / f"{stem}.yaml", item)
+            for stem, item in library.get("room", {}).items():
+                dump(folder / "room" / f"{stem}.yaml", item)
         return self.root
 
 

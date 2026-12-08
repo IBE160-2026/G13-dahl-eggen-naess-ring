@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
@@ -18,6 +18,7 @@ import {
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
+  EVENT_RESULT_ID,
   EVENT_TITLE,
   EVENT_VIEW,
   FIRST_SUMMARY,
@@ -31,6 +32,7 @@ import {
   QUIET_SUMMARY,
   QUIET_VIEW,
   RESULT_ENVELOPE,
+  ROOM_ALT,
   SETUP_ENVELOPE,
   SETUP_VIEW,
   envelope,
@@ -128,7 +130,8 @@ describe("/hjem, the game root", () => {
     expect(screen.getByText("Januar · 15 år · 2026")).toBeInTheDocument();
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAccessibleName(HUB.scene.alt);
+    // The hub's mirror is the room too (FR-34, Story 8.1): the room's alt follows.
+    expect(images[0]).toHaveAccessibleName(`${HUB.scene.alt} ${ROOM_ALT}`);
     expect(screen.getByTestId("scene-marker")).toHaveTextContent("Mak");
     // The hub's mirror wears the stored look.
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
@@ -212,6 +215,10 @@ describe("/hjem, the game root", () => {
     expect(screen.getByRole("radio", { name: "Blå genser" })).toBeChecked();
     expect(screen.queryByTestId("timeline")).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    // The look's mirror shows the room too (Story 8.1).
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      `${AVATAR_VIEW.avatar!.scene.alt} ${ROOM_ALT}`,
+    );
   });
 
   it("after a confirmed look: focus on the gift heading, the title, one announcement", async () => {
@@ -261,7 +268,8 @@ describe("/hjem, the game root", () => {
     expect(announce).not.toHaveBeenCalled();
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAccessibleName("Speilet: Mak har fått en pengegave.");
+    // The scene's own alt, then the room's (Story 8.1).
+    expect(images[0]).toHaveAccessibleName(`Speilet: Mak har fått en pengegave. ${ROOM_ALT}`);
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(
@@ -451,6 +459,75 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith("Du lever med sprekkene.");
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub(EVENT_DONE_VIEW.hub!.heading);
+  });
+
+  it("fills the event's and the result's scenes with the view's room (Story 8.1)", async () => {
+    const user = userEvent.setup();
+    const owned = { layer: "moped", state: "owned", picture: "moped" };
+    const room = EVENT_VIEW.room!;
+    // The dumped room in its default states, with only the moped swapped to «owned».
+    const noMoped = "Det står ingen moped utenfor vinduet.";
+    expect(room.alt).toContain(noMoped);
+    const ownedAlt = room.alt.replace(
+      noMoped,
+      "Mopeden står utenfor vinduet, og hjelmen ligger på esken.",
+    );
+    const eventView: PlayerView = {
+      ...EVENT_VIEW,
+      room: {
+        ...room,
+        layers: room.layers.map((l) => (l.layer === "moped" ? owned : l)),
+        alt: ownedAlt,
+      },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(eventView) });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    expect(screen.getByTestId("scene").style.getPropertyValue("--lag-moped")).toBe("inline");
+    expect(screen.getByRole("img")).toHaveAccessibleName(`Speilet: Mak tenker seg om. ${ownedAlt}`);
+
+    // The choice cracked the phone: the room's line ends the outcome list, and the
+    // result's alt names the change first.
+    const cracked = "Mobilen er sprukket nå.";
+    // The dumped room after the choice, with only the phone swapped to «cracked».
+    const doneRoom = EVENT_DONE_VIEW.room!;
+    expect(doneRoom.alt).toContain("Mobilen er hel.");
+    const crackedRoomAlt = doneRoom.alt.replace("Mobilen er hel.", "Mobilen er sprukket.");
+    const crackedAlt = `${cracked} ${crackedRoomAlt}`;
+    const done: PlayerView = {
+      ...EVENT_DONE_VIEW,
+      room: {
+        layers: doneRoom.layers.map((l) =>
+          l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+        ),
+        alt: crackedRoomAlt,
+        results: [
+          {
+            result_id: EVENT_RESULT_ID,
+            outcomes: [{ direction: "same", text: cracked }],
+            alt: crackedAlt,
+          },
+        ],
+      },
+    };
+    await user.click(screen.getByRole("button", { name: /Leve med sprekkene/ }));
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(done, { result: { result_id: EVENT_RESULT_ID, replayed: false } }),
+      }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Du lever med sprekkene." });
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      `Speilbildet smiler: Sprukket. ${crackedAlt}`,
+    );
+    expect(screen.getByTestId("scene").style.getPropertyValue("--lag-sprekk")).toBe("inline");
+    const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.at(-1)).toHaveTextContent(cracked);
   });
 
   it("a refusal on the event shows the server's message under the options", async () => {

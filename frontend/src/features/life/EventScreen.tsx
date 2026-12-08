@@ -21,7 +21,7 @@ import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./EventScreen.module.css";
 
@@ -33,12 +33,21 @@ type EventPart = NonNullable<PlayerView["event"]>;
 type EventScreenProps = {
   view: PlayerView;
   event: EventPart;
+  /** The view's room (`view.room`), passed down by the route (FR-34). */
+  room?: SceneRoom | null;
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
 };
 
-export function EventScreen({ view, event, pendingAction, offline, chrome }: EventScreenProps) {
+export function EventScreen({
+  view,
+  event,
+  room,
+  pendingAction,
+  offline,
+  chrome,
+}: EventScreenProps) {
   const router = useRouter();
   const action = pendingAction?.action;
   const saving = action?.type === "event_choice" ? action.option : null;
@@ -60,6 +69,7 @@ export function EventScreen({ view, event, pendingAction, offline, chrome }: Eve
         alt={event.scene.alt}
         marker={event.scene.marker}
         look={view.life?.look}
+        room={room}
         dim
       />
       <h1 tabIndex={-1} className={styles.heading}>

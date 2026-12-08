@@ -1,0 +1,267 @@
+"""The room in the mirror (FR-34, AD-13, AD-16, Story 8.1): the `room` view part, row by
+row of the spec's I/O matrix, through a test kernel with stub fact providers.
+
+The slice reads facts and kernel sections only, so the tests stub the facts it reads
+(`owns_moped`, the licences and `content_flags`) and the effect kinds a result line
+needs (`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). The library
+is the engine fixtures', whose room mirrors v1's `room/`. A choice through the real
+`life` slice is in `backend/tests/test_room.py`.
+"""
+
+import uuid
+from collections.abc import Mapping
+from typing import Any
+
+import pytest
+from pydantic import BaseModel
+
+from app.features.belongings import contrib
+from app.features.belongings.engine.view import RoomPart, build_room, layer_flags
+from app.shared.engine.content_model import EffectParams, Name, Text
+from app.shared.engine.context import ViewContext
+from app.shared.engine.facts import default_facts, event_flags_set, merged_facts
+from app.shared.engine.kernel import Kernel, KernelBuilder
+from app.shared.engine.results import ResultLine, append_result, reset_results
+from app.shared.engine.state import new_state
+from app.shared.engine.view import view
+from app.shared.tests.engine_fixtures import content_set, library
+
+SAME = "Rommet er likt."
+DEFAULT_ALT = "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel."
+
+
+class StubFlagParams(EffectParams):
+    """`flag_set` as `life` types it: the flag it changes and its text."""
+
+    flag: Name
+    text: Text
+
+    def changed_flag(self) -> str | None:
+        return self.flag
+
+
+def _unchanged[S: BaseModel](state: S, params: Any, cause: str, ctx: Any) -> S:
+    return state
+
+
+def _kernel(**facts: object) -> Kernel:
+    """`belongings` and a stub slice that provides `facts` and types `flag_set`."""
+    builder = KernelBuilder()
+    builder.add_slice("belongings")
+    contrib.contribute(builder)
+    builder.add_slice("stub")
+    for order, (name, value) in enumerate(sorted(facts.items()), start=1):
+        builder.add_fact(name, order, lambda state, value=value: value)
+    builder.add_effect_handler("flag_set", StubFlagParams, lambda *a: True, _unchanged)
+    builder.add_effect_handler("flag_clear", StubFlagParams, lambda *a: True, _unchanged)
+    return builder.build()
+
+
+def _state(kernel: Kernel) -> Any:
+    """A playthrough in month 1, as the start leaves it (an empty result list)."""
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    return reset_results(state, 1)
+
+
+def _room(kernel: Kernel, state: Any) -> RoomPart:
+    room = view(state, content_set(), kernel, nickname="Ola", start_versions=None).room  # type: ignore[attr-defined]
+    assert isinstance(room, RoomPart)
+    return room
+
+
+def _layers(room: RoomPart) -> dict[str, tuple[str, str]]:
+    return {layer.layer: (layer.state, layer.picture) for layer in room.layers}
+
+
+def _with_result(state: Any, event_id: str, option: int, *effects: int) -> Any:
+    """The state with one more result entry, its lines from the option's `effects`."""
+    lines = [
+        ResultLine(kind="flag_set", amount=0, cause="choice:2", effect=index) for index in effects
+    ]
+    state, _ = append_result(
+        state,
+        choice=2,
+        event_id=event_id,
+        option=option,
+        lines=lines,
+        current_before=0,
+        current_after=0,
+        savings_before=0,
+        savings_after=0,
+    )
+    return state
+
+
+# --- the matrix -----------------------------------------------------------------------------
+
+
+def test_a_new_life_with_no_flags_has_each_layers_default_state() -> None:
+    kernel = _kernel()
+    room = _room(kernel, _state(kernel))
+    assert _layers(room) == {
+        "moped": ("none", "none"),
+        "licence": ("none", "none"),
+        "phone": ("whole", "phone"),
+    }
+    # The alt names every layer, in `room_layers` order.
+    assert room.alt == DEFAULT_ALT
+    assert room.results == []
+
+
+def test_prepared_facts_show_the_moped_and_the_car_licence() -> None:
+    kernel = _kernel(owns_moped=True, has_car_licence=True)
+    room = _room(kernel, _state(kernel))
+    assert _layers(room) == {
+        "moped": ("owned", "moped"),
+        "licence": ("car", "card"),
+        "phone": ("whole", "phone"),
+    }
+    assert room.alt == (
+        "Mopeden står utenfor vinduet, og hjelmen ligger på esken. "
+        "Førerkortet henger på speilet. Mobilen er hel."
+    )
+
+
+@pytest.mark.parametrize(
+    ("facts", "licence"),
+    [
+        ({}, "none"),
+        ({"has_moped_licence": True}, "moped"),
+        ({"has_car_licence": True}, "car"),
+        # The car licence wins.
+        ({"has_moped_licence": True, "has_car_licence": True}, "car"),
+    ],
+)
+def test_the_licence_layer_follows_its_facts(facts: dict[str, bool], licence: str) -> None:
+    kernel = _kernel(**facts)
+    assert _layers(_room(kernel, _state(kernel)))["licence"][0] == licence
+
+
+@pytest.mark.parametrize(
+    ("flags", "phone"),
+    [
+        (frozenset(), ("whole", "phone")),
+        (frozenset({"phone_cracked"}), ("cracked", "phone_cracked")),
+        (frozenset({"phone_used"}), ("used", "phone_used")),
+        # Both: the used, grey phone wins, with no crack.
+        (frozenset({"phone_cracked", "phone_used"}), ("used", "phone_used")),
+    ],
+)
+def test_the_phone_layer_follows_the_content_flags(
+    flags: frozenset[str], phone: tuple[str, str]
+) -> None:
+    kernel = _kernel(content_flags=flags)
+    assert _layers(_room(kernel, _state(kernel)))["phone"] == phone
+
+
+def test_a_result_that_cracks_the_phone_says_so_first_and_shows_the_crack() -> None:
+    """The fixtures' E-008 option 0 is `flag_set phone_cracked`; the stub provides the flag
+    as `life` would once the effect has applied, in the same response."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0)
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("cracked", "phone_cracked")
+    (result,) = room.results
+    assert result.result_id == "1-1"
+    assert [o.model_dump() for o in result.outcomes] == [
+        {"direction": "same", "text": "Mobilen er sprukket nå."}
+    ]
+    assert result.alt == (
+        "Mobilen er sprukket nå. Det står ingen moped utenfor vinduet. "
+        "Ingen lapp henger på speilet. Mobilen er sprukket."
+    )
+
+
+def test_a_result_that_mends_the_phone_says_so_first_and_shows_it_whole() -> None:
+    """Back to a layer's default state: the fixtures' E-008 option 2 is `flag_clear
+    phone_cracked`, so the flag is gone once the effect has applied."""
+    kernel = _kernel(content_flags=frozenset())
+    state = _with_result(_state(kernel), "E-008", 2, 0)
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("whole", "phone")
+    (result,) = room.results
+    assert [o.model_dump() for o in result.outcomes] == [
+        {"direction": "same", "text": "Mobilen er hel nå."}
+    ]
+    assert result.alt == f"Mobilen er hel nå. {DEFAULT_ALT}"
+
+
+def test_a_result_with_no_room_flag_says_the_room_is_as_before() -> None:
+    kernel = _kernel()
+    # E-008 option 1 is money only; the gift event's lines have no effect at all.
+    state = _with_result(_state(kernel), "E-008", 1)
+    state = _with_result(state, "E-000", 0)
+    room = _room(kernel, state)
+    assert [r.result_id for r in room.results] == ["1-1", "1-2"]
+    for result in room.results:
+        assert [o.model_dump() for o in result.outcomes] == [{"direction": "same", "text": SAME}]
+        assert result.alt == DEFAULT_ALT
+
+
+def test_a_flag_outside_every_layer_leaves_the_room_as_before() -> None:
+    kernel = _kernel(content_flags=frozenset({"lent_money"}))
+    state = _with_result(_state(kernel), "E-006", 0, 2)  # flag_set lent_money
+    (result,) = _room(kernel, state).results
+    assert [o.text for o in result.outcomes] == [SAME]
+
+
+def test_no_playthrough_has_the_default_states_from_the_start_library() -> None:
+    kernel = _kernel(owns_moped=True)
+    room = view(None, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1")).room  # type: ignore[attr-defined]
+    assert isinstance(room, RoomPart)
+    assert room.alt == DEFAULT_ALT
+    assert room.results == []
+
+
+def test_no_library_at_all_has_no_room() -> None:
+    vctx = ViewContext(
+        state=None,
+        content=None,
+        config=None,
+        facts=default_facts(),
+        nickname="Ola",
+        start_content=None,
+        start_config=None,
+        pending="none",
+    )
+    assert build_room(vctx) is None
+
+
+def test_the_same_state_gives_the_same_room() -> None:
+    """The room follows the stored state's facts, never the device: a reload or another
+    device builds the same part."""
+    kernel = _kernel(owns_moped=True, content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0)
+    assert _room(kernel, state) == _room(kernel, state.model_copy(deep=True))
+
+
+# --- flags --------------------------------------------------------------------------------------
+
+
+def test_the_rooms_flags_are_the_true_derived_facts_and_the_content_flags() -> None:
+    facts: Mapping[str, object] = {
+        **default_facts(),
+        "owns_moped": True,
+        "has_car_licence": False,
+        "content_flags": frozenset({"phone_used", "lent_money"}),
+    }
+    assert event_flags_set(facts) == {"owns_moped", "phone_used", "lent_money"}
+
+
+def test_with_no_provider_every_derived_flag_is_false() -> None:
+    # The belongings and licences have no provider until Stories 8.2-8.5.
+    assert event_flags_set(default_facts()) == frozenset()
+
+
+def test_the_stub_facts_reach_the_view_through_the_merged_facts() -> None:
+    kernel = _kernel(owns_moped=True)
+    assert merged_facts(_state(kernel), kernel)["owns_moped"] is True
+
+
+def test_each_layers_flags_are_the_ones_its_states_name() -> None:
+    lib = library()
+    assert layer_flags(lib, "moped") == {"owns_moped"}
+    assert layer_flags(lib, "licence") == {"has_moped_licence", "has_car_licence"}
+    assert layer_flags(lib, "phone") == {"phone_cracked", "phone_used"}

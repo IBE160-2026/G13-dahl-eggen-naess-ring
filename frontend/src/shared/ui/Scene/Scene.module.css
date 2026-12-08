@@ -78,6 +78,21 @@
   color: var(--color-surface);
 }
 
+/* The room layers (FR-34, Story 8.1; DESIGN «Room layers»): each named group shows only
+   when the scene root sets its `--lag-*` to `inline` from the view's room layers. The
+   helmet follows the moped. */
+.lagMoped {
+  display: var(--lag-moped, none);
+}
+
+.lagLapp {
+  display: var(--lag-lapp, none);
+}
+
+.lagSprekk {
+  display: var(--lag-sprekk, none);
+}
+
 /* The stickers (UX-DR9; mockup `.scene-stk` and `.stk`): links or text stacked at the bottom
    right of the scene, outside the image. They keep their size when the scene shrinks at
    320px, and a long text wraps inside the scene instead of reaching its edge. Stuck on by

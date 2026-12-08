@@ -5,16 +5,20 @@
 // A chip's kind (saved, spent, received, and the wellbeing kinds stress and social) only
 // picks its colour key; stress and social keep the neutral key on purpose (Story 2.7).
 // The chips get no `role="status"`: the gate change announces the heading in the one
-// live region.
+// live region. The room (FR-34, Story 8.1) is the view's `room` part: the mirror shows its
+// layers, its text alternative for this result (what changed first, then every belonging)
+// follows the scene's own, and its line («Mobilen er sprukket nå.», or «Rommet er som
+// før.») ends the outcome list.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline, type Calendar } from "@/shared/ui/Timeline/Timeline";
 import styles from "./ResultView.module.css";
 
 export type ResultEntry = components["schemas"]["ResultView"];
+export type Room = components["schemas"]["RoomPart"];
 
 export const CHANGES_LABEL = "Hva endret seg";
 export const CONTINUE_LABEL = "Fortsett";
@@ -26,15 +30,28 @@ type ResultViewProps = {
   calendar: Calendar | null;
   /** The view's look (`view.life.look`); the scene falls back to `look-1`. */
   look?: string;
+  /** The view's room (`view.room`), passed down by the route. */
+  room?: Room | null;
   onContinue: () => void;
 };
 
-export function ResultView({ result, calendar, look, onContinue }: ResultViewProps) {
+export function ResultView({ result, calendar, look, room, onContinue }: ResultViewProps) {
+  const roomResult = room?.results.find((entry) => entry.result_id === result.id);
+  const sceneRoom: SceneRoom | null = room
+    ? { layers: room.layers, alt: roomResult?.alt ?? room.alt }
+    : null;
+  const outcomes = [...result.outcomes, ...(roomResult?.outcomes ?? [])];
   return (
     <div className={styles.result}>
       <GateTop />
       {calendar && <Timeline calendar={calendar} />}
-      <Scene art="glad" alt={result.scene.alt} marker={result.scene.marker} look={look} />
+      <Scene
+        art="glad"
+        alt={result.scene.alt}
+        marker={result.scene.marker}
+        look={look}
+        room={sceneRoom}
+      />
       <h1 tabIndex={-1} className={styles.heading}>
         {result.heading}
       </h1>
@@ -49,8 +66,8 @@ export function ResultView({ result, calendar, look, onContinue }: ResultViewPro
         </div>
       )}
       <ul className={styles.outcomes} aria-label={CHANGES_LABEL}>
-        {result.outcomes.map((outcome) => (
-          <li key={outcome.text} data-direction={outcome.direction}>
+        {outcomes.map((outcome, index) => (
+          <li key={`${index}:${outcome.text}`} data-direction={outcome.direction}>
             <span className={styles.icon}>
               <Icon name={OUTCOME_ICONS[outcome.direction]} size="sm" />
             </span>

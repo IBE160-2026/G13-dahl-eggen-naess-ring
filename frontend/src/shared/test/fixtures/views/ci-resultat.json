@@ -77,10 +77,6 @@
         {
           "direction": "down",
           "text": "Brukskontoen: 19 000 kr → 0 kr"
-        },
-        {
-          "direction": "same",
-          "text": "Rommet er som før."
         }
       ],
       "scene": {
@@ -89,6 +85,38 @@
       }
     }
   ],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": [
+      {
+        "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+        "outcomes": [
+          {
+            "direction": "same",
+            "text": "Rommet er som før."
+          }
+        ],
+        "result_id": "1-1"
+      }
+    ]
+  },
   "start": null,
   "state_version": 3,
   "status": "active",

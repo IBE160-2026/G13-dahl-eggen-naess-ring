@@ -7,7 +7,9 @@
 // (surface 06), then the gift (surface 07). Its key holds the step, so going from the look
 // to the gift moves focus to the new h1 and announces it. The event gate (surface 12,
 // Story 2.5) shows the month's event; its title is the event's title and its key holds
-// the event's id. The hub (surface 08, Story 2.6) is `Hub`: its key holds the month, so a
+// the event's id. Every scene, the hub's included, gets the view's room (FR-34, Story
+// 8.1): this route fills the shared scene's room-layer slots (AD-21). The hub (surface
+// 08, Story 2.6) is `Hub`: its key holds the month, so a
 // quiet continue moves focus to the new month's h1 and announces it, and a completed life
 // changes it too; that change reads the completed text after the heading, so a screen
 // reader hears that the life ended. A view without the hub's texts falls back to a plain
@@ -124,16 +126,17 @@ export function HjemStatus() {
         {gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (
-          <AvatarScreen view={view} avatar={avatar} {...state} />
+          <AvatarScreen view={view} avatar={avatar} room={view.room} {...state} />
         ) : gate === "setup" && gift ? (
-          <GiftScreen view={view} gift={gift} {...state} />
+          <GiftScreen view={view} gift={gift} room={view.room} {...state} />
         ) : gate === "event" && monthEvent ? (
-          <EventScreen view={view} event={monthEvent} {...state} />
+          <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
         ) : result ? (
           <ResultView
             result={result}
             calendar={view.calendar}
             look={view.life?.look}
+            room={view.room}
             onContinue={closeResult}
           />
         ) : view.hub ? (

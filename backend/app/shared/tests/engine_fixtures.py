@@ -7,6 +7,9 @@ option-list tests check the table the spec fixes; its texts are test wording.
 The regular events (Story 2.5) keep their effects' params as written: shared tests
 can't import a slice's `ParamModel`s, and the kernel's effect dispatcher types them
 when it runs them, as it does for any content built in code.
+
+The room (Story 8.1) mirrors v1's `room/`: the layers moped, licence and phone with their
+eight states and v1's texts, and the flags they read.
 """
 
 import re
@@ -25,6 +28,7 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     LibraryVersion,
     Lists,
+    RoomState,
     TextItem,
 )
 from app.shared.engine.selection import SelectionSection, StoredItem
@@ -252,7 +256,8 @@ def regular_event(id: str, *options: dict[str, Any], **extra: Any) -> dict[str, 
 
 # The regular events of the engine tests: a one-off cost (E-004, as v1's phone screen),
 # a monthly cost (E-001), several effects in one option (E-006, as v1's loan to Jonas,
-# with a monthly cost added) and money received (E-007).
+# with a monthly cost added), money received (E-007) and a flag the room reads (E-008,
+# Story 8.1: the phone cracks, a cover is bought, or the screen is replaced).
 REGULAR_EVENTS: dict[str, dict[str, Any]] = {
     "E-001": regular_event(
         "E-001",
@@ -288,7 +293,128 @@ REGULAR_EVENTS: dict[str, dict[str, Any]] = {
         ),
         regular_option("La ham beholde dem", flag_clear("lent_money", "Du lot ham beholde dem.")),
     ),
+    "E-008": regular_event(
+        "E-008",
+        regular_option("Mista mobilen", flag_set("phone_cracked", "Skjermen sprakk."), stress=3),
+        regular_option("Kjøpe deksel", money(-100), stress=-1),
+        regular_option("Bytte skjerm", flag_clear("phone_cracked", "Skjermen er hel igjen.")),
+        title="Mobilen glapp",
+    ),
 }
+
+# The room's layers and states (Story 8.1), as v1's `lists.yaml` and `room/`:
+# (id, layer, state, requires, blocks, picture, text, changed).
+ROOM_LAYERS: list[str] = ["moped", "licence", "phone"]
+ROOM_STATES: list[tuple[str, str, str, list[str], list[str], str, str, str]] = [
+    (
+        "R-001",
+        "moped",
+        "none",
+        [],
+        ["owns_moped"],
+        "none",
+        "Det står ingen moped utenfor vinduet.",
+        "Mopeden er borte fra vinduet.",
+    ),
+    (
+        "R-002",
+        "moped",
+        "owned",
+        ["owns_moped"],
+        [],
+        "moped",
+        "Mopeden står utenfor vinduet, og hjelmen ligger på esken.",
+        "Mopeden står nå utenfor vinduet.",
+    ),
+    (
+        "R-003",
+        "licence",
+        "none",
+        [],
+        ["has_moped_licence", "has_car_licence"],
+        "none",
+        "Ingen lapp henger på speilet.",
+        "Nå henger ingen lapp på speilet.",
+    ),
+    (
+        "R-004",
+        "licence",
+        "moped",
+        ["has_moped_licence"],
+        ["has_car_licence"],
+        "card",
+        "Mopedlappen henger på speilet.",
+        "Mopedlappen henger nå på speilet.",
+    ),
+    (
+        "R-005",
+        "licence",
+        "car",
+        ["has_car_licence"],
+        [],
+        "card",
+        "Førerkortet henger på speilet.",
+        "Førerkortet henger nå på speilet.",
+    ),
+    (
+        "R-006",
+        "phone",
+        "whole",
+        [],
+        ["phone_cracked", "phone_used"],
+        "phone",
+        "Mobilen er hel.",
+        "Mobilen er hel nå.",
+    ),
+    (
+        "R-007",
+        "phone",
+        "cracked",
+        ["phone_cracked"],
+        ["phone_used"],
+        "phone_cracked",
+        "Mobilen er sprukket.",
+        "Mobilen er sprukket nå.",
+    ),
+    (
+        "R-008",
+        "phone",
+        "used",
+        ["phone_used"],
+        [],
+        "phone_used",
+        "Mobilen er en brukt, grå mobil.",
+        "Nå har du en brukt, grå mobil.",
+    ),
+]
+# The flags of the fixtures' `lists.yaml`: the room's derived and content flags.
+FLAGS: list[dict[str, Any]] = [
+    {"name": "lent_money", "derived": False},
+    {"name": "phone_cracked", "derived": False},
+    {"name": "phone_used", "derived": False},
+    {"name": "owns_moped", "derived": True},
+    {"name": "has_moped_licence", "derived": True},
+    {"name": "has_car_licence", "derived": True},
+    {"name": "borrows_car", "derived": True},
+]
+
+
+def room_states() -> dict[str, RoomState]:
+    states = {}
+    for id, layer, state, requires, blocks, picture, text, changed in ROOM_STATES:
+        states[id] = RoomState(
+            id=id,
+            version=1,
+            layer=layer,
+            state=state,
+            requires=requires,
+            blocks=blocks,
+            picture=picture,
+            text=text,
+            changed=changed,
+        )
+    return states
+
 
 # (kind, key, text) of the avatar step's texts (surface 06), test wording.
 AVATAR_TEXTS: list[tuple[str, str, str]] = [
@@ -411,7 +537,7 @@ def library(
         name=name,
         manifest=LibraryManifest(config=config_name, frozen=frozen),
         lists=Lists(
-            flags=[{"name": "lent_money", "derived": False}],
+            flags=deepcopy(FLAGS),
             mechanisms=["everyday_spending"],
             senders=[],
             lk20_codes=["SAF01-05"],
@@ -427,9 +553,11 @@ def library(
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),
+            room_layers=list(ROOM_LAYERS),
         ),
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,
+        room=room_states(),
         fingerprint="0" * 64,
     )
 
