@@ -1,5 +1,5 @@
-"""The `year` slice's view part and wellbeing row on a stub goal slice (Stories 4.1 and
-4.2). The matrices over the real kernel, played through the pipeline, are
+"""The `year` slice's view part and wellbeing row on a stub goal slice (Stories 4.1, 4.2
+and 4.3). The matrices over the real kernel, played through the pipeline, are
 `backend/tests/test_year_end.py` and `backend/tests/test_year_months.py`; a slice's tests
 never import another slice (AD-21)."""
 
@@ -9,20 +9,20 @@ from typing import Any
 from app.features.year import contrib
 from app.features.year.engine.view import YearPart
 from app.shared.engine.kernel import Kernel, KernelBuilder
-from app.shared.engine.ledger import ClosedMonth, LedgerSection
+from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
 from app.shared.tests.engine_fixtures import content_set
 
 
-def _kernel(goal: str = "save_big") -> Kernel:
+def _kernel(goal: str = "save_big", *, avatar_done: bool = True, gift_done: bool = True) -> Kernel:
     builder = KernelBuilder()
     builder.add_slice("goal")
-    # Past the setup steps, so nothing is pending.
+    # Past the setup steps by default, so nothing is pending.
     builder.add_fact("life_goal", 10, lambda state: goal)
-    builder.add_fact("avatar_done", 11, lambda state: True)
-    builder.add_fact("gift_done", 12, lambda state: True)
+    builder.add_fact("avatar_done", 11, lambda state: avatar_done)
+    builder.add_fact("gift_done", 12, lambda state: gift_done)
     builder.add_slice("year")
     contrib.contribute(builder)
     return builder.build()
@@ -168,3 +168,56 @@ def test_the_unlocks_follow_the_table_and_leave_out_another_goals_row() -> None:
     kernel = _kernel("experience")
     rows = _year(kernel, _state(kernel, 13)).unlocks  # type: ignore[union-attr]
     assert [row.option for row in rows].index("experience") == 9
+
+
+# --- the recap (Story 4.3) -------------------------------------------------------------------
+
+
+def test_an_active_life_has_the_recap_with_the_slots_facts_in_order() -> None:
+    kernel = _kernel()
+    state = with_section(
+        _state(kernel, 23),
+        LedgerSection(month=23, current=Balance(amount=1250), savings=Balance(amount=8000)),
+    )
+    part = _year(kernel, state)
+    assert part is not None and part.recap is not None
+    recap = part.recap
+    assert recap.heading == "Hei, Ola"
+    assert recap.lead == "Alt er likt."
+    assert recap.scene.model_dump() == {"alt": "Speilet som før.", "marker": "Ola"}
+    assert [row.model_dump() for row in recap.facts] == [
+        {"id": "year.where", "label": "Her", "text": "November · 16 år · 2027"},
+        {"id": "year.current", "label": "Bruk", "text": "1\u00a0250\u00a0kr"},
+    ]
+    assert recap.continue_label == "Videre i november"
+
+
+def test_a_priced_teaser_shows_what_the_player_has() -> None:
+    kernel = _kernel()
+    state = with_section(
+        _state(kernel, 12),
+        LedgerSection(month=12, current=Balance(amount=250), savings=Balance(amount=9000)),
+    )
+    part = _year(kernel, state)
+    assert part is not None and part.recap is not None
+    teaser = part.recap.teaser
+    assert teaser is not None and teaser.option == "moped_licence" and teaser.price == 12000
+    assert part.recap.have is not None
+    assert part.recap.have.model_dump() == {"amount": 9250, "text": "9\u00a0250\u00a0kr"}
+
+
+def test_a_teaser_without_a_price_has_no_have() -> None:
+    kernel = _kernel()
+    part = _year(kernel, _state(kernel, 1))
+    assert part is not None and part.recap is not None
+    assert part.recap.teaser is not None and part.recap.teaser.price is None
+    assert part.recap.have is None
+
+
+def test_no_recap_during_a_setup_step_or_for_a_completed_life() -> None:
+    for kernel in (_kernel(avatar_done=False, gift_done=False), _kernel(gift_done=False)):
+        part = _year(kernel, _state(kernel, 1))
+        assert part is not None and part.recap is None
+    kernel = _kernel()
+    part = _year(kernel, _state(kernel, 60, "completed"))
+    assert part is not None and part.recap is None

@@ -223,13 +223,18 @@ async function waitForAction(signal?: AbortSignal): Promise<boolean> {
  *  timeout or until `signal` aborts (Story 2.8); the sequence and `state_version` checks
  *  still order the answers. Every `200` goes into the game store, the entry check's and
  *  login's included, unless a newer one is held. `signal` lets the entry check be
- *  cancelled when a form is submitted. */
-export async function getGame(signal?: AbortSignal): Promise<SequencedResult> {
+ *  cancelled when a form is submitted. `raise` lets the answer raise the recap after a
+ *  break (Story 4.3: a bfcache restore, or a retry of a raising check); the rule is
+ *  `acceptEnvelope`'s. */
+export async function getGame(
+  signal?: AbortSignal,
+  options: { raise?: boolean } = {},
+): Promise<SequencedResult> {
   const epoch = currentEpoch();
   const waited = await waitForAction(signal);
   if (!waited || epoch !== currentEpoch()) return { kind: "aborted", seq: 0 };
   const result = await fetchGame(signal);
-  if (result.kind === "ok" && acceptEnvelope(result.data, result.seq)) {
+  if (result.kind === "ok" && acceptEnvelope(result.data, result.seq, undefined, options.raise)) {
     // A fresh game replaces any earlier refusal or network line.
     setChrome(null);
   }

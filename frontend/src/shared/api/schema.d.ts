@@ -469,6 +469,19 @@ export interface components {
             options: components["schemas"]["EventOptionView"][];
         };
         /**
+         * FactRow
+         * @description One row of the recap's facts card (AD-21, Story 4.3): a slice's row in the
+         *     `recap.facts` slot, in its order. The label on the left, the value on the right.
+         */
+        FactRow: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * FieldCode
          * @enum {string}
          */
@@ -727,6 +740,8 @@ export interface components {
             no_effect_actions: string[];
             /** Year End */
             year_end: boolean;
+            /** Last Action At */
+            last_action_at: string | null;
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
             event: components["schemas"]["EventPart"] | null;
@@ -736,6 +751,33 @@ export interface components {
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
             year: components["schemas"]["YearPart"] | null;
+        };
+        /**
+         * RecapHave
+         * @description What the player has against the teaser's price: current + savings.
+         */
+        RecapHave: {
+            /** Amount */
+            amount: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * RecapView
+         * @description Surface 24, the recap (Story 4.3): the game as the player left it.
+         */
+        RecapView: {
+            /** Heading */
+            heading: string;
+            /** Lead */
+            lead: string;
+            scene: components["schemas"]["SceneView"];
+            /** Facts */
+            facts: components["schemas"]["FactRow"][];
+            teaser: components["schemas"]["TeaserView"] | null;
+            have: components["schemas"]["RecapHave"] | null;
+            /** Continue Label */
+            continue_label: string;
         };
         /**
          * ResetComplete
@@ -1087,6 +1129,7 @@ export interface components {
         /** YearPart */
         YearPart: {
             end: components["schemas"]["YearEnd"] | null;
+            recap: components["schemas"]["RecapView"] | null;
             /** Months */
             months: (components["schemas"]["YearMonth"] | null)[];
             so_far: components["schemas"]["YearSoFar"];

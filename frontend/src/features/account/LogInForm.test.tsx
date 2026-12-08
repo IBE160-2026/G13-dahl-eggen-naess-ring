@@ -15,8 +15,10 @@ vi.mock("@/shared/api/client", () => ({
   getGame: () => getGame(),
 }));
 
-const reset = vi.fn();
-vi.mock("@/shared/api/reset", () => ({ reset: () => reset() }));
+const reset = vi.fn<(options?: { recap?: boolean }) => void>();
+vi.mock("@/shared/api/reset", () => ({
+  reset: (options?: { recap?: boolean }) => reset(options),
+}));
 
 const cancelEntryCheck = vi.fn();
 vi.mock("./entryCheckRequest", () => ({ cancelEntryCheck: () => cancelEntryCheck() }));
@@ -84,7 +86,7 @@ describe("LogInForm: the form", () => {
 });
 
 describe("LogInForm: logging in", () => {
-  it("logs in, then resets the client before going to /hjem", async () => {
+  it("logs in, then resets the client for the recap before going to /hjem", async () => {
     const user = userEvent.setup();
     logIn.mockResolvedValue({ kind: "ok", data: undefined });
     render(<LogInForm />);
@@ -97,7 +99,8 @@ describe("LogInForm: logging in", () => {
       password: "hemmelig1",
       stay_logged_in: true,
     });
-    expect(reset).toHaveBeenCalledOnce();
+    // The first envelope after it raises the recap (Story 4.3).
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ recap: true });
     expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
   });
@@ -171,7 +174,7 @@ describe("LogInForm: a lost response", () => {
 
     expect(logIn).toHaveBeenCalledOnce();
     expect(getGame).toHaveBeenCalledOnce();
-    expect(reset).toHaveBeenCalledOnce();
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ recap: true });
     expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
   });
 

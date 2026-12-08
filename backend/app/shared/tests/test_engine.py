@@ -331,6 +331,7 @@ def test_view_without_a_state_has_no_playthrough() -> None:
         "hub": None,
         "no_effect_actions": [],
         "year_end": False,
+        "last_action_at": None,
     }
 
 

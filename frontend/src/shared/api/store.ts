@@ -7,18 +7,23 @@ export type PlayerView = components["schemas"]["PlayerView"];
 type GameRequest = components["schemas"]["GameRequest"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
- *  stories add recapDue, playAgain and the rest.
+ *  stories add playAgain and the rest.
  *  `shownResult` is the result entry the player has yet to close with «Fortsett»: set by an
  *  action's answer that names one, so a reload shows no result gate (AD-17).
  *  `closedYearEnd` is the month whose year end was closed (Story 4.1): with the record's
  *  `playthroughId` it keys the closed gate as (`playthrough_id`, month), so a reload may show
  *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
- *  shows the saved line while that month is open. */
+ *  shows the saved line while that month is open.
+ *  `recapDue` puts the recap gate up (Story 4.3): raised by `acceptEnvelope`'s one rule,
+ *  cleared by the recap's button (`closeRecap`) and by a setup step. `recapClosedFor` is the
+ *  `last_action_at` the recap was closed for, so one break never raises it twice. */
 export type PageSession = {
   playthroughId: string | null;
   shownResult: string | null;
   closedYearEnd?: number | null;
   savedMonth?: number | null;
+  recapDue?: boolean;
+  recapClosedFor?: string | null;
 };
 
 /** The game action that is out, until it settles (Story 2.8). A screen that remounts reads
@@ -52,6 +57,9 @@ export type GameStoreState = {
   heldSeq: number;
   /** When the held envelope arrived (`Date.now()`), for the idle refetch (FR-8). */
   lastAnswerAt: number | null;
+  /** A login or a completed reset cleared the store (Story 4.3): the first envelope taken
+   *  raises the recap whatever the break. That envelope, or a plain reset(), clears it. */
+  recapOnEntry: boolean;
 };
 
 export const EMPTY_STORE: GameStoreState = {
@@ -63,6 +71,7 @@ export const EMPTY_STORE: GameStoreState = {
   refusal: null,
   heldSeq: 0,
   lastAnswerAt: null,
+  recapOnEntry: false,
 };
 
 let state: GameStoreState = EMPTY_STORE;
@@ -104,27 +113,72 @@ export function actionSettled(): Promise<void> {
   return new Promise((resolve) => settledWaiters.push(resolve));
 }
 
+const SETUP_STEPS: ReadonlySet<string> = new Set(["setup_avatar", "setup_gift"]);
+
+/** A setup step is pending: no recap, it would reveal the pengegave (FR-16). */
+function isSetup(view: PlayerView): boolean {
+  return SETUP_STEPS.has(view.pending);
+}
+
+/** The life can show a recap: active, and no setup step pending (the engine's own rule
+ *  for `year.recap`). A completed life gets its ending instead (Story 4.4). */
+function recapEligible(view: PlayerView): boolean {
+  return view.status === "active" && !isSetup(view);
+}
+
+/** The break reached `recap_threshold`: `server_time − last_action_at`, both the
+ *  envelope's own, never the device clock (AD-17). False with no `last_action_at`, and for
+ *  the break the recap was already closed for. */
+function gapReached(envelope: GameEnvelope, session: PageSession | null): boolean {
+  const at = envelope.state.last_action_at;
+  if (at === null || at === undefined) return false;
+  if (session?.recapClosedFor === at) return false;
+  const gap = Date.parse(envelope.server_time) - Date.parse(at);
+  return gap >= envelope.recap_threshold * 1000;
+}
+
 /** Takes in the envelope of the request numbered `seq`, if it is newer than the held one:
  *  its request was sent later and, for the same `playthrough_id`, its `state_version` isn't
  *  lower (AD-18). Returns whether it was taken. The first envelope into an empty store isn't
  *  a change of playthrough; going from one `playthrough_id` (or none) to another is, and
  *  clears the page-session record. `shownResult`, when given, is set in the same update, so
- *  no render shows the gate behind the result in between. */
+ *  no render shows the gate behind the result in between.
+ *
+ *  The recap (Story 4.3) has one rule: an eligible life raises `recapDue` on the first
+ *  envelope into an empty store after a login or a reset (`recapOnEntry`), or when the break
+ *  reached the threshold on that first envelope or on a `raise` call (a bfcache restore, or
+ *  the check before an input after a tab return). A view that can't show it (a setup step,
+ *  or a life that is no longer active) clears it. A stale envelope, not taken, raises
+ *  nothing. */
 export function acceptEnvelope(
   envelope: GameEnvelope,
   seq: number,
   shownResult?: string | null,
+  raise = false,
 ): boolean {
   if (seq <= state.heldSeq) return false;
-  const id = envelope.state.playthrough_id;
+  const view = envelope.state;
+  const id = view.playthrough_id;
   const held = state.envelope?.state;
-  if (held && held.playthrough_id === id && envelope.state.state_version < held.state_version) {
+  if (held && held.playthrough_id === id && view.state_version < held.state_version) {
     return false;
   }
+  const first = state.envelope === null;
   const kept = state.session && state.session.playthroughId === id ? state.session : null;
   let session = kept ?? { playthroughId: id, shownResult: null };
   if (shownResult !== undefined && shownResult !== null) session = { ...session, shownResult };
-  emit({ ...state, envelope, session, heldSeq: seq, lastAnswerAt: Date.now() });
+  const gap = () => gapReached(envelope, kept);
+  const due = recapEligible(view) && ((first && (state.recapOnEntry || gap())) || (raise && gap()));
+  const recapDue = recapEligible(view) && ((kept?.recapDue ?? false) || due);
+  if ((session.recapDue ?? false) !== recapDue) session = { ...session, recapDue };
+  emit({
+    ...state,
+    envelope,
+    session,
+    heldSeq: seq,
+    lastAnswerAt: Date.now(),
+    recapOnEntry: false,
+  });
   return true;
 }
 
@@ -154,6 +208,13 @@ export function closeYearEnd(month: number, saved: boolean): void {
   if (!state.session) return;
   const session = { ...state.session, closedYearEnd: month, savedMonth: saved ? month : null };
   emit({ ...state, session });
+}
+
+/** The recap's button: the recap closes for the held view's break (Story 4.3). */
+export function closeRecap(): void {
+  if (!state.session || !state.session.recapDue) return;
+  const recapClosedFor = state.envelope?.state.last_action_at ?? null;
+  emit({ ...state, session: { ...state.session, recapDue: false, recapClosedFor } });
 }
 
 /** A refusal's view replaces the held one, by the same rule as an envelope; the envelope's
@@ -187,7 +248,8 @@ export function setRefusal(refusal: Refusal | null): void {
   emit({ ...state, refusal });
 }
 
-/** Called by reset() only. */
-export function clearStore(): void {
-  emit(EMPTY_STORE);
+/** Called by reset() only. `recapOnEntry`: a login or a completed reset, so the first
+ *  envelope after it raises the recap. */
+export function clearStore(recapOnEntry = false): void {
+  emit({ ...EMPTY_STORE, recapOnEntry });
 }

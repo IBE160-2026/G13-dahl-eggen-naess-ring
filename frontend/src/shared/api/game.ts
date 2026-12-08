@@ -17,6 +17,13 @@
 // it is a chrome notice, «Pengene ble ikke flyttet.» and the server's message. When the
 // refused view's `max` for the acted-on direction differs from the one shown, the field
 // shows the new range and the chrome line says another device changed it (Story 3.1).
+//
+// The recap (Story 4.3): the check before an input after a return to the tab, and the fetch
+// after a bfcache restore (`pageshow`), may raise the recap when the break reached
+// `recap_threshold` (the rule is the store's `acceptEnvelope`). When the check raises it,
+// the input is dropped silently: the recap gate's heading is the announcement. A retry of
+// a raising fetch stays raising, and a failed raising check leaves the tab return standing,
+// so the next input checks again. Idle and `online` fetches never raise it.
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import {
@@ -113,6 +120,9 @@ type Operation = {
   controller: AbortController | null;
   /** The check before the input is out: «Prøv igjen» restarts the check, not the send. */
   checking: boolean;
+  /** Its answer may raise the recap (Story 4.3): a check after a tab return, a bfcache
+   *  restore's fetch, or a retry of either. */
+  raise: boolean;
   finish: (outcome: SendOutcome) => void;
 };
 
@@ -215,8 +225,9 @@ function failed(current: Operation): void {
 }
 
 /** Starts retrying `GET /api/game` after a failed one (AD-18: the offline bar with
- *  «Prøv igjen» shows meanwhile). */
-function retryFetchLater(): void {
+ *  «Prøv igjen» shows meanwhile). `raise`: the failed request may raise the recap, and so
+ *  may its retries. */
+function retryFetchLater(raise = false): void {
   const current: Operation = {
     kind: "fetch",
     shown: null,
@@ -227,6 +238,7 @@ function retryFetchLater(): void {
     dueWhenVisible: false,
     controller: null,
     checking: false,
+    raise,
     finish: () => {},
   };
   op = current;
@@ -339,14 +351,18 @@ async function attemptAction(current: Operation): Promise<void> {
   if (refetch.kind !== "aborted") retryFetchLater();
 }
 
-/** One attempt at `GET /api/game`, by a load or a retry of one. */
-async function attemptFetch(current: Operation | null): Promise<SequencedResult> {
+/** One attempt at `GET /api/game`, by a load or a retry of one. `raise`: its answer may
+ *  raise the recap (a retry keeps its operation's). */
+async function attemptFetch(
+  current: Operation | null,
+  raise = current?.raise ?? false,
+): Promise<SequencedResult> {
   const controller = new AbortController();
   if (current) {
     current.controller = controller;
     current.dueWhenVisible = false;
   }
-  const result = await getGame(controller.signal);
+  const result = await getGame(controller.signal, { raise });
   if (current && (op !== current || current.controller !== controller)) return result;
   if (current) current.controller = null;
   if (result.kind === "aborted") {
@@ -355,7 +371,7 @@ async function attemptFetch(current: Operation | null): Promise<SequencedResult>
   }
   if (result.kind === "transport") {
     if (current) failed(current);
-    else if (op === null) retryFetchLater();
+    else if (op === null) retryFetchLater(raise);
     return result;
   }
   answered();
@@ -366,14 +382,17 @@ async function attemptFetch(current: Operation | null): Promise<SequencedResult>
 
 /** Loads the game for a game route (`/hjem`). A failure shows the offline bar with
  *  «Prøv igjen» and is retried on the schedule; a 401 resets and calls the onLoggedOut
- *  listeners. Answers the first attempt's result. */
-export function loadGame(): Promise<SequencedResult> {
+ *  listeners. Answers the first attempt's result. `raise`: the answer may raise the recap
+ *  after a break (Story 4.3); a raising retry that is waiting stays raising. */
+export function loadGame(options: { raise?: boolean } = {}): Promise<SequencedResult> {
   const current = op?.kind === "fetch" ? op : null;
+  const raise = (options.raise ?? false) || (current?.raise ?? false);
   if (current) {
     stopTimers(current);
     current.controller?.abort();
+    current.raise = raise;
   }
-  return attemptFetch(current);
+  return attemptFetch(current, raise);
 }
 
 /** «Prøv igjen»: sends the pending retry now, or fetches the game again. */
@@ -400,8 +419,13 @@ function needsRefetch(): boolean {
   return Date.now() - lastAnswerAt >= times().idle_refetch_s * 1000;
 }
 
-/** Fetches the game before the input; true when the input may go out as it is. */
+/** Fetches the game before the input; true when the input may go out as it is. After a
+ *  return to the tab the check may raise the recap (Story 4.3); then the input is dropped
+ *  silently, since the recap gate announces its heading. A raising check that doesn't
+ *  come back `ok` leaves the tab return standing, and its retry stays raising. */
 async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<boolean> {
+  const raising = current.raise || tabReturned;
+  current.raise = raising;
   tabReturned = false;
   current.checking = true;
   const controller = new AbortController();
@@ -416,12 +440,16 @@ async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<
     const fresh = result.data.state;
     const changed =
       fresh.playthrough_id !== shown.playthrough_id || fresh.state_version !== shown.state_version;
-    if (!changed) {
-      acceptEnvelope(result.data, result.seq);
-      return true;
+    const wasDue = getSnapshot().session?.recapDue ?? false;
+    if (changed) end(current, "dropped");
+    acceptEnvelope(result.data, result.seq, undefined, raising);
+    if (!wasDue && (getSnapshot().session?.recapDue ?? false)) {
+      // The check raised the recap: the input is dropped, and the recap gate's heading is
+      // the announcement, so no chrome line.
+      if (!changed) end(current, "dropped");
+      return false;
     }
-    end(current, "dropped");
-    acceptEnvelope(result.data, result.seq);
+    if (!changed) return true;
     notice(OTHER_DEVICE_MESSAGE);
     return false;
   }
@@ -430,13 +458,14 @@ async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<
     loggedOut();
     return false;
   }
+  if (raising) tabReturned = true;
   if (result.kind === "aborted") {
     end(current, "aborted");
     return false;
   }
   // Couldn't reach the server: the input is dropped, and the game is fetched again.
   end(current, "dropped");
-  retryFetchLater();
+  retryFetchLater(raising);
   return false;
 }
 
@@ -466,6 +495,7 @@ export function sendAction(action: GameAction, shown: PlayerView): Promise<SendO
       dueWhenVisible: false,
       controller: null,
       checking: false,
+      raise: false,
       finish: resolve,
     };
     op = current;
@@ -533,6 +563,19 @@ function onVisibility(): void {
   }
 }
 
+/** A page restored from the bfcache (Story 4.3): fetch the game with a raising fetch, so a
+ *  break of `recap_threshold` shows the recap, and the tab return is used up. While a
+ *  request is out, only the tab return is noted, so the next input checks first. */
+function onPageShow(event: PageTransitionEvent): void {
+  if (!event.persisted || getSnapshot().envelope === null) return;
+  if (op !== null) {
+    tabReturned = true;
+    return;
+  }
+  tabReturned = false;
+  void attemptFetch(null, true);
+}
+
 // reset() cancels every retry, and the store it cleared keeps only the network's state.
 onReset(() => {
   const current = op;
@@ -554,6 +597,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", onOnline);
   window.addEventListener("offline", onOffline);
   document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("pageshow", onPageShow);
   updateOffline(true);
 }
 
