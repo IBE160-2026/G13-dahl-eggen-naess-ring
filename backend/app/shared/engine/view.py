@@ -409,12 +409,16 @@ def hub_for(
     library: LibraryVersion,
     nickname: str,
     chips: list[HubChipView] | None = None,
+    *,
+    event_waiting: bool = False,
 ) -> HubView | None:
     """The hub's texts for an active or a completed life; None for an ended one.
-    «Denne måneden» says something happened when this month's selection stored an event,
-    and that the month was quiet otherwise. Month 1 says the pengegave was the first
-    choice (its only one: month 1 never draws an event), and while month 60 is open, it
-    says instead that continuing ends this life (FR-49)."""
+    «Denne måneden» says something happened once this month's stored event has been
+    answered, and that the month was quiet otherwise: while the event still waits
+    (`event_waiting`, from `open_event`), the quiet sentence stands (#273), and the event
+    gate hides the hub then anyway. Month 1 says the pengegave was the first choice (its
+    only one: month 1 never draws an event), and while month 60 is open, it says instead
+    that continuing ends this life (FR-49)."""
     if core.status not in ("active", "completed"):
         return None
     completed = core.status == "completed"
@@ -423,7 +427,9 @@ def hub_for(
         nxt = calendar.next_month_name
         label = CONTINUE_LABEL.format(month=nxt.lower()) if nxt else LAST_CONTINUE_LABEL
     alt = render(library.text(HUB_TEXTS, "scene_alt").text, {"nickname": nickname})
-    held_event = selection.month == core.current_month and selection.event is not None
+    held_event = (
+        selection.month == core.current_month and selection.event is not None and not event_waiting
+    )
     summary_key = "summary_event" if held_event else "summary"
     if core.current_month == 1:
         summary_key = "summary_first"
@@ -579,7 +585,15 @@ def view(
         calendar = calendar_for(core.current_month, config)
         # The kernel checked each row's model at build (AD-21).
         chips = cast(list[HubChipView], rows[HUB_MONTH])
-        hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname, chips)
+        hub = hub_for(
+            core,
+            section(state, SelectionSection),
+            calendar,
+            library,
+            nickname,
+            chips,
+            event_waiting=open_event(state) is not None,
+        )
         records = {record.seq: record for record in section(state, ChoicesSection).records}
         results = [
             render_result(entry, library, kernel.effects, records.get(entry.choice))
