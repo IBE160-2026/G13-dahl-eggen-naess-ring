@@ -14,9 +14,9 @@
 // These retries are the only timed requests (AD-10). An amount refusal of the view the
 // player acted on is kept in the store for the amount field until the next action, and it
 // skips the chrome line, while an amount field is on screen (`holdAmountField`); with none,
-// it is chrome like any other. When the refused view's bank differs from the one the player
-// acted on, the field shows the new range and the chrome line says another device changed
-// it (Story 3.1).
+// it is a chrome notice, «Pengene ble ikke flyttet.» and the server's message. When the
+// refused view's `max` for the acted-on direction differs from the one shown, the field
+// shows the new range and the chrome line says another device changed it (Story 3.1).
 import { useSyncExternalStore } from "react";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import {
@@ -30,6 +30,7 @@ import {
 } from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
   ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
@@ -240,6 +241,12 @@ function refusalMessage(code: string, message: string, view: PlayerView, shown: 
   return message;
 }
 
+/** The `max` of the bank direction an amount action moved money from, if it has one. */
+function sourceMax(view: PlayerView, action: GameAction): number | undefined {
+  if (action.type !== "transfer") return undefined;
+  return view.bank?.directions.find((d) => d.source === action.source)?.max;
+}
+
 function notice(message: string): void {
   setChrome(message);
   announce(message);
@@ -296,15 +303,17 @@ async function attemptAction(current: Operation): Promise<void> {
     acceptView(view, result.seq);
     const { code, message } = result.error;
     // The field shows an amount refusal of the view the player acted on while it is on
-    // screen; another device's move, and every other refusal, is chrome. A bank that moved
-    // meanwhile (another device) is said in chrome as well, since the range changed.
-    if (
-      AMOUNT_REFUSALS.has(code) &&
-      view.playthrough_id === shown.playthrough_id &&
-      amountFields > 0
-    ) {
+    // screen; with no field it is a chrome notice that says what didn't happen. A range
+    // that moved meanwhile (another device) is said in chrome as well. Another
+    // playthrough's refusal, and every other refusal, is chrome.
+    if (AMOUNT_REFUSALS.has(code) && view.playthrough_id === shown.playthrough_id) {
+      if (amountFields === 0) {
+        notice(`${NOT_MOVED_MESSAGE} ${message}`);
+        return;
+      }
       setRefusal({ code, message });
-      if (JSON.stringify(view.bank) !== JSON.stringify(shown.bank)) notice(OTHER_DEVICE_MESSAGE);
+      const action = pending.action;
+      if (sourceMax(view, action) !== sourceMax(shown, action)) notice(OTHER_DEVICE_MESSAGE);
       return;
     }
     notice(refusalMessage(code, message, view, shown));

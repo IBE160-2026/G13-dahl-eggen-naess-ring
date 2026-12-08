@@ -94,12 +94,12 @@ context:
 Done 2026-12-08 in three commits after the merge commit (`Story 3.1: merge main …`, backend fixes, frontend fixes) and one for the documents. Choices the Decisions left open:
 
 - **Merge:** `deferred-work.md` keeps main's Story 2.9 entry under its own heading (spec-gh-256's, as on main) and both 3.1 entries after it. `envelopes.ts` is main's, plus `BANK` (ci-resultat's bank), `INTEREST_CHIP` (ci-stille's chip), `EMPTY_SOURCE_REASON`, and a `bank(current, savings, entries)` helper that takes the dumped bank as its template for the states no seed user reaches (after a transfer, another device's 300 kr). The completed-life bank test reads ci-ferdig's dumped bank. Two HjemStatus tests now expect month 60's interest chip as a button.
-- **Rows:** the kernel checks a row's return type once, at `build()`, from its declared return annotation (`typing.get_type_hints`), which must be exactly `Model | None`; an unannotated row is refused. `Kernel.build_rows(vctx)` is the one function `view()` builds slots through, so there is no check per render. `kernel_order.txt` now names the slot's model (`row_slot hub_month HubChipView`).
+- **Rows:** the kernel checks a row's return type once, at `build()`, from its declared return annotation (`typing.get_type_hints`), which must be exactly `Model | None`; an unannotated row or a `functools.partial` is refused with a `KernelError`. `Kernel.build_rows(vctx)` is the one function `view()` builds slots through, so there is no check per render. `kernel_order.txt` now names the slot's model (`row_slot hub_month HubChipView`).
 - **«≈»:** `interest.is_whole(basis, rate)` decides it from the unrounded `basis × rate / 12`. The e2e sheet check picks `=` or `≈` from the basis (`basis × 287 % 120 000`).
-- **Refusal routing:** `holdAmountField()` in `game.ts` counts the amount fields on screen (the bank holds one while mounted). "The refused bank differs" compares the refused view's `bank` with the shown view's (JSON). With no field held, an amount refusal is `notice(refusalMessage(…))`, the server's message.
+- **Refusal routing:** `holdAmountField()` in `game.ts` counts the amount fields on screen (the bank holds one while mounted). "The refused bank differs" compares the acted-on direction's `max` in the refused and the shown view, so a bank that differs only in its entries adds no chrome line. With no field held, an amount refusal is a chrome notice, «Pengene ble ikke flyttet.» (`NOT_MOVED_MESSAGE`) followed by the server's message.
 - **Read-only while saving:** the field gets `readOnly`, the toggles `aria-disabled="true"` and `pick()` ignores them; the success path clears with `setValue(now => now === sent ? "" : now)`. The test for that guard sends a change past the read-only field with `fireEvent.change`, since a browser blocks typing there.
 - **Interest sheet:** `Hub` keeps the chip kind and finds the sheet in `hub.chips`; when the chip is gone `Sheet` closes and its `onClose` clears the kind, so a later chip doesn't reopen it.
-- **«Pengene er flyttet.»** is `MOVED_MESSAGE` in `Bank.tsx` (bank chrome), and «Beløpet er for stort.» is `AMOUNT_TOO_LARGE_MESSAGE` in `messages.ts`.
+- **«Pengene er flyttet.»** (`MOVED_MESSAGE`) and «Beløpet er for stort.» (`AMOUNT_TOO_LARGE_MESSAGE`) are in `messages.ts`. While saving, the toggles are described by the saving button (`aria-describedby`).
 - **Seeds:** `seed_facts` reads `savings`; ci-stille targets 9 523 kr (9 500 kr + 23 kr interest).
 
 Verification (local, 2026-12-08, against a throwaway Postgres and a separate compose project on port 8097): backend `pytest` 1 345 passed, `ruff check`, `ruff format --check` and `lint-imports` clean; frontend lint, stylelint, format, typecheck, Vitest (506), `api:check` and `tokens:check` clean; Playwright 190 of 192 passed in all three browsers, and the two failures (`reset.spec.ts` /glemt-passord axe in WebKit, `continue.spec.ts` in Firefox) passed on a rerun. Not pushed: `gh pr checks 284` waits for the push.
@@ -107,6 +107,29 @@ Verification (local, 2026-12-08, against a throwaway Postgres and a separate com
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review iteration 1 (blind hunter, edge case hunter, verification gap), 2026-12-08. The verification-gap layer found no gaps.
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---------|---------|----------|-------|
+| 1 | EXPERIENCE only updated for «≈»; the setup lock, «Beløpet er for stort.», read-only while saving, «Pengene er flyttet.», the chrome notice after leaving and the other-device line are missing (BH) | medium | CLAUDE.md wants the source updated in the same PR; EXPERIENCE «Amount entry»/«No amount possible» still list the old cases. | patch |
+| 2 | `epic-3-context.md` amount-entry bullet lacks the new client check and the setup lock (BH) | low | One bullet; a direct correction. | patch |
+| 3 | `game.ts` compares the whole bank as JSON, wider than «the range changed»; the test changes only `entries` (BH) | low | The matrix row says «refused bank max ≠ shown max»; comparing the acted-on direction's `max` is a direct correction. | patch |
+| 4 | A refusal that lands after leaving `/penger` shows the server text «Velg et beløp du har på kontoen du flytter fra.» on another screen, with no word that the move failed (BH) | medium | `notice(refusalMessage(...))` passes the amount message through; the test uses a mock message. | patch |
+| 5 | `ours` ignores direction: another device's move of the same amount is announced as this one (BH, EC) | low | Needs the same amount from another device inside one request; `EntryView` has no direction, so the fix adds engine surface. | reject |
+| 6 | `MOVED_MESSAGE` lives in `Bank.tsx`, not `messages.ts` (BH) | low | Direct move. | patch |
+| 7 | `_check_row_type` catches only `NameError`; a `partial` or callable instance raises a raw `TypeError` (BH, EC) | low | `get_type_hints` raises `TypeError` for non-functions; adding it to the except is a direct correction. | patch |
+| 8 | `view()` lost the per-render `isinstance` check (BH, EC) | low | The build-time annotation check covers every registered row; a row lying about its type is slice code the kernel tests catch. Adding a runtime guard adds a branch. | reject |
+| 9 | `add_interest(cause=)` accepts any string; the test uses `pengegave` as the cause (BH) | low | No caller passes a non-interest cause; a guard adds a branch. | reject |
+| 10 | Seed targets cover one month of interest only (BH) | low | The spec chose one exact target (`ci-stille`); the dump-equality check covers later months' figures. | reject |
+| 11 | The spec has no finding-to-test table and an empty triage log (BH) | low | The fix edits this build's spec. | reject |
+| 12 | Spec status `in-review` vs `review`; tasks ticked before CI; verification list shorter than the AC (BH) | low | The fix edits this build's spec; `in-review` is bmad-build's own status. | reject |
+| 13 | Two flaky e2e tests (`reset.spec.ts` WebKit axe, `continue.spec.ts` Firefox) are untracked (BH) | low | Pre-existing, not caused by this change. | defer |
+| 14 | Toggles are `aria-disabled` while saving with no description of why (BH) | medium | A screen-reader user hears «unavailable» with no reason (NFR-2); EXPERIENCE pairs locked controls with a description. | patch |
+| 15 | A pre-3.1 record with `rate: None` under a changed config gives disagreeing lines (BH) | low | Only dev documents from before this PR, and only if the config rate changed; accepted in the 3.1 spec's pre-3.1 note. | reject |
+| 16 | `Hub.tsx` header comment has a broken line after the rewrap (BH) | low | Direct reflow. | patch |
+| 17 | Leaving and returning before a refusal lands marks the new visit's empty field (EC) | low | Needs a navigation away and back within one request; the fix adds a visit token. | reject |
+| 18 | `withMax` in `envelopes.ts` overwrites ended/setup lock reasons (EC) | false | Every `bank()` caller in the tests starts from the dumped active-life bank; no test builds an ended or setup bank through it. | reject |
 
 ## Verification
 

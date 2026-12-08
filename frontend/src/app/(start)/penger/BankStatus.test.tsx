@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_TOO_LARGE_MESSAGE,
+  MOVED_MESSAGE,
+  NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
   OTHER_DEVICE_MESSAGE,
   STILL_TRYING_MESSAGE,
@@ -58,7 +60,6 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 }));
 
 const { BankStatus } = await import("./BankStatus");
-const { MOVED_MESSAGE } = await import("./Bank");
 const { reset } = await import("@/shared/api/reset");
 
 const HUB_ENVELOPE = envelope(HUB_VIEW);
@@ -270,6 +271,8 @@ describe("/penger, the bank", () => {
     expect(field()).toHaveValue("1000");
     const other = screen.getByRole("button", { name: "Til sparekontoen" });
     expect(other).toHaveAttribute("aria-disabled", "true");
+    // The saving button says why the toggles are locked.
+    expect(other).toHaveAccessibleDescription("Lagrer …");
     await user.click(other);
     expect(other).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("textbox")).toBe(field());
@@ -281,6 +284,7 @@ describe("/penger, the bank", () => {
     );
     expect(field()).not.toHaveAttribute("readonly");
     expect(other).not.toHaveAttribute("aria-disabled");
+    expect(other).not.toHaveAttribute("aria-describedby");
   });
 
   it("on success the field clears only if it still holds what was sent", async () => {
@@ -402,8 +406,8 @@ describe("/penger, the bank", () => {
     await act(async () => answer(refused("amount_out_of_range", HUB_VIEW)));
     // No field shows it now, so it is a chrome notice, not a stored field error.
     expect(getSnapshot().refusal).toBeNull();
-    expect(getSnapshot().chrome).toBe("Fra serveren.");
-    expect(announce).toHaveBeenLastCalledWith("Fra serveren.");
+    expect(getSnapshot().chrome).toBe(`${NOT_MOVED_MESSAGE} Fra serveren.`);
+    expect(announce).toHaveBeenLastCalledWith(`${NOT_MOVED_MESSAGE} Fra serveren.`);
     render(<BankStatus />);
     await screen.findByRole("heading", { level: 1, name: "Banken" });
     expect(field()).not.toHaveAttribute("aria-invalid");

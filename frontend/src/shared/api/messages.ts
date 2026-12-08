@@ -20,3 +20,9 @@ export const AMOUNT_NOT_WHOLE_MESSAGE = "Skriv beløpet i hele kroner, uten øre
 /** A number too large to send exactly (above `Number.MAX_SAFE_INTEGER`): no source holds
  *  it, and JSON would round it. */
 export const AMOUNT_TOO_LARGE_MESSAGE = "Beløpet er for stort.";
+/** Announced after a transfer when the newest transaction isn't this move (another
+ *  device's came after it). */
+export const MOVED_MESSAGE = "Pengene er flyttet.";
+/** Before the server's message, when an amount refusal lands after the player left the
+ *  screen with the field: the notice says what didn't happen. */
+export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";

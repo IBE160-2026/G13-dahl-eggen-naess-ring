@@ -18,6 +18,7 @@ import {
 import type { GameApiResult, GameRequest, SequencedResult } from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
+  NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
   ONLINE_AGAIN_MESSAGE,
   OTHER_DEVICE_MESSAGE,
@@ -221,19 +222,52 @@ describe("sendAction", () => {
     release();
     release(); // a second release changes nothing
     accept(RESULT_ENVELOPE);
-    postAction.mockResolvedValue(refusal(422, "amount_out_of_range", HUB_VIEW));
+    // The server's real message for amount_out_of_range (backend MESSAGES).
+    const server = "Velg et beløp du har på kontoen du flytter fra.";
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "amount_out_of_range", message: server, state: HUB_VIEW } as never,
+    });
     const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
     expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
     expect(getSnapshot().refusal).toBeNull();
-    expect(getSnapshot().chrome).toBe("x");
-    expect(announce).toHaveBeenLastCalledWith("x");
+    const notice = `${NOT_MOVED_MESSAGE} ${server}`;
+    expect(notice).toBe(
+      "Pengene ble ikke flyttet. Velg et beløp du har på kontoen du flytter fra.",
+    );
+    expect(getSnapshot().chrome).toBe(notice);
+    expect(announce).toHaveBeenLastCalledWith(notice);
   });
 
-  it("an amount refusal whose bank moved on another device is kept and said in chrome", async () => {
+  it("an amount refusal whose bank differs only in its entries has no chrome line", async () => {
     const release = holdAmountField();
     try {
       accept(RESULT_ENVELOPE);
-      const moved = { ...HUB_VIEW, bank: { ...HUB_VIEW.bank!, entries: [] } };
+      const other = { ...HUB_VIEW, bank: { ...HUB_VIEW.bank!, entries: [] } };
+      postAction.mockResolvedValue(refusal(422, "amount_out_of_range", other));
+      const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
+      expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "amount_out_of_range", message: "x" });
+      expect(getSnapshot().chrome).toBeNull();
+    } finally {
+      release();
+    }
+  });
+
+  it("an amount refusal whose range moved on another device is kept and said in chrome", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      // Savings fell to 300 kr meanwhile: the acted-on direction's max differs.
+      const bank = HUB_VIEW.bank!;
+      const moved = {
+        ...HUB_VIEW,
+        bank: {
+          ...bank,
+          directions: bank.directions.map((d) => (d.source === "savings" ? { ...d, max: 300 } : d)),
+        },
+      };
       postAction.mockResolvedValue(refusal(422, "amount_out_of_range", moved));
       const transfer = { type: "transfer", source: "savings", amount: 9001 } as const;
       expect(await sendAction(transfer, HUB_VIEW)).toBe("refused");

@@ -21,9 +21,8 @@
 // screen, so a newer view (another month, another device) shows its own calculation, and
 // the sheet closes when that chip is gone. Wage and spending chips come with Epic 6, and
 // the sentence stays above the chips until then. The scene has no stickers until an area
-// is built. Below 768px the
-// CTA is fixed above the tab bar; the page keeps 150px clear under the focused control
-// (EXPERIENCE «Focus not obscured»).
+// is built. Below 768px the CTA is fixed above the tab bar; the page keeps 150px clear
+// under the focused control (EXPERIENCE «Focus not obscured»).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";

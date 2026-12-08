@@ -469,7 +469,8 @@ def _check_row_type(row: ViewRow) -> None:
     model = ROW_SLOTS[row.row_slot]
     try:
         returned = get_type_hints(row.build).get("return")
-    except NameError:
+    except (NameError, TypeError):
+        # An unresolvable annotation, or a callable with none (a `functools.partial`).
         returned = None
     if set(get_args(returned)) != {model, type(None)}:
         raise KernelError(

@@ -32,7 +32,12 @@ import {
   type PendingAction,
   type Refusal,
 } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
+import {
+  LOGGED_OUT_HREF,
+  MOVED_MESSAGE,
+  SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
 import { AccountRow, accountListClass } from "@/shared/ui/AccountRow/AccountRow";
 import { AmountField, parseAmount } from "@/shared/ui/AmountField/AmountField";
@@ -52,11 +57,11 @@ export const DIRECTION_LABEL = "Hvor skal pengene?";
 export const AMOUNT_LABEL = "Beløp å flytte";
 export const MOVE_LABEL = "Flytt";
 export const ACCOUNTS_LABEL = "Kontoene dine";
-/** Announced after a transfer when the newest transaction isn't this move (another
- *  device's came after it). */
-export const MOVED_MESSAGE = "Pengene er flyttet.";
 
 type Account = "current" | "savings";
+
+/** «Flytt», which reads «Lagrer …» while saving: it says why the toggles are locked. */
+const SAVING_BUTTON_ID = "bank-move-button";
 
 /** Each direction's toggle, by the account the money goes to. */
 export const DIRECTION_LABELS: Record<Account, string> = {
@@ -225,6 +230,7 @@ export function Bank({
               className={styles.toggle}
               aria-pressed={d.source === source}
               aria-disabled={saving ? "true" : undefined}
+              aria-describedby={saving ? SAVING_BUTTON_ID : undefined}
               onClick={() => pick(d.source)}
             >
               {DIRECTION_LABELS[d.target]}
@@ -249,6 +255,7 @@ export function Bank({
               readOnly={saving}
             />
             <Button
+              id={SAVING_BUTTON_ID}
               type="submit"
               variant="primary"
               block

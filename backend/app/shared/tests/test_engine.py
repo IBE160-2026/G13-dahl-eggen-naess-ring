@@ -4,6 +4,7 @@ Test kernels are built here from stub slices; the real slices are tested in thei
 folders and the real kernel in `backend/tests/test_kernel.py`.
 """
 
+import functools
 import uuid
 from decimal import Decimal
 from fractions import Fraction
@@ -467,6 +468,11 @@ def _never_none_row(vctx: Any) -> HubChipView:
         ),
         (
             lambda b: b.add_row("hub_month", 10, _never_none_row),
+            "'hub_month' row of 'stub' must return HubChipView | None",
+        ),
+        (
+            # A partial has no annotations of its own: refused, not a raw TypeError.
+            lambda b: b.add_row("hub_month", 10, functools.partial(_no_row)),
             "'hub_month' row of 'stub' must return HubChipView | None",
         ),
     ],
