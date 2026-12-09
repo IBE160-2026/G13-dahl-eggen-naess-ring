@@ -18,7 +18,9 @@ from app.settings import Settings
 from app.shared.api.errors import MESSAGES, ErrorCode
 from app.shared.content.loader import ContentLoadError, collect_content, load_content
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
+from app.shared.engine.ledger import SYSTEM_CAUSES
 from app.shared.tests.engine_fixtures import (
+    EXPLAIN_TEXTS,
     MONEY_TEXTS,
     PHONE_TEXTS,
     flag_clear,
@@ -60,8 +62,9 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
-    # teaser's 23 (Story 4.1), the recap's 6 (Story 4.3) and the phone's (Story 5.1).
-    texts = 55 + len(MONEY_TEXTS) + 36 + len(PHONE_TEXTS)
+    # teaser's 23 (Story 4.1), the recap's 6 (Story 4.3), the phone's (Story 5.1) and
+    # «Hvorfor?»'s (Story 9.1).
+    texts = 55 + len(MONEY_TEXTS) + 36 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == ["M-001"]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
@@ -821,6 +824,44 @@ def test_the_year_end_heading_may_use_only_the_year(tree: Tree) -> None:
     assert errors_of(tree) == [
         f"library/v1/texts/{key}.yaml: placeholders: kind 'year_end' can't use {{nickname}} in "
         "'heading' (allowed: year)"
+    ]
+
+
+@pytest.mark.parametrize("name", sorted(SYSTEM_CAUSES))
+def test_the_check_needs_an_explain_text_for_every_system_cause(tree: Tree, name: str) -> None:
+    # Story 9.1: «Hvorfor?» explains a system cause from its rule text (F10).
+    del tree.library["texts"][_text_id(tree.library, "explain", f"system.{name}")]
+    assert errors_of(tree) == [
+        f"library/v1/texts: kind 'explain' has no text with the key 'system.{name}'"
+    ]
+
+
+def test_an_explain_text_states_no_amount(tree: Tree) -> None:
+    # Story 9.1: amounts and shares sit beside the text, never in it (AD-13).
+    key = _text_id(tree.library, "explain", "rest")
+    tree.library["texts"][key] = text(key, "rest", "Resten, {amount}", "explain")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'explain' can't use {{amount}} in "
+        "'rest' (allowed: none)"
+    ]
+
+
+def test_only_the_savings_interest_rule_may_name_the_rate(tree: Tree) -> None:
+    # A transfer moves no interest, so it has no rate to show (Story 9.1).
+    key = _text_id(tree.library, "explain", "system.transfer")
+    tree.library["texts"][key] = text(key, "system.transfer", "Flyttet, {rate}.", "explain")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'explain' can't use {{rate}} in "
+        "'system.transfer' (allowed: none)"
+    ]
+
+
+def test_an_explain_choice_text_may_use_the_month_and_the_option(tree: Tree) -> None:
+    key = _text_id(tree.library, "explain", "choice")
+    tree.library["texts"][key] = text(key, "choice", "{month}: {option} til {rate}", "explain")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'explain' can't use {{rate}} in "
+        "'choice' (allowed: month, option)"
     ]
 
 

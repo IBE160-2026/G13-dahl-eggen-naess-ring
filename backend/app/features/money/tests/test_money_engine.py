@@ -260,6 +260,8 @@ def test_the_step_runs_on_the_balance_when_the_month_opens_and_records_it() -> N
             source=None,
             target="savings",
             cause=system_cause("savings_interest"),
+            # Story 9.1: the entry keeps the shares, here all the test's pengegave's.
+            shares={system_cause("pengegave"): 12},
         )
     ]
     assert section(state, MoneySection).interest == InterestRecord(

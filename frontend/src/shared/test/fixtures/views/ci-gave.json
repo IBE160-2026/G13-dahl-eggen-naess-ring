@@ -73,6 +73,7 @@
       {
         "amount": 19000,
         "amount_text": "+19 000 kr",
+        "id": "1-1",
         "key": "in",
         "kind": "in_other",
         "text": "Penger inn"
@@ -105,6 +106,21 @@
     "year": 2026
   },
   "event": null,
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "1-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Du fikk pengegaven da livet startet, og den kom inn på brukskontoen."
+          }
+        ]
+      }
+    ],
+    "results": []
+  },
   "gift": {
     "amount": 19000,
     "heading": "Du har fått 19 000 kr",

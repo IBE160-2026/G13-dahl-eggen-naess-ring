@@ -1,5 +1,6 @@
 slice account
 slice belongings
+slice explain
 slice life
 slice money
 slice phone
@@ -35,6 +36,7 @@ fact bsu_deposited_this_year order=52 owner=money
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
+view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
 view_part phone owner=phone PhonePart

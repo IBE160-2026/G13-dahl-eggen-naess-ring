@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the rule behind December's BSU
+# deduction (system cause `bsu_deduction`, rule 9); `rate` is config's deduction rate. A
+# draft the group may polish.
+id: T-174
+version: 1
+kind: explain
+key: system.bsu_deduction
+placeholders: [rate]
+text: "Staten gir deg {rate} av det du satte inn på BSU-en i år som fradrag i skatten, så langt skatten rekker. Fradraget kommer inn på brukskontoen ved årets slutt."

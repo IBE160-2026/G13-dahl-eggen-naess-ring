@@ -10,7 +10,9 @@
 // layers, its text alternative for this result (what changed first, then every belonging)
 // follows the scene's own, and its line («Mobilen er sprukket nå.», or «Rommet er som
 // før.») ends the outcome list. The timeline's «Året ›» and its month bar lead to /aaret
-// (Story 4.2).
+// (Story 4.2). «Hvorfor?» (surface 14, Story 9.1) sits between the chips and the outcome
+// list, as in the mockup, with the engine's explanation for this result (`why`, from the
+// route); a result with none shows no button.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
@@ -18,6 +20,7 @@ import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF, type Calendar } from "@/shared/ui/Timeline/Timeline";
+import { Why, type WhyLine } from "@/shared/ui/Why/Why";
 import styles from "./ResultView.module.css";
 
 export type ResultEntry = components["schemas"]["ResultView"];
@@ -44,10 +47,12 @@ type ResultViewProps = {
   look?: string;
   /** The view's room (`view.room`), passed down by the route. */
   room?: Room | null;
+  /** «Hvorfor?»'s lines for this result (the view's `explain` part), passed down by the route. */
+  why?: readonly WhyLine[];
   onContinue: () => void;
 };
 
-export function ResultView({ result, calendar, look, room, onContinue }: ResultViewProps) {
+export function ResultView({ result, calendar, look, room, why, onContinue }: ResultViewProps) {
   const roomResult = room?.results.find((entry) => entry.result_id === result.id);
   const sceneRoom: SceneRoom | null = room
     ? { layers: room.layers, alt: roomResult?.alt ?? room.alt }
@@ -74,6 +79,7 @@ export function ResultView({ result, calendar, look, room, onContinue }: ResultV
           ))}
         </div>
       )}
+      {why && <Why lines={why} />}
       <ul className={styles.outcomes} aria-label={CHANGES_LABEL}>
         {outcomes.map((outcome, index) => (
           <li key={`${index}:${outcome.text}`} data-direction={outcome.direction}>

@@ -29,9 +29,14 @@
 // is announced from the newest `from_bsu` row. Every other answer (a refusal, a save the
 // server gave up, a game changed on another device) closes the sheet too, since its message
 // is the chrome line behind it.
+//
+// Story 9.1: each transaction has its «Hvorfor?» under it, from the view's `explain` part,
+// keyed by the row's engine id; the rows are keyed by it too, so a new row never moves an
+// open explanation or the focus on its button.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_REFUSALS,
@@ -428,12 +433,13 @@ export function Bank({
         </h2>
         {bank.entries.length > 0 ? (
           <ul className={`${transactionListClass} ${styles.entries}`}>
-            {bank.entries.map((entry, index) => (
+            {bank.entries.map((entry) => (
               <TransactionRow
-                key={`${bank.entries.length - index}`}
+                key={entry.id}
                 entryKey={entry.key}
                 text={entry.text}
                 amount={entry.amount_text}
+                why={whyForEntry(view, entry.id)}
               />
             ))}
           </ul>

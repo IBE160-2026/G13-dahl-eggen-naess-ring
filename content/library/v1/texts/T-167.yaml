@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14, Story 9.1): the rule behind a move between the player's own
+# accounts (system cause `transfer`). A draft the group may polish.
+id: T-167
+version: 1
+kind: explain
+key: system.transfer
+placeholders: []
+text: "Du flyttet pengene selv mellom kontoene dine."

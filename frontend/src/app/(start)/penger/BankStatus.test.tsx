@@ -15,6 +15,7 @@ import {
   TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { WHY_LABEL } from "@/shared/ui/Why/Why";
 import {
   BANK,
   COMPLETED_VIEW,
@@ -73,6 +74,8 @@ const { retryNow } = await import("@/shared/api/game");
 const HUB_ENVELOPE = envelope(HUB_VIEW);
 /** The dumped bank's savings direction (ci-resultat): the half-saved gift. */
 const SAVINGS = BANK.directions.find((d) => d.source === "savings")!;
+/** January's explanations (ci-resultat), oldest row first. */
+const EXPLAIN = HUB_VIEW.explain!;
 /** The engine's hint for what savings hold. */
 const RANGE = SAVINGS.range_hint;
 
@@ -82,6 +85,7 @@ const MOVED_VIEW: PlayerView = {
   state_version: HUB_VIEW.state_version + 1,
   bank: bank(1000, SAVINGS.max - 1000, [
     {
+      id: "1-4",
       key: "move",
       kind: "to_current",
       text: "Flyttet til brukskontoen",
@@ -137,7 +141,8 @@ describe("/penger, the bank", () => {
       ...BANK.accounts.map((account) => `${account.title}${account.sub}${account.amount_text}`),
     ]);
     const month = within(screen.getByRole("region", { name: "Januar" }));
-    expect(month.getAllByRole("listitem").map((row) => row.textContent)).toEqual(
+    // Each row's line; its «Hvorfor?» sits under it (Story 9.1).
+    expect(month.getAllByRole("listitem").map((row) => row.firstElementChild?.textContent)).toEqual(
       BANK.entries.map((entry) => `${entry.text}${entry.amount_text}`),
     );
     for (const nav of screen.getAllByRole("navigation", { name: "Hovedmeny" })) {
@@ -145,6 +150,96 @@ describe("/penger, the bank", () => {
       expect(current).toHaveTextContent("Penger");
     }
     expect(screen.getByRole("link", { name: "Tilbake til Hjem" })).toHaveAttribute("href", "/hjem");
+  });
+
+  it("gives each transaction its «Hvorfor?», with the engine's lines for that row", async () => {
+    const user = userEvent.setup();
+    await showBank();
+    const month = within(screen.getByRole("region", { name: "Januar" }));
+    const rows = month.getAllByRole("listitem");
+    expect(rows).toHaveLength(BANK.entries.length);
+    // Opening one shows its lines as list items too, so the rows are read first.
+    for (const [index, entry] of BANK.entries.entries()) {
+      const row = within(rows[index]);
+      const why = row.getByRole("button", { name: WHY_LABEL });
+      expect(why).toHaveAttribute("aria-expanded", "false");
+      // Every row's button has the same name; its description says which row it is.
+      expect(why).toHaveAccessibleDescription(entry.text);
+      await user.click(why);
+      expect(why).toHaveAttribute("aria-expanded", "true");
+      expect(why).toHaveFocus();
+      const panel = document.getElementById(why.getAttribute("aria-controls")!)!;
+      const lines = EXPLAIN.entries.find((e) => e.entry_id === entry.id)!.lines;
+      expect(
+        within(panel)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual(
+        lines.map((line) => (line.amount_text ? `${line.text}, ${line.amount_text}` : line.text)),
+      );
+    }
+    // The pengegave's row is explained by its rule, the gift's rows by the choice.
+    expect(rows.at(-1)).toHaveTextContent(EXPLAIN.entries[0].lines[0].text);
+  });
+
+  it("keeps an open «Hvorfor?» open when a new row arrives", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(MOVED_VIEW, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank();
+    // The month's rows, not the lines of an open explanation inside one.
+    const rowsOf = () => [
+      ...screen.getByRole("region", { name: "Januar" }).querySelectorAll(":scope > ul > li"),
+    ];
+    const oldest = rowsOf().at(-1)!;
+    const why = within(oldest as HTMLElement).getByRole("button", { name: WHY_LABEL });
+    await user.click(why);
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    await waitFor(() => expect(rowsOf()).toHaveLength(BANK.entries.length + 1));
+    const rows = rowsOf() as HTMLElement[];
+    // Keyed by the engine's id, the old row is the same element: still open.
+    expect(rows.at(-1)).toBe(oldest);
+    expect(why).toHaveAttribute("aria-expanded", "true");
+    // The new row has no explanation in this hand-made view, so no button.
+    expect(within(rows[0]).queryByRole("button", { name: WHY_LABEL })).toBeNull();
+  });
+
+  it("a row with another id is a new row, with its «Hvorfor?» closed", async () => {
+    const user = userEvent.setup();
+    // As many rows as before, but under other ids (as in another month): keyed by the
+    // engine's id, not by place, each row is new.
+    const renamed = (id: string) => id.replace(/^1-/, "2-");
+    const other: PlayerView = {
+      ...HUB_VIEW,
+      state_version: HUB_VIEW.state_version + 1,
+      bank: { ...BANK, entries: BANK.entries.map((e) => ({ ...e, id: renamed(e.id) })) },
+      explain: {
+        ...EXPLAIN,
+        entries: EXPLAIN.entries.map((e) => ({ ...e, entry_id: renamed(e.entry_id) })),
+      },
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(other, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank();
+    const rowsOf = () => [
+      ...screen.getByRole("region", { name: "Januar" }).querySelectorAll(":scope > ul > li"),
+    ];
+    const oldest = rowsOf().at(-1)! as HTMLElement;
+    await user.click(within(oldest).getByRole("button", { name: WHY_LABEL }));
+    await user.type(field(), "1000");
+    await user.click(flytt());
+    await waitFor(() => expect(rowsOf().at(-1)).not.toBe(oldest));
+    expect(rowsOf()).toHaveLength(BANK.entries.length);
+    const fresh = rowsOf().at(-1)! as HTMLElement;
+    expect(within(fresh).getByRole("button", { name: WHY_LABEL })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("shows the engine's empty line when nothing happened this month", async () => {
@@ -211,6 +306,7 @@ describe("/penger, the bank", () => {
       state_version: HUB_VIEW.state_version + 1,
       bank: bank(SAVINGS.max, 0, [
         {
+          id: "1-4",
           key: "move",
           kind: "to_current",
           text: "Flyttet til brukskontoen",
@@ -325,6 +421,7 @@ describe("/penger, the bank", () => {
         ...MOVED_VIEW.bank!,
         entries: [
           {
+            id: "1-5",
             key: "move",
             kind: "to_savings",
             text: "Flyttet til sparekontoen",
@@ -556,6 +653,7 @@ const DEPOSITED_VIEW: PlayerView = {
   bank: withBsu(
     bank(3000, SAVINGS.max, [
       {
+        id: "1-5",
         key: "move",
         kind: "to_bsu",
         text: "Satt inn på BSU",
@@ -580,6 +678,7 @@ const WITHDRAWN_VIEW: PlayerView = {
   bank: withBsu(
     bank(4876, SAVINGS.max, [
       {
+        id: "1-6",
         key: "move",
         kind: "from_bsu",
         text: "Tatt ut av BSU",
@@ -587,6 +686,7 @@ const WITHDRAWN_VIEW: PlayerView = {
         amount_text: kr(4876),
       },
       {
+        id: "1-7",
         key: "out",
         kind: "out_bsu_deduction",
         text: "BSU-fradrag betalt tilbake",

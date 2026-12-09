@@ -24,6 +24,8 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    EXPLAIN_SHARE_KEYS,
+    EXPLAIN_SYSTEM_KEYS,
     MONEY_ENTRY_KINDS,
     UNLOCK_OPTIONS,
     AnyEvent,
@@ -270,6 +272,20 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
     ("recap", "fact.where", "Her"),
     ("recap", "fact.current", "Bruk"),
     ("recap", "continue", "Videre i {month}"),
+]
+
+# (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.
+EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
+    ("explain", "choice", "I {month}: «{option}»."),
+    ("explain", "rest", "Resten"),
+    ("explain", "account.current", "Bruk"),
+    ("explain", "account.savings", "Spar"),
+    ("explain", "wellbeing", "Valget endret trivselen."),
+    *(
+        ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
+        for key in EXPLAIN_SYSTEM_KEYS
+    ),
+    *(("explain", key, f"Andel {key}.") for key in EXPLAIN_SHARE_KEYS),
 ]
 
 # The FR-18 table as in config v1 (Story 4.1).
@@ -652,7 +668,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -677,6 +693,7 @@ def library(
             placeholders=[
                 "nickname",
                 "month",
+                "option",
                 "amount",
                 "before",
                 "after",

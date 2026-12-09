@@ -343,6 +343,9 @@ def test_bsu_interest_is_its_own_entry_and_writes_no_interest_record() -> None:
             source=None,
             target="bsu",
             cause=system_cause("bsu_interest"),
+            # The 10 000 kr deposited came from the pengegave and keeps its cause, so the
+            # whole interest is its share (Story 9.1's shares).
+            shares={system_cause("pengegave"): 47},
         )
     ]
     # Savings are 0: the savings record says so, and the hub shows no chip for the BSU.

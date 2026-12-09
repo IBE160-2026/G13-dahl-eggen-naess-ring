@@ -447,6 +447,76 @@ def test_an_entry_with_an_unknown_cause_is_a_cause_link_error() -> None:
     ]
 
 
+# --- interest shares and entry ids (Story 9.1) ---------------------------------------------
+
+
+def _saved(*parts: tuple[int, int]) -> Any:
+    """Savings built from (choice seq, kroner) parts, moved with their causes."""
+    state = _with_money()
+    for seq, amount in parts:
+        state = ledger.receive(
+            state, amount, cause=choice_cause(seq), flow_class="in", part="other"
+        )
+    return ledger.transfer(
+        state,
+        sum(amount for _, amount in parts),
+        source="current",
+        target="savings",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+
+
+def test_an_interest_entry_keeps_its_shares() -> None:
+    # The spec's example: 113 kr of interest on 4 000 + 2 000 is 75 + 38 (FR-36).
+    state = _saved((1, 4000), (2, 2000))
+    state = ledger.add_interest(
+        state, 113, account="savings", cause=system_cause("savings_interest")
+    )
+    entry = section(state, LedgerSection).entries[-1]
+    assert entry.shares == {"choice:1": 75, "choice:2": 38}
+    assert sum(entry.shares.values()) == entry.amount
+
+
+def test_a_zero_share_is_left_out_and_the_rest_still_sums() -> None:
+    state = _saved((1, 1000), (2, 1))
+    state = ledger.add_interest(state, 2, account="savings", cause=system_cause("savings_interest"))
+    entry = section(state, LedgerSection).entries[-1]
+    assert entry.shares == {"choice:1": 2}
+
+
+def test_an_entry_that_is_no_split_has_no_shares() -> None:
+    state = _saved((1, 100))
+    assert [entry.shares for entry in section(state, LedgerSection).entries] == [{}, {}]
+
+
+def test_an_entry_from_before_the_shares_reads_with_none() -> None:
+    old = {"flow_class": "interest", "part": "earned", "amount": 5}
+    entry = ledger.LedgerEntry.model_validate(
+        old | {"source": None, "target": "savings", "cause": "system:savings_interest"}
+    )
+    assert entry.shares == {}
+
+
+def test_an_entry_id_is_the_month_and_its_place_from_one() -> None:
+    assert ledger.entry_id(1, 0) == "1-1"
+    assert ledger.entry_id(14, 2) == "14-3"
+
+
+def test_a_share_with_no_choice_is_a_cause_link_error() -> None:
+    state = _saved((1, 100))
+    state = ledger.add_interest(state, 3, account="savings", cause=system_cause("savings_interest"))
+    book = section(state, LedgerSection)
+    index = len(book.entries) - 1
+    error = f"ledger.entries[{index}].shares: 'choice:9' points to no choice and no rule"
+    assert error not in cause_link_errors(state)
+    stray = book.entries[-1].model_copy(update={"shares": {"choice:9": 3}})
+    state = with_section(state, book.model_copy(update={"entries": [*book.entries[:-1], stray]}))
+    assert error in cause_link_errors(state)
+
+
 # --- year totals (Story 4.1) ---------------------------------------------------------------
 
 
