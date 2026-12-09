@@ -244,19 +244,19 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
 - source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
-  summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
+  summary: (Resolved 2026-12-09 in herding 6, `spec-gh-337-herding-sesjonslogg-issues-6.md`, #311: the rule moved to `Teaser.module.css` in Story 4.3 and now uses `--elevation-stuck`.) The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
   evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
 
 ## Deferred from: code review of spec-gh-273-herding-sesjonslogg-issues-5.md (2026-12-08)
 
 - source_spec: `.docs/implementation-artifacts/spec-gh-273-herding-sesjonslogg-issues-5.md`
-  summary: The `gtimeout` path and the missing-tool failure in `infra/check-playtest-mode.sh guard` (#234) run in no workflow; CI runs `guard` on Linux, where `timeout` exists.
+  summary: (Resolved 2026-12-09 in herding 6, `spec-gh-337-herding-sesjonslogg-issues-6.md`, #330: `compose-smoke` runs `guard` with neither tool, which must stop with one line, and with a shim PATH that has only `gtimeout`.) The `gtimeout` path and the missing-tool failure in `infra/check-playtest-mode.sh guard` (#234) run in no workflow; CI runs `guard` on Linux, where `timeout` exists.
   evidence: Checked by hand only (PATH without `timeout`). Settle it with a CI step that runs `guard` with a shim PATH that has only `gtimeout`, or by someone running `guard` on a Mac.
 
 ## Deferred from: code review of spec-10-2-export-the-records-by-tester-code.md (2026-12-09)
 
 - source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
-  summary: `playtest export -` has no tests for its failure paths: an `OSError` writing stdout, stdout staying empty when the switch is off or the read fails, and the moved log handlers pointing back at stdout afterwards.
+  summary: (Resolved 2026-12-09 in herding 6, `spec-gh-337-herding-sesjonslogg-issues-6.md`, #318: `test_playtest_export.py` covers the stdout write error, an empty stdout with the switch off and after a failed read, and the log handler back on stdout.) `playtest export -` has no tests for its failure paths: an `OSError` writing stdout, stdout staying empty when the switch is off or the read fails, and the moved log handlers pointing back at stdout afterwards.
   evidence: `test_playtest_export.py` covers only the `-` success path. The runbook doesn't offer `railway ssh` with `-` until it is checked, so add these tests then.
 
 - source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
