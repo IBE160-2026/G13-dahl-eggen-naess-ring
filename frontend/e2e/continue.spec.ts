@@ -16,6 +16,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -125,14 +126,13 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expectHubParts(page, /Fortsett til mars/);
   await expect(page.getByText("En rolig måned. Ingenting nytt skjedde.")).toBeVisible();
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
-  // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it. It is
-  // opened from the keyboard: WebKit's click doesn't focus a button, so there would be no
-  // opener to return to.
+  // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it.
   const info = page.getByRole("button", { name: "Hva er trivselsmålet?" });
-  await info.focus();
-  await page.keyboard.press("Enter");
+  // A real click: with penger.spec.ts, the only real-browser WebKit check of #269. Keep it.
+  await info.click();
   const sheet = page.getByRole("dialog", { name: "Trivselsmålet" });
   await expect(sheet).toBeVisible();
+  await waitForAnimations(page);
   await expectNoSeriousAxeFindings(page);
   await sheet.getByRole("button", { name: "Skjønner" }).click();
   await expect(sheet).toBeHidden();

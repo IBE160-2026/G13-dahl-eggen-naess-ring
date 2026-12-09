@@ -904,10 +904,10 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "scene_alt",
     ),
     # Surface 08 (Story 2.6): the mirror's text alternative, «Denne måneden»'s sentence
-    # while it has no chips (`summary` for a quiet month, `summary_event` once a month
-    # held an event, `summary_first` in month 1 after the pengegave, `summary_last` in
-    # month 60, FR-49), and the text that stands in for the CTA once the life is
-    # completed (until Story 4.4).
+    # while it has no chips (`summary` for a quiet month, `summary_event` once the
+    # month's event is answered, `summary_first` in month 1 after the pengegave,
+    # `summary_last` in month 60, FR-49), and the text that stands in for the CTA once
+    # the life is completed (until Story 4.4).
     "hub": (
         "scene_alt",
         "summary",
