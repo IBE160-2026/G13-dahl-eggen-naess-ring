@@ -61,6 +61,63 @@
         "title": "Balance",
         "type": "object"
       },
+      "BsuRecord": {
+        "description": "The BSU's record (rule 9, Story 3.2); its balance is the ledger's.\n\nThe first deposit opens it (`opened`), and the withdrawal closes it for the rest of\nthe playthrough (`closed_month`). `deposited` is what went in during the game year\n`deposit_year` (`ledger.year_of`): a deposit in a later year starts it again, so no\nreset step is needed. `deductions_received` adds up the December deductions paid,\nwhich the withdrawal takes back.",
+        "properties": {
+          "closed_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Closed Month"
+          },
+          "deductions_received": {
+            "default": 0,
+            "title": "Deductions Received",
+            "type": "integer"
+          },
+          "deposit_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deposit Year"
+          },
+          "deposited": {
+            "default": 0,
+            "title": "Deposited",
+            "type": "integer"
+          },
+          "last_deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LastDeposit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "opened": {
+            "default": false,
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "title": "BsuRecord",
+        "type": "object"
+      },
       "ChoiceRecord": {
         "properties": {
           "event_id": {
@@ -258,6 +315,30 @@
         "title": "InterestRecord",
         "type": "object"
       },
+      "LastDeposit": {
+        "description": "The latest BSU deposit (Story 3.2): its month, the amount the player asked for and\nthe amount that fit under the year's cap (worked example 14).",
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "requested",
+          "accepted"
+        ],
+        "title": "LastDeposit",
+        "type": "object"
+      },
       "LedgerEntry": {
         "description": "One ledger call of the open month (Story 3.1): what moved, from where to where,\nand why. `source` is None for money from outside, `target` None for money leaving.",
         "properties": {
@@ -297,7 +378,8 @@
               {
                 "enum": [
                   "current",
-                  "savings"
+                  "savings",
+                  "bsu"
                 ],
                 "type": "string"
               },
@@ -312,7 +394,8 @@
               {
                 "enum": [
                   "current",
-                  "savings"
+                  "savings",
+                  "bsu"
                 ],
                 "type": "string"
               },
@@ -337,6 +420,13 @@
       "LedgerSection": {
         "description": "The kernel section `ledger`.",
         "properties": {
+          "bsu": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
+          },
           "choice_money": {
             "additionalProperties": {
               "type": "integer"
@@ -465,8 +555,19 @@
         "type": "object"
       },
       "MoneySection": {
-        "description": "The interest step's last record. Every field has a default, so a document from\nbefore Story 3.1 loads with no upgrade step (AD-21).",
+        "description": "The interest step's last record and the BSU's record. Every field has a default,\nso a document from before Story 3.1 or 3.2 loads with no upgrade step (AD-21).",
         "properties": {
+          "bsu": {
+            "$ref": "#/$defs/BsuRecord",
+            "default": {
+              "closed_month": null,
+              "deductions_received": 0,
+              "deposit_year": null,
+              "deposited": 0,
+              "last_deposit": null,
+              "opened": false
+            }
+          },
           "interest": {
             "anyOf": [
               {

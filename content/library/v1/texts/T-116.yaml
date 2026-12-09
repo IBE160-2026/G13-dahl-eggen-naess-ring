@@ -1,0 +1,9 @@
+# Surface 17: the range under the BSU deposit's amount field. The engine writes the
+# amounts: the current account and the cap left this year. (Story 3.2.) A draft the
+# group may polish.
+id: T-116
+version: 1
+kind: money
+key: bsu.range_hint
+placeholders: [min, max, cap_left]
+text: "Fra {min} til {max}. Igjen av årets BSU-tak: {cap_left}."

@@ -1,0 +1,7 @@
+# Surface 17: a transaction, interest earned on the BSU. (Story 3.2.) A draft the group
+# may polish.
+id: T-112
+version: 1
+kind: money
+key: entry.interest_earned_bsu
+text: "Rente på BSU"

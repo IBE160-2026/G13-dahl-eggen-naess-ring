@@ -34,6 +34,8 @@ from tests.conftest import SqlRunner
 from tests.content_fixtures import EFFECTS, Tree
 from tests.helpers import (
     avatar_body,
+    bsu_deposit_body,
+    bsu_withdraw_body,
     continue_body,
     event_body,
     gift_body,
@@ -1617,6 +1619,17 @@ def _valid_transfer(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return transfer_body(gifted["playthrough_id"], "savings", 100)
 
 
+def _valid_bsu_deposit(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    moved = client.post(ACTIONS, json=transfer_body(gifted["playthrough_id"], "savings", 100))
+    return bsu_deposit_body(moved.json()["state"]["playthrough_id"], 100)
+
+
+def _valid_bsu_withdraw(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    deposited = client.post(ACTIONS, json=_valid_bsu_deposit(client, sql)).json()["state"]
+    return bsu_withdraw_body(deposited["playthrough_id"])
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1624,6 +1637,8 @@ VALID_ACTIONS = {
     "event_choice": _valid_event_choice,
     "continue": _valid_continue,
     "transfer": _valid_transfer,
+    "bsu_deposit": _valid_bsu_deposit,
+    "bsu_withdraw": _valid_bsu_withdraw,
 }
 
 
@@ -1705,7 +1720,7 @@ def test_a_transfer_moves_the_money_and_shows_it_in_the_bank(
         ("move", "Post to_savings", 400),
         ("move", "Post to_current", 1000),
     ]
-    to_savings, to_current = bank["directions"]
+    to_savings, to_current, _ = bank["directions"]
     assert (to_savings["max"], to_savings["range_hint"]) == (600, f"Fra 1{NBSP}kr til 600{NBSP}kr")
     assert to_current["max"] == savings - 600
     row = _row(sql, state["playthrough_id"])
@@ -1886,3 +1901,268 @@ def test_a_document_from_before_story_3_1_loads_and_plays_on(
     assert shown["bank"]["entries"] == [] and shown["hub"]["chips"] == []
     response = _transfer(client, shown, "savings", 10)
     assert response.status_code == 200, response.text
+
+
+# --- the BSU (spec 3.2's I/O matrix) -------------------------------------------------------------
+
+
+def _bsu_ready(
+    client: TestClient, gifting: dict[str, Any], current: int
+) -> tuple[dict[str, Any], int]:
+    """The gift saved in full, then `current` moved back to the current account: the
+    state, and what stays on savings."""
+    state, savings = _saved(client, gifting)
+    assert savings >= current
+    moved = _transfer(client, state, "savings", current)
+    assert moved.status_code == 200, moved.text
+    return moved.json()["state"], savings - current
+
+
+def _deposit(client: TestClient, state: dict[str, Any], amount: Any) -> Any:
+    body = bsu_deposit_body(state["playthrough_id"], amount, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _withdraw(client: TestClient, state: dict[str, Any]) -> Any:
+    body = bsu_withdraw_body(state["playthrough_id"], state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _set_deposited(sql: SqlRunner, state: dict[str, Any], deposited: int) -> None:
+    """This year's deposits set to `deposited` (only a 27 500 kr gift could reach the cap
+    by playing in month 1)."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{money,bsu,deposited}', "
+        "to_jsonb(CAST(:deposited AS integer))) WHERE id = :id",
+        deposited=deposited,
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+
+
+def _to_bsu(state: dict[str, Any]) -> dict[str, Any]:
+    (direction,) = [d for d in state["bank"]["directions"] if d["id"] == "to_bsu"]
+    return direction
+
+
+def test_a_first_deposit_opens_the_bsu_and_shows_it_in_the_bank(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, savings = _bsu_ready(client, gifting, 5000)
+    assert _to_bsu(state)["locked_reason"] is None
+    assert _to_bsu(state)["cap_left"] == 27_500
+    assert state["bank"]["bsu_withdraw"] is None
+    choices = _row(sql, state["playthrough_id"]).state["choices"]
+    response = _deposit(client, state, 2000)
+    assert response.status_code == 200, response.text
+    assert response.json()["result"] == {"result_id": None, "replayed": False}
+    bank = response.json()["state"]["bank"]
+    assert [(a["key"], a["amount"]) for a in bank["accounts"]] == [
+        ("current", 3000),
+        ("savings", savings),
+        ("bsu", 2000),
+    ]
+    assert bank["accounts"][2]["sub"] == f"5,61{NBSP}% rente i året"
+    assert bank["entries"][0]["kind"] == "to_bsu" and bank["entries"][0]["amount"] == 2000
+    assert bank["bsu_withdraw"]["payout"] == 2000 and bank["bsu_withdraw"]["clawback"] == 0
+    assert bank["bsu_withdraw"]["sentence"] == "BSU-en avsluttes for resten av spillet."
+    assert bank["bsu_note"] is None
+    assert _to_bsu(response.json()["state"])["cap_left"] == 25_500
+    row = _row(sql, state["playthrough_id"])
+    # A money action is never a choice, and the BSU still traces back to the gift choice.
+    assert row.state["choices"] == choices
+    assert set(row.state["ledger"]["bsu"]["parts"]) == {"choice:1"}
+    assert row.state["ledger"]["entries"][-1]["cause"] == "system:bsu_deposit"
+    assert row.state["money"]["bsu"]["opened"] is True
+
+
+def test_a_deposit_above_the_cap_left_is_cut_with_a_note(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """Worked example 14 over HTTP: 20 000 deposited, a 10 000 deposit puts in 7 500."""
+    state, _ = _bsu_ready(client, gifting, 10_000)
+    opened = _deposit(client, state, 1)
+    assert opened.status_code == 200, opened.text
+    _set_deposited(sql, state, 20_000)
+    shown = client.get("/api/game").json()["state"]
+    assert _to_bsu(shown)["cap_left"] == 7500
+    response = _deposit(client, shown, 9999)
+    assert response.status_code == 200, response.text
+    bank = response.json()["state"]["bank"]
+    assert bank["accounts"][0]["amount"] == 9999 - 7500
+    assert bank["accounts"][2]["amount"] == 1 + 7500
+    assert bank["bsu_note"] == (
+        f"Bare 7{NBSP}500{NBSP}kr fikk plass under årets BSU-tak. "
+        f"2{NBSP}499{NBSP}kr ble igjen på brukskontoen."
+    )
+    assert _to_bsu(response.json()["state"])["locked_reason"] == "Årets BSU-tak er brukt opp."
+
+
+def test_a_deposit_when_the_cap_is_used_is_refused_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 1000)
+    assert _deposit(client, state, 10).status_code == 200
+    _set_deposited(sql, state, 27_500)
+    shown = client.get("/api/game").json()["state"]
+    assert _to_bsu(shown)["cap_left"] == 0
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _deposit(client, shown, 1)
+    assert_game_refusal(response, 422, ErrorCode.bsu_cap_used, shown)
+    assert response.json()["message"] == "Årets BSU-tak er brukt opp."
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize(
+    ("amount", "code"),
+    [
+        (801, ErrorCode.amount_out_of_range),
+        (0, ErrorCode.amount_not_positive),
+        (-5, ErrorCode.amount_not_positive),
+        (12.5, ErrorCode.amount_not_whole),
+        (12.0, ErrorCode.amount_not_whole),
+    ],
+)
+def test_a_deposit_with_a_bad_amount_is_refused_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, amount: Any, code: ErrorCode
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 800)
+    before = game_rows(sql, gifting["account"]["email"])
+    shown = client.get("/api/game").json()["state"]
+    assert_game_refusal(_deposit(client, state, amount), 422, code, shown)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_deposit_from_an_empty_current_account_is_out_of_range_and_locked(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _saved(client, gifting)
+    assert _to_bsu(state)["locked_reason"] == "Du har ingen penger å sette inn."
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_deposit(client, state, 1), 422, ErrorCode.amount_out_of_range, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize("amount", ["12", True, None])
+def test_a_deposit_amount_of_another_type_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], amount: Any
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 800)
+    response = _deposit(client, state, amount)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+
+
+def test_a_deposit_with_the_amount_omitted_is_invalid_input_on_the_amount(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 800)
+    before = game_rows(sql, gifting["account"]["email"])
+    body = bsu_deposit_body(state["playthrough_id"], 100, state["calendar"]["month"])
+    del body["action"]["amount"]
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert response.json()["fields"] == [{"field": "action.amount", "code": "missing"}]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_deposit_or_withdrawal_before_the_gift_is_the_wrong_step(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _gift_state(gifting)
+    assert _to_bsu(state)["locked_reason"] == "Du kan flytte penger når oppstarten er ferdig."
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_deposit(client, state, 1), 409, ErrorCode.wrong_step, state)
+    assert_game_refusal(_withdraw(client, state), 409, ErrorCode.wrong_step, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_withdrawal_with_no_bsu_is_refused(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _saved(client, gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _withdraw(client, state)
+    assert_game_refusal(response, 409, ErrorCode.no_bsu, state)
+    assert response.json()["message"] == "Du har ingen BSU å ta ut."
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_withdrawal_pays_out_closes_the_bsu_and_locks_the_deposit(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 5000)
+    deposited = _deposit(client, state, 5000).json()["state"]
+    # 124 kr received in deductions: the withdrawal takes them back.
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{money,bsu,deductions_received}', "
+        "'124') WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    shown = client.get("/api/game").json()["state"]
+    withdraw = shown["bank"]["bsu_withdraw"]
+    assert (withdraw["payout"], withdraw["clawback"]) == (4876, 124)
+    assert (withdraw["payout_text"], withdraw["clawback_text"]) == (
+        f"4{NBSP}876{NBSP}kr",
+        f"124{NBSP}kr",
+    )
+    assert deposited["bank"]["accounts"][0]["amount"] == 0
+    response = _withdraw(client, shown)
+    assert response.status_code == 200, response.text
+    after = response.json()["state"]
+    bank = after["bank"]
+    assert [(a["key"], a["amount"]) for a in bank["accounts"]][::2] == [
+        ("current", 4876),
+        ("bsu", 0),
+    ]
+    assert bank["accounts"][2]["sub"] == "Avsluttet"
+    assert [(e["kind"], e["amount"]) for e in bank["entries"][:2]] == [
+        ("from_bsu", 4876),
+        ("out_bsu_deduction", -124),
+    ]
+    assert bank["bsu_withdraw"] is None
+    assert _to_bsu(after)["locked_reason"] == "BSU-en er avsluttet."
+    row = _row(sql, state["playthrough_id"])
+    assert row.state["money"]["bsu"]["closed_month"] == 1
+    assert row.state["ledger"]["entries"][-1]["cause"] == "system:bsu_withdrawal"
+    # Closed for the rest of the game: both actions are refused.
+    before = game_rows(sql, gifting["account"]["email"])
+    refused = _deposit(client, after, 1)
+    assert_game_refusal(refused, 409, ErrorCode.bsu_closed, after)
+    assert refused.json()["message"] == "BSU-en er avsluttet."
+    assert_game_refusal(_withdraw(client, after), 409, ErrorCode.bsu_closed, after)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_bsu_interest_comes_when_the_month_opens(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 10_000)
+    deposited = _deposit(client, state, 10_000).json()["state"]
+    response = _continue(client, deposited)
+    assert response.status_code == 200, response.text
+    bank = response.json()["state"]["bank"]
+    assert bank["accounts"][2]["amount"] == 10_047
+    bsu_rows = [e for e in bank["entries"] if e["kind"] == "interest_earned_bsu"]
+    assert [(e["key"], e["amount"]) for e in bsu_rows] == [("rate", 47)]
+    entries = _row(sql, state["playthrough_id"]).state["ledger"]["entries"]
+    assert {"cause": "system:bsu_interest", "amount": 47}.items() <= next(
+        e for e in entries if e["target"] == "bsu"
+    ).items()
+
+
+def test_a_document_from_before_story_3_2_loads_and_plays_on(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """No `money.bsu` and no `ledger.bsu`: the defaults read it (no schema bump)."""
+    state, _ = _bsu_ready(client, gifting, 1000)
+    sql(
+        "UPDATE playthroughs SET state = (state #- '{money,bsu}') #- '{ledger,bsu}' WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    shown = client.get("/api/game").json()["state"]
+    assert [a["key"] for a in shown["bank"]["accounts"]] == ["current", "savings"]
+    assert shown["bank"]["bsu_withdraw"] is None
+    response = _deposit(client, shown, 10)
+    assert response.status_code == 200, response.text
+    assert response.json()["state"]["bank"]["accounts"][2]["amount"] == 10

@@ -17,11 +17,14 @@
 // parent setting open=false) it does its close work at once, and the `close` event does it
 // only for a close the browser started (Esc). A `close` event that comes while the dialog
 // is open again belongs to the close before the reopen, and is ignored.
+// While `lockedBy` is set (a save is out) the player can't close it: Esc, × and the
+// scrim do nothing.
 import {
   useEffect,
   useEffectEvent,
   useId,
   useRef,
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -37,6 +40,9 @@ type SheetProps = {
   /** Id, or space-separated ids, of the text read with the title when the sheet opens
    * (`aria-describedby`). */
   describedBy?: string;
+  /** The id of what says why the sheet can't be closed now, e.g. the button that reads
+   *  «Lagrer …». Only the parent closes it while this is set. */
+  lockedBy?: string;
   children: ReactNode;
 };
 
@@ -87,10 +93,11 @@ function nearestHeading(): HTMLElement | null {
   return heading;
 }
 
-export function Sheet({ open, onClose, title, describedBy, children }: SheetProps) {
+export function Sheet({ open, onClose, title, describedBy, lockedBy, children }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const locked = lockedBy !== undefined;
   // Whether the current press started on the scrim (the dialog itself, outside the panel).
   const pressOnScrimRef = useRef(false);
   // The sheet closed itself and did its close work: the `close` event still to come is
@@ -153,8 +160,18 @@ export function Sheet({ open, onClose, title, describedBy, children }: SheetProp
       closedHereRef.current = false;
       return;
     }
-    // The browser closed it (Esc).
+    // The browser closed it (Esc, or Android's back pressed twice). A locked sheet opens
+    // again.
+    if (open && locked) {
+      dialogRef.current?.showModal();
+      return;
+    }
     finishClose();
+  }
+
+  /** Stops Esc at the key: browsers honour a prevented `cancel` only the first times. */
+  function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (locked && event.key === "Escape") event.preventDefault();
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
@@ -166,7 +183,7 @@ export function Sheet({ open, onClose, title, describedBy, children }: SheetProp
     // the click must land there, so a text drag that ends on the scrim doesn't close it.
     const onScrim = event.target === event.currentTarget && pressOnScrimRef.current;
     pressOnScrimRef.current = false;
-    if (onScrim) closeHere();
+    if (onScrim && !locked) closeHere();
   }
 
   return (
@@ -176,6 +193,10 @@ export function Sheet({ open, onClose, title, describedBy, children }: SheetProp
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onClose={handleClose}
+      onCancel={(event) => {
+        if (locked) event.preventDefault();
+      }}
+      onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onClick={handleClick}
     >
@@ -185,7 +206,16 @@ export function Sheet({ open, onClose, title, describedBy, children }: SheetProp
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button type="button" className={styles.close} aria-label="Lukk" onClick={closeHere}>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Lukk"
+            aria-disabled={locked ? "true" : undefined}
+            aria-describedby={lockedBy}
+            onClick={() => {
+              if (!locked) closeHere();
+            }}
+          >
             <Icon name="x" />
           </button>
         </div>

@@ -60,6 +60,27 @@ describe("YearEndScreen (surface 23)", () => {
     expect(screen.queryByRole("region", { name: "Neste" })).toBeNull();
   });
 
+  it("shows the engine's money lines under the chips, and none without a BSU (Story 3.2)", () => {
+    // ci-aarsslutt has no BSU, so no line.
+    expect(YEAR_END.money_rows).toEqual([]);
+    const line =
+      "Forventet BSU-fradrag: 0\u00a0kr. Du har ingen skatt å redusere, men BSU-en lønner seg likevel med høyere rente: 5,61\u00a0% mot 2,87\u00a0% på sparekontoen.";
+    const { container } = render(
+      <YearEndScreen
+        view={YEAR_END_VIEW}
+        end={{ ...YEAR_END, money_rows: [{ id: "money.bsu_deduction", text: line }] }}
+        onContinue={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
+    const paragraphs = [...container.querySelectorAll("p")].map((p) => p.textContent);
+    expect(paragraphs).toContain(line);
+    // Under the chips, before «Hva endret seg i år».
+    const text = container.textContent ?? "";
+    expect(text.indexOf(line)).toBeGreaterThan(text.indexOf(YEAR_END.chips.at(-1)!.text));
+    expect(text.indexOf(line)).toBeLessThan(text.indexOf(YEAR_END.changed[0].text));
+  });
+
   it("«Fortsett» and «Ferdig for nå» call their handlers and send nothing", async () => {
     const user = userEvent.setup();
     const { onContinue, onDone } = show();

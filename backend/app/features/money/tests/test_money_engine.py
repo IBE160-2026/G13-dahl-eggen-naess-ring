@@ -320,12 +320,14 @@ def test_the_bank_shows_the_accounts_the_month_and_the_transfer() -> None:
         ("move", "Post to_savings", f"400{NBSP}kr"),
         ("in", "Post in_other", f"+1{NBSP}000{NBSP}kr"),
     ]
-    to_savings, to_current = bank.directions
+    to_savings, to_current, _to_bsu = bank.directions
+    assert (to_savings.id, to_savings.kind) == ("to_savings", "transfer")
     assert (to_savings.source, to_savings.target) == ("current", "savings")
     assert (to_savings.min, to_savings.max, to_savings.step) == (1, 600, 1)
     assert to_savings.range_hint == f"Fra 1{NBSP}kr til 600{NBSP}kr"
     assert to_current.range_error == f"Velg et beløp fra 1{NBSP}kr til 400{NBSP}kr."
     assert to_savings.locked_reason is None and to_current.locked_reason is None
+    assert to_savings.cap_left is None and to_current.cap_left is None
 
 
 def test_the_bank_shows_money_out_signed_with_its_own_key() -> None:
@@ -382,12 +384,13 @@ def test_an_entry_whose_text_the_library_lacks_shows_its_keys_generic_text(
     assert (newest.key, newest.text) == (key, text)
 
 
-def test_the_setup_steps_lock_both_directions_with_their_reason() -> None:
-    """Before the gift is done the engine refuses a transfer (`wrong_step`), so the view
-    offers none: both directions are locked, also the one with money in it."""
+def test_the_setup_steps_lock_every_direction_with_their_reason() -> None:
+    """Before the gift is done the engine refuses a transfer and a BSU deposit
+    (`wrong_step`), so the view offers none: every direction is locked, also the one with
+    money in it."""
     bank = _view(_started(current=1000, gift_done=False)).bank
     reasons = [d.locked_reason for d in bank.directions]
-    assert reasons == ["Du kan flytte penger når oppstarten er ferdig."] * 2
+    assert reasons == ["Du kan flytte penger når oppstarten er ferdig."] * 3
     assert bank.directions[0].max == 1000
 
 

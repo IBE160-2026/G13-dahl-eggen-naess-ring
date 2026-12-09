@@ -292,6 +292,11 @@ class ConfigFigures(ContentModel):
     # Interest (rule 2, FR-22, Story 3.1): yearly rates, credited monthly.
     savings_interest_rate: Figure[Rate]
     bsu_interest_rate: Figure[Rate]
+    # The BSU deduction (rule 9, Story 3.2): the deposits counted per calendar year, and
+    # the share of them deducted from the year's tax. Rule 9's 300 000 kr lifetime cap
+    # is left out: five years at the yearly cap can never reach it.
+    bsu_yearly_cap: Figure[int]
+    bsu_deduction_rate: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -327,6 +332,10 @@ class ConfigFigures(ContentModel):
         for name in ("savings_interest_rate", "bsu_interest_rate"):
             if not 0 <= getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be a yearly rate from 0 up to 1")
+        if self.bsu_yearly_cap.value < 1:
+            raise ValueError("bsu_yearly_cap must be 1 or more")
+        if not 0 <= self.bsu_deduction_rate.value < 1:
+            raise ValueError("bsu_deduction_rate must be a share from 0 up to 1")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -874,9 +883,13 @@ TextKind = Literal[
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
 # and savings is named by its direction, so a later story's ledger calls show in the bank.
+# Story 3.2: a BSU deposit and withdrawal by their direction, the clawback, and BSU
+# interest by the account it lands on.
 MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "to_savings",
     "to_current",
+    "to_bsu",
+    "from_bsu",
     "internal_transfer",
     "in_wage",
     "in_bsu_deduction",
@@ -886,15 +899,40 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "out_unexpected",
     "out_activities",
     "out_purchases",
+    "out_bsu_deduction",
     "tax_tax",
     "interest_earned",
+    "interest_earned_bsu",
     "interest_charged",
 )
+# The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
+# view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
+# left) and locked reasons, the note after a cut deposit, the withdrawal's sentence, and
+# the year end's expected deduction (no tax; tax but no deposits this year; otherwise).
+MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "account.bsu": frozenset(),
+    "account.bsu_sub": frozenset({"rate"}),
+    "account.bsu_closed_sub": frozenset(),
+    "bsu.range_hint": frozenset({"min", "max", "cap_left"}),
+    "bsu.locked_closed": frozenset(),
+    "bsu.locked_cap": frozenset(),
+    "bsu.locked_empty": frozenset(),
+    "bsu.note": frozenset({"accepted", "left"}),
+    "bsu.withdraw_sentence": frozenset(),
+    "deduction.no_tax": frozenset({"amount", "bsu_rate", "savings_rate"}),
+    "deduction.no_deposits": frozenset({"amount"}),
+    "deduction.amount": frozenset({"amount"}),
+}
+
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
 # sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
 # in an interest entry).
 EXPLAIN_SYSTEM_KEYS: tuple[str, ...] = tuple(f"system.{name}" for name in sorted(SYSTEM_CAUSES))
 EXPLAIN_SHARE_KEYS: tuple[str, ...] = tuple(f"share.{name}" for name in sorted(SYSTEM_CAUSES))
+# The rule texts that name a rate from config (`{rate}`).
+EXPLAIN_RATE_KEYS: frozenset[str] = frozenset(
+    {"system.savings_interest", "system.bsu_interest", "system.bsu_deduction"}
+)
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",
     "rest",
@@ -982,7 +1020,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     ),
     # The bank (surface 17, Story 3.1): the account names and sub lines, the line for a
     # month with no transactions, each transaction kind, the interest chip's word and the
-    # interest sheet's sentences (its four lines are the engine's).
+    # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
+    # BSU's texts (`MONEY_BSU_PLACEHOLDERS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -995,6 +1034,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "sheet.intro",
         "sheet.pointer",
         "sheet.bsu",
+        *MONEY_BSU_PLACEHOLDERS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1045,9 +1085,10 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "result": frozenset({"amount", "before", "after", "marker", "points"}),
     "hub": frozenset({"nickname"}),
     "wellbeing": frozenset({"threshold", "average"}),
-    # Only config's yearly rates: the bank's live figures (balances, interest) are
-    # statuses beside the text, never placeholders (AD-13).
-    "money": frozenset({"rate"}),
+    # Config's yearly rates; the bank's live figures (balances, interest) are statuses
+    # beside the text (AD-13), except in the BSU's sentences (Story 3.2), whose figures
+    # the engine fills with `format_kroner` (each key's own set below).
+    "money": frozenset({"rate"}).union(*MONEY_BSU_PLACEHOLDERS.values()),
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
@@ -1108,6 +1149,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("wellbeing", "footer.average"): frozenset({"average"}),
     ("money", "account.savings_sub"): frozenset({"rate"}),
     ("money", "sheet.bsu"): frozenset({"rate"}),
+    **{("money", key): allowed for key, allowed in MONEY_BSU_PLACEHOLDERS.items()},
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{
@@ -1142,10 +1184,10 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         ("explain", key): frozenset()
         for key in ("rest", "account.current", "account.savings", "wellbeing")
     },
-    # Only savings interest names a rate (config's savings rate); a rule that moves no
-    # interest has none to show. Story 3.2's BSU interest adds its own key and rate.
+    # Only the rules with a rate in config name one: savings and BSU interest (the yearly
+    # rate) and the BSU deduction (its share of the year's deposits, Story 3.2).
     **{
-        ("explain", key): frozenset({"rate"} if key == "system.savings_interest" else ())
+        ("explain", key): frozenset({"rate"} if key in EXPLAIN_RATE_KEYS else ())
         for key in EXPLAIN_SYSTEM_KEYS
     },
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},

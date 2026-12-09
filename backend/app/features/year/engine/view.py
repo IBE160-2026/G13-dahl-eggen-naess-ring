@@ -3,16 +3,18 @@
 `year.end` is non-null exactly when the kernel's `year_end` is true: December of a game
 year, the life active and nothing pending. It carries the heading («2026 er over»), the
 glad mirror's text alternative and marker, the year's money as chips (in, out, and the
-interest earned when there is any), the rows of «Hva endret seg i år» and the teaser.
+interest earned when there is any), the money rows under them, the rows of «Hva endret
+seg i år» and the teaser.
 
 The money is the ledger's `year_totals`: the year's closed months plus December's
 running totals, summed in the ledger and nowhere else (AD-9). The rows come from the
-kernel's `year_end.changed` row slot, so later slices add theirs without `year` importing
-them (AD-21); `year` itself adds the year's average wellbeing against the trivselsmål,
-banded by the engine's one band function. The teaser is the kernel's single-winner
-`teaser_for`. Tax, the BSU deduction and the notes for dropped activities come with
-Stories 6.5 and 6.2. Every text is from the library's `year_end` and `teaser` texts and
-every amount from `format_kroner`; `year` imports only `app.shared`.
+kernel's `year_end.changed` row slot and the money rows from its `year_end.money` slot
+(the expected BSU deduction, Story 3.2; Story 6.5's tax line), so later slices add
+theirs without `year` importing them (AD-21); `year` itself adds the year's average
+wellbeing against the trivselsmål, banded by the engine's one band function. The teaser
+is the kernel's single-winner `teaser_for`. Tax and the notes for dropped activities
+come with Stories 6.5 and 6.2. Every text is from the library's `year_end` and `teaser`
+texts and every amount from `format_kroner`; `year` imports only `app.shared`.
 
 `/aaret` (surface 19, Story 4.2) reads the rest of the part, built for every life with a
 month open: `months`, the twelve months of the open month's calendar year from the
@@ -65,11 +67,13 @@ from app.shared.engine.view import (
     TEASER_AGE,
     TEASER_TEXTS,
     YEAR_END_CHANGED,
+    YEAR_END_MONEY,
     ChangedRow,
     Direction,
     FactRow,
     SceneView,
     TeaserView,
+    YearMoneyRow,
     calendar_for,
     is_year_end,
     teaser_for,
@@ -108,6 +112,8 @@ class YearEnd(BaseModel):
     scene: SceneView
     # In, out, then the interest earned when it is above 0.
     chips: list[YearChip]
+    # The lines under the chips, the slices' `year_end.money` rows in slot order.
+    money_rows: list[YearMoneyRow]
     # «Hva endret seg i år», the slices' rows in slot order.
     changed: list[ChangedRow]
     # What comes next; null when no teaser row gives one.
@@ -376,6 +382,7 @@ def _year_end(
         ),
         chips=chips,
         # The kernel checked each row's model at build (AD-21).
+        money_rows=cast(list[YearMoneyRow], vctx.rows.get(YEAR_END_MONEY, [])),
         changed=cast(list[ChangedRow], vctx.rows.get(YEAR_END_CHANGED, [])),
         teaser=teaser_for(library, config, month, goal),
     )

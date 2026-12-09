@@ -117,6 +117,8 @@ def test_a_quiet_december_shows_the_year_end_with_the_moped_licence_teaser(
         ("interest", earned),
     ]
     assert end.chips[0].text.endswith(" inn")
+    # No BSU, so no expected deduction under the chips (Story 3.2).
+    assert end.money_rows == []
     # The wellbeing row: January-November's average against the trivselsmål.
     average = year_average(state, 12)
     assert average is not None

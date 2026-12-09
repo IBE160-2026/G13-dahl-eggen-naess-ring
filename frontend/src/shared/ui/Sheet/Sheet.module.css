@@ -72,6 +72,13 @@
   background: var(--color-surface);
 }
 
+/* Locked while a save is out, in the locked colours of a button. */
+.close[aria-disabled="true"] {
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
 @media (width >= 768px) {
   .sheet {
     margin: auto;
