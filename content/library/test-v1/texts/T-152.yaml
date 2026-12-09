@@ -1,0 +1,9 @@
+# Surface 23: the expected BSU deduction with no tax this year (rule 9, worked example
+# 6). The engine writes the amount and both rates. (Story 3.2.) A draft the group may
+# polish.
+id: T-152
+version: 1
+kind: money
+key: deduction.no_tax
+placeholders: [amount, bsu_rate, savings_rate]
+text: "Forventet BSU-fradrag: {amount}. Du har ingen skatt å redusere, men BSU-en lønner seg likevel med høyere rente: {bsu_rate} mot {savings_rate} på sparekontoen."

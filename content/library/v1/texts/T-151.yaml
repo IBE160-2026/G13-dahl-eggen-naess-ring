@@ -1,0 +1,7 @@
+# The BSU withdrawal's confirm sheet: what the withdrawal means. (Story 3.2.) A draft
+# the group may polish.
+id: T-151
+version: 1
+kind: money
+key: bsu.withdraw_sentence
+text: "BSU-en avsluttes for resten av spillet."

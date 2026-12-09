@@ -47,15 +47,47 @@
   font-size: 17px;
 }
 
-/* DESIGN «Segmented»: two toggle buttons in a pill track, ink when pressed. */
+/* The accounts under their heading; «Ta ut hele BSU-en» under the rows (Story 3.2). */
+.accounts {
+  margin-top: var(--space-2);
+}
+
+.withdraw {
+  margin-top: var(--space-3);
+}
+
+/* The transfer card is the segmented control's container: three toggles fit one row only
+   when the card is wide enough for «Til sparekontoen» on one line. */
+.moveCard {
+  container: move / inline-size;
+}
+
+/* DESIGN «Segmented»: toggle buttons in a track, ink when pressed. Narrow, the third
+   («Til BSU», Story 3.2) takes a row of its own, and the track rounds to the sheet radius
+   so two rows still read as one control; wide, all three sit in the pill track. */
 .segmented {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   margin-top: var(--space-3);
   padding: 4px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sheet);
   background: var(--color-hairline-soft);
+}
+
+.segmented > :nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
+@container move (width >= 440px) {
+  .segmented {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--radius-full);
+  }
+
+  .segmented > :nth-child(3):last-child {
+    grid-column: auto;
+  }
 }
 
 .toggle {
@@ -103,6 +135,55 @@
 
 .chromeGap {
   margin-top: var(--space-3);
+}
+
+/* After a BSU deposit cut to the year's cap (worked example 14): the engine's note. */
+.note {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+/* The withdrawal's confirm sheet: the two figures as label and amount rows, the engine's
+   sentence, then «Avbryt» before «Ta ut hele BSU-en» (safe first). */
+.withdrawFigures {
+  display: grid;
+  margin: 0;
+}
+
+.withdrawLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.withdrawLine dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.withdrawSentence {
+  margin-top: var(--space-4);
+}
+
+.withdrawButtons {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (width >= 480px) {
+  .withdrawButtons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .entries {

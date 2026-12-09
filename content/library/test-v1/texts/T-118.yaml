@@ -1,0 +1,7 @@
+# Surface 17: why «Til BSU» is locked when this year's cap is used up. (Story 3.2.) A
+# draft the group may polish.
+id: T-118
+version: 1
+kind: money
+key: bsu.locked_cap
+text: "Årets BSU-tak er brukt opp."

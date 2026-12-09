@@ -23,7 +23,8 @@ from app.shared.engine.wellbeing import WellbeingSection
 def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
     """(where, cause key) for every cause the state holds."""
     book = section(state, LedgerSection)
-    for account, balance in (("current", book.current), ("savings", book.savings)):
+    accounts = (("current", book.current), ("savings", book.savings), ("bsu", book.bsu))
+    for account, balance in accounts:
         for cause in balance.parts:
             yield f"ledger.{account}.parts", cause
     for cause in book.choice_money:

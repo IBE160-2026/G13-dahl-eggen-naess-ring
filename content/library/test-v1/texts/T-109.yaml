@@ -1,0 +1,7 @@
+# Surface 17: a transaction, a deposit from the current account into the BSU. (Story
+# 3.2.) A draft the group may polish.
+id: T-109
+version: 1
+kind: money
+key: entry.to_bsu
+text: "Satt inn på BSU"

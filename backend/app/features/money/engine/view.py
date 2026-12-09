@@ -1,5 +1,5 @@
-"""The `money` slice's view (AD-13, Story 3.1): the `bank` part and the hub's interest
-chip. Pure.
+"""The `money` slice's view (AD-13, Stories 3.1 and 3.2): the `bank` part, the hub's
+interest chip and the year end's expected BSU deduction. Pure.
 
 `bank` is surface 17: the current account and savings with engine-formatted amounts, the
 open month's transactions newest first (the kernel ledger's `entries`, so a later story's
@@ -13,10 +13,26 @@ no longer active, the start's setup steps still open (the transfer is refused
 playthrough. A transaction whose `entry.<kind>` text a pinned library lacks shows the
 engine's generic text for its key, so the view never fails on it.
 
+Story 3.2 adds the BSU. Its account row shows once the first deposit opened it, with
+«Avsluttet» as the sub line once it is closed. The deposit is the third direction, «Til
+BSU» (`to_bsu`, kind `bsu_deposit`): `max` is the current account (a larger deposit is cut
+to the cap, not refused), `cap_left` the year's cap left, the hint names both, and it is
+locked, in the refusals' order, for a life that is over, the setup steps, a closed BSU, a
+used-up cap or a current account at or below 0. Every direction carries a unique `id` and
+the action `kind` it sends. `bsu_withdraw` is null with no open BSU, else the payout, the
+clawback and the sentence for the confirm sheet; `bsu_note` says how much of the open
+month's latest deposit fit under the cap when it was cut (worked example 14). The BSU's
+texts are `money` library texts filled by `format_kroner` and `format_percent`.
+
+The `year_end.money` row is the expected BSU deduction, for an open BSU only, from the
+same `expected_deduction` the December step pays, with the sentence for no tax, no
+deposits this year, or the amount that comes when the player continues.
+
 The `hub_month` row builds the interest chip under «Denne måneden»: only when the interest
 step ran for the open month on savings above 0, even when it came to 0 kr («shown as it
 is», FR-22); with savings at 0 there is no chip. Its sheet carries the engine's four
-lines, whose last equals the ledger's `interest/earned` for the month: «= 12 kr denne
+lines, whose last equals the savings interest credited this month (`interest/earned`
+also holds an open BSU's interest, which has no chip, Story 3.2): «= 12 kr denne
 måneden» when balance × rate / 12 is whole kroner, else «≈ 24 kr denne måneden». The
 rate line shows the rate the step used (`InterestRecord.rate`), the config's for a
 record written before it was kept.
@@ -27,6 +43,16 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.features.money.engine.bsu import (
+    MIN_DEPOSIT,
+    bsu_record,
+    cap_left,
+    deposit_max,
+    deposited_this_year,
+    expected_deduction,
+    is_open,
+    withdrawal,
+)
 from app.features.money.engine.interest import MONTHS_PER_YEAR, is_whole
 from app.features.money.engine.section import MoneySection
 from app.features.money.engine.transfer import (
@@ -36,7 +62,7 @@ from app.features.money.engine.transfer import (
     TransferSource,
     transfer_max,
 )
-from app.shared.engine.content_model import ContentIdMissing, LibraryVersion
+from app.shared.engine.content_model import ConfigVersion, ContentIdMissing, LibraryVersion
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import (
     format_kroner,
@@ -46,7 +72,7 @@ from app.shared.engine.format import (
 )
 from app.shared.engine.ledger import Account, LedgerEntry, LedgerSection, entry_id
 from app.shared.engine.state import GameCore, section
-from app.shared.engine.view import HubChipView, InterestSheetView
+from app.shared.engine.view import HubChipView, InterestSheetView, YearMoneyRow
 
 MONEY_TEXTS = "money"
 # The range under the amount field and the out-of-range refusal (EXPERIENCE «Amount
@@ -63,6 +89,17 @@ SHEET_MONTHS_LINE = f"÷ {MONTHS_PER_YEAR} måneder"
 SHEET_TOTAL_LINE = "= {amount} denne måneden"
 # The last line when balance × rate / 12 isn't whole kroner, so the amount is rounded.
 SHEET_ROUNDED_LINE = "≈ {amount} denne måneden"
+
+# A direction's id, unique in `directions`, and the action type it sends (Story 3.2).
+DirectionId = Literal["to_savings", "to_current", "to_bsu"]
+DirectionKind = Literal["transfer", "bsu_deposit"]
+# Each transfer source's direction id.
+TRANSFER_IDS: dict[TransferSource, DirectionId] = {
+    "current": "to_savings",
+    "savings": "to_current",
+}
+# The year end's BSU row id (`year_end.money`).
+DEDUCTION_ROW_ID = "money.bsu_deduction"
 
 # A transaction's colour key (DESIGN «Transaction row»): money in, money out, interest,
 # or a move between the player's own accounts.
@@ -95,6 +132,9 @@ class EntryView(BaseModel):
     # of its «Hvorfor?» in the `explain` part (Story 9.1).
     id: str
     key: EntryKey
+    # The `entry.<kind>` it is named by («to_bsu», «from_bsu», ...), so the UI can find
+    # the row of the action it sent (Story 3.2).
+    kind: str
     text: str
     # Raw signed kroner: + in, − out, a move unsigned. The UI shows `amount_text`.
     amount: int
@@ -102,8 +142,11 @@ class EntryView(BaseModel):
 
 
 class TransferDirectionView(BaseModel):
-    """One direction of the transfer (UX-DR44): from `source` to `target`."""
+    """One direction of the transfer (UX-DR44): from `source` to `target`, sent as an
+    action of type `kind` (a transfer, or a BSU deposit)."""
 
+    id: DirectionId
+    kind: DirectionKind
     source: TransferSource
     target: Account
     min: int
@@ -112,39 +155,70 @@ class TransferDirectionView(BaseModel):
     min_text: str
     max_text: str
     step_text: str
-    # «Fra 1 kr til 12 300 kr», linked to the field.
+    # «Fra 1 kr til 12 300 kr», linked to the field; the BSU's also names the cap left.
     range_hint: str
     # «Velg et beløp fra 1 kr til 12 300 kr.», shown on `amount_out_of_range`.
     range_error: str
-    # Why no amount can be sent now; null when the field opens.
+    # Why no amount can be sent now; null when the field opens. A direction is locked
+    # whenever it is set.
+    locked_reason: str | None
+    # The BSU deposit's cap left this calendar year; null for a transfer.
+    cap_left: int | None
+
+
+class BsuWithdrawView(BaseModel):
+    """The BSU withdrawal's confirm sheet (Story 3.2): what comes to the current account,
+    the deductions taken back, and what it means."""
+
+    payout: int
+    clawback: int
+    payout_text: str
+    clawback_text: str
+    # «BSU-en avsluttes for resten av spillet.»
+    sentence: str
+    # Why it can't be sent now (a life that is over, the setup steps); null otherwise.
     locked_reason: str | None
 
 
 class BankPart(BaseModel):
-    """Surface 17 (Story 3.1): the accounts, the month's transactions and the transfer."""
+    """Surface 17 (Stories 3.1, 3.2): the accounts, the month's transactions, the transfer
+    with the BSU deposit, and the BSU withdrawal."""
 
-    # Brukskonto, then Sparekonto.
+    # Brukskonto, Sparekonto, then BSU once it is opened.
     accounts: list[AccountView]
     # The open month's transactions, newest first.
     entries: list[EntryView]
     # Shown when `entries` is empty.
     entries_empty: str
-    # To savings (from the current account), then to the current account.
+    # To savings (from the current account), to the current account, then to the BSU.
     directions: list[TransferDirectionView]
+    # Null with no open BSU.
+    bsu_withdraw: BsuWithdrawView | None
+    # After a deposit this month that was cut to the year's cap: how much went in and how
+    # much stayed; null otherwise.
+    bsu_note: str | None
 
 
 def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
     return render(library.text(MONEY_TEXTS, key).text, params or {})
 
 
+# A move between the player's accounts, by (source, target): its `entry.<kind>`.
+MOVE_KINDS: dict[tuple[Account | None, Account | None], str] = {
+    ("current", "savings"): "to_savings",
+    ("savings", "current"): "to_current",
+    ("current", "bsu"): "to_bsu",
+    ("bsu", "current"): "from_bsu",
+}
+
+
 def entry_kind(entry: LedgerEntry) -> str:
-    """The `entry.<kind>` text of a ledger entry: a transfer by its direction."""
+    """The `entry.<kind>` text of a ledger entry: a move by its direction, BSU interest
+    by the account it lands on."""
     if entry.flow_class == "internal" and entry.part == "transfer":
-        if (entry.source, entry.target) == ("current", "savings"):
-            return "to_savings"
-        if (entry.source, entry.target) == ("savings", "current"):
-            return "to_current"
-        return "internal_transfer"
+        return MOVE_KINDS.get((entry.source, entry.target), "internal_transfer")
+    if (entry.flow_class, entry.part, entry.target) == ("interest", "earned", "bsu"):
+        return "interest_earned_bsu"
     return f"{entry.flow_class}_{entry.part}"
 
 
@@ -161,6 +235,7 @@ def _entry_view(library: LibraryVersion, entry: LedgerEntry, id: str) -> EntryVi
         return EntryView(
             id=id,
             key="move",
+            kind=entry_kind(entry),
             text=_entry_text(library, entry, "move"),
             amount=entry.amount,
             amount_text=format_kroner(entry.amount),
@@ -175,18 +250,27 @@ def _entry_view(library: LibraryVersion, entry: LedgerEntry, id: str) -> EntryVi
     return EntryView(
         id=id,
         key=key,
+        kind=entry_kind(entry),
         text=_entry_text(library, entry, key),
         amount=signed,
         amount_text=format_signed_kroner(signed),
     )
 
 
-def _locked_reason(active: bool, set_up: bool, most: int) -> str | None:
-    """Why no amount can be sent from a source holding `most`, or None."""
+def _turn_lock(active: bool, set_up: bool) -> str | None:
+    """Why no money action can be sent at all now: a life that is over, or the setup."""
     if not active:
         return LOCKED_ENDED
     if not set_up:
         return LOCKED_SETUP
+    return None
+
+
+def _locked_reason(active: bool, set_up: bool, most: int) -> str | None:
+    """Why no amount can be sent from a source holding `most`, or None."""
+    turn = _turn_lock(active, set_up)
+    if turn is not None:
+        return turn
     if most < MIN_AMOUNT:
         return LOCKED_EMPTY
     return None
@@ -199,6 +283,8 @@ def _direction(
     texts = {"min": format_kroner(MIN_AMOUNT), "max": format_kroner(most)}
     locked = _locked_reason(active, set_up, most)
     return TransferDirectionView(
+        id=TRANSFER_IDS[source],
+        kind="transfer",
         source=source,
         target=TARGETS[source],
         min=MIN_AMOUNT,
@@ -210,11 +296,104 @@ def _direction(
         range_hint=RANGE_HINT.format(**texts),
         range_error=RANGE_ERROR.format(**texts),
         locked_reason=locked,
+        cap_left=None,
     )
 
 
+def _bsu_direction(
+    state: BaseModel, library: LibraryVersion, config: ConfigVersion, active: bool, set_up: bool
+) -> TransferDirectionView:
+    """«Til BSU»: `max` is the current account, and the hint names the cap left."""
+    most = deposit_max(state)
+    left = cap_left(state, config)
+    texts = {
+        "min": format_kroner(MIN_DEPOSIT),
+        "max": format_kroner(most),
+        "cap_left": format_kroner(left),
+    }
+    locked = _turn_lock(active, set_up)
+    if locked is None:
+        if bsu_record(state).closed_month is not None:
+            locked = _text(library, "bsu.locked_closed")
+        elif left < MIN_DEPOSIT:
+            locked = _text(library, "bsu.locked_cap")
+        elif most < MIN_DEPOSIT:
+            locked = _text(library, "bsu.locked_empty")
+    return TransferDirectionView(
+        id="to_bsu",
+        kind="bsu_deposit",
+        source="current",
+        target="bsu",
+        min=MIN_DEPOSIT,
+        max=most,
+        step=STEP,
+        min_text=texts["min"],
+        max_text=texts["max"],
+        step_text=format_kroner(STEP),
+        range_hint=_text(library, "bsu.range_hint", texts),
+        range_error=RANGE_ERROR.format(min=texts["min"], max=texts["max"]),
+        locked_reason=locked,
+        cap_left=left,
+    )
+
+
+def _bsu_account(
+    state: BaseModel, library: LibraryVersion, config: ConfigVersion
+) -> AccountView | None:
+    """The BSU's row once a deposit opened it; «Avsluttet» once it is closed."""
+    record = bsu_record(state)
+    if not record.opened:
+        return None
+    if is_open(record):
+        rate = format_percent(config.figures.bsu_interest_rate.value)
+        sub = _text(library, "account.bsu_sub", {"rate": rate})
+    else:
+        sub = _text(library, "account.bsu_closed_sub")
+    amount = section(state, LedgerSection).bsu.amount
+    return AccountView(
+        key="bsu",
+        title=_text(library, "account.bsu"),
+        sub=sub,
+        amount=amount,
+        amount_text=format_kroner(amount),
+    )
+
+
+def _bsu_withdraw(
+    state: BaseModel, library: LibraryVersion, active: bool, set_up: bool
+) -> BsuWithdrawView | None:
+    if not is_open(bsu_record(state)):
+        return None
+    payout, clawback = withdrawal(state)
+    return BsuWithdrawView(
+        payout=payout,
+        clawback=clawback,
+        payout_text=format_kroner(payout),
+        clawback_text=format_kroner(clawback),
+        sentence=_text(library, "bsu.withdraw_sentence"),
+        locked_reason=_turn_lock(active, set_up),
+    )
+
+
+def _bsu_note(state: BaseModel, library: LibraryVersion) -> str | None:
+    """Worked example 14's note, for the open month's latest deposit when it was cut; none
+    once the BSU is closed (a withdrawal later the same month)."""
+    record = bsu_record(state)
+    last = record.last_deposit
+    month = section(state, GameCore).current_month
+    if not is_open(record) or last is None or last.month != month:
+        return None
+    if last.accepted >= last.requested:
+        return None
+    params = {
+        "accepted": format_kroner(last.accepted),
+        "left": format_kroner(last.requested - last.accepted),
+    }
+    return _text(library, "bsu.note", params)
+
+
 def build_bank(vctx: ViewContext) -> BankPart | None:
-    """Null with no playthrough; both directions locked during the setup steps and once
+    """Null with no playthrough; every direction locked during the setup steps and once
     the life isn't active."""
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
@@ -239,6 +418,11 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
             amount_text=format_kroner(book.savings.amount),
         ),
     ]
+    bsu = _bsu_account(state, library, config)
+    if bsu is not None:
+        accounts.append(bsu)
+    directions = [_direction(state, source, active, set_up) for source in TARGETS]
+    directions.append(_bsu_direction(state, library, config, active, set_up))
     return BankPart(
         accounts=accounts,
         entries=[
@@ -246,7 +430,9 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
             for index, entry in reversed(list(enumerate(book.entries)))
         ],
         entries_empty=_text(library, "entries_empty"),
-        directions=[_direction(state, source, active, set_up) for source in TARGETS],
+        directions=directions,
+        bsu_withdraw=_bsu_withdraw(state, library, active, set_up),
+        bsu_note=_bsu_note(state, library),
     )
 
 
@@ -281,3 +467,34 @@ def build_interest_chip(vctx: ViewContext) -> HubChipView | None:
         text=f"{format_signed_kroner(record.amount)} {word}",
         sheet=sheet,
     )
+
+
+def build_deduction_row(vctx: ViewContext) -> YearMoneyRow | None:
+    """The year end's expected BSU deduction (rule 9, worked example 6): for an open BSU
+    only, the amount `expected_deduction` gives, which is what the December step pays
+    when the player continues with no money action between."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    record = bsu_record(state)
+    if not is_open(record):
+        return None
+    figures = config.figures
+    amount = format_kroner(expected_deduction(state, vctx.facts, config))
+    tax = vctx.facts.get("tax_this_year")
+    month = section(state, GameCore).current_month
+    if not isinstance(tax, int) or tax <= 0:
+        text = _text(
+            library,
+            "deduction.no_tax",
+            {
+                "amount": amount,
+                "bsu_rate": format_percent(figures.bsu_interest_rate.value),
+                "savings_rate": format_percent(figures.savings_interest_rate.value),
+            },
+        )
+    elif deposited_this_year(record, month) == 0:
+        text = _text(library, "deduction.no_deposits", {"amount": amount})
+    else:
+        text = _text(library, "deduction.amount", {"amount": amount})
+    return YearMoneyRow(id=DEDUCTION_ROW_ID, text=text)

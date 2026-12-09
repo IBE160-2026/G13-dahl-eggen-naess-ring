@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the rule behind the BSU
+# withdrawal and the deduction paid back with it (system cause `bsu_withdrawal`). A draft
+# the group may polish.
+id: T-172
+version: 1
+kind: explain
+key: system.bsu_withdrawal
+placeholders: []
+text: "Du tok ut hele BSU-en. BSU-fradraget du hadde fått, ble betalt tilbake, og resten kom inn på brukskontoen."

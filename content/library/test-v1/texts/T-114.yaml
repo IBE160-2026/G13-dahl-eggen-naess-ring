@@ -1,0 +1,8 @@
+# Surface 17: the open BSU's sub line. The engine writes the yearly rate from config
+# («5,61 %»), worded like the savings sub line. (Story 3.2.) A draft the group may polish.
+id: T-114
+version: 1
+kind: money
+key: account.bsu_sub
+placeholders: [rate]
+text: "Gir {rate} rente i året"

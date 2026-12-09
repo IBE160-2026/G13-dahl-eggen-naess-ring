@@ -1,0 +1,7 @@
+# Surface 17: a transaction, the BSU withdrawn to the current account. (Story 3.2.) A
+# draft the group may polish.
+id: T-110
+version: 1
+kind: money
+key: entry.from_bsu
+text: "Tatt ut av BSU"

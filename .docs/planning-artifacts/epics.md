@@ -1269,6 +1269,8 @@ So that I can learn how tax-favoured saving works (FR-22).
 **Then** it is 10 % of the year's deposits (capped at NOK 27,500) rounded once under rule 2, then limited to the year's tax: NOK 1,235 deposited gives 123.5, so NOK 124, with a test (rule 9, AD-6, #123)
 **And** a BSU closed by a withdrawal earlier in the same calendar year gets no deduction that December, and the year end shows no expected deduction for it, with a test (rule 9, FR-22)
 
+**Built (2026-12-08, spec 3.2):** the first deposit opens the BSU (no open action). The deposit is a third toggle «Til BSU» in the bank's transfer, cut to the year's cap with a note. A withdrawal is a new `ledger.withdraw_all()`, not `receive()`: it takes the deductions received back out of the BSU, moves the rest to the current account and closes the BSU, after a confirm sheet. BSU interest runs at the `savings_interest` slot and gets no hub chip. The December step and the year end's line share `expected_deduction`; `tax_this_year` has no provider until Story 6.5, so the deduction is 0 until then and the line says there is no tax to reduce. The year-end line uses a new `year_end.money` row slot, which 6.5's tax line will share. New refusal codes `bsu_cap_used`, `bsu_closed` and `no_bsu`. FR-40's BSU disclosure cards (D22, D24) wait for the disclosure story.
+
 ### Story 3.3: Pay my costs and choose how much I spend
 
 **Tier:** Core

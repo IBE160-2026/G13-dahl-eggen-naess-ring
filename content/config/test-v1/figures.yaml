@@ -151,6 +151,24 @@ bsu_interest_rate:
   seen: 2026-12-07
   status: settled
 
+# The BSU deduction (rule 9, Story 3.2): deposits count up to the cap per calendar year,
+# and the deduction is the rate of them, rounded once, never above the year's tax. Rule
+# 9's 300 000 kr lifetime cap is left out: 5 × 27 500 kr can never reach it.
+
+bsu_yearly_cap:
+  value: 27500
+  rule_set_row: BSU deduction
+  source: "Skatteetaten, satser BSU 2026 and BSU guidance"
+  seen: 2026-12-08
+  status: settled
+
+bsu_deduction_rate:
+  value: "0.10"
+  rule_set_row: BSU deduction
+  source: "Skatteetaten, satser BSU 2026 and BSU guidance"
+  seen: 2026-12-08
+  status: settled
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

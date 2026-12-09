@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the short label of an interest
+# share held by BSU deposits (system cause `bsu_deposit`). A draft the group may polish.
+id: T-175
+version: 1
+kind: explain
+key: share.bsu_deposit
+placeholders: []
+text: "Innskudd på BSU"

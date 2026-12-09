@@ -12,6 +12,7 @@ import {
   OFFLINE_MESSAGE,
   OTHER_DEVICE_MESSAGE,
   STILL_TRYING_MESSAGE,
+  TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
 import { WHY_LABEL } from "@/shared/ui/Why/Why";
@@ -25,8 +26,11 @@ import {
   NEW_COPY_2,
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
+  BSU_TEXTS,
   bank,
   envelope,
+  kr,
+  withBsu,
   withNewRows,
 } from "@/shared/test/fixtures/envelopes";
 
@@ -65,6 +69,7 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 
 const { BankStatus } = await import("./BankStatus");
 const { reset } = await import("@/shared/api/reset");
+const { retryNow } = await import("@/shared/api/game");
 
 const HUB_ENVELOPE = envelope(HUB_VIEW);
 /** The dumped bank's savings direction (ci-resultat): the half-saved gift. */
@@ -82,6 +87,7 @@ const MOVED_VIEW: PlayerView = {
     {
       id: "1-4",
       key: "move",
+      kind: "to_current",
       text: "Flyttet til brukskontoen",
       amount: 1000,
       amount_text: `1${NBSP}000${NBSP}kr`,
@@ -302,6 +308,7 @@ describe("/penger, the bank", () => {
         {
           id: "1-4",
           key: "move",
+          kind: "to_current",
           text: "Flyttet til brukskontoen",
           amount: SAVINGS.max,
           amount_text: SAVINGS.max_text,
@@ -416,6 +423,7 @@ describe("/penger, the bank", () => {
           {
             id: "1-5",
             key: "move",
+            kind: "to_savings",
             text: "Flyttet til sparekontoen",
             amount: 5,
             amount_text: `5${NBSP}kr`,
@@ -583,10 +591,10 @@ describe("/penger, the bank", () => {
     }
   });
 
-  it("a finished life: the bank shows, both directions locked with the engine's reason", async () => {
-    const [first, second] = COMPLETED_VIEW.bank!.directions;
-    // ci-ferdig: both directions carry the same reason, also the one with money in it.
-    expect(second.locked_reason).toBe(first.locked_reason);
+  it("a finished life: the bank shows, every direction locked with the engine's reason", async () => {
+    const [first, ...others] = COMPLETED_VIEW.bank!.directions;
+    // ci-ferdig: every direction carries the same reason, also the one with money in it.
+    for (const other of others) expect(other.locked_reason).toBe(first.locked_reason);
     await showBank(envelope(COMPLETED_VIEW));
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(flytt()).toHaveAccessibleDescription(first.locked_reason!);
@@ -631,5 +639,366 @@ describe("/penger, the bank", () => {
     });
     render(<BankStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+  });
+});
+
+// --- the BSU (Story 3.2) -------------------------------------------------------------------
+
+/** 5 000 kr on the current account, the BSU not yet opened. */
+const READY_VIEW: PlayerView = { ...HUB_VIEW, bank: bank(5000, SAVINGS.max) };
+/** 3 000 kr left after a 2 000 kr deposit: the BSU open, its row newest. */
+const DEPOSITED_VIEW: PlayerView = {
+  ...HUB_VIEW,
+  state_version: HUB_VIEW.state_version + 1,
+  bank: withBsu(
+    bank(3000, SAVINGS.max, [
+      {
+        id: "1-5",
+        key: "move",
+        kind: "to_bsu",
+        text: "Satt inn på BSU",
+        amount: 2000,
+        amount_text: kr(2000),
+      },
+      ...BANK.entries,
+    ]),
+    2000,
+    { capLeft: 25500 },
+  ),
+};
+/** An open BSU of 5 000 kr with 124 kr of deductions received. */
+const OPEN_VIEW: PlayerView = {
+  ...HUB_VIEW,
+  bank: withBsu(bank(0, SAVINGS.max), 5000, { clawback: 124 }),
+};
+/** After the withdrawal: the payout newest, the BSU closed. */
+const WITHDRAWN_VIEW: PlayerView = {
+  ...HUB_VIEW,
+  state_version: HUB_VIEW.state_version + 1,
+  bank: withBsu(
+    bank(4876, SAVINGS.max, [
+      {
+        id: "1-6",
+        key: "move",
+        kind: "from_bsu",
+        text: "Tatt ut av BSU",
+        amount: 4876,
+        amount_text: kr(4876),
+      },
+      {
+        id: "1-7",
+        key: "out",
+        kind: "out_bsu_deduction",
+        text: "BSU-fradrag betalt tilbake",
+        amount: -124,
+        amount_text: `\u2212${kr(124)}`,
+      },
+      ...BANK.entries,
+    ]),
+    0,
+    { closed: true },
+  ),
+};
+
+const toBsu = () => screen.getByRole("button", { name: "Til BSU" });
+const withdrawButton = () => screen.getByRole("button", { name: "Ta ut hele BSU-en" });
+const sent = (data: PlayerView) => ({
+  kind: "ok" as const,
+  data: envelope(data, { result: { result_id: null, replayed: false } }),
+});
+
+describe("/penger, the BSU", () => {
+  it("«Til BSU» is the third direction: the hint names the cap left, and it sends a bsu_deposit", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(sent(DEPOSITED_VIEW));
+    await showBank(envelope(READY_VIEW));
+    const group = screen.getByRole("group", { name: "Hvor skal pengene?" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Til sparekontoen", "Til brukskontoen", "Til BSU"]);
+    await user.click(toBsu());
+    expect(toBsu()).toHaveAttribute("aria-pressed", "true");
+    const hint = READY_VIEW.bank!.directions[2].range_hint;
+    expect(hint).toBe(
+      `Fra 1${NBSP}kr til 5${NBSP}000${NBSP}kr. Igjen av årets BSU-tak: 27${NBSP}500${NBSP}kr.`,
+    );
+    expect(field()).toHaveAccessibleDescription(hint);
+    // No BSU yet: no row and no withdrawal.
+    expect(screen.queryByRole("button", { name: "Ta ut hele BSU-en" })).toBeNull();
+    await user.type(field(), "2000");
+    await user.click(flytt());
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "bsu_deposit", amount: 2000 });
+    await waitFor(() => expect(field()).toHaveFocus());
+    expect(announce).toHaveBeenLastCalledWith(`Satt inn på BSU: ${kr(2000)}`);
+    const accounts = within(screen.getByRole("region", { name: "Kontoene dine" }));
+    expect(accounts.getAllByRole("listitem")[2].textContent).toBe(
+      `${BSU_TEXTS.title}${BSU_TEXTS.sub}${kr(2000)}`,
+    );
+    expect(withdrawButton()).toBeInTheDocument();
+    expect(field()).toHaveAccessibleDescription(DEPOSITED_VIEW.bank!.directions[2].range_hint);
+  });
+
+  it("a deposit cut to the year's cap shows the engine's note and announces it", async () => {
+    const user = userEvent.setup();
+    const note = `Bare 7${NBSP}500${NBSP}kr fikk plass under årets BSU-tak. 2${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
+    const cut: PlayerView = {
+      ...DEPOSITED_VIEW,
+      bank: {
+        ...withBsu(DEPOSITED_VIEW.bank!, 27500, { capLeft: 0 }),
+        bsu_note: note,
+      },
+    };
+    postAction.mockResolvedValue(sent(cut));
+    await showBank(
+      envelope({ ...READY_VIEW, bank: withBsu(READY_VIEW.bank!, 20000, { capLeft: 7500 }) }),
+    );
+    await user.click(toBsu());
+    await user.type(field(), "10000");
+    await user.click(flytt());
+    await waitFor(() => expect(announce).toHaveBeenLastCalledWith(note));
+    const move = screen.getByRole("region", { name: "Flytt penger" });
+    expect([...move.querySelectorAll("p")].map((p) => p.textContent)).toContain(note);
+    // The cap is used up: no field, a locked «Flytt» with the reason, focus on the toggle.
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(flytt()).toHaveAccessibleDescription(BSU_TEXTS.capReason);
+    await waitFor(() => expect(toBsu()).toHaveFocus());
+  });
+
+  it("bsu_cap_used: the refused view locks «Til BSU» with the reason, and chrome says it changed", async () => {
+    const user = userEvent.setup();
+    const used: PlayerView = {
+      ...READY_VIEW,
+      bank: withBsu(READY_VIEW.bank!, 27500, { capLeft: 0 }),
+    };
+    const shown: PlayerView = {
+      ...READY_VIEW,
+      bank: withBsu(READY_VIEW.bank!, 20000, { capLeft: 7500 }),
+    };
+    postAction.mockResolvedValue(refused("bsu_cap_used", used, BSU_TEXTS.capReason));
+    await showBank(envelope(shown));
+    await user.click(toBsu());
+    await user.type(field(), "100");
+    await user.click(flytt());
+    await waitFor(() => expect(flytt()).toHaveAccessibleDescription(BSU_TEXTS.capReason));
+    expect(screen.getByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "bsu_deposit", amount: 100 });
+  });
+
+  it("a deposit refused because the BSU was closed elsewhere: the field goes, focus on «Til BSU»", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(refused("bsu_closed", WITHDRAWN_VIEW, BSU_TEXTS.closedReason));
+    await showBank(envelope(READY_VIEW));
+    await user.click(toBsu());
+    await user.type(field(), "100");
+    await user.click(flytt());
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(screen.getByText(BSU_TEXTS.closedReason, { selector: "p" })).toBeInTheDocument();
+    await waitFor(() => expect(toBsu()).toHaveFocus());
+  });
+
+  it("a refused deposit leaves focus alone when the player has moved it", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(READY_VIEW));
+    await user.click(toBsu());
+    await user.type(field(), "100");
+    await user.click(flytt());
+    const back = screen.getByRole("link", { name: "Tilbake til Hjem" });
+    back.focus();
+    await act(async () => answer(refused("bsu_closed", WITHDRAWN_VIEW, BSU_TEXTS.closedReason)));
+    await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(back).toHaveFocus();
+  });
+
+  it("an open BSU offers «Ta ut hele BSU-en»: the sheet shows the payout, the clawback and the sentence, safe first", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog", { name: "Ta ut hele BSU-en?" }));
+    expect(sheet.getAllByRole("definition").map((dd) => dd.textContent)).toEqual([
+      kr(4876),
+      kr(124),
+    ]);
+    expect(sheet.getByText(BSU_TEXTS.sentence)).toBeInTheDocument();
+    const buttons = sheet.getAllByRole("button").filter((b) => b.textContent !== "");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Avbryt", "Ta ut hele BSU-en"]);
+    await user.click(sheet.getByRole("button", { name: "Avbryt" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(postAction).not.toHaveBeenCalled();
+    expect(withdrawButton()).toHaveFocus();
+  });
+
+  it("a confirmed withdrawal: «Lagrer …» in the sheet, then it closes, focus on the accounts, the payout announced", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "bsu_withdraw" });
+    const saving = sheet.getByRole("button", { name: "Lagrer …" });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    await user.click(saving);
+    expect(postAction).toHaveBeenCalledOnce();
+    await act(async () => answer(sent(WITHDRAWN_VIEW)));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("heading", { level: 2, name: "Kontoene dine" })).toHaveFocus();
+    expect(announce).toHaveBeenLastCalledWith(`BSU-en er tatt ut: ${kr(4876)}`);
+    const accounts = within(screen.getByRole("region", { name: "Kontoene dine" }));
+    expect(accounts.getAllByRole("listitem")[2].textContent).toBe(
+      `${BSU_TEXTS.title}${BSU_TEXTS.closedSub}${kr(0)}`,
+    );
+    expect(screen.queryByRole("button", { name: "Ta ut hele BSU-en" })).toBeNull();
+    await user.click(toBsu());
+    expect(flytt()).toHaveAccessibleDescription(BSU_TEXTS.closedReason);
+  });
+
+  it("a refused withdrawal closes the sheet and shows the server's message as a chrome line", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: {
+        code: "bsu_closed",
+        message: "BSU-en er avsluttet.",
+        state: WITHDRAWN_VIEW,
+      } as never,
+    });
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("BSU-en er avsluttet.", { selector: "p" })).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith("BSU-en er avsluttet.");
+    // The withdrawal button is gone with the BSU: focus is on the accounts' heading.
+    expect(screen.getByRole("heading", { level: 2, name: "Kontoene dine" })).toHaveFocus();
+  });
+
+  it("a withdrawal the server can't save closes the sheet, so its message shows", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({ kind: "transport", internalError: true });
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    // The first internal_error is retried; the second ends the withdrawal.
+    act(() => retryNow());
+    await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(TRANSPORT_MESSAGE, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Kontoene dine" })).toHaveFocus();
+    // Nothing was withdrawn: the sheet opens again for another try.
+    await user.click(withdrawButton());
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("a withdrawal dropped because another device changed the game closes the sheet", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    // Back on the tab: the game is fetched before the input, and the BSU is closed by now.
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    visibility.mockRestore();
+    document.dispatchEvent(new Event("visibilitychange"));
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(WITHDRAWN_VIEW) });
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(postAction).not.toHaveBeenCalled();
+    expect(screen.getByText(OTHER_DEVICE_MESSAGE, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Kontoene dine" })).toHaveFocus();
+  });
+
+  it("while the withdrawal saves, neither «Avbryt», ×, Esc nor the scrim closes the sheet", async () => {
+    const user = userEvent.setup();
+    postAction.mockReturnValue(new Promise(() => {}));
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    const cancel = sheet.getByRole("button", { name: "Avbryt" });
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    expect(cancel).toHaveAccessibleDescription("Lagrer …");
+    await user.click(cancel);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const close = sheet.getByRole("button", { name: "Lukk" });
+    expect(close).toHaveAttribute("aria-disabled", "true");
+    expect(close).toHaveAccessibleDescription("Lagrer …");
+    await user.click(close);
+    await user.keyboard("{Escape}");
+    fireEvent.pointerDown(screen.getByRole("dialog"));
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+  });
+
+  it("a slow withdrawal reads «Prøver fortsatt …» in the sheet, whose «Prøv igjen» resends it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      await showBank(envelope(OPEN_VIEW));
+      await user.click(withdrawButton());
+      const sheet = within(await screen.findByRole("dialog"));
+      await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+      expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(sheet.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+      // One still-trying line, the sheet's: none under the transfer card.
+      const move = within(screen.getByRole("region", { name: "Flytt penger" }));
+      expect(move.queryByText(STILL_TRYING_MESSAGE)).toBeNull();
+      expect(move.queryByRole("button", { name: "Prøv igjen" })).toBeNull();
+      expect(flytt()).toHaveTextContent("Flytt");
+      expect(flytt()).toHaveAttribute("aria-disabled", "true");
+      expect(flytt()).toHaveAccessibleDescription(STILL_TRYING_MESSAGE);
+      await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({ type: "bsu_withdraw" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("offline, «Ta ut hele BSU-en» is locked and opens nothing", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(OPEN_VIEW));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      expect(withdrawButton()).toHaveAttribute("aria-disabled", "true");
+      expect(withdrawButton()).toHaveAccessibleDescription(OFFLINE_MESSAGE);
+      await user.click(withdrawButton());
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      onLine.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+    }
+  });
+
+  it("a finished life locks «Ta ut hele BSU-en» with the engine's reason", async () => {
+    const reason = "Livet er ferdig, så du kan ikke flytte penger.";
+    const ended: PlayerView = {
+      ...OPEN_VIEW,
+      bank: {
+        ...OPEN_VIEW.bank!,
+        bsu_withdraw: { ...OPEN_VIEW.bank!.bsu_withdraw!, locked_reason: reason },
+      },
+    };
+    await showBank(envelope(ended));
+    expect(withdrawButton()).toHaveAttribute("aria-disabled", "true");
+    expect(withdrawButton()).toHaveAccessibleDescription(reason);
   });
 });

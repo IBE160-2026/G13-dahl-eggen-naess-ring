@@ -16,7 +16,8 @@
 // skips the chrome line, while an amount field is on screen (`holdAmountField`); with none,
 // it is a chrome notice, «Pengene ble ikke flyttet.» and the server's message. When the
 // refused view's `max` for the acted-on direction differs from the one shown, the field
-// shows the new range and the chrome line says another device changed it (Story 3.1).
+// shows the new range and the chrome line says another device changed it (Story 3.1); for a
+// BSU deposit its `cap_left` counts too, so a cap used up elsewhere is a change (Story 3.2).
 //
 // The recap (Story 4.3): the check before an input after a return to the tab, and the fetch
 // after a bfcache restore (`pageshow`), may raise the recap when the break reached
@@ -98,6 +99,7 @@ export const AMOUNT_REFUSALS: ReadonlySet<string> = new Set([
   "amount_not_whole",
   "amount_not_positive",
   "amount_out_of_range",
+  "bsu_cap_used",
 ]);
 
 // Used only before any envelope has named its client_times.
@@ -255,10 +257,19 @@ function refusalMessage(code: string, message: string, view: PlayerView, shown: 
   return message;
 }
 
-/** The `max` of the bank direction an amount action moved money from, if it has one. */
-function sourceMax(view: PlayerView, action: GameAction): number | undefined {
-  if (action.type !== "transfer") return undefined;
-  return view.bank?.directions.find((d) => d.source === action.source)?.max;
+/** What limits the bank direction an amount action sent, if it has one: its `max`, and a
+ *  BSU deposit's `cap_left` (Story 3.2). Two views with different keys show another range. */
+function sourceMax(view: PlayerView, action: GameAction): string | undefined {
+  const directions = view.bank?.directions;
+  if (action.type === "transfer") {
+    const direction = directions?.find((d) => d.kind === "transfer" && d.source === action.source);
+    return direction && `${direction.max}`;
+  }
+  if (action.type === "bsu_deposit") {
+    const direction = directions?.find((d) => d.kind === "bsu_deposit");
+    return direction && `${direction.max}:${direction.cap_left}`;
+  }
+  return undefined;
 }
 
 function notice(message: string): void {

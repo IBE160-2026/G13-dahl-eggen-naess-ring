@@ -1,0 +1,8 @@
+# Surface 23: the expected BSU deduction when there is tax but nothing was deposited
+# this year. (Story 3.2.) A draft the group may polish.
+id: T-153
+version: 1
+kind: money
+key: deduction.no_deposits
+placeholders: [amount]
+text: "Forventet BSU-fradrag: {amount}. Du har ikke satt inn noe på BSU-en i år."

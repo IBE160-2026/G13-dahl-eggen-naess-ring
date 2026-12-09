@@ -4,8 +4,9 @@ Every error leaves the API as the envelope `{code, message, state, fields?, rese
 `message` is plain Norwegian (NFR-8). `state` carries the current player view when
 the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_step`,
 `cannot_continue`, `plan_changed` and `game_ended`, `422 request_id_reused`,
-`422 invalid_option` and the money actions' `422 amount_not_whole`, `amount_not_positive`
-and `amount_out_of_range`) and is null otherwise;
+`422 invalid_option`, the money actions' `422 amount_not_whole`, `amount_not_positive`,
+`amount_out_of_range` and `bsu_cap_used`, and the BSU's `409 bsu_closed` and `no_bsu`) and
+is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -48,6 +49,9 @@ class ErrorCode(StrEnum):
     amount_not_whole = "amount_not_whole"
     amount_not_positive = "amount_not_positive"
     amount_out_of_range = "amount_out_of_range"
+    bsu_cap_used = "bsu_cap_used"
+    bsu_closed = "bsu_closed"
+    no_bsu = "no_bsu"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -96,6 +100,10 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.amount_not_whole: "Skriv beløpet i hele kroner, uten øre.",
     ErrorCode.amount_not_positive: "Skriv et beløp over 0 kr.",
     ErrorCode.amount_out_of_range: "Velg et beløp du har på kontoen du flytter fra.",
+    # Story 3.2 (rule 9): the cap refusal shows at the field; the other two as a chrome line.
+    ErrorCode.bsu_cap_used: "Årets BSU-tak er brukt opp.",
+    ErrorCode.bsu_closed: "BSU-en er avsluttet.",
+    ErrorCode.no_bsu: "Du har ingen BSU å ta ut.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.
