@@ -102,8 +102,11 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByText("Du fikk pengegaven og tok ditt første valg.")).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(1);
   await expect(page.getByTestId("scene-marker")).toHaveText("Mak");
-  // «Meny», the phone sticker (Story 5.1) and the tabs, Hjem, Mobil and Penger (Story 3.1).
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(2);
+  // «Meny», the phone sticker (Story 5.1), the timeline's «Året ›» (Story 4.2) and the
+  // tabs, Hjem, Mobil and Penger (Story 3.1).
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(3);
+  await expect(page.getByRole("main").getByRole("link", { name: /^Året/ })).toHaveCount(1);
+  await expect(page.getByTestId("scene-stickers").getByRole("link")).toHaveText(["Mobil"]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
   ).toHaveText(["Hjem", "Mobil", "Penger"]);

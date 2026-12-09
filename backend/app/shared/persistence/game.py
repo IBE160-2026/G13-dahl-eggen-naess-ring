@@ -4,7 +4,8 @@
   The `none` view and the start check both use it, so a player never starts on
   figures they weren't shown.
 - `run_game_request(...)`: every `POST /api/game/actions`. It locks `users`, then the
-  user's `sessions`, then the playthrough row (AD-4's order), looks the `request_id`
+  user's `sessions`, then the playthrough row (AD-4's order), then, while
+  PLAYTEST_RECORDS is on, each slice's extra lock (AD-15), looks the `request_id`
   up in the current row's `action_log`, raises every refusal before its first write,
   and appends the `action_log` row last. A start inserts the row; every other action
   goes through `_apply_action`, which refuses a missing or other row (`game_changed`), a
@@ -12,7 +13,10 @@
   engine's `ActionRefused` (continue's `plan_changed`, then its guards'
   `cannot_continue`) to its code and status, updates the row and logs the action with
   the `result_id` of the entry it appended (none for continue, whose new month starts an
-  empty result list). It never commits: the request session does.
+  empty result list). While PLAYTEST_RECORDS is on, every applied action, a start
+  included, runs the on-action hooks right after the engine step, in the same
+  transaction; a failing hook fails the request (Story 10.1). It never commits: the
+  request session does.
 - `StartOverride`: what a start pins instead of a fresh seed, id and versions. Only the
   seed CLI passes one (Story 2.9, AD-4), so seeded lives are deterministic; no route
   does, and the request body can't carry one.
@@ -38,7 +42,7 @@ from app.settings import Settings
 from app.shared.api.errors import AppError, ErrorCode
 from app.shared.engine.actions import StartAction
 from app.shared.engine.content_model import ContentSet
-from app.shared.engine.kernel import Kernel
+from app.shared.engine.kernel import GameUser, Kernel
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused, RefusalTag
 from app.shared.engine.results import result_ids
@@ -151,6 +155,27 @@ def _replayed_result(logged: Any, row: Row[Any], kernel: Kernel) -> dict[str, An
     return {"result_id": stored, "replayed": True}
 
 
+async def _run_on_action(
+    db: AsyncSession,
+    kernel: Kernel,
+    user: GameUser,
+    before: BaseModel | None,
+    after: BaseModel,
+    action: BaseModel,
+    now: datetime,
+) -> None:
+    """The on-action hooks, in order (AD-15). A hook that raises, an `AppError` included,
+    is re-raised as a `RuntimeError`, so the request session rolls the action back
+    instead of committing a refusal (AD-4)."""
+    for entry in kernel.on_action:
+        try:
+            await entry.hook(db, user, before, after, action, now, kernel)
+        except Exception as error:
+            raise RuntimeError(
+                f"on_action hook {entry.owner}#{entry.order} failed: {type(error).__name__}"
+            ) from error
+
+
 def _refuse(
     code: ErrorCode,
     status: int,
@@ -203,9 +228,14 @@ async def run_game_request(
     if start_override is not None and isinstance(body.action, StartAction):
         versions = _override_versions(content, start_override)
 
-    # Locks: the user, then the user's sessions, then the playthrough (AD-4).
+    # Locks: the user, then the user's sessions, then the playthrough (AD-4), then the
+    # slices' extra locks while PLAYTEST_RECORDS is on (AD-15).
     user = (
-        await db.execute(select(User.id, User.nickname).where(User.id == user_id).with_for_update())
+        await db.execute(
+            select(User.id, User.nickname, User.created_at, User.is_test)
+            .where(User.id == user_id)
+            .with_for_update()
+        )
     ).first()
     sessions = (
         await db.execute(
@@ -222,6 +252,11 @@ async def run_game_request(
             select(PLAYTHROUGHS).where(PLAYTHROUGHS.c.user_id == user_id).with_for_update()
         )
     ).first()
+    # Right after the playthrough lock, or after the sessions lock when there is no row.
+    if settings.playtest_records:
+        for entry in kernel.extra_locks:
+            await entry.lock(db, user_id)
+    game_user = GameUser(user_id=user.id, created_at=user.created_at, is_test=user.is_test)
     current = _view(row, content, kernel, user.nickname, versions)
     action = body.action
     action_json = action.model_dump(mode="json")
@@ -245,6 +280,7 @@ async def run_game_request(
         return await _apply_action(
             db,
             user_id=user_id,
+            user=game_user,
             nickname=user.nickname,
             row=row,
             body=body,
@@ -254,6 +290,7 @@ async def run_game_request(
             kernel=kernel,
             versions=versions,
             now=now,
+            playtest_records=settings.playtest_records,
         )
     # A start: refused when any row exists (replacing an ended life is Story 4.6), when
     # the request names another playthrough, or when its versions aren't the ones shown.
@@ -277,6 +314,8 @@ async def run_game_request(
         library_version=versions[0],
     )
     state = _bumped(apply(state, action, content, seed, kernel))
+    if settings.playtest_records:
+        await _run_on_action(db, kernel, game_user, None, state, action, now)
     columns = indexed_columns(state)
     await db.execute(
         insert(Playthrough).values(
@@ -315,6 +354,7 @@ async def _apply_action(
     db: AsyncSession,
     *,
     user_id: uuid.UUID,
+    user: GameUser,
     nickname: str,
     row: Row[Any] | None,
     body: Any,
@@ -324,6 +364,7 @@ async def _apply_action(
     kernel: Kernel,
     versions: tuple[str, str],
     now: datetime,
+    playtest_records: bool,
 ) -> GameAnswer:
     """Every registered action other than the start, on the user's current row."""
     if row is None or body.playthrough_id != row.id:
@@ -343,6 +384,8 @@ async def _apply_action(
 
     # Every refusal is above; the writes follow, the log row last.
     state = _bumped(state)
+    if playtest_records:
+        await _run_on_action(db, kernel, user, before, state, body.action, now)
     known = set(result_ids(before))
     appended = [entry_id for entry_id in result_ids(state) if entry_id not in known]
     result_id = appended[-1] if appended else None

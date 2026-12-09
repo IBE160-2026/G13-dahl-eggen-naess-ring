@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -58,7 +59,9 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    texts = 55 + len(MONEY_TEXTS) + len(PHONE_TEXTS)
+    # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
+    # teaser's 23 (Story 4.1) and the phone's (Story 5.1).
+    texts = 55 + len(MONEY_TEXTS) + 30 + len(PHONE_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == ["M-001"]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
@@ -624,10 +627,10 @@ def test_fingerprint_ignores_a_citation_edit(tree: Tree) -> None:
 
 
 def test_two_texts_with_one_kind_and_key_fail(tree: Tree) -> None:
-    tree.library["texts"]["T-099"] = text("T-099", "question", "Hva nå?")
+    tree.library["texts"]["T-999"] = text("T-999", "question", "Hva nå?")
     assert errors_of(tree) == [
-        "library/v1/texts/T-002.yaml: key: start 'question' is also the key of T-099",
-        "library/v1/texts/T-099.yaml: key: start 'question' is also the key of T-002",
+        "library/v1/texts/T-002.yaml: key: start 'question' is also the key of T-999",
+        "library/v1/texts/T-999.yaml: key: start 'question' is also the key of T-002",
     ]
 
 
@@ -770,6 +773,54 @@ def test_the_avatar_heading_can_use_no_placeholder(tree: Tree) -> None:
     assert errors_of(tree) == [
         f"library/v1/texts/{key}.yaml: placeholders: kind 'avatar' can't use {{nickname}} in "
         "'heading' (allowed: none)"
+    ]
+
+
+def _text_id(library: dict[str, Any], kind: str, key: str) -> str:
+    return next(k for k, t in library["texts"].items() if (t["kind"], t["key"]) == (kind, key))
+
+
+@pytest.mark.parametrize(
+    ("kind", "key"),
+    [
+        ("year_end", "heading"),
+        ("year_end", "wellbeing"),
+        ("teaser", "name.moped_licence"),
+        ("teaser", "sentence.full_time_job"),
+        ("teaser", "ending"),
+    ],
+)
+@pytest.mark.parametrize("library", ["v1", "test-v1"])
+def test_a_missing_year_end_or_teaser_key_fails_in_either_library(
+    tree: Tree, library: str, kind: str, key: str
+) -> None:
+    # Story 4.1: both libraries need every key; test-v1 is a copy of v1 here.
+    tree.libraries["test-v1"] = deepcopy(tree.library) | {
+        "manifest": {"config": "test-v1", "frozen": False}
+    }
+    texts = tree.libraries[library]["texts"]
+    del texts[_text_id(tree.libraries[library], kind, key)]
+    assert errors_of(tree) == [
+        f"library/{library}/texts: kind {kind!r} has no text with the key {key!r}"
+    ]
+
+
+def test_a_teaser_text_can_use_no_placeholder(tree: Tree) -> None:
+    # Its age and price are view fields beside the text, never placeholders (AD-13).
+    key = _text_id(tree.library, "teaser", "sentence.car_licence")
+    tree.library["texts"][key] = text(key, "sentence.car_licence", "Den koster {amount}.", "teaser")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'teaser' can't use {{amount}} in "
+        "'sentence.car_licence' (allowed: none)"
+    ]
+
+
+def test_the_year_end_heading_may_use_only_the_year(tree: Tree) -> None:
+    key = _text_id(tree.library, "year_end", "heading")
+    tree.library["texts"][key] = text(key, "heading", "{nickname} {year}", "year_end")
+    assert errors_of(tree) == [
+        f"library/v1/texts/{key}.yaml: placeholders: kind 'year_end' can't use {{nickname}} in "
+        "'heading' (allowed: year)"
     ]
 
 

@@ -30,6 +30,10 @@
 // (surface 09) comes first, while a new message is unopened and the toast hasn't been
 // closed this month; × or Esc closes it and moves focus to «Denne måneden». Its sentence
 // is announced with the hub's gate change (HjemStatus), never here.
+//
+// After «Ferdig for nå» on the year end (Story 4.1) a line says everything is saved; the
+// gate change reads it after the heading, so it has no live region of its own. The
+// timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
@@ -52,7 +56,7 @@ import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene, type SceneSticker } from "@/shared/ui/Scene/Scene";
-import { Timeline } from "@/shared/ui/Timeline/Timeline";
+import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
 import { InterestSheet } from "./InterestSheet";
 
@@ -84,9 +88,19 @@ type HubProps = {
   chrome: string | null;
   /** The page session: the phone's opened rows and the toast's closed month. */
   session?: PageSession | null;
+  /** The saved line after «Ferdig for nå» on the year end, or null. */
+  saved?: string | null;
 };
 
-export function Hub({ view, hub, pendingAction, offline, chrome, session = null }: HubProps) {
+export function Hub({
+  view,
+  hub,
+  pendingAction,
+  offline,
+  chrome,
+  session = null,
+  saved = null,
+}: HubProps) {
   const router = useRouter();
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
@@ -116,7 +130,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome, session = null 
       <h1 tabIndex={-1} className={styles.hidden}>
         {hub.heading}
       </h1>
-      {view.calendar && <Timeline calendar={view.calendar} />}
+      {view.calendar && <Timeline calendar={view.calendar} yearHref={YEAR_HREF} />}
       <Scene
         art="selfie"
         alt={hub.scene.alt}
@@ -147,6 +161,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome, session = null 
       </section>
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
+      {saved && <p className={styles.saved}>{saved}</p>}
       {(chrome || stillTrying) && (
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
           {chrome}

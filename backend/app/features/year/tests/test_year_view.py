@@ -1,0 +1,170 @@
+"""The `year` slice's view part and wellbeing row on a stub goal slice (Stories 4.1 and
+4.2). The matrices over the real kernel, played through the pipeline, are
+`backend/tests/test_year_end.py` and `backend/tests/test_year_months.py`; a slice's tests
+never import another slice (AD-21)."""
+
+import uuid
+from typing import Any
+
+from app.features.year import contrib
+from app.features.year.engine.view import YearPart
+from app.shared.engine.kernel import Kernel, KernelBuilder
+from app.shared.engine.ledger import ClosedMonth, LedgerSection
+from app.shared.engine.state import GameCore, new_state, section, with_section
+from app.shared.engine.view import view
+from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
+from app.shared.tests.engine_fixtures import content_set
+
+
+def _kernel(goal: str = "save_big") -> Kernel:
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    # Past the setup steps, so nothing is pending.
+    builder.add_fact("life_goal", 10, lambda state: goal)
+    builder.add_fact("avatar_done", 11, lambda state: True)
+    builder.add_fact("gift_done", 12, lambda state: True)
+    builder.add_slice("year")
+    contrib.contribute(builder)
+    return builder.build()
+
+
+def _state(kernel: Kernel, month: int, status: str = "active") -> Any:
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    core = section(state, GameCore).model_copy(update={"current_month": month, "status": status})
+    parts = {"stress": 20, "free_time": 100, "social": 60}
+    months = [MonthWellbeing(month=m, score=70, **parts) for m in range(1, month)]
+    return with_section(with_section(state, core), WellbeingSection(months=months))
+
+
+def _year(kernel: Kernel, state: Any) -> YearPart | None:
+    shown = view(state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+    return shown.year  # type: ignore[attr-defined, no-any-return]
+
+
+def test_no_row_no_part() -> None:
+    kernel = _kernel()
+    shown = view(None, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.year is None  # type: ignore[attr-defined]
+    assert shown.year_end is False
+
+
+def test_the_part_is_built_in_december_only() -> None:
+    kernel = _kernel()
+    for month in (1, 11, 13, 59):
+        part = _year(kernel, _state(kernel, month))
+        assert part is not None and part.end is None
+    for month in (12, 24, 36, 48, 60):
+        part = _year(kernel, _state(kernel, month))
+        assert part is not None and part.end is not None, month
+    part = _year(kernel, _state(kernel, 60, "completed"))
+    assert part is not None and part.end is None
+
+
+def test_the_wellbeing_row_is_the_slots_row_and_bands_the_average() -> None:
+    kernel = _kernel()
+    part = _year(kernel, _state(kernel, 12))
+    assert part is not None and part.end is not None
+    assert [row.model_dump() for row in part.end.changed] == [
+        {"id": "year.wellbeing", "direction": "up", "text": "Snitt 70, mål 50.", "band": "good"}
+    ]
+    assert part.end.heading == "2026 er over"
+    assert part.end.teaser is not None and part.end.teaser.option == "moped_licence"
+
+
+# --- /aaret (Story 4.2) ----------------------------------------------------------------------
+
+
+def _with_ledger(state: Any, month: int, closed: list[ClosedMonth], totals: Any) -> Any:
+    return with_section(state, LedgerSection(month=month, closed=closed, totals=totals))
+
+
+def test_the_months_mark_closed_open_unknown_and_later_and_so_far_counts_from_may() -> None:
+    kernel = _kernel()
+    closed = [ClosedMonth(month=5, totals={"in": {"wage": 1500}, "out": {"costs": 493}})]
+    running = {"in": {"other": 10}, "interest": {"earned": 12, "charged": 3}, "tax": {"tax": 4}}
+    part = _year(kernel, _with_ledger(_state(kernel, 7), 7, closed, running))
+    assert part is not None and part.end is None
+    kinds = [
+        None
+        if entry is None
+        else ("open" if entry.open else "unknown" if entry.unknown else "closed")
+        for entry in part.months
+    ]
+    assert kinds == [*["unknown"] * 4, "closed", "unknown", "open", *[None] * 5]
+    may, july = part.months[4], part.months[6]
+    assert may is not None and may.figures is not None
+    assert (may.month, may.name, may.label) == (5, "Mai", "mai")
+    assert may.figures.money_in.model_dump() == {"amount": 1500, "text": "+1 500 kr"}
+    assert may.figures.money_out.model_dump() == {"amount": -493, "text": "−493 kr"}
+    assert july is not None and july.figures is not None
+    assert (july.figures.interest_earned.amount, july.figures.interest_charged.amount) == (12, -3)
+    assert july.figures.tax.text == "−4 kr"
+    unknown = part.months[0]
+    assert unknown is not None and unknown.figures is None and unknown.name == "Januar"
+    # The year so far: May and July, counted from May.
+    assert part.so_far.from_month_name == "mai"
+    assert part.so_far.figures.money_in.amount == 1510
+    assert part.so_far.figures.money_out.amount == -493
+    assert part.so_far.figures.interest_earned.amount == 12
+
+
+def test_a_year_with_every_month_known_names_no_first_month() -> None:
+    kernel = _kernel()
+    closed = [ClosedMonth(month=m, totals={"in": {"wage": 100}}) for m in range(13, 15)]
+    part = _year(kernel, _with_ledger(_state(kernel, 15), 15, closed, {}))
+    assert part is not None
+    assert part.so_far.from_month_name is None
+    assert part.so_far.figures.money_in.amount == 200
+    open_month = part.months[2]
+    assert open_month is not None and open_month.open
+    assert open_month.figures is not None and open_month.figures.money_in.text == "+0 kr"
+
+
+def test_the_life_bar_counts_the_open_month() -> None:
+    kernel = _kernel()
+    part = _year(kernel, _state(kernel, 13))
+    assert part is not None
+    assert [(age.age, age.months, age.current) for age in part.life] == [
+        (15, 12, False),
+        (16, 1, True),
+        (17, 0, False),
+        (18, 0, False),
+        (19, 0, False),
+    ]
+    assert (part.life[1].label, part.life[1].months_text) == ("16 år", "1 av 12 måneder")
+
+
+def test_a_completed_life_is_game_year_5_with_a_full_life_bar() -> None:
+    kernel = _kernel()
+    closed = [ClosedMonth(month=m, totals={"in": {"wage": 1}}) for m in range(49, 61)]
+    state = _with_ledger(_state(kernel, 60, "completed"), 60, closed, {})
+    part = _year(kernel, state)
+    assert part is not None and part.end is None
+    assert all(entry is not None and not entry.open for entry in part.months)
+    assert [entry.month for entry in part.months if entry is not None] == list(range(49, 61))
+    assert part.so_far.figures.money_in.amount == 12
+    assert [age.months for age in part.life] == [12] * 5
+    assert all(row.open for row in part.unlocks)
+
+
+def test_the_unlocks_follow_the_table_and_leave_out_another_goals_row() -> None:
+    part = _year(_kernel("save_big"), _state(_kernel("save_big"), 13))
+    assert part is not None
+    assert "experience" not in [row.option for row in part.unlocks]
+    moped = next(row for row in part.unlocks if row.option == "moped_licence")
+    assert moped.model_dump() == {
+        "option": "moped_licence",
+        "name": "name moped_licence",
+        "age": 16,
+        "age_text": "fra 16 år",
+        "price": 12000,
+        "price_text": "12 000 kr",
+        "open": True,
+    }
+    car = next(row for row in part.unlocks if row.option == "car_licence")
+    assert (car.open, car.price) == (False, 32500)
+    kernel = _kernel("experience")
+    rows = _year(kernel, _state(kernel, 13)).unlocks  # type: ignore[union-attr]
+    assert [row.option for row in rows].index("experience") == 9

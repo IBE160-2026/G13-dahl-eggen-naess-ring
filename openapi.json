@@ -879,6 +879,52 @@
         "title": "ChangePasswordRequest",
         "description": "Both required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "ChangedRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "same"
+            ],
+            "title": "Direction"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "text",
+          "band"
+        ],
+        "title": "ChangedRow",
+        "description": "One row of the year end's «Hva endret seg i år» (AD-21, Story 4.1): a slice's row in\nthe `year_end.changed` slot, in its order."
+      },
       "ChipView": {
         "properties": {
           "kind": {
@@ -1705,6 +1751,40 @@
         ],
         "title": "LifePart"
       },
+      "LifeYear": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "months_text": {
+            "type": "string",
+            "title": "Months Text"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "age",
+          "label",
+          "months",
+          "months_text",
+          "current"
+        ],
+        "title": "LifeYear",
+        "description": "One age of the life bar: the months played at it, counting the open month."
+      },
       "LogInRequest": {
         "properties": {
           "email": {
@@ -1962,6 +2042,10 @@
             "type": "array",
             "title": "No Effect Actions"
           },
+          "year_end": {
+            "type": "boolean",
+            "title": "Year End"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -2051,6 +2135,16 @@
                 "type": "null"
               }
             ]
+          },
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2065,6 +2159,7 @@
           "results",
           "hub",
           "no_effect_actions",
+          "year_end",
           "avatar",
           "bank",
           "event",
@@ -2073,7 +2168,8 @@
           "phone",
           "room",
           "start",
-          "wellbeing"
+          "wellbeing",
+          "year"
         ],
         "title": "PlayerView"
       },
@@ -2396,6 +2492,114 @@
         "title": "StartPart",
         "description": "The start screens' texts and figures, from the versions a start would pin now."
       },
+      "TeaserView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unlock",
+              "ending"
+            ],
+            "title": "Kind"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "savings_bsu",
+                  "part_time_job",
+                  "moped_licence",
+                  "moped",
+                  "summer_job",
+                  "part_time_job_after_school",
+                  "car_licence",
+                  "credit_card",
+                  "consumer_loan",
+                  "experience",
+                  "full_time_job"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "age_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Text"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "option",
+          "name",
+          "age",
+          "age_text",
+          "sentence",
+          "price",
+          "price_text"
+        ],
+        "title": "TeaserView",
+        "description": "What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."
+      },
       "TransferAction": {
         "description": "Move `amount` kroner from `source` to the other account.",
         "properties": {
@@ -2628,6 +2832,328 @@
         ],
         "title": "WellbeingPartLabels",
         "description": "The three bars' labels: «Stress», «Fritid», «Sosialt»."
+      },
+      "YearChip": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "text"
+        ],
+        "title": "YearChip",
+        "description": "One of the year's money chips: in, out, or the interest earned."
+      },
+      "YearEnd": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/YearChip"
+            },
+            "type": "array",
+            "title": "Chips"
+          },
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedRow"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "teaser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "heading",
+          "scene",
+          "chips",
+          "changed",
+          "teaser"
+        ],
+        "title": "YearEnd",
+        "description": "Surface 23: the year that is ending, as the engine worked it out."
+      },
+      "YearFigure": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "text"
+        ],
+        "title": "YearFigure",
+        "description": "One of a month's figures (Story 4.2), as `YearChip` without the kind."
+      },
+      "YearFigures": {
+        "properties": {
+          "money_in": {
+            "$ref": "#/components/schemas/YearFigure"
+          },
+          "money_out": {
+            "$ref": "#/components/schemas/YearFigure"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/YearFigure"
+          },
+          "interest_earned": {
+            "$ref": "#/components/schemas/YearFigure"
+          },
+          "interest_charged": {
+            "$ref": "#/components/schemas/YearFigure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "money_in",
+          "money_out",
+          "tax",
+          "interest_earned",
+          "interest_charged"
+        ],
+        "title": "YearFigures",
+        "description": "A month's money, or the year's so far: the flow classes' sums (AD-9)."
+      },
+      "YearMonth": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "name",
+          "label",
+          "open",
+          "unknown",
+          "figures"
+        ],
+        "title": "YearMonth",
+        "description": "One month of the year with a figure or none: closed, open or unknown."
+      },
+      "YearPart": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearEnd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "months": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/YearMonth"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "so_far": {
+            "$ref": "#/components/schemas/YearSoFar"
+          },
+          "life": {
+            "items": {
+              "$ref": "#/components/schemas/LifeYear"
+            },
+            "type": "array",
+            "title": "Life"
+          },
+          "unlocks": {
+            "items": {
+              "$ref": "#/components/schemas/YearUnlock"
+            },
+            "type": "array",
+            "title": "Unlocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "end",
+          "months",
+          "so_far",
+          "life",
+          "unlocks"
+        ],
+        "title": "YearPart"
+      },
+      "YearSoFar": {
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/YearFigures"
+          },
+          "from_month_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Month Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figures",
+          "from_month_name"
+        ],
+        "title": "YearSoFar",
+        "description": "The year so far, summed by the ledger's `year_totals`."
+      },
+      "YearUnlock": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "savings_bsu",
+              "part_time_job",
+              "moped_licence",
+              "moped",
+              "summer_job",
+              "part_time_job_after_school",
+              "car_licence",
+              "credit_card",
+              "consumer_loan",
+              "experience",
+              "full_time_job"
+            ],
+            "title": "Option"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "age_text": {
+            "type": "string",
+            "title": "Age Text"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Text"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "name",
+          "age",
+          "age_text",
+          "price",
+          "price_text",
+          "open"
+        ],
+        "title": "YearUnlock",
+        "description": "One row of the FR-18 table for the player's goal (Story 4.2)."
       }
     }
   }

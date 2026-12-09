@@ -217,6 +217,36 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Smaller content-check slips: a room state that parses but fails `check_item` (a typo'd flag) still feeds `room_errors`, so one typo gives many coverage errors (`backend/app/shared/content/loader.py:288-292`); a file named `room` instead of a folder is skipped silently (`loader.py:268`); an unlisted placeholder in a room text gives two errors; and `sceneAlt` in `Scene.tsx:94-98` adds a full stop after an alt that ends in `»` or `)`.
   evidence: Low. Each shows a confusing message or odd punctuation, never a wrong room.
 
+## Deferred from: spec-4-1-close-the-year-in-december.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
+  summary: The year end's chips leave out charged interest (`interest.charged`), so once Epic 7 brings card and loan interest the year end shows less going out than did.
+  evidence: `backend/app/features/year/engine/view.py` `build_year` makes chips for in, out and interest earned only; `test_the_chips_sum_this_years_months_and_show_interest_only_above_0` has `charged: 9` and the out chip stays −493.
+
+- source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
+  summary: Money booked in December's continue phase (slots `planned_activities` and `december_bsu`) falls in no year end, since the year end shows before continue and the next one sums from month 13.
+  evidence: The slots have no handlers yet (`backend/tests/kernel_order.txt`). Stories 6.1 and 6.5 should decide whether the year end shows it as expected, as the spine does for the BSU deduction.
+
+- source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
+  summary: The config `unlock_table` holds only each FR-18 row's opening month and age, not its offer-message month, the summer job's repeat months (30, 42) or the experience's closing month (56).
+  evidence: PRD FR-18's table has those columns; Story 5.3 reads the same table to open the options and send the offers, and will need to add them.
+
+## Deferred from: code review of spec-10-1-record-what-testers-do.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
+  summary: An account marked `users.is_test` after it was recorded keeps its `playtest_records` row until the account is deleted. `records.on_action` only stops new writes.
+  evidence: `backend/app/features/playtest/records.py` `on_action` returns early for `is_test` and never deletes the row. Story 10.2's export must filter on `users.is_test`, or `playtest mark-test` must delete the record.
+
+- source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
+  summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
+  evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
+
+## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
+  summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
+  evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
+
 ## Deferred from: spec-5-1-read-my-messages-on-the-phone.md (2026-12-08)
 
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`

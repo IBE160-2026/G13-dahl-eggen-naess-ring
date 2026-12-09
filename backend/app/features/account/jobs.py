@@ -73,7 +73,13 @@ async def delete_inactive_accounts(
     await session.commit()
     for user_id in candidates:
         try:
-            await delete_account(session, user_id, kernel, inactive_before=cutoff)
+            await delete_account(
+                session,
+                user_id,
+                kernel,
+                playtest_records=settings.playtest_records,
+                inactive_before=cutoff,
+            )
             await session.commit()
         except Exception as error:
             await session.rollback()

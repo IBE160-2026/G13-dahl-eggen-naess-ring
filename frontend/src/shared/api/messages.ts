@@ -26,6 +26,8 @@ export const MOVED_MESSAGE = "Pengene er flyttet.";
 /** Before the server's message, when an amount refusal lands after the player left the
  *  screen with the field: the notice says what didn't happen. */
 export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";
+/** The hub's line after «Ferdig for nå» on the year end (Story 4.1, AD-17). A draft. */
+export const SAVED_LINE = "Alt er lagret. Du kan fortsette når du vil.";
 
 // The phone's chrome (Story 5.1; EXPERIENCE word table). They depend on the page session,
 // so the frontend writes them; message texts and the inbox's headings come from the engine.

@@ -58,6 +58,13 @@
   text-decoration: none;
 }
 
+/* The month bar as a pointer target for Året (mockup `.tl-barlink`). */
+.barLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .bar {
   display: grid;
   grid-template-columns: repeat(12, 1fr);

@@ -1,0 +1,763 @@
+{
+  "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 9753,
+        "amount_text": "9 753 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "directions": [
+      {
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "locked_reason": null,
+        "max": 9753,
+        "max_text": "9 753 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 9 753 kr.",
+        "range_hint": "Fra 1 kr til 9 753 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      }
+    ],
+    "entries": [
+      {
+        "amount": 23,
+        "amount_text": "+23 kr",
+        "key": "rate",
+        "text": "Rente du har fått"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+  },
+  "calendar": {
+    "age": 15,
+    "calendar_month": 12,
+    "heading": "Desember · 15 år · 2026",
+    "meta": "15 år · 2026",
+    "month": 12,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "Desember",
+    "next_month_name": "Januar",
+    "year": 2026
+  },
+  "event": null,
+  "gift": null,
+  "hub": {
+    "chips": [
+      {
+        "amount": 23,
+        "kind": "interest",
+        "sheet": {
+          "bsu": "BSU er sparing til egen bolig og gir 5,61 % rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.",
+          "intro": "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
+          "lines": [
+            "9 730 kr",
+            "× 2,87 %",
+            "÷ 12 måneder",
+            "≈ 23 kr denne måneden"
+          ],
+          "pointer": "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
+          "title": "Rente"
+        },
+        "text": "+23 kr rente"
+      }
+    ],
+    "completed": null,
+    "continue_label": "Fortsett til januar",
+    "heading": "Hjem, desember",
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "En rolig måned. Ingenting nytt skjedde."
+  },
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-4"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i desember",
+    "rows": [
+      {
+        "key": "e10-E-009",
+        "kind": "event",
+        "month": 10,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Salg overalt i byen! Blir du med etter skolen?"
+      },
+      {
+        "key": "e7-E-006",
+        "kind": "event",
+        "month": 7,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
+      }
+    ]
+  },
+  "plan_version": 0,
+  "playthrough_id": "a8afa85c-5f2e-50ed-8105-fc7e9ad029cb",
+  "results": [],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": []
+  },
+  "start": null,
+  "state_version": 17,
+  "status": "active",
+  "wellbeing": {
+    "average": null,
+    "footer": "Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "value": 100,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "good",
+      "value": 80,
+      "word": "Det går bra"
+    },
+    "social": {
+      "band": "good",
+      "value": 61,
+      "word": "bra"
+    },
+    "stress": {
+      "band": "good",
+      "value": 20,
+      "word": "lavt"
+    }
+  },
+  "year": {
+    "end": {
+      "changed": [
+        {
+          "band": "good",
+          "direction": "up",
+          "id": "year.wellbeing",
+          "text": "Trivselen din var 80 i snitt i år. Trivselsmålet er 50."
+        }
+      ],
+      "chips": [
+        {
+          "amount": 19000,
+          "kind": "in",
+          "text": "+19 000 kr inn"
+        },
+        {
+          "amount": -9500,
+          "kind": "out",
+          "text": "−9 500 kr ut"
+        },
+        {
+          "amount": 253,
+          "kind": "interest",
+          "text": "+253 kr i rente"
+        }
+      ],
+      "heading": "2026 er over",
+      "scene": {
+        "alt": "Speilet: Mak smiler til speilbildet sitt.",
+        "marker": "Godt nytt år"
+      },
+      "teaser": {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "kind": "unlock",
+        "name": "Mopedlappen",
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr",
+        "sentence": "Da kan du ta mopedlappen og kjøre moped."
+      },
+      "year": 2026
+    },
+    "life": [
+      {
+        "age": 15,
+        "current": true,
+        "label": "15 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 16,
+        "current": false,
+        "label": "16 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 17,
+        "current": false,
+        "label": "17 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 18,
+        "current": false,
+        "label": "18 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 19,
+        "current": false,
+        "label": "19 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      }
+    ],
+    "months": [
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_in": {
+            "amount": 19000,
+            "text": "+19 000 kr"
+          },
+          "money_out": {
+            "amount": -9500,
+            "text": "−9 500 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "jan",
+        "month": 1,
+        "name": "Januar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "feb",
+        "month": 2,
+        "name": "Februar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "mar",
+        "month": 3,
+        "name": "Mars",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "apr",
+        "month": 4,
+        "name": "April",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "mai",
+        "month": 5,
+        "name": "Mai",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "jun",
+        "month": 6,
+        "name": "Juni",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "jul",
+        "month": 7,
+        "name": "Juli",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "aug",
+        "month": 8,
+        "name": "August",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "sep",
+        "month": 9,
+        "name": "September",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "okt",
+        "month": 10,
+        "name": "Oktober",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "nov",
+        "month": 11,
+        "name": "November",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "des",
+        "month": 12,
+        "name": "Desember",
+        "open": true,
+        "unknown": false
+      }
+    ],
+    "so_far": {
+      "figures": {
+        "interest_charged": {
+          "amount": 0,
+          "text": "+0 kr"
+        },
+        "interest_earned": {
+          "amount": 253,
+          "text": "+253 kr"
+        },
+        "money_in": {
+          "amount": 19000,
+          "text": "+19 000 kr"
+        },
+        "money_out": {
+          "amount": -9500,
+          "text": "−9 500 kr"
+        },
+        "tax": {
+          "amount": 0,
+          "text": "+0 kr"
+        }
+      },
+      "from_month_name": null
+    },
+    "unlocks": [
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Sparekonto og BSU",
+        "open": true,
+        "option": "savings_bsu",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Deltidsjobb",
+        "open": true,
+        "option": "part_time_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mopedlappen",
+        "open": false,
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr"
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Egen moped",
+        "open": false,
+        "option": "moped",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Sommerjobb",
+        "open": false,
+        "option": "summer_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mer deltidsjobb",
+        "open": false,
+        "option": "part_time_job_after_school",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Billappen",
+        "open": false,
+        "option": "car_licence",
+        "price": 32500,
+        "price_text": "32 500 kr"
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Kredittkort",
+        "open": false,
+        "option": "credit_card",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Forbrukslån",
+        "open": false,
+        "option": "consumer_loan",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 19,
+        "age_text": "fra 19 år",
+        "name": "Fulltidsjobb",
+        "open": false,
+        "option": "full_time_job",
+        "price": null,
+        "price_text": null
+      }
+    ]
+  },
+  "year_end": true
+}

@@ -273,6 +273,43 @@ price_gaming_pc:
   seen: 2026-12-03
   status: sourced
 
+# --- licence prices and the age unlock table (FR-18, Story 4.1) ------------------------
+
+price_moped_licence:
+  value: 12000
+  rule_set_row: Moped licence, total
+  source: "TeoriPortalen, 2026-05-01, and Testen.no, 2026-07-24; commercial estimates, range NOK 8,000-15,000 (research prices-moped-and-licences-2026-11-05)"
+  seen: 2026-07-24
+  status: sourced
+
+price_car_licence:
+  value: 32500
+  rule_set_row: Car licence (class B), total
+  source: "Testen.no, 2026-07-24, commercial estimate: midpoint of NOK 25,000-40,000"
+  seen: 2026-07-24
+  status: sourced
+
+# Each row: the option, the game month it opens (rule 11), the age it opens at, the
+# figure that holds its price (none: no price) and the life goal it is for (none: every
+# goal). In order of month; on a tie the teaser names the row listed first.
+unlock_table:
+  value:
+    - {option: savings_bsu, month: 1, age: 15}
+    - {option: part_time_job, month: 3, age: 15}
+    - {option: moped_licence, month: 13, age: 16, price: price_moped_licence}
+    - {option: moped, month: 13, age: 16}
+    - {option: summer_job, month: 18, age: 16}
+    - {option: part_time_job_after_school, month: 19, age: 16}
+    - {option: car_licence, month: 37, age: 18, price: price_car_licence}
+    - {option: credit_card, month: 37, age: 18}
+    - {option: consumer_loan, month: 37, age: 18}
+    - {option: experience, month: 44, age: 18, price: experience_price, goal: experience}
+    - {option: full_time_job, month: 55, age: 19}
+  rule_set_row: "None: PRD FR-18, the age unlock table"
+  source: "PRD FR-18 (rule 11): opening months and ages; the summer job's first month is 18 (June)"
+  seen: 2026-12-08
+  status: settled
+
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------
 # Not Rule Set rows: PRD FR-17 sets them as configuration.
 

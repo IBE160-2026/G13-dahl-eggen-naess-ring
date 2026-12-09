@@ -69,3 +69,9 @@
     margin-top: var(--space-5);
   }
 }
+
+/* The saved line after «Ferdig for nå» (Story 4.1). */
+.saved {
+  margin-top: var(--space-4);
+  font-weight: 700;
+}

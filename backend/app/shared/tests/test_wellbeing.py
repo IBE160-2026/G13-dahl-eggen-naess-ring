@@ -36,6 +36,7 @@ from app.shared.engine.wellbeing import (
     school_hours,
     usual,
     weekly_hours,
+    year_average,
 )
 from app.shared.tests.engine_fixtures import WELLBEING_CHANGES, config, content_set
 
@@ -450,3 +451,14 @@ def test_the_activity_caps_come_from_config() -> None:
         limits=capped,
     )
     assert (result.stress, result.social) == (25 - 6, 55 + 6)  # each 4, together 6
+
+
+# --- the year's average (Story 4.1) ---------------------------------------------------------
+
+
+def test_the_year_average_counts_this_calendar_years_stored_months_rounded_half_up() -> None:
+    state = _with_months(_state(_goal_kernel()), {12: 0, 13: 60, 14: 61})
+    # 60.5 → 61; month 12 is last year.
+    assert year_average(state, 24) == 61
+    assert year_average(state, 12) == 0
+    assert year_average(state, 36) is None

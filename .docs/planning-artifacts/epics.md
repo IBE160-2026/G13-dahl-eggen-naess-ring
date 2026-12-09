@@ -769,7 +769,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 
 **Given** I am in `/meny`
 **When** I choose «Slett bruker», confirm, and enter my current password
-**Then** one `delete_account(session, user_id, kernel)` deletes the user row and every child row by cascade (sessions, reset links and any table later stories add) and runs every slice's registered on-account-deleted hook after its `DELETE … RETURNING`, in the same transaction, each called as `hook(session, deleted)` with `deleted = DeletedUser(user_id, normalized_email, is_test, removed)` (Story 10.1 registers the playtest records' one), every device is logged out, and I land on `/`
+**Then** one `delete_account(session, user_id, kernel, playtest_records=…)` deletes the user row and every child row by cascade (sessions, reset links and any table later stories add) and runs every slice's registered on-account-deleted hook after its `DELETE … RETURNING`, in the same transaction, each called as `hook(session, deleted)` with `deleted = DeletedUser(user_id, normalized_email, is_test, playtest_records)` (Story 10.1 registers the playtest records' one, and replaced `removed` with the switch), every device is logged out, and I land on `/`
 **And** the same address can sign up again, and a wrong password gives `403 wrong_password` with nothing deleted
 
 **Given** I enter a wrong current password in «Slett bruker»
@@ -1424,6 +1424,8 @@ So that I see what the year gave me and what comes next, and can stop for now (F
 **Then** it closes into the page-session record for (`playthrough_id`, month), nothing locks me out, and «Ferdig for nå» returns to the hub with a line that everything is saved (AD-17)
 **And** a reload may show it once more, and it closes for good when December is continued
 
+**As built (2026-12-08):** the year end shows the heading («<year> er over»), the glad mirror, the year's money as chips (in, out, and the interest earned when it is above 0, summed by the ledger's `year_totals`), «Hva endret seg i år» from the kernel's `year_end.changed` row slot (in 4.1 only the year's average wellbeing for January-November against the trivselsmål, banded by the engine) and the teaser. The teaser's age and price are view fields beside its sentence («Pris: 12 000 kr»), never placeholders. Left for later stories: the year's tax (or «0 kr» with why) and the expected BSU deduction (Story 6.5), notes for dropped planned activities (Story 6.2), the boomerang hint in the teaser (Story 5.5), and the rows other slices add to `year_end.changed` (Epics 5, 6 and 8). The FR-18 table is config `unlock_table`, with `price_moped_licence` and `price_car_licence`; the experience row reads `experience_price`.
+
 ### Story 4.2: See my year
 
 **Tier:** Extension. No FR requires this screen (UX surface 19), so the group set the tier (#133). If it isn't built, the year end in 4.1 still shows the year's money, «Året ›» isn't shown, and the timeline doesn't link to `/aaret` (the rule on links above)
@@ -1449,6 +1451,8 @@ So that I can spot where it comes from and where it goes (UX surface 19).
 **Given** a state document upgraded to the month-totals schema in the middle of a year, so months closed before the upgrade have no totals entry (AD-9)
 **When** the view builds money per month
 **Then** each such month is marked `unknown` (null still means a later month), the chart shows it as «Ingen tall» and inert, and the year so far sums only the months with totals and says which month it counts from («Året så langt, fra mars»), with a test (AD-13, #123)
+
+**As built (2026-12-08):** the `year` part's `months`, `so_far`, `life` and `unlocks` are built for every life with a month open, from the ledger's `year_months` and `year_totals`; after month 60 they show game year 5. Each month and the year so far have in, out, tax, interest earned and interest charged as raw ints and signed texts; the parts are left out until a screen needs them. `/aaret` shows the life bar, the chart (in, out and interest earned), the ‹ › arrows, the three-figure detail read through `announce()`, the year so far, the table and the unlock post-its; «Året ›» and the timeline's month bar on the hub, a result and the year end link to it. A month's button is named by visually hidden text, not `aria-label`, since its visible «jan» is no word of «Januar: inn …» (axe `label-content-name-mismatch`). The chrome copy is a draft for the group (#291).
 
 ### Story 4.3: Get a recap when I come back
 
@@ -2614,6 +2618,12 @@ The group can run the playtest: records per tester and export by tester code, th
 **Slice:** `playtest`
 **Extension points:** shell hooks (on-action; extra locks: the playtest record after the playthrough; on-account-deleted: the record and `testers_left`); facts (`ending`, `life_goal`, `applied_activity_count`, `invitation_applied`, read from `facts.py` and the kernel's results, never another slice's section)
 
+**As built (2026-12-08):**
+- The kernel has `add_on_action(order, hook)` and `add_lock(order, lock)`. The pipeline takes the locks right after the playthrough lock and runs the hooks right after the engine step, both only while `PLAYTEST_RECORDS` is on. The hook is `records.on_action(session, user, before, after, action, now, kernel)`: `user` is the account id, `created_at` and `is_test`, and `kernel` lets it read `life_goal` through `merged_facts`. A hook that raises rolls the whole action back.
+- `DeletedUser.removed` is replaced by `playtest_records`, the switch, which `delete_account` takes from settings. The hook always deletes the record and decides "removed" from its own `DELETE … RETURNING`.
+- `playtest_records` (one row per account, no foreign key, JSONB lists) holds `first_choice_s` (to the first action that adds a `results` entry: today the pengegave and events), the Europe/Oslo play days, and one entry per playthrough: how it started, highest month, completed, goal, ending, net savings at 20 and the seconds per in-game year (gaps of at most 10 minutes, `SESSION_GAP`, in the same playthrough and game year). `playtest_counters` has the one `testers_left` row.
+- Left to later stories: the ending (Story 4.4) and net savings at 20 (Story 3.6) stay null; `play_again` and `start_over` are set once Story 4.6 starts a new life on an old one, which passes the old state as `before`; months with applied activities, months whose activities changed, the month-plan time and applied invitations are added to the record by the stories that add activities, the plan and invitations (6.1, 6.2, 5.2).
+
 As the team,
 I want a small record per tester account,
 So that we can measure the success metrics in §7.1 (FR-50).
@@ -2622,7 +2632,7 @@ So that we can measure the success metrics in §7.1 (FR-50).
 
 **Given** `PLAYTEST_RECORDS` is on
 **When** the pipeline confirms an action
-**Then** one `records.on_action(session, user, before, after, action, now)` updates the account's record in the same transaction: time to the first real choice (from sign-up), session lengths (time between confirmed actions within an in-game year, not counting gaps above the configured 10 minutes), play days in Europe/Oslo, the highest month per playthrough, completed playthroughs with ending, goal and net savings at 20, playing again, starting over, months with applied activities, months whose activities differ from the month before, plan time, and invitations whose activity was applied
+**Then** one `records.on_action(session, user, before, after, action, now, kernel)` updates the account's record in the same transaction: time to the first real choice (from sign-up), session lengths (time between confirmed actions within an in-game year, not counting gaps above 10 minutes, a constant in the playtest slice), play days in Europe/Oslo, the highest month per playthrough, completed playthroughs with ending, goal and net savings at 20, playing again, starting over, months with applied activities, months whose activities differ from the month before, plan time, and invitations whose activity was applied
 **And** all times come from the server's `now`, records are never rebuilt from `action_log`, and they hold no choices, game content, email address or nickname
 
 **Given** the metric definitions in PRD §7.1 (#82)

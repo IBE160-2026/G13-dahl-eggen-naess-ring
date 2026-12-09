@@ -1,0 +1,347 @@
+"""The `year` slice's view part (AD-13, Story 4.1): the year end, surface 23. Pure.
+
+`year.end` is non-null exactly when the kernel's `year_end` is true: December of a game
+year, the life active and nothing pending. It carries the heading («2026 er over»), the
+glad mirror's text alternative and marker, the year's money as chips (in, out, and the
+interest earned when there is any), the rows of «Hva endret seg i år» and the teaser.
+
+The money is the ledger's `year_totals`: the year's closed months plus December's
+running totals, summed in the ledger and nowhere else (AD-9). The rows come from the
+kernel's `year_end.changed` row slot, so later slices add theirs without `year` importing
+them (AD-21); `year` itself adds the year's average wellbeing against the trivselsmål,
+banded by the engine's one band function. The teaser is the kernel's single-winner
+`teaser_for`. Tax, the BSU deduction and the notes for dropped activities come with
+Stories 6.5 and 6.2. Every text is from the library's `year_end` and `teaser` texts and
+every amount from `format_kroner`; `year` imports only `app.shared`.
+
+`/aaret` (surface 19, Story 4.2) reads the rest of the part, built for every life with a
+month open: `months`, the twelve months of the open month's calendar year from the
+ledger's `year_months` (a closed month, the open month with its running totals, an
+`unknown` month closed before the totals were kept, or null for a later month); `so_far`,
+the ledger's `year_totals` with the month it counts from when an earlier month is
+`unknown`; `life`, the months played at each age 15-19, counting the open month; and
+`unlocks`, the FR-18 table's rows for the player's goal (`unlock_rows`), each `open` once
+its month has come. A month's figures are in, out, tax, interest earned and interest
+charged, each raw and as a signed text from `format_signed_kroner`. After month 60 the
+life is completed and month 60 is closed, so everything is game year 5.
+"""
+
+from typing import Literal, cast
+
+from pydantic import BaseModel
+
+from app.shared.engine.content_model import (
+    ConfigVersion,
+    LibraryVersion,
+    LifeGoal,
+    UnlockOption,
+)
+from app.shared.engine.context import ViewContext
+from app.shared.engine.format import (
+    MONTH_LABELS,
+    MONTH_NAMES,
+    format_kroner,
+    format_signed_kroner,
+    render,
+)
+from app.shared.engine.ledger import flow_total, year_months, year_totals
+from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.unlocks import unlock_rows
+from app.shared.engine.view import (
+    MONTHS_PER_YEAR,
+    START_AGE,
+    TEASER_AGE,
+    TEASER_TEXTS,
+    YEAR_END_CHANGED,
+    ChangedRow,
+    Direction,
+    SceneView,
+    TeaserView,
+    calendar_for,
+    is_year_end,
+    teaser_for,
+)
+from app.shared.engine.wellbeing import Band, band, year_average
+
+YEAR_END_TEXTS = "year_end"
+WELLBEING_ROW_ID = "year.wellbeing"
+# The row's icon follows the band, so the colour is never the only signal.
+BAND_DIRECTIONS: dict[Band, Direction] = {"good": "up", "warn": "same", "bad": "down"}
+
+YearChipKind = Literal["in", "out", "interest"]
+
+
+class YearChip(BaseModel):
+    """One of the year's money chips: in, out, or the interest earned."""
+
+    kind: YearChipKind
+    # Raw signed kroner (out is negative), for comparisons only; the UI shows `text`.
+    amount: int
+    text: str
+
+
+class YearEnd(BaseModel):
+    """Surface 23: the year that is ending, as the engine worked it out."""
+
+    # The calendar year, 2026 in month 12.
+    year: int
+    # «2026 er over», the h1 and the page title.
+    heading: str
+    scene: SceneView
+    # In, out, then the interest earned when it is above 0.
+    chips: list[YearChip]
+    # «Hva endret seg i år», the slices' rows in slot order.
+    changed: list[ChangedRow]
+    # What comes next; null when no teaser row gives one.
+    teaser: TeaserView | None
+
+
+class YearFigure(BaseModel):
+    """One of a month's figures (Story 4.2), as `YearChip` without the kind."""
+
+    # Raw signed kroner (out, tax and interest charged are negative), for bar lengths
+    # only; the UI shows `text`.
+    amount: int
+    # «+1 500 kr», «−493 kr».
+    text: str
+
+
+class YearFigures(BaseModel):
+    """A month's money, or the year's so far: the flow classes' sums (AD-9)."""
+
+    money_in: YearFigure
+    money_out: YearFigure
+    tax: YearFigure
+    interest_earned: YearFigure
+    interest_charged: YearFigure
+
+
+class YearMonth(BaseModel):
+    """One month of the year with a figure or none: closed, open or unknown."""
+
+    # The game month, 1-60.
+    month: int
+    # «Mars», and the timeline's label «mar».
+    name: str
+    label: str
+    # The open month, from the running totals.
+    open: bool
+    # Closed before the month totals were kept: no figures («Ingen tall»).
+    unknown: bool
+    # Null exactly when `unknown`.
+    figures: YearFigures | None
+
+
+class YearSoFar(BaseModel):
+    """The year so far, summed by the ledger's `year_totals`."""
+
+    figures: YearFigures
+    # The first month it counts, «mars», when an earlier month of the year is `unknown`;
+    # else null.
+    from_month_name: str | None
+
+
+class LifeYear(BaseModel):
+    """One age of the life bar: the months played at it, counting the open month."""
+
+    age: int
+    # «15 år».
+    label: str
+    # 0-12.
+    months: int
+    # «12 av 12 måneder», the bar's text for a screen reader.
+    months_text: str
+    # The age of the open month.
+    current: bool
+
+
+class YearUnlock(BaseModel):
+    """One row of the FR-18 table for the player's goal (Story 4.2)."""
+
+    option: UnlockOption
+    # «Mopedlappen», the teaser's name.
+    name: str
+    age: int
+    # «fra 16 år».
+    age_text: str
+    # Raw kroner and «12 000 kr» when the row has a price, else null.
+    price: int | None
+    price_text: str | None
+    # The row's month has come (row month ≤ the open month).
+    open: bool
+
+
+class YearPart(BaseModel):
+    # Non-null exactly when the view's `year_end` is true.
+    end: YearEnd | None
+    # `/aaret` (Story 4.2): the twelve months of the open month's calendar year, January
+    # first; null for a later month.
+    months: list[YearMonth | None]
+    so_far: YearSoFar
+    # Ages 15-19, in order.
+    life: list[LifeYear]
+    # The FR-18 rows for the player's goal, in table order.
+    unlocks: list[YearUnlock]
+
+
+def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(YEAR_END_TEXTS, key).text, params or {})
+
+
+def _chip(library: LibraryVersion, kind: YearChipKind, amount: int) -> YearChip:
+    text = _text(library, f"chip.{kind}", {"amount": format_kroner(amount)})
+    return YearChip(kind=kind, amount=amount, text=text)
+
+
+# The life bar's text for a screen reader (draft copy, #291).
+LIFE_AGE = "{age} år"
+LIFE_MONTHS = "{months} av 12 måneder"
+LIFE_AGES = 5
+
+
+def _figure(amount: int) -> YearFigure:
+    return YearFigure(amount=amount, text=format_signed_kroner(amount))
+
+
+def _figures(totals: dict[str, dict[str, int]]) -> YearFigures:
+    interest = totals.get("interest", {})
+    return YearFigures(
+        money_in=_figure(flow_total(totals, "in")),
+        money_out=_figure(-flow_total(totals, "out")),
+        tax=_figure(-flow_total(totals, "tax")),
+        interest_earned=_figure(interest.get("earned", 0)),
+        interest_charged=_figure(-interest.get("charged", 0)),
+    )
+
+
+def _month_view(state: BaseModel, month: int) -> list[YearMonth | None]:
+    shown: list[YearMonth | None] = []
+    for index, row in enumerate(year_months(state, month)):
+        if row.kind == "later":
+            shown.append(None)
+            continue
+        shown.append(
+            YearMonth(
+                month=row.month,
+                name=MONTH_NAMES[index],
+                label=MONTH_LABELS[index],
+                open=row.kind == "open",
+                unknown=row.kind == "unknown",
+                figures=_figures(row.totals) if row.totals is not None else None,
+            )
+        )
+    return shown
+
+
+def _so_far(state: BaseModel, month: int, months: list[YearMonth | None]) -> YearSoFar:
+    known = [entry for entry in months if entry is not None and not entry.unknown]
+    gap = any(entry is not None and entry.unknown for entry in months)
+    first = known[0].name.lower() if gap and known else None
+    return YearSoFar(figures=_figures(year_totals(state, month)), from_month_name=first)
+
+
+def _life(month: int) -> list[LifeYear]:
+    current = (month - 1) // MONTHS_PER_YEAR
+    life = []
+    for index in range(LIFE_AGES):
+        played = min(max(month - index * MONTHS_PER_YEAR, 0), MONTHS_PER_YEAR)
+        age = START_AGE + index
+        life.append(
+            LifeYear(
+                age=age,
+                label=LIFE_AGE.format(age=age),
+                months=played,
+                months_text=LIFE_MONTHS.format(months=played),
+                current=index == current,
+            )
+        )
+    return life
+
+
+def _unlocks(
+    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+) -> list[YearUnlock]:
+    shown = []
+    for row in unlock_rows(config, goal):
+        price = config.figures.unlock_price(row)
+        shown.append(
+            YearUnlock(
+                option=row.option,
+                name=render(library.text(TEASER_TEXTS, f"name.{row.option}").text, {}),
+                age=row.age,
+                age_text=TEASER_AGE.format(age=row.age),
+                price=price,
+                price_text=format_kroner(price) if price is not None else None,
+                open=row.month <= month,
+            )
+        )
+    return shown
+
+
+def build_year(vctx: ViewContext) -> YearPart | None:
+    """Null with no row; `end` is null unless the year end is due. The rest is `/aaret`'s,
+    for the open month, or month 60 once the life is completed."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    core = section(state, GameCore)
+    month = min(max(core.current_month, 1), LAST_MONTH)
+    goal = cast(LifeGoal | None, vctx.facts.get("life_goal"))
+    months = _month_view(state, month)
+    return YearPart(
+        end=_year_end(vctx, state, library, config, core, goal),
+        months=months,
+        so_far=_so_far(state, month, months),
+        life=_life(month),
+        unlocks=_unlocks(library, config, month, goal),
+    )
+
+
+def _year_end(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    core: GameCore,
+    goal: LifeGoal | None,
+) -> YearEnd | None:
+    """The year end, or None unless it is due."""
+    if not is_year_end(core, vctx.pending):
+        return None
+    month = core.current_month
+    calendar = calendar_for(month, config)
+    totals = year_totals(state, month)
+    earned = totals.get("interest", {}).get("earned", 0)
+    chips = [
+        _chip(library, "in", flow_total(totals, "in")),
+        _chip(library, "out", -flow_total(totals, "out")),
+    ]
+    if earned > 0:
+        chips.append(_chip(library, "interest", earned))
+    return YearEnd(
+        year=calendar.year,
+        heading=_text(library, "heading", {"year": str(calendar.year)}),
+        scene=SceneView(
+            alt=_text(library, "scene_alt", {"nickname": vctx.nickname}),
+            marker=_text(library, "scene_marker"),
+        ),
+        chips=chips,
+        # The kernel checked each row's model at build (AD-21).
+        changed=cast(list[ChangedRow], vctx.rows.get(YEAR_END_CHANGED, [])),
+        teaser=teaser_for(library, config, month, goal),
+    )
+
+
+def build_wellbeing_row(vctx: ViewContext) -> ChangedRow | None:
+    """The year's average wellbeing against the trivselsmål (UX-DR35): this calendar
+    year's closed months, so December isn't counted yet. None with no closed month."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    average = year_average(state, section(state, GameCore).current_month)
+    if average is None:
+        return None
+    threshold = config.figures.wellbeing_threshold.value
+    level = band(average, threshold, config.figures.wellbeing_band_offset.value)
+    text = _text(library, "wellbeing", {"average": str(average), "threshold": str(threshold)})
+    return ChangedRow(id=WELLBEING_ROW_ID, direction=BAND_DIRECTIONS[level], text=text, band=level)

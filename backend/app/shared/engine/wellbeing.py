@@ -328,3 +328,15 @@ def average_from_19(state: BaseModel) -> int | None:
     if not scores:
         return None
     return round_half_up(Fraction(sum(scores), len(scores)))
+
+
+def year_average(state: BaseModel, month: int) -> int | None:
+    """The average score over the stored (closed) months of `month`'s calendar year,
+    rounded half up (rule 2); None when none of them is stored. While December is open it
+    isn't stored yet, so the year end averages January-November (Story 4.1)."""
+    first = month - (month - 1) % 12
+    months = section(state, WellbeingSection).months
+    scores = [m.score for m in months if first <= m.month <= month]
+    if not scores:
+        return None
+    return round_half_up(Fraction(sum(scores), len(scores)))

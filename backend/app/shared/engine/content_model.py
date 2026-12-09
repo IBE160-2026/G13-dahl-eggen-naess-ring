@@ -11,11 +11,12 @@ The schema covers regular events, the fixed pengegave event (`type: gift`, Story
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
 room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1), and
 the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`,
-`money` and `phone` (`wellbeing` since Story 2.7, `money` since Story 3.1, `phone` since
-Story 5.1; PRD addendum «Event schema», «Room state schema», «Message schema», «Fixed
-lists», «Text schema»). Crisis events, the card warning, activities, the other message
-kinds, open options, the other text kinds and expenses come with the stories that use
-them.
+`money`, `year_end`, `teaser` and `phone` (`wellbeing` since Story 2.7, `money` since
+Story 3.1, `year_end` and `teaser` since Story 4.1, `phone` since Story 5.1; PRD addendum
+«Event schema», «Room state schema», «Message schema», «Fixed lists», «Text schema»).
+Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
+card warning, activities, the other message kinds, open options, the other text kinds
+and expenses come with the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -198,6 +199,45 @@ class ActivityLimits(ContentModel):
         return self
 
 
+# The FR-18 rows, in the PRD table's order of months (Story 4.1). Each has a `teaser`
+# name and sentence in the library; Story 5.3 makes the options open from the same table.
+UnlockOption = Literal[
+    "savings_bsu",
+    "part_time_job",
+    "moped_licence",
+    "moped",
+    "summer_job",
+    "part_time_job_after_school",
+    "car_licence",
+    "credit_card",
+    "consumer_loan",
+    "experience",
+    "full_time_job",
+]
+UNLOCK_OPTIONS: tuple[str, ...] = get_args(UnlockOption)
+FIRST_MONTH, LAST_GAME_MONTH = 1, 60
+
+
+class UnlockRow(ContentModel):
+    """One row of the FR-18 age unlock table: the option, the game month it opens (rule
+    11), the age it opens at, the config figure that holds its price (none for a row with
+    no price), and the life goal it is for (none: every goal)."""
+
+    option: UnlockOption
+    month: int
+    age: int
+    price: Name | None = None
+    goal: LifeGoal | None = None
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not FIRST_MONTH <= self.month <= LAST_GAME_MONTH:
+            raise ValueError("an unlock row's month must be 1-60")
+        if not 15 <= self.age <= 20:
+            raise ValueError("an unlock row's age must be 15-20")
+        return self
+
+
 class ConfigFigures(ContentModel):
     """`content/config/vN/figures.yaml`. Every field is required: no figure has a default."""
 
@@ -235,6 +275,12 @@ class ConfigFigures(ContentModel):
     price_clothes_wardrobe: Figure[int]
     price_language_trip: Figure[int]
     price_gaming_pc: Figure[int]
+    # The licence prices the FR-18 table cites (Story 4.1).
+    price_moped_licence: Figure[int]
+    price_car_licence: Figure[int]
+    # The FR-18 age unlock table (Story 4.1): the year end's teaser, `/aaret` (4.2) and
+    # the options' opening (5.3) read it.
+    unlock_table: Figure[list[UnlockRow]]
     # Life goals (rule 13, FR-9): each goal's target.
     goal_target_save_big: Figure[int]
     goal_buffer_debt_free: Figure[int]
@@ -279,12 +325,31 @@ class ConfigFigures(ContentModel):
                 raise ValueError(f"{name} must be a yearly rate from 0 up to 1")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
+        self._unlock_table_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
             if name.startswith("check_min_") and figure.value < 1:
                 raise ValueError(f"{name} must be 1 or more")
         return self
+
+    def _unlock_table_ok(self) -> None:
+        rows = self.unlock_table.value
+        _unique([row.option for row in rows], "unlock option")
+        if [row.month for row in rows] != sorted(row.month for row in rows):
+            raise ValueError("unlock_table rows must be in order of month")
+        for row in rows:
+            if row.price is None:
+                continue
+            figure = (
+                getattr(self, row.price, None) if row.price in type(self).model_fields else None
+            )
+            if not isinstance(figure, Figure) or not isinstance(figure.value, int):
+                raise ValueError(f"unlock_table: {row.option}'s price {row.price!r} isn't a figure")
+
+    def unlock_price(self, row: UnlockRow) -> int | None:
+        """The row's price in kroner, from the figure it names; None with no price."""
+        return getattr(self, row.price).value if row.price is not None else None
 
 
 class ConfigManifest(ContentModel):
@@ -788,7 +853,17 @@ class Message(ContentModel):
 
 
 TextKind = Literal[
-    "start", "avatar", "gift", "event", "result", "hub", "wellbeing", "money", "phone"
+    "start",
+    "avatar",
+    "gift",
+    "event",
+    "result",
+    "hub",
+    "wellbeing",
+    "money",
+    "year_end",
+    "teaser",
+    "phone",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -901,6 +976,25 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "sheet.pointer",
         "sheet.bsu",
     ),
+    # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
+    # text alternative and marker, the money chips (in, out, interest earned) and the row
+    # with the year's average wellbeing against the trivselsmål.
+    "year_end": (
+        "heading",
+        "scene_alt",
+        "scene_marker",
+        "chip.in",
+        "chip.out",
+        "chip.interest",
+        "wellbeing",
+    ),
+    # The teaser (FR-15, Story 4.1): a name and a sentence per FR-18 row, and the pointer
+    # to the ending at 20. Its age and price are view fields beside the text.
+    "teaser": (
+        *(f"name.{option}" for option in UNLOCK_OPTIONS),
+        *(f"sentence.{option}" for option in UNLOCK_OPTIONS),
+        "ending",
+    ),
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
     # «Tidligere».
     "phone": ("inbox.new", "inbox.earlier"),
@@ -917,6 +1011,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # Only config's yearly rates: the bank's live figures (balances, interest) are
     # statuses beside the text, never placeholders (AD-13).
     "money": frozenset({"rate"}),
+    "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
+    # Teaser figures (age, price) are view fields, never placeholders (AD-13).
+    "teaser": frozenset(),
     # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1).
     "phone": frozenset({"month"}),
 }
@@ -986,6 +1083,13 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             "sheet.pointer",
         )
     },
+    ("year_end", "heading"): frozenset({"year"}),
+    ("year_end", "scene_alt"): frozenset({"nickname"}),
+    ("year_end", "scene_marker"): frozenset(),
+    ("year_end", "chip.in"): frozenset({"amount"}),
+    ("year_end", "chip.out"): frozenset({"amount"}),
+    ("year_end", "chip.interest"): frozenset({"amount"}),
+    ("year_end", "wellbeing"): frozenset({"average", "threshold"}),
 }
 
 

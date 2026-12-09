@@ -1408,6 +1408,32 @@ def test_continue_into_april_draws_and_shows_a_stored_event(
     assert state["event"]["event_id"] == stored["event"]["id"]
 
 
+def test_year_end_is_true_in_december_only(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    # Story 4.1 (FR-15): the view's `year_end` and `year.end` in November, December and
+    # January; the test content's December is quiet, so nothing is pending.
+    state = _play_to(client, _past_gift(client, gifting, spend=False), 11)
+    assert (state["year_end"], state["year"]["end"]) == (False, None)
+    # Året's months (Story 4.2) come with every month: November is open.
+    assert [m["open"] for m in state["year"]["months"][:11]] == [False] * 10 + [True]
+    state = _play_to(client, state, 12)
+    assert (state["pending"], state["year_end"]) == ("none", True)
+    end = state["year"]["end"]
+    assert (end["year"], end["heading"]) == (2026, "2026 er over")
+    # The gift saved in full earns interest on savings (Story 3.1), so the interest chip
+    # shows; it shows only above 0.
+    assert [chip["kind"] for chip in end["chips"]] == ["in", "out", "interest"]
+    assert (end["teaser"]["option"], end["teaser"]["price_text"]) == (
+        "moped_licence",
+        "12 000 kr",
+    )
+    # A read shows it again: the frontend's page session alone closes it.
+    assert client.get("/api/game").json()["state"]["year_end"] is True
+    state = _play_to(client, state, 13)
+    assert (state["year_end"], state["year"]["end"]) == (False, None)
+
+
 def test_continue_before_the_months_choice_is_cannot_continue_with_the_view(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:

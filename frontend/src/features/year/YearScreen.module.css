@@ -1,0 +1,173 @@
+/* Surface 19 (mockup V.aar: `.head`, `.back`, `.card`, `.life`, `.notes-grid`, `.postit`).
+   One column of cards on paper, then the post-its. */
+.year {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Focus not obscured (2.4.11): a focused control scrolls clear of the fixed tab bar. */
+.year :focus {
+  scroll-margin-bottom: 150px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The round back link (mockup `.back`). */
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.heading {
+  font-size: 17px;
+}
+
+/* Visually hidden, still read. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The life bar: five ages, each filled by the months played at it (DESIGN: caption). */
+.life {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: var(--space-3);
+  list-style: none;
+  color: var(--color-ink-muted);
+  font-family: var(--font-caption-family);
+  font-size: var(--font-caption-size);
+  font-weight: 700;
+  line-height: var(--font-caption-line-height);
+}
+
+.life li[data-current] {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+.lifeBar {
+  display: block;
+  height: 10px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-soft);
+}
+
+.lifeBar b {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+}
+
+.unlocks {
+  margin-top: var(--space-2);
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+/* DESIGN «Locked post-it»: yellow, square, rotated, a lock, a Kalam title and the age;
+   white with an open lock in money-in once open. Stuck on, with the small offset shadow
+   (DESIGN «Stuck on»). */
+.postit {
+  position: relative;
+  min-height: 112px;
+  padding: var(--space-3);
+  border: 1.5px solid var(--color-ink-muted);
+  background: var(--color-locked);
+  box-shadow: var(--elevation-stuck);
+  transform: rotate(-2deg);
+}
+
+.postit:nth-child(4n + 2) {
+  transform: rotate(2deg);
+}
+
+.postit:nth-child(4n + 3) {
+  transform: rotate(-1deg);
+}
+
+.postit:nth-child(4n + 4) {
+  transform: rotate(3deg);
+}
+
+.postit[data-open] {
+  background: var(--color-surface);
+}
+
+.lock {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.postit[data-open] .lock {
+  color: var(--color-money-in);
+}
+
+/* Starts below the lock, so a long name can use the post-it's whole width. */
+.name {
+  margin-top: var(--space-4);
+  font-family: var(--font-marker-family);
+  font-size: 17px;
+  font-weight: var(--font-marker-weight);
+  line-height: 1.15;
+}
+
+.postit p {
+  color: var(--color-ink-muted);
+  font-family: var(--font-marker-family);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.postit .price {
+  color: var(--color-ink);
+}
+
+@media (width <= 359px) {
+  .notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .postit {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .name {
+    font-size: 16px;
+  }
+}

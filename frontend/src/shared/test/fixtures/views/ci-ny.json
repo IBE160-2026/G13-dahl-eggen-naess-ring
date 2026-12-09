@@ -67,5 +67,7 @@
   },
   "state_version": 0,
   "status": "none",
-  "wellbeing": null
+  "wellbeing": null,
+  "year": null,
+  "year_end": false
 }

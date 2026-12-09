@@ -8,9 +8,13 @@ type GameRequest = components["schemas"]["GameRequest"];
 export type MessageRow = components["schemas"]["MessageRowView"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
- *  stories add recapDue, playAgain, dismissed gates and the rest.
+ *  stories add recapDue, playAgain and the rest.
  *  `shownResult` is the result entry the player has yet to close with «Fortsett»: set by an
  *  action's answer that names one, so a reload shows no result gate (AD-17).
+ *  `closedYearEnd` is the month whose year end was closed (Story 4.1): with the record's
+ *  `playthroughId` it keys the closed gate as (`playthrough_id`, month), so a reload may show
+ *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
+ *  shows the saved line while that month is open.
  *  `openedMessages` holds the keys of the phone's rows opened in this page, and
  *  `toastClosedMonth` the month whose message toast was closed (Story 5.1). Reading is
  *  never sent to the server or stored (FR-54): a reload shows the marks and the toast
@@ -18,6 +22,8 @@ export type MessageRow = components["schemas"]["MessageRowView"];
 export type PageSession = {
   playthroughId: string | null;
   shownResult: string | null;
+  closedYearEnd?: number | null;
+  savedMonth?: number | null;
   openedMessages: readonly string[];
   toastClosedMonth: number | null;
 };
@@ -152,6 +158,14 @@ export function showLateResult(view: PlayerView, resultId: string): boolean {
 export function closeResult(): void {
   if (!state.session || state.session.shownResult === null) return;
   emit({ ...state, session: { ...state.session, shownResult: null } });
+}
+
+/** «Fortsett» or «Ferdig for nå» on the year end of `month`: it closes in this page session.
+ *  `saved` («Ferdig for nå») also shows the hub's line that everything is saved. */
+export function closeYearEnd(month: number, saved: boolean): void {
+  if (!state.session) return;
+  const session = { ...state.session, closedYearEnd: month, savedMonth: saved ? month : null };
+  emit({ ...state, session });
 }
 
 /** A row of the phone was opened (Story 5.1): its mark goes, in this page only. */

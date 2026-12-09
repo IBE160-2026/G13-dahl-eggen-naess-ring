@@ -58,7 +58,9 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
 }) => {
   // Three setup gates, two gates at four widths with axe, and two reloads: WebKit gets the
   // slow-test budget, as in gift.spec.ts.
-  test.slow(browserName === "webkit");
+  // Firefox too since Story 5.1, whose inbox in the pane axe also checks at 1280 px
+  // (26-28 s alone, against a 30 s limit).
+  test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
   const email = await throughTheGift(page);
   prepareEvent(email, "E-004");
@@ -124,8 +126,9 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
     "Speilbildet smiler: Sprukket. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
   );
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  // The tabs show over the result gate (Story 3.1); «Meny» and the timeline's «Året ›»
+  // (Story 4.2) are the only other links.
+  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
   ).toHaveText(["Hjem", "Mobil", "Penger"]);

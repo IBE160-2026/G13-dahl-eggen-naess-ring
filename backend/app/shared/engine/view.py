@@ -26,10 +26,22 @@ view lists the action members whose effect starts next month as having none (FR-
 «Denne måneden»'s chips (Story 3.1) are the hub's view rows (AD-21): each row the slices
 registered in the `hub_month` slot builds a `HubChipView` or nothing, in order, under the
 sentence. Their kinds (`HubChipKind`) are the hub's own, apart from the result's chips.
+
+The year end (surface 23, Story 4.1): `year_end` is true in a December month (12, 24, 36,
+48, 60) while the life is active and nothing is pending, so it follows December's event
+or crisis and holds until continue. Its «Hva endret seg i år» is the view-row slot
+`year_end.changed`: `view()` builds every slot's rows before the parts and hands them to
+the parts in `vctx.rows`, so `year` lists what other slices add without importing them
+(AD-21). The teaser (FR-15) is a single-winner field: the first row of
+`TEASER_PRECEDENCE` that gives one wins (the next age unlock, then the ending at 20 from
+month 55; Story 5.5 adds the boomerang hint between them). Its age and price are view
+fields beside its text, never placeholders (AD-13).
 """
 
 import uuid
 from collections.abc import Callable, Mapping
+from dataclasses import replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, cast
 
 from pydantic import BaseModel
@@ -41,6 +53,8 @@ from app.shared.engine.content_model import (
     ContentSet,
     EffectParams,
     LibraryVersion,
+    LifeGoal,
+    UnlockOption,
 )
 from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
@@ -54,6 +68,8 @@ from app.shared.engine.format import (
 from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
 from app.shared.engine.selection import SelectionSection, open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.unlocks import next_unlock
+from app.shared.engine.wellbeing import Band
 
 if TYPE_CHECKING:
     from app.shared.engine.kernel import Kernel
@@ -69,6 +85,15 @@ HUB_TEXTS = "hub"
 HUB_HEADING = "Hjem, {month}"
 CONTINUE_LABEL = "Fortsett til {month}"
 LAST_CONTINUE_LABEL = "Se hvordan det gikk"
+TEASER_TEXTS = "teaser"
+# The age beside a teaser's name, «fra 16 år» (mockup V.aarsslutt).
+TEASER_AGE = "fra {age} år"
+# From this month, with nothing left to unlock, the teaser points to the ending (FR-15).
+ENDING_TEASER_FROM = 55
+MONTHS_PER_YEAR = 12
+# The year end's «Hva endret seg i år», a view-row slot (AD-21, Story 4.1): the kernel's
+# `ROW_SLOTS` gives it the row model `ChangedRow`.
+YEAR_END_CHANGED = "year_end.changed"
 
 
 class Calendar(BaseModel):
@@ -161,6 +186,38 @@ class ResultView(BaseModel):
     outcomes: list[OutcomeView]
 
 
+class ChangedRow(BaseModel):
+    """One row of the year end's «Hva endret seg i år» (AD-21, Story 4.1): a slice's row in
+    the `year_end.changed` slot, in its order."""
+
+    # Stable within the slot, for the frontend's keys: `<slice>.<name>`.
+    id: str
+    direction: Direction
+    text: str
+    # The band of a wellbeing figure the row states, from the engine's one band function;
+    # null for any other row.
+    band: Band | None
+
+
+TeaserKind = Literal["unlock", "ending"]
+
+
+class TeaserView(BaseModel):
+    """What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."""
+
+    kind: TeaserKind
+    # The FR-18 row's option and name, «Mopedlappen»; null for the ending.
+    option: UnlockOption | None
+    name: str | None
+    # The age it opens at, raw and as «fra 16 år»; null for the ending.
+    age: int | None
+    age_text: str | None
+    sentence: str
+    # Raw kroner and «12 000 kr» when the row has a price, else null.
+    price: int | None
+    price_text: str | None
+
+
 class HubView(BaseModel):
     """Surface 08's own texts (Story 2.6), for an active or a completed life."""
 
@@ -200,6 +257,9 @@ class ViewBase(BaseModel):
     # In month 60, the action types whose effect starts next month and so has none
     # (FR-49), sorted; empty in every other month.
     no_effect_actions: list[str]
+    # December's year end is due (FR-15, Story 4.1): an active life in a December month
+    # with nothing pending. The frontend's gate reads it; it never infers it from the month.
+    year_end: bool
 
 
 # The single-winner `pending` (AD-21): the first true row wins, else `none`. Each row
@@ -249,6 +309,77 @@ def pending_for(
         if holds(core, facts, state):
             return value
     return "none"
+
+
+def is_year_end(core: GameCore | None, pending: str) -> bool:
+    """Whether the year end is due: December of a game year (12, 24, 36, 48 or 60), the
+    life active and nothing pending, so after December's event or crisis (FR-15)."""
+    return (
+        core is not None
+        and core.status == "active"
+        and pending == "none"
+        and core.current_month % MONTHS_PER_YEAR == 0
+    )
+
+
+# --- the teaser (FR-15) -----------------------------------------------------------------
+
+
+def _unlock_teaser(
+    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+) -> TeaserView | None:
+    row = next_unlock(config, month, goal)
+    if row is None:
+        return None
+    price = config.figures.unlock_price(row)
+    return TeaserView(
+        kind="unlock",
+        option=row.option,
+        name=render(library.text(TEASER_TEXTS, f"name.{row.option}").text, {}),
+        age=row.age,
+        age_text=TEASER_AGE.format(age=row.age),
+        sentence=render(library.text(TEASER_TEXTS, f"sentence.{row.option}").text, {}),
+        price=price,
+        price_text=format_kroner(price) if price is not None else None,
+    )
+
+
+def _ending_teaser(
+    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+) -> TeaserView | None:
+    if month < ENDING_TEASER_FROM:
+        return None
+    return TeaserView(
+        kind="ending",
+        option=None,
+        name=None,
+        age=None,
+        age_text=None,
+        sentence=render(library.text(TEASER_TEXTS, "ending").text, {}),
+        price=None,
+        price_text=None,
+    )
+
+
+# The single-winner teaser (AD-21): the first row that gives a teaser wins, else none.
+# Each row reads the pinned library and config, the open month and the life goal.
+TeaserRow = Callable[[LibraryVersion, ConfigVersion, int, LifeGoal | None], TeaserView | None]
+TEASER_PRECEDENCE: tuple[tuple[TeaserKind, TeaserRow], ...] = (
+    ("unlock", _unlock_teaser),
+    ("ending", _ending_teaser),
+)
+
+
+def teaser_for(
+    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+) -> TeaserView | None:
+    """The teaser for open month `month` (FR-15): the first row of `TEASER_PRECEDENCE`
+    that gives one, or None."""
+    for _, row in TEASER_PRECEDENCE:
+        teaser = row(library, config, month, goal)
+        if teaser is not None:
+            return teaser
+    return None
 
 
 def calendar_for(month: int, config: ConfigVersion) -> Calendar:
@@ -433,6 +564,12 @@ def view(
         pending=pending,
         effects=kernel.effects,
     )
+    # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
+    # (the year end's «Hva endret seg i år», Story 4.1).
+    rows: dict[str, list[BaseModel]] = {}
+    if core is not None and library is not None and config is not None and state is not None:
+        rows = kernel.build_rows(vctx)
+        vctx = replace(vctx, rows=MappingProxyType(rows))
     parts = {part.name: part.build(vctx) for part in kernel.view_parts}
     calendar = None
     hub = None
@@ -440,7 +577,6 @@ def view(
     results: list[ResultView] = []
     if core is not None and library is not None and config is not None and state is not None:
         calendar = calendar_for(core.current_month, config)
-        rows = kernel.build_rows(vctx)
         # The kernel checked each row's model at build (AD-21).
         chips = cast(list[HubChipView], rows[HUB_MONTH])
         hub = hub_for(core, section(state, SelectionSection), calendar, library, nickname, chips)
@@ -463,6 +599,7 @@ def view(
             "results": results,
             "hub": hub,
             "no_effect_actions": no_effect,
+            "year_end": is_year_end(core, pending),
             **parts,
         }
     )

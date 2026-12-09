@@ -25,6 +25,7 @@ from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
     MONEY_ENTRY_KINDS,
+    UNLOCK_OPTIONS,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -59,6 +60,9 @@ PRICES: dict[str, int] = {
     "price_language_trip": 12800,
     "price_gaming_pc": 18495,
 }
+
+# The licence prices the FR-18 table cites, as in config v1 (Story 4.1).
+LICENCE_PRICES: dict[str, int] = {"price_moped_licence": 12000, "price_car_licence": 32500}
 
 
 def _gift_option(text: str, stress: int, social: int, result: str, marker: str, **kind: Any):
@@ -222,6 +226,44 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "sheet.intro", "Banken betaler deg."),
     ("money", "sheet.pointer", "Spar mer."),
     ("money", "sheet.bsu", "BSU gir {rate} rente."),
+]
+
+# (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
+YEAR_END_TEXTS: list[tuple[str, str, str]] = [
+    ("year_end", "heading", "{year} er over"),
+    ("year_end", "scene_alt", "Glad: {nickname}"),
+    ("year_end", "scene_marker", "Godt nytt år"),
+    ("year_end", "chip.in", "+{amount} inn"),
+    ("year_end", "chip.out", "{amount} ut"),
+    ("year_end", "chip.interest", "+{amount} i rente"),
+    ("year_end", "wellbeing", "Snitt {average}, mål {threshold}."),
+    *(
+        ("teaser", f"{part}.{option}", f"{part} {option}")
+        for option in UNLOCK_OPTIONS
+        for part in ("name", "sentence")
+    ),
+    ("teaser", "ending", "Snart 20."),
+]
+
+# The FR-18 table as in config v1 (Story 4.1).
+UNLOCK_TABLE: list[dict[str, Any]] = [
+    {"option": "savings_bsu", "month": 1, "age": 15},
+    {"option": "part_time_job", "month": 3, "age": 15},
+    {"option": "moped_licence", "month": 13, "age": 16, "price": "price_moped_licence"},
+    {"option": "moped", "month": 13, "age": 16},
+    {"option": "summer_job", "month": 18, "age": 16},
+    {"option": "part_time_job_after_school", "month": 19, "age": 16},
+    {"option": "car_licence", "month": 37, "age": 18, "price": "price_car_licence"},
+    {"option": "credit_card", "month": 37, "age": 18},
+    {"option": "consumer_loan", "month": 37, "age": 18},
+    {
+        "option": "experience",
+        "month": 44,
+        "age": 18,
+        "price": "experience_price",
+        "goal": "experience",
+    },
+    {"option": "full_time_job", "month": 55, "age": 19},
 ]
 
 # (kind, key, text) of the inbox's headings (Story 5.1), test wording.
@@ -519,6 +561,7 @@ WELLBEING_CHANGES: dict[str, int] = {
 
 _VALUES: dict[str, Any] = {
     **PRICES,
+    **LICENCE_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -539,6 +582,7 @@ _VALUES: dict[str, Any] = {
     "experience_price": 60000,
     "savings_interest_rate": "0.0287",
     "bsu_interest_rate": "0.0561",
+    "unlock_table": UNLOCK_TABLE,
 }
 
 
@@ -547,7 +591,7 @@ def figures(**values: Any) -> ConfigFigures:
     return ConfigFigures.model_validate(
         {
             name: {
-                "value": merged.get(name, 100),
+                "value": deepcopy(merged.get(name, 100)),
                 "rule_set_row": "Row",
                 "source": "Source",
                 "seen": date(2026, 12, 2),
@@ -579,6 +623,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
+    rows += YEAR_END_TEXTS
     rows += PHONE_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
@@ -612,6 +657,7 @@ def library(
                 "threshold",
                 "average",
                 "rate",
+                "year",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

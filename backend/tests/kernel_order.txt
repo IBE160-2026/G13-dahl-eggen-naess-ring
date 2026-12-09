@@ -4,6 +4,7 @@ slice life
 slice money
 slice phone
 slice playtest
+slice year
 section core order=0 owner=kernel
 section draws order=1 owner=kernel
 section ledger order=2 owner=kernel
@@ -35,11 +36,15 @@ view_part phone owner=phone PhonePart
 view_part room owner=belongings RoomPart
 view_part start owner=life StartPart
 view_part wellbeing owner=life WellbeingPart
+view_part year owner=year YearPart
+on_account_deleted order=10 owner=playtest app.features.playtest.records.on_account_deleted
 daily_job account.expired_sessions order=10 owner=account app.features.account.jobs.delete_expired_sessions
 daily_job account.expired_reset_links order=20 owner=account app.features.account.jobs.delete_expired_reset_links
 daily_job account.old_attempts order=30 owner=account app.features.account.jobs.delete_old_attempts
 daily_job account.inactive_accounts order=40 owner=account app.features.account.jobs.delete_inactive_accounts
 sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard
+on_action order=10 owner=playtest app.features.playtest.records.on_action
+extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
@@ -64,6 +69,8 @@ continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
+row_slot year_end.changed ChangedRow
+row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life
@@ -71,6 +78,7 @@ seed_scenario ci-resultat owner=life
 seed_scenario ci-stille owner=life
 seed_scenario ci-hendelse owner=life
 seed_scenario ci-hendelse-valgt owner=life
+seed_scenario ci-aarsslutt owner=life
 seed_scenario ci-siste owner=life
 seed_scenario ci-ferdig owner=life
 seed_scenario midt-i-livet owner=life

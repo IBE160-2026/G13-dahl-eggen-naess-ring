@@ -8,15 +8,17 @@ import {
   EVENT_RESULT_ID,
   EVENT_VIEW,
   HUB_VIEW,
+  LAST_MONTH_VIEW,
   NONE_VIEW,
   QUIET_VIEW,
   PLAYTHROUGH_ID,
   RESULT_ID,
   SETUP_VIEW,
+  YEAR_END_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
 import { newPageSession } from "@/shared/api/store";
-import { FULL_SCREEN_GATES, gateFor, shownResultOf } from "./gateFor";
+import { FULL_SCREEN_GATES, gateFor, savedLineShown, shownResultOf } from "./gateFor";
 
 const SHOWN = { ...newPageSession(PLAYTHROUGH_ID), shownResult: RESULT_ID };
 
@@ -33,6 +35,8 @@ describe("gateFor", () => {
     ["event", "an active month's drawn event after continue", envelope(APRIL_EVENT_VIEW)],
     ["hub", "an active month once its event is chosen", envelope(APRIL_DONE_VIEW)],
     ["hub", "a completed life (until the ending, Story 4.4)", envelope(COMPLETED_VIEW)],
+    ["yearEnd", "December with nothing pending", envelope(YEAR_END_VIEW)],
+    ["yearEnd", "month 60, the last December", envelope(LAST_MONTH_VIEW)],
   ] as const)("is %s for %s", (gate, _, env) => {
     expect(gateFor(env)).toBe(gate);
   });
@@ -70,6 +74,48 @@ describe("gateFor", () => {
     expect(gateFor(envelope({ ...HUB_VIEW, results: [] }), SHOWN)).toBe("hub");
     expect(gateFor(envelope(HUB_VIEW), { ...SHOWN, shownResult: "2-1" })).toBe("hub");
     expect(gateFor(envelope(HUB_VIEW), { ...SHOWN, shownResult: null })).toBe("hub");
+  });
+
+  describe("the year end (Story 4.1)", () => {
+    const december = YEAR_END_VIEW.calendar!.month;
+    const session = newPageSession(PLAYTHROUGH_ID);
+
+    it("comes after a shown result and the month's event, and before the hub", () => {
+      const withResult = envelope({ ...YEAR_END_VIEW, results: HUB_VIEW.results });
+      expect(gateFor(withResult, { ...session, shownResult: RESULT_ID })).toBe("result");
+      // The view says `year_end` only once nothing is pending; an event still comes first.
+      const waiting = envelope({ ...YEAR_END_VIEW, pending: "event", year_end: false });
+      expect(gateFor(waiting, session)).toBe("event");
+      expect(gateFor(envelope({ ...YEAR_END_VIEW, pending: "event" }), session)).toBe("event");
+      expect(gateFor(envelope({ ...YEAR_END_VIEW, pending: "setup_gift" }), session)).toBe("setup");
+      expect(gateFor(envelope(YEAR_END_VIEW), session)).toBe("yearEnd");
+    });
+
+    it("is closed for the month the page session closed it in, and only that month", () => {
+      const closed = { ...session, closedYearEnd: december };
+      expect(gateFor(envelope(YEAR_END_VIEW), closed)).toBe("hub");
+      expect(gateFor(envelope(YEAR_END_VIEW), { ...session, closedYearEnd: december - 12 })).toBe(
+        "yearEnd",
+      );
+      // A reload starts with no session: the year end shows once more.
+      expect(gateFor(envelope(YEAR_END_VIEW), null)).toBe("yearEnd");
+    });
+
+    it("never reads the month: no `year_end`, no gate", () => {
+      expect(gateFor(envelope({ ...YEAR_END_VIEW, year_end: false }), session)).toBe("hub");
+    });
+
+    it("shows the saved line only in the month «Ferdig for nå» closed it in", () => {
+      expect(savedLineShown(envelope(YEAR_END_VIEW), { ...session, savedMonth: december })).toBe(
+        true,
+      );
+      expect(savedLineShown(envelope(QUIET_VIEW), { ...session, savedMonth: december })).toBe(
+        false,
+      );
+      expect(savedLineShown(envelope(YEAR_END_VIEW), session)).toBe(false);
+      // A completed life is still month 60, but can't continue: no saved line.
+      expect(savedLineShown(envelope(COMPLETED_VIEW), { ...session, savedMonth: 60 })).toBe(false);
+    });
   });
 });
 
