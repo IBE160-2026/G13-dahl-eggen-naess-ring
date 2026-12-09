@@ -375,6 +375,8 @@ export interface components {
          * @description A transaction row (DESIGN «Transaction row»): its key, text and amount.
          */
         EntryView: {
+            /** Id */
+            id: string;
             /**
              * Key
              * @enum {string}
@@ -467,6 +469,48 @@ export interface components {
             facts: components["schemas"]["EventFactView"][];
             /** Options */
             options: components["schemas"]["EventOptionView"][];
+        };
+        /**
+         * ExplainEntry
+         * @description «Hvorfor?» on one bank entry (surface 17).
+         */
+        ExplainEntry: {
+            /** Entry Id */
+            entry_id: string;
+            /** Lines */
+            lines: components["schemas"]["ExplainLine"][];
+        };
+        /**
+         * ExplainLine
+         * @description One line of an explanation: a text, with an amount beside it or none.
+         */
+        ExplainLine: {
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number | null;
+            /** Amount Text */
+            amount_text: string | null;
+        };
+        /**
+         * ExplainPart
+         * @description Every explanation of the open month (Story 9.1).
+         */
+        ExplainPart: {
+            /** Results */
+            results: components["schemas"]["ExplainResult"][];
+            /** Entries */
+            entries: components["schemas"]["ExplainEntry"][];
+        };
+        /**
+         * ExplainResult
+         * @description «Hvorfor?» on one result (surface 13).
+         */
+        ExplainResult: {
+            /** Result Id */
+            result_id: string;
+            /** Lines */
+            lines: components["schemas"]["ExplainLine"][];
         };
         /**
          * FieldCode
@@ -730,6 +774,7 @@ export interface components {
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
             event: components["schemas"]["EventPart"] | null;
+            explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             room: components["schemas"]["RoomPart"] | null;

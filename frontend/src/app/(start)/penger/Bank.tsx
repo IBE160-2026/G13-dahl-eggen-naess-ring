@@ -19,9 +19,14 @@
 // refused view's `range_error` for out of range, else the server's message; leaving the
 // bank clears it, and a refusal that lands after the bank is gone is a chrome notice. A
 // transfer is never a choice, so no result opens.
+//
+// Story 9.1: each transaction has its «Hvorfor?» under it, from the view's `explain` part,
+// keyed by the row's engine id; the rows are keyed by it too, so a new row never moves an
+// open explanation or the focus on its button.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_REFUSALS,
@@ -280,12 +285,13 @@ export function Bank({
         </h2>
         {bank.entries.length > 0 ? (
           <ul className={`${transactionListClass} ${styles.entries}`}>
-            {bank.entries.map((entry, index) => (
+            {bank.entries.map((entry) => (
               <TransactionRow
-                key={`${bank.entries.length - index}`}
+                key={entry.id}
                 entryKey={entry.key}
                 text={entry.text}
                 amount={entry.amount_text}
+                why={whyForEntry(view, entry.id)}
               />
             ))}
           </ul>

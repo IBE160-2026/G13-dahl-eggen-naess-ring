@@ -17,7 +17,8 @@ under its own cause, or, with `carry_parts=True` (a money action, Story 3.1), ad
 parts it took from the source to the target cause by cause, so savings still trace back
 to the choice that put the money there (FR-39); the default keeps the pengegave's
 relabel to its choice. `add_interest` splits the interest over the account's parts in
-proportion by largest remainder (AD-9), so each cause's part grows with it.
+proportion by largest remainder (AD-9), so each cause's part grows with it, and its
+entry keeps those shares (Story 9.1), so «Hvorfor?» names them without re-deriving them.
 
 Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by `cause_order` (system
 causes by name, then choices by sequence number), never by dict order, because JSONB
@@ -27,9 +28,12 @@ its name there, so the cause-link check (`causes.py`) knows it (F10, FR-36).
 
 Each call also appends one entry `{flow_class, part, amount, source, target, cause}` to
 the open month's `entries` (Story 3.1), which `open_month` empties: the bank lists them,
-so a later story's costs show there with no change to the `money` slice. A choice's
-money total is `in − out + earned − charged` of the calls it caused (AD-9), keyed by
-(flow class, part); interest counts each choice's share of it.
+so a later story's costs show there with no change to the `money` slice. An entry split
+over a balance's parts (interest) also keeps its `shares` by cause, the 0 kr shares left
+out; any other entry, and one booked before Story 9.1, has none. `entry_id` names an
+entry by the open month and its place in the list, for the bank's rows and «Hvorfor?».
+A choice's money total is `in − out + earned − charged` of the calls it caused (AD-9),
+keyed by (flow class, part); interest counts each choice's share of it.
 
 The month loop calls `close_month(M)` as the last step of closing month M (AD-4, #116):
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
@@ -110,6 +114,16 @@ class LedgerEntry(BaseModel):
     source: Account | None
     target: Account | None
     cause: str
+    # The cause shares of an amount split over a balance's parts (interest, Story 9.1),
+    # in cause order, 0 kr shares left out; they sum to `amount`. Empty for any other
+    # entry, and for one booked before the shares were kept.
+    shares: dict[str, int] = {}
+
+
+def entry_id(month: int, index: int) -> str:
+    """The id of the open month's entry at `index` (oldest first): `"<month>-<n>"`, with
+    `n` counting from 1, stable for as long as the month is open (Story 9.1)."""
+    return f"{month}-{index + 1}"
 
 
 class ClosedMonth(BaseModel):
@@ -264,6 +278,7 @@ def _booked(
         source=source,
         target=target,
         cause=cause,
+        shares=_sorted_parts(shares) if shares is not None else {},
     )
     return ledger.model_copy(
         update={"totals": totals, "choice_money": ordered, "entries": [*ledger.entries, entry]}

@@ -364,6 +364,13 @@ describe("/hjem, the game root", () => {
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
       "var(--sc-look-4-hoodie)",
     );
+    // «Hvorfor?» opens the view's explanation of this result in place (Story 9.1).
+    const why = screen.getByRole("button", { name: "Hvorfor?" });
+    await user.click(why);
+    expect(why).toHaveAttribute("aria-expanded", "true");
+    expect(why).toHaveFocus();
+    const panel = document.getElementById(why.getAttribute("aria-controls")!)!;
+    expect(panel).toHaveTextContent(HUB_VIEW.explain!.results[0].lines[0].text);
 
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub();

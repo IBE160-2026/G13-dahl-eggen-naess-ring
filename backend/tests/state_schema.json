@@ -244,6 +244,14 @@
             "title": "Part",
             "type": "string"
           },
+          "shares": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Shares",
+            "type": "object"
+          },
           "source": {
             "anyOf": [
               {

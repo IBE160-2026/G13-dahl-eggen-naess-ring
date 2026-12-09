@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1): the rule behind savings interest (system cause
+# `savings_interest`); the rate is config's, and the shares follow as their own lines. A
+# draft the group may polish.
+id: T-166
+version: 1
+kind: explain
+key: system.savings_interest
+placeholders: [rate]
+text: "Banken betaler {rate} rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."

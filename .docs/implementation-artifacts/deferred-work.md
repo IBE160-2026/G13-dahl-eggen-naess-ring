@@ -246,3 +246,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
   summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
   evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
+
+## Deferred from: spec-9-1-ask-why-something-changed.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: «Hvorfor?» has no BSU comparison line («I BSU ville dette vært …») on savings interest.
+  evidence: BSU (Story 3.2, #307) isn't merged, and the in-play lines are on the cut list (epics Story 9.1). If the team keeps those lines, Story 3.2 or a later one adds the line to the `explain` part's interest explanation in `backend/app/features/explain/engine/view.py`, with the BSU rate from config and the figure as a view field beside the text (AD-13).

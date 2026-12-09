@@ -1,0 +1,91 @@
+/* «Hvorfor?» (mockup `.btn.sm[data-why]` and `.why`, lines 438 and 866; `.kv` for the
+   lines). The panel opens in place under the button. */
+.why {
+  margin-top: var(--space-4);
+}
+
+/* The mockup's small pill (`.btn.sm`), on top of the shared secondary button. */
+.why .toggle {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: 14px;
+}
+
+.panel {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.lines {
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lines li:first-child {
+  padding-top: 0;
+}
+
+.lines li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  flex: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The bank row's form: a small underlined text button, and a soft panel on the white card. */
+.compact {
+  margin-top: var(--space-1);
+}
+
+.compact .compactToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-target-floor);
+  padding: 2px 0;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.compact .compactToggle:hover {
+  color: var(--color-ink);
+}
+
+.compact .panel {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow: none;
+}
+
+.compact .lines li {
+  font-size: 14px;
+}

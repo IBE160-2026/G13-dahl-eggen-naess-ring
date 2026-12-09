@@ -70,6 +70,35 @@ describe("ResultView", () => {
     ).toHaveLength(RESULT.outcomes.length);
   });
 
+  it("puts «Hvorfor?» between the chips and the outcomes, closed, with the engine's lines", async () => {
+    const user = userEvent.setup();
+    const why = HUB_VIEW.explain!.results.find((entry) => entry.result_id === RESULT.id)!.lines;
+    render(<ResultView result={RESULT} calendar={CALENDAR} why={why} onContinue={() => {}} />);
+    const button = screen.getByRole("button", { name: "Hvorfor?" });
+    const outcomes = screen.getByRole("list", { name: "Hva endret seg" });
+    const chip = screen.getByText(RESULT.chips[0].text, { normalizer: (text) => text });
+    expect(chip.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      button.compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(button).toHaveFocus();
+    const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
+    // The choice, the accounts with the engine's amounts, and the wellbeing line.
+    expect(
+      within(panel)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(why.map((line) => `${line.text}${line.amount_text ?? ""}`));
+    expect(panel).not.toHaveAttribute("aria-live");
+  });
+
+  it("shows no «Hvorfor?» without an explanation", () => {
+    render(<ResultView result={RESULT} calendar={null} why={[]} onContinue={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Hvorfor?" })).toBeNull();
+  });
+
   it("«Fortsett» calls onContinue", async () => {
     const onContinue = vi.fn();
     render(<ResultView result={RESULT} calendar={null} onContinue={onContinue} />);
