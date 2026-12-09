@@ -11,6 +11,7 @@ fixed number, and a test that writes a bad row removes it again.
 import asyncio
 import json
 import logging
+import os
 import stat
 import sys
 import uuid
@@ -131,8 +132,10 @@ def test_the_export_holds_each_tester_by_code_sorted(
     # As `render_fixture` writes JSON: indent 2, sorted keys, a final newline.
     raw = target.read_text(encoding="utf-8")
     assert raw == json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    # Owner-only, whatever the umask: the file is playtest data.
-    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    # Owner-only, whatever the umask: the file is playtest data. Windows has no such mode
+    # and always reports 0o666 (#340).
+    if os.name != "nt":
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600
 
     captured = capsys.readouterr()
     exported, skipped_test, skipped_no_code = counts(caplog)

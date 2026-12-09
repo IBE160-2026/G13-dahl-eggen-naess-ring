@@ -159,6 +159,7 @@ Terminalen viser bare tall, for eksempel `Exported 14 tester(s); skipped 2 test 
 - Kommandoen skriver aldri over en fil som finnes (`The file already exists: nothing exported.`). Velg et nytt navn, for eksempel med klokkeslett: `playtest-export-$(date +%F-%H%M).json`.
 - Alle feil gir én fast linje og ingen fil: `The database could not be read`, `A record failed validation`, `The file could not be written`.
 - Eksportfila er playtestdata. Den blir på maskinen, aldri i repoet, en PR, en issue, en chat eller en logg (`.gitignore` har `playtest-export*.json` som sikkerhetsnett), og slettes med resten av playtestdataene i Story 10.6.
+- På macOS og Linux kan bare eieren lese fila (`0600`). På Windows virker verken `0600` eller `chmod 700` (#340). Der arver fila tilgangen til mappa den ligger i, så skriv den til `~/playtest-data` i din egen brukermappe, aldri til en delt eller synkronisert mappe.
 
 **På reserveløsningen** peker `backend`s `DATABASE_URL` på Railways interne adresse (`postgres.railway.internal`), som ikke nås fra en bærbar. Da overstyrer du `DATABASE_URL` med Postgres' offentlige adresse for den ene kjøringen. `RAILWAY_PG_URL` er `DATABASE_PUBLIC_URL` fra `postgres` (Variables) med `?sslmode=require` lagt til (se steg 2 under):
 
