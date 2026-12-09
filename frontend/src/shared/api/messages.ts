@@ -28,3 +28,38 @@ export const MOVED_MESSAGE = "Pengene er flyttet.";
 export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";
 /** The hub's line after «Ferdig for nå» on the year end (Story 4.1, AD-17). A draft. */
 export const SAVED_LINE = "Alt er lagret. Du kan fortsette når du vil.";
+
+// The phone's chrome (Story 5.1; EXPERIENCE word table). They depend on the page session,
+// so the frontend writes them; message texts and the inbox's headings come from the engine.
+/** The count of new messages on the sticker: «1 ny», «2 nye». */
+export function newCountText(count: number): string {
+  return count === 1 ? "1 ny" : `${count} nye`;
+}
+/** The sticker's accessible name: «1 ny melding», «2 nye meldinger». */
+export function newCountName(count: number): string {
+  return count === 1 ? "1 ny melding" : `${count} nye meldinger`;
+}
+/** The visible line under the toast's text when more are new: «og 1 til». */
+export function moreText(more: number): string {
+  return `og ${more} til`;
+}
+/** Announced with the hub when the month opens with new messages (UX-DR18). */
+export function arrivalSentence(sender: string, more: number): string {
+  return more > 0 ? `Ny melding fra ${sender}, og ${more} til.` : `Ny melding fra ${sender}.`;
+}
+export const MESSAGES_TITLE = "Meldinger";
+/** The phone sticker's text with no new message: the tab's name. */
+export const MESSAGES_TAB = "Mobil";
+export const NO_MESSAGES = "Ingen meldinger ennå.";
+export const MESSAGE_NOT_FOUND_TITLE = "Fant ikke meldingen";
+export const MESSAGE_NOT_FOUND = "Denne meldingen finnes ikke i mobilen din.";
+export const TO_MESSAGES = "Til meldingene";
+export const BACK_TO_MESSAGES = "Tilbake til meldingene";
+/** The inbox screen's round back link below 768px, as the bank's. */
+export const BACK_TO_HOME = "Tilbake til Hjem";
+/** Hidden before the sender's name in the toast's link, so it says what it is when
+ *  nothing was announced (after a reload). */
+export const NEW_MESSAGE_FROM = "Ny melding fra";
+export const CLOSE_TOAST = "Lukk varselet";
+/** Read after a new row's text, where the coral dot shows it. */
+export const UNREAD_LABEL = "Ny";

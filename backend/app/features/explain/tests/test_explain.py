@@ -1,0 +1,351 @@
+"""The `explain` slice's «Hvorfor?» (Story 9.1) on a stub kernel, row by row of the spec's
+matrix. The states are built with the kernel's own ledger, choice and result functions;
+the real kernel, played through the pipeline, is `backend/tests/test_explain.py`. A
+slice's tests never import another slice (AD-21)."""
+
+import uuid
+from typing import Any
+
+import pytest
+
+from app.features.explain import contrib
+from app.features.explain.engine.view import ExplainLine, ExplainPart, top_shares
+from app.shared.engine import ledger
+from app.shared.engine.actions import StartAction
+from app.shared.engine.causes import cause_link_errors
+from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.format import NBSP
+from app.shared.engine.kernel import Kernel, KernelBuilder
+from app.shared.engine.ledger import LedgerSection, choice_cause, system_cause
+from app.shared.engine.pipeline import apply
+from app.shared.engine.results import ResultLine, append_result
+from app.shared.engine.state import new_state, section, with_section
+from app.shared.engine.view import view
+from app.shared.tests.engine_fixtures import content_set
+
+INTEREST = system_cause("savings_interest")
+TRANSFER = system_cause("transfer")
+GIFT = system_cause("pengegave")
+# The fixture's rule texts: «Regel {rate}.» for interest, «Regel system.<name>.» else.
+RATE_RULE = f"Regel 2,87{NBSP}%."
+
+
+def kr(amount: int) -> str:
+    sign = "+" if amount >= 0 else "−"
+    digits = f"{abs(amount):,}".replace(",", NBSP)
+    return f"{sign}{digits}{NBSP}kr"
+
+
+def _kernel() -> Kernel:
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("avatar_done", 11, lambda state: True)
+    builder.add_fact("gift_done", 12, lambda state: True)
+    builder.add_slice("explain")
+    contrib.contribute(builder)
+    return builder.build()
+
+
+KERNEL = _kernel()
+
+
+def _started() -> Any:
+    state = new_state(
+        KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    return apply(state, start, content_set(), 7, KERNEL)
+
+
+def _choice(state: Any, event_id: str = "E-000", option: int = 0, **wellbeing: int) -> Any:
+    state, seq = record_choice(
+        state,
+        month=section(state, LedgerSection).month,
+        event_id=event_id,
+        event_version=1,
+        option=option,
+        stress=wellbeing.get("stress", 0),
+        social=wellbeing.get("social", 0),
+    )
+    return state, seq
+
+
+def _explain(state: Any) -> ExplainPart:
+    shown = view(state, content_set(), KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+    part = shown.explain  # type: ignore[attr-defined]
+    assert isinstance(part, ExplainPart)
+    return part
+
+
+def _texts(lines: list[ExplainLine]) -> list[tuple[str, str | None]]:
+    return [(line.text, line.amount_text) for line in lines]
+
+
+# Distinct choices, so a share line shows which choice it names: (event, option, the
+# fixture's label line).
+CHOICES: list[tuple[str, int, str]] = [
+    ("E-001", 1, "I januar: «Beholde gratis»."),
+    ("E-000", 0, "I januar: «Spar alt»."),
+    ("E-004", 0, "I januar: «Reparere»."),
+    ("E-006", 1, "I januar: «Si nei»."),
+    ("E-007", 0, "I januar: «Ta imot»."),
+]
+LABEL = [label for _, _, label in CHOICES]
+
+
+def _saved(*parts: int) -> tuple[Any, list[int]]:
+    """Savings built from one choice per part (the n-th part from `CHOICES[n]`), each in
+    month 1, moved with their causes."""
+    state = _started()
+    seqs = []
+    for (event_id, option, _), amount in zip(CHOICES, parts, strict=False):
+        state, seq = _choice(state, event_id, option)
+        seqs.append(seq)
+        state = ledger.receive(
+            state, amount, cause=choice_cause(seq), flow_class="in", part="other"
+        )
+    state = ledger.transfer(
+        state,
+        sum(parts),
+        source="current",
+        target="savings",
+        cause=TRANSFER,
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    return state, seqs
+
+
+def _interest(state: Any, amount: int) -> list[ExplainLine]:
+    state = ledger.add_interest(state, amount, account="savings", cause=INTEREST)
+    assert cause_link_errors(state) == []
+    part = _explain(state)
+    book = section(state, LedgerSection)
+    assert part.entries[-1].entry_id == ledger.entry_id(book.month, len(book.entries) - 1)
+    return part.entries[-1].lines
+
+
+# --- top_shares ------------------------------------------------------------------------------
+
+
+def test_top_shares_of_113_on_4000_and_2000() -> None:
+    shares = ledger.largest_remainder(113, {"choice:1": 4000, "choice:2": 2000})
+    assert top_shares(shares) == ([("choice:1", 75), ("choice:2", 38)], 0)
+
+
+def test_top_shares_lists_three_and_sums_the_rest() -> None:
+    shares = {"choice:1": 5, "choice:2": 40, "choice:3": 7, "choice:4": 30, "choice:5": 18}
+    shown, rest = top_shares(shares)
+    assert shown == [("choice:2", 40), ("choice:4", 30), ("choice:5", 18)]
+    assert rest == 5 + 7
+    assert sum(amount for _, amount in shown) + rest == sum(shares.values())
+
+
+def test_top_shares_ties_go_to_the_earliest_cause() -> None:
+    # Cause order, not dict order: system causes by name, then choices by number.
+    shares = {"choice:10": 4, "choice:2": 4, "system:transfer": 4, "choice:3": 4}
+    assert top_shares(shares) == ([("system:transfer", 4), ("choice:2", 4), ("choice:3", 4)], 4)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 5])
+def test_top_shares_always_add_up(n: int) -> None:
+    shares = {f"choice:{seq}": seq * 7 % 11 + 1 for seq in range(1, 8)}
+    shown, rest = top_shares(shares, n)
+    assert len(shown) == min(n, len(shares))
+    assert sum(amount for _, amount in shown) + rest == sum(shares.values())
+
+
+# --- the view part -----------------------------------------------------------------------------
+
+
+def test_no_playthrough_no_part() -> None:
+    shown = view(None, content_set(), KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.explain is None  # type: ignore[attr-defined]
+
+
+def test_an_empty_month_has_no_explanation() -> None:
+    state = _started()
+    state = with_section(state, section(state, LedgerSection).model_copy(update={"entries": []}))
+    assert _explain(state) == ExplainPart(results=[], entries=[])
+
+
+def test_a_gift_result_names_the_choice_then_each_account_and_the_wellbeing() -> None:
+    state = ledger.receive(_started(), 18000, cause=GIFT, flow_class="in", part="other")
+    state, seq = _choice(state, "E-000", 0, stress=-2, social=-2)
+    state = ledger.transfer(
+        state,
+        18000,
+        source="current",
+        target="savings",
+        cause=choice_cause(seq),
+        flow_class="internal",
+        part="transfer",
+    )
+    state, result_id = append_result(
+        state,
+        choice=seq,
+        event_id="E-000",
+        option=0,
+        lines=[ResultLine(kind="saved", amount=18000, cause=choice_cause(seq))],
+        current_before=18000,
+        current_after=0,
+        savings_before=0,
+        savings_after=18000,
+    )
+    assert cause_link_errors(state) == []
+    part = _explain(state)
+    (result,) = part.results
+    assert result.result_id == result_id
+    assert _texts(result.lines) == [
+        ("I januar: «Spar alt».", None),
+        ("Bruk", kr(-18000)),
+        ("Spar", kr(18000)),
+        ("Valget endret trivselen.", None),
+    ]
+    assert [line.amount for line in result.lines] == [None, -18000, 18000, None]
+    # The month's two bank rows: the pengegave's rule, then the move under the choice.
+    assert [entry.entry_id for entry in part.entries] == ["1-1", "1-2"]
+    assert [_texts(entry.lines) for entry in part.entries] == [
+        [("Regel system.pengegave.", None)],
+        [("I januar: «Spar alt».", None)],
+    ]
+
+
+def test_a_result_with_no_wellbeing_change_has_no_wellbeing_line() -> None:
+    state = ledger.receive(_started(), 1000, cause=GIFT, flow_class="in", part="other")
+    state, seq = _choice(state, "E-004", 0)
+    state = ledger.pay(state, 1000, cause=choice_cause(seq), flow_class="out", part="purchases")
+    state, _ = append_result(
+        state,
+        choice=seq,
+        event_id="E-004",
+        option=0,
+        lines=[ResultLine(kind="spent", amount=-1000, cause=choice_cause(seq), effect=0)],
+        current_before=1000,
+        current_after=0,
+        savings_before=0,
+        savings_after=0,
+    )
+    (result,) = _explain(state).results
+    assert _texts(result.lines) == [("I januar: «Reparere».", None), ("Bruk", kr(-1000))]
+
+
+def test_interest_with_one_cause_lists_the_rule_then_that_choice() -> None:
+    state, _ = _saved(5000)
+    lines = _interest(state, 12)
+    assert _texts(lines) == [(RATE_RULE, None), ("I januar: «Beholde gratis».", kr(12))]
+
+
+def test_a_choice_in_this_year_is_named_by_its_month_alone() -> None:
+    state, _ = _saved(5000)
+    state = ledger.open_month(state, 12)
+    lines = _interest(state, 12)
+    assert lines[1].text == "I januar: «Beholde gratis»."
+
+
+def test_a_choice_in_an_earlier_year_is_named_with_its_year() -> None:
+    # Month 13 is January of the second year; the choice was January 2026 (start_year).
+    state, _ = _saved(5000)
+    state = ledger.open_month(state, 13)
+    lines = _interest(state, 12)
+    assert lines[1].text == "I januar 2026: «Beholde gratis»."
+
+
+def test_interest_with_two_causes_splits_113_into_75_and_38() -> None:
+    state, _ = _saved(4000, 2000)
+    lines = _interest(state, 113)
+    assert _texts(lines) == [(RATE_RULE, None), (LABEL[0], kr(75)), (LABEL[1], kr(38))]
+    assert sum(line.amount or 0 for line in lines) == 113
+
+
+def test_interest_with_five_causes_lists_three_and_the_rest() -> None:
+    state, _ = _saved(100, 400, 200, 400, 300)
+    lines = _interest(state, 140)
+    # 140 over 100/400/200/400/300 (of 1 400): 10, 40, 20, 40, 30. The tie of 40 goes to
+    # the earlier choice.
+    assert _texts(lines) == [
+        (RATE_RULE, None),
+        (LABEL[1], kr(40)),
+        (LABEL[3], kr(40)),
+        (LABEL[4], kr(30)),
+        ("Resten", kr(30)),
+    ]
+    assert sum(line.amount or 0 for line in lines) == 140
+
+
+def test_the_tied_shares_name_the_earlier_choice_first() -> None:
+    state, seqs = _saved(100, 400, 200, 400, 300)
+    state = ledger.add_interest(state, 140, account="savings", cause=INTEREST)
+    entry = section(state, LedgerSection).entries[-1]
+    shown, rest = top_shares(entry.shares)
+    assert shown == [
+        (choice_cause(seqs[1]), 40),
+        (choice_cause(seqs[3]), 40),
+        (choice_cause(seqs[4]), 30),
+    ]
+    assert rest == 30
+
+
+def test_a_share_held_by_a_rule_reads_its_short_label() -> None:
+    # Gift money never tied to a choice (what is left after a purchase) keeps the
+    # pengegave's cause; moved to savings with its causes, it holds a share of the
+    # interest, which reads the rule's short label, not its whole sentence.
+    state = ledger.receive(_started(), 3000, cause=GIFT, flow_class="in", part="other")
+    state, seq = _choice(state, "E-004", 0)
+    state = ledger.receive(state, 1000, cause=choice_cause(seq), flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        4000,
+        source="current",
+        target="savings",
+        cause=TRANSFER,
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    lines = _interest(state, 40)
+    assert _texts(lines) == [
+        (RATE_RULE, None),
+        ("Andel share.pengegave.", kr(30)),
+        ("I januar: «Reparere».", kr(10)),
+    ]
+
+
+def test_a_line_has_an_amount_and_its_text_or_neither() -> None:
+    with pytest.raises(ValueError, match="amount and its text"):
+        ExplainLine(text="x", amount=5, amount_text=None)
+    with pytest.raises(ValueError, match="amount and its text"):
+        ExplainLine(text="x", amount=None, amount_text="+5 kr")
+
+
+def test_an_interest_entry_from_before_the_shares_shows_the_rule_alone() -> None:
+    state, _ = _saved(5000)
+    state = ledger.add_interest(state, 12, account="savings", cause=INTEREST)
+    book = section(state, LedgerSection)
+    old = book.entries[-1].model_copy(update={"shares": {}})
+    state = with_section(state, book.model_copy(update={"entries": [*book.entries[:-1], old]}))
+    assert _texts(_explain(state).entries[-1].lines) == [(RATE_RULE, None)]
+
+
+def test_a_transfer_row_is_explained_by_its_rule() -> None:
+    state, _ = _saved(300)
+    assert _texts(_explain(state).entries[-1].lines) == [("Regel system.transfer.", None)]
+
+
+def test_every_named_choice_exists_in_the_playthrough() -> None:
+    # F10: each share line names the choice record behind its share, in the order
+    # `top_shares` gives, so no line names another choice than the one it is paid for.
+    state, seqs = _saved(100, 200, 300)
+    state = ledger.add_interest(state, 6, account="savings", cause=INTEREST)
+    assert cause_link_errors(state) == []
+    records = {record.seq: record for record in section(state, ChoicesSection).records}
+    assert sorted(records) == seqs
+    entry = section(state, LedgerSection).entries[-1]
+    shown, _ = top_shares(entry.shares)
+    expected = [
+        (LABEL[seqs.index(int(cause.partition(":")[2]))], kr(share)) for cause, share in shown
+    ]
+    assert _texts(_explain(state).entries[-1].lines[1:]) == expected
+    assert [text for text, _ in expected] == [LABEL[2], LABEL[1], LABEL[0]]

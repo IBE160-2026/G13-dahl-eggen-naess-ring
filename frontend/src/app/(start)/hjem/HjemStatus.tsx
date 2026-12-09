@@ -28,11 +28,22 @@
 // heading and its key holds the month. It counts as Hjem, so the tabs show. «Fortsett» and «Ferdig for nå» close it in the page
 // session; «Ferdig for nå» also shows the hub's saved line, read after the hub's heading.
 //
+// Story 5.1: the tabs add Mobil with its count of new messages not opened in this page,
+// and from 1100px the right pane shows the inbox (the toast is hidden there). When a gate
+// change shows the hub with new messages, the focus manager's one announcement carries
+// «Ny melding fra Emma[, og N til].» after any chrome line: nothing else announces it.
+// Only in a month this page saw open (the page session's `openedMonth`): on a first load
+// or a reload nothing is announced, also when the recap or a year end shown on load
+// closes onto the hub; the toast shows unannounced.
+//
 // Story 4.3: the recap (surface 24) is a full-screen gate right after setup, while the page
 // session's `recapDue` is set: no tabs, its title is its heading and its key is `recap`. Its
 // button clears `recapDue`, and the gate behind it (result, event, year end or hub) takes
 // focus. A view without `year.recap` falls through to the gate behind it, never straight
 // to the hub.
+//
+// Story 9.1: the result gets its «Hvorfor?» from the view's `explain` part, looked up by
+// the result's id.
 //
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
@@ -43,15 +54,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
+import { Inbox } from "@/features/phone/Inbox";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
 import { RecapScreen } from "@/features/year/RecapScreen";
 import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
-import { closeRecap, closeResult, closeYearEnd } from "@/shared/api/store";
+import { arrivalSentence, LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
+import { closeRecap, closeResult, closeYearEnd, unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import {
   FULL_SCREEN_GATES,
@@ -182,14 +195,29 @@ export function HjemStatus() {
   // The completed text replaces the CTA without its own heading, so it is read with the
   // hub's when the key turns `:completed`; a refusal line still comes first.
   const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
+  const unread = unreadMessages(view, session);
+  // Only in a month this page saw open: not after a load, and not on the completed hub,
+  // whose key turns `:completed` with no month opening.
+  const arrival =
+    gate === "hub" &&
+    view.hub &&
+    view.status !== "completed" &&
+    view.calendar &&
+    session?.openedMonth === view.calendar.month &&
+    unread.length > 0
+      ? arrivalSentence(unread[0].sender_name, unread.length - 1)
+      : null;
   const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;
   // «Ferdig for nå» on the year end: the hub shows and reads the saved line (Story 4.1).
   const savedLine = gate === "hub" && savedLineShown(envelope, session) ? SAVED_LINE : null;
   const yearMonth = view.calendar?.month ?? 0;
+  const line = chrome ?? completedLine ?? savedLine;
+  const message = [line, arrival].filter(Boolean).join(" ") || null;
+  const pane = tabs && view.phone ? <Inbox phone={view.phone} session={session} inPane /> : null;
   return (
-    <AppShell tabs={tabs} current="Hjem">
+    <AppShell tabs={tabs} current="Hjem" pane={pane} badges={{ Mobil: unread.length }}>
       {bar}
-      <FocusManager gateKey={gateKey} title={title} message={chrome ?? completedLine ?? savedLine}>
+      <FocusManager gateKey={gateKey} title={title} message={message}>
         {recap ? (
           <RecapScreen view={view} recap={recap} onContinue={closeRecap} />
         ) : gate === "start" && view.start ? (
@@ -202,10 +230,12 @@ export function HjemStatus() {
           <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
         ) : result ? (
           <ResultView
+            key={result.id}
             result={result}
             calendar={view.calendar}
             look={view.life?.look}
             room={view.room}
+            why={whyForResult(view, result.id)}
             onContinue={closeResult}
           />
         ) : yearEnd ? (
@@ -216,7 +246,7 @@ export function HjemStatus() {
             onDone={() => closeYearEnd(yearMonth, true)}
           />
         ) : view.hub ? (
-          <Hub view={view} hub={view.hub} saved={savedLine} {...state} />
+          <Hub view={view} hub={view.hub} session={session} saved={savedLine} {...state} />
         ) : (
           <div className={styles.view}>
             <h1 tabIndex={-1}>Hjem</h1>

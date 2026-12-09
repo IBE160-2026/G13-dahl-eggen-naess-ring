@@ -49,6 +49,7 @@
       {
         "amount": 23,
         "amount_text": "+23 kr",
+        "id": "12-1",
         "key": "rate",
         "text": "Rente du har fått"
       }
@@ -80,6 +81,26 @@
     "year": 2026
   },
   "event": null,
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "12-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Banken betaler 2,87 % rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."
+          },
+          {
+            "amount": 23,
+            "amount_text": "+23 kr",
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          }
+        ]
+      }
+    ],
+    "results": []
+  },
   "gift": null,
   "hub": {
     "chips": [
@@ -121,6 +142,36 @@
   "nickname": "Mak",
   "no_effect_actions": [],
   "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i desember",
+    "rows": [
+      {
+        "key": "e10-E-009",
+        "kind": "event",
+        "month": 10,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Salg overalt i byen! Blir du med etter skolen?"
+      },
+      {
+        "key": "e7-E-006",
+        "kind": "event",
+        "month": 7,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
+      }
+    ]
+  },
   "plan_version": 0,
   "playthrough_id": "a8afa85c-5f2e-50ed-8105-fc7e9ad029cb",
   "results": [],

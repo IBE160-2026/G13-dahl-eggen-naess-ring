@@ -4,8 +4,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PendingAction } from "@/shared/api/store";
-import { HUB_VIEW, INTEREST_CHIP } from "@/shared/test/fixtures/envelopes";
+import { newPageSession, type PageSession, type PendingAction } from "@/shared/api/store";
+import {
+  HUB_VIEW,
+  INTEREST_CHIP,
+  NEW_COPY,
+  NEW_COPY_2,
+  PLAYTHROUGH_ID,
+  withNewRows,
+} from "@/shared/test/fixtures/envelopes";
 import { pendingAction } from "@/shared/test/fixtures/pending";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Hub } from "./Hub";
@@ -134,6 +141,10 @@ describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
     expect(sheet.textContent).toContain(sheetPart.intro);
     expect(sheet.textContent).toContain(sheetPart.pointer);
     expect(sheet.textContent).toContain(sheetPart.bsu);
+    // The whole text is read with the title when the sheet opens (#323); the button is not.
+    expect(sheet).toHaveAccessibleDescription(
+      [sheetPart.intro, ...sheetPart.lines, sheetPart.pointer, sheetPart.bsu].join(" "),
+    );
     // The pointer and the BSU line are sentences, not links.
     expect(within(sheet).queryByRole("link")).toBeNull();
     await userEvent.setup().click(within(sheet).getByRole("button", { name: "Skjønner" }));
@@ -167,5 +178,81 @@ describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     rerender(hubWith([INTEREST_CHIP]));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("Hub, the phone (Story 5.1)", () => {
+  const SESSION = newPageSession(PLAYTHROUGH_ID);
+
+  function hubWith(rows: (typeof NEW_COPY)[], session: PageSession = SESSION) {
+    const view = withNewRows(HUB_VIEW, rows);
+    return (
+      <Hub
+        view={view}
+        hub={view.hub!}
+        pendingAction={null}
+        offline={false}
+        chrome={null}
+        session={session}
+      />
+    );
+  }
+
+  it("with nothing new: the sticker reads «Mobil», links to /mobil, and no toast", () => {
+    render(hubWith([]));
+    const sticker = within(screen.getByTestId("scene-stickers")).getByRole("link");
+    expect(sticker).toHaveAccessibleName("Mobil");
+    expect(sticker).toHaveAttribute("href", "/mobil");
+    expect(screen.queryByTestId("sticker-new")).toBeNull();
+    expect(screen.queryByTestId("message-toast")).toBeNull();
+  });
+
+  it("one new: «1 ny», named «1 ny melding», with the dot; the toast comes first", () => {
+    render(hubWith([NEW_COPY]));
+    const sticker = within(screen.getByTestId("scene-stickers")).getByRole("link");
+    expect(sticker).toHaveTextContent("1 ny");
+    expect(sticker).toHaveAccessibleName("1 ny melding");
+    expect(screen.getByTestId("sticker-new")).toBeInTheDocument();
+    const toast = screen.getByTestId("message-toast");
+    // First in reading order: before every other link and heading of the hub.
+    expect(screen.getAllByRole("link")[0]).toBe(within(toast).getByRole("link"));
+    expect(toast).not.toHaveTextContent("til");
+  });
+
+  it("two new: «2 nye» and the toast's «og 1 til»; × moves focus to «Denne måneden»", async () => {
+    render(hubWith([NEW_COPY, NEW_COPY_2]));
+    expect(within(screen.getByTestId("scene-stickers")).getByRole("link")).toHaveAccessibleName(
+      "2 nye meldinger",
+    );
+    expect(screen.getByTestId("message-toast")).toHaveTextContent("og 1 til");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Lukk varselet" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Denne måneden" })).toHaveFocus();
+  });
+
+  it("an opened row no longer counts, and a closed toast stays closed this month", () => {
+    const opened = { ...SESSION, openedMessages: [NEW_COPY.key] };
+    const { rerender } = render(hubWith([NEW_COPY, NEW_COPY_2], opened));
+    expect(within(screen.getByTestId("scene-stickers")).getByRole("link")).toHaveAccessibleName(
+      "1 ny melding",
+    );
+    expect(screen.getByTestId("message-toast")).toHaveTextContent(NEW_COPY_2.text);
+    rerender(hubWith([NEW_COPY, NEW_COPY_2], { ...opened, toastClosedMonth: 1 }));
+    expect(screen.queryByTestId("message-toast")).toBeNull();
+  });
+
+  it("a toast closed last month shows again in a new month with a new message", () => {
+    const view = withNewRows(HUB_VIEW, [NEW_COPY]);
+    const february = { ...view, calendar: { ...view.calendar!, month: 2 } };
+    render(
+      <Hub
+        view={february}
+        hub={february.hub!}
+        pendingAction={null}
+        offline={false}
+        chrome={null}
+        session={{ ...SESSION, toastClosedMonth: 1 }}
+      />,
+    );
+    expect(screen.getByTestId("message-toast")).toHaveTextContent(NEW_COPY.text);
   });
 });

@@ -49,6 +49,7 @@ mockups:
   | Rule 8 trigger status | «Ingen krise på vei» / «Krise i <måned> hvis du fortsetter nå» |
   | Card use on/off | «Bruk kortet» |
   | Device | «mobil eller PC», «overalt» |
+  | (2026-12-08, Story 5.1) Chrome the frontend writes, because it depends on the page session | Sticker and inbox count «1 ny» / «2 nye», named «1 ny melding» / «2 nye meldinger»; the Mobil tab or rail «Mobil, 1 ny» / «Mobil, 2 nye»; the arrival «Ny melding fra Emma.» / «Ny melding fra Emma, og 2 til.» and the toast's «og 2 til»; the sticker with nothing new «Mobil»; the toast's hidden «Ny melding fra» before the name and its × «Lukk varselet»; «Ny», a screen reader's word for an unread row; the inbox's round back link «Tilbake til Hjem» and the thread's «Tilbake til meldingene»; the empty inbox «Ingen meldinger ennå.»; an unknown message «Fant ikke meldingen» with «Denne meldingen finnes ikke i mobilen din.» and «Til meldingene». The inbox's headings «Nye i <måned>» and «Tidligere» are engine texts |
 
 ## Information Architecture
 
@@ -56,7 +57,7 @@ mockups:
 - Mobile: a tab bar with **Hjem · Plan · Mobil · Jobb · Penger**.
 - Tablet and desktop: the same five items in a rail on the left.
 - (2026-12-07, Story 3.1) Until an area is built, its item is left out: the tab bar and rail show only built areas (Hjem and Penger from Story 3.1), never a link to a page that isn't there. They show only when no full-screen gate is up, so they are hidden on the start screens and the setup steps (the look and the gift).
-- Desktop: a phone pane on the right that always shows Meldinger unless the player opened Melding, Penger or Jobb there.
+- Desktop: a phone pane on the right that always shows Meldinger unless the player opened Melding, Penger or Jobb there. (2026-12-08, Story 5.1) Until area routes open in the pane, the pane shows Meldinger on Hjem and Penger; a row opens Melding (`/mobil/[id]`) in the centre column, and `/mobil` works the same at every width, with no pane beside it. Opening areas in the pane is deferred (`deferred-work.md`), as Story 3.1 did for the bank.
 - Hjem is home. Året, Hendelse, Resultat, the card warning, crisis and year end are reached from Hjem and count as Hjem in the navigation. Log in, sign-up, the gift, the recap and the ending have no tabs or rail.
 - Sheets (interest, add an activity below 1100 px, and the menu's nickname and password sheets) stack one level deep and never on top of each other. The menu is its own route, `/meny`, so its sheets stay one level deep.
 
@@ -167,7 +168,7 @@ Behavioral. Visual specs are in `DESIGN.md` → Components.
 | Year chart | Each month is a button. Under the chart, ‹ month › arrow buttons (44 px) step through the months; on narrow phones the month bars are under 24 px wide, and the arrows are the equivalent control (WCAG 2.5.8). The selection updates a three-figure detail, and the month and its three figures («Mars: inn …, ut …, rente …») are read once through the one live region (`announce()`); the detail has no `role="status"` of its own (AD-19, 2026-12-08, Story 4.2). The table view lists the same data. Coming months are inert, and a month with no figures reads «Ingen tall». |
 | Locked post-it | Shows what it is and when it opens; never tappable as an option before it unlocks (FR-18). |
 | Message | Read-only. An offer can carry a short tip (FR-19), as one sentence under the offer. An invitation has one action, "Legg i planen", plus "Nei takk". Grouped as «Nye i <måned>» and «Tidligere», so this month's messages stay marked as new all month (FR-54). The dot (with an ink ring) and the badge clear when a message is opened, in the open page only: nothing about reading is stored, and a reload shows them again (#112, decided 2026-11-23). An invitation's «Nei takk» only closes it; nothing is sent. |
-| Sheet | Native `<dialog>`: focus moves in and returns, Esc closes, a scrim click closes. One level deep. |
+| Sheet | Native `<dialog>`: focus moves in and returns, Esc closes, a scrim click closes. One level deep. The sheet's body text is its description (`aria-describedby`), so a screen reader reads it with the title when the sheet opens: all the text of an information sheet, the warning of a confirm sheet (also when it holds a form, as «Slette brukeren?» does), and nothing for a sheet that is only a labelled form (added 2026-12-09, #323). |
 
 ## State Patterns
 
@@ -272,7 +273,7 @@ Behavioral. Contrast is measured in `DESIGN.md` → Colors.
 |---|---|
 | 320–767 | One column, a tab bar, a fixed CTA above the tab bar. The scene fills the width at 362:470. Phone, bank and job are full screens in the shared design with a round back button. "Legg til" opens a sheet. |
 | 768–1099 | A rail plus one column. The scene is capped at 480 px tall, with the mirror centred on a wide wall. The CTA is sticky at the end. The plan is one column, and "Legg til" opens a sheet. |
-| ≥ 1100 | Rail, centre and the phone pane in a device frame (real-app look: an app bar, a cobalt back link, flat rows). The mirror stands centred on a wide wall with the stickers to the right. The plan shows two columns with the add list always visible, and empty evenings have no button. Area routes open in the pane while the centre shows Hjem. |
+| ≥ 1100 | Rail, centre and the phone pane in a device frame (real-app look: an app bar, a cobalt back link, flat rows). The mirror stands centred on a wide wall with the stickers to the right. The plan shows two columns with the add list always visible, and empty evenings have no button. Area routes open in the pane while the centre shows Hjem. (2026-12-08, Story 5.1) Until then the pane holds the inbox on Hjem and Penger with no toast, a row opens the thread in the centre column, and `/mobil` and `/mobil/[id]` take the centre with no pane. |
 
 Version one has light mode only. Dark mode would need a night scene.
 
@@ -325,7 +326,7 @@ Edge: he can't afford the concert → it shows the missing amount and can't be p
 
 1. 10: Banken: «Sparepengene dine har tjent over 50 kr i rente.» It comes in June, the first month the interest so far passes 50 kr (FR-55).
 2. 17: he taps «Hvorfor?» on the interest line.
-3. **Climax:** it links the interest to his own choice: «I januar satte du 5 000 kr av pengegaven på sparekontoen.» The interest sheet shows 5 048 kr × 2,87 % ÷ 12 ≈ 12 kr this month (12,07 kr, rounded). (The figures follow rule 2 from Flow 1's deposit; the engine computes the real ones, and the month text comes from its formatter, AD-13.)
+3. **Climax:** it links the interest to his own choice: «I januar valgte du «Sett alt på sparekontoen».», with that choice's share of the interest beside it as the engine's amount, «+12 kr», never inside the text (AD-13). A choice from an earlier year also names its year («januar 2026»), and gift money no choice moved (what was left after a purchase) shows as «Pengegaven». The interest sheet shows 5 048 kr × 2,87 % ÷ 12 ≈ 12 kr this month (12,07 kr, rounded). (The figures follow rule 2 from Flow 1's deposit; the engine computes the real ones, and the month text comes from its formatter, AD-13. Line updated in Story 9.1, 2026-12-09.)
 4. The sheet points on: «Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.»
 5. 19: on Året, the blue interest strip shows it month by month.
 

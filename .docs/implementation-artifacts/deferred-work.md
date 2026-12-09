@@ -268,3 +268,33 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-337-herding-sesjonslogg-issues-6.md`
   summary: Esc closes `Sheet` through the late `close` event, so Enter on the opener before that event still loses the reopen, as #314 did for × and the scrim.
   evidence: Pre-existing; herding 6 kept Esc on the `close` event (Code Map). Settle it by handling `cancel` (preventDefault, then the same immediate close work) and an e2e test that presses Esc then Enter.
+
+## Deferred from: spec-5-1-read-my-messages-on-the-phone.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: Area routes in the right pane from 1100 px (EXPERIENCE «Navigation», the ≥ 1100 row; DESIGN «Layout»): Melding, Penger and Jobb should open in the pane while the centre stays on Hjem. Story 5.1 shows the inbox in the pane on Hjem and Penger, and a row opens `/mobil/[id]` in the centre column; `/mobil` and `/mobil/[id]` have no pane beside them.
+  evidence: Decided by the human on 2026-12-08, as Story 3.1 decided for the bank. Opening a route in the pane needs a pane router (parallel routes, or a pane state in the page session) and focus rules for the pane's h1 (EXPERIENCE «Focus moves»). It belongs with the bank in the pane (the Story 3.1 item above), so both move together.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: When Story 5.2 writes `phone.messages`, a stored message's `params` must cover every placeholder its text uses besides `{nickname}` and `{month}`, and a stored version that no longer matches the library's must have a defined outcome. Today `_stored_row` (`backend/app/features/phone/engine/view.py`) renders with whatever is stored and ignores `arrived.version`, so a missing param raises `KeyError` and fails the whole `GET /api/game` view.
+  evidence: Medium, unverified for 5.1. Nothing outside tests writes `phone.messages` in 5.1, so it can't happen yet. To settle it: have 5.2's selection step (or a `placeholders` field on `Message`, checked by the content check) guarantee the params, and test a version mismatch.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: (UX question for 5.2) In 5.1 the only rows are event copies, so the toast and the arrival sentence always show the copy of the event the player has just answered (event → result → hub). The frozen block and the matrix make the copy new in its month, so 5.1 keeps it. When 5.2 sends real messages, decide whether a resolved event's copy should start the toast and the sentence, or only sit unread in the inbox.
+  evidence: PR review of #341, 2026-12-09 (adversarial lens). Settled by a UX decision in EXPERIENCE «Toast» and a test in `Hub.test.tsx`.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: A stored row's key is `m<month>-<index in phone.messages>` (`backend/app/features/phone/engine/view.py`, `_stored_row`). If Story 5.2 removes or reorders entries (for example a bank message a higher threshold replaces), later keys shift: `openedMessages` marks the wrong row and `/mobil/m4-2` opens another message.
+  evidence: PR review of #341, 2026-12-09. Settled by 5.2 keeping `phone.messages` append-only (with a test), or storing an arrival sequence number on `ArrivedMessage` and keying by it.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: A row shows only its month («mar», «I mars»), with no year or age, so under «Tidligere» March in year 1 and March in year 3 look and sound the same. It matters once 5.2 fills the inbox and 5.5's follow-ups refer to earlier months.
+  evidence: PR review of #341, 2026-12-09. Settled by adding an age marker to `MessageRowView` (for example «16 år», never a four-digit year), shown in the thread and the earlier rows.
+
+## Deferred from: spec-9-1-ask-why-something-changed.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: «Hvorfor?» has no BSU comparison line («I BSU ville dette vært …») on savings interest.
+  evidence: BSU (Story 3.2, #307) isn't merged, and the in-play lines are on the cut list (epics Story 9.1). If the team keeps those lines, Story 3.2 or a later one adds the line to the `explain` part's interest explanation in `backend/app/features/explain/engine/view.py`, with the BSU rate from config and the figure as a view field beside the text (AD-13).
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: «Hvorfor?» names a choice through its event's option (`_Texts.choice` in `backend/app/features/explain/engine/view.py`). A choice that isn't an event's (an activity, a one-off shift, an hours offer, the moped sale, per the spine's «Choice ids») would raise `ContentIdMissing` and fail the whole `GET /api/game` view.
+  evidence: PR review of #345, 2026-12-09 (adversarial lens). Only the gift and regular events call `record_choice` today. Settled by the first story that records another kind of choice giving it a label in `explain` (for example a `kind` on `ChoiceRecord` and one label per kind), with a test.
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: Two choices of the same option in the same month would read the same share line on an interest entry, with different amounts.
+  evidence: PR review of #345, 2026-12-09. No producer today: one event a month, and the gift is its own event. Settled when repeatable choices arrive (activities, Epic 6) by merging shares with the same label or naming them apart.

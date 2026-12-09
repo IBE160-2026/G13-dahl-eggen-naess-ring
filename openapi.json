@@ -1010,6 +1010,10 @@
       },
       "EntryView": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
           "key": {
             "type": "string",
             "enum": [
@@ -1035,6 +1039,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "key",
           "text",
           "amount",
@@ -1272,6 +1277,113 @@
         ],
         "title": "EventPart",
         "description": "Surface 12: the month's event, what the player has, and the options (FR-13)."
+      },
+      "ExplainEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "title": "Entry Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "lines"
+        ],
+        "title": "ExplainEntry",
+        "description": "«Hvorfor?» on one bank entry (surface 17)."
+      },
+      "ExplainLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "amount",
+          "amount_text"
+        ],
+        "title": "ExplainLine",
+        "description": "One line of an explanation: a text, with an amount beside it or none."
+      },
+      "ExplainPart": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "entries"
+        ],
+        "title": "ExplainPart",
+        "description": "Every explanation of the open month (Story 9.1)."
+      },
+      "ExplainResult": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "lines"
+        ],
+        "title": "ExplainResult",
+        "description": "«Hvorfor?» on one result (surface 13)."
       },
       "FactRow": {
         "properties": {
@@ -1851,6 +1963,76 @@
         ],
         "title": "LookView"
       },
+      "MessageRowView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "info",
+              "event"
+            ],
+            "title": "Kind"
+          },
+          "sender_name": {
+            "type": "string",
+            "title": "Sender Name"
+          },
+          "sender_initial": {
+            "type": "string",
+            "title": "Sender Initial"
+          },
+          "sender_colour": {
+            "type": "string",
+            "enum": [
+              "emma",
+              "friend",
+              "family",
+              "job",
+              "bank"
+            ],
+            "title": "Sender Colour"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "month_label": {
+            "type": "string",
+            "title": "Month Label"
+          },
+          "month_name": {
+            "type": "string",
+            "title": "Month Name"
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "sender_name",
+          "sender_initial",
+          "sender_colour",
+          "text",
+          "month",
+          "month_label",
+          "month_name",
+          "new"
+        ],
+        "title": "MessageRowView",
+        "description": "One row of the inbox (surface 10), and the thread it opens (surface 11)."
+      },
       "NicknameRequest": {
         "properties": {
           "nickname": {
@@ -1887,6 +2069,33 @@
           "text"
         ],
         "title": "OutcomeView"
+      },
+      "PhonePart": {
+        "properties": {
+          "new_heading": {
+            "type": "string",
+            "title": "New Heading"
+          },
+          "earlier_heading": {
+            "type": "string",
+            "title": "Earlier Heading"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MessageRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_heading",
+          "earlier_heading",
+          "rows"
+        ],
+        "title": "PhonePart",
+        "description": "The inbox (surface 10): its headings and every arrived message, newest month first."
       },
       "PlayerView": {
         "properties": {
@@ -2015,6 +2224,16 @@
               }
             ]
           },
+          "explain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gift": {
             "anyOf": [
               {
@@ -2029,6 +2248,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/LifePart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhonePart"
               },
               {
                 "type": "null"
@@ -2093,8 +2322,10 @@
           "avatar",
           "bank",
           "event",
+          "explain",
           "gift",
           "life",
+          "phone",
           "room",
           "start",
           "wellbeing",

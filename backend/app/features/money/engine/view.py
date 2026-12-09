@@ -3,14 +3,15 @@ chip. Pure.
 
 `bank` is surface 17: the current account and savings with engine-formatted amounts, the
 open month's transactions newest first (the kernel ledger's `entries`, so a later story's
-costs show here with no change to this slice), and the transfer's two directions. Each
-direction carries `min`, `max` and `step` as integers with formatted strings, the range
-hint and the out-of-range text (engine constants filled by `format_kroner`, never library
-templates), and the reason it is locked: a life that is no longer active, the start's
-setup steps still open (the transfer is refused `wrong_step` then), or nothing to move
-(`max < min`). The part is null with no playthrough. A transaction whose `entry.<kind>`
-text a pinned library lacks shows the engine's generic text for its key, so the view
-never fails on it.
+costs show here with no change to this slice), each with its ledger `entry_id` (Story
+9.1: the `explain` part's «Hvorfor?» uses the same key), and the transfer's two
+directions. Each direction carries `min`, `max` and `step` as integers with formatted
+strings, the range hint and the out-of-range text (engine constants filled by
+`format_kroner`, never library templates), and the reason it is locked: a life that is
+no longer active, the start's setup steps still open (the transfer is refused
+`wrong_step` then), or nothing to move (`max < min`). The part is null with no
+playthrough. A transaction whose `entry.<kind>` text a pinned library lacks shows the
+engine's generic text for its key, so the view never fails on it.
 
 The `hub_month` row builds the interest chip under «Denne måneden»: only when the interest
 step ran for the open month on savings above 0, even when it came to 0 kr («shown as it
@@ -43,7 +44,7 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
-from app.shared.engine.ledger import Account, LedgerEntry, LedgerSection
+from app.shared.engine.ledger import Account, LedgerEntry, LedgerSection, entry_id
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.view import HubChipView, InterestSheetView
 
@@ -90,6 +91,9 @@ class AccountView(BaseModel):
 class EntryView(BaseModel):
     """A transaction row (DESIGN «Transaction row»): its key, text and amount."""
 
+    # The ledger's `entry_id`, stable while the month is open: the row's key, and the key
+    # of its «Hvorfor?» in the `explain` part (Story 9.1).
+    id: str
     key: EntryKey
     text: str
     # Raw signed kroner: + in, − out, a move unsigned. The UI shows `amount_text`.
@@ -152,9 +156,10 @@ def _entry_text(library: LibraryVersion, entry: LedgerEntry, key: EntryKey) -> s
         return ENTRY_FALLBACK[key]
 
 
-def _entry_view(library: LibraryVersion, entry: LedgerEntry) -> EntryView:
+def _entry_view(library: LibraryVersion, entry: LedgerEntry, id: str) -> EntryView:
     if entry.flow_class == "internal":
         return EntryView(
+            id=id,
             key="move",
             text=_entry_text(library, entry, "move"),
             amount=entry.amount,
@@ -168,6 +173,7 @@ def _entry_view(library: LibraryVersion, entry: LedgerEntry) -> EntryView:
     else:
         signed, key = -entry.amount, "out"
     return EntryView(
+        id=id,
         key=key,
         text=_entry_text(library, entry, key),
         amount=signed,
@@ -235,7 +241,10 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
     ]
     return BankPart(
         accounts=accounts,
-        entries=[_entry_view(library, entry) for entry in reversed(book.entries)],
+        entries=[
+            _entry_view(library, entry, entry_id(book.month, index))
+            for index, entry in reversed(list(enumerate(book.entries)))
+        ],
         entries_empty=_text(library, "entries_empty"),
         directions=[_direction(state, source, active, set_up) for source in TARGETS],
     )

@@ -1,7 +1,9 @@
 slice account
 slice belongings
+slice explain
 slice life
 slice money
+slice phone
 slice playtest
 slice year
 section core order=0 owner=kernel
@@ -13,6 +15,7 @@ section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
+section phone order=40 owner=phone
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
@@ -28,8 +31,10 @@ fact content_flags order=40 owner=life
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
+view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
+view_part phone owner=phone PhonePart
 view_part room owner=belongings RoomPart
 view_part start owner=life StartPart
 view_part wellbeing owner=life WellbeingPart

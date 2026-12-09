@@ -49,6 +49,7 @@
       {
         "amount": 23,
         "amount_text": "+23 kr",
+        "id": "2-1",
         "key": "rate",
         "text": "Rente du har fått"
       }
@@ -80,6 +81,26 @@
     "year": 2026
   },
   "event": null,
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "2-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Banken betaler 2,87 % rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."
+          },
+          {
+            "amount": 23,
+            "amount_text": "+23 kr",
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          }
+        ]
+      }
+    ],
+    "results": []
+  },
   "gift": null,
   "hub": {
     "chips": [
@@ -121,6 +142,11 @@
   "nickname": "Mak",
   "no_effect_actions": [],
   "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i februar",
+    "rows": []
+  },
   "plan_version": 0,
   "playthrough_id": "2334823f-1172-53d0-8c51-af4fd243e084",
   "results": [],

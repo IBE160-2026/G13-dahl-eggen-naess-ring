@@ -9,8 +9,11 @@
 // After the event, «Fortsett til februar» credits the savings interest: «Denne måneden»
 // shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
 // amount. The bank and the hub with the chip and the sheet are checked at every width with
-// axe, for horizontal scroll and for the one live region.
-import { expect, test, type Page } from "@playwright/test";
+// axe, for horizontal scroll and for the one live region. Each bank row has its «Hvorfor?»
+// (Story 9.1): the move is explained by its rule, and February's interest by its rule and
+// the January choice that put the money in savings, with the same amount as the row; the
+// bank is checked again with the interest's explanation open.
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
@@ -58,6 +61,11 @@ async function throughTheGift(page: Page): Promise<string> {
   return email;
 }
 
+/** A bank row's own line (key, text, amount), without the «Hvorfor?» under it. */
+function rowLine(row: Locator): Locator {
+  return row.locator(":scope > div").first();
+}
+
 /** The kroner in an engine text such as «18 000 kr» (for comparing two texts only). */
 function kroner(text: string): number {
   return Number(text.replace(/[^\d]/g, ""));
@@ -72,10 +80,10 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   const requests = watchRequests(page, baseURL!);
   const email = await throughTheGift(page);
 
-  // Hjem shows the tabs: only Hjem and Penger, never an unbuilt area.
+  // Hjem shows the tabs: only the built areas (Mobil since Story 5.1), never an unbuilt one.
   await page.setViewportSize({ width: 390, height: 800 });
   const tabs = page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true");
-  await expect(tabs.getByRole("link")).toHaveText(["Hjem", "Penger"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Hjem", "Mobil", "Penger"]);
   await tabs.getByRole("link", { name: "Penger" }).click();
 
   await expect(page).toHaveURL(/\/penger$/);
@@ -86,7 +94,9 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   const savings = kroner((await accounts.nth(1).textContent())!.replace(/^.*året/, ""));
   expect(savings).toBeGreaterThan(5000);
   const month = page.getByRole("region", { name: "Januar" });
-  await expect(month.getByRole("listitem").first()).toContainText("Flyttet til sparekontoen");
+  await expect(rowLine(month.getByRole("listitem").first())).toContainText(
+    "Flyttet til sparekontoen",
+  );
 
   const toCurrent = page.getByRole("button", { name: "Til brukskontoen" });
   await expect(toCurrent).toHaveAttribute("aria-pressed", "true");
@@ -128,9 +138,17 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(field).toBeFocused();
   await expect(field).not.toHaveAttribute("aria-invalid");
   await expect(accounts.first()).toHaveText(/1 000 kr$/);
-  await expect(month.getByRole("listitem").first()).toHaveText(
+  await expect(rowLine(month.getByRole("listitem").first())).toHaveText(
     `Flyttet til brukskontoen1${NBSP}000${NBSP}kr`,
   );
+  // The move's «Hvorfor?» names its rule; a transfer is never a choice.
+  const moveWhy = month.getByRole("listitem").first().getByRole("button", { name: "Hvorfor?" });
+  await moveWhy.press("Enter");
+  await expect(moveWhy).toHaveAttribute("aria-expanded", "true");
+  await expect(moveWhy).toBeFocused();
+  await expect(
+    page.locator(`[id="${await moveWhy.getAttribute("aria-controls")}"]`).getByRole("listitem"),
+  ).toHaveText(["Du flyttet pengene selv mellom kontoene dine."]);
 
   // The month's event waits: the bank is still reachable, and the repair needs 1 500 kr more.
   prepareEvent(email, "E-004");
@@ -193,9 +211,25 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   // The bank lists the interest as February's newest row.
   await tabs.getByRole("link", { name: "Penger" }).click();
   const february = page.getByRole("region", { name: "Februar" });
-  await expect(february.getByRole("listitem").first()).toHaveText(
-    `Rente du har fått+${earned}${NBSP}kr`,
-  );
+  const interestRow = february.getByRole("listitem").first();
+  await expect(rowLine(interestRow)).toHaveText(`Rente du har fått+${earned}${NBSP}kr`);
+  // Its «Hvorfor?»: the rule, then the one choice whose money earned it, with the row's
+  // amount (Story 9.1). The savings came from the gift's choice; the moves kept its cause.
+  const why = interestRow.getByRole("button", { name: "Hvorfor?" });
+  await why.press("Enter");
+  await expect(why).toHaveAttribute("aria-expanded", "true");
+  await expect(why).toBeFocused();
+  await expect(
+    page.locator(`[id="${await why.getAttribute("aria-controls")}"]`).getByRole("listitem"),
+  ).toHaveText([
+    `Banken betaler 2,87${NBSP}% rente i året på pengene på sparekontoen. Hver måned får du en tolvdel.`,
+    `I januar valgte du «Sett alt på sparekontoen»., +${earned}${NBSP}kr`,
+  ]);
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await why.press("Enter");
+  await expect(why).toHaveAttribute("aria-expanded", "false");
+  await expect(why).toBeFocused();
 
   expect(requests.offOrigin).toEqual([]);
 });

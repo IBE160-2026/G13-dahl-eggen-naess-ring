@@ -66,6 +66,31 @@ describe("Sheet", () => {
     expect(dialog().contains(document.activeElement)).toBe(true);
   });
 
+  it("is described by the elements `describedBy` lists, in order, so they are read on open", () => {
+    render(
+      <Sheet open title="Rente" describedBy="rente-intro rente-calc" onClose={() => {}}>
+        <p id="rente-intro">Banken betaler deg for å ha penger på sparekontoen.</p>
+        <ol id="rente-calc">
+          <li>25 660 kr</li>
+          <li>× 2,87 %</li>
+        </ol>
+        <button type="button">Skjønner</button>
+      </Sheet>,
+    );
+    expect(dialog()).toHaveAccessibleName("Rente");
+    expect(dialog()).toHaveAccessibleDescription(
+      /^Banken betaler deg for å ha penger på sparekontoen\.\s*25 660 kr\s*× 2,87 %$/,
+    );
+  });
+
+  it("has no description without `describedBy` (a form sheet's fields have labels)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await openSheet(user);
+    expect(dialog()).not.toHaveAttribute("aria-describedby");
+    expect(dialog()).toHaveAccessibleDescription("");
+  });
+
   it("closes on Esc and returns focus to the opener", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

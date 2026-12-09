@@ -6,6 +6,8 @@
 // options; the repair is locked and reads what it lacks. Choosing to live with the cracks
 // shows its result, and «Fortsett» leads to the hub («Hjem, januar», Story 2.6). Each gate
 // is checked at every width with axe, for horizontal scroll and for the one live region.
+// The result's «Hvorfor?» (Story 9.1) names the choice and says it set the wellbeing; the
+// choice moved no money, so there is no account line. It is checked open at every width.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -58,7 +60,9 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
 }) => {
   // Three setup gates, two gates at four widths with axe, and two reloads: WebKit gets the
   // slow-test budget, as in gift.spec.ts.
-  test.slow(browserName === "webkit");
+  // Firefox too since Story 5.1, whose inbox in the pane axe also checks at 1280 px
+  // (26-28 s alone, against a 30 s limit).
+  test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
   const email = await throughTheGift(page);
   prepareEvent(email, "E-004");
@@ -102,7 +106,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
   // A tap on the locked option sends nothing; the free option is chosen.
@@ -129,7 +133,20 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
+  await checkEveryWidth(page);
+
+  // «Hvorfor?» opens in place by key and keeps focus (Story 9.1).
+  await page.setViewportSize({ width: 390, height: 800 });
+  const why = page.getByRole("button", { name: "Hvorfor?" });
+  await why.press("Enter");
+  await expect(why).toHaveAttribute("aria-expanded", "true");
+  await expect(why).toBeFocused();
+  const panel = page.locator(`[id="${await why.getAttribute("aria-controls")}"]`);
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "I januar valgte du «Leve med sprekkene».",
+    "Trivselen endret seg fordi du valgte dette.",
+  ]);
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();

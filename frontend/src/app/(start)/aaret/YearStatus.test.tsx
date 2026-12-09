@@ -9,10 +9,13 @@ import { OFFLINE_MESSAGE, TRANSPORT_MESSAGE } from "@/shared/api/messages";
 import {
   COMPLETED_VIEW,
   HUB_VIEW,
+  NEW_COPY,
+  NEW_COPY_2,
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   YEAR_END_VIEW,
   envelope,
+  withNewRows,
 } from "@/shared/test/fixtures/envelopes";
 
 const replace = vi.fn();
@@ -79,6 +82,13 @@ describe("/aaret, Året", () => {
     }
     expect(screen.getByRole("link", { name: "Tilbake" })).toHaveAttribute("href", "/hjem");
     expect(screen.getByRole("group", { name: "Inn og ut per måned" })).toBeInTheDocument();
+  });
+
+  it("the Mobil tab carries its count of new messages here too (Story 5.1)", async () => {
+    await showYear(envelope(withNewRows(YEAR_END_VIEW, [NEW_COPY, NEW_COPY_2])));
+    for (const nav of screen.getAllByRole("navigation", { name: "Hovedmeny" })) {
+      expect(within(nav).getByRole("link", { name: "Mobil, 2 nye" })).toBeInTheDocument();
+    }
   });
 
   it("shows a completed life's last year", async () => {

@@ -3,7 +3,10 @@
 // flow is in avatar.spec.ts), see the gift, reload (same
 // amount), choose, see the result, «Fortsett» to the hub. Each gate is checked at every
 // width with axe, for horizontal scroll and for the one live region. The marker's fit is
-// checked at 320 px with a long nickname and with one just wider than the box.
+// checked at 320 px with a long nickname and with one just wider than the box. The
+// result's «Hvorfor?» (Story 9.1) opens in place by key, keeps focus, names the choice and
+// both accounts with the engine's amounts, and passes the same checks open; 320 px is the
+// CSS width of a 640 px window at 200 % zoom.
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -14,6 +17,7 @@ import {
 } from "./helpers";
 
 const LONG_NICKNAME = "Abcdefghijklmnop";
+const MINUS = "\u2212";
 
 function uniqueEmail(): string {
   return `e2e.gift.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@eksempel.no`;
@@ -99,9 +103,33 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   await checkEveryWidth(page);
+
+  // «Hvorfor?» (Story 9.1): by key, so WebKit, which doesn't focus a clicked button, also
+  // keeps focus on it.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const why = page.getByRole("button", { name: "Hvorfor?" });
+  await expect(why).toHaveAttribute("aria-expanded", "false");
+  await why.press("Enter");
+  await expect(why).toHaveAttribute("aria-expanded", "true");
+  await expect(why).toBeFocused();
+  const panel = page.locator(`[id="${await why.getAttribute("aria-controls")}"]`);
+  // The whole gift moved from the current account to savings.
+  const gift = amount!.replace(/^Du har fått /, "");
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "I januar valgte du «Sett alt på sparekontoen».",
+    `Brukskontoen, ${MINUS}${gift}`,
+    `Sparekontoen, +${gift}`,
+    "Trivselen endret seg fordi du valgte dette.",
+  ]);
+  await checkEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await why.press("Enter");
+  await expect(why).toHaveAttribute("aria-expanded", "false");
+  await expect(why).toBeFocused();
+  await expect(panel).toBeHidden();
 
   await page.getByRole("button", { name: "Fortsett" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();

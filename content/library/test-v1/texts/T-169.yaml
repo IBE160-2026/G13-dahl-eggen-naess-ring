@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1): the short label of an interest share held by money
+# the player moved under the transfer rule (system cause `transfer`). A draft the group
+# may polish.
+id: T-169
+version: 1
+kind: explain
+key: share.transfer
+placeholders: []
+text: "Penger du flyttet selv"

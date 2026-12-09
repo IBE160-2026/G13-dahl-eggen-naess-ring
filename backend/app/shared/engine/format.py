@@ -63,6 +63,18 @@ def format_signed_kroner(amount: int) -> str:
     return text if amount < 0 else f"+{text}"
 
 
+def format_month(month: int, *, open_month: int | None = None, start_year: int = 0) -> str:
+    """Game month `month`'s name in running text, «mars». Given the open month, it adds
+    the calendar year when `month` lies in another year than the open month («mars
+    2026», counted from config's `start_year`), so an earlier year's month never reads as
+    this year's (Story 9.1)."""
+    name = MONTH_NAMES[(month - 1) % 12].lower()
+    year = (month - 1) // 12
+    if open_month is None or year == (open_month - 1) // 12:
+        return name
+    return f"{name} {start_year + year}"
+
+
 def format_percent(rate: Decimal) -> str:
     """A rate as a percentage with a decimal comma: `Decimal("0.0287")` → «2,87 %»
     (U+00A0 before the sign), `Decimal("0.03")` → «3 %»."""

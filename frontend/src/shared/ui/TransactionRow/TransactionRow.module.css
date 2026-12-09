@@ -4,13 +4,17 @@
 }
 
 .row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
   padding: 10px 0;
   border-bottom: 1px solid var(--color-hairline-soft);
   font-size: 14px;
   font-weight: 600;
+}
+
+/* The key, the text and the amount; a row's «Hvorfor?» goes under it (Story 9.1). */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .row:last-child {

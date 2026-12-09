@@ -49,6 +49,7 @@
       {
         "amount": 19000,
         "amount_text": "+19 000 kr",
+        "id": "1-1",
         "key": "in",
         "text": "Penger inn"
       }
@@ -80,6 +81,21 @@
     "year": 2026
   },
   "event": null,
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "1-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Du fikk pengegaven da livet startet, og den kom inn på brukskontoen."
+          }
+        ]
+      }
+    ],
+    "results": []
+  },
   "gift": {
     "amount": 19000,
     "heading": "Du har fått 19 000 kr",
@@ -137,6 +153,11 @@
   "nickname": "Mak",
   "no_effect_actions": [],
   "pending": "setup_gift",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i januar",
+    "rows": []
+  },
   "plan_version": 0,
   "playthrough_id": "56d46d50-6cab-54ad-b235-2594799459a7",
   "results": [],

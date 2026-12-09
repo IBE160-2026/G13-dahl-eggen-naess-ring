@@ -375,6 +375,8 @@ export interface components {
          * @description A transaction row (DESIGN «Transaction row»): its key, text and amount.
          */
         EntryView: {
+            /** Id */
+            id: string;
             /**
              * Key
              * @enum {string}
@@ -467,6 +469,48 @@ export interface components {
             facts: components["schemas"]["EventFactView"][];
             /** Options */
             options: components["schemas"]["EventOptionView"][];
+        };
+        /**
+         * ExplainEntry
+         * @description «Hvorfor?» on one bank entry (surface 17).
+         */
+        ExplainEntry: {
+            /** Entry Id */
+            entry_id: string;
+            /** Lines */
+            lines: components["schemas"]["ExplainLine"][];
+        };
+        /**
+         * ExplainLine
+         * @description One line of an explanation: a text, with an amount beside it or none.
+         */
+        ExplainLine: {
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number | null;
+            /** Amount Text */
+            amount_text: string | null;
+        };
+        /**
+         * ExplainPart
+         * @description Every explanation of the open month (Story 9.1).
+         */
+        ExplainPart: {
+            /** Results */
+            results: components["schemas"]["ExplainResult"][];
+            /** Entries */
+            entries: components["schemas"]["ExplainEntry"][];
+        };
+        /**
+         * ExplainResult
+         * @description «Hvorfor?» on one result (surface 13).
+         */
+        ExplainResult: {
+            /** Result Id */
+            result_id: string;
+            /** Lines */
+            lines: components["schemas"]["ExplainLine"][];
         };
         /**
          * FactRow
@@ -695,6 +739,38 @@ export interface components {
             name: string;
         };
         /**
+         * MessageRowView
+         * @description One row of the inbox (surface 10), and the thread it opens (surface 11).
+         */
+        MessageRowView: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "info" | "event";
+            /** Sender Name */
+            sender_name: string;
+            /** Sender Initial */
+            sender_initial: string;
+            /**
+             * Sender Colour
+             * @enum {string}
+             */
+            sender_colour: "emma" | "friend" | "family" | "job" | "bank";
+            /** Text */
+            text: string;
+            /** Month */
+            month: number;
+            /** Month Label */
+            month_label: string;
+            /** Month Name */
+            month_name: string;
+            /** New */
+            new: boolean;
+        };
+        /**
          * NicknameRequest
          * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -711,6 +787,18 @@ export interface components {
             direction: "up" | "down" | "same";
             /** Text */
             text: string;
+        };
+        /**
+         * PhonePart
+         * @description The inbox (surface 10): its headings and every arrived message, newest month first.
+         */
+        PhonePart: {
+            /** New Heading */
+            new_heading: string;
+            /** Earlier Heading */
+            earlier_heading: string;
+            /** Rows */
+            rows: components["schemas"]["MessageRowView"][];
         };
         /** PlayerView */
         PlayerView: {
@@ -745,8 +833,10 @@ export interface components {
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
             event: components["schemas"]["EventPart"] | null;
+            explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
+            phone: components["schemas"]["PhonePart"] | null;
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
