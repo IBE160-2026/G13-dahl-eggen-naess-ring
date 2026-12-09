@@ -2,7 +2,7 @@
 title: 'Herding 5: hub sentence, sheet focus in WebKit, guard on macOS, review rules and Epic 2 cleanup'
 type: 'bugfix'
 created: '2026-12-08'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: 'c25beb9b42558c3f3215a0b1a098ef53c3f75559'
 review_loop_iteration: 0
@@ -111,6 +111,27 @@ Decisions (the user, 2026-12-08: «do what's best» on the proposed triage):
   - **KEEP:** the code stays as built. No revert or re-derivation, since it already met the amended intent.
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 1 | edge-case (claim) | `currentOpener()` is wider than the frozen #269 Decision | medium | WebKit focuses `<main tabindex="-1">` on the click, so the Decision as written fails the e2e tests in WebKit | intent_gap: the human approved widening the Decision (Spec Change Log); the code stays |
+| 2 | blind, edge-case | `lastPressed` is never cleared, so a screen-reader click or a later programmatic open picks a stale control | medium | `pointerdown` is recorded and never reset; a VoiceOver activation sends `click` without `pointerdown` | patch: recorded on `click`, cleared after the click's task and once read; two tests |
+| 3 | verification-gap | No test that a control inside a closed sheet is never the opener | low | Removing `!closest("dialog")` fails no test | patch: test (b) |
+| 4 | verification-gap | The macOS `gtimeout` path and the missing-tool line run in no workflow | low | CI runs `guard` on Linux only | defer |
+| 5 | blind | The A2 fact can't be followed in unattended `bmad-build-auto` | low | There is no human to ask in the loop | patch: the auto file stops and records it as blocked |
+| 6 | blind | `hub_for(event_waiting=False)` defaults to the old behaviour | low | A future caller that leaves it out brings #273 back | patch: required keyword |
+| 7 | blind | Spec 1.7's change-log line names no approver, and the herding 4 line quotes the old wording as current | low | Trace for sensor (A2) | patch |
+| 8 | blind | The README has no PowerShell form, and the reset command needs the project name | low | The same paragraph gives PowerShell forms | patch |
+| 9 | blind | The `ledger.month` resolution names no reset command | low | "Reset a local stack" with no command | patch: `docker compose down -v` |
+| 10 | blind | The guard's failure line has no install hint | low | The hint was only in a comment | patch |
+| 11 | blind | The e2e clicks don't say they are the WebKit regression check | low | A later edit could switch back to the keyboard | patch: comments, and `nickname.spec.ts`'s keyboard path is labelled deliberate |
+| 12 | blind | The frozen 401 line uses "couldn't decide" without defining it | false | `epics.md:783` (the source AC) uses the same words, and the herding 4 log defines them | reject |
+| 13 | blind | The `ledger.month` resolution depends on a deploy that hasn't happened | false | The playtest database doesn't exist yet, so it can't hold a row from before 2026-12-03 | reject |
+| 14 | blind | Listener HMR duplicates, shared test state, and the selector matches `[tabindex="-1"]` containers | low | Dev-only, the listener sets one variable, and a container that is also focused returns itself | reject |
+| 15 | edge-case | The selector leaves out `input`, `select`, `summary` and `[role=button]` openers | low | No sheet in the app opens from those | reject |
+| 16 | blind | The same two rules are copied into four TOML files | low | No named drift; the header comments say they're the same | reject |
+| 17 | blind | Retro A10 and `epic-2-retrospective` aren't tied to herding 5 | false | A10's row already says "partly done" (`in-progress`), and the retro stays `optional` until it runs | reject |
+| 18 | edge-case | Keyboard focus return is no longer tested in a real browser | false | `nickname.spec.ts` opens its sheet by keyboard in three browsers | reject |
 
 ## Verification
 

@@ -246,3 +246,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
   summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
   evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
+
+## Deferred from: code review of spec-gh-273-herding-sesjonslogg-issues-5.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-273-herding-sesjonslogg-issues-5.md`
+  summary: The `gtimeout` path and the missing-tool failure in `infra/check-playtest-mode.sh guard` (#234) run in no workflow; CI runs `guard` on Linux, where `timeout` exists.
+  evidence: Checked by hand only (PATH without `timeout`). Settle it with a CI step that runs `guard` with a shim PATH that has only `gtimeout`, or by someone running `guard` on a Mac.
