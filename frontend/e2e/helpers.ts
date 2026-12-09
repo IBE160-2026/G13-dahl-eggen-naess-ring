@@ -1,5 +1,6 @@
-// Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3), and the one
-// helper that writes game state behind the app's back (`prepareEvent`, Story 2.5).
+// Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3), and the helpers
+// that write game state behind the app's back (`prepareEvent`, Story 2.5;
+// `prepareMessages`, Story 5.1).
 import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
@@ -65,7 +66,10 @@ async function dropAriaElementReflection(page: Page) {
   });
 }
 
+/** Axe measures what is painted, so it waits for every animation to end first. The toast
+ *  drops in from 30 % opacity (Story 5.1), and WebKit often measured it mid-fade. */
 export async function expectNoSeriousAxeFindings(page: Page) {
+  await waitForAnimations(page);
   await dropAriaElementReflection(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const serious = results.violations.filter(
@@ -98,60 +102,46 @@ export function prepareEvent(email: string, eventId: string, version = 1): void 
       'month', (p.state->'core'->>'current_month')::int,
       'event', jsonb_build_object('source', 'library', 'id', :'event_id', 'version', :'version'::int)))
     FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
-  const out = execFileSync(
-    "docker",
-    [
-      "compose",
-      "exec",
-      "-T",
-      "db",
-      "psql",
-      "-U",
-      "lifemode",
-      "-d",
-      "lifemode",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-v",
-      `email=${email}`,
-      "-v",
-      `event_id=${eventId}`,
-      "-v",
-      `version=${version}`,
-    ],
-    { encoding: "utf8", input: sql },
-  ).trim();
+  runPsql(sql, { email, event_id: eventId, version: String(version) });
+}
+
+/** A message as the `phone` section stores it (Story 5.1): AD-8's stored-item shape, the
+ *  month it arrived and the parameters its text needs. */
+export type PreparedMessage = { id: string; month: number; params?: Record<string, string> };
+
+/** Runs `sql` with psql in the compose stack's `db` container; the values go in as psql
+ *  variables, never spliced into the SQL. One row must change. */
+function runPsql(sql: string, variables: Record<string, string>): void {
+  const args = ["compose", "exec", "-T", "db", "psql", "-U", "lifemode", "-d", "lifemode"];
+  args.push("-v", "ON_ERROR_STOP=1");
+  for (const [name, value] of Object.entries(variables)) args.push("-v", `${name}=${value}`);
+  const out = execFileSync("docker", args, { encoding: "utf8", input: sql }).trim();
   expect(out).toBe("UPDATE 1");
 }
 
 /** Sets this calendar year's BSU deposits to `deposited` in the playthrough of the user
  *  with `email` (Story 3.2): how an e2e test reaches the year's cap without a 27 500 kr
- *  gift. psql in the compose stack's `db` container, the values as psql variables, as
- *  `prepareEvent` does. */
+ *  gift. psql in the compose stack's `db` container, as `prepareEvent`. */
 export function setBsuDeposited(email: string, deposited: number): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{money,bsu,deposited}',
       to_jsonb(:'deposited'::int))
     FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
-  const out = execFileSync(
-    "docker",
-    [
-      "compose",
-      "exec",
-      "-T",
-      "db",
-      "psql",
-      "-U",
-      "lifemode",
-      "-d",
-      "lifemode",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-v",
-      `email=${email}`,
-      "-v",
-      `deposited=${deposited}`,
-    ],
-    { encoding: "utf8", input: sql },
-  ).trim();
-  expect(out).toBe("UPDATE 1");
+  runPsql(sql, { email, deposited: String(deposited) });
+}
+
+/** Replaces the `phone` section's messages in the playthrough of the user with `email`:
+ *  how an e2e test makes messages arrive until Story 5.2's selection step does. psql in
+ *  the compose stack's `db` container, as `prepareEvent`. */
+export function prepareMessages(email: string, messages: PreparedMessage[]): void {
+  const stored = messages.map(({ id, month, params }) => ({
+    source: "library",
+    id,
+    version: 1,
+    month,
+    params: params ?? {},
+  }));
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{phone}',
+      jsonb_build_object('messages', :'messages'::jsonb))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+  runPsql(sql, { email, messages: JSON.stringify(stored) });
 }

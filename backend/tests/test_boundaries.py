@@ -22,7 +22,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 BIN = Path(sys.executable).parent
-SLICES = ("account", "life", "money", "playtest")
+SLICES = ("account", "belongings", "life", "money", "phone", "playtest")
 SLICE_SHELL_MODULES = ("api", "models", "jobs", "cli")
 
 KERNEL_SHELL_TARGETS = (

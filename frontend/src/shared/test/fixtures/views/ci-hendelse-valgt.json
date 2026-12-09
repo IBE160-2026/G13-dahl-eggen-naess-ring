@@ -146,6 +146,11 @@
   "nickname": "Mak",
   "no_effect_actions": [],
   "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i april",
+    "rows": []
+  },
   "plan_version": 0,
   "playthrough_id": "ac5c94e5-495d-560e-890a-815b77023545",
   "results": [

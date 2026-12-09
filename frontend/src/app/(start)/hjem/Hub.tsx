@@ -20,25 +20,42 @@
 // interest sheet. The sheet keeps only the chip's kind and reads its lines from the hub on
 // screen, so a newer view (another month, another device) shows its own calculation, and
 // the sheet closes when that chip is gone. Wage and spending chips come with Epic 6, and
-// the sentence stays above the chips until then. The scene has no stickers until an area
-// is built. Below 768px the CTA is fixed above the tab bar; the page keeps 150px clear
-// under the focused control (EXPERIENCE «Focus not obscured»).
+// the sentence stays above the chips until then. Below 768px the CTA is fixed above the
+// tab bar; the page keeps 150px clear under the focused control (EXPERIENCE «Focus not
+// obscured»).
+//
+// Story 5.1: the phone. The scene has one sticker, a link to /mobil, built here from the
+// view's phone rows minus the ones opened in this page: «2 nye» (named «2 nye meldinger»)
+// with the coral dot, or «Mobil» with none new (UX-DR40). Below 1100px the message toast
+// (surface 09) comes first, while a new message is unopened and the toast hasn't been
+// closed this month; × or Esc closes it and moves focus to «Denne måneden». Its sentence
+// is announced with the hub's gate change (HjemStatus), never here.
+//
 // After «Ferdig for nå» on the year end (Story 4.1) a line says everything is saved; the
 // gate change reads it after the heading, so it has no live region of its own. The
 // timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
+import { Toast } from "@/features/phone/Toast";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
+import {
+  LOGGED_OUT_HREF,
+  MESSAGES_TAB,
+  newCountName,
+  newCountText,
+  SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
+import { closeToast, toastOf, unreadMessages, type PageSession } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneSticker } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
 import { InterestSheet } from "./InterestSheet";
@@ -49,6 +66,17 @@ export const MONTH_HEADING = "Denne måneden";
 type HubPart = NonNullable<PlayerView["hub"]>;
 type ChipKind = HubPart["chips"][number]["kind"];
 
+/** The phone sticker (UX-DR9, UX-DR40): the count of unopened new messages, or «Mobil». */
+export function phoneSticker(unread: number): SceneSticker {
+  return {
+    href: "/mobil",
+    text: unread > 0 ? newCountText(unread) : MESSAGES_TAB,
+    label: unread > 0 ? newCountName(unread) : undefined,
+    icon: { name: "msg", tone: "cobalt" },
+    newDot: unread > 0,
+  };
+}
+
 /** A hub chip's kind picks only its colour key: interest has the round one. */
 const CHIP_KEYS: Record<ChipKind, MoneyKey> = { interest: "rate" };
 
@@ -58,11 +86,21 @@ type HubProps = {
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
+  /** The page session: the phone's opened rows and the toast's closed month. */
+  session?: PageSession | null;
   /** The saved line after «Ferdig for nå» on the year end, or null. */
   saved?: string | null;
 };
 
-export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }: HubProps) {
+export function Hub({
+  view,
+  hub,
+  pendingAction,
+  offline,
+  chrome,
+  session = null,
+  saved = null,
+}: HubProps) {
   const router = useRouter();
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
@@ -70,6 +108,14 @@ export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }:
   // chip is gone the sheet closes (open=false), and its onClose clears the kind.
   const [sheetKind, setSheetKind] = useState<ChipKind | null>(null);
   const sheet = hub.chips.find((chip) => chip.kind === sheetKind)?.sheet ?? null;
+  const monthHeading = useRef<HTMLHeadingElement>(null);
+  const stickers = view.phone ? [phoneSticker(unreadMessages(view, session).length)] : [];
+  const toast = toastOf(view, session);
+
+  function onCloseToast() {
+    if (view.calendar) closeToast(view.calendar.month);
+    monthHeading.current?.focus();
+  }
 
   async function continueMonth() {
     if (saving || offline) return;
@@ -79,6 +125,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }:
 
   return (
     <div className={styles.hub}>
+      {toast && <Toast row={toast.row} more={toast.more} onClose={onCloseToast} />}
       <GateTop />
       <h1 tabIndex={-1} className={styles.hidden}>
         {hub.heading}
@@ -90,9 +137,12 @@ export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }:
         marker={hub.scene.marker}
         look={view.life?.look}
         room={view.room}
+        stickers={stickers}
       />
       <section className={styles.month} aria-labelledby="hub-month">
-        <h2 id="hub-month">{MONTH_HEADING}</h2>
+        <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
+          {MONTH_HEADING}
+        </h2>
         <p>{hub.summary}</p>
         {hub.chips.length > 0 && (
           <div className={styles.chips}>

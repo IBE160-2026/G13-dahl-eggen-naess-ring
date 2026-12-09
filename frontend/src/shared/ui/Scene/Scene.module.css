@@ -169,6 +169,7 @@
 
 /* The 28px round icon with a white glyph (DESIGN «Sticker»). */
 .stickerIcon {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -188,4 +189,18 @@
 
 .stickerIcon[data-tone="ink"] {
   background: var(--color-ink);
+}
+
+/* Something new (mockup `.stk .new`): a coral dot on the icon's corner, a white gap and an
+   ink ring, since coral alone is 2.5:1 (DESIGN «coral»). */
+.newDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-coral);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
 }

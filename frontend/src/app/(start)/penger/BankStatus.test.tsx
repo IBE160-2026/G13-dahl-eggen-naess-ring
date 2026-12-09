@@ -20,6 +20,8 @@ import {
   EMPTY_SOURCE_REASON,
   EVENT_ENVELOPE,
   HUB_VIEW,
+  NEW_COPY,
+  NEW_COPY_2,
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   BSU_TEXTS,
@@ -27,6 +29,7 @@ import {
   envelope,
   kr,
   withBsu,
+  withNewRows,
 } from "@/shared/test/fixtures/envelopes";
 
 const NBSP = " ";
@@ -496,6 +499,18 @@ describe("/penger, the bank", () => {
     await showBank(envelope(COMPLETED_VIEW));
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(flytt()).toHaveAccessibleDescription(first.locked_reason!);
+  });
+
+  it("has the inbox in the pane and the new messages' count on the Mobil tab (Story 5.1)", async () => {
+    await showBank(envelope(withNewRows(HUB_VIEW, [NEW_COPY, NEW_COPY_2])));
+    expect(
+      within(screen.getByRole("complementary", { name: "Mobilen" })).getAllByRole("link"),
+    ).toHaveLength(2);
+    const navs = screen.getAllByRole("navigation", { name: "Hovedmeny" });
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) {
+      expect(within(nav).getByRole("link", { name: "Mobil, 2 nye" })).toBeInTheDocument();
+    }
   });
 
   it("stays under the event gate: the transfer works there", async () => {
