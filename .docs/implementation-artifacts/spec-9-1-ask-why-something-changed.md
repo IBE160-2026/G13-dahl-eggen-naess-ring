@@ -21,7 +21,7 @@ context:
 Decisions (2026-12-09):
 - **Where:** on the result (surface 13) and on every transaction row in Penger (surface 17). The hub's interest chip keeps its (i) sheet, and `/aaret` gets nothing.
 - **What a result explains:** it names the choice («I {month} valgte du «{option}».»), then one line per account the result changed, with the amount beside the text. When there is a wellbeing chip, it adds one line saying the choice set it.
-- **What a bank entry explains:** a `system:` cause gets its rule text (kind `explain`, key = the cause name). A `choice:` cause names the choice. An interest entry also lists its shares.
+- **What a bank entry explains:** a `system:` cause gets its rule text (kind `explain`, key = `system.<cause name>`). A `choice:` cause names the choice. An interest entry also lists its shares.
 - **BSU comparison line:** not built. BSU (3.2, #307) isn't merged, and the in-play lines are on the cut list. A `deferred-work.md` entry records it.
 - **Texts:** T-160–T-179 (reserved on #294), marked as drafts, in `v1` and `test-v1`. An issue asks the group to approve them.
 
@@ -87,7 +87,7 @@ Decisions (2026-12-09):
 
 ## Implementation Notes
 
-- Texts T-160–T-167 are used (8 of the 20 reserved). They are drafts, and the group approves them through a `sesjonslogg` issue.
+- Texts T-160–T-170 are used (11 of the 20 reserved). They are drafts, and the group approves them through a `sesjonslogg` issue (#342). T-168–T-170 (`share.<name>`) came from the PR review.
 - **Deviation:** `lists.yaml` in `v1` and `test-v1` adds the placeholder `option`. Without it the content check refuses `{option}`.
 - **Deviation:** the PRD addendum's «Text schema» calls this "kind system cause". It now names kind `explain`, its keys and its placeholders, per CLAUDE.md (update the source in the same PR).
 - Bank rows use a compact form of `Why`: a small underlined text button over a paper-coloured panel. The mockup only shows the result's pill, so the compact form is our own design call. Account lines show signed amounts («−18 000 kr», «+18 000 kr»).
@@ -95,6 +95,8 @@ Decisions (2026-12-09):
 - The `ci-*.json` fixtures were dumped from a scratch database `lifemode_fixtures`. That left the local `lifemode` lives untouched.
 
 ## Spec Change Log
+
+- 2026-12-09, PR review of #345 (sarahnaess): the frozen Decisions line said the rule text's key is «the cause name». The code, the Tasks list, the PRD addendum and the spine use `system.<cause name>`. The human chose to change the block, not the code: the prefix keeps the rule texts apart from the kind's other keys (`choice`, `rest`, …) and lets the content check require one per name in `SYSTEM_CAUSES`. The intent is the same.
 
 ## Review Triage Log
 
@@ -123,6 +125,26 @@ Iteration 0 (2026-12-09). Layers: blind-hunter (BH), edge-case-hunter (EC), veri
 | 19 | BH | The wellbeing line doesn't say what changed | low | The frozen decision: one line saying the choice set it. The chip above shows the change | rejected (intent decides) |
 | 20 | BH | The `content_model.py` docstring has a ragged line break | low | «…Story\n4.1). Crisis events, the card warning,\n» | patch |
 | 21 | VG | The keying test would still pass if the old count key came back | low | Pre-verified. Adding a row keeps the old counted key the same | patch: extend the test with same-count rows under new ids |
+
+Iteration 1 (2026-12-09, PR review of #345 by sarahnaess). Lenses: adversarial (AD), edge-case hunter (EC), verification gap (VG). Log: `.logs/sarahnaess/949-2026-12-09-20-01-01-review-pr-345-story-9-1.md`.
+
+| # | Lens | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 22 | AD, EC | Row 4 again: an interest share held by `system:pengegave` reads the whole pengegave sentence, and it happens in today's game | high | A purchase option (`GiftOption.split` → `(0, price)`) leaves the rest of the gift under `system:pengegave`; the bank's transfer (`carry_parts=True`) carries it to savings; `test_money_engine.py` already showed `shares={system:pengegave: 12}`. Row 4's premise was wrong | patch: kind `explain` key `share.<name>` per system cause (T-168–T-170), used for a share held by a rule; slice test and a real-kernel test (Gaming-PC, rest to savings, next month) |
+| 23 | VG, AD | No test sees which choice a share line names: every multi-share test used one choice, and the F10 test compared a set with one string | medium | `_saved` built every part from E-001/1 | patch: distinct choices per part, ordered `(text, amount_text)` for 75/38 and the five-cause tie, and the F10 test zips `top_shares` with the lines |
+| 24 | AD | `_ids_match` used a set, so duplicates and order went unseen | low | `backend/tests/test_explain.py` | patch: ordered list, the bank's ids = explain's reversed |
+| 25 | AD | `ResultView` has no key, so an open panel would carry over to the next result | low | `HjemStatus.tsx` reused the instance | patch: `key={result.id}`. No test: no fixture has two results in a row |
+| 26 | AD, EC | Every bank row's «Hvorfor?» has the same accessible name, with nothing tying it to its row | medium | WCAG 2.4.6 | patch: `Why` takes `describedBy`; `TransactionRow` passes its text's id. Tested in `Why.test.tsx` and `BankStatus.test.tsx` |
+| 27 | AD | A line's text and amount run together when read aloud | low | «Brukskontoen−20 000 kr» | patch: a visually hidden «, » between them; unit and e2e expectations updated |
+| 28 | AD | `rule()` passes the savings rate to every system cause | low | Story 3.2's `bsu_interest` would read 2,87 % | patch: a rate only for a rule in the rate map (`savings_interest`) |
+| 29 | AD | The month (with its year) is formatted locally, and `lists.yaml` says `month` never carries a year | low | `phone` had its own copy too | patch: `format_month` in `shared/engine/format.py`, used by `explain` and `phone`; `lists.yaml` documents the year |
+| 30 | AD | `signed=False` is never used, and `amount`/`amount_text` may be null apart | low | `_line`, `ExplainLine` | patch: `signed` removed, a validator on `ExplainLine` |
+| 31 | AD, EC | `sprint-status` says `review`, the spec says `done` | low | The project sets done on the story branch | patch: `done` |
+| 32 | EC | Row 7 was half applied: EXPERIENCE Flow 4 kept the old line with the amount in the text | low | EXPERIENCE.md Flow 4 step 3 | patch: the line replaced |
+| 33 | AD | DESIGN.md has no «Hvorfor?» component, and the transaction row doesn't mention it | low | CLAUDE.md: update the source | patch: «Why» entry with both forms, transaction row amended |
+| 34 | EC | Frozen block «key = the cause name» vs `system.<name>` | low | Wording only | patch (human): the block changed, see the Spec Change Log |
+| 35 | AD | `_Texts.choice` assumes every choice is an event's; a non-event choice would fail the whole view | low | Only the gift and regular events record choices today (`life/engine/event.py`, `gift.py`) | defer: `deferred-work.md`; the story that records another kind gives it a label |
+| 36 | AD | Two choices of the same option in the same month would read the same share line | low | No producer: one event a month, and the gift is its own event | defer: `deferred-work.md`, with the first repeatable choice (activities) |
 
 ## Verification
 

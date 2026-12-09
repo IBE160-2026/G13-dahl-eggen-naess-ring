@@ -890,8 +890,11 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_earned",
     "interest_charged",
 )
-# «Hvorfor?»'s keys (Story 9.1): `system.<name>` for every rule in `SYSTEM_CAUSES`.
+# «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
+# sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
+# in an interest entry).
 EXPLAIN_SYSTEM_KEYS: tuple[str, ...] = tuple(f"system.{name}" for name in sorted(SYSTEM_CAUSES))
+EXPLAIN_SHARE_KEYS: tuple[str, ...] = tuple(f"share.{name}" for name in sorted(SYSTEM_CAUSES))
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",
     "rest",
@@ -899,6 +902,7 @@ EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "account.savings",
     "wellbeing",
     *EXPLAIN_SYSTEM_KEYS,
+    *EXPLAIN_SHARE_KEYS,
 )
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
@@ -1027,9 +1031,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "phone": ("inbox.new", "inbox.earlier"),
     # «Hvorfor?» (surface 14, Story 9.1): the line naming a choice, the sum of the shares
     # after the three largest, the two accounts a result changed, the line saying a choice
-    # set the wellbeing change, and one rule text per system cause (F10: a story that adds
-    # a name to `SYSTEM_CAUSES` adds its text). Every amount is a view field beside the
-    # text, never a placeholder (AD-13).
+    # set the wellbeing change, and one rule text and one share label per system cause
+    # (F10: a story that adds a name to `SYSTEM_CAUSES` adds both). Every amount is a view
+    # field beside the text, never a placeholder (AD-13).
     "explain": EXPLAIN_TEXT_KEYS,
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
@@ -1144,6 +1148,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         ("explain", key): frozenset({"rate"} if key == "system.savings_interest" else ())
         for key in EXPLAIN_SYSTEM_KEYS
     },
+    **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
 }
 
 

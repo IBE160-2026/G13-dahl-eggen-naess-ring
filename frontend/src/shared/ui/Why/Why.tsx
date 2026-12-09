@@ -5,7 +5,10 @@
 // with the engine's amount beside it; nothing here computes a figure (NFR-4). It has no
 // live region: the player opened it and reads on. With no lines there is nothing to
 // explain, so nothing shows. `compact` is the bank row's form: a small text button over a
-// soft panel, since the row already sits on a white card.
+// soft panel, since the row already sits on a white card. Every bank row has a button of
+// the same name, so the row passes its text's id as `describedBy` and a screen reader says
+// which row the button belongs to. Between a line's text and its amount a visually hidden
+// comma keeps them apart when read aloud.
 import { useId, useState } from "react";
 import type { components } from "@/shared/api/schema";
 import { buttonClassName } from "@/shared/ui/Button/Button";
@@ -21,9 +24,11 @@ type WhyProps = {
   lines: readonly WhyLine[];
   /** The bank row's small form. */
   compact?: boolean;
+  /** The id of the text the button belongs to (the bank row's), read as its description. */
+  describedBy?: string;
 };
 
-export function Why({ lines, compact = false }: WhyProps) {
+export function Why({ lines, compact = false, describedBy }: WhyProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   if (lines.length === 0) return null;
@@ -37,6 +42,7 @@ export function Why({ lines, compact = false }: WhyProps) {
         className={toggle}
         aria-expanded={open}
         aria-controls={panelId}
+        aria-describedby={describedBy}
         onClick={() => setOpen((shown) => !shown)}
       >
         <Icon name="q" size="sm" />
@@ -48,7 +54,10 @@ export function Why({ lines, compact = false }: WhyProps) {
             <li key={`${index}:${line.text}`}>
               <span className={styles.text}>{line.text}</span>
               {line.amount_text !== null && (
-                <span className={styles.amount}>{line.amount_text}</span>
+                <>
+                  <span className={styles.hidden}>, </span>
+                  <span className={styles.amount}>{line.amount_text}</span>
+                </>
               )}
             </li>
           ))}

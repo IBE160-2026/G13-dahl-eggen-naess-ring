@@ -223,7 +223,7 @@ test("the bank moves money, refuses at the field, works under the event gate, an
     page.locator(`[id="${await why.getAttribute("aria-controls")}"]`).getByRole("listitem"),
   ).toHaveText([
     `Banken betaler 2,87${NBSP}% rente i året på pengene på sparekontoen. Hver måned får du en tolvdel.`,
-    `I januar valgte du «Sett alt på sparekontoen».+${earned}${NBSP}kr`,
+    `I januar valgte du «Sett alt på sparekontoen»., +${earned}${NBSP}kr`,
   ]);
   await checkEveryWidth(page);
   await page.setViewportSize({ width: 390, height: 800 });

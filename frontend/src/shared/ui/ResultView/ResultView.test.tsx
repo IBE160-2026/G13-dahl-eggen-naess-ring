@@ -90,7 +90,9 @@ describe("ResultView", () => {
       within(panel)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(why.map((line) => `${line.text}${line.amount_text ?? ""}`));
+    ).toEqual(
+      why.map((line) => (line.amount_text ? `${line.text}, ${line.amount_text}` : line.text)),
+    );
     expect(panel).not.toHaveAttribute("aria-live");
   });
 

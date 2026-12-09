@@ -157,6 +157,8 @@ describe("/penger, the bank", () => {
       const row = within(rows[index]);
       const why = row.getByRole("button", { name: WHY_LABEL });
       expect(why).toHaveAttribute("aria-expanded", "false");
+      // Every row's button has the same name; its description says which row it is.
+      expect(why).toHaveAccessibleDescription(entry.text);
       await user.click(why);
       expect(why).toHaveAttribute("aria-expanded", "true");
       expect(why).toHaveFocus();
@@ -166,7 +168,9 @@ describe("/penger, the bank", () => {
         within(panel)
           .getAllByRole("listitem")
           .map((item) => item.textContent),
-      ).toEqual(lines.map((line) => `${line.text}${line.amount_text ?? ""}`));
+      ).toEqual(
+        lines.map((line) => (line.amount_text ? `${line.text}, ${line.amount_text}` : line.text)),
+      );
     }
     // The pengegave's row is explained by its rule, the gift's rows by the choice.
     expect(rows.at(-1)).toHaveTextContent(EXPLAIN.entries[0].lines[0].text);

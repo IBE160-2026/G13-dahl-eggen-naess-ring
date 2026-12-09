@@ -120,8 +120,8 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   const gift = amount!.replace(/^Du har fått /, "");
   await expect(panel.getByRole("listitem")).toHaveText([
     "I januar valgte du «Sett alt på sparekontoen».",
-    `Brukskontoen${MINUS}${gift}`,
-    `Sparekontoen+${gift}`,
+    `Brukskontoen, ${MINUS}${gift}`,
+    `Sparekontoen, +${gift}`,
     "Trivselen endret seg fordi du valgte dette.",
   ]);
   await checkEveryWidth(page);

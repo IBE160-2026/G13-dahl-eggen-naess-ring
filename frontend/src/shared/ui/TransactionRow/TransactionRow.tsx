@@ -3,7 +3,8 @@
 // key is square for money in and out, round for interest, and muted for a move between the
 // player's own accounts, which has no sign. The text and the amount come from the engine;
 // the key only repeats them. It is a list item: the caller owns the list. With `why` (Story
-// 9.1) the row's «Hvorfor?» sits under it, in its compact form.
+// 9.1) the row's «Hvorfor?» sits under it, in its compact form, described by the row's text.
+import { useId } from "react";
 import { Why, type WhyLine } from "@/shared/ui/Why/Why";
 import styles from "./TransactionRow.module.css";
 
@@ -19,14 +20,17 @@ type TransactionRowProps = {
 };
 
 export function TransactionRow({ entryKey, text, amount, why }: TransactionRowProps) {
+  const textId = useId();
   return (
     <li className={styles.row}>
       <div className={styles.line}>
         <span className={styles.key} data-key={entryKey} aria-hidden="true" />
-        <span className={styles.text}>{text}</span>
+        <span id={textId} className={styles.text}>
+          {text}
+        </span>
         <span className={styles.amount}>{amount}</span>
       </div>
-      {why && <Why lines={why} compact />}
+      {why && <Why lines={why} compact describedBy={textId} />}
     </li>
   );
 }

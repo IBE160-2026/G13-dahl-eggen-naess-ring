@@ -17,32 +17,29 @@ config, and builds every line from the cause links stored there, never re-derivi
   rule text (`explain` text `system.<name>`; the content check wants one for every name
   in `SYSTEM_CAUSES`). An entry split over a balance's parts (interest) then lists its
   stored shares: the three largest by cause, ties to the earliest cause, and «Resten»
-  with the sum of the others, so the lines add up to the entry exactly (FR-36). An entry
-  booked before the shares were kept has none, so it shows the rule line alone.
+  with the sum of the others, so the lines add up to the entry exactly (FR-36). A share
+  held by a choice names the choice; one held by a rule gets the rule's short label
+  (`share.<name>`, «Pengegaven»), never its whole rule sentence. An entry booked before
+  the shares were kept has none, so it shows the rule line alone.
 
 A choice is named through the `month` and `option` placeholders and a rule through
-`rate` (config's yearly savings rate, `system.savings_interest` only); nothing else is a
-placeholder. `month` is the choice's month name («januar»), with its calendar year when
-that differs from the open month's («januar 2026»), so a share from an earlier year
-never reads as this year's. The part is null with no
-playthrough. The BSU comparison line is not built (it is on the cut list).
-`explain` imports only `app.shared`.
+`rate` (the rule's yearly rate from config, `system.savings_interest` only); nothing
+else is a placeholder. `month` is the choice's month name from `format_month`
+(«januar»), with its calendar year when that differs from the open month's («januar
+2026»), so a share from an earlier year never reads as this year's. Every choice today
+is an event's (the gift or a regular event); a story that records another kind of
+choice gives it a label here. The part is null with no playthrough. The BSU comparison
+line is not built (it is on the cut list). `explain` imports only `app.shared`.
 """
 
 from collections.abc import Mapping
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import (
-    MONTH_NAMES,
-    format_kroner,
-    format_percent,
-    format_signed_kroner,
-    render,
-)
+from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
 from app.shared.engine.ledger import (
     CHOICE,
     SYSTEM,
@@ -53,7 +50,6 @@ from app.shared.engine.ledger import (
 )
 from app.shared.engine.results import ResultEntry, ResultsSection
 from app.shared.engine.state import section
-from app.shared.engine.view import MONTHS_PER_YEAR
 
 EXPLAIN_TEXTS = "explain"
 # How many shares an explanation lists before it sums the rest (FR-36).
@@ -68,6 +64,12 @@ class ExplainLine(BaseModel):
     # with no amount (the choice, the rule, the wellbeing line).
     amount: int | None
     amount_text: str | None
+
+    @model_validator(mode="after")
+    def _amount_has_its_text(self) -> "ExplainLine":
+        if (self.amount is None) != (self.amount_text is None):
+            raise ValueError("a line has an amount and its text, or neither")
+        return self
 
 
 class ExplainResult(BaseModel):
@@ -135,11 +137,8 @@ class _Texts:
     def month_name(self, month: int) -> str:
         """Game month `month` as «januar», or «januar 2026» when its calendar year isn't
         the open month's (the year from config `start_year`, as the calendar has it)."""
-        name = MONTH_NAMES[(month - 1) % MONTHS_PER_YEAR].lower()
-        year = (month - 1) // MONTHS_PER_YEAR
-        if year == (self.month - 1) // MONTHS_PER_YEAR:
-            return name
-        return f"{name} {self.config.figures.start_year.value + year}"
+        start_year = self.config.figures.start_year.value
+        return format_month(month, open_month=self.month, start_year=start_year)
 
     def choice(self, record: ChoiceRecord) -> str:
         """«I januar valgte du «…».»: the choice's month and its option's text."""
@@ -148,25 +147,38 @@ class _Texts:
         return self.text("choice", {"month": self.month_name(record.month), "option": text})
 
     def rule(self, name: str) -> str:
-        rate = format_percent(self.config.figures.savings_interest_rate.value)
-        return self.text(f"system.{name}", {"rate": rate})
+        """The rule's sentence; `{rate}` is filled only for a rule with a rate."""
+        rates = {"savings_interest": self.config.figures.savings_interest_rate.value}
+        params = {"rate": format_percent(rates[name])} if name in rates else {}
+        return self.text(f"system.{name}", params)
+
+    def _parts(self, cause: str) -> tuple[str, str]:
+        kind, _, rest = cause.partition(":")
+        if kind not in (CHOICE, SYSTEM):
+            raise ValueError(f"{cause!r} isn't a cause key")
+        return kind, rest
 
     def cause(self, cause: str) -> str:
         """The line naming a cause: a choice by its month and option, a rule by its text.
         The cause-link check (F10) keeps every choice cause pointing to a record."""
-        kind, _, rest = cause.partition(":")
+        kind, rest = self._parts(cause)
         if kind == CHOICE:
             return self.choice(self.records[int(rest)])
-        if kind == SYSTEM:
-            return self.rule(rest)
-        raise ValueError(f"{cause!r} isn't a cause key")
+        return self.rule(rest)
+
+    def share(self, cause: str) -> str:
+        """The label of a share held by `cause`: a choice as in `cause`, a rule by its
+        short label («Pengegaven»), since the share sits under the entry's own rule line."""
+        kind, rest = self._parts(cause)
+        if kind == CHOICE:
+            return self.choice(self.records[int(rest)])
+        return self.text(f"share.{rest}")
 
 
-def _line(text: str, amount: int | None = None, *, signed: bool = True) -> ExplainLine:
+def _line(text: str, amount: int | None = None) -> ExplainLine:
     if amount is None:
         return ExplainLine(text=text, amount=None, amount_text=None)
-    shown = format_signed_kroner(amount) if signed else format_kroner(amount)
-    return ExplainLine(text=text, amount=amount, amount_text=shown)
+    return ExplainLine(text=text, amount=amount, amount_text=format_signed_kroner(amount))
 
 
 def _sign(entry: LedgerEntry) -> int:
@@ -194,7 +206,7 @@ def explain_entry(entry: LedgerEntry, texts: _Texts) -> list[ExplainLine]:
     if entry.shares:
         sign = _sign(entry)
         shown, rest = top_shares(entry.shares)
-        lines += [_line(texts.cause(cause), sign * share) for cause, share in shown]
+        lines += [_line(texts.share(cause), sign * share) for cause, share in shown]
         if rest:
             lines.append(_line(texts.text("rest"), sign * rest))
     return lines

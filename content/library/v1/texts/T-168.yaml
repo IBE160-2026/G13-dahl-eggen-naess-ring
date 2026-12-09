@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1): the short label of an interest share held by the
+# pengegave (system cause `pengegave`), for gift money that was never tied to a choice,
+# such as what is left after a purchase. A draft the group may polish.
+id: T-168
+version: 1
+kind: explain
+key: share.pengegave
+placeholders: []
+text: "Pengegaven"

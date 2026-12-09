@@ -52,11 +52,11 @@ def _view(kernel: Kernel, state: Any) -> Any:
 
 
 def _ids_match(shown: Any) -> None:
+    """One explanation per result and per bank row, under the same ids and in the same
+    order: the bank lists the month's entries newest first, `explain` oldest first."""
     assert [r.result_id for r in shown.explain.results] == [r.id for r in shown.results]
-    explained = {entry.entry_id for entry in shown.explain.entries}
-    assert [row.id for row in shown.bank.entries] == sorted(
-        explained, key=lambda id: -int(id.split("-")[1])
-    )
+    explained = [entry.entry_id for entry in shown.explain.entries]
+    assert [row.id for row in shown.bank.entries] == explained[::-1]
 
 
 def test_the_gift_result_and_its_rows_are_explained(kernel: Kernel) -> None:
@@ -95,6 +95,32 @@ def test_next_months_interest_traces_back_to_the_gift_choice(kernel: Kernel) -> 
     assert lines[0].text == f"Regel 2,87{NBSP}%."
     assert [(line.text, line.amount) for line in lines[1:]] == [
         ("I januar: «Spar alt».", entry.amount)
+    ]
+
+
+def test_gift_money_left_after_a_purchase_holds_its_share_by_a_short_label(
+    kernel: Kernel,
+) -> None:
+    # Gaming-PC (18 495 kr) of a 20 000 kr gift: the 1 505 kr left keeps the pengegave's
+    # cause. Moved to savings in the bank with its causes, it holds next month's interest,
+    # whose share line reads the rule's short label, not its whole sentence.
+    state = _past_gift(kernel, option=6)
+    action = TransferAction(type="transfer", source="current", amount=1505)
+    state = apply(state, action, content_set(), SEED, kernel)
+    version = section(state, GameCore).plan_version
+    state = apply(
+        state, ContinueAction(type="continue", plan_version=version), content_set(), SEED, kernel
+    )
+    assert cause_link_errors(state) == []
+    book = section(state, LedgerSection)
+    (index,) = [i for i, e in enumerate(book.entries) if e.flow_class == "interest"]
+    entry = book.entries[index]
+    assert entry.shares == {"system:pengegave": entry.amount}
+    shown = _view(kernel, state)
+    _ids_match(shown)
+    assert [(line.text, line.amount) for line in shown.explain.entries[index].lines] == [
+        (f"Regel 2,87{NBSP}%.", None),
+        ("Andel share.pengegave.", entry.amount),
     ]
 
 

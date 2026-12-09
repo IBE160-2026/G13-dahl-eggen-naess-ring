@@ -286,3 +286,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
   summary: «Hvorfor?» has no BSU comparison line («I BSU ville dette vært …») on savings interest.
   evidence: BSU (Story 3.2, #307) isn't merged, and the in-play lines are on the cut list (epics Story 9.1). If the team keeps those lines, Story 3.2 or a later one adds the line to the `explain` part's interest explanation in `backend/app/features/explain/engine/view.py`, with the BSU rate from config and the figure as a view field beside the text (AD-13).
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: «Hvorfor?» names a choice through its event's option (`_Texts.choice` in `backend/app/features/explain/engine/view.py`). A choice that isn't an event's (an activity, a one-off shift, an hours offer, the moped sale, per the spine's «Choice ids») would raise `ContentIdMissing` and fail the whole `GET /api/game` view.
+  evidence: PR review of #345, 2026-12-09 (adversarial lens). Only the gift and regular events call `record_choice` today. Settled by the first story that records another kind of choice giving it a label in `explain` (for example a `kind` on `ChoiceRecord` and one label per kind), with a test.
+- source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
+  summary: Two choices of the same option in the same month would read the same share line on an interest entry, with different amounts.
+  evidence: PR review of #345, 2026-12-09. No producer today: one event a month, and the gift is its own event. Settled when repeatable choices arrive (activities, Epic 6) by merging shares with the same label or naming them apart.

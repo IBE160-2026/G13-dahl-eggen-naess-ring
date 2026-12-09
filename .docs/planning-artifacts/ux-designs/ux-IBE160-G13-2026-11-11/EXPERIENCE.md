@@ -326,7 +326,7 @@ Edge: he can't afford the concert → it shows the missing amount and can't be p
 
 1. 10: Banken: «Sparepengene dine har tjent over 50 kr i rente.» It comes in June, the first month the interest so far passes 50 kr (FR-55).
 2. 17: he taps «Hvorfor?» on the interest line.
-3. **Climax:** it links the interest to his own choice: «I januar satte du 5 000 kr av pengegaven på sparekontoen.» The interest sheet shows 5 048 kr × 2,87 % ÷ 12 ≈ 12 kr this month (12,07 kr, rounded). (The figures follow rule 2 from Flow 1's deposit; the engine computes the real ones, and the month text comes from its formatter, AD-13.) As built (Story 9.1, 2026-12-09): the line names the option he picked, «I januar valgte du «Sett alt på sparekontoen».», with that choice's share of the interest beside it as the engine's amount («+12 kr»), never inside the text (AD-13); a choice from an earlier year also names its year («januar 2026»).
+3. **Climax:** it links the interest to his own choice: «I januar valgte du «Sett alt på sparekontoen».», with that choice's share of the interest beside it as the engine's amount, «+12 kr», never inside the text (AD-13). A choice from an earlier year also names its year («januar 2026»), and gift money no choice moved (what was left after a purchase) shows as «Pengegaven». The interest sheet shows 5 048 kr × 2,87 % ÷ 12 ≈ 12 kr this month (12,07 kr, rounded). (The figures follow rule 2 from Flow 1's deposit; the engine computes the real ones, and the month text comes from its formatter, AD-13. Line updated in Story 9.1, 2026-12-09.)
 4. The sheet points on: «Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.»
 5. 19: on Året, the blue interest strip shows it month by month.
 

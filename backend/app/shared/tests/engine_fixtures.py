@@ -24,6 +24,7 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
     MONEY_ENTRY_KINDS,
     UNLOCK_OPTIONS,
@@ -267,6 +268,7 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS
     ),
+    *(("explain", key, f"Andel {key}.") for key in EXPLAIN_SHARE_KEYS),
 ]
 
 # The FR-18 table as in config v1 (Story 4.1).

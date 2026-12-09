@@ -217,6 +217,7 @@ export function HjemStatus() {
           <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
         ) : result ? (
           <ResultView
+            key={result.id}
             result={result}
             calendar={view.calendar}
             look={view.life?.look}
