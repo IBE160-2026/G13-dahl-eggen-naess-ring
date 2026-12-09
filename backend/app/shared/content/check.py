@@ -21,6 +21,11 @@ A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.
 its texts are shown as written, so they hold no placeholder. `room_errors` is the
 library-level rule (PRD addendum «Room state schema»): for every combination of the flags
 a layer's states name, exactly one of its states matches.
+
+A message (Story 5.1) names a sender from `lists.yaml`. Every game text, in every item,
+falls under the nickname-genitive rule (FR-54): the nickname placeholder directly
+followed by «s», «'» or «’» fails, since no ending reads right for every nickname the
+rules allow; texts say «du» or «din» instead.
 """
 
 import re
@@ -45,6 +50,7 @@ from app.shared.engine.content_model import (
     GiftEvent,
     LibraryManifest,
     Lists,
+    Message,
     Option,
     RoomState,
     TextItem,
@@ -56,7 +62,9 @@ from app.shared.engine.kernel import EffectHandler
 EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
 
-Kind = Literal["config_manifest", "figures", "library_manifest", "lists", "event", "text", "room"]
+Kind = Literal[
+    "config_manifest", "figures", "library_manifest", "lists", "event", "text", "room", "message"
+]
 
 MODELS: dict[Kind, type[BaseModel]] = {
     "config_manifest": ConfigManifest,
@@ -65,6 +73,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "lists": Lists,
     "text": TextItem,
     "room": RoomState,
+    "message": Message,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -106,6 +115,8 @@ AMOUNT = re.compile(
     r"|\b\d{5,}\b"
 )
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+# The nickname with a genitive ending (FR-54): «{nickname}s», «{nickname}'», «{nickname}’».
+GENITIVE = re.compile(r"\{\s*nickname\s*\}([s'’])")
 
 
 @dataclass(frozen=True)
@@ -290,6 +301,13 @@ def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
             )
             # «2000 kr» is an amount, not a year: one clear message, not two.
             stripped = AMOUNT.sub(" ", stripped)
+        genitive = GENITIVE.search(text)
+        if genitive:
+            errors.append(
+                f"{where}: the nickname can't take a genitive ending "
+                f"(«{genitive.group(0)}»); no ending reads right for every nickname, "
+                "so write «du» or «din» instead"
+            )
         if YEAR.search(stripped):
             errors.append(
                 f"{where}: game text can't write a year (a number 1900-2099 counts as one); "
@@ -465,8 +483,20 @@ def _gift_placeholder_errors(event: GiftEvent) -> list[str]:
 _RAW_EVENT_TEXT = re.compile(r"^options\[\d+\]\.(result|marker|effects\[\d+\]\.text)$")
 
 
+# The placeholders the phone's copy of an event fills in its `sender.text` (Story 5.1).
+_SENDER_TEXT_PLACEHOLDERS = frozenset({"nickname", "month"})
+
+
 def _event_placeholder_errors(event: Event) -> list[str]:
     errors = []
+    if event.sender is not None:
+        for token in PLACEHOLDER.findall(event.sender.text):
+            name = _placeholder_name(token)
+            if name not in _SENDER_TEXT_PLACEHOLDERS:
+                errors.append(
+                    f"sender.text: the phone's copy can't use {{{name}}} "
+                    f"(allowed: {', '.join(sorted(_SENDER_TEXT_PLACEHOLDERS))})"
+                )
     for where, text in game_texts(event):
         if not _RAW_EVENT_TEXT.match(where):
             continue
@@ -580,6 +610,13 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
     return errors
 
 
+def _message_errors(item: Message, lists: Lists | None) -> list[str]:
+    """The sender is in `lists.yaml`."""
+    if lists is not None and item.sender not in {sender.id for sender in lists.senders}:
+        return [f"sender: {item.sender!r} isn't a sender in lists.yaml"]
+    return []
+
+
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound
 # keeps a content slip from making the check explode.
 ROOM_MAX_LAYER_FLAGS = 10
@@ -657,5 +694,8 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, RoomState):
         errors += _room_state_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, Message):
+        errors += _message_errors(item, ctx.lists)
         errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

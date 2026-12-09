@@ -695,6 +695,38 @@ export interface components {
             name: string;
         };
         /**
+         * MessageRowView
+         * @description One row of the inbox (surface 10), and the thread it opens (surface 11).
+         */
+        MessageRowView: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "info" | "event";
+            /** Sender Name */
+            sender_name: string;
+            /** Sender Initial */
+            sender_initial: string;
+            /**
+             * Sender Colour
+             * @enum {string}
+             */
+            sender_colour: "emma" | "friend" | "family" | "job" | "bank";
+            /** Text */
+            text: string;
+            /** Month */
+            month: number;
+            /** Month Label */
+            month_label: string;
+            /** Month Name */
+            month_name: string;
+            /** New */
+            new: boolean;
+        };
+        /**
          * NicknameRequest
          * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -711,6 +743,18 @@ export interface components {
             direction: "up" | "down" | "same";
             /** Text */
             text: string;
+        };
+        /**
+         * PhonePart
+         * @description The inbox (surface 10): its headings and every arrived message, newest month first.
+         */
+        PhonePart: {
+            /** New Heading */
+            new_heading: string;
+            /** Earlier Heading */
+            earlier_heading: string;
+            /** Rows */
+            rows: components["schemas"]["MessageRowView"][];
         };
         /** PlayerView */
         PlayerView: {
@@ -747,6 +791,7 @@ export interface components {
             event: components["schemas"]["EventPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
             life: components["schemas"]["LifePart"] | null;
+            phone: components["schemas"]["PhonePart"] | null;
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;

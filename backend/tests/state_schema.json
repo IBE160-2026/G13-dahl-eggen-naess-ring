@@ -1,6 +1,46 @@
 {
   "schema": {
     "$defs": {
+      "ArrivedMessage": {
+        "description": "A message that arrived in `month`, with the formatted figures its text uses.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "maximum": 60,
+            "minimum": 1,
+            "title": "Month",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "source": {
+            "const": "library",
+            "default": "library",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "month"
+        ],
+        "title": "ArrivedMessage",
+        "type": "object"
+      },
       "Balance": {
         "description": "One account: its amount and the part of it each cause holds.",
         "properties": {
@@ -485,6 +525,21 @@
         "title": "PartTotals",
         "type": "object"
       },
+      "PhoneSection": {
+        "description": "Every field has a default, so a document from before Story 5.1 loads with an empty\n`phone` section and no upgrade step (AD-21).",
+        "properties": {
+          "messages": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ArrivedMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "title": "PhoneSection",
+        "type": "object"
+      },
       "RecurringCost": {
         "description": "A monthly cost an option started (Story 2.5): stored at the pick, charged by\nStory 3.3's fixed-cost step from `from_month` on, under the choice's cause.",
         "properties": {
@@ -746,6 +801,9 @@
       },
       "money": {
         "$ref": "#/$defs/MoneySection"
+      },
+      "phone": {
+        "$ref": "#/$defs/PhoneSection"
       },
       "results": {
         "$ref": "#/$defs/ResultsSection"

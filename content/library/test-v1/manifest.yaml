@@ -5,6 +5,8 @@
 # Story 8.1 copied in library v1's room (`room/`, `room_layers` and the phone flags) on
 # 2026-12-08, so the dumped views carry the room; a story that changes the room's
 # layers or picture keys updates this copy too.
+# Story 5.1 copied in library v1's phone texts (T-120, T-121) and its prepared messages
+# (`messages/`) on 2026-12-08, so the CI seed users' views carry the phone.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

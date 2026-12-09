@@ -17,9 +17,10 @@ import {
   YEAR_END_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
+import { newPageSession } from "@/shared/api/store";
 import { FULL_SCREEN_GATES, gateFor, savedLineShown, shownResultOf } from "./gateFor";
 
-const SHOWN = { playthroughId: PLAYTHROUGH_ID, shownResult: RESULT_ID };
+const SHOWN = { ...newPageSession(PLAYTHROUGH_ID), shownResult: RESULT_ID };
 
 describe("gateFor", () => {
   it.each([
@@ -76,7 +77,7 @@ describe("gateFor", () => {
   });
 
   describe("the recap (Story 4.3)", () => {
-    const due = { playthroughId: PLAYTHROUGH_ID, shownResult: null, recapDue: true };
+    const due = { ...newPageSession(PLAYTHROUGH_ID), recapDue: true };
 
     it("comes right after setup: before a shown result, the event, the year end and the hub", () => {
       expect(gateFor(envelope(SETUP_VIEW), due)).toBe("setup");
@@ -96,7 +97,7 @@ describe("gateFor", () => {
 
   describe("the year end (Story 4.1)", () => {
     const december = YEAR_END_VIEW.calendar!.month;
-    const session = { playthroughId: PLAYTHROUGH_ID, shownResult: null };
+    const session = newPageSession(PLAYTHROUGH_ID);
 
     it("comes after a shown result and the month's event, and before the hub", () => {
       const withResult = envelope({ ...YEAR_END_VIEW, results: HUB_VIEW.results });
