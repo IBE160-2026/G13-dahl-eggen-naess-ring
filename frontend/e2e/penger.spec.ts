@@ -16,6 +16,7 @@ import {
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
   prepareEvent,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -169,6 +170,7 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await chip.click();
   const sheet = page.getByRole("dialog", { name: "Rente" });
   await expect(sheet).toBeVisible();
+  await waitForAnimations(page);
   const lines = sheet.getByRole("listitem");
   await expect(lines).toHaveCount(4);
   await expect(lines.nth(1)).toHaveText(`× 2,87${NBSP}%`);

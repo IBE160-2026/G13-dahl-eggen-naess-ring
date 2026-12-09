@@ -16,6 +16,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -131,6 +132,7 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await info.click();
   const sheet = page.getByRole("dialog", { name: "Trivselsmålet" });
   await expect(sheet).toBeVisible();
+  await waitForAnimations(page);
   await expectNoSeriousAxeFindings(page);
   await sheet.getByRole("button", { name: "Skjønner" }).click();
   await expect(sheet).toBeHidden();
