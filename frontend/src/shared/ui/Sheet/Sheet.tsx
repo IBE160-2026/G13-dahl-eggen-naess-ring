@@ -7,7 +7,10 @@
 // clicked when focus is on the page or on a container around that control: WebKit doesn't
 // focus a clicked button, and focuses the nearest focusable ancestor instead, such as
 // <main tabindex="-1"> (#269). Esc and a scrim click close it. Sheets are one level deep:
-// a sheet never opens while another is open.
+// a sheet never opens while another is open. `describedBy` names the body text a screen
+// reader reads after the title when the sheet opens (#323): one id or a space-separated list,
+// so a caller can point at its own elements without wrapping them. A sheet that is only a
+// labelled form leaves it out.
 import {
   useEffect,
   useId,
@@ -24,6 +27,9 @@ type SheetProps = {
   /** Called when the sheet closes by Esc, the scrim, × or a parent setting open=false. */
   onClose: () => void;
   title: string;
+  /** Id, or space-separated ids, of the text read with the title when the sheet opens
+   * (`aria-describedby`). */
+  describedBy?: string;
   children: ReactNode;
 };
 
@@ -74,7 +80,7 @@ function nearestHeading(): HTMLElement | null {
   return heading;
 }
 
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, describedBy, children }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -133,6 +139,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
       ref={dialogRef}
       className={styles.sheet}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onClose={handleClose}
       onPointerDown={handlePointerDown}
       onClick={handleClick}

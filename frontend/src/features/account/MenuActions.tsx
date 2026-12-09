@@ -73,6 +73,7 @@ export function MenuActions() {
   const [firstGame, setFirstGame] = useState<"loading" | "done" | "failed">("loading");
   const started = useRef(false);
   const statusId = useId();
+  const everywhereId = useId();
 
   useEffect(() => {
     // The game route's session check, once per page (also under development double effects).
@@ -337,8 +338,9 @@ export function MenuActions() {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Logge ut på alle enheter?"
+        describedBy={everywhereId}
       >
-        <p>Du må logge inn igjen overalt, også her.</p>
+        <p id={everywhereId}>Du må logge inn igjen overalt, også her.</p>
         <div className={styles.ask}>
           <Button variant="primary" block onClick={confirmEverywhere}>
             Logg ut overalt
