@@ -277,7 +277,7 @@ test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole
   await expect(accounts).toHaveCount(3);
   await expect(accounts.nth(2)).toHaveText(`BSUGir 5,61${NBSP}% rente i året2${NBSP}000${NBSP}kr`);
   const month = page.getByRole("region", { name: "Januar" });
-  await expect(month.getByRole("listitem").first()).toHaveText(
+  await expect(rowLine(month.getByRole("listitem").first())).toHaveText(
     `Satt inn på BSU2${NBSP}000${NBSP}kr`,
   );
   await expect(withdraw).toBeVisible();
@@ -339,7 +339,7 @@ test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole
   await expect(page.getByRole("heading", { level: 2, name: "Kontoene dine" })).toBeFocused();
   await expect(accounts.nth(2)).toHaveText(`BSUAvsluttet0${NBSP}kr`);
   await expect(withdraw).toHaveCount(0);
-  await expect(month.getByRole("listitem").first()).toHaveText(
+  await expect(rowLine(month.getByRole("listitem").first())).toHaveText(
     `Tatt ut av BSU3${NBSP}500${NBSP}kr`,
   );
   await toBsu.click();
