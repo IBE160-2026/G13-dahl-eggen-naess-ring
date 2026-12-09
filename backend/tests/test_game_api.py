@@ -2052,6 +2052,20 @@ def test_a_deposit_amount_of_another_type_is_invalid_input(
     assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
 
 
+def test_a_deposit_with_the_amount_omitted_is_invalid_input_on_the_amount(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state, _ = _bsu_ready(client, gifting, 800)
+    before = game_rows(sql, gifting["account"]["email"])
+    body = bsu_deposit_body(state["playthrough_id"], 100, state["calendar"]["month"])
+    del body["action"]["amount"]
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert response.json()["fields"] == [{"field": "action.amount", "code": "missing"}]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
 def test_a_deposit_or_withdrawal_before_the_gift_is_the_wrong_step(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:

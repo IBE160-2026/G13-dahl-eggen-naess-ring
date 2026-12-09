@@ -26,8 +26,9 @@
 // «Ta ut hele BSU-en» (Story 3.2) shows while the BSU is open, locked like «Flytt»
 // (offline, while saving, a finished life or the setup). It opens the confirm sheet; on
 // success the sheet closes, focus goes to the accounts' heading and «BSU-en er tatt ut: X»
-// is announced from the newest `from_bsu` row. A refusal closes the sheet, and its message
-// is the chrome line.
+// is announced from the newest `from_bsu` row. Every other answer (a refusal, a save the
+// server gave up, a game changed on another device) closes the sheet too, since its message
+// is the chrome line behind it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -220,9 +221,10 @@ export function Bank({
       }
       return;
     }
-    // A refusal's message is the chrome line; the sheet closes to show it, and focus goes
-    // to the accounts' heading (the withdrawal button may be gone: bsu_closed).
-    if (outcome === "refused") {
+    // The withdrawal is over without a payout. The message is the chrome line (or the
+    // offline bar); the sheet closes to show it, and focus goes to the accounts' heading
+    // (the withdrawal button may be gone: bsu_closed).
+    if (outcome !== "busy" && outcome !== "offline" && outcome !== "aborted") {
       if (confirmingRef.current) {
         focusAccountsOnClose.current = true;
         openConfirm(false);
@@ -274,8 +276,17 @@ export function Bank({
         const message =
           shown.code === "amount_out_of_range" ? (after?.range_error ?? null) : shown.message;
         focusField(message ?? undefined);
+        return;
       }
     }
+    // The answer may have locked the direction (the BSU closed on another device), and the
+    // field goes with the focus in it. After that render focus goes to the toggle, unless
+    // the player has moved it.
+    requestAnimationFrame(() => {
+      if (!field.current && document.activeElement === document.body) {
+        toggles.current[sentDirection.id]?.focus();
+      }
+    });
   }
 
   return (
