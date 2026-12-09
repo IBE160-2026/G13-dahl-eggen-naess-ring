@@ -49,11 +49,11 @@ tester list, and keep the file outside the repo, so it can't be committed (NFR-3
 `penger.spec.ts` covers a transfer, a refusal at the field, the event gate and the interest
 chip with its sheet. These checks need a person. No manual run yet.
 
-| Check                                                                                                                                                        | Device / tool | Result | Date | By  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------ | ---- | --- |
-| NFR-1: `/penger` on a phone (iOS Safari, Android Chrome): the numeric keyboard opens for «Beløp å flytte», and «kr» stays inside the field                   |               |        |      |     |
-| NFR-2: keyboard only on `/penger`: the toggles, the field, «Flytt» (Enter in the field sends), and focus kept in the field after a transfer                  |               |        |      |     |
-| NFR-2: screen reader: the hint is read with the field, a refusal is read after it, and the newest transaction is announced after a transfer                  |               |        |      |     |
-| NFR-2: screen reader on Hjem: the interest chip is a button, and the sheet reads the four lines in order                                                     |               |        |      |     |
-| NFR-2: screen reader (#323): when a sheet opens, its body text is read after the title: interest, wellbeing, «Slette brukeren?», «Logge ut på alle enheter?» |               |        |      |     |
-| NFR-2: 320 px at 200 % zoom: the toggles wrap without cutting text, and nothing hides behind the tab bar                                                     |               |        |      |     |
+| Check                                                                                                                                       | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| NFR-1: `/penger` on a phone (iOS Safari, Android Chrome): the numeric keyboard opens for «Beløp å flytte», and «kr» stays inside the field  |               |        |      |     |
+| NFR-2: keyboard only on `/penger`: the toggles, the field, «Flytt» (Enter in the field sends), and focus kept in the field after a transfer |               |        |      |     |
+| NFR-2: screen reader: the hint is read with the field, a refusal is read after it, and the newest transaction is announced after a transfer |               |        |      |     |
+| NFR-2: screen reader on Hjem: the interest chip is a button, and the sheet reads the four lines in order                                    |               |        |      |     |
+| NFR-2: screen reader (#323): every sheet reads its body text after its title when it opens                                                  |               |        |      |     |
+| NFR-2: 320 px at 200 % zoom: the toggles wrap without cutting text, and nothing hides behind the tab bar                                    |               |        |      |     |
