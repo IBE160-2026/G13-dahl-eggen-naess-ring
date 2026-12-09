@@ -66,7 +66,10 @@ async function dropAriaElementReflection(page: Page) {
   });
 }
 
+/** Axe measures what is painted, so it waits for every animation to end first. The toast
+ *  drops in from 30 % opacity (Story 5.1), and WebKit often measured it mid-fade. */
 export async function expectNoSeriousAxeFindings(page: Page) {
+  await waitForAnimations(page);
   await dropAriaElementReflection(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const serious = results.violations.filter(
