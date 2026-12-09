@@ -75,8 +75,16 @@ Sara ba om å kjøre `bmad-build` med den godkjente specen for Story 5.1, og om 
   - Frontend: 556 Vitest-tester består, og lint, format, stylelint, typecheck, tokens og api-sjekken er rene.
   - E2e: 198 av 198 består mot ombygd stack, med `--workers=3`.
 - **Nummerkollisjon, løst:** #307 (Story 3.2) brukte først T-109–T-124, som overlappet med T-120 og T-121 i 5.1 (#308). Sarah flyttet 3.2 sine tekster til T-150–T-154 (commit 45a22cf), fordi 5.1 hadde reservert T-120–T-139 på #294 først. Sjekket 2026-12-09: ingen andre pushede grener bruker numre i rekka, så 5.1 beholder T-120 og T-121.
+- **Flettet inn `main` to ganger**, med sikkerhetskopi utenfor repoet først. Begge sider er beholdt i alle konfliktene:
+  - `95d6af4`: Story 4.1, 4.2 og 10.1 (13 filer). Mobil-fanen har teller også på Året. Opplesningen på huben tar med både «Ferdig for nå»-linja og den nye meldingen.
+  - `5245268`: Story 4.3, 10.2 og herding 5 (10 filer). Gjensynet er en fullskjermsport, så `/mobil` sender spilleren til `/hjem` mens det vises, og nye meldinger leses opp først når gjensynet lukkes. To nye tester dekker dette.
+- **Verifisering av `5245268`:**
+  - Frontend: 639 Vitest-tester består, og lint, format, stylelint, typecheck, tokens og api-sjekken er rene.
+  - Backend: 1562 av 1563 tester består på Windows. Den ene er eksporttesten fra Story 10.2, som krever filrettigheten `0600` (#340). Hele testfila består i en Linux-container (18 av 18).
+  - E2e: 210 av 210 består mot ombygd stack i Chromium, Firefox og WebKit.
+- Sara godkjente push av grenen og PR mot `main`.
 
 ### Åpne punkter
-- Grenen må oppdateres mot `main` før PR. En prøvefletting 2026-12-09 ga konflikt i 13 filer, etter at 4.1, 4.2 og 10.1 ble merget.
 - Story 5.2 må sikre at lagrede meldinger har alle tallene teksten bruker, og avklare hva som skjer ved versjonsavvik (#309).
 - Gruppa bør godkjenne utkast-tekstene for mobilen (#310).
+- `test_playtest_export` feiler på Windows, fordi filrettigheten `0600` ikke finnes der (#340).
