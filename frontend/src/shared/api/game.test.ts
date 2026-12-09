@@ -349,6 +349,20 @@ describe("sendAction", () => {
     expect(getSnapshot().offline).toBe(false);
   });
 
+  it("an internal_error on that refetch is retried once, never offline, then the transport line", async () => {
+    vi.useFakeTimers();
+    postAction.mockResolvedValue(refusal(422, "invalid_input", null));
+    fetchGame.mockResolvedValue(INTERNAL);
+    getGame.mockResolvedValue(INTERNAL);
+    expect(await sendAction(START, NONE_VIEW)).toBe("transport");
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, offline: false });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: TRANSPORT_MESSAGE });
+    expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("a 401 resets the client, reports the logout and tells the listeners", async () => {
     const listener = vi.fn();
     const stop = onLoggedOut(listener);
@@ -905,6 +919,44 @@ describe("loading the game", () => {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(getGame).toHaveBeenCalledOnce();
     expect(postAction).toHaveBeenCalledOnce();
+  });
+
+  it("an input while a GET retry after an internal_error is out aborts it and goes out", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    const retry = held();
+    getGame.mockResolvedValueOnce(INTERNAL);
+    getGame.mockReturnValueOnce(retry.promise);
+    await loadGame();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    expect(postAction).toHaveBeenCalledOnce();
+    // The aborted GET's late answer changes nothing.
+    retry.answer({ kind: "ok", data: SETUP_ENVELOPE });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getSnapshot()).toMatchObject({ envelope: RESULT_ENVELOPE, chrome: null });
+    expect(getGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("a GET that fails in transport, then gets internal_error twice, ends with the transport line", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    await loadGame();
+    expect(getSnapshot().offline).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(getGame).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: TRANSPORT_MESSAGE });
+    expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("an input while a GET waits to retry after a transport failure answers offline", async () => {

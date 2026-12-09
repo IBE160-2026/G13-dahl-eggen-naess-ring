@@ -264,6 +264,7 @@ psql_railway() {
   DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -X -At -v ON_ERROR_STOP=1'
 }
 ikke_supabase() {
+  case "$RAILWAY_PG_URL" in *supabase*) return 1 ;; esac
   [ -n "$SUPABASE_URL" ] && [ -n "$RAILWAY_PG_URL" ] && [ "$SUPABASE_URL" != "$RAILWAY_PG_URL" ]
 }
 ikke_supabase \
@@ -271,12 +272,14 @@ ikke_supabase \
   && echo "målet er tomt"
 ```
 
-Står det ikke `målet er tomt`, stopper du: `RAILWAY_PG_URL` mangler, er den samme som `SUPABASE_URL`, kan ikke nås, eller databasen har tabeller fra før. Er det en tidligere kjøring av dette steget som har fylt den, tømmer du den som beskrevet under og sjekker igjen. Så gjenoppretter du:
+Står det ikke `målet er tomt`, stopper du: `RAILWAY_PG_URL` mangler, er den samme som `SUPABASE_URL`, inneholder `supabase` (Supabase i en annen form, som en annen pooler eller port), kan ikke nås, eller databasen har tabeller fra før. Er det en tidligere kjøring av dette steget som har fylt den, tømmer du den som beskrevet under og sjekker igjen. Så gjenoppretter du. Kommandoen gjør den samme sjekken først, så den heller ikke gjenoppretter over en fylt database eller feil mål:
 
 ```sh
-DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 \
-  sh -c 'pg_restore --dbname="$DB_URL" --no-owner --no-privileges --clean --if-exists --single-transaction --exit-on-error' \
-  < "$DUMP" && echo "restore ok"
+ikke_supabase \
+  && [ "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname = 'public';" | psql_railway)" = 0 ] \
+  && DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 \
+    sh -c 'pg_restore --dbname="$DB_URL" --no-owner --no-privileges --clean --if-exists --single-transaction --exit-on-error' \
+    < "$DUMP" && echo "restore ok"
 ```
 
 `--clean --if-exists` trengs fordi dumpen lager skjemaet `public`, som finnes i en ny database: uten dem stopper gjenopprettingen med `schema "public" already exists`. `--single-transaction` gjør at en feil ikke etterlater en halv database, så målet er tomt igjen og kommandoen kan kjøres på nytt.
@@ -289,7 +292,7 @@ ikke_supabase \
   && echo "målet er tømt"
 ```
 
-Kjør aldri tømmingen uten `ikke_supabase` foran.
+Kjør aldri tømmingen uten `ikke_supabase` foran. `psql_railway` og `ikke_supabase` er skallfunksjoner og finnes ikke i et nytt terminalvindu: der definerer du de to funksjonene fra starten av steg 4 på nytt først.
 
 ### 5. Sjekk radtallene
 

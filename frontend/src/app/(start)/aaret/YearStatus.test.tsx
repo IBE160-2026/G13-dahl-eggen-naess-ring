@@ -2,6 +2,7 @@
 // year-end gate, the full-screen gates that send the player to /hjem, and a load that is
 // refused or fails. The client's calls are mocked as in BankStatus.test.tsx.
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult } from "@/shared/api/client";
 import { OFFLINE_MESSAGE, TRANSPORT_MESSAGE } from "@/shared/api/messages";
@@ -134,7 +135,11 @@ describe("/aaret, Året", () => {
   it("a load the server keeps answering with internal_error: the h1 and the transport line", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      getGameAnswer.mockResolvedValue({ kind: "transport", internalError: true });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const data = envelope(YEAR_END_VIEW);
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "ok", data });
       render(<YearStatus />);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
@@ -145,6 +150,11 @@ describe("/aaret, Året", () => {
       expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
       expect(screen.queryByText("Laster …")).toBeNull();
       expect(getGameAnswer).toHaveBeenCalledTimes(2);
+      await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: data.state.calendar!.meta }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(TRANSPORT_MESSAGE)).toBeNull();
     } finally {
       vi.useRealTimers();
     }

@@ -947,9 +947,8 @@ describe("/hjem on a bad connection (Story 2.8)", () => {
       expect(screen.queryByText("Laster …")).toBeNull();
       expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
       await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Hei, Mak" }),
-      ).toBeInTheDocument();
+      // The button went with the line: focus is on the new view's h1.
+      expect(await screen.findByRole("heading", { level: 1, name: "Hei, Mak" })).toHaveFocus();
       expect(screen.queryByText(TRANSPORT_MESSAGE)).toBeNull();
       expect(getGameAnswer).toHaveBeenCalledTimes(3);
     } finally {

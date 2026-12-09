@@ -262,3 +262,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
   summary: (unverified, medium if true) The fallback's `pg_restore --exit-on-error` may stop on objects Supabase keeps in `public`, such as RLS policies naming `anon`/`authenticated` or defaults pointing at the `extensions` schema. The rehearsal used compose Postgres, not Supabase.
   evidence: Settled by taking `pg_dump --schema-only --schema=public` of the real Supabase project and restoring it into an empty `postgres:17` with the runbook's flags.
+
+## Deferred from: code review of spec-gh-337-herding-sesjonslogg-issues-6.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-337-herding-sesjonslogg-issues-6.md`
+  summary: Esc closes `Sheet` through the late `close` event, so Enter on the opener before that event still loses the reopen, as #314 did for × and the scrim.
+  evidence: Pre-existing; herding 6 kept Esc on the `close` event (Code Map). Settle it by handling `cancel` (preventDefault, then the same immediate close work) and an e2e test that presses Esc then Enter.

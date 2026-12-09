@@ -11,7 +11,7 @@
 // and it clears an offline state a transport failure set. It is retried once on the same
 // schedule, with the same request_id; a second one ends the operation (an action, the check
 // before an input, or a `GET`) with the transport chrome line. An input made while a `GET`
-// waits to retry after an `internal_error` cancels that retry and goes out. After
+// retries after an `internal_error` (waiting or out) cancels that retry and goes out. After
 // `saving_notice_s` the option reads
 // «Prøver fortsatt …» and «Prøv igjen» shows. While offline nothing is sent or queued. Before
 // an input after `idle_refetch_s` or a return to the tab, the game is fetched first, and the
@@ -529,15 +529,18 @@ async function checkThenSend(current: Operation): Promise<void> {
 
 export function sendAction(action: GameAction, shown: PlayerView): Promise<SendOutcome> {
   if (op?.kind === "action") return Promise.resolve("busy");
+  if (getSnapshot().offline) return Promise.resolve("offline");
   const waiting = op;
-  if (waiting?.lastFailure === "internal" && waiting.controller === null) {
-    // A `GET` waits to retry after an internal_error: the server is there, so the input
-    // goes out instead, and its answer brings the game. A raising retry leaves the tab
+  if (waiting?.lastFailure === "internal") {
+    // A `GET` retries after an internal_error, waiting or out: the server is there, so the
+    // input goes out instead, and its answer brings the game. A retry that is out is
+    // aborted (a GET only reads), so one request is out. A raising retry leaves the tab
     // return standing, so the input checks first.
     if (waiting.raise) tabReturned = true;
+    waiting.controller?.abort();
     end(waiting, "aborted");
   }
-  if (getSnapshot().offline || op !== null) return Promise.resolve("offline");
+  if (op !== null) return Promise.resolve("offline");
   const request: GameRequest = {
     request_id: crypto.randomUUID(),
     playthrough_id: shown.playthrough_id,

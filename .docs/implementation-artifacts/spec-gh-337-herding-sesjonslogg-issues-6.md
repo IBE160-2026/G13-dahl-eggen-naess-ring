@@ -93,6 +93,7 @@ Decisions (the user approved this scope 2026-12-09):
 ## Implementation Notes
 
 - **#337, counting:** `internalErrors` counts per operation, not in a row, as Story 2.8 did for actions: `internal_error`, transport, `internal_error` still ends it. `Operation.lastFailure` (`transport` | `internal`) is what `sendAction` reads to let an input cancel a waiting `GET` retry. A cancelled retry that was raising (a bfcache restore or a tab-return check, Story 4.3) leaves the tab return standing, so the input runs the check first and the recap can still come up.
+- **#337, an input during a `GET` retry (review fix):** the input also cancels a retry after an `internal_error` that is already out: it aborts it, ends the operation and goes out. The Code Map said «not in flight», but the intent's «while a `GET` retry waits» covers it, a `GET` only reads, and the abort keeps one request out. With `navigator.onLine` false the input answers `offline` before anything is cancelled.
 - **#337, the check before an input:** while it waits for its one retry, the operation stays in its check (`checking` now means "in the check, out or waiting"), so the timer, `online`, a visible tab and «Prøv igjen» all restart the check, not the send (`run()` decides). Its second `internal_error` ends the action with `dropped`, and a raising check leaves the tab return standing, as a failed one already did.
 - **#337, the line:** `attemptFetch` clears the chrome line after an `ok` only when it is `TRANSPORT_MESSAGE`, so a `GET` whose envelope is too old to take still clears it. `getGame` keeps clearing any line when its envelope is taken. `client.ts` changed only in its comment.
 - **#337, the screens:** `/hjem` puts the new branch after the refused-load and offline ones. On `/aaret` and `/penger` it tests `!view`, so a view that sends the player to `/hjem` still shows «Laster …».
@@ -104,6 +105,30 @@ Decisions (the user approved this scope 2026-12-09):
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review 1 (2026-12-09; blind, edge-case and verification-gap layers; no earlier triage log for this change):
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 1 | blind, edge-case (+claim), verification-gap | A tap while a `GET` retry after an `internal_error` is **in flight** returns `offline` with no bar and no line, so it does nothing | medium | `sendAction` cancels only when `controller === null`; the controls lock only on `pendingAction` or `offline` (`HjemStatus.tsx:96`, `Hub.tsx:67`), and no caller handles `"offline"`. Before herding 6 the bar was up in that state. Dropping the condition fails no test | patch: the tap aborts the in-flight retry too and goes out (the Code Map's «not in flight» narrowed the intent's «while a `GET` retry waits»; a `GET` is read-only and the abort keeps one request out); test |
+| 2 | edge-case | With `navigator` offline, a tap cancels a waiting `GET` retry and is then refused as offline | low | The cancel runs before the `offline` check in `sendAction` | patch: check `offline` before cancelling |
+| 3 | verification-gap, blind | No test of a `GET` that fails in transport, then gets `internal_error` twice | low | Mutating `failed(current, internal)` or the count in `attemptFetch`'s `else if (current)` fails no test (the #337 bug could come back) | patch: test |
+| 4 | verification-gap | No test of an `internal_error` on the refetch after a `state: null` refusal | low | `retryFetchLater(false)` at `game.ts:376` fails no test | patch: test |
+| 5 | edge-case (+claim) | `ikke_supabase` compares URL strings, so a Supabase URL in another form passes, and `DROP SCHEMA public CASCADE` would wipe the playtest data | medium | The rerun's emptying is new in this change and guarded only by the string compare | patch: `ikke_supabase` also refuses a `RAILWAY_PG_URL` that contains `supabase` |
+| 6 | blind | The restore in step 4 doesn't depend on the emptiness check | low | They are separate blocks; step 5 chains with `&&` for this reason | patch: the restore starts with the same check |
+| 7 | blind | The helpers are gone in a new shell, and the rerun path doesn't say so | low | Fails safe («command not found»), but the paragraph warns about variables and not functions | patch: one sentence |
+| 8 | blind | `check-playtest-mode.sh`'s comment says CI has only GNU `timeout`, and nothing there says CI runs `guard` with six tools | low | l.33-34 | patch: the comment names both CI runs and the shim's tool list |
+| 9 | blind | `YearStatus.test.tsx` never clicks «Prøv igjen», and no test checks focus on the `h1` after it | low | The Hjem and Bank tests click it; none checks the focus the Code Map gives as the reason for the `h1` | patch: YearStatus clicks it; the Hjem test checks focus |
+| 10 | blind, edge-case | `Sheet`'s one flag runs the close work twice when two closes are pending (×, reopen, × or Esc, all before the first `close` event) | low | Traced: the second late event finds the flag false and calls `finishClose` again | reject: needs three inputs inside one task gap, and a counter needs its own stale-event rules |
+| 11 | edge-case | Esc, then Enter before the late `close` event, still loses the reopen | low | Pre-existing; the Code Map keeps Esc on the `close` event | defer |
+| 12 | edge-case (+claim) | The check's `internal_error` and the `POST`'s share one count | false | The intent: «a second one ends the operation»; the check is inside the action's operation | reject |
+| 13 | edge-case | A later `GET` clears the line that said the save failed | false | The intent: «a later `ok` fetch clears that line» | reject |
+| 14 | blind | `TRANSPORT_MESSAGE` says «Sjekk nettet» for a server error | false | The intent reuses it and forbids new texts | reject |
+| 15 | blind | `EXPERIENCE.md` isn't updated | false | Its states table has no failed-load row, and the Offline row doesn't say server errors bring the bar, so nothing there contradicts the code | reject |
+| 16 | blind | The spine's AD-18 «Tests» bullet isn't updated | false | It already lists «the error classes», which these tests are | reject |
+| 17 | blind | The CI acceptance criterion is ticked without a CI run | false | Only a CI run can settle it; the fix is to the spec, and the PR's run will show it | reject |
+| 18 | blind | The broader `except` in `_export` hides the error class | low | The matrix says `READ_ERROR` only, as `DBAPIError` already was | reject |
+| 19 | blind | The planning log is out of date and there's no implementation log | false | Logs are point-in-time; the implementation log is written at the end of the session | reject |
 
 ## Verification
 
