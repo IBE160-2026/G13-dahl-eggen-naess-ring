@@ -9,14 +9,16 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
-room layers (Story 8.1), the room states (Story 8.1), and the texts of kinds `start`,
-`avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser` and
-`explain` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
-since Story 4.1, `explain` since Story 9.1, with a `system.<name>` text for every rule
-in `ledger.SYSTEM_CAUSES`; PRD addendum «Event schema», «Room state schema», «Fixed
-lists», «Text schema»). Config holds the FR-18 age unlock table (`unlock_table`, Story
-4.1). Crisis events, the card warning, activities, messages, open options, the other
-text kinds and expenses come with the stories that use them.
+room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1), and
+the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`,
+`money`, `year_end`, `teaser`, `recap`, `phone` and `explain` (`wellbeing` since Story
+2.7, `money` since Story 3.1, `year_end` and `teaser` since Story 4.1, `recap` since
+Story 4.3, `phone` since Story 5.1, `explain` since Story 9.1, with a `system.<name>`
+text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum «Event schema», «Room state
+schema», «Message schema», «Fixed lists», «Text schema»).
+Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
+card warning, activities, the other message kinds, open options, the other text kinds
+and expenses come with the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -106,6 +108,7 @@ Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
 RoomStateId = Annotated[str, StringConstraints(pattern=r"^R-[0-9]{3,}$")]
+MessageId = Annotated[str, StringConstraints(pattern=r"^M-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 # An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
@@ -835,6 +838,24 @@ class RoomState(ContentModel):
         return set(self.requires) <= flags and not set(self.blocks) & flags
 
 
+class Message(ContentModel):
+    """A message in the phone (PRD addendum «Message schema», FR-54, Story 5.1).
+
+    Story 5.1 has the info kind only: it needs no action. The sender is an id from
+    `lists.yaml`'s senders, whose name the phone shows. The text may use `{nickname}`,
+    `{month}` (the month the message arrived) and the keys of the parameters stored with
+    the message when it arrives (AD-13); the view fills them in. When a message arrives,
+    and so its age range, flags and repeat rules, comes with Story 5.2; invitations and
+    offers with their stories (5.3, 6.2).
+    """
+
+    id: MessageId
+    version: int = Field(ge=1)
+    kind: Literal["info"]
+    sender: Name
+    text: Text
+
+
 TextKind = Literal[
     "start",
     "avatar",
@@ -847,6 +868,7 @@ TextKind = Literal[
     "year_end",
     "teaser",
     "recap",
+    "phone",
     "explain",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -1000,6 +1022,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "fact.current",
         "continue",
     ),
+    # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
+    # «Tidligere».
+    "phone": ("inbox.new", "inbox.earlier"),
     # «Hvorfor?» (surface 14, Story 9.1): the line naming a choice, the sum of the shares
     # after the three largest, the two accounts a result changed, the line saying a choice
     # set the wellbeing change, and one rule text per system cause (F10: a story that adds
@@ -1023,6 +1048,8 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
     "recap": frozenset({"nickname", "month"}),
+    # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1).
+    "phone": frozenset({"month"}),
     # A choice's month and option, and config's yearly rates; every amount and share is a
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
@@ -1077,6 +1104,8 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("wellbeing", "footer.average"): frozenset({"average"}),
     ("money", "account.savings_sub"): frozenset({"rate"}),
     ("money", "sheet.bsu"): frozenset({"rate"}),
+    ("phone", "inbox.new"): frozenset({"month"}),
+    ("phone", "inbox.earlier"): frozenset(),
     **{
         ("money", key): frozenset()
         for key in (
@@ -1195,6 +1224,8 @@ class LibraryVersion(_Loaded):
     fingerprint: str
     # The room states (Story 8.1), keyed and ordered by id.
     room: dict[str, RoomState] = {}
+    # The phone's messages (Story 5.1), keyed and ordered by id.
+    messages: dict[str, Message] = {}
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
@@ -1202,6 +1233,7 @@ class LibraryVersion(_Loaded):
             ("events", self.events),
             ("texts", self.texts),
             ("room", self.room),
+            ("messages", self.messages),
         )
         for kind, items in items_by_kind:
             if list(items) != sorted(items):
@@ -1223,6 +1255,13 @@ class LibraryVersion(_Loaded):
         if event is None:
             raise ContentIdMissing("event", id, self.name)
         return event
+
+    def message(self, id: str) -> Message:
+        """The one lookup for a message id; a missing id is `ContentIdMissing`."""
+        message = self.messages.get(id)
+        if message is None:
+            raise ContentIdMissing("message", id, self.name)
+        return message
 
     def look_ids(self) -> list[str]:
         """The preset looks' ids, `look-1`..`look-6` (FR-10)."""

@@ -263,6 +263,24 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: (unverified, medium if true) The fallback's `pg_restore --exit-on-error` may stop on objects Supabase keeps in `public`, such as RLS policies naming `anon`/`authenticated` or defaults pointing at the `extensions` schema. The rehearsal used compose Postgres, not Supabase.
   evidence: Settled by taking `pg_dump --schema-only --schema=public` of the real Supabase project and restoring it into an empty `postgres:17` with the runbook's flags.
 
+## Deferred from: spec-5-1-read-my-messages-on-the-phone.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: Area routes in the right pane from 1100 px (EXPERIENCE «Navigation», the ≥ 1100 row; DESIGN «Layout»): Melding, Penger and Jobb should open in the pane while the centre stays on Hjem. Story 5.1 shows the inbox in the pane on Hjem and Penger, and a row opens `/mobil/[id]` in the centre column; `/mobil` and `/mobil/[id]` have no pane beside them.
+  evidence: Decided by the human on 2026-12-08, as Story 3.1 decided for the bank. Opening a route in the pane needs a pane router (parallel routes, or a pane state in the page session) and focus rules for the pane's h1 (EXPERIENCE «Focus moves»). It belongs with the bank in the pane (the Story 3.1 item above), so both move together.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: When Story 5.2 writes `phone.messages`, a stored message's `params` must cover every placeholder its text uses besides `{nickname}` and `{month}`, and a stored version that no longer matches the library's must have a defined outcome. Today `_stored_row` (`backend/app/features/phone/engine/view.py`) renders with whatever is stored and ignores `arrived.version`, so a missing param raises `KeyError` and fails the whole `GET /api/game` view.
+  evidence: Medium, unverified for 5.1. Nothing outside tests writes `phone.messages` in 5.1, so it can't happen yet. To settle it: have 5.2's selection step (or a `placeholders` field on `Message`, checked by the content check) guarantee the params, and test a version mismatch.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: (UX question for 5.2) In 5.1 the only rows are event copies, so the toast and the arrival sentence always show the copy of the event the player has just answered (event → result → hub). The frozen block and the matrix make the copy new in its month, so 5.1 keeps it. When 5.2 sends real messages, decide whether a resolved event's copy should start the toast and the sentence, or only sit unread in the inbox.
+  evidence: PR review of #341, 2026-12-09 (adversarial lens). Settled by a UX decision in EXPERIENCE «Toast» and a test in `Hub.test.tsx`.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: A stored row's key is `m<month>-<index in phone.messages>` (`backend/app/features/phone/engine/view.py`, `_stored_row`). If Story 5.2 removes or reorders entries (for example a bank message a higher threshold replaces), later keys shift: `openedMessages` marks the wrong row and `/mobil/m4-2` opens another message.
+  evidence: PR review of #341, 2026-12-09. Settled by 5.2 keeping `phone.messages` append-only (with a test), or storing an arrival sequence number on `ArrivedMessage` and keying by it.
+- source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
+  summary: A row shows only its month («mar», «I mars»), with no year or age, so under «Tidligere» March in year 1 and March in year 3 look and sound the same. It matters once 5.2 fills the inbox and 5.5's follow-ups refer to earlier months.
+  evidence: PR review of #341, 2026-12-09. Settled by adding an age marker to `MessageRowView` (for example «16 år», never a four-digit year), shown in the thread and the earlier rows.
+
 ## Deferred from: spec-9-1-ask-why-something-changed.md (2026-12-09)
 
 - source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`

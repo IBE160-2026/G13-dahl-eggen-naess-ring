@@ -8,10 +8,14 @@
 // are no tabs. The one focus manager gives the screen its title and focus on «Banken»; a
 // chrome line (a refusal that isn't an amount refusal) is read after it. A 401 resets the
 // client and goes to /logg-inn?utlogget=1. Offline, the offline bar shows above the bank.
+// Story 5.1: the Mobil tab carries its count, and from 1100px the right pane shows the
+// inbox.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Inbox } from "@/features/phone/Inbox";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
+import { unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
@@ -69,7 +73,12 @@ export function BankStatus() {
   }
 
   return (
-    <AppShell tabs={GAME_TABS} current="Penger">
+    <AppShell
+      tabs={GAME_TABS}
+      current="Penger"
+      pane={view.phone ? <Inbox phone={view.phone} session={session} inPane /> : null}
+      badges={{ Mobil: unreadMessages(view, session).length }}
+    >
       {bar}
       <FocusManager gateKey="bank" title={BANK_TITLE} message={chrome}>
         <Bank

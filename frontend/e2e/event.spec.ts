@@ -60,7 +60,9 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
 }) => {
   // Three setup gates, two gates at four widths with axe, and two reloads: WebKit gets the
   // slow-test budget, as in gift.spec.ts.
-  test.slow(browserName === "webkit");
+  // Firefox too since Story 5.1, whose inbox in the pane axe also checks at 1280 px
+  // (26-28 s alone, against a 30 s limit).
+  test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
   const email = await throughTheGift(page);
   prepareEvent(email, "E-004");
@@ -104,7 +106,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
   // A tap on the locked option sends nothing; the free option is chosen.
@@ -131,7 +133,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
   // «Hvorfor?» opens in place by key and keeps focus (Story 9.1).

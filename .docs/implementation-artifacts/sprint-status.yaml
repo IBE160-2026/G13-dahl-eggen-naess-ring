@@ -59,7 +59,7 @@ development_status:
   2-8-keep-playing-on-a-bad-connection-and-on-another-device: done
   2-9-log-in-as-a-seeded-test-player: done
   2-10-see-only-my-own-game: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
 
   epic-3: in-progress
   3-1-move-money-to-savings-and-earn-interest: done
@@ -79,8 +79,8 @@ development_status:
   4-6-start-a-new-life: backlog
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-read-my-messages-on-the-phone: backlog
+  epic-5: in-progress
+  5-1-read-my-messages-on-the-phone: done
   5-2-get-the-right-messages-each-month: backlog
   5-3-unlock-options-as-i-grow-up: backlog
   5-4-take-options-that-stay-open-including-the-big-experience: backlog
@@ -213,3 +213,75 @@ action_items:
     owner: "the group"
     status: in-progress
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
+  - id: "epic-2-retro-item-11-b1-revisit-the-decision-no-ruleset-on-ma"
+    epic: 2
+    action: "B1: Revisit the decision 'No ruleset on main' (ARCHITECTURE-SPINE.md:390,
+      2026-11-26) after Epic 2's breaches of review, green CI and up-to-date branches
+      (P2, P3, P5): turn on branch protection and #282, or keep the hand checks and
+      agree that a PR with an unchecked review box or a red run isn't merged; update
+      the spine row either way."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-12-b2-reserve-a-range-of-text-ids-t-numbers"
+    epic: 2
+    action: "B2: Reserve a range of text IDs (T numbers) per story before building
+      and write it into the story spec (P4, #294)."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-13-b3-put-the-sprint-status-change-in-the-s"
+    epic: 2
+    action: "B3: Put the sprint-status change in the story PR itself and let the reviewer
+      check the template box; no status-only commits on main or status-only PRs (P7)."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-14-b4-decide-how-game-data-that-no-longer-f"
+    epic: 2
+    action: "B4: Decide how game data that no longer fits the code is handled before
+      the playtest: widen the clear-game-data line in the PR template (reordered or
+      removed options, changed effects, new state shape), and add an upgrade step
+      or clean refusal for 2.2-era rows or record that they are cleared; close the
+      deferred 2.6 review-2 item (R1, R2, S1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-15-b5-fix-r3-internal_error-must-not-turn-o"
+    epic: 2
+    action: "B5: Fix R3: internal_error must not turn on the offline bar, and a GET
+      that keeps getting internal_error stops after the second one and shows the transport
+      message (AD-18); add a test with a server that always answers 500."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-16-b6-decide-r4-keep-monthly_cost-options-o"
+    epic: 2
+    action: "B6: Decide R4: keep monthly_cost options out of the event selection until
+      Story 3.3 charges them, or land 3.3 before the playtest and define costs stored
+      with a past from_month."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-17-b7-decide-277-wellbeing-chip-vs-tile-r5"
+    epic: 2
+    action: "B7: Decide #277 (wellbeing chip vs tile, R5) and approve the wellbeing
+      texts (#268)."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-18-b8-review-and-merge-herding-5-329-which"
+    epic: 2
+    action: "B8: Review and merge herding 5 (#329), which closes #273, #321 and #322
+      and moves Epic 1's A1-A10 statuses."
+    owner: "the group"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-2-retro-item-19-b9-stabilize-e2e-fix-or-quarantine-290-3"
+    epic: 2
+    action: "B9: Stabilize e2e: fix or quarantine #290, #312 and #314, and move the
+      event e2e tests from prepareEvent and v1 texts to the seeded test-v1 users (P8,
+      R7)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"

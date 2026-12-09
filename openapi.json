@@ -1963,6 +1963,76 @@
         ],
         "title": "LookView"
       },
+      "MessageRowView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "info",
+              "event"
+            ],
+            "title": "Kind"
+          },
+          "sender_name": {
+            "type": "string",
+            "title": "Sender Name"
+          },
+          "sender_initial": {
+            "type": "string",
+            "title": "Sender Initial"
+          },
+          "sender_colour": {
+            "type": "string",
+            "enum": [
+              "emma",
+              "friend",
+              "family",
+              "job",
+              "bank"
+            ],
+            "title": "Sender Colour"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "month_label": {
+            "type": "string",
+            "title": "Month Label"
+          },
+          "month_name": {
+            "type": "string",
+            "title": "Month Name"
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "sender_name",
+          "sender_initial",
+          "sender_colour",
+          "text",
+          "month",
+          "month_label",
+          "month_name",
+          "new"
+        ],
+        "title": "MessageRowView",
+        "description": "One row of the inbox (surface 10), and the thread it opens (surface 11)."
+      },
       "NicknameRequest": {
         "properties": {
           "nickname": {
@@ -1999,6 +2069,33 @@
           "text"
         ],
         "title": "OutcomeView"
+      },
+      "PhonePart": {
+        "properties": {
+          "new_heading": {
+            "type": "string",
+            "title": "New Heading"
+          },
+          "earlier_heading": {
+            "type": "string",
+            "title": "Earlier Heading"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MessageRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_heading",
+          "earlier_heading",
+          "rows"
+        ],
+        "title": "PhonePart",
+        "description": "The inbox (surface 10): its headings and every arrived message, newest month first."
       },
       "PlayerView": {
         "properties": {
@@ -2157,6 +2254,16 @@
               }
             ]
           },
+          "phone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhonePart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "room": {
             "anyOf": [
               {
@@ -2218,6 +2325,7 @@
           "explain",
           "gift",
           "life",
+          "phone",
           "room",
           "start",
           "wellbeing",

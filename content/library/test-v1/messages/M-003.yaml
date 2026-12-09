@@ -1,0 +1,7 @@
+# An info message from the bank (FR-54, Story 5.1). Prepared content: Story 5.2 decides
+# when it arrives. A draft the group may polish.
+id: M-003
+version: 1
+kind: info
+sender: bank
+text: "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."

@@ -22,6 +22,7 @@ from app.shared.engine.ledger import SYSTEM_CAUSES
 from app.shared.tests.engine_fixtures import (
     EXPLAIN_TEXTS,
     MONEY_TEXTS,
+    PHONE_TEXTS,
     flag_clear,
     flag_set,
     money,
@@ -60,10 +61,12 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert library.gift_event().id == "E-000"
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
-    # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), the year end's 7 and the
-    # teaser's 23 (Story 4.1), the recap's 6 (Story 4.3), then «Hvorfor?»'s (Story 9.1).
-    count = 54 + len(MONEY_TEXTS) + 36 + len(EXPLAIN_TEXTS)
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, count + 1)]
+    # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
+    # teaser's 23 (Story 4.1), the recap's 6 (Story 4.3), the phone's (Story 5.1) and
+    # «Hvorfor?»'s (Story 9.1).
+    texts = 55 + len(MONEY_TEXTS) + 36 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
+    assert list(library.messages) == ["M-001"]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
@@ -817,7 +820,7 @@ def test_a_teaser_text_can_use_no_placeholder(tree: Tree) -> None:
 
 def test_the_year_end_heading_may_use_only_the_year(tree: Tree) -> None:
     key = _text_id(tree.library, "year_end", "heading")
-    tree.library["texts"][key] = text(key, "heading", "{nickname}s {year}", "year_end")
+    tree.library["texts"][key] = text(key, "heading", "{nickname} {year}", "year_end")
     assert errors_of(tree) == [
         f"library/v1/texts/{key}.yaml: placeholders: kind 'year_end' can't use {{nickname}} in "
         "'heading' (allowed: year)"
@@ -1239,3 +1242,66 @@ def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
     tree.library["room"]["R-002"]["picture"] = "moped_red"
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+# --- messages (Story 5.1; PRD addendum «Message schema») ------------------------------------
+
+
+def test_messages_load_in_id_order(tree: Tree) -> None:
+    first = tree.library["messages"]["M-001"]
+    tree.library["messages"] = {"M-002": first | {"id": "M-002"}, "M-001": first}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert list(library.messages) == ["M-001", "M-002"]
+    assert library.message("M-002").sender == "emma"
+    with pytest.raises(ContentIdMissing):
+        library.message("M-404")
+
+
+def test_a_message_change_changes_the_fingerprint_and_a_text_change_doesnt(
+    tree: Tree,
+) -> None:
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["messages"]["M-001"]["text"] = "Hei {nickname}! Ses?"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["messages"]["M-001"]["version"] = 2
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_a_library_with_no_messages_needs_no_messages_folder(tree: Tree) -> None:
+    tree.library["messages"] = {}
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].messages == {}
+
+
+def test_a_message_names_a_listed_sender_and_a_known_kind(tree: Tree) -> None:
+    first = tree.library["messages"]["M-001"]
+    tree.library["messages"] |= {
+        "M-002": first | {"id": "M-002", "sender": "nobody"},
+        "M-003": first | {"id": "M-003", "kind": "gossip"},
+        "M-004": first | {"id": "M-005"},
+    }
+    errors = errors_of(tree)
+    assert errors[0] == (
+        "library/v1/messages/M-002.yaml: sender: 'nobody' isn't a sender in lists.yaml"
+    )
+    assert errors[1].startswith("library/v1/messages/M-003.yaml: kind: ")
+    assert errors[2] == (
+        "library/v1/messages/M-004.yaml: id: 'M-005' doesn't match the file name 'M-004'"
+    )
+    assert len(errors) == 3
+
+
+def test_a_message_falls_under_the_game_text_rules(tree: Tree) -> None:
+    tree.library["messages"]["M-001"]["text"] = "Hei {nickname}, {unknown} i mars?"
+    assert errors_of(tree) == [
+        "library/v1/messages/M-001.yaml: text: the placeholder {unknown} isn't in lists.yaml",
+        "library/v1/messages/M-001.yaml: text: game text can't name a month ('mars'); "
+        "use the month placeholder",
+    ]
+
+
+def test_an_events_sender_text_uses_only_the_nickname_and_the_month(tree: Tree) -> None:
+    tree.library["events"]["E-002"]["sender"]["text"] = "Kan du låne meg {amount}, {nickname}?"
+    assert errors_of(tree) == [
+        "library/v1/events/E-002.yaml: sender.text: the phone's copy can't use {amount} "
+        "(allowed: month, nickname)"
+    ]

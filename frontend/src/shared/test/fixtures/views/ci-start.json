@@ -152,6 +152,11 @@
   "nickname": "Mak",
   "no_effect_actions": [],
   "pending": "setup_avatar",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i januar",
+    "rows": []
+  },
   "plan_version": 0,
   "playthrough_id": "7beabba7-19a1-5b02-8170-69e4eeff66b0",
   "results": [],
