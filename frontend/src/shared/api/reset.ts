@@ -1,10 +1,10 @@
 // The page session's epoch (AD-18). reset() aborts every request in flight, cancels every
 // pending retry and starts a new epoch, so no response to a request sent before it is used
 // after it. Logout, deletion and a completed sign-up or reset call it, and so does a 401 on
-// a game route. A login and a completed reset call `reset({ recap: true })`, so the game
-// opens on the recap (Story 4.3). It clears the game store and the live region too, so nothing from an
-// earlier player shows or is read out (Story 2.10). A caller announces its own message after
-// reset(), never before.
+// a game route. A login and a completed password reset call `reset({ recap: true })`, so the
+// game opens on the recap (Story 4.3). It clears the game store and the live region too, so
+// nothing from an earlier player shows or is read out (Story 2.10). A caller announces its
+// own message after reset(), never before.
 import { clearAnnouncements } from "@/shared/ui/LiveRegion/announce";
 import { clearStore } from "./store";
 

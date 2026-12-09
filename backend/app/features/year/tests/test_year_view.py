@@ -215,8 +215,16 @@ def test_a_teaser_without_a_price_has_no_have() -> None:
 
 
 def test_no_recap_during_a_setup_step_or_for_a_completed_life() -> None:
-    for kernel in (_kernel(avatar_done=False, gift_done=False), _kernel(gift_done=False)):
-        part = _year(kernel, _state(kernel, 1))
+    steps = (
+        (_kernel(avatar_done=False, gift_done=False), "setup_avatar"),
+        (_kernel(gift_done=False), "setup_gift"),
+    )
+    for kernel, step in steps:
+        state = _state(kernel, 1)
+        shown = view(state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+        # The setup step is what hides the recap, not something else pending.
+        assert shown.pending == step
+        part = _year(kernel, state)
         assert part is not None and part.recap is None
     kernel = _kernel()
     part = _year(kernel, _state(kernel, 60, "completed"))

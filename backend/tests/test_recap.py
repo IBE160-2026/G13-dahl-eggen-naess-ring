@@ -166,6 +166,30 @@ def test_last_action_at_is_the_rows_last_played_at(client: TestClient, sql: SqlR
     assert first["state"]["year"]["recap"] is not None
 
 
+def test_a_long_break_changes_nothing(client: TestClient, sql: SqlRunner) -> None:
+    """AC 3: after a break of any length the view is the stored state, nothing ran."""
+    sign_up(client)
+    version = client.get("/api/game").json()["state"]["start"]["library_version"]
+    pid = client.post(ACTIONS, json=start_body(version)).json()["state"]["playthrough_id"]
+    client.post(ACTIONS, json=avatar_body(pid))
+    client.post(ACTIONS, json=gift_body(pid))
+    before = client.get("/api/game").json()["state"]
+    # Ninety days away: the row's last action moves back, nothing else changes.
+    sql(
+        "UPDATE playthroughs SET last_played_at = last_played_at - interval '90 days' "
+        "WHERE id = :id",
+        id=uuid.UUID(pid),
+    )
+    after = client.get("/api/game").json()
+    gap = _when(after["server_time"]) - _when(after["state"]["last_action_at"])
+    assert gap.days >= 90
+    assert after["state"]["year"]["recap"] is not None
+    # The same game and the same recap: no interest, event or month ran in the break.
+    moved = {**before, "last_action_at": after["state"]["last_action_at"]}
+    assert after["state"] == moved
+    assert _when(after["state"]["last_action_at"]) == _played_at(sql, pid)
+
+
 def test_a_refusal_carries_the_stored_last_action(client: TestClient, sql: SqlRunner) -> None:
     sign_up(client)
     version = client.get("/api/game").json()["state"]["start"]["library_version"]

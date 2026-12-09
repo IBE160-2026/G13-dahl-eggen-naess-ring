@@ -67,9 +67,10 @@ vi.mock("./client", async () => {
   };
 });
 const announce = vi.fn<(message: string) => void>();
+const clearAnnouncements = vi.fn<() => void>();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
-  clearAnnouncements: () => {},
+  clearAnnouncements: () => clearAnnouncements(),
 }));
 
 const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
@@ -132,6 +133,7 @@ afterEach(() => {
   fetchGame.mockReset();
   getGame.mockReset();
   announce.mockReset();
+  clearAnnouncements.mockReset();
 });
 
 describe("sendAction", () => {
@@ -1029,11 +1031,15 @@ describe("the recap (Story 4.3)", () => {
     accept(away(EVENT_VIEW, 5));
     returnToTab();
     fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    clearAnnouncements.mockClear();
     expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
     expect(postAction).not.toHaveBeenCalled();
     expect(due()).toBe(true);
     expect(getSnapshot()).toMatchObject({ pendingAction: null, chrome: null });
+    // «Lagrer …» was said, then leaves the live region: nothing is being saved. On /penger
+    // and /aaret the redirect to a fresh /hjem only moves focus, so nothing else replaces it.
     expect(announce).toHaveBeenLastCalledWith(SAVING_MESSAGE);
+    expect(clearAnnouncements).toHaveBeenCalledOnce();
   });
 
   it("a tab return after a short break sends the action as before", async () => {
@@ -1041,18 +1047,22 @@ describe("the recap (Story 4.3)", () => {
     returnToTab();
     fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 40)));
     postAction.mockResolvedValue({ kind: "ok", data: EVENT_RESULT_ENVELOPE });
+    clearAnnouncements.mockClear();
     expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("sent");
     expect(postAction).toHaveBeenCalledOnce();
     expect(due()).toBe(false);
+    expect(clearAnnouncements).not.toHaveBeenCalled();
   });
 
   it("a changed game after a long break raises the recap without the other-device line", async () => {
     accept(away(EVENT_VIEW, 5));
     returnToTab();
     fetchGame.mockResolvedValue(ok(away({ ...EVENT_VIEW, state_version: 9 }, 120)));
+    clearAnnouncements.mockClear();
     expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
     expect(due()).toBe(true);
     expect(getSnapshot().chrome).toBeNull();
+    expect(clearAnnouncements).toHaveBeenCalledOnce();
   });
 
   it("an idle check and an online fetch never raise it", async () => {
@@ -1121,6 +1131,16 @@ describe("the recap (Story 4.3)", () => {
     accept(away(HUB_VIEW, 5));
     pageShow(false);
     expect(getGame).not.toHaveBeenCalled();
+  });
+
+  it("a bfcache restore with an empty store fetches nothing", async () => {
+    // A page with no game, such as /logg-inn after a logout, restored from the bfcache:
+    // no GET, so no 401 handling and no offline bar on a public page.
+    reset();
+    pageShow(true);
+    await Promise.resolve();
+    expect(getGame).not.toHaveBeenCalled();
+    expect(fetchGame).not.toHaveBeenCalled();
   });
 
   it("a bfcache restore while a request is out only notes the tab return", async () => {

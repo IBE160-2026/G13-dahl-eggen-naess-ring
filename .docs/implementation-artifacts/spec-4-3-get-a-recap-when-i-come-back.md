@@ -25,7 +25,7 @@ context:
   - The check before an input after a tab return: by the same gap rule. Idle, `online` and other fetches never raise it.
   - Never twice for one break: `closeRecap()` stores the `last_action_at` it closed for (`recapClosedFor`), and the gap rule raises only when the envelope's `last_action_at` differs. Otherwise a short tab switch after closing would bring the recap back (AD-17 Prevents).
   - `gapReached` is false when `last_action_at` is null.
-- **When it clears.** On the recap's button (`closeRecap()`), on an envelope whose `pending` is a setup step, and on a change of `playthrough_id` (the record is cleared).
+- **When it clears.** On the recap's button (`closeRecap()`), on an envelope that can't show a recap (its `pending` is a setup step, or its life is no longer `active`), and on a change of `playthrough_id` (the record is cleared).
 - **How a raise reaches the store.**
   - `getGame(signal, { raise })` and `loadGame({ raise })` pass the flag to `acceptEnvelope`.
   - A fetch retried after a failed raising check stays raising, and so does a failed tab-return check: `tabReturned` is set again on any result that isn't `ok`.
@@ -124,6 +124,29 @@ context:
 - Given the recap, when I open «Meny», then the menu shows. When I return, the recap is still due.
 - Given a break of any length, when the recap shows, then the view is the stored state unchanged: same `state_version`, nothing ran.
 
+### Review Findings
+
+Second review (SE, 2026-12-09, PR #315; layers: blind, edge-case, verification-gap, acceptance). Each layer had the Review Triage Log below.
+
+- [x] [Review][Decision] The "no longer active" clear and `recapClosedFor` aren't in the frozen block or the sources — The code clears `recapDue` whenever the view isn't `recapEligible` (first review #1), and `recapClosedFor` blocks a raise for a break already closed. The frozen «When it clears» and the Design Notes snippet (`isSetup(env) ? false : …`) list only the button, a setup step and a new `playthrough_id`. Spine AD-17 «Raise and close» (ARCHITECTURE-SPINE.md:293), `epic-4-context.md:40` and the `PageSession` comment in `store.ts:17-19` say the same. The `epics.md` as-built note names `recapClosedFor` but not the clear. CLAUDE.md asks for the source to change in the same PR when the code differs; Story 4.4 (the ending for a completed life) builds from these lines. Resolved: SE chose to update the sources to the code (Spec Change Log).
+- [x] [Review][Patch] On /penger, a transfer dropped by a raising check leaves «Lagrer …» in the live region [frontend/src/shared/api/game.ts:446] — fixed: the raising drop empties the live region; asserted in `game.test.ts`
+- [x] [Review][Patch] No test for the empty-store guard in the bfcache `pageshow` handler [frontend/src/shared/api/game.test.ts]
+- [x] [Review][Patch] AC 3 ("a break of any length") is tested with two back-to-back GETs [backend/tests/test_recap.py:160]
+- [x] [Review][Patch] The setup-step case of the year view test doesn't assert that `pending` is a setup step [backend/app/features/year/tests/test_year_view.py:217]
+- [x] [Review][Patch] Surface 24's trigger column leaves out the completed password reset [.docs/planning-artifacts/ux-designs/ux-IBE160-G13-2026-11-11/EXPERIENCE.md:90]
+- [x] [Review][Patch] Two edited comments aren't reflowed, and `reset.ts` says "a completed reset" beside `reset()` [frontend/src/shared/api/reset.ts:5]
+
+**Rejected:**
+- false — A raising check aborted by `reset()` leaks `tabReturned` into the next player: `reset()` sets `op = null` first, so `checkBeforeInput` returns at `op !== current` before `if (raising) tabReturned = true`.
+- false — `recapDue` with a null `year.recap` sends /penger and /aaret to /hjem with nothing to close: `acceptEnvelope` clears `recapDue` whenever the view isn't `recapEligible`, which is the same predicate as the engine's `recap_due_rule`, so `recapDue` implies a recap. The HjemStatus fallback is a guard only.
+- false — `Date.parse` on microsecond timestamps is implementation-defined and may be NaN: checked in Chromium, Firefox and WebKit (Playwright), all parse `…00.123456Z` and `…+00:00` to the same millisecond.
+- false — `|| gate === "recap"` in the `TITLES` lookup is dead code: `TITLES` excludes `"recap"` from its keys, and TypeScript doesn't narrow `gate` after the fall-through, so the check is needed to type-check.
+- false — The e2e evidence is from before the `store.ts` fix: CI's compose job runs Playwright with axe in Chromium, WebKit and Firefox against the PR head, and it passed.
+- low — `test_month_p90` failed once locally under load and has no issue: CI's own «Month p90 bound» step passed on the PR.
+- low — The live-region test checks a mocked `announce`: `FocusManager` and `announce.ts` have their own tests of the region; the /penger gap is the patch above.
+- low — The `/penger` matrix row is tested only to the redirect: `HjemStatus` tests cover the recap shown from a session's `recapDue`, and the session survives the route change.
+- low — The bfcache test fires `visibilitychange` before `pageshow` only: first review #10 already rejected the other order, and nothing new changes it.
+
 ## Design Notes
 
 `acceptEnvelope(envelope, seq, shownResult?, raise?)` keeps one rule:
@@ -132,7 +155,7 @@ context:
 const first = state.envelope === null;
 const due = recapEligible(env) && (
   (first && (state.recapOnEntry || gapReached(env))) || (raise && gapReached(env)));
-recapDue = isSetup(env) ? false : (kept?.recapDue ?? false) || due;
+recapDue = recapEligible(env) && ((kept?.recapDue ?? false) || due);
 // gapReached(env) is also false when env.last_action_at === session.recapClosedFor
 ```
 
@@ -158,6 +181,8 @@ recapDue = isSetup(env) ? false : (kept?.recapDue ?? false) || due;
 - `test_content_loader.py` counts the fixture texts, and `test_engine.py` lists the kernel's view fields: both gained the new entries.
 
 ## Spec Change Log
+
+- 2026-12-09, second review of PR #315 (SE approved): «When it clears» and the Design Notes rule now also clear `recapDue` on a view whose life is no longer `active`, as the code has done since the first review (triage #1). The frozen block said only a setup step, which would leave the recap gate up with no `year.recap` after another device completed the life. Spine AD-17, `epic-4-context.md` and the `epics.md` note say the same now.
 
 ## Review Triage Log
 

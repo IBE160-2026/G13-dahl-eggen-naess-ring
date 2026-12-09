@@ -21,11 +21,13 @@
 // The recap (Story 4.3): the check before an input after a return to the tab, and the fetch
 // after a bfcache restore (`pageshow`), may raise the recap when the break reached
 // `recap_threshold` (the rule is the store's `acceptEnvelope`). When the check raises it,
-// the input is dropped silently: the recap gate's heading is the announcement. A retry of
+// the input is dropped silently and the live region is emptied of «Lagrer …»: the recap
+// gate's heading is the announcement, or, after a redirect from /penger or /aaret, the
+// focused h1 (a fresh FocusManager doesn't announce its first gate). A retry of
 // a raising fetch stays raising, and a failed raising check leaves the tab return standing,
 // so the next input checks again. Idle and `online` fetches never raise it.
 import { useSyncExternalStore } from "react";
-import { announce } from "@/shared/ui/LiveRegion/announce";
+import { announce, clearAnnouncements } from "@/shared/ui/LiveRegion/announce";
 import {
   fetchGame,
   getGame,
@@ -421,8 +423,9 @@ function needsRefetch(): boolean {
 
 /** Fetches the game before the input; true when the input may go out as it is. After a
  *  return to the tab the check may raise the recap (Story 4.3); then the input is dropped
- *  silently, since the recap gate announces its heading. A raising check that doesn't
- *  come back `ok` leaves the tab return standing, and its retry stays raising. */
+ *  silently and «Lagrer …» leaves the live region, since the recap's heading takes over.
+ *  A raising check that doesn't come back `ok` leaves the tab return standing, and its
+ *  retry stays raising. */
 async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<boolean> {
   const raising = current.raise || tabReturned;
   current.raise = raising;
@@ -445,7 +448,10 @@ async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<
     acceptEnvelope(result.data, result.seq, undefined, raising);
     if (!wasDue && (getSnapshot().session?.recapDue ?? false)) {
       // The check raised the recap: the input is dropped, and the recap gate's heading is
-      // the announcement, so no chrome line.
+      // the announcement, so no chrome line. «Lagrer …» goes from the live region, since
+      // nothing is being saved: on /hjem the gate change writes the heading over it, but
+      // /penger and /aaret redirect to a fresh /hjem, which only moves focus.
+      clearAnnouncements();
       if (!changed) end(current, "dropped");
       return false;
     }
