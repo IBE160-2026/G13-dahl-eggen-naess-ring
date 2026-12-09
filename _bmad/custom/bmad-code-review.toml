@@ -1,0 +1,10 @@
+# Team overrides for bmad-code-review. Committed: applies to everyone in the group.
+# The review rules from the Epic 1 retrospective (A2, A4; #242), the same as in
+# bmad-build.toml and bmad-build-auto.toml. persistent_facts appends to the skill's own.
+
+[workflow]
+
+persistent_facts = [
+  "When a review finds that a spec's frozen block (`<frozen-after-approval>`) disagrees with the code, ask the human in the same session whether the block or the code changes. If the block changes, update it there and add a line to the spec's Spec Change Log; don't leave it for a later issue (Epic 1 retro A2, #242).",
+  "Give every review layer the story's earlier Review Triage Logs (the spec's own, and earlier review logs for the story in `.logs/`), so findings already rejected aren't raised again unless something new changes them (Epic 1 retro A4, #242).",
+]

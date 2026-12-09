@@ -243,6 +243,9 @@ def test_the_hub_names_the_month_and_the_next_one(kernel: Kernel) -> None:
 def test_a_month_that_held_an_event_says_something_happened(kernel: Kernel) -> None:
     drawn = _continue(kernel, _to_month(kernel, 3))
     assert section(drawn, SelectionSection).event is not None
+    # #273: while the event waits, nothing has happened yet: the quiet sentence.
+    assert _view(kernel, drawn).pending == "event"
+    assert _view(kernel, drawn).hub.summary == "Rolig måned."
     option = EventChoiceAction(type="event_choice", option=_first_possible(kernel, drawn))
     chosen = apply(drawn, option, content_set(), SEED, kernel)
     assert _view(kernel, chosen).hub.summary == "Noe skjedde."
