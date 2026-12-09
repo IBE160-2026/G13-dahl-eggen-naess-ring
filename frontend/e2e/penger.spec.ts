@@ -281,8 +281,27 @@ test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole
     await expectNoSeriousAxeFindings(page);
   }
   await page.setViewportSize({ width: 390, height: 800 });
+  // While it saves the sheet can't be closed, however many times Esc is pressed (a browser
+  // closes a dialog that only prevents `cancel` on the third).
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/game/actions", async (route) => {
+    await held;
+    await route.continue();
+  });
   await sheet.getByRole("button", { name: "Ta ut hele BSU-en" }).click();
+  await expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeVisible();
+  for (let press = 0; press < 4; press += 1) await page.keyboard.press("Escape");
+  await expect(sheet.getByRole("button", { name: "Lukk" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await page.mouse.click(5, 5);
+  await expect(sheet).toBeVisible();
+  await expectNoSeriousAxeFindings(page);
+  release();
   await expect(sheet).toBeHidden();
+  await page.unroute("**/api/game/actions");
   await expect(page.getByRole("heading", { level: 2, name: "Kontoene dine" })).toBeFocused();
   await expect(accounts.nth(2)).toHaveText(`BSUAvsluttet0${NBSP}kr`);
   await expect(withdraw).toHaveCount(0);

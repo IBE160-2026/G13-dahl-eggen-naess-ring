@@ -157,6 +157,16 @@ Review 1 (2026-12-08): blind hunter (B), edge-case hunter (E), verification gap 
 | E4 | 0 kr deduction with tax above 0 says «kommer inn» | low | Unreachable until Story 6.5 (tax always 0 → `no_tax`), and follows the Decisions' text choice. | reject |
 | V1 | Slow withdrawal («Prøver fortsatt …», «Prøv igjen», «Flytt» locked) has no test | gap (pre-verified) | Filed evidence: no test reaches still-trying for `bsu_withdraw`. | patch |
 
+Review 2 (2026-12-09, PR #307, by saegg1205 with Claude; the fixes approved by the human before they were made):
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| R1 | The sheet still closes by ×, Esc and the scrim while the withdrawal saves, and «Lagrer …», «Prøver fortsatt …» and «Prøv igjen» go with it (B7 locked only «Avbryt») | medium | Decisions: «While it saves, the sheet stays open». `Sheet` gets `lockedBy`. Preventing `cancel` alone isn't enough: Chromium, WebKit and Firefox all close on the third Esc, so the key is stopped too. | patch |
+| R2 | After a second `internal_error`, or a withdrawal dropped because another device changed the game, the sheet stays open and the message shows only behind it (E1, E2) | medium | New evidence against the E1/E2 rejections: the player sees no message, and in the dropped case the button does nothing. The sheet now closes, as on a refusal. | patch |
+| R3 | Focus falls to the page when a deposit is refused with `bsu_closed` (another device), since the field goes | low | `move()` moved focus only on an amount refusal. Focus goes to «Til BSU» unless the player has moved it. | patch |
+| R4 | No test of a `bsu_deposit` with `amount` omitted | low | The story rules ask for `null` and omitted to be tested apart; only `null` was. | patch |
+| R5 | The sub line reads «Gir 5,61 % rente i året», the Decisions say «5,61 % rente i året» | decision | Explained in the Spec Change Log, and the same form as the savings row. | kept as built (decided by the human, 2026-12-09) |
+
 ## Design Notes
 
 Taking the clawback from the BSU before the payout keeps `withdraw_all` independent of the current account's sign, which matters once Story 3.4 lets the current account go below 0. `carry_parts` on both the deposit and the payout keeps FR-39's trace from the pengegave through the BSU and back.
