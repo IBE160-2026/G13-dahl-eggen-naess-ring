@@ -87,7 +87,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 21 | Crisis month | `#krise` | A trigger at month end | Up to three choices, always a way out (FR-32) | yes |
 | 22 | Driving minigame | — | Licence purchase | V2 (#51): not in the MVP, where the licence is a payment only. Turn-based, no timing (FR-51) | V2 |
 | 23 | December and year end | `#aarsslutt` | December opens (after its event or crisis, if it has one) | The year's money, the year's tax, what changed, notes for anything dropped, teaser (FR-15, FR-21, FR-49) | yes |
-| 24 | Welcome back | `#velkommen` | Login, or an hour away | Quick recap (FR-16, UJ-2). (2026-12-09, Story 4.3) «Du er her» shows the calendar's heading, «November · 16 år · 2027», as «Året ›» does, not the mockup's «November 2027, 16 år»; the mirror carries the nickname as its marker, since every scene has one | yes |
+| 24 | Welcome back | `#velkommen` | Login, a completed password reset, or an hour away | Quick recap (FR-16, UJ-2). (2026-12-09, Story 4.3) «Du er her» shows the calendar's heading, «November · 16 år · 2027», as «Året ›» does, not the mockup's «November 2027, 16 år»; the mirror carries the nickname as its marker, since every scene has one | yes |
 | 25 | Ending | `#slutt`, `#slutt-hul`, `#slutt-ikke`, `#slutt-tap` | 20th birthday | Four endings, three choices that mattered (FR-41, FR-42, FR-43) | yes |
 | 26 | Menu | `#meny` | Avatar in the timeline (below 768 px), rail avatar | Nickname, password, information, new life, log out, delete user (FR-4, FR-5, FR-43, FR-44) | yes |
 | 27 | About the numbers | `#tallene` | 26 | All 26 disclosed simplifications, grouped by theme (FR-40) | yes |
