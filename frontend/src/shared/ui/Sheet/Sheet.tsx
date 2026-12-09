@@ -8,8 +8,15 @@
 // focus a clicked button, and focuses the nearest focusable ancestor instead, such as
 // <main tabindex="-1"> (#269). Esc and a scrim click close it. Sheets are one level deep:
 // a sheet never opens while another is open.
+// The browser fires a dialog's `close` event in a later task, while Chromium has already
+// given focus back to the opener: a key pressed in between reopened nothing, and the late
+// event then shut the sheet (#314). So when the sheet closes itself (the scrim, ×, or a
+// parent setting open=false) it does its close work at once, and the `close` event does it
+// only for a close the browser started (Esc). A `close` event that comes while the dialog
+// is open again belongs to the close before the reopen, and is ignored.
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   type MouseEvent,
@@ -80,6 +87,31 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   const titleId = useId();
   // Whether the current press started on the scrim (the dialog itself, outside the panel).
   const pressOnScrimRef = useRef(false);
+  // The sheet closed itself and did its close work: the `close` event still to come is
+  // that close's, so it does nothing.
+  const closedHereRef = useRef(false);
+
+  /** Focus back to the opener (or the heading), then the caller's onClose. */
+  function finishClose() {
+    if (openSheet === dialogRef.current) openSheet = null;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    const target = opener && opener.isConnected ? opener : nearestHeading();
+    target?.focus();
+    onClose();
+  }
+
+  /** The sheet closes itself: the close work runs now, not at the `close` event. */
+  function closeHere() {
+    const dialog = dialogRef.current;
+    if (!dialog?.open) return;
+    closedHereRef.current = true;
+    dialog.close();
+    finishClose();
+  }
+
+  // The parent set open=false: the same close, from the effect below.
+  const closedByParent = useEffectEvent(() => closeHere());
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -90,13 +122,14 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         return;
       }
       openerRef.current = currentOpener();
+      closedHereRef.current = false;
       dialog.showModal();
       openSheet = dialog;
     } else if (open && dialog.open) {
       // StrictMode re-runs effects: the cleanup below cleared openSheet, the sheet is still open.
       openSheet = dialog;
     } else if (!open && dialog.open) {
-      dialog.close();
+      closedByParent();
     }
   }, [open]);
 
@@ -108,12 +141,14 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   }, []);
 
   function handleClose() {
-    if (openSheet === dialogRef.current) openSheet = null;
-    const opener = openerRef.current;
-    openerRef.current = null;
-    const target = opener && opener.isConnected ? opener : nearestHeading();
-    target?.focus();
-    onClose();
+    // A late event from the close before a reopen.
+    if (dialogRef.current?.open) return;
+    if (closedHereRef.current) {
+      closedHereRef.current = false;
+      return;
+    }
+    // The browser closed it (Esc).
+    finishClose();
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
@@ -125,7 +160,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     // the click must land there, so a text drag that ends on the scrim doesn't close it.
     const onScrim = event.target === event.currentTarget && pressOnScrimRef.current;
     pressOnScrimRef.current = false;
-    if (onScrim) dialogRef.current?.close();
+    if (onScrim) closeHere();
   }
 
   return (
@@ -143,12 +178,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button
-            type="button"
-            className={styles.close}
-            aria-label="Lukk"
-            onClick={() => dialogRef.current?.close()}
-          >
+          <button type="button" className={styles.close} aria-label="Lukk" onClick={closeHere}>
             <Icon name="x" />
           </button>
         </div>
