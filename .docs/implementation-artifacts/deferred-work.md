@@ -73,7 +73,7 @@
 ## Deferred from: spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
-  summary: Story 2.6's selection step must never draw the gift event (`type: gift`, `E-000`); propose only `LibraryVersion.regular_events`.
+  summary: (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`: Story 2.6's selection step proposes only `ctx.content.regular_events`, `backend/app/features/life/engine/month.py:21`.) Story 2.6's selection step must never draw the gift event (`type: gift`, `E-000`); propose only `LibraryVersion.regular_events`.
   evidence: The gift event lives in `events/` beside the regular events (spec 2.3 Decisions); the content check already skips it in the regular counts. Added to Story 2.6's acceptance criteria in `epics.md`.
 
 ## Deferred from: code review of spec-1-10-change-my-password (2026-12-03)
@@ -85,7 +85,7 @@
 ## Deferred from: code review of spec-2-3-get-the-pengegave-and-make-my-first-choice.md (2026-12-03)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-3-get-the-pengegave-and-make-my-first-choice.md`
-  summary: For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
+  summary: (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`: Story 2.4 replaced the branch. `HjemStatus.tsx` now falls back to the hub only when the setup step has neither its looks nor its gift, which the server never sends, and `HjemStatus.test.tsx` tests both cases.) For Story 2.4: a setup gate without `view.gift` (`setup_avatar`, or `setup_gift` with no gift) falls back to the hub body with the title «Hjem», with no test and no way to finish setup. Story 2.4 must replace this branch and test it.
   evidence: PR #209 review (Blind Hunter, Edge Case Hunter, Verification Gap): `HjemStatus.tsx` has `if (gate === "setup" && !view.gift) gate = "hub"` and `SetupPlaceholder.tsx` is deleted. Not reachable in Story 2.3, since the engine sends `setup_gift` only with a gift.
 
 ## Deferred from: spec-gh-185-herding-sesjonslogg-issues.md (2026-12-04)
@@ -121,7 +121,7 @@
 ## Deferred from: code review of spec-2-10-see-only-my-own-game.md (2026-12-04)
 
 - source_spec: `.docs/implementation-artifacts/spec-2-10-see-only-my-own-game.md`
-  summary: `epic-2-context.md` still tells Story 2.4 to replace the old branch and decide how, although 2.4 is done (#223).
+  summary: (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`: the line is gone from `epic-2-context.md`.) `epic-2-context.md` still tells Story 2.4 to replace the old branch and decide how, although 2.4 is done (#223).
   evidence: `epic-2-context.md:36`. It is an agent-context file, so it is updated when Epic 2's context is next refreshed.
 - source_spec: `.docs/implementation-artifacts/spec-2-5-make-a-choice-in-an-event-and-see-what-happened.md`
   summary: A content fingerprint includes every model field's default, so adding a defaulted field to a content model or an effect ParamModel changes a frozen library's fingerprint without a content edit.
@@ -134,7 +134,7 @@
 
 ## Deferred from: code review of spec-gh-244-herding-sesjonslogg-issues-4.md (2026-12-06)
 
-- `spec-1-7-delete-my-user.md`'s frozen block (l. 69, matrix row 107) and triage C10 (l. 224) still state the old rule: a 401 after a lost delete always goes to `/`. Herding 4 (#244) narrowed it, and only the Spec Change Log (l. 186) points there. Updating the frozen block needs the human's renegotiation (A2, #242).
+- (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`, #242: the frozen 401 rule now says «…and the check after it couldn't decide», with a Spec Change Log line. Matrix row 107 stays, since its check answers `401`, and triage C10 is history.) `spec-1-7-delete-my-user.md`'s frozen block (l. 69, matrix row 107) and triage C10 (l. 224) still state the old rule: a 401 after a lost delete always goes to `/`. Herding 4 (#244) narrowed it, and only the Spec Change Log (l. 186) points there. Updating the frozen block needs the human's renegotiation (A2, #242).
 
 ## Deferred from: spec-2-8-keep-playing-on-a-bad-connection-and-on-another-device.md (2026-12-06)
 
@@ -153,7 +153,7 @@
 
 ## Deferred from: review 2 of spec-2-6-continue-to-the-next-month.md (2026-12-07)
 
-- A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
+- (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`, no code change: the playtest database is created at Story 1.9's deploy (#92; #237 decided to go live with a database), so it holds no row from before 2026-12-03. Reset a local stack that still has one with `docker compose down -v`, then `docker compose up` again.) A stored game whose `ledger.month` is not its `current_month` makes `close_month` raise `LedgerError` on every continue, which nothing maps, so the player gets a 500. Every start has called `open_month(1)` since Story 2.3 (`c8d55d0`, 2026-12-03), so only a row started before that and still active is affected. Before the playtest, either confirm that no such row exists, or add a `STATE_SCHEMA` step that sets `ledger.month` from `current_month` for an active life whose ledger month is 0.
 
 ## Deferred from: spec-gh-256-firefox-axe-crash.md (2026-12-07)
 
@@ -162,7 +162,7 @@
   evidence: The workaround is pinned to Firefox build 1572 in prose only. A static page with `<section aria-labelledby>` crashes when the property is read from both worlds (see the spec). Filing upstream is outward-facing, so the group decides.
   decision: The group won't report it upstream (2026-12-07). The workaround stays. After a Playwright upgrade, `frontend/e2e/axe-check.spec.ts` run without it shows whether it can go.
 - source_spec: `.docs/implementation-artifacts/spec-2-9-log-in-as-a-seeded-test-player.md`
-  summary: The hub's «Denne måneden» says «Det skjedde noe denne måneden, og du tok et valg.» while the month's event still waits, since `backend/app/shared/engine/view.py:240` keys `summary_event` on a stored event, not on a chosen one.
+  summary: (Resolved 2026-12-08 in herding 5, `spec-gh-273-herding-sesjonslogg-issues-5.md`, #273: `hub_for` shows `summary_event` only once the month's event is answered, from `open_event`; `ci-hendelse.json` now has the quiet sentence.) The hub's «Denne måneden» says «Det skjedde noe denne måneden, og du tok et valg.» while the month's event still waits, since `backend/app/shared/engine/view.py:240` keys `summary_event` on a stored event, not on a chosen one.
   evidence: The dumped `ci-hendelse.json` (pending `event`, no results) has that summary. It doesn't show today, because the event gate hides the hub until the choice is made. It came with Story 2.6, not 2.9.
 
 ## Deferred from: spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
@@ -246,3 +246,19 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
   summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
   evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
+
+## Deferred from: code review of spec-gh-273-herding-sesjonslogg-issues-5.md (2026-12-08)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-273-herding-sesjonslogg-issues-5.md`
+  summary: The `gtimeout` path and the missing-tool failure in `infra/check-playtest-mode.sh guard` (#234) run in no workflow; CI runs `guard` on Linux, where `timeout` exists.
+  evidence: Checked by hand only (PATH without `timeout`). Settle it with a CI step that runs `guard` with a shim PATH that has only `gtimeout`, or by someone running `guard` on a Mac.
+
+## Deferred from: code review of spec-10-2-export-the-records-by-tester-code.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
+  summary: `playtest export -` has no tests for its failure paths: an `OSError` writing stdout, stdout staying empty when the switch is off or the read fails, and the moved log handlers pointing back at stdout afterwards.
+  evidence: `test_playtest_export.py` covers only the `-` success path. The runbook doesn't offer `railway ssh` with `-` until it is checked, so add these tests then.
+
+- source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
+  summary: (unverified, medium if true) The fallback's `pg_restore --exit-on-error` may stop on objects Supabase keeps in `public`, such as RLS policies naming `anon`/`authenticated` or defaults pointing at the `extensions` schema. The rehearsal used compose Postgres, not Supabase.
+  evidence: Settled by taking `pg_dump --schema-only --schema=public` of the real Supabase project and restoring it into an empty `postgres:17` with the runbook's flags.

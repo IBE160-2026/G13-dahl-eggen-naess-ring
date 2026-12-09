@@ -1,7 +1,12 @@
 // @vitest-environment node
 // Node's own fetch, Request and AbortSignal: jsdom's AbortSignal can't go into Node's Request.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NONE_ENVELOPE, SETUP_ENVELOPE } from "@/shared/test/fixtures/envelopes";
+import {
+  HUB_VIEW,
+  NONE_ENVELOPE,
+  SETUP_ENVELOPE,
+  envelope,
+} from "@/shared/test/fixtures/envelopes";
 import {
   changeNickname,
   changePassword,
@@ -16,7 +21,7 @@ import {
   signUp,
 } from "./client";
 import { reset } from "./reset";
-import { acceptEnvelope, getSnapshot, setChrome, setPendingAction } from "./store";
+import { acceptEnvelope, getSnapshot, nextSeq, setChrome, setPendingAction } from "./store";
 
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 
@@ -183,6 +188,18 @@ describe("the API client", () => {
     fetchMock.mockResolvedValue(json(200, NONE_ENVELOPE));
     expect(await getGame()).toMatchObject({ kind: "ok", data: NONE_ENVELOPE });
     expect(getSnapshot().envelope).toEqual(NONE_ENVELOPE);
+  });
+
+  it("a raising GET passes `raise` to the store: a break of an hour raises the recap (Story 4.3)", async () => {
+    const view = { ...HUB_VIEW, last_action_at: "2026-12-02T10:00:00Z" };
+    const away = envelope(view, { server_time: "2026-12-02T11:00:00Z" });
+    acceptEnvelope(envelope(HUB_VIEW), nextSeq());
+    fetchMock.mockResolvedValueOnce(json(200, away));
+    await getGame();
+    expect(getSnapshot().session?.recapDue ?? false).toBe(false);
+    fetchMock.mockResolvedValueOnce(json(200, away));
+    await getGame(undefined, { raise: true });
+    expect(getSnapshot().session?.recapDue).toBe(true);
   });
 
   it("numbers every game request when it is sent, and a GET leaves a newer envelope be", async () => {

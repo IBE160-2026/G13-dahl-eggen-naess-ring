@@ -33,6 +33,19 @@ function Harness({ onClose = () => {} }: { onClose?: () => void }) {
   );
 }
 
+/** A sheet opened from code (the `open` prop), with no opener the user clicked. */
+function OpenedFromCode({ open }: { open: boolean }) {
+  return (
+    <main tabIndex={-1}>
+      <h1>Penger</h1>
+      <button type="button">Andre</button>
+      <Sheet open={open} title="Rente" onClose={() => {}}>
+        <button type="button">Skjønner</button>
+      </Sheet>
+    </main>
+  );
+}
+
 function dialog() {
   return document.querySelector("dialog") as HTMLDialogElement;
 }
@@ -138,6 +151,89 @@ describe("Sheet", () => {
     expect(screen.queryByRole("button", { name: "Rente", hidden: true })).toBeNull();
     await user.keyboard("{Escape}");
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("returns focus to a clicked opener that didn't get focus, as in WebKit (issue 269)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Rente" });
+    // WebKit's click doesn't focus the button: a click with body focused.
+    fireEvent.click(opener);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(dialog().open).toBe(false);
+    expect(opener).toHaveFocus();
+  });
+
+  it("returns focus to a clicked opener when WebKit focused a container around it", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    // WebKit moves focus to the nearest focusable ancestor, such as <main tabindex="-1">.
+    const main = screen.getByRole("main");
+    main.setAttribute("tabindex", "-1");
+    main.focus();
+    const opener = screen.getByRole("button", { name: "Rente" });
+    fireEvent.click(opener);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
+  it("returns focus to the heading when a clicked opener is gone", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Rente" }));
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Fjern", hidden: true }));
+    });
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("prefers the focused opener over an earlier click", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    // A click elsewhere first, then the opener by keyboard.
+    fireEvent.click(screen.getByRole("heading", { level: 1 }));
+    const opener = screen.getByRole("button", { name: "Rente" });
+    opener.focus();
+    await user.keyboard("{Enter}");
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
+  it("never takes an earlier click as the opener of an open from code", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<OpenedFromCode open={false} />);
+    const other = screen.getByRole("button", { name: "Andre" });
+    // A click on another control in <main>, then focus on <main>, then an open from code.
+    await user.click(other);
+    const main = screen.getByRole("main");
+    main.focus();
+    rerender(<OpenedFromCode open />);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(dialog().open).toBe(false);
+    expect(other).not.toHaveFocus();
+    expect(main).toHaveFocus();
+  });
+
+  it("never takes a control inside a closed sheet as the opener", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<OpenedFromCode open />);
+    const inside = screen.getByRole("button", { name: "Skjønner" });
+    await user.click(inside);
+    await user.keyboard("{Escape}");
+    expect(dialog().open).toBe(false);
+    rerender(<OpenedFromCode open={false} />);
+    const main = screen.getByRole("main");
+    main.focus();
+    rerender(<OpenedFromCode open />);
+    expect(dialog().open).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(inside).not.toHaveFocus();
+    expect(main).toHaveFocus();
   });
 
   it("does not open over another sheet", () => {

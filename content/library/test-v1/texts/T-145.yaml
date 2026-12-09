@@ -1,0 +1,7 @@
+# Surface 24, the recap (Story 4.3): the button, with the open month lowercased. A draft the group may polish.
+id: T-145
+version: 1
+kind: recap
+key: continue
+placeholders: [month]
+text: "Fortsett i {month}"
