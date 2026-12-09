@@ -21,6 +21,7 @@ from app.shared.engine.draws import Draws
 from app.shared.engine.effects import apply_effects
 from app.shared.engine.format import (
     format_kroner,
+    format_month,
     format_percent,
     format_points,
     format_signed_kroner,
@@ -604,6 +605,22 @@ def test_format_percent(rate: str, text: str) -> None:
 def test_format_percent_takes_only_a_decimal() -> None:
     with pytest.raises(TypeError):
         format_percent(0.0287)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("month", "open_month", "text"),
+    [
+        (3, None, "mars"),
+        (15, None, "mars"),
+        (1, 12, "januar"),
+        (1, 13, "januar 2026"),
+        (13, 60, "januar 2027"),
+        (60, 60, "desember"),
+    ],
+)
+def test_format_month(month: int, open_month: int | None, text: str) -> None:
+    # The calendar year only when the month lies in another year than the open month.
+    assert format_month(month, open_month=open_month, start_year=2026) == text
 
 
 @pytest.mark.parametrize(

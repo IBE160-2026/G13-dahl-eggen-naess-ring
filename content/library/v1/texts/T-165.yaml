@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14, Story 9.1): the rule behind the pengegave coming in (system
+# cause `pengegave`). A draft the group may polish.
+id: T-165
+version: 1
+kind: explain
+key: system.pengegave
+placeholders: []
+text: "Du fikk pengegaven da livet startet, og den kom inn på brukskontoen."

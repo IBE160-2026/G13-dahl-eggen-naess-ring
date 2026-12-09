@@ -1,5 +1,6 @@
 slice account
 slice belongings
+slice explain
 slice life
 slice money
 slice phone
@@ -30,6 +31,7 @@ fact content_flags order=40 owner=life
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
+view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
 view_part life owner=life LifePart
 view_part phone owner=phone PhonePart

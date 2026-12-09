@@ -41,7 +41,7 @@ from app.shared.engine.content_model import (
     ListedSender,
 )
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import MONTH_LABELS, MONTH_NAMES, render
+from app.shared.engine.format import MONTH_LABELS, format_month, render
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import GameCore, section
 
@@ -97,7 +97,7 @@ class PhonePart(BaseModel):
 
 def month_name(month: int) -> str:
     """Game month `month`'s name in running text, «mars»."""
-    return MONTH_NAMES[(month - 1) % 12].lower()
+    return format_month(month)
 
 
 def _sender(library: LibraryVersion, sender_id: str) -> ListedSender:

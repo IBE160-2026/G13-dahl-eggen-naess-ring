@@ -49,6 +49,7 @@
       {
         "amount": 23,
         "amount_text": "+23 kr",
+        "id": "4-1",
         "key": "rate",
         "text": "Rente du har fått"
       }
@@ -132,6 +133,26 @@
     },
     "text": "Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men den virker fortsatt.",
     "title": "Skjermen sprakk"
+  },
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "4-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Banken betaler 2,87 % rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."
+          },
+          {
+            "amount": 23,
+            "amount_text": "+23 kr",
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          }
+        ]
+      }
+    ],
+    "results": []
   },
   "gift": null,
   "hub": {

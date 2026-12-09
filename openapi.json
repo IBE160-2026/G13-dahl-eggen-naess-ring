@@ -1010,6 +1010,10 @@
       },
       "EntryView": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
           "key": {
             "type": "string",
             "enum": [
@@ -1035,6 +1039,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "key",
           "text",
           "amount",
@@ -1272,6 +1277,113 @@
         ],
         "title": "EventPart",
         "description": "Surface 12: the month's event, what the player has, and the options (FR-13)."
+      },
+      "ExplainEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "title": "Entry Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "lines"
+        ],
+        "title": "ExplainEntry",
+        "description": "«Hvorfor?» on one bank entry (surface 17)."
+      },
+      "ExplainLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "amount",
+          "amount_text"
+        ],
+        "title": "ExplainLine",
+        "description": "One line of an explanation: a text, with an amount beside it or none."
+      },
+      "ExplainPart": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "entries"
+        ],
+        "title": "ExplainPart",
+        "description": "Every explanation of the open month (Story 9.1)."
+      },
+      "ExplainResult": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "lines"
+        ],
+        "title": "ExplainResult",
+        "description": "«Hvorfor?» on one result (surface 13)."
       },
       "FactRow": {
         "properties": {
@@ -2112,6 +2224,16 @@
               }
             ]
           },
+          "explain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gift": {
             "anyOf": [
               {
@@ -2200,6 +2322,7 @@
           "avatar",
           "bank",
           "event",
+          "explain",
           "gift",
           "life",
           "phone",

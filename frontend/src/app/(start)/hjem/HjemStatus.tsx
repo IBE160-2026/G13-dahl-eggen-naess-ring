@@ -42,6 +42,9 @@
 // focus. A view without `year.recap` falls through to the gate behind it, never straight
 // to the hub.
 //
+// Story 9.1: the result gets its «Hvorfor?» from the view's `explain` part, looked up by
+// the result's id.
+//
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
@@ -49,6 +52,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
 import { Inbox } from "@/features/phone/Inbox";
@@ -213,10 +217,12 @@ export function HjemStatus() {
           <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
         ) : result ? (
           <ResultView
+            key={result.id}
             result={result}
             calendar={view.calendar}
             look={view.life?.look}
             room={view.room}
+            why={whyForResult(view, result.id)}
             onContinue={closeResult}
           />
         ) : yearEnd ? (

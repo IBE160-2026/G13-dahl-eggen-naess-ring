@@ -3,10 +3,10 @@
 Every krone and every result line has a cause: a choice, by its sequence number, or a
 rule that moves money without one. `cause_link_errors(state)` lists every cause key in
 the ledger's balance parts, its choice money, the open month's ledger entries (Story
-3.1), the open month's results and wellbeing's choice totals (Story 2.7) that points
-nowhere: a `choice:<seq>` with no choice record, or a `system:<name>` that isn't in
-`ledger.SYSTEM_CAUSES`. The engine tests run it after every effect of every option, so a
-later story's effects are checked the same way.
+3.1) and their interest shares (Story 9.1), the open month's results and wellbeing's
+choice totals (Story 2.7) that points nowhere: a `choice:<seq>` with no choice record,
+or a `system:<name>` that isn't in `ledger.SYSTEM_CAUSES`. The engine tests run it after
+every effect of every option, so a later story's effects are checked the same way.
 """
 
 from collections.abc import Iterator
@@ -30,6 +30,8 @@ def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
         yield "ledger.choice_money", cause
     for index, entry in enumerate(book.entries):
         yield f"ledger.entries[{index}]", entry.cause
+        for cause in entry.shares:
+            yield f"ledger.entries[{index}].shares", cause
     for entry in section(state, ResultsSection).entries:
         yield f"results[{entry.id}].choice", f"{CHOICE}:{entry.choice}"
         for index, line in enumerate(entry.lines):

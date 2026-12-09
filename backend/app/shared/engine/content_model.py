@@ -11,10 +11,11 @@ The schema covers regular events, the fixed pengegave event (`type: gift`, Story
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
 room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1), and
 the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`,
-`money`, `year_end`, `teaser`, `recap` and `phone` (`wellbeing` since Story 2.7, `money`
-since Story 3.1, `year_end` and `teaser` since Story 4.1, `recap` since Story 4.3, `phone`
-since Story 5.1; PRD addendum «Event schema», «Room state schema», «Message schema», «Fixed
-lists», «Text schema»).
+`money`, `year_end`, `teaser`, `recap`, `phone` and `explain` (`wellbeing` since Story
+2.7, `money` since Story 3.1, `year_end` and `teaser` since Story 4.1, `recap` since
+Story 4.3, `phone` since Story 5.1, `explain` since Story 9.1, with a `system.<name>`
+text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum «Event schema», «Room state
+schema», «Message schema», «Fixed lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
 card warning, activities, the other message kinds, open options, the other text kinds
 and expenses come with the stories that use them.
@@ -43,6 +44,8 @@ from pydantic import (
     model_validator,
 )
 from pydantic.fields import FieldInfo
+
+from app.shared.engine.ledger import SYSTEM_CAUSES
 
 # --- text markers -----------------------------------------------------------------
 
@@ -866,6 +869,7 @@ TextKind = Literal[
     "teaser",
     "recap",
     "phone",
+    "explain",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -885,6 +889,20 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "tax_tax",
     "interest_earned",
     "interest_charged",
+)
+# «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
+# sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
+# in an interest entry).
+EXPLAIN_SYSTEM_KEYS: tuple[str, ...] = tuple(f"system.{name}" for name in sorted(SYSTEM_CAUSES))
+EXPLAIN_SHARE_KEYS: tuple[str, ...] = tuple(f"share.{name}" for name in sorted(SYSTEM_CAUSES))
+EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
+    "choice",
+    "rest",
+    "account.current",
+    "account.savings",
+    "wellbeing",
+    *EXPLAIN_SYSTEM_KEYS,
+    *EXPLAIN_SHARE_KEYS,
 )
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
@@ -1011,6 +1029,12 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
     # «Tidligere».
     "phone": ("inbox.new", "inbox.earlier"),
+    # «Hvorfor?» (surface 14, Story 9.1): the line naming a choice, the sum of the shares
+    # after the three largest, the two accounts a result changed, the line saying a choice
+    # set the wellbeing change, and one rule text and one share label per system cause
+    # (F10: a story that adds a name to `SYSTEM_CAUSES` adds both). Every amount is a view
+    # field beside the text, never a placeholder (AD-13).
+    "explain": EXPLAIN_TEXT_KEYS,
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1030,6 +1054,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "recap": frozenset({"nickname", "month"}),
     # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1).
     "phone": frozenset({"month"}),
+    # A choice's month and option, and config's yearly rates; every amount and share is a
+    # view field beside the text, never a placeholder (AD-13).
+    "explain": frozenset({"month", "option", "rate"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -1110,6 +1137,18 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("recap", "fact.where"): frozenset(),
     ("recap", "fact.current"): frozenset(),
     ("recap", "continue"): frozenset({"month"}),
+    ("explain", "choice"): frozenset({"month", "option"}),
+    **{
+        ("explain", key): frozenset()
+        for key in ("rest", "account.current", "account.savings", "wellbeing")
+    },
+    # Only savings interest names a rate (config's savings rate); a rule that moves no
+    # interest has none to show. Story 3.2's BSU interest adds its own key and rate.
+    **{
+        ("explain", key): frozenset({"rate"} if key == "system.savings_interest" else ())
+        for key in EXPLAIN_SYSTEM_KEYS
+    },
+    **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
 }
 
 

@@ -25,6 +25,7 @@ from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
     EFFECT_KINDS,
     EVENT_TEXTS,
+    EXPLAIN_TEXTS,
     GIFT_TEXTS,
     HUB_TEXTS,
     LICENCE_PRICES,
@@ -125,6 +126,7 @@ def lists() -> dict[str, Any]:
             "average",
             "rate",
             "year",
+            "option",
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),
@@ -223,7 +225,7 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

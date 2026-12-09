@@ -49,18 +49,21 @@
       {
         "amount": -9500,
         "amount_text": "−9 500 kr",
+        "id": "1-3",
         "key": "out",
         "text": "Kjøp"
       },
       {
         "amount": 9500,
         "amount_text": "9 500 kr",
+        "id": "1-2",
         "key": "move",
         "text": "Flyttet til sparekontoen"
       },
       {
         "amount": 19000,
         "amount_text": "+19 000 kr",
+        "id": "1-1",
         "key": "in",
         "text": "Penger inn"
       }
@@ -92,6 +95,67 @@
     "year": 2026
   },
   "event": null,
+  "explain": {
+    "entries": [
+      {
+        "entry_id": "1-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Du fikk pengegaven da livet startet, og den kom inn på brukskontoen."
+          }
+        ]
+      },
+      {
+        "entry_id": "1-2",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          }
+        ]
+      },
+      {
+        "entry_id": "1-3",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar valgte du «Spar halvparten, bruk resten»."
+          },
+          {
+            "amount": -19000,
+            "amount_text": "−19 000 kr",
+            "text": "Brukskontoen"
+          },
+          {
+            "amount": 9500,
+            "amount_text": "+9 500 kr",
+            "text": "Sparekontoen"
+          },
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Trivselen endret seg fordi du valgte dette."
+          }
+        ],
+        "result_id": "1-1"
+      }
+    ]
+  },
   "gift": null,
   "hub": {
     "chips": [],
