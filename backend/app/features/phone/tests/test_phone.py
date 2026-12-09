@@ -182,6 +182,16 @@ def test_an_earlier_months_message_is_never_new() -> None:
     assert _keys(phone) == [("m4-0", False)]
 
 
+@pytest.mark.parametrize("status", ["completed", "ended"])
+def test_a_life_no_longer_active_has_no_new_rows(status: str) -> None:
+    """Month 60 completed: its rows stay in the inbox but aren't new, so a reload of the
+    finished life brings back no toast, sticker count or badge."""
+    state = _state(60, _arrived("M-001", 60), _arrived("M-002", 59))
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"status": status}))
+    assert _keys(_phone(state)) == [("m60-0", False), ("m59-1", False)]
+
+
 def test_empty_inbox() -> None:
     assert _phone(_state(4)).rows == []
 

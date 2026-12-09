@@ -805,20 +805,26 @@ describe("/hjem, the game root", () => {
   });
 
   it("month 60's completing continue doesn't announce its new messages a second time", async () => {
-    // The hub after the year end (Story 4.1) says them once. The key then turns
-    // `hub:60:completed` with no month opening: the completed text only.
+    // Month 60 opens in this page on its year end; the hub after it (Story 4.1) says the
+    // messages once. The key then turns `hub:60:completed` with no month opening, and a
+    // completed life's rows aren't new: the completed text only.
     const user = userEvent.setup();
-    getGameAnswer.mockResolvedValue({
-      kind: "ok",
-      data: envelope(withNewRows(LAST_MONTH_VIEW, [NEW_COPY])),
-    });
-    postAction.mockResolvedValue({
-      kind: "ok",
-      data: envelope(withNewRows(COMPLETED_VIEW, [NEW_COPY]), {
-        result: { result_id: null, replayed: false },
-      }),
-    });
+    const month59 = { ...QUIET_VIEW, calendar: { ...QUIET_VIEW.calendar!, month: 59 } };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(month59) });
+    postAction
+      .mockResolvedValueOnce({
+        kind: "ok",
+        data: envelope(withNewRows(LAST_MONTH_VIEW, [NEW_COPY])),
+      })
+      .mockResolvedValueOnce({
+        kind: "ok",
+        data: envelope(withNewRows(COMPLETED_VIEW, [{ ...NEW_COPY, new: false }]), {
+          result: { result_id: null, replayed: false },
+        }),
+      });
     render(<HjemStatus />);
+    await expectHub(QUIET_VIEW.hub!.heading);
+    await user.click(screen.getByRole("button", { name: /^Fortsett til / }));
     await screen.findByRole("heading", { level: 1, name: LAST_MONTH_VIEW.year!.end!.heading });
     await user.click(screen.getByRole("button", { name: "Fortsett" }));
     await expectHub("Hjem, desember");
@@ -1132,7 +1138,7 @@ describe("the recap (surface 24, Story 4.3)", () => {
     expect(getSnapshot().session?.recapDue).toBe(false);
   });
 
-  it("announces new messages when its button shows the hub, not before (Story 5.1)", async () => {
+  it("its button shows the hub with new messages unannounced: a load opens no month (Story 5.1)", async () => {
     const user = userEvent.setup();
     reset({ recap: true });
     getGameAnswer.mockResolvedValue({
@@ -1147,9 +1153,10 @@ describe("the recap (surface 24, Story 4.3)", () => {
     expect(announce).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: RECAP.continue_label }));
     await expectHub();
-    expect(announce).toHaveBeenLastCalledWith(
-      `${HUB.heading}. Ny melding fra ${NEW_COPY.sender_name}.`,
-    );
+    // The month opened before this page: the hub's heading only, and the toast shows.
+    expect(announce).toHaveBeenLastCalledWith(HUB.heading);
+    expect(announce.mock.calls.some(([m]) => String(m).includes("Ny melding"))).toBe(false);
+    expect(screen.getByTestId("message-toast")).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Mobilen" })).toBeInTheDocument();
   });
 

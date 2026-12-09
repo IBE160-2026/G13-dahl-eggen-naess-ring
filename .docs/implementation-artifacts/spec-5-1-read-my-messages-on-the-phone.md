@@ -148,6 +148,22 @@ context:
   - low, reject (pre-existing): `{month:+3}` or `{ nickname }` passes the check but `render` doesn't resolve it. Every text kind already has this gap, and the new `sender.text` check copies the gift's.
   - low, reject: a file named `messages` instead of a folder is skipped silently. This is the same pattern as the `room` item already in `deferred-work.md` (8.1).
   - false: the thread's back link always goes to `/mobil`. The mockup's `thread()` goes back to the inbox, and the spec's unknown-id row links to `/mobil`.
+- PR review 2026-12-09 (`bmad-review` on PR #341: adversarial, edge-case hunter, verification gap). The human said "do what you recommend" for every finding, the frozen-block question included.
+  - patch (frozen block kept, code changed): closing the recap after a reload announced «Ny melding fra X». The frozen block says a first load or a reload announces nothing. The page session now records `openedMonth`, the month this page saw open (an action or refetch that moves an active life to another month, or out of setup into month 1), and the hub announces only in that month. The recap test now asserts no announcement, and the month-60 test opens month 60 in the page first.
+  - patch (CI red): the WebKit axe check in `continue.spec.ts` caught the toast mid-fade (2.03:1), because a resize below 1100 px restarts its entrance animation. `expectNoSeriousAxeFindings` now waits for running animations to finish.
+  - patch: a completed life's month-60 rows stayed `new`, so the toast, the sticker count and the badge came back on every reload. The view now marks no row new once the life isn't active (both the adversarial and edge-case lenses found this).
+  - patch: `Toast.test.tsx` built its regex in a template literal, so `\s*` became `s*`. It now uses `String.raw`.
+  - patch: the unread rule was written twice (`Inbox.tsx` and `store.ts`). `isUnread` is now exported from the store and used by both.
+  - patch: the thread's page title was only the sender's name. It is now «Mamma, januar» (WCAG 2.4.2), and the h1 stays the name.
+  - patch: the `/mobil` focus key now holds the open month, so a newer view that opens another month on the phone counts as a screen change.
+  - patch: sprint-status said `review` while the spec said `done`. It now says `done` on the story branch, per the group's rule.
+  - reject: the genitive check also refuses a closing nested quote («sa ‘hei, {nickname}’»). The frozen matrix row «Genitive» says `{nickname}’` fails, and Norwegian text quotes with «», so a nested ‘…’ around the nickname is rare. The author can rephrase.
+  - defer (UX): in 5.1 the only rows are event copies, so the toast and the arrival sentence show the copy of the event the player just answered. This follows the frozen block and the matrix (the copy is new in its month), so it stays. Whether a resolved event's copy should start the toast once 5.2 sends real messages is recorded in `deferred-work.md`.
+  - defer: a stored row's key `m<month>-<index>` depends on `phone.messages` staying append-only. Recorded for 5.2 in `deferred-work.md`.
+  - defer: a row shows only the month's name, so March in year 1 and year 3 look the same under «Tidligere». This matters once 5.2 fills the inbox, and is recorded in `deferred-work.md`.
+  - reject: render the toast after the h1 so keyboard users meet it. EXPERIENCE «Toast» says it comes first in reading order and never takes focus, and the arrival sentence tells screen-reader users. The code follows the UX.
+  - false: M-001 («Vi betaler mobilen din til du fyller 18.») and M-003 (interest every month) state rules not from Rule Set v1. FR-23 and the addendum's M5 say the parents pay the mobile until 18, and rule 2 makes interest monthly.
+  - patch (claim): the PR description said the sentence is read «når måneden åpner». In an active month it comes when the hub shows after the event and result. The PR description is corrected when these fixes are pushed.
 
 ## Verification
 
@@ -166,4 +182,6 @@ context:
 - The page-session record got `newPageSession(id)`; `openMessage`, `closeToast`, `unreadMessages` and `toastOf` live in `shared/api/store.ts`, and the chrome words in `shared/api/messages.ts`, because the shell (shared) needs the count words too.
 - The pane's inbox is rendered by `Inbox inPane` (device frame, h2 title, h3 groups); `/mobil` uses the same component as a screen (h1, h2 groups) and has no pane beside it.
 - The tab's name «Mobil, 2 nye» is an `aria-label`, and the badge draws its number from `data-count` with CSS. Hidden text gave «Mobil , 2 nye» in the browsers (a space before the absolutely placed span), and a visible «2» inside the link broke axe's `label-content-name-mismatch` (WCAG 2.5.3) once the name was a label.
+- `openedMonth` in the page session (set by `acceptEnvelope`, never on the first envelope) is the month this page saw open; the hub's arrival sentence needs it, so a load, a reload or a recap or year end shown on load announces nothing (PR review 2026-12-09).
+- A life that isn't active has no new rows: `build_phone` clears `new` once the status is `completed` or `ended`.
 - The e2e specs that listed the tabs as «Hjem», «Penger» now list «Hjem», «Mobil», «Penger» (`continue`, `event`, `gift`, `penger`), and `continue.spec.ts` counts the phone sticker among the hub's links and gives Firefox the slow-test budget too.

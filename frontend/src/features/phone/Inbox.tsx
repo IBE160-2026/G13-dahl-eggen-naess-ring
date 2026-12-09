@@ -14,7 +14,7 @@
 import Link from "next/link";
 import { BACK_TO_HOME, MESSAGES_TITLE, NO_MESSAGES } from "@/shared/api/messages";
 import type { PlayerView } from "@/shared/api/client";
-import type { MessageRow as Row, PageSession } from "@/shared/api/store";
+import { isUnread, type PageSession } from "@/shared/api/store";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MessageRow } from "./MessageRow";
 import styles from "./Phone.module.css";
@@ -27,10 +27,6 @@ type InboxProps = {
   /** In the right pane's device frame, under the page's own h1. */
   inPane?: boolean;
 };
-
-function isUnread(row: Row, session: PageSession | null): boolean {
-  return row.new && !(session?.openedMessages ?? []).includes(row.key);
-}
 
 export function Inbox({ phone, session, inPane = false }: InboxProps) {
   const fresh = phone.rows.filter((row) => row.new);

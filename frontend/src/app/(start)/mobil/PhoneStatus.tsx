@@ -7,8 +7,10 @@
 // with the tabs. While loading there are no tabs. The routes work the same at every width:
 // the thread opens in the centre column, and there is no pane beside them (opening area
 // routes in the pane is deferred, as for the bank). The one focus manager gives each
-// screen its title and focus on its h1: «Meldinger», the sender's name, or the not-found
-// heading. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
+// screen its title and focus on its h1: «Meldinger», the sender's name with the month
+// («Mamma, mars», so two threads from one sender differ), or the not-found heading. Its
+// key holds the open month, so a newer view that opens another month while the phone is
+// on screen counts as a screen change. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
 // bar shows above the phone; reading needs no network once the view is here.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -81,7 +83,12 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
   const row =
     messageKey === undefined ? null : (phone.rows.find((r) => r.key === messageKey) ?? null);
   const title =
-    messageKey === undefined ? MESSAGES_TITLE : row ? row.sender_name : MESSAGE_NOT_FOUND_TITLE;
+    messageKey === undefined
+      ? MESSAGES_TITLE
+      : row
+        ? `${row.sender_name}, ${row.month_name}`
+        : MESSAGE_NOT_FOUND_TITLE;
+  const month = view.calendar?.month ?? 0;
   return (
     <AppShell
       tabs={GAME_TABS}
@@ -89,7 +96,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
       badges={{ Mobil: unreadMessages(view, session).length }}
     >
       {bar}
-      <FocusManager gateKey={`phone:${messageKey ?? ""}`} title={title} message={chrome}>
+      <FocusManager gateKey={`phone:${month}:${messageKey ?? ""}`} title={title} message={chrome}>
         {messageKey === undefined ? (
           <Inbox phone={phone} session={session} />
         ) : (

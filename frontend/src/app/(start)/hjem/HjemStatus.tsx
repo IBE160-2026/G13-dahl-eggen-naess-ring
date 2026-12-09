@@ -31,8 +31,10 @@
 // Story 5.1: the tabs add Mobil with its count of new messages not opened in this page,
 // and from 1100px the right pane shows the inbox (the toast is hidden there). When a gate
 // change shows the hub with new messages, the focus manager's one announcement carries
-// «Ny melding fra Emma[, og N til].» after any chrome line: nothing else announces it. On
-// a first load or a reload nothing is announced, as for every gate.
+// «Ny melding fra Emma[, og N til].» after any chrome line: nothing else announces it.
+// Only in a month this page saw open (the page session's `openedMonth`): on a first load
+// or a reload nothing is announced, also when the recap or a year end shown on load
+// closes onto the hub; the toast shows unannounced.
 //
 // Story 4.3: the recap (surface 24) is a full-screen gate right after setup, while the page
 // session's `recapDue` is set: no tabs, its title is its heading and its key is `recap`. Its
@@ -177,10 +179,15 @@ export function HjemStatus() {
   // hub's when the key turns `:completed`; a refusal line still comes first.
   const completedLine = gate === "hub" && view.status === "completed" ? view.hub?.completed : null;
   const unread = unreadMessages(view, session);
-  // Not on the completed hub: the last month's key turns `:completed` with no month opening,
-  // and its messages were announced when it opened.
+  // Only in a month this page saw open: not after a load, and not on the completed hub,
+  // whose key turns `:completed` with no month opening.
   const arrival =
-    gate === "hub" && view.hub && view.status !== "completed" && unread.length > 0
+    gate === "hub" &&
+    view.hub &&
+    view.status !== "completed" &&
+    view.calendar &&
+    session?.openedMonth === view.calendar.month &&
+    unread.length > 0
       ? arrivalSentence(unread[0].sender_name, unread.length - 1)
       : null;
   const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;

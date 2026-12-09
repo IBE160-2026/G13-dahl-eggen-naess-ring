@@ -132,7 +132,7 @@ test("the inbox, the thread and the toast, with marks that live in the page only
   await toast.getByRole("link").click();
   await expect(page).toHaveURL(/\/mobil\/m1-0$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mamma" })).toBeFocused();
-  await expect(page).toHaveTitle("Mamma · LifeMode");
+  await expect(page).toHaveTitle("Mamma, januar · LifeMode");
   await expect(page.getByText("Vi betaler mobilen din til du fyller 18.")).toBeVisible();
   await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);

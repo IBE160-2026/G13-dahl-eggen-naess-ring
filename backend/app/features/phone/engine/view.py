@@ -14,8 +14,11 @@ The part lists every message that has arrived, as rows, and the inbox's two head
 
 Months run newest first. Within a month the event copy comes first, then the stored
 messages in stored order, until Story 5.2 sets the fill order. A row is `new` in the
-month it arrived: the open month. Nothing about reading is here: the frontend keeps what
-was opened in its page session (AD-18), and an earlier month has no unread mark.
+month it arrived: the open month, while the life is active. A life that is no longer
+active opens no month, so month 60's rows aren't new once it is completed: no toast or
+count comes back on a reload of a finished life. Nothing about reading is here: the
+frontend keeps what was opened in its page session (AD-18), and an earlier month has no
+unread mark.
 
 A row's key is unique per arrival, even when Story 5.2 repeats a message id:
 `m<month>-<index in phone.messages>` for a stored message and `e<month>-<event id>` for an
@@ -185,7 +188,8 @@ def build_phone(vctx: ViewContext) -> PhonePart | None:
     state, library = vctx.state, vctx.content
     if state is None or library is None:
         return None
-    current = section(state, GameCore).current_month
+    core = section(state, GameCore)
+    current = core.current_month
     rows = _event_copies(state, library, vctx.nickname, current)
     rows += [
         _stored_row(library, index, arrived, vctx.nickname, current)
@@ -195,6 +199,8 @@ def build_phone(vctx: ViewContext) -> PhonePart | None:
     # Newest month first; a stable sort keeps the copy before the stored messages and
     # the stored messages in stored order within a month.
     rows.sort(key=lambda row: row.month, reverse=True)
+    if core.status != "active":
+        rows = [row.model_copy(update={"new": False}) for row in rows]
     return PhonePart(
         new_heading=render(
             library.text(PHONE_TEXTS, "inbox.new").text, {"month": month_name(current)}

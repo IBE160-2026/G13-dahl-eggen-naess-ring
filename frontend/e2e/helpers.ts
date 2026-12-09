@@ -71,6 +71,17 @@ async function dropAriaElementReflection(page: Page) {
 export async function expectNoSeriousAxeFindings(page: Page) {
   await waitForAnimations(page);
   await dropAriaElementReflection(page);
+  // An entrance animation still running (the message toast's fade, Story 5.1, restarts
+  // when a resize shows it again) would be checked at its faded colours. Endless ones are
+  // left out, and a cancelled one (its element gone) counts as done.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const serious = results.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

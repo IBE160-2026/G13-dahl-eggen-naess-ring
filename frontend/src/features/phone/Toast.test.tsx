@@ -13,7 +13,7 @@ describe("Toast (surface 09)", () => {
     expect(link).toHaveTextContent(NEW_COPY.text);
     // A hidden «Ny melding fra» first, so the link says what it is after a reload too.
     expect(link).toHaveAccessibleName(
-      expect.stringMatching(new RegExp(`^Ny melding fra\s*${NEW_COPY.sender_name}`)),
+      expect.stringMatching(new RegExp(String.raw`^Ny melding fra\s*${NEW_COPY.sender_name}`)),
     );
     expect(screen.queryByText(/til$/)).toBeNull();
     expect(document.activeElement).toBe(document.body);
