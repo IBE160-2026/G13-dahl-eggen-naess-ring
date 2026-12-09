@@ -134,6 +134,10 @@ describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
     expect(sheet.textContent).toContain(sheetPart.intro);
     expect(sheet.textContent).toContain(sheetPart.pointer);
     expect(sheet.textContent).toContain(sheetPart.bsu);
+    // The whole text is read with the title when the sheet opens (#323); the button is not.
+    expect(sheet).toHaveAccessibleDescription(
+      [sheetPart.intro, ...sheetPart.lines, sheetPart.pointer, sheetPart.bsu].join(" "),
+    );
     // The pointer and the BSU line are sentences, not links.
     expect(within(sheet).queryByRole("link")).toBeNull();
     await userEvent.setup().click(within(sheet).getByRole("button", { name: "Skjønner" }));

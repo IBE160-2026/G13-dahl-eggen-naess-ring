@@ -8,7 +8,7 @@
 // (AD-13). The dots are hidden from screen readers and the word is always there, so
 // nothing rests on colour alone; the bar track is decorative. The tile is not a link, so
 // it has no hover outline. Until Epic 3's bank tile sits beside it, it is full width.
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
@@ -29,6 +29,7 @@ function Dot({ band }: { band: Figure["band"] }) {
 
 export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
   const { score } = wellbeing;
 
   return (
@@ -79,8 +80,13 @@ export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
         })}
       </ul>
       <p className={styles.foot}>{wellbeing.footer}</p>
-      <Sheet open={infoOpen} onClose={() => setInfoOpen(false)} title={wellbeing.info_title}>
-        <p>{wellbeing.info_body}</p>
+      <Sheet
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        title={wellbeing.info_title}
+        describedBy={infoId}
+      >
+        <p id={infoId}>{wellbeing.info_body}</p>
         <div className={styles.sheetActions}>
           <Button variant="secondary" block onClick={() => setInfoOpen(false)}>
             {SHEET_OK}

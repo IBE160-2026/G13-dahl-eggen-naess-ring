@@ -201,6 +201,7 @@ describe("/meny: «Logg ut på alle enheter»", () => {
     await user.click(screen.getByRole("button", { name: "Logg ut på alle enheter" }));
     const sheet = screen.getByRole("dialog", { name: "Logge ut på alle enheter?" });
     expect(within(sheet).getByText("Du må logge inn igjen overalt, også her.")).toBeVisible();
+    expect(sheet).toHaveAccessibleDescription("Du må logge inn igjen overalt, også her.");
     await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(logOutEverywhere).not.toHaveBeenCalled();
@@ -694,6 +695,9 @@ describe("/meny: the «Slett bruker» sheet", () => {
     expect(
       within(sheet).getByText("E-posten og hele spillet ditt slettes. Det kan ikke angres."),
     ).toBeVisible();
+    expect(sheet).toHaveAccessibleDescription(
+      "E-posten og hele spillet ditt slettes. Det kan ikke angres.",
+    );
     const field = passwordField(sheet);
     expect(field).toHaveAttribute("name", "password");
     expect(field).toHaveAttribute("type", "password");

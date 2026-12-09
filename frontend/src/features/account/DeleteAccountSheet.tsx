@@ -160,9 +160,9 @@ export function DeleteAccountSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Slette brukeren?">
+    <Sheet open={open} onClose={onClose} title="Slette brukeren?" describedBy={id("warning")}>
       <form className={styles.sheetForm} onSubmit={onSubmit}>
-        <p>E-posten og hele spillet ditt slettes. Det kan ikke angres.</p>
+        <p id={id("warning")}>E-posten og hele spillet ditt slettes. Det kan ikke angres.</p>
         <div className={styles.field}>
           <label htmlFor={id("password")} className={styles.label}>
             Passordet ditt
