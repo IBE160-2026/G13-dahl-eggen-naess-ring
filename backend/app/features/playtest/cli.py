@@ -25,7 +25,7 @@ from typing import TextIO
 
 from sqlalchemy import Text, any_, bindparam, delete, select, text, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app.features.playtest.codes import CodeFileError, parse_codes
 from app.features.playtest.export import Export, InvalidRow, Snapshot, build, read_snapshot
@@ -248,7 +248,9 @@ def _counts(export: Export) -> str:
 def _export(target: str, settings: Settings) -> int:
     try:
         snapshot = asyncio.run(_read_snapshot(settings.database_url))
-    except (DBAPIError, OSError, TimeoutError):
+    except (SQLAlchemyError, KeyError, OSError, TimeoutError):
+        # SQLAlchemyError covers DBAPIError and the errors raised before Postgres answers;
+        # KeyError, a row without a column the read expects. Neither text is printed.
         print(READ_ERROR, file=sys.stderr)
         return 1
     try:

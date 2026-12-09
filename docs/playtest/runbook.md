@@ -178,7 +178,7 @@ De andre ops-kommandoene (`load-codes`, `mark-test`, `reset-link`) kjøres på s
 
 Bytt til Railway Postgres 17 i EU West bare hvis Supabase pauser eller feiler. Et pauset Supabase-prosjekt gjenopprettes først fra dashbordet (Supabase → prosjektet → **Restore project**). Det finnes ikke noe bytte uten dump: får du ikke tatt en dump av Supabase, blir playtesten stående til du gjør det.
 
-Dump, gjenoppretting og radtall (steg 3 til 5) ble øvd lokalt 2026-12-09, fra compose-databasen til en tom `postgres:17` (se «Forventet utskrift»). Det som bare finnes i Railway og Supabase, kunne ikke øves, og står som **Ikke sjekket** med sjekken som bekrefter det. Gjør de sjekkene før playtesten hvis dere kan, og skriv resultatet i `spike-results.md`. Alle libpq-verktøyene (`pg_dump`, `pg_restore`, `psql`) kjøres i `docker run --rm postgres:17`, så ingen trenger Postgres installert. Hver kommando sier hvilken adresse den bruker:
+Dump, gjenoppretting og radtall (steg 3 til 5) ble øvd lokalt 2026-12-09, fra compose-databasen til en tom `postgres:17` (se «Forventet utskrift»). Sjekken øverst i steg 4 og tømmingen før en ny kjøring kom etter øvelsen (herding 6) og er **ikke øvd**. Det som bare finnes i Railway og Supabase, kunne ikke øves, og står som **Ikke sjekket** med sjekken som bekrefter det. Gjør de sjekkene før playtesten hvis dere kan, og skriv resultatet i `spike-results.md`. Alle libpq-verktøyene (`pg_dump`, `pg_restore`, `psql`) kjøres i `docker run --rm postgres:17`, så ingen trenger Postgres installert. Hver kommando sier hvilken adresse den bruker:
 
 - `SUPABASE_URL`: Supabases **session pooler** (Connect → Session pooler, port 5432) med `?sslmode=require`. Aldri transaction pooleren (port 6543), som deler forbindelser mellom klienter og ikke passer for `pg_dump`, og aldri den direkte adressen `db.<prosjekt>.supabase.co`, som bare har IPv6. Det er den samme adressen som `backend`s `DATABASE_URL`, men libpq vil ha `sslmode=` der backenden har `ssl=`.
 - `RAILWAY_PG_URL`: `DATABASE_PUBLIC_URL` fra Railway-tjenesten `postgres` (Variables) med `?sslmode=require`.
@@ -257,7 +257,21 @@ Adressen går inn i containeren som miljøvariabel, så den står verken i histo
 
 ### 4. Gjenopprett i Railway Postgres
 
-Bruker `RAILWAY_PG_URL`:
+Bruker `RAILWAY_PG_URL`, og `SUPABASE_URL` bare til å sammenligne. Sjekk først at målet ikke er Supabase og ikke har noen tabeller i `public`: `--clean` under sletter det som finnes der fra før.
+
+```sh
+psql_railway() {
+  DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -X -At -v ON_ERROR_STOP=1'
+}
+ikke_supabase() {
+  [ -n "$SUPABASE_URL" ] && [ -n "$RAILWAY_PG_URL" ] && [ "$SUPABASE_URL" != "$RAILWAY_PG_URL" ]
+}
+ikke_supabase \
+  && [ "$(echo "SELECT count(*) FROM pg_tables WHERE schemaname = 'public';" | psql_railway)" = 0 ] \
+  && echo "målet er tomt"
+```
+
+Står det ikke `målet er tomt`, stopper du: `RAILWAY_PG_URL` mangler, er den samme som `SUPABASE_URL`, kan ikke nås, eller databasen har tabeller fra før. Er det en tidligere kjøring av dette steget som har fylt den, tømmer du den som beskrevet under og sjekker igjen. Så gjenoppretter du:
 
 ```sh
 DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 \
@@ -265,7 +279,17 @@ DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 \
   < "$DUMP" && echo "restore ok"
 ```
 
-`--clean --if-exists` trengs fordi dumpen lager skjemaet `public`, som finnes i en ny database: uten dem stopper gjenopprettingen med `schema "public" already exists`. `--single-transaction` gjør at en feil ikke etterlater en halv database, så kommandoen kan kjøres på nytt.
+`--clean --if-exists` trengs fordi dumpen lager skjemaet `public`, som finnes i en ny database: uten dem stopper gjenopprettingen med `schema "public" already exists`. `--single-transaction` gjør at en feil ikke etterlater en halv database, så målet er tomt igjen og kommandoen kan kjøres på nytt.
+
+En gjenoppretting som gikk gjennom, har fylt målet, og da stopper sjekken over en ny kjøring. For å kjøre steget på nytt (for eksempel når radtallene i steg 5 ikke er like) tømmer du først `public` i målet, bak den samme sjekken av at målet ikke er Supabase:
+
+```sh
+ikke_supabase \
+  && echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" | psql_railway \
+  && echo "målet er tømt"
+```
+
+Kjør aldri tømmingen uten `ikke_supabase` foran.
 
 ### 5. Sjekk radtallene
 
@@ -293,7 +317,7 @@ radtall "$SUPABASE_URL" > ~/playtest-data/radtall-supabase.txt \
   && echo "radtallene er like"
 ```
 
-Bare når det står `radtallene er like`, går du videre. Kjøringene er lenket med `&&`, og begge filene må ha innhold, så to kjøringer som feiler likt (Docker nede, en variabel som mangler i et nytt skall) aldri gir to tomme filer som «er like». Viser `diff` en forskjell, eller står det ingenting, bytter du ikke: kjør steg 3 til 5 på nytt.
+Bare når det står `radtallene er like`, går du videre. Kjøringene er lenket med `&&`, og begge filene må ha innhold, så to kjøringer som feiler likt (Docker nede, en variabel som mangler i et nytt skall) aldri gir to tomme filer som «er like». Viser `diff` en forskjell, eller står det ingenting, bytter du ikke: tøm målet (se steg 4) og kjør steg 3 til 5 på nytt.
 
 ### 6. Bytt `DATABASE_URL` og start `backend`
 
@@ -317,6 +341,7 @@ Kjør aldri `railway config apply` fra en checkout der `railway.ts` mangler en t
 
 ```text
 dump ok
+målet er tomt
 restore ok
 radtallene er like
 users|714
@@ -331,7 +356,7 @@ playtest_counters|1|0
 alembic_version|1|0006
 ```
 
-Radtallene er innholdet i `radtall-supabase.txt` (`cat`), skrevet ut etter `radtallene er like`. Øvelsen sjekket også at en kjøring med tom `RAILWAY_PG_URL` stopper kjeden i stedet for å gi «like». Tallene er compose-databasens. I playtesten blir de andre, men de skal være like på begge sider, og `alembic_version` skal vise den samme revisjonen.
+Linja `målet er tomt` er den sjekken i steg 4 skal skrive, men den kom etter øvelsen og er **ikke øvd**. Radtallene er innholdet i `radtall-supabase.txt` (`cat`), skrevet ut etter `radtallene er like`. Øvelsen sjekket også at en kjøring med tom `RAILWAY_PG_URL` stopper kjeden i stedet for å gi «like». Tallene er compose-databasens. I playtesten blir de andre, men de skal være like på begge sider, og `alembic_version` skal vise den samme revisjonen.
 
 ## Feilsøking
 

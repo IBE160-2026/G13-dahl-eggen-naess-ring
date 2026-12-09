@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import cli
@@ -158,6 +159,21 @@ def test_no_records_gives_an_empty_list() -> None:
     export_ = build(Snapshot(rows=[], testers_left=3))
     assert json.loads(export_.document) == {"testers": [], "testers_left": 3}
     assert (export_.exported, export_.skipped_test, export_.skipped_no_code) == (0, 0, 0)
+
+
+def test_testers_left_is_read_from_the_counter(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
+) -> None:
+    # The counter is shared by the session: raised by two here, and put back afterwards.
+    sql("UPDATE playtest_counters SET testers_left = testers_left + 2 WHERE id = 1")
+    try:
+        left = counter(sql)
+        assert left >= 2
+        target = tmp_path / "export.json"
+        assert export(target) == 0
+        assert read(target)["testers_left"] == left
+    finally:
+        sql("UPDATE playtest_counters SET testers_left = testers_left - 2 WHERE id = 1")
 
 
 def test_no_coded_tester_exports_an_empty_list(
@@ -300,6 +316,32 @@ def test_an_unreachable_database_prints_one_fixed_line(
     assert export(target) == 1
     assert not target.exists()
     assert capsys.readouterr().err.splitlines() == [playtest_cli.READ_ERROR]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [InvalidRequestError("hemmelig@eks.no"), KeyError("hemmelig")],
+    ids=["sqlalchemy-error", "key-error"],
+)
+def test_a_read_that_fails_before_postgres_answers_prints_one_fixed_line(
+    cli_env: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+) -> None:
+    # Not a DBAPIError: SQLAlchemy's own errors, and a row missing a column the read expects.
+    assert not isinstance(error, DBAPIError)
+
+    async def failing(database_url: str) -> Snapshot:
+        raise error
+
+    cli_env.setattr(playtest_cli, "_read_snapshot", failing)
+    target = tmp_path / "export.json"
+    assert export(target) == 1
+    assert not target.exists()
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [playtest_cli.READ_ERROR]
+    assert "hemmelig" not in captured.out + captured.err
 
 
 @pytest.fixture
