@@ -2,27 +2,24 @@
 // after December's result, event or crisis step: the timeline, the glad mirror with its
 // marker, the h1 («2026 er over»), the year's money chips, «Hva endret seg i år» and the
 // teaser, then «Fortsett» and «Ferdig for nå». Every text, figure and band comes from the
-// engine's `year.end`; the frontend only lays them out (AD-13). The teaser's post-it is
-// yellow and locked (DESIGN «Locked post-it»), with the name in Kalam and the age under it;
-// the sentence and the price sit beside it. The ending teaser has no post-it. Both buttons
-// close the gate in the page session (AD-17): «Fortsett» to the hub, where December goes on;
-// «Ferdig for nå» to the hub with the line that everything is saved. Nothing here sends a
-// request, so nothing locks the player out. The chips get no `role="status"`: the gate
-// change announces the heading in the one live region. The timeline's «Året ›» and its
-// month bar lead to /aaret (Story 4.2).
+// engine's `year.end`; the frontend only lays them out (AD-13). The teaser is `Teaser`,
+// shared with the recap (Story 4.3). Both buttons close the gate in the page session
+// (AD-17): «Fortsett» to the hub, where December goes on; «Ferdig for nå» to the hub with
+// the line that everything is saved. Nothing here sends a request, so nothing locks the
+// player out. The chips get no `role="status"`: the gate change announces the heading in
+// the one live region. The timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
+import { Teaser } from "./Teaser";
 import styles from "./YearEndScreen.module.css";
 
 export type YearEnd = NonNullable<NonNullable<PlayerView["year"]>["end"]>;
 
 export const CHANGED_LABEL = "Hva endret seg i år";
-export const NEXT_LABEL = "Neste";
-export const PRICE_LABEL = "Pris";
 export const CONTINUE_LABEL = "Fortsett";
 export const DONE_LABEL = "Ferdig for nå";
 
@@ -65,30 +62,7 @@ export function YearEndScreen({ view, end, onContinue, onDone }: YearEndScreenPr
           ))}
         </ul>
       )}
-      {teaser && (
-        <section className={styles.teaser} aria-label={NEXT_LABEL}>
-          {teaser.name && (
-            <div className={styles.postit}>
-              <span className={styles.lock} aria-hidden="true">
-                <Icon name="lock" size="sm" />
-              </span>
-              <h2 className={styles.postitName}>{teaser.name}</h2>
-              {teaser.age_text && <p>{teaser.age_text}</p>}
-            </div>
-          )}
-          <p className={styles.sentence}>
-            {teaser.sentence}
-            {teaser.price_text && (
-              <>
-                {" "}
-                <span className={styles.price}>
-                  {PRICE_LABEL}: <b>{teaser.price_text}</b>
-                </span>
-              </>
-            )}
-          </p>
-        </section>
-      )}
+      {teaser && <Teaser teaser={teaser} />}
       <div className={styles.actions}>
         <Button variant="primary" block onClick={onContinue}>
           {CONTINUE_LABEL}

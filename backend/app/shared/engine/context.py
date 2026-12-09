@@ -11,6 +11,7 @@ an option is possible, and the built rows of the view-row slots (Story 4.1).
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -68,3 +69,5 @@ class ViewContext:
     # Each view-row slot's built rows, in order (AD-21, Story 4.1): `view()` builds them
     # before the parts and passes them on here; empty with no playthrough.
     rows: Mapping[str, list[BaseModel]] = field(default_factory=lambda: MappingProxyType({}))
+    # The row's `last_played_at` (Story 4.3, AD-21); None with no row.
+    last_action_at: datetime | None = None

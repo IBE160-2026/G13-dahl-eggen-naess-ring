@@ -843,6 +843,7 @@ TextKind = Literal[
     "money",
     "year_end",
     "teaser",
+    "recap",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -974,6 +975,17 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *(f"sentence.{option}" for option in UNLOCK_OPTIONS),
         "ending",
     ),
+    # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
+    # the mirror's text alternative, the labels of `year`'s two facts (where the player is,
+    # the current account) and the button («Fortsett i <month>»).
+    "recap": (
+        "heading",
+        "lead",
+        "scene_alt",
+        "fact.where",
+        "fact.current",
+        "continue",
+    ),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -990,6 +1002,7 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
+    "recap": frozenset({"nickname", "month"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -1062,6 +1075,12 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("year_end", "chip.out"): frozenset({"amount"}),
     ("year_end", "chip.interest"): frozenset({"amount"}),
     ("year_end", "wellbeing"): frozenset({"average", "threshold"}),
+    ("recap", "heading"): frozenset({"nickname"}),
+    ("recap", "lead"): frozenset(),
+    ("recap", "scene_alt"): frozenset(),
+    ("recap", "fact.where"): frozenset(),
+    ("recap", "fact.current"): frozenset(),
+    ("recap", "continue"): frozenset({"month"}),
 }
 
 

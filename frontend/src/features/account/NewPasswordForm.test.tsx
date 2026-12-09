@@ -15,8 +15,10 @@ vi.mock("@/shared/api/client", () => ({
   getGame: () => getGame(),
 }));
 
-const reset = vi.fn();
-vi.mock("@/shared/api/reset", () => ({ reset: () => reset() }));
+const reset = vi.fn<(options?: { recap?: boolean }) => void>();
+vi.mock("@/shared/api/reset", () => ({
+  reset: (options?: { recap?: boolean }) => reset(options),
+}));
 
 const announce = vi.fn();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({ announce: (m: string) => announce(m) }));
@@ -99,7 +101,8 @@ describe("NewPasswordForm: saving", () => {
       token: TOKEN,
       password: "nytt passord",
     });
-    expect(reset).toHaveBeenCalledOnce();
+    // A completed reset logs in, so the game opens on the recap (Story 4.3).
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ recap: true });
     expect(announce).toHaveBeenCalledExactlyOnceWith("Passordet er endret.");
     expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
     expect(reset.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);

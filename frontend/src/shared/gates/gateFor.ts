@@ -5,20 +5,24 @@
 // a result shown last is closed with «Fortsett» before the month's event. The year end
 // (Story 4.1) comes after the event: the view's `year_end` is true in December once nothing
 // is pending, and the gate shows until the page session closed it for that month. The hub
-// is last. The ending, recap and crisis step join the order with their stories.
+// is last. The recap (Story 4.3) comes right after setup: the page-session record's
+// `recapDue` puts it up, and it fills the screen. The ending and crisis step join the order
+// with their stories.
 import type { GameEnvelope } from "@/shared/api/client";
 import type { PageSession } from "@/shared/api/store";
 
-export type Gate = "start" | "setup" | "result" | "event" | "yearEnd" | "hub";
+export type Gate = "start" | "setup" | "recap" | "result" | "event" | "yearEnd" | "hub";
 
-/** The gates that fill the screen (Story 3.1): no tabs while one is up, and /penger sends
- *  the player to /hjem. Under the result and event gates the bank stays reachable. */
-export const FULL_SCREEN_GATES: ReadonlySet<Gate> = new Set<Gate>(["start", "setup"]);
+/** The gates that fill the screen (Story 3.1): no tabs while one is up, and /penger and
+ *  /aaret send the player to /hjem. Under the result and event gates the bank stays
+ *  reachable. The recap fills the screen too (Story 4.3). */
+export const FULL_SCREEN_GATES: ReadonlySet<Gate> = new Set<Gate>(["start", "setup", "recap"]);
 
 export function gateFor(envelope: GameEnvelope, session: PageSession | null = null): Gate {
   const { status, pending, results } = envelope.state;
   if (status === "none" || status === "ended") return "start";
   if (pending === "setup_avatar" || pending === "setup_gift") return "setup";
+  if (session?.recapDue) return "recap";
   const shown = session?.shownResult;
   if (shown && results.some((result) => result.id === shown)) return "result";
   if (pending === "event") return "event";

@@ -36,11 +36,18 @@ the parts in `vctx.rows`, so `year` lists what other slices add without importin
 `TEASER_PRECEDENCE` that gives one wins (the next age unlock, then the ending at 20 from
 month 55; Story 5.5 adds the boomerang hint between them). Its age and price are view
 fields beside its text, never placeholders (AD-13).
+
+The recap (surface 24, Story 4.3): `last_action_at` is the row's `last_played_at`, the
+time of the last applied action (null with no row), so the client can measure a break
+against the envelope's `server_time`. The recap's facts are the view-row slot
+`recap.facts`, with the row model `FactRow`: `year` adds where the player is and the
+current account, and later slices add theirs (messages, the plan).
 """
 
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import replace
+from datetime import datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -94,6 +101,8 @@ MONTHS_PER_YEAR = 12
 # The year end's «Hva endret seg i år», a view-row slot (AD-21, Story 4.1): the kernel's
 # `ROW_SLOTS` gives it the row model `ChangedRow`.
 YEAR_END_CHANGED = "year_end.changed"
+# The recap's facts (surface 24, Story 4.3), a view-row slot with the row model `FactRow`.
+RECAP_FACTS = "recap.facts"
 
 
 class Calendar(BaseModel):
@@ -199,6 +208,18 @@ class ChangedRow(BaseModel):
     band: Band | None
 
 
+class FactRow(BaseModel):
+    """One row of the recap's facts card (AD-21, Story 4.3): a slice's row in the
+    `recap.facts` slot, in its order. The label on the left, the value on the right."""
+
+    # Stable within the slot, for the frontend's keys: `<slice>.<name>`.
+    id: str
+    # «Brukskonto».
+    label: str
+    # «1 250 kr».
+    text: str
+
+
 TeaserKind = Literal["unlock", "ending"]
 
 
@@ -260,6 +281,9 @@ class ViewBase(BaseModel):
     # December's year end is due (FR-15, Story 4.1): an active life in a December month
     # with nothing pending. The frontend's gate reads it; it never infers it from the month.
     year_end: bool
+    # When the last action was applied (the row's `last_played_at`); null with no row. The
+    # client measures a break as `server_time − last_action_at` (Story 4.3).
+    last_action_at: datetime | None
 
 
 # The single-winner `pending` (AD-21): the first true row wins, else `none`. Each row
@@ -538,11 +562,13 @@ def view(
     *,
     nickname: str,
     start_versions: tuple[str, str] | None,
+    last_action_at: datetime | None = None,
 ) -> BaseModel:
     """The `PlayerView` for `state` (or for no playthrough).
 
     `start_versions` is the (library, config) a start would pin now, from the shell's
     one `start_versions` function; the start parts use it while no life is active.
+    `last_action_at` is the row's `last_played_at` (Story 4.3), passed through as is.
     """
     core = section(state, GameCore) if state is not None else None
     facts = merged_facts(state, kernel) if state is not None else default_facts()
@@ -569,6 +595,7 @@ def view(
         start_config=start_config,
         pending=pending,
         effects=kernel.effects,
+        last_action_at=last_action_at,
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).
@@ -614,6 +641,7 @@ def view(
             "hub": hub,
             "no_effect_actions": no_effect,
             "year_end": is_year_end(core, pending),
+            "last_action_at": last_action_at,
             **parts,
         }
     )
