@@ -76,8 +76,16 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
   await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, acceptView, closeRecap, closeResult, getSnapshot, nextSeq, subscribe } =
-  await import("./store");
+const {
+  acceptEnvelope,
+  acceptView,
+  closeRecap,
+  closeResult,
+  getSnapshot,
+  newPageSession,
+  nextSeq,
+  subscribe,
+} = await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
 const CHOICE = { type: "gift_choice", option: 1 } as const;
@@ -861,11 +869,11 @@ describe("the game store", () => {
 
   it("clears the page-session record when the playthrough changes", () => {
     const before = getSnapshot().session;
-    expect(before).toEqual({ playthroughId: null, shownResult: null });
+    expect(before).toEqual(newPageSession(null));
     accept(NONE_ENVELOPE);
     expect(getSnapshot().session).toBe(before);
     accept(SETUP_ENVELOPE);
-    expect(getSnapshot().session).toEqual({ playthroughId: PLAYTHROUGH_ID, shownResult: null });
+    expect(getSnapshot().session).toEqual(newPageSession(PLAYTHROUGH_ID));
     expect(getSnapshot().session).not.toBe(before);
   });
 
@@ -1254,5 +1262,38 @@ describe("the recap (Story 4.3)", () => {
     closeRecap();
     accept(away({ ...HUB_VIEW, state_version: 10 }, 122));
     expect(due()).toBe(false);
+  });
+});
+
+describe("the month a page saw open (Story 5.1)", () => {
+  // The hub announces new messages only in a month opened in this page; a load opens none.
+  const opened = () => getSnapshot().session?.openedMonth ?? null;
+
+  it("a first envelope opens no month: a load or a reload", () => {
+    reset();
+    accept(envelope(HUB_VIEW));
+    expect(opened()).toBeNull();
+  });
+
+  it("the last setup step's answer opens month 1", () => {
+    reset();
+    accept(SETUP_ENVELOPE);
+    expect(opened()).toBeNull();
+    accept(envelope(HUB_VIEW));
+    expect(opened()).toBe(1);
+  });
+
+  it("a continue to the next month opens it", () => {
+    reset();
+    accept(envelope(HUB_VIEW));
+    accept(QUIET_ENVELOPE);
+    expect(opened()).toBe(QUIET_ENVELOPE.state.calendar!.month);
+  });
+
+  it("a newer view of the same month opens none", () => {
+    reset();
+    accept(envelope(HUB_VIEW));
+    accept(envelope(HUB_VIEW));
+    expect(opened()).toBeNull();
   });
 });

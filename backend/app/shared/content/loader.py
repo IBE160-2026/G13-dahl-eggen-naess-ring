@@ -9,9 +9,10 @@ check and `cli content fingerprint` use it. `effects` is the kernel's effect tab
 name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
-`events/<id>.yaml`, `texts/<id>.yaml` and `room/<id>.yaml` (Story 8.1), one file per item
-with the file stem equal to the item id. `room/` may be left out by a library with no
-room layers. A library holds exactly one gift event (`type: gift`), and each room layer
+`events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1) and
+`messages/<id>.yaml` (Story 5.1), one file per item with the file stem equal to the item
+id. `room/` may be left out by a library with no room layers, and `messages/` by a
+library with no messages. A library holds exactly one gift event (`type: gift`), and each room layer
 exactly one state for every combination of its flags; both are checked here so startup
 fails, never a request.
 """
@@ -45,13 +46,14 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     LibraryVersion,
     Lists,
+    Message,
     RoomState,
     TextItem,
     version_key,
 )
 
 CONFIG_FILES = {"manifest.yaml", "figures.yaml"}
-LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events", "texts", "room"}
+LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events", "texts", "room", "messages"}
 # Files the OS or an editor leaves behind; never content.
 OS_FILES = {"thumbs.db", "desktop.ini"}
 
@@ -268,6 +270,12 @@ def _load_library(
     room_folder = folder / "room"
     room_files = _item_files(collector, room_folder, "a room state") if room_folder.is_dir() else []
     room_raws = {path: collector.read(path) for path in room_files}
+    # Optional too: a library with no messages needs no `messages/` (Story 5.1).
+    message_folder = folder / "messages"
+    message_files = (
+        _item_files(collector, message_folder, "a message") if message_folder.is_dir() else []
+    )
+    message_raws = {path: collector.read(path) for path in message_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
     ctx = CheckContext(
@@ -281,6 +289,7 @@ def _load_library(
     events: list[Event | GiftEvent] = _checked_items(collector, "event", event_raws, ctx)
     texts: list[TextItem] = _checked_items(collector, "text", text_raws, ctx)
     room: list[RoomState] = _checked_items(collector, "room", room_raws, ctx)
+    messages: list[Message] = _checked_items(collector, "message", message_raws, ctx)
     # Counted only when every event parsed, so a broken gift file isn't also "no gift".
     if (folder / "events").is_dir() and len(ctx.events) == len(event_raws):
         collector.add(folder / "events", gift_count_errors(ctx.events))
@@ -296,10 +305,12 @@ def _load_library(
     events.sort(key=lambda event: event.id)
     texts.sort(key=lambda text: text.id)
     room.sort(key=lambda state: state.id)
+    messages.sort(key=lambda message: message.id)
     items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
     items += [("event", event.id, event) for event in events]
     items += [("text", text.id, text) for text in texts]
     items += [("room", state.id, state) for state in room]
+    items += [("message", message.id, message) for message in messages]
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
@@ -312,6 +323,7 @@ def _load_library(
         events={event.id: event for event in events},
         texts={text.id: text for text in texts},
         room={state.id: state for state in room},
+        messages={message.id: message for message in messages},
         fingerprint=computed,
     )
 

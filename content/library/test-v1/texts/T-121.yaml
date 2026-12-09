@@ -1,0 +1,7 @@
+# Surface 10 (FR-54, Story 5.1): the inbox's heading over the messages of earlier months.
+# A draft the group may polish.
+id: T-121
+version: 1
+kind: phone
+key: inbox.earlier
+text: "Tidligere"
