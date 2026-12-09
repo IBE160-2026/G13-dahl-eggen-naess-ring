@@ -58,9 +58,14 @@ def _prehash(password: str) -> bytes:
     return base64.b64encode(digest)
 
 
+# bcrypt's cost (2^12 rounds, bcrypt's own default). Only the test suite lowers it, for
+# the hashes its own tests make (tests/conftest.py); the app never changes it.
+BCRYPT_ROUNDS = 12
+
+
 def hash_password(password: str) -> str:
     """CPU-bound (bcrypt): call it from a worker thread in a request."""
-    return bcrypt.hashpw(_prehash(password), bcrypt.gensalt()).decode("ascii")
+    return bcrypt.hashpw(_prehash(password), bcrypt.gensalt(BCRYPT_ROUNDS)).decode("ascii")
 
 
 def verify_password(password: str, password_hash: str) -> bool:

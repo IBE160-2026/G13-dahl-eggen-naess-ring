@@ -94,10 +94,11 @@ jobs:
         working-directory: backend
         run: uv run pytest tests/test_seed.py
 
+      # In parallel (pytest-xdist), each test file in one process with its own database.
       - name: Other tests on Postgres 17
         working-directory: backend
         run: >-
-          uv run pytest
+          uv run pytest -n auto --dist loadfile
           --ignore=tests/test_boundaries.py
           --ignore=tests/test_openapi.py
           --ignore=tests/test_schema.py
