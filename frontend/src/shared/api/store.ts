@@ -15,8 +15,9 @@ type GameRequest = components["schemas"]["GameRequest"];
  *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
  *  shows the saved line while that month is open.
  *  `recapDue` puts the recap gate up (Story 4.3): raised by `acceptEnvelope`'s one rule,
- *  cleared by the recap's button (`closeRecap`) and by a setup step. `recapClosedFor` is the
- *  `last_action_at` the recap was closed for, so one break never raises it twice. */
+ *  cleared by the recap's button (`closeRecap`) and by any view that can't show a recap (a
+ *  setup step, or a life no longer active). `recapClosedFor` is the `last_action_at` the
+ *  recap was closed for, so one break never raises it twice. */
 export type PageSession = {
   playthroughId: string | null;
   shownResult: string | null;

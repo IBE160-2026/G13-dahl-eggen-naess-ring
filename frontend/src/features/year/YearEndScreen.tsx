@@ -3,12 +3,11 @@
 // marker, the h1 («2026 er over»), the year's money chips, «Hva endret seg i år» and the
 // teaser, then «Fortsett» and «Ferdig for nå». Every text, figure and band comes from the
 // engine's `year.end`; the frontend only lays them out (AD-13). The teaser is `Teaser`,
-// shared with the recap (Story 4.3). Both buttons
-// close the gate in the page session (AD-17): «Fortsett» to the hub, where December goes on;
-// «Ferdig for nå» to the hub with the line that everything is saved. Nothing here sends a
-// request, so nothing locks the player out. The chips get no `role="status"`: the gate
-// change announces the heading in the one live region. The timeline's «Året ›» and its
-// month bar lead to /aaret (Story 4.2).
+// shared with the recap (Story 4.3). Both buttons close the gate in the page session
+// (AD-17): «Fortsett» to the hub, where December goes on; «Ferdig for nå» to the hub with
+// the line that everything is saved. Nothing here sends a request, so nothing locks the
+// player out. The chips get no `role="status"`: the gate change announces the heading in
+// the one live region. The timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
