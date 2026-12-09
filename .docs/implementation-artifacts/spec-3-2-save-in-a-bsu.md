@@ -168,6 +168,17 @@ Review 2 (2026-12-09, PR #307, by saegg1205 with Claude; the fixes approved by t
 | R4 | No test of a `bsu_deposit` with `amount` omitted | low | The story rules ask for `null` and omitted to be tested apart; only `null` was. | patch |
 | R5 | The sub line reads «Gir 5,61 % rente i året», the Decisions say «5,61 % rente i året» | decision | Explained in the Spec Change Log, and the same form as the savings row. | kept as built (decided by the human, 2026-12-09) |
 
+
+Review 3 (2026-12-09, PR #349, by Myggsaa with Claude; fixed in the follow-up PR after #307 was merged):
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| D1 | Offline while the withdrawal saves, the locked sheet traps the player: the action retries forever and the page behind is inert | decision | Decided by the human, 2026-12-09: unlock ×, Esc and the scrim while offline; «Avbryt» stays locked, since it would not cancel the withdrawal. EXPERIENCE «BSU withdrawal» updated. | patch |
+| P1 | R3's focus check missed WebKit, which leaves focus on `<main tabindex="-1">` after a tap on «Flytt» | low | Focus on `<main>` now counts as lost; a test puts focus there. | patch |
+| P2 | The lock tests couldn't tell «never closed» from «closed and reopened» | gap | BankStatus and e2e count the dialog's `close` events (0); e2e also clicks × in a real browser. | patch |
+| P3 | The lock wasn't checked while the sheet reads «Prøver fortsatt …» | gap | The slow-withdrawal test checks × locked, described by «Prøver fortsatt …», and Esc. | patch |
+| P4 | DESIGN's Sheet didn't record the locked × | low | DESIGN «Sheet» updated. | patch |
+| — | Rejected: a `refetched` withdrawal closes with no message; reopen moves focus to ×; E1's own path; deny-list of outcomes; rarer closing paths untested; spec wording; lock scope; R3 rAF after `aborted`; log evidence | low/false | Rare, speculative or disproved; see the review of #349 in the session log. | reject |
 ## Design Notes
 
 Taking the clawback from the BSU before the payout keeps `withdraw_all` independent of the current account's sign, which matters once Story 3.4 lets the current account go below 0. `carry_parts` on both the deposit and the payout keeps FR-39's trace from the pengegave through the BSU and back.

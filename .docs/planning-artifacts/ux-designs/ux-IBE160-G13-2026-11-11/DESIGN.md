@@ -357,7 +357,7 @@ Sheets and the CTA lift on a shadow pointing up or down (0 −4px 16px at 18% in
 - **Phone, bank and job.**
   - Mobile: the shared design, with a round back button, white cards and chips.
   - Desktop: inside `{components.device-frame}` with a notch, a sticky app bar, a cobalt back link and flat rows on white, so it reads like a real phone app.
-- **Sheet.** Paper, sliding up on mobile and centred on desktop, with a grab handle, a title, a round × and the scrim at 50%.
+- **Sheet.** Paper, sliding up on mobile and centred on desktop, with a grab handle, a title, a round × and the scrim at 50%. While the sheet is locked (a save in it must reach its answer, Story 3.2), the × takes a locked button's colours (`hairline-soft` fill, `ink-muted` icon, a not-allowed cursor) and is described by the saving button.
 
 ## Do's and Don'ts
 

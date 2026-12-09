@@ -821,6 +821,20 @@ describe("/penger, the BSU", () => {
     await waitFor(() => expect(toBsu()).toHaveFocus());
   });
 
+  it("the same refusal moves focus to «Til BSU» when WebKit left it on <main>", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(READY_VIEW));
+    await user.click(toBsu());
+    await user.type(field(), "100");
+    await user.click(flytt());
+    // WebKit doesn't focus a tapped button: focus lands on <main tabindex="-1"> (#269).
+    screen.getByRole("main").focus();
+    await act(async () => answer(refused("bsu_closed", WITHDRAWN_VIEW, BSU_TEXTS.closedReason)));
+    await waitFor(() => expect(toBsu()).toHaveFocus());
+  });
+
   it("a refused deposit leaves focus alone when the player has moved it", async () => {
     const user = userEvent.setup();
     let answer: (result: GameApiResult) => void = () => {};
@@ -954,12 +968,47 @@ describe("/penger, the BSU", () => {
     const close = sheet.getByRole("button", { name: "Lukk" });
     expect(close).toHaveAttribute("aria-disabled", "true");
     expect(close).toHaveAccessibleDescription("Lagrer …");
+    // Never closed, not closed and opened again (the sheet reopens a dialog a browser
+    // closes anyway, so a missing guard would otherwise pass unseen).
+    let closes = 0;
+    screen.getByRole("dialog").addEventListener("close", () => (closes += 1));
     await user.click(close);
     await user.keyboard("{Escape}");
     fireEvent.pointerDown(screen.getByRole("dialog"));
     fireEvent.click(screen.getByRole("dialog"));
+    expect(closes).toBe(0);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+  });
+
+  it("offline while the withdrawal saves, × closes the sheet, «Avbryt» stays locked and the withdrawal keeps trying", async () => {
+    const user = userEvent.setup();
+    postAction.mockReturnValue(new Promise(() => {}));
+    await showBank(envelope(OPEN_VIEW));
+    await user.click(withdrawButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const close = sheet.getByRole("button", { name: "Lukk" });
+      expect(close).not.toHaveAttribute("aria-disabled");
+      expect(sheet.getByRole("button", { name: "Avbryt" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await user.click(close);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(postAction).toHaveBeenCalledOnce();
+      expect(getSnapshot().pendingAction?.action).toEqual({ type: "bsu_withdraw" });
+    } finally {
+      onLine.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+    }
   });
 
   it("a slow withdrawal reads «Prøver fortsatt …» in the sheet, whose «Prøv igjen» resends it", async () => {
@@ -983,6 +1032,12 @@ describe("/penger, the BSU", () => {
       expect(flytt()).toHaveTextContent("Flytt");
       expect(flytt()).toHaveAttribute("aria-disabled", "true");
       expect(flytt()).toHaveAccessibleDescription(STILL_TRYING_MESSAGE);
+      // Still locked: the sheet, and its «Prøv igjen», stay (R1's reason for the lock).
+      const close = sheet.getByRole("button", { name: "Lukk" });
+      expect(close).toHaveAttribute("aria-disabled", "true");
+      expect(close).toHaveAccessibleDescription(STILL_TRYING_MESSAGE);
+      await user.keyboard("{Escape}");
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
       await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
       await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
       expect(postAction.mock.calls[1][0].action).toEqual({ type: "bsu_withdraw" });

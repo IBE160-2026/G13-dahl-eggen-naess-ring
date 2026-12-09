@@ -286,9 +286,12 @@ export function Bank({
     }
     // The answer may have locked the direction (the BSU closed on another device), and the
     // field goes with the focus in it. After that render focus goes to the toggle, unless
-    // the player has moved it.
+    // the player has moved it. Focus on the page or on <main> counts as lost: WebKit puts it
+    // on <main tabindex="-1"> after a tap on «Flytt», since it doesn't focus a button (#269).
     requestAnimationFrame(() => {
-      if (!field.current && document.activeElement === document.body) {
+      const focus = document.activeElement;
+      const lost = focus === null || focus === document.body || focus.tagName === "MAIN";
+      if (!field.current && lost) {
         toggles.current[sentDirection.id]?.focus();
       }
     });
