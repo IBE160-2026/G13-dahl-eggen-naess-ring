@@ -30,8 +30,11 @@ fail() {
 	exit 1
 }
 
-# `guard` gives up on a Caddy that starts: GNU `timeout` on Linux and in CI, coreutils'
-# `gtimeout` on macOS (`brew install coreutils`), which has neither by default (#234).
+# `guard` gives up on a Caddy that starts: GNU `timeout` on Linux, coreutils' `gtimeout`
+# on macOS (`brew install coreutils`), which has neither by default (#234). CI's
+# compose-smoke runs `guard` both with `timeout` and with only `gtimeout` (#330). The
+# gtimeout run's PATH holds only sh, docker, grep, sed, curl and sleep, so a new tool in
+# the guard path must be added to that shim list in ci.yml too.
 TIMEOUT=""
 if command -v timeout >/dev/null 2>&1; then
 	TIMEOUT=timeout

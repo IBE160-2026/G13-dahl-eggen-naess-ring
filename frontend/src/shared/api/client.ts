@@ -30,7 +30,8 @@ export type ResetBy = ResetRequested["reset_by"];
  * - `refused`: the server answered with the envelope and a code the player can act on.
  * - `transport`: no answer, no envelope, a timeout, or `unavailable` / `origin_refused`
  *   (AD-13). `internal_error` is a transport failure too, marked `internalError`, so the
- *   game client can stop at the second one for an action (Story 2.8).
+ *   game client can tell it apart: it never sets offline, and a second one ends the
+ *   operation (Story 2.8, herding 6).
  * - `aborted`: reset() ran, or the caller's own signal aborted, while the request was out;
  *   ignore the result.
  */

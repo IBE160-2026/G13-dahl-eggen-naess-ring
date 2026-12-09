@@ -13,7 +13,7 @@
   flex: 0 0 150px;
   padding: var(--space-3);
   background: var(--color-locked);
-  box-shadow: var(--elevation-resting);
+  box-shadow: var(--elevation-stuck);
   transform: rotate(-2deg);
 }
 

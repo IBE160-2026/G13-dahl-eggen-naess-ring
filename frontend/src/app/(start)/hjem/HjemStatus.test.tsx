@@ -8,6 +8,7 @@ import {
   OTHER_DEVICE_MESSAGE,
   SAVED_LINE,
   STILL_TRYING_MESSAGE,
+  TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
@@ -1017,6 +1018,32 @@ describe("/hjem on a bad connection (Story 2.8)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Hei, Mak" })).toBeInTheDocument();
     expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a load the server keeps answering with internal_error: the h1 and the transport line", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+      render(<HjemStatus />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(await screen.findByText(TRANSPORT_MESSAGE)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Hjem" })).toBeInTheDocument();
+      expect(screen.queryByTestId("offline-bar")).toBeNull();
+      expect(screen.queryByText("Laster …")).toBeNull();
+      expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+      await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+      // The button went with the line: focus is on the new view's h1.
+      expect(await screen.findByRole("heading", { level: 1, name: "Hei, Mak" })).toHaveFocus();
+      expect(screen.queryByText(TRANSPORT_MESSAGE)).toBeNull();
+      expect(getGameAnswer).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offline: the bar above the gate, every option locked and described by it", async () => {

@@ -6,8 +6,13 @@
 // from the view the player acted on, with a new request_id per action, and keeps the
 // pending action in the store, so a remounted screen, «Prøv igjen», `online` and reset()
 // all act on the same request. A transport failure is retried with the same body 2, 5 and
-// 10 s after each failure, then every 30 s while the tab is visible; a second
-// `internal_error` for the same action ends it. After `saving_notice_s` the option reads
+// 10 s after each failure, then every 30 s while the tab is visible. An `internal_error` is
+// the server's answer, not a lost connection (retro B5, herding 6): it never sets offline,
+// and it clears an offline state a transport failure set. It is retried once on the same
+// schedule, with the same request_id; a second one ends the operation (an action, the check
+// before an input, or a `GET`) with the transport chrome line. An input made while a `GET`
+// retries after an `internal_error` (waiting or out) cancels that retry and goes out. After
+// `saving_notice_s` the option reads
 // «Prøver fortsatt …» and «Prøv igjen» shows. While offline nothing is sent or queued. Before
 // an input after `idle_refetch_s` or a return to the tab, the game is fetched first, and the
 // input is dropped if the game moved on. An answer naming a result opens the result gate.
@@ -114,6 +119,9 @@ type Operation = {
   shown: PlayerView | null;
   failures: number;
   internalErrors: number;
+  /** What the last failure was: no answer (`transport`) or the server's `internal_error`
+   *  (`internal`). A `GET` waiting to retry after an `internal_error` gives way to an input. */
+  lastFailure: "transport" | "internal" | null;
   /** The next retry. */
   timer: Timer | null;
   /** «Prøver fortsatt …» after `saving_notice_s` (an action only). */
@@ -122,7 +130,8 @@ type Operation = {
   dueWhenVisible: boolean;
   /** The attempt that is out; «Prøv igjen» aborts it and sends again. */
   controller: AbortController | null;
-  /** The check before the input is out: «Prøv igjen» restarts the check, not the send. */
+  /** The operation is in its check before the input, out or waiting to be retried after an
+   *  `internal_error`: a retry, and «Prøv igjen», restart the check, not the send. */
   checking: boolean;
   /** Its answer may raise the recap (Story 4.3): a check after a tab return, a bfcache
    *  restore's fetch, or a retry of either. */
@@ -203,8 +212,9 @@ function end(current: Operation, outcome: SendOutcome): void {
 }
 
 function run(current: Operation): void {
-  if (current.kind === "action") void attemptAction(current);
-  else void attemptFetch(current);
+  if (current.kind === "fetch") void attemptFetch(current);
+  else if (current.checking) void checkThenSend(current);
+  else void attemptAction(current);
 }
 
 /** Schedules the next retry after a failure: 2, 5, 10 s, then every 30 s while visible. */
@@ -222,21 +232,35 @@ function scheduleRetry(current: Operation): void {
   }, delay * 1000);
 }
 
-function failed(current: Operation): void {
+/** A failed attempt: retried on the schedule. `internal`: the server answered
+ *  `internal_error`, so offline isn't set, and one set by a transport failure is cleared. */
+function failed(current: Operation, internal = false): void {
   current.failures += 1;
-  failedInTransport();
+  current.lastFailure = internal ? "internal" : "transport";
+  if (internal) answered();
+  else failedInTransport();
   scheduleRetry(current);
 }
 
+/** A second `internal_error` for `current`: the server answers but can't do it. No more
+ *  retries, the controls unlock, and the transport line shows. */
+function endInternal(current: Operation, outcome: SendOutcome): void {
+  end(current, outcome);
+  answered(true);
+  notice(TRANSPORT_MESSAGE);
+}
+
 /** Starts retrying `GET /api/game` after a failed one (AD-18: the offline bar with
- *  «Prøv igjen» shows meanwhile). `raise`: the failed request may raise the recap, and so
- *  may its retries. */
-function retryFetchLater(raise = false): void {
+ *  «Prøv igjen» shows meanwhile after a transport failure). `raise`: the failed request may
+ *  raise the recap, and so may its retries. `internal`: it failed with `internal_error`, so
+ *  one more is the end. */
+function retryFetchLater(raise = false, internal = false): void {
   const current: Operation = {
     kind: "fetch",
     shown: null,
     failures: 0,
-    internalErrors: 0,
+    internalErrors: internal ? 1 : 0,
+    lastFailure: null,
     timer: null,
     noticeTimer: null,
     dueWhenVisible: false,
@@ -246,7 +270,7 @@ function retryFetchLater(raise = false): void {
     finish: () => {},
   };
   op = current;
-  failed(current);
+  failed(current, internal);
 }
 
 /** The message for a refusal that carries a view (AD-18). */
@@ -296,13 +320,11 @@ async function attemptAction(current: Operation): Promise<void> {
   if (result.kind === "transport") {
     if (result.internalError && current.internalErrors > 0) {
       // A second internal_error: the server answers but can't save it. Stop, unlock.
-      end(current, "transport");
-      answered(true);
-      notice(TRANSPORT_MESSAGE);
+      endInternal(current, "transport");
       return;
     }
     if (result.internalError) current.internalErrors += 1;
-    failed(current);
+    failed(current, result.internalError === true);
     return;
   }
   answered();
@@ -361,7 +383,8 @@ async function attemptAction(current: Operation): Promise<void> {
     return;
   }
   end(current, "transport");
-  if (refetch.kind !== "aborted") retryFetchLater();
+  if (refetch.kind === "aborted") return;
+  retryFetchLater(false, refetch.kind === "transport" && refetch.internalError === true);
 }
 
 /** One attempt at `GET /api/game`, by a load or a retry of one. `raise`: its answer may
@@ -383,12 +406,23 @@ async function attemptFetch(
     return result;
   }
   if (result.kind === "transport") {
-    if (current) failed(current);
-    else if (op === null) retryFetchLater(raise);
+    const internal = result.internalError === true;
+    if (current && internal && current.internalErrors > 0) {
+      // A second internal_error: no more retries; the transport line, with «Prøv igjen»
+      // when there is no game to show yet.
+      endInternal(current, "transport");
+    } else if (current) {
+      if (internal) current.internalErrors += 1;
+      failed(current, internal);
+    } else if (op === null) {
+      retryFetchLater(raise, internal);
+    }
     return result;
   }
   answered();
   if (current) end(current, result.kind === "ok" ? "refetched" : "refused");
+  // The game came: a transport line from an earlier failure is over. Any other line stays.
+  if (result.kind === "ok" && getSnapshot().chrome === TRANSPORT_MESSAGE) setChrome(null);
   if (result.kind === "refused" && result.status === 401) loggedOut();
   return result;
 }
@@ -419,8 +453,7 @@ export function retryNow(): void {
   current.timer = null;
   current.controller?.abort();
   current.controller = null;
-  if (current.checking) void checkThenSend(current);
-  else run(current);
+  run(current);
 }
 
 /** Whether the next input must fetch the game first (FR-8): after a return to the tab, or
@@ -480,6 +513,19 @@ async function checkBeforeInput(current: Operation, shown: PlayerView): Promise<
     end(current, "aborted");
     return false;
   }
+  if (result.kind === "transport" && result.internalError) {
+    // The server answered internal_error: a second one drops the input with the transport
+    // line. The first keeps the action pending («Lagrer …») and checks again on the
+    // schedule, inside this operation.
+    if (current.internalErrors > 0) {
+      endInternal(current, "dropped");
+      return false;
+    }
+    current.internalErrors += 1;
+    current.checking = true;
+    failed(current, true);
+    return false;
+  }
   // Couldn't reach the server: the input is dropped, and the game is fetched again.
   end(current, "dropped");
   retryFetchLater(raising);
@@ -494,7 +540,18 @@ async function checkThenSend(current: Operation): Promise<void> {
 
 export function sendAction(action: GameAction, shown: PlayerView): Promise<SendOutcome> {
   if (op?.kind === "action") return Promise.resolve("busy");
-  if (getSnapshot().offline || op !== null) return Promise.resolve("offline");
+  if (getSnapshot().offline) return Promise.resolve("offline");
+  const waiting = op;
+  if (waiting?.lastFailure === "internal") {
+    // A `GET` retries after an internal_error, waiting or out: the server is there, so the
+    // input goes out instead, and its answer brings the game. A retry that is out is
+    // aborted (a GET only reads), so one request is out. A raising retry leaves the tab
+    // return standing, so the input checks first.
+    if (waiting.raise) tabReturned = true;
+    waiting.controller?.abort();
+    end(waiting, "aborted");
+  }
+  if (op !== null) return Promise.resolve("offline");
   const request: GameRequest = {
     request_id: crypto.randomUUID(),
     playthrough_id: shown.playthrough_id,
@@ -507,6 +564,7 @@ export function sendAction(action: GameAction, shown: PlayerView): Promise<SendO
       shown,
       failures: 0,
       internalErrors: 0,
+      lastFailure: null,
       timer: null,
       noticeTimer: null,
       dueWhenVisible: false,
