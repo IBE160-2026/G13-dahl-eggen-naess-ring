@@ -46,6 +46,12 @@ playwright-report/
 !.env.*.example
 *.log
 
+# Playtest data (AD-15): the export, a fallback dump and the email-to-code list stay on
+# the team member's machine and are deleted in Story 10.6. Never in the repo.
+playtest-export*.json
+*.dump
+koder*.csv
+
 # BMAD: keep shared framework, skills, plans and documentation
 _bmad/config.user.toml
 _bmad/custom/*.user.toml

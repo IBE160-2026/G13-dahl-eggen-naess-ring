@@ -142,22 +142,196 @@ railway run --service backend uv run python -m app.cli playtest load-codes koder
 railway run --service backend uv run python -m app.cli playtest mark-test <e-post>   # teamets testkontoer
 ```
 
-Kodefilen inneholder ekte adresser. Den skal aldri inn i repoet, og slettes sammen med resten av playtestdataene (AD-15).
+Kodefilen inneholder ekte adresser. Den skal aldri inn i repoet (`.gitignore` har `koder*.csv`), og slettes sammen med resten av playtestdataene (AD-15). Eksporten etter playtesten står i neste avsnitt.
+
+## Eksport etter playtesten
+
+Eksporten skriver hver testers record med testerkoden, aldri med e-postadresse, kallenavn eller konto-ID (FR-50, NFR-3, AD-15). Den trenger `PLAYTEST_RECORDS` på, som `railway run` gir. Kjør den fra en teammaskin, fra en checkout av commiten som er deployet på `playtest` (se «Ops med `railway run`»), og skriv fila utenfor checkouten:
+
+```sh
+mkdir -p ~/playtest-data && chmod 700 ~/playtest-data
+cd backend
+railway run --service backend uv run python -m app.cli playtest export ~/playtest-data/playtest-export-$(date +%F).json
+```
+
+Terminalen viser bare tall, for eksempel `Exported 14 tester(s); skipped 2 test account(s) and 0 record(s) with no code (16 read).`, og en JSON-loggline med de samme tallene. Fila er ett UTF-8 JSON-dokument, `{"testers_left": n, "testers": [...]}`, med én oppføring per testerkode, sortert etter kode: `code`, `first_choice_s`, `play_days` og `playthroughs`. Kontoer uten kode og testkontoer hoppes over. En tester som slettet kontoen og kom tilbake, står med den samme koden og den nye recorden, og `testers_left` teller slettingene.
+
+- Kommandoen skriver aldri over en fil som finnes (`The file already exists: nothing exported.`). Velg et nytt navn, for eksempel med klokkeslett: `playtest-export-$(date +%F-%H%M).json`.
+- Alle feil gir én fast linje og ingen fil: `The database could not be read`, `A record failed validation`, `The file could not be written`.
+- Eksportfila er playtestdata. Den blir på maskinen, aldri i repoet, en PR, en issue, en chat eller en logg (`.gitignore` har `playtest-export*.json` som sikkerhetsnett), og slettes med resten av playtestdataene i Story 10.6.
+
+**På reserveløsningen** peker `backend`s `DATABASE_URL` på Railways interne adresse (`postgres.railway.internal`), som ikke nås fra en bærbar. Da overstyrer du `DATABASE_URL` med Postgres' offentlige adresse for den ene kjøringen. `RAILWAY_PG_URL` er `DATABASE_PUBLIC_URL` fra `postgres` (Variables) med `?sslmode=require` lagt til (se steg 2 under):
+
+```sh
+read -rs RAILWAY_PG_URL && export RAILWAY_PG_URL   # vises ikke og havner ikke i historikken
+cd backend
+railway run --service backend sh -c 'DATABASE_URL="$RAILWAY_PG_URL" uv run python -m app.cli playtest export ~/playtest-data/playtest-export-$(date +%F).json'
+```
+
+**Ikke sjekket:** at `railway run` sender `RAILWAY_PG_URL` videre fra skallet ditt, så overstyringen virker. Selve eksporten mot en annen database enn `backend`s er sjekket lokalt. Sjekk det første gang med `railway run --service backend sh -c 'echo "${RAILWAY_PG_URL:+satt}"'`: det skal skrive `satt`, uten å vise adressen.
+
+De andre ops-kommandoene (`load-codes`, `mark-test`, `reset-link`) kjøres på samme måte på reserveløsningen.
+
+`playtest export -` skriver dokumentet til stdout (tallene og logglinja går til stderr). Det er laget for `railway ssh`, men den veien er **ikke sjekket**: `railway ssh` kan gi en terminal (pty) som blander stderr inn i stdout og gjør linjeskift om til `\r\n`. Bruk den bare etter at noen har kjørt `railway ssh --service backend -- python -m app.cli playtest export - > ~/playtest-data/sjekk.json`, sett at `python -m json.tool ~/playtest-data/sjekk.json` lykkes, og skrevet det i `spike-results.md`.
 
 ## Reserveløsning for databasen
 
-Bytt til Railway Postgres 17 i EU West bare hvis Supabase pauser eller feiler, og før det opp som et avvik fra kurskravet. Et pauset Supabase-prosjekt gjenopprettes først fra dashbordet. Det finnes ikke noe bytte uten dump:
+Bytt til Railway Postgres 17 i EU West bare hvis Supabase pauser eller feiler. Et pauset Supabase-prosjekt gjenopprettes først fra dashbordet (Supabase → prosjektet → **Restore project**). Det finnes ikke noe bytte uten dump: får du ikke tatt en dump av Supabase, blir playtesten stående til du gjør det.
 
-1. Stopp `backend`.
-2. Legg Postgres-tjenesten (med volum, EU West) til i `railway.ts`, i en PR til `main` som sendes videre til `playtest`. Kjør `railway config plan`: den skal lage Postgres-tjenesten og ikke slette noe. Kjør så `railway config apply`. Gjør dette **før** noe gjenopprettes: `config apply` sletter alle tjenester fila ikke har med, også en database laget i dashbordet.
-3. Ta en `pg_dump` av Supabase-databasen.
-4. Gjenopprett den i Railway Postgres 17 (EU West).
-5. Sjekk at radtallene i `users`, `playthroughs`, `action_log` og `playtest_records` er like.
-6. Bytt `DATABASE_URL` på `backend`, og start backenden.
+Dump, gjenoppretting og radtall (steg 3 til 5) ble øvd lokalt 2026-12-09, fra compose-databasen til en tom `postgres:17` (se «Forventet utskrift»). Det som bare finnes i Railway og Supabase, kunne ikke øves, og står som **Ikke sjekket** med sjekken som bekrefter det. Gjør de sjekkene før playtesten hvis dere kan, og skriv resultatet i `spike-results.md`. Alle libpq-verktøyene (`pg_dump`, `pg_restore`, `psql`) kjøres i `docker run --rm postgres:17`, så ingen trenger Postgres installert. Hver kommando sier hvilken adresse den bruker:
+
+- `SUPABASE_URL`: Supabases **session pooler** (Connect → Session pooler, port 5432) med `?sslmode=require`. Aldri transaction pooleren (port 6543), som deler forbindelser mellom klienter og ikke passer for `pg_dump`, og aldri den direkte adressen `db.<prosjekt>.supabase.co`, som bare har IPv6. Det er den samme adressen som `backend`s `DATABASE_URL`, men libpq vil ha `sslmode=` der backenden har `ssl=`.
+- `RAILWAY_PG_URL`: `DATABASE_PUBLIC_URL` fra Railway-tjenesten `postgres` (Variables) med `?sslmode=require`.
+
+### 0. Før du starter
+
+```sh
+docker pull postgres:17
+mkdir -p ~/playtest-data && chmod 700 ~/playtest-data
+# read -rs viser ikke det du limer inn og lagrer det ikke i historikken. Lim inn, trykk Enter.
+read -rs SUPABASE_URL && export SUPABASE_URL
+```
+
+`RAILWAY_PG_URL` leses inn på samme måte i steg 2, når tjenesten finnes. Skriv ned klokkeslettet og grunnen til byttet: det er et avvik fra kurskravet, og skal stå i leveranserapporten.
+
+### 1. Stopp `backend`
+
+Railway → `backend` → **Deployments** → den aktive deployen → **⋮** → **Remove**. Sjekk at ingen deploy av `backend` står som Active. Fra nå svarer `/api` med `503`, og den daglige sjekken feiler. Det er ventet.
+
+**Ikke sjekket:** at menyvalget heter **Remove** og stopper tjenesten uten å starte en ny deploy. Sjekk: etter valget står ingen deploy som Active, og `curl -s -o /dev/null -w '%{http_code}\n' https://<vercel-domenet>/api/health` gir `503`.
+
+### 2. Legg Postgres til i `railway.ts`
+
+Sjekk først at imaget finnes (AD-14). Det skal stå `imaget finnes`, ikke `no such manifest` (sjekket 2026-12-09):
+
+```sh
+docker manifest inspect ghcr.io/railwayapp-templates/postgres-ssl:17 > /dev/null && echo "imaget finnes"
+```
+
+Lag en gren fra `main` og legg til tjenesten i `.railway/railway.ts`. `database` legges til i importen fra `"railway/iac"`, og `postgres` i `resources`:
+
+```ts
+// Reserveløsningen (docs/playtest/runbook.md): Railway Postgres 17 med volum, EU West.
+// `database`, ikke `postgres(...)`, som ville gitt Postgres 18.
+const postgres = database("postgres", "postgres", {
+  image: "ghcr.io/railwayapp-templates/postgres-ssl:17",
+  defaultMountPath: "/var/lib/postgresql/data",
+  region: EU_WEST,
+  volume: { region: EU_WEST },
+});
+
+return project("lifemode-playtest", { resources: [caddy, backend, postgres] });
+```
+
+Snutten er sjekket med `tsc` og evaluert med SDK-en (`railway` 3.20.3). **Ikke sjekket:** `railway config plan` og `apply` med `database(...)`, som trenger Railway CLI og prosjektet. Sjekk: planen viser én ny `postgres` med volum i EU West og ingen sletting eller endring av `caddy` og `backend`. Etter `apply` står `postgres` i dashbordet med `DATABASE_URL` under Variables. Fra den grenen:
+
+```sh
+cd .railway && npm ci
+npx tsc --noEmit
+railway config plan    # skal bare lage postgres (med volum) og ikke slette eller endre noe annet
+railway config apply
+```
+
+Gjør dette **før** noe gjenopprettes: `config apply` sletter alle tjenester fila ikke har med, også en database laget i dashbordet. Åpne PR-en til `main`, men **send ikke `main` videre til `playtest` før steg 6 er ferdig**: en push til `playtest` deployer `backend` på nytt, mot Supabase.
+
+Står det ingen `DATABASE_PUBLIC_URL` under `postgres` → Variables, slår du på Railway → `postgres` → **Settings** → **Networking** → **TCP Proxy** (port 5432). Kjør `railway config plan` igjen: den skal ikke slette noe. **Ikke sjekket:** om en database fra IaC får `DATABASE_PUBLIC_URL` av seg selv, hvor TCP Proxy-valget ligger, og at en senere `config plan` lar proxyen være. Sjekk: `DATABASE_PUBLIC_URL` står under Variables, og den neste planen viser ingen sletting. Les så inn adressen:
+
+```sh
+read -rs RAILWAY_PG_URL && export RAILWAY_PG_URL   # DATABASE_PUBLIC_URL + ?sslmode=require
+```
+
+Før steg 3: sjekk igjen at ingen deploy av `backend` står som Active (Railway → `backend` → **Deployments**), og at `curl -s -o /dev/null -w '%{http_code}\n' https://<vercel-domenet>/api/health` gir `503`. `config apply` eller en push kan ha startet den igjen, og da skriver den til Supabase mens du tar dumpen.
+
+### 3. Ta en dump av Supabase
+
+Bruker `SUPABASE_URL`. Bare skjemaet `public`, uten eiere og rettigheter, siden Supabases roller ikke finnes i Railway:
+
+```sh
+DUMP=~/playtest-data/supabase-$(date +%F-%H%M).dump
+DB_URL="$SUPABASE_URL" docker run --rm -e DB_URL postgres:17 \
+  sh -c 'pg_dump --dbname="$DB_URL" --format=custom --schema=public --no-owner --no-privileges' \
+  > "$DUMP" && chmod 600 "$DUMP" && echo "dump ok"
+```
+
+Adressen går inn i containeren som miljøvariabel, så den står verken i historikken eller i prosesslista. Dumpen ligger utenfor checkouten, med `chmod 600`. Står det ikke `dump ok`, stopper du her.
+
+### 4. Gjenopprett i Railway Postgres
+
+Bruker `RAILWAY_PG_URL`:
+
+```sh
+DB_URL="$RAILWAY_PG_URL" docker run --rm -i -e DB_URL postgres:17 \
+  sh -c 'pg_restore --dbname="$DB_URL" --no-owner --no-privileges --clean --if-exists --single-transaction --exit-on-error' \
+  < "$DUMP" && echo "restore ok"
+```
+
+`--clean --if-exists` trengs fordi dumpen lager skjemaet `public`, som finnes i en ny database: uten dem stopper gjenopprettingen med `schema "public" already exists`. `--single-transaction` gjør at en feil ikke etterlater en halv database, så kommandoen kan kjøres på nytt.
+
+### 5. Sjekk radtallene
+
+Bruker begge adressene:
+
+```sh
+radtall() {
+  DB_URL="$1" docker run --rm -i -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -X -At -v ON_ERROR_STOP=1' <<'SQL'
+SELECT 'users', count(*) FROM users;
+SELECT 'sessions', count(*) FROM sessions;
+SELECT 'reset_links', count(*) FROM reset_links;
+SELECT 'auth_attempts', count(*) FROM auth_attempts;
+SELECT 'playthroughs', count(*) FROM playthroughs;
+SELECT 'action_log', count(*) FROM action_log;
+SELECT 'playtest_records', count(*) FROM playtest_records;
+SELECT 'tester_codes', count(*) FROM tester_codes;
+SELECT 'playtest_counters', count(*), max(testers_left) FROM playtest_counters;
+SELECT 'alembic_version', count(*), string_agg(version_num, ',') FROM alembic_version;
+SQL
+}
+radtall "$SUPABASE_URL" > ~/playtest-data/radtall-supabase.txt \
+  && radtall "$RAILWAY_PG_URL" > ~/playtest-data/radtall-railway.txt \
+  && [ -s ~/playtest-data/radtall-supabase.txt ] && [ -s ~/playtest-data/radtall-railway.txt ] \
+  && diff ~/playtest-data/radtall-supabase.txt ~/playtest-data/radtall-railway.txt \
+  && echo "radtallene er like"
+```
+
+Bare når det står `radtallene er like`, går du videre. Kjøringene er lenket med `&&`, og begge filene må ha innhold, så to kjøringer som feiler likt (Docker nede, en variabel som mangler i et nytt skall) aldri gir to tomme filer som «er like». Viser `diff` en forskjell, eller står det ingenting, bytter du ikke: kjør steg 3 til 5 på nytt.
+
+### 6. Bytt `DATABASE_URL` og start `backend`
+
+Railway → `backend` → **Variables** → `DATABASE_URL` = `${{postgres.DATABASE_URL}}`. Referansen skal gi formen `postgresql://postgres:<passord>@postgres.railway.internal:5432/railway` (se `DATABASE_URL` under `postgres` → Variables): det private nettet, uten parameter, fordi backenden bare godtar `sslmode` eller `ssl`, og det private nettet trenger ikke TLS. Trykk **Deploy** på den ventende endringen. Det starter `backend`, og `preDeploy` finner skjemaet på head.
+
+**Ikke sjekket:** at referansen `${{postgres.DATABASE_URL}}` blir den formen over, og at **Deploy** på den ventende endringen starter `backend` etter **Remove**. Sjekk: deployen blir grønn, loggen har ingen `schema not at head`, og innlogging med testkontoen virker.
+
+Sjekk at deployen blir grønn (`/api/health`), kjør **Daily check** for hånd (den skal bli grønn), og send så `main` videre til `playtest`, så `railway.ts` på `playtest` har med `postgres`.
+
+### Etter byttet
+
+- Før byttet opp som et avvik fra kurskravet i leveranserapporten: når, hvorfor, og at radtallene var like.
+- Dumpen og radtallfilene er playtestdata. De ligger i `~/playtest-data/` på maskinen til dataansvarlig, aldri i repoet (`.gitignore` har `*.dump`), og slettes med resten i Story 10.6. Supabase-prosjektet slettes også da, ikke før.
+- Ops-kommandoene og eksporten kjøres med `DATABASE_URL` overstyrt til `RAILWAY_PG_URL` (se «Eksport etter playtesten»).
 
 Kjør aldri `railway config apply` fra en checkout der `railway.ts` mangler en tjeneste som kjører.
 
-Dumpfilen er playtestdata. Den ligger på maskinen til dataansvarlig og slettes med resten. Med reserveløsningen kjører ops-kommandoene med `railway ssh -- python -m app.cli …`, eller mot databasens offentlige adresse.
+### Forventet utskrift (øvelsen 2026-12-09)
+
+Øvd med `SUPABASE_URL` = compose-databasen og `RAILWAY_PG_URL` = en tom `postgres:17` (databasen `railway`, brukeren `postgres`), begge gjennom `host.docker.internal` og med `sslmode=disable`, fordi de lokale databasene ikke har TLS:
+
+```text
+dump ok
+restore ok
+radtallene er like
+users|714
+sessions|882
+reset_links|0
+auth_attempts|272
+playthroughs|527
+action_log|2194
+playtest_records|0
+tester_codes|0
+playtest_counters|1|0
+alembic_version|1|0006
+```
+
+Radtallene er innholdet i `radtall-supabase.txt` (`cat`), skrevet ut etter `radtallene er like`. Øvelsen sjekket også at en kjøring med tom `RAILWAY_PG_URL` stopper kjeden i stedet for å gi «like». Tallene er compose-databasens. I playtesten blir de andre, men de skal være like på begge sider, og `alembic_version` skal vise den samme revisjonen.
 
 ## Feilsøking
 

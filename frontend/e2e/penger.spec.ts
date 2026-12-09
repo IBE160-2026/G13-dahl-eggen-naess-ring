@@ -16,6 +16,7 @@ import {
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
   prepareEvent,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -165,10 +166,11 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   const earned = kroner((await chip.textContent())!);
   await checkEveryWidth(page);
   await page.setViewportSize({ width: 390, height: 800 });
-  // By key, so WebKit, which doesn't focus a clicked button, also returns focus to it.
-  await chip.press("Enter");
+  // A real click: with continue.spec.ts, the only real-browser WebKit check of #269. Keep it.
+  await chip.click();
   const sheet = page.getByRole("dialog", { name: "Rente" });
   await expect(sheet).toBeVisible();
+  await waitForAnimations(page);
   const lines = sheet.getByRole("listitem");
   await expect(lines).toHaveCount(4);
   await expect(lines.nth(1)).toHaveText(`× 2,87${NBSP}%`);

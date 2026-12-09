@@ -32,6 +32,15 @@ export async function waitForHydration(page: Page) {
   });
 }
 
+/** Waits until no animation runs, such as the sheet's 0.35 s fade from 40 % opacity. Axe
+ *  measures what is painted, so mid-fade the sheet's text fails color-contrast. A click
+ *  returns sooner than a keypress in WebKit, so a click-opened sheet is often still fading. */
+export async function waitForAnimations(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== "running"),
+  );
+}
+
 export async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

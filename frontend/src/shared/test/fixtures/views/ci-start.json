@@ -125,6 +125,7 @@
     },
     "summary": "Du fikk pengegaven og tok ditt første valg."
   },
+  "last_action_at": null,
   "life": {
     "goal": {
       "id": "save_big",
@@ -281,6 +282,7 @@
       null,
       null
     ],
+    "recap": null,
     "so_far": {
       "figures": {
         "interest_charged": {

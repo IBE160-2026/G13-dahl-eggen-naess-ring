@@ -11,9 +11,10 @@ The schema covers regular events, the fixed pengegave event (`type: gift`, Story
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
 room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1), and
 the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`,
-`money`, `year_end`, `teaser` and `phone` (`wellbeing` since Story 2.7, `money` since
-Story 3.1, `year_end` and `teaser` since Story 4.1, `phone` since Story 5.1; PRD addendum
-«Event schema», «Room state schema», «Message schema», «Fixed lists», «Text schema»).
+`money`, `year_end`, `teaser`, `recap` and `phone` (`wellbeing` since Story 2.7, `money`
+since Story 3.1, `year_end` and `teaser` since Story 4.1, `recap` since Story 4.3, `phone`
+since Story 5.1; PRD addendum «Event schema», «Room state schema», «Message schema», «Fixed
+lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
 card warning, activities, the other message kinds, open options, the other text kinds
 and expenses come with the stories that use them.
@@ -863,6 +864,7 @@ TextKind = Literal[
     "money",
     "year_end",
     "teaser",
+    "recap",
     "phone",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -925,10 +927,10 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "scene_alt",
     ),
     # Surface 08 (Story 2.6): the mirror's text alternative, «Denne måneden»'s sentence
-    # while it has no chips (`summary` for a quiet month, `summary_event` once a month
-    # held an event, `summary_first` in month 1 after the pengegave, `summary_last` in
-    # month 60, FR-49), and the text that stands in for the CTA once the life is
-    # completed (until Story 4.4).
+    # while it has no chips (`summary` for a quiet month, `summary_event` once the
+    # month's event is answered, `summary_first` in month 1 after the pengegave,
+    # `summary_last` in month 60, FR-49), and the text that stands in for the CTA once
+    # the life is completed (until Story 4.4).
     "hub": (
         "scene_alt",
         "summary",
@@ -995,6 +997,17 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *(f"sentence.{option}" for option in UNLOCK_OPTIONS),
         "ending",
     ),
+    # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
+    # the mirror's text alternative, the labels of `year`'s two facts (where the player is,
+    # the current account) and the button («Fortsett i <month>»).
+    "recap": (
+        "heading",
+        "lead",
+        "scene_alt",
+        "fact.where",
+        "fact.current",
+        "continue",
+    ),
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
     # «Tidligere».
     "phone": ("inbox.new", "inbox.earlier"),
@@ -1014,6 +1027,7 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
+    "recap": frozenset({"nickname", "month"}),
     # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1).
     "phone": frozenset({"month"}),
 }
@@ -1090,6 +1104,12 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("year_end", "chip.out"): frozenset({"amount"}),
     ("year_end", "chip.interest"): frozenset({"amount"}),
     ("year_end", "wellbeing"): frozenset({"average", "threshold"}),
+    ("recap", "heading"): frozenset({"nickname"}),
+    ("recap", "lead"): frozenset(),
+    ("recap", "scene_alt"): frozenset(),
+    ("recap", "fact.where"): frozenset(),
+    ("recap", "fact.current"): frozenset(),
+    ("recap", "continue"): frozenset({"month"}),
 }
 
 

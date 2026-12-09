@@ -5,6 +5,7 @@
   "event": null,
   "gift": null,
   "hub": null,
+  "last_action_at": null,
   "life": {
     "goal": null,
     "look": "look-1"

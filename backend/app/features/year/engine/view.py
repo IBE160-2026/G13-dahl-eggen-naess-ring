@@ -24,6 +24,17 @@ the ledger's `year_totals` with the month it counts from when an earlier month i
 its month has come. A month's figures are in, out, tax, interest earned and interest
 charged, each raw and as a signed text from `format_signed_kroner`. After month 60 the
 life is completed and month 60 is closed, so everything is game year 5.
+
+The recap (surface 24, Story 4.3): `recap` is non-null for an active life whose `pending`
+isn't a setup step, the same rule by which the client raises it (a setup step would reveal
+the pengegave; a completed life gets its ending, Story 4.4). The client decides when it
+shows (after a login, a reset or a break of `recap_threshold`); the view only carries it.
+It holds the heading («Hei igjen, <nickname>»), the lead, the selfie mirror with the
+nickname as marker, the facts from the kernel's `recap.facts` row slot (`year` adds where
+the player is, the calendar's heading, and the current account; Stories 5.2 and 6.1 add
+the new messages and the plan), the same teaser as the year end, what the player has
+(current + savings) when the teaser has a price, and the button's label («Fortsett i
+<month>»). The texts are the library's `recap` texts; nothing here runs the month.
 """
 
 from typing import Literal, cast
@@ -44,17 +55,19 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
-from app.shared.engine.ledger import flow_total, year_months, year_totals
+from app.shared.engine.ledger import LedgerSection, flow_total, year_months, year_totals
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import unlock_rows
 from app.shared.engine.view import (
     MONTHS_PER_YEAR,
+    RECAP_FACTS,
     START_AGE,
     TEASER_AGE,
     TEASER_TEXTS,
     YEAR_END_CHANGED,
     ChangedRow,
     Direction,
+    FactRow,
     SceneView,
     TeaserView,
     calendar_for,
@@ -64,7 +77,12 @@ from app.shared.engine.view import (
 from app.shared.engine.wellbeing import Band, band, year_average
 
 YEAR_END_TEXTS = "year_end"
+RECAP_TEXTS = "recap"
 WELLBEING_ROW_ID = "year.wellbeing"
+WHERE_ROW_ID = "year.where"
+CURRENT_ROW_ID = "year.current"
+# The pending steps that hold back the recap: they would reveal the pengegave (FR-16).
+SETUP_STEPS = frozenset({"setup_avatar", "setup_gift"})
 # The row's icon follows the band, so the colour is never the only signal.
 BAND_DIRECTIONS: dict[Band, Direction] = {"good": "up", "warn": "same", "bad": "down"}
 
@@ -171,9 +189,39 @@ class YearUnlock(BaseModel):
     open: bool
 
 
+class RecapHave(BaseModel):
+    """What the player has against the teaser's price: current + savings."""
+
+    # Raw kroner, for comparisons only; the UI shows `text`.
+    amount: int
+    # «9 250 kr».
+    text: str
+
+
+class RecapView(BaseModel):
+    """Surface 24, the recap (Story 4.3): the game as the player left it."""
+
+    # «Hei igjen, Mak», the h1 and the page title.
+    heading: str
+    # «Alt er som da du gikk.»
+    lead: str
+    # The selfie mirror; its marker is the nickname.
+    scene: SceneView
+    # The facts card, the slices' `recap.facts` rows in slot order.
+    facts: list[FactRow]
+    # What comes next, as on the year end; null when no teaser row gives one.
+    teaser: TeaserView | None
+    # Current + savings when the teaser has a price, else null.
+    have: RecapHave | None
+    # «Fortsett i november».
+    continue_label: str
+
+
 class YearPart(BaseModel):
     # Non-null exactly when the view's `year_end` is true.
     end: YearEnd | None
+    # Non-null for an active life whose `pending` isn't a setup step (Story 4.3).
+    recap: RecapView | None
     # `/aaret` (Story 4.2): the twelve months of the open month's calendar year, January
     # first; null for a later month.
     months: list[YearMonth | None]
@@ -290,6 +338,7 @@ def build_year(vctx: ViewContext) -> YearPart | None:
     months = _month_view(state, month)
     return YearPart(
         end=_year_end(vctx, state, library, config, core, goal),
+        recap=_recap(vctx, state, library, config, core, goal),
         months=months,
         so_far=_so_far(state, month, months),
         life=_life(month),
@@ -345,3 +394,64 @@ def build_wellbeing_row(vctx: ViewContext) -> ChangedRow | None:
     level = band(average, threshold, config.figures.wellbeing_band_offset.value)
     text = _text(library, "wellbeing", {"average": str(average), "threshold": str(threshold)})
     return ChangedRow(id=WELLBEING_ROW_ID, direction=BAND_DIRECTIONS[level], text=text, band=level)
+
+
+def recap_due_rule(core: GameCore, pending: str) -> bool:
+    """Whether the life can show a recap: active, and no setup step pending (FR-16)."""
+    return core.status == "active" and pending not in SETUP_STEPS
+
+
+def _recap_text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(RECAP_TEXTS, key).text, params or {})
+
+
+def _recap(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    core: GameCore,
+    goal: LifeGoal | None,
+) -> RecapView | None:
+    """The recap, or None for a life that can't show one. Reads the stored state only."""
+    if not recap_due_rule(core, vctx.pending):
+        return None
+    month = core.current_month
+    calendar = calendar_for(month, config)
+    teaser = teaser_for(library, config, month, goal)
+    have = None
+    if teaser is not None and teaser.price is not None:
+        book = section(state, LedgerSection)
+        amount = book.current.amount + book.savings.amount
+        have = RecapHave(amount=amount, text=format_kroner(amount))
+    return RecapView(
+        heading=_recap_text(library, "heading", {"nickname": vctx.nickname}),
+        lead=_recap_text(library, "lead"),
+        scene=SceneView(alt=_recap_text(library, "scene_alt"), marker=vctx.nickname),
+        # The kernel checked each row's model at build (AD-21).
+        facts=cast(list[FactRow], vctx.rows.get(RECAP_FACTS, [])),
+        teaser=teaser,
+        have=have,
+        continue_label=_recap_text(library, "continue", {"month": calendar.month_name.lower()}),
+    )
+
+
+def build_where_row(vctx: ViewContext) -> FactRow | None:
+    """«Du er her»: the calendar's heading, «November · 16 år · 2027», as «Året ›» reads."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    month = min(max(section(state, GameCore).current_month, 1), LAST_MONTH)
+    calendar = calendar_for(month, config)
+    label = _recap_text(library, "fact.where")
+    return FactRow(id=WHERE_ROW_ID, label=label, text=calendar.heading)
+
+
+def build_current_row(vctx: ViewContext) -> FactRow | None:
+    """«Brukskonto»: the current account's balance."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    amount = section(state, LedgerSection).current.amount
+    label = _recap_text(library, "fact.current")
+    return FactRow(id=CURRENT_ROW_ID, label=label, text=format_kroner(amount))

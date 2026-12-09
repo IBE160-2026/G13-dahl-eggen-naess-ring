@@ -34,6 +34,12 @@
 // «Ny melding fra Emma[, og N til].» after any chrome line: nothing else announces it. On
 // a first load or a reload nothing is announced, as for every gate.
 //
+// Story 4.3: the recap (surface 24) is a full-screen gate right after setup, while the page
+// session's `recapDue` is set: no tabs, its title is its heading and its key is `recap`. Its
+// button clears `recapDue`, and the gate behind it (result, event, year end or hub) takes
+// focus. A view without `year.recap` falls through to the gate behind it, never straight
+// to the hub.
+//
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
@@ -46,10 +52,11 @@ import { EventScreen } from "@/features/life/EventScreen";
 import { Inbox } from "@/features/phone/Inbox";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
+import { RecapScreen } from "@/features/year/RecapScreen";
 import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { arrivalSentence, LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
-import { closeResult, closeYearEnd, unreadMessages } from "@/shared/api/store";
+import { closeRecap, closeResult, closeYearEnd, unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import {
   FULL_SCREEN_GATES,
@@ -64,9 +71,9 @@ import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 import { Hub } from "./Hub";
 
-// The result and year-end gates' titles are their headings and the event gate's the
+// The result, recap and year-end gates' titles are their headings and the event gate's the
 // event's title, set below; the setup gate's comes from its step.
-const TITLES: Record<Exclude<Gate, "result" | "setup" | "event" | "yearEnd">, string> = {
+const TITLES: Record<Exclude<Gate, "result" | "setup" | "recap" | "event" | "yearEnd">, string> = {
   start: LIFE_GOAL_TITLE,
   hub: "Hjem",
 };
@@ -122,6 +129,10 @@ export function HjemStatus() {
 
   const view = envelope.state;
   let gate = gateFor(envelope, session);
+  const recap = gate === "recap" ? (view.year?.recap ?? null) : null;
+  // No recap in the view: the gate behind it shows, as if it weren't due.
+  if (gate === "recap" && !recap)
+    gate = gateFor(envelope, session && { ...session, recapDue: false });
   // A start gate needs the start texts and a setup step its part; the server always sends
   // them with it.
   const avatar = view.pending === "setup_avatar" ? view.avatar : null;
@@ -137,20 +148,29 @@ export function HjemStatus() {
   if (result) title = result.heading;
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
+  else if (recap) title = recap.heading;
   else if (yearEnd) title = yearEnd.heading;
-  else title = TITLES[gate === "result" || gate === "event" || gate === "yearEnd" ? "hub" : gate];
+  else
+    title =
+      TITLES[
+        gate === "result" || gate === "event" || gate === "yearEnd" || gate === "recap"
+          ? "hub"
+          : gate
+      ];
   const hubKey = `hub:${view.calendar?.month ?? 0}${view.status === "completed" ? ":completed" : ""}`;
-  const gateKey = result
-    ? `result:${result.id}`
-    : gate === "setup"
-      ? `setup:${view.pending}`
-      : gate === "event" && monthEvent
-        ? `event:${monthEvent.event_id}`
-        : yearEnd
-          ? `year-end:${view.calendar?.month ?? 0}`
-          : gate === "hub"
-            ? hubKey
-            : gate;
+  const gateKey = recap
+    ? "recap"
+    : result
+      ? `result:${result.id}`
+      : gate === "setup"
+        ? `setup:${view.pending}`
+        : gate === "event" && monthEvent
+          ? `event:${monthEvent.event_id}`
+          : yearEnd
+            ? `year-end:${view.calendar?.month ?? 0}`
+            : gate === "hub"
+              ? hubKey
+              : gate;
 
   const state = { pendingAction, offline, chrome };
   // The completed text replaces the CTA without its own heading, so it is read with the
@@ -174,7 +194,9 @@ export function HjemStatus() {
     <AppShell tabs={tabs} current="Hjem" pane={pane} badges={{ Mobil: unread.length }}>
       {bar}
       <FocusManager gateKey={gateKey} title={title} message={message}>
-        {gate === "start" && view.start ? (
+        {recap ? (
+          <RecapScreen view={view} recap={recap} onContinue={closeRecap} />
+        ) : gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (
           <AvatarScreen view={view} avatar={avatar} room={view.room} {...state} />

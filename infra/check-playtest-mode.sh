@@ -30,13 +30,22 @@ fail() {
 	exit 1
 }
 
+# `guard` gives up on a Caddy that starts: GNU `timeout` on Linux and in CI, coreutils'
+# `gtimeout` on macOS (`brew install coreutils`), which has neither by default (#234).
+TIMEOUT=""
+if command -v timeout >/dev/null 2>&1; then
+	TIMEOUT=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+	TIMEOUT=gtimeout
+fi
+
 # The guard must exit 1 with one line naming the variable and never print the secret.
 refused() {
 	label="$1" variable="$2"
 	shift 2
 	set +e
 	# A guard that lets Caddy start would never return: give up after 60 s.
-	out="$(timeout 60 docker run --rm --name "$NAME-guard" -e BACKEND_UPSTREAM=backend:8000 		"$@" "$IMAGE" 2>&1)"
+	out="$("$TIMEOUT" 60 docker run --rm --name "$NAME-guard" -e BACKEND_UPSTREAM=backend:8000 		"$@" "$IMAGE" 2>&1)"
 	code=$?
 	set -e
 	if [ "$code" = 124 ]; then
@@ -80,6 +89,7 @@ expect_health() {
 
 case "${1:-}" in
 guard)
+	[ -n "$TIMEOUT" ] || fail "guard needs timeout (Linux/CI) or coreutils' gtimeout (macOS: brew install coreutils)"
 	ok_proxy="-e TRUSTED_PROXIES=10.0.0.0/8 -e CLIENT_IP_HEADERS=X-Forwarded-For"
 	# shellcheck disable=SC2086
 	refused "short secret (31 bytes)" ORIGIN_SECRET -e CADDY_MODE=playtest $ok_proxy \

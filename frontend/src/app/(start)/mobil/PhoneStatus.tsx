@@ -2,8 +2,8 @@
 
 // /mobil and /mobil/[id], the phone's routes (surfaces 10 and 11, AD-17, AD-18; Story
 // 5.1). One GET /api/game on entry fills the game store, as on /hjem and /penger. Under a
-// full-screen gate (the start or a setup step) the phone isn't reachable, so the player is
-// sent to /hjem, like the bank; under the event and result gates and on the hub it shows
+// full-screen gate (the start, a setup step or the recap, Story 4.3) the phone isn't
+// reachable, so the player is sent to /hjem, like the bank; under the event and result gates and on the hub it shows
 // with the tabs. While loading there are no tabs. The routes work the same at every width:
 // the thread opens in the centre column, and there is no pane beside them (opening area
 // routes in the pane is deferred, as for the bank). The one focus manager gives each

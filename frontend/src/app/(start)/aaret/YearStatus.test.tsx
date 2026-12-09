@@ -7,6 +7,7 @@ import type { GameApiResult } from "@/shared/api/client";
 import { OFFLINE_MESSAGE } from "@/shared/api/messages";
 import {
   COMPLETED_VIEW,
+  HUB_VIEW,
   NEW_COPY,
   NEW_COPY_2,
   NONE_ENVELOPE,
@@ -97,6 +98,8 @@ describe("/aaret, Året", () => {
   it.each([
     ["the start", NONE_ENVELOPE],
     ["a setup step", SETUP_ENVELOPE],
+    // A page load two hours after the last action (server_time 12:00): the recap (Story 4.3).
+    ["the recap", envelope({ ...HUB_VIEW, last_action_at: "2026-12-02T10:00:00Z" })],
   ])("sends the player to /hjem under %s, with no tabs", async (_name, data) => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data });
     render(<YearStatus />);

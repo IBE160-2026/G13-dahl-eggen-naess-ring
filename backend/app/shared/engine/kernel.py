@@ -53,8 +53,10 @@ from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSectio
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import (
     HUB_MONTH,
+    RECAP_FACTS,
     YEAR_END_CHANGED,
     ChangedRow,
+    FactRow,
     HubChipView,
     ViewBase,
 )
@@ -109,10 +111,12 @@ DECEMBER_SLOT = "december_bsu"
 # with its row model; a row is `build(vctx) -> Model | None`, in `order`. `build()` checks
 # each row's declared return type once, so `view()` takes the rows as they come. Story
 # 3.1: `hub_month`, the chips under «Denne måneden» on Hjem. Story 4.1: `year_end.changed`,
-# the year end's «Hva endret seg i år». The recap and the ending join with their stories.
+# the year end's «Hva endret seg i år». Story 4.3: `recap.facts`, the recap's facts card.
+# The ending joins with its story.
 ROW_SLOTS: dict[str, type[BaseModel]] = {
     HUB_MONTH: HubChipView,
     YEAR_END_CHANGED: ChangedRow,
+    RECAP_FACTS: FactRow,
 }
 _ROW_SLOT_PLACES = {row_slot: place for place, row_slot in enumerate(ROW_SLOTS)}
 

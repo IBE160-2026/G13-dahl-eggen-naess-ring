@@ -2,16 +2,27 @@
 
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them. The
 wellbeing row comes last in «Hva endret seg i år»: the rows later slices add (Epics 5, 6
-and 8) take lower orders.
+and 8) take lower orders. The recap's facts (Story 4.3) start with where the player is
+and the current account; Stories 5.2 and 6.1 add the new messages (30) and the plan (40).
 """
 
-from app.features.year.engine.view import YearPart, build_wellbeing_row, build_year
+from app.features.year.engine.view import (
+    YearPart,
+    build_current_row,
+    build_wellbeing_row,
+    build_where_row,
+    build_year,
+)
 from app.shared.engine.kernel import KernelBuilder
-from app.shared.engine.view import YEAR_END_CHANGED
+from app.shared.engine.view import RECAP_FACTS, YEAR_END_CHANGED
 
 WELLBEING_ROW_ORDER = 90
+WHERE_ROW_ORDER = 10
+CURRENT_ROW_ORDER = 20
 
 
 def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("year", YearPart, build_year)
     builder.add_row(YEAR_END_CHANGED, WELLBEING_ROW_ORDER, build_wellbeing_row)
+    builder.add_row(RECAP_FACTS, WHERE_ROW_ORDER, build_where_row)
+    builder.add_row(RECAP_FACTS, CURRENT_ROW_ORDER, build_current_row)

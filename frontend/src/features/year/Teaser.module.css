@@ -1,0 +1,40 @@
+/* The teaser (mockup V.aarsslutt, V.velkommen): the locked post-it beside the sentence. */
+.teaser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  margin-top: var(--space-5);
+}
+
+/* DESIGN «Locked post-it»: yellow, square, rotated, a lock, a Kalam title and the age. */
+.postit {
+  position: relative;
+  flex: 0 0 150px;
+  padding: var(--space-3);
+  background: var(--color-locked);
+  box-shadow: var(--elevation-resting);
+  transform: rotate(-2deg);
+}
+
+.postitName {
+  font-family: var(--font-marker-family);
+  font-size: var(--font-marker-size);
+  font-weight: var(--font-marker-weight);
+  line-height: var(--font-marker-line-height);
+}
+
+.lock {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.sentence {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.figure {
+  white-space: nowrap;
+}

@@ -110,6 +110,7 @@
     },
     "summary": "Det skjedde noe denne måneden, og du tok et valg."
   },
+  "last_action_at": null,
   "life": {
     "goal": {
       "id": "save_big",
@@ -383,6 +384,41 @@
       null,
       null
     ],
+    "recap": {
+      "continue_label": "Fortsett i april",
+      "facts": [
+        {
+          "id": "year.where",
+          "label": "Du er her",
+          "text": "April · 15 år · 2026"
+        },
+        {
+          "id": "year.current",
+          "label": "Brukskonto",
+          "text": "0 kr"
+        }
+      ],
+      "have": {
+        "amount": 9569,
+        "text": "9 569 kr"
+      },
+      "heading": "Hei igjen, Mak",
+      "lead": "Alt er som da du gikk.",
+      "scene": {
+        "alt": "Speilet slik du forlot det.",
+        "marker": "Mak"
+      },
+      "teaser": {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "kind": "unlock",
+        "name": "Mopedlappen",
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr",
+        "sentence": "Da kan du ta mopedlappen og kjøre moped."
+      }
+    },
     "so_far": {
       "figures": {
         "interest_charged": {

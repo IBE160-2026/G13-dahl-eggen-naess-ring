@@ -9,7 +9,6 @@ import asyncio
 import io
 import logging
 import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -19,24 +18,7 @@ from app import cli
 from app.features.playtest import cli as playtest_cli
 from app.shared.persistence.db import create_null_pool_engine
 from tests.conftest import SqlRunner
-from tests.helpers import unique_email
-
-
-@pytest.fixture
-def tester_codes(sql: SqlRunner) -> Iterator[None]:
-    sql("DELETE FROM tester_codes")
-    yield
-    sql("DELETE FROM tester_codes")
-
-
-@pytest.fixture
-def cli_env(
-    clean_env: pytest.MonkeyPatch, database_url: str, tester_codes: None
-) -> pytest.MonkeyPatch:
-    clean_env.setenv("APP_ENV", "ci")
-    clean_env.setenv("DATABASE_URL", database_url)
-    clean_env.setenv("PLAYTEST_RECORDS", "true")
-    return clean_env
+from tests.helpers import add_user, unique_email
 
 
 def rows(sql: SqlRunner) -> dict[str, str]:
@@ -51,16 +33,6 @@ def load(tmp_path: Path, content: str | bytes) -> int:
     path = tmp_path / f"{uuid.uuid4().hex}.csv"
     path.write_bytes(content.encode("utf-8") if isinstance(content, str) else content)
     return cli.main(["playtest", "load-codes", str(path)])
-
-
-def add_user(sql: SqlRunner, email: str, *, is_test: bool = False) -> None:
-    sql(
-        "INSERT INTO users (id, email, password_hash, nickname, created_at, last_active_at,"
-        " is_test) VALUES (:id, :email, 'x', 'Mak', now(), now(), :is_test)",
-        id=uuid.uuid4(),
-        email=email,
-        is_test=is_test,
-    )
 
 
 def is_test(sql: SqlRunner, email: str) -> bool:

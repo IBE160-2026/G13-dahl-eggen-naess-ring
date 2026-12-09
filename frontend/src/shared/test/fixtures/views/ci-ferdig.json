@@ -110,6 +110,7 @@
     },
     "summary": "En rolig måned. Ingenting nytt skjedde."
   },
+  "last_action_at": null,
   "life": {
     "goal": {
       "id": "save_big",
@@ -666,6 +667,7 @@
         "unknown": false
       }
     ],
+    "recap": null,
     "so_far": {
       "figures": {
         "interest_charged": {

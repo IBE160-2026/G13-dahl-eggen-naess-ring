@@ -1273,6 +1273,30 @@
         "title": "EventPart",
         "description": "Surface 12: the month's event, what the player has, and the options (FR-13)."
       },
+      "FactRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "text"
+        ],
+        "title": "FactRow",
+        "description": "One row of the recap's facts card (AD-21, Story 4.3): a slice's row in the\n`recap.facts` slot, in its order. The label on the left, the value on the right."
+      },
       "FieldCode": {
         "type": "string",
         "enum": [
@@ -2046,6 +2070,18 @@
             "type": "boolean",
             "title": "Year End"
           },
+          "last_action_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Action At"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -2160,6 +2196,7 @@
           "hub",
           "no_effect_actions",
           "year_end",
+          "last_action_at",
           "avatar",
           "bank",
           "event",
@@ -2172,6 +2209,83 @@
           "year"
         ],
         "title": "PlayerView"
+      },
+      "RecapHave": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "text"
+        ],
+        "title": "RecapHave",
+        "description": "What the player has against the teaser's price: current + savings."
+      },
+      "RecapView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "lead": {
+            "type": "string",
+            "title": "Lead"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactRow"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "teaser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "have": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapHave"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "continue_label": {
+            "type": "string",
+            "title": "Continue Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "lead",
+          "scene",
+          "facts",
+          "teaser",
+          "have",
+          "continue_label"
+        ],
+        "title": "RecapView",
+        "description": "Surface 24, the recap (Story 4.3): the game as the player left it."
       },
       "ResetComplete": {
         "properties": {
@@ -3017,6 +3131,16 @@
               }
             ]
           },
+          "recap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "months": {
             "items": {
               "anyOf": [
@@ -3052,6 +3176,7 @@
         "type": "object",
         "required": [
           "end",
+          "recap",
           "months",
           "so_far",
           "life",
