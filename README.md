@@ -85,11 +85,11 @@ Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compos
 cd backend
 uv sync --locked
 uv run ruff check && uv run ruff format --check && uv run lint-imports
-APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode uv run pytest -n auto --dist loadfile --ignore=tests/test_month_p90.py
+APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode uv run pytest -n auto --dist load --ignore=tests/test_month_p90.py
 APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:${DB_PORT:-5432}/lifemode uv run pytest tests/test_month_p90.py -s
 ```
 
-`-n auto` kjører testene i like mange prosesser som maskinen har kjerner (pytest-xdist), og `--dist loadfile` holder hver testfil i én prosess. Hver prosess får sin egen testdatabase (`lifemode_test_gw0`, `lifemode_test_gw1` og så videre). Hele suiten tar da rundt 2 minutter i stedet for 6 på en maskin med 16 kjerner. Tidsgrensen for måneden kjører du for seg, siden den måler tid og ikke skal dele maskinen med andre tester. Testene hasher passord med bcrypt-kost 4 i stedet for appens 12 (`TEST_BCRYPT_ROUNDS` i `tests/conftest.py`), så en test som lager en bruker ikke bruker et kvart sekund på det.
+`-n auto` kjører testene i like mange prosesser som maskinen har kjerner (pytest-xdist), og `--dist load` fordeler dem test for test. Hver prosess får sin egen testdatabase (`lifemode_test_gw0`, `lifemode_test_gw1` og så videre, og `lifemode_test_seed_gw0` for seed-testene). Hele suiten tar da rundt 1 minutt og 15 sekunder i stedet for 6 minutter på en maskin med 16 kjerner. En test må derfor ikke avhenge av at en annen test i samme fil har kjørt før den. Tidsgrensen for måneden kjører du for seg, siden den måler tid og ikke skal dele maskinen med andre tester. Testene hasher passord med bcrypt-kost 4 i stedet for appens 12 (`TEST_BCRYPT_ROUNDS` i `tests/conftest.py`), så en test som lager en bruker ikke bruker et kvart sekund på det.
 
 Ny databasemigrering (alle tabeller får RLS med `enable_rls`, se malen i `backend/migrations/script.py.mako`):
 
