@@ -2,7 +2,7 @@
 title: 'Herding 6: server errors are not offline, export review leftovers, e2e sheet race, guard on macOS in CI, post-it shadow'
 type: 'bugfix'
 created: '2026-12-09'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: 'c4b220a466376d28c12ed89adc6023c6f358755e'
 review_loop_iteration: 0
@@ -137,6 +137,8 @@ Run 2026-12-09 on the branch, compose stack rebuilt with `SIGN_UP_LIMIT_PER_HOUR
 - backend ruff, format, lint-imports: clean; the whole `pytest` suite 1542 passed; `test_playtest_export.py` has 24, and 3 of them fail without the `cli.py` change.
 - `nickname.spec.ts` 10× in Chromium (40/40), the sheet test alone 30×, once each in WebKit and Firefox; the four specs from #332 in three browsers (42/42); the whole e2e suite (207 passed).
 - `sh -n infra/check-playtest-mode.sh` and both new CI steps, as in the notes above.
+
+After the review fixes (`beb4b29`), run again 2026-12-09: backend lint and pytest 1542 passed; frontend lint, format, stylelint, typecheck and `npm test` 601 passed; the four #332 specs in three browsers 42/42 on a rebuilt frontend container; `nickname.spec.ts` 10× in Chromium 40/40; `sh -n` clean.
 
 **Commands:**
 - `cd backend && uv run ruff check && uv run ruff format --check && uv run lint-imports --no-cache && APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode uv run pytest` -- all pass
