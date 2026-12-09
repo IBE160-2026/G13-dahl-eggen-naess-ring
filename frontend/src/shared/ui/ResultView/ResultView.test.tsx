@@ -26,9 +26,11 @@ describe("ResultView", () => {
       items.map((item) => item.querySelector("[data-icon]")?.getAttribute("data-icon")),
     ).toEqual(["check", "down", "dash"]);
     expect(screen.getAllByRole("img")).toHaveLength(1);
-    // «Meny» is the only link: the menu stays reachable over the gate (AD-17).
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // «Meny» stays reachable over the gate (AD-17), and the timeline's «Året» leads to the
+    // year (Story 4.2): the only links.
+    expect(screen.getAllByRole("link")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    expect(screen.getByRole("link", { name: /^Året, / })).toHaveAttribute("href", "/aaret");
     expect(screen.getByRole("img")).toHaveAccessibleName(`${RESULT.scene.alt}. ${ROOM_ALT}`);
   });
 

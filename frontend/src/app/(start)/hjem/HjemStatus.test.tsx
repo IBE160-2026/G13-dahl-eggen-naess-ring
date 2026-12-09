@@ -125,8 +125,9 @@ const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" }
 /** Month 60's interest chip: the CI life keeps its savings to the end (ci-ferdig). */
 const CHIP = () => screen.getByRole("button", { name: COMPLETED_VIEW.hub!.chips[0].text });
 
-/** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other link. */
-function expectTabsAndMeny() {
+/** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other
+ *  link, or `others`: the hub's timeline adds «Året» (Story 4.2). */
+function expectTabsAndMeny(others: string[] = ["Meny"]) {
   const navs = screen.getAllByRole("navigation", { name: "Hovedmeny" });
   expect(navs).toHaveLength(2);
   for (const nav of navs) {
@@ -135,8 +136,8 @@ function expectTabsAndMeny() {
       .map((link) => link.textContent);
     expect(labels).toEqual(["Hjem", "Penger"]);
   }
-  const others = screen.getAllByRole("link").filter((link) => !link.closest("nav"));
-  expect(others.map((link) => link.textContent)).toEqual(["Meny"]);
+  const links = screen.getAllByRole("link").filter((link) => !link.closest("nav"));
+  expect(links.map((link) => link.textContent)).toEqual(others);
 }
 
 describe("/hjem, the game root", () => {
@@ -161,10 +162,11 @@ describe("/hjem, the game root", () => {
     expect(month).toHaveTextContent(FIRST_SUMMARY);
     // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
     expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
-    // No area is built yet, so the scene has no stickers; «Meny» is the only link outside
-    // the tabs, which show Hjem and Penger (Story 3.1).
+    // No area is built yet, so the scene has no stickers; «Meny» and the timeline's «Året»
+    // (Story 4.2) are the only links outside the tabs, which show Hjem and Penger (Story 3.1).
     expect(screen.queryByTestId("scene-stickers")).toBeNull();
-    expectTabsAndMeny();
+    expectTabsAndMeny(["Meny", "Året"]);
+    expect(screen.getByRole("link", { name: /^Året, / })).toHaveAttribute("href", "/aaret");
   });
 
   it("«Denne måneden» shows the quiet sentence in a quiet month", async () => {
@@ -777,7 +779,7 @@ describe("/hjem, the game root", () => {
     postAction.mockResolvedValue({
       kind: "ok",
       data: envelope(
-        { ...YEAR_END_VIEW, year_end: false, year: { end: null } },
+        { ...YEAR_END_VIEW, year_end: false, year: { ...YEAR_END_VIEW.year!, end: null } },
         { result: { result_id: null, replayed: false } },
       ),
     });
@@ -817,7 +819,7 @@ describe("/hjem, the game root", () => {
       ...EVENT_VIEW,
       calendar: december,
       year_end: false,
-      year: { end: null },
+      year: { ...YEAR_END_VIEW.year!, end: null },
     };
     const chosen: PlayerView = {
       ...YEAR_END_VIEW,

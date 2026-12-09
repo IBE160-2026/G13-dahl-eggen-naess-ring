@@ -24,7 +24,8 @@
 // is built. Below 768px the CTA is fixed above the tab bar; the page keeps 150px clear
 // under the focused control (EXPERIENCE «Focus not obscured»).
 // After «Ferdig for nå» on the year end (Story 4.1) a line says everything is saved; the
-// gate change reads it after the heading, so it has no live region of its own.
+// gate change reads it after the heading, so it has no live region of its own. The
+// timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
@@ -38,7 +39,7 @@ import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene } from "@/shared/ui/Scene/Scene";
-import { Timeline } from "@/shared/ui/Timeline/Timeline";
+import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
 import { InterestSheet } from "./InterestSheet";
 
@@ -82,7 +83,7 @@ export function Hub({ view, hub, pendingAction, offline, chrome, saved = null }:
       <h1 tabIndex={-1} className={styles.hidden}>
         {hub.heading}
       </h1>
-      {view.calendar && <Timeline calendar={view.calendar} />}
+      {view.calendar && <Timeline calendar={view.calendar} yearHref={YEAR_HREF} />}
       <Scene
         art="selfie"
         alt={hub.scene.alt}

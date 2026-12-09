@@ -181,7 +181,231 @@
     }
   },
   "year": {
-    "end": null
+    "end": null,
+    "life": [
+      {
+        "age": 15,
+        "current": true,
+        "label": "15 år",
+        "months": 2,
+        "months_text": "2 av 12 måneder"
+      },
+      {
+        "age": 16,
+        "current": false,
+        "label": "16 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 17,
+        "current": false,
+        "label": "17 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 18,
+        "current": false,
+        "label": "18 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      },
+      {
+        "age": 19,
+        "current": false,
+        "label": "19 år",
+        "months": 0,
+        "months_text": "0 av 12 måneder"
+      }
+    ],
+    "months": [
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_in": {
+            "amount": 19000,
+            "text": "+19 000 kr"
+          },
+          "money_out": {
+            "amount": -9500,
+            "text": "−9 500 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "jan",
+        "month": 1,
+        "name": "Januar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "interest_earned": {
+            "amount": 23,
+            "text": "+23 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "money_out": {
+            "amount": 0,
+            "text": "+0 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "+0 kr"
+          }
+        },
+        "label": "feb",
+        "month": 2,
+        "name": "Februar",
+        "open": true,
+        "unknown": false
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "so_far": {
+      "figures": {
+        "interest_charged": {
+          "amount": 0,
+          "text": "+0 kr"
+        },
+        "interest_earned": {
+          "amount": 23,
+          "text": "+23 kr"
+        },
+        "money_in": {
+          "amount": 19000,
+          "text": "+19 000 kr"
+        },
+        "money_out": {
+          "amount": -9500,
+          "text": "−9 500 kr"
+        },
+        "tax": {
+          "amount": 0,
+          "text": "+0 kr"
+        }
+      },
+      "from_month_name": null
+    },
+    "unlocks": [
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Sparekonto og BSU",
+        "open": true,
+        "option": "savings_bsu",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Deltidsjobb",
+        "open": false,
+        "option": "part_time_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mopedlappen",
+        "open": false,
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr"
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Egen moped",
+        "open": false,
+        "option": "moped",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Sommerjobb",
+        "open": false,
+        "option": "summer_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mer deltidsjobb",
+        "open": false,
+        "option": "part_time_job_after_school",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Billappen",
+        "open": false,
+        "option": "car_licence",
+        "price": 32500,
+        "price_text": "32 500 kr"
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Kredittkort",
+        "open": false,
+        "option": "credit_card",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Forbrukslån",
+        "open": false,
+        "option": "consumer_loan",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 19,
+        "age_text": "fra 19 år",
+        "name": "Fulltidsjobb",
+        "open": false,
+        "option": "full_time_job",
+        "price": null,
+        "price_text": null
+      }
+    ]
   },
   "year_end": false
 }
