@@ -160,3 +160,25 @@ def sql(database_url: str) -> SqlRunner:
         return asyncio.run(_run_sql(database_url, statement, params))
 
     return run
+
+
+# --- the playtest CLI (Stories 1.8 and 10.2) ----------------------------------------
+
+
+@pytest.fixture
+def tester_codes(sql: SqlRunner) -> Iterator[None]:
+    """`tester_codes` is shared by the whole session: empty at the start and the end."""
+    sql("DELETE FROM tester_codes")
+    yield
+    sql("DELETE FROM tester_codes")
+
+
+@pytest.fixture
+def cli_env(
+    clean_env: pytest.MonkeyPatch, database_url: str, tester_codes: None
+) -> pytest.MonkeyPatch:
+    """`python -m app.cli playtest ...` on the test database, with the switch on."""
+    clean_env.setenv("APP_ENV", "ci")
+    clean_env.setenv("DATABASE_URL", database_url)
+    clean_env.setenv("PLAYTEST_RECORDS", "true")
+    return clean_env

@@ -110,6 +110,7 @@
     },
     "summary": "Siste måned. Når du fortsetter, er livet ferdig."
   },
+  "last_action_at": null,
   "life": {
     "goal": {
       "id": "save_big",
@@ -615,6 +616,38 @@
         "unknown": false
       }
     ],
+    "recap": {
+      "continue_label": "Fortsett i desember",
+      "facts": [
+        {
+          "id": "year.where",
+          "label": "Du er her",
+          "text": "Desember · 19 år · 2030"
+        },
+        {
+          "id": "year.current",
+          "label": "Brukskonto",
+          "text": "0 kr"
+        }
+      ],
+      "have": null,
+      "heading": "Hei igjen, Mak",
+      "lead": "Alt er som da du gikk.",
+      "scene": {
+        "alt": "Speilet slik du forlot det.",
+        "marker": "Mak"
+      },
+      "teaser": {
+        "age": null,
+        "age_text": null,
+        "kind": "ending",
+        "name": null,
+        "option": null,
+        "price": null,
+        "price_text": null,
+        "sentence": "Snart fyller du 20. Da ser du hvordan det gikk."
+      }
+    },
     "so_far": {
       "figures": {
         "interest_charged": {

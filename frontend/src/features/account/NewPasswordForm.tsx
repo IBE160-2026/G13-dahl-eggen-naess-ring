@@ -85,8 +85,9 @@ export function NewPasswordForm() {
   }
 
   function done() {
-    // Stays pending: the page is leaving, and a second press must send nothing.
-    reset();
+    // Stays pending: the page is leaving, and a second press must send nothing. The game
+    // opens on the recap for an active life (Story 4.3, FR-16).
+    reset({ recap: true });
     announce(PASSWORD_CHANGED);
     router.replace("/hjem");
   }

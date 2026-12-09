@@ -68,6 +68,9 @@ row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
+row_slot recap.facts FactRow
+row recap.facts order=10 owner=year app.features.year.engine.view.build_where_row
+row recap.facts order=20 owner=year app.features.year.engine.view.build_current_row
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life
