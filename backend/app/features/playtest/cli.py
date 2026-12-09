@@ -1,18 +1,25 @@
-"""`python -m app.cli playtest ...`: the team's tester-list tools (FR-50, FR-44, AD-15).
+"""`python -m app.cli playtest ...`: the team's playtest tools (FR-50, FR-44, AD-15).
 
 - `load-codes <file|->` replaces `tester_codes` with the file (`-` reads stdin, for
   `railway ssh`).
 - `mark-test <email>...` sets `users.is_test` on the team's own accounts.
+- `export <file|->` writes the records by tester code (Story 10.2, `export.py`) to a new
+  local file, or to stdout with `-` (for `railway ssh`). It reads one `REPEATABLE READ`,
+  read-only snapshot, builds the whole document in memory, and only then opens the file
+  with `open(path, "x")`: an existing file is never overwritten, and a file whose write
+  fails is removed. With `-`, stdout carries only the JSON document: the counts go to
+  stderr, and so does any log line while the command runs.
 
-Both refuse while PLAYTEST_RECORDS is off, and both are all-or-nothing. Output and
-logs name line or argument numbers and counts, never an address or a code (NFR-3).
-A database error, or a database that can't be reached, prints one fixed line:
-Postgres's DETAIL would name the value.
+All three refuse while PLAYTEST_RECORDS is off, and all are all-or-nothing. Output and
+logs name line or argument numbers and counts, never an address or a code (NFR-3); the
+export file holds codes and metric fields only. A database error, or a database that
+can't be reached, prints one fixed line: Postgres's DETAIL would name the value.
 """
 
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from typing import TextIO
 
@@ -21,6 +28,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.exc import DBAPIError
 
 from app.features.playtest.codes import CodeFileError, parse_codes
+from app.features.playtest.export import Export, InvalidRow, Snapshot, build, read_snapshot
 from app.features.playtest.models import TesterCode
 from app.settings import Settings
 from app.shared.api.email import is_valid_email, normalize_email
@@ -30,11 +38,17 @@ from app.shared.persistence.models import User
 logger = logging.getLogger("app.playtest")
 
 COMMAND = "playtest"
-HELP = "the playtest's tester list (needs PLAYTEST_RECORDS)"
+HELP = "the playtest's tester list and records export (needs PLAYTEST_RECORDS)"
 
 SWITCH_OFF = "PLAYTEST_RECORDS is off: nothing changed."
 DATABASE_ERROR = "The database refused the change: nothing changed."
 UNREADABLE = "The file could not be opened or read as UTF-8: nothing changed."
+# The export's failures. Each is one fixed line, with no Postgres DETAIL, pydantic text
+# or path.
+READ_ERROR = "The database could not be read: nothing exported."
+INVALID_ROW = "A record failed validation: nothing exported."
+FILE_EXISTS = "The file already exists: nothing exported."
+WRITE_ERROR = "The file could not be written: nothing exported."
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -43,6 +57,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
     load.add_argument("file", help="UTF-8 CSV with the columns email,code, or - for stdin")
     mark = commands.add_parser("mark-test", help="mark the team's own users as test accounts")
     mark.add_argument("emails", nargs="+", metavar="email")
+    export = commands.add_parser("export", help="write the records by tester code to a new file")
+    export.add_argument("file", help="a new file (never overwritten), or - for stdout")
 
 
 def run(args: argparse.Namespace, settings: Settings) -> int:
@@ -51,6 +67,8 @@ def run(args: argparse.Namespace, settings: Settings) -> int:
         return 1
     if args.playtest_command == "load-codes":
         return load_codes(args.file, settings, sys.stdin)
+    if args.playtest_command == "export":
+        return export_records(args.file, settings)
     return mark_test(args.emails, settings)
 
 
@@ -163,3 +181,117 @@ def mark_test(raw_addresses: list[str], settings: Settings) -> int:
     logger.info("users marked as test", extra={"count": result})
     print(f"Marked {result} user(s) as test accounts.")
     return 0
+
+
+# --- export ----------------------------------------------------------------------
+
+
+async def _read_snapshot(database_url: str) -> Snapshot:
+    """The records, codes and `testers_left` from one consistent, read-only snapshot."""
+    engine = create_null_pool_engine(database_url)
+    try:
+        snapshot_engine = engine.execution_options(
+            isolation_level="REPEATABLE READ", postgresql_readonly=True
+        )
+        async with snapshot_engine.begin() as connection:
+            return await read_snapshot(connection)
+    finally:
+        await engine.dispose()
+
+
+def _write_file(path: str, document: str) -> str | None:
+    """Writes a new file; the failure line, or None. A partial file is removed."""
+    try:
+        # Owner-only from the start, like the fallback dump: the file is playtest data.
+        file = open(
+            path,
+            "x",
+            encoding="utf-8",
+            newline="\n",
+            opener=lambda name, flags: os.open(name, flags, 0o600),
+        )
+    except FileExistsError:
+        return FILE_EXISTS
+    except OSError:
+        return WRITE_ERROR
+    try:
+        with file:
+            file.write(document)
+    except OSError:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return WRITE_ERROR
+    return None
+
+
+def _write_stdout(document: str) -> str | None:
+    """The document as UTF-8 bytes, whatever stdout's own encoding is."""
+    try:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(document.encode("utf-8"))
+        sys.stdout.buffer.flush()
+    except OSError:
+        return WRITE_ERROR
+    return None
+
+
+def _counts(export: Export) -> str:
+    return (
+        f"Exported {export.exported} tester(s); skipped {export.skipped_test} test"
+        f" account(s) and {export.skipped_no_code} record(s) with no code"
+        f" ({export.read} read)."
+    )
+
+
+def _export(target: str, settings: Settings) -> int:
+    try:
+        snapshot = asyncio.run(_read_snapshot(settings.database_url))
+    except (DBAPIError, OSError, TimeoutError):
+        print(READ_ERROR, file=sys.stderr)
+        return 1
+    try:
+        export = build(snapshot)
+    except InvalidRow:
+        print(INVALID_ROW, file=sys.stderr)
+        return 1
+    to_stdout = target == "-"
+    failure = _write_stdout(export.document) if to_stdout else _write_file(target, export.document)
+    if failure is not None:
+        print(failure, file=sys.stderr)
+        return 1
+    # Counts only, in the line itself too: `FIELDS` doesn't write these names, and `code`
+    # is a log field, so no code is ever passed (NFR-3).
+    logger.info(
+        "playtest records exported: %d exported, %d test account(s) and %d with no code skipped",
+        export.exported,
+        export.skipped_test,
+        export.skipped_no_code,
+        extra={
+            "exported": export.exported,
+            "skipped_test": export.skipped_test,
+            "skipped_no_code": export.skipped_no_code,
+        },
+    )
+    print(_counts(export), file=sys.stderr if to_stdout else sys.stdout)
+    return 0
+
+
+def export_records(target: str, settings: Settings) -> int:
+    if target != "-":
+        return _export(target, settings)
+    # The JSON log handler writes to stdout; with `-`, stdout is the document alone, so
+    # every handler on stdout writes to stderr while the command runs.
+    moved = [
+        handler
+        for handler in logging.getLogger().handlers
+        if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stdout
+    ]
+    for handler in moved:
+        handler.setStream(sys.stderr)
+    try:
+        return _export(target, settings)
+    finally:
+        for handler in moved:
+            handler.setStream(sys.stdout)

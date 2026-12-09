@@ -246,3 +246,13 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-4-2-see-my-year.md`
   summary: The year end's post-it (`YearEndScreen.module.css:109`) uses `--elevation-resting`, but DESIGN «Stuck on» gives post-its `--elevation-stuck`.
   evidence: Pre-existing from Story 4.1. Story 4.2's Never list rules out year-end changes, so Året's post-it is fixed there and the year end's waits for a story that touches it.
+
+## Deferred from: code review of spec-10-2-export-the-records-by-tester-code.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
+  summary: `playtest export -` has no tests for its failure paths: an `OSError` writing stdout, stdout staying empty when the switch is off or the read fails, and the moved log handlers pointing back at stdout afterwards.
+  evidence: `test_playtest_export.py` covers only the `-` success path. The runbook doesn't offer `railway ssh` with `-` until it is checked, so add these tests then.
+
+- source_spec: `.docs/implementation-artifacts/spec-10-2-export-the-records-by-tester-code.md`
+  summary: (unverified, medium if true) The fallback's `pg_restore --exit-on-error` may stop on objects Supabase keeps in `public`, such as RLS policies naming `anon`/`authenticated` or defaults pointing at the `extensions` schema. The rehearsal used compose Postgres, not Supabase.
+  evidence: Settled by taking `pg_dump --schema-only --schema=public` of the real Supabase project and restoring it into an empty `postgres:17` with the runbook's flags.
