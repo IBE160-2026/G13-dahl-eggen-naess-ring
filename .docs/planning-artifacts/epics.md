@@ -2662,6 +2662,12 @@ So that we can measure the success metrics in §7.1 (FR-50).
 
 **Slice:** `playtest`
 
+**As built (2026-12-09):**
+- `python -m app.cli playtest export <file|->` (`features/playtest/export.py`, called from the slice's CLI) needs `PLAYTEST_RECORDS` on. It reads one `REPEATABLE READ`, read-only snapshot: `playtest_records LEFT JOIN users LEFT JOIN tester_codes` on `users.email = tester_codes.normalized_address`, and `testers_left`.
+- The output is one UTF-8 JSON document, `{"testers_left": n, "testers": [...]}`. Each entry is `code` plus the record's fields without the working fields `last_action_at` and `last_month`, sorted by code, so fields later stories add to `Record` are exported too. A test account is skipped as a test whether or not it has a code (this also covers an account marked after it was recorded); a record with no user or no code is skipped as "no code". The terminal shows counts only, and exported + skipped = rows read.
+- Every row is validated and the whole document built before anything is written. The file is opened with `open(path, "x")`, so an existing file is never overwritten, and a failed write removes it. With `-`, stdout carries only the document; the counts and the log line go to stderr. Each failure is one fixed line.
+- The runbook has the export («Eksport etter playtesten») and a fallback where every step is a command or a named dashboard action. The dump and restore (`pg_dump`/`pg_restore` through `docker run --rm postgres:17`, with `--clean --if-exists` because the dump creates `public`) and the row counts were rehearsed locally. The Postgres resource is the IaC SDK's `database(...)`, not `service(...)`: it owns the volume, and `postgres(...)` would pin Postgres 18. The `railway ssh` path for `-` is not checked yet, so the runbook doesn't offer it until it is.
+
 As the team,
 I want to export the records by tester code,
 So that the analysis never sees an email address (FR-50, NFR-3).
