@@ -7,8 +7,12 @@
 // clicked when focus is on the page or on a container around that control: WebKit doesn't
 // focus a clicked button, and focuses the nearest focusable ancestor instead, such as
 // <main tabindex="-1"> (#269). Esc and a scrim click close it. Sheets are one level deep:
-// a sheet never opens while another is open. While `lockedBy` is set (a save is out) the
-// player can't close it: Esc, × and the scrim do nothing.
+// a sheet never opens while another is open. `describedBy` names the body text a screen
+// reader reads after the title when the sheet opens (#323): one id or a space-separated list,
+// so a caller can point at its own elements without wrapping them. A sheet that is only a
+// labelled form leaves it out.
+// While `lockedBy` is set (a save is out) the player can't close it: Esc, × and the
+// scrim do nothing.
 import {
   useEffect,
   useId,
@@ -26,6 +30,9 @@ type SheetProps = {
   /** Called when the sheet closes by Esc, the scrim, × or a parent setting open=false. */
   onClose: () => void;
   title: string;
+  /** Id, or space-separated ids, of the text read with the title when the sheet opens
+   * (`aria-describedby`). */
+  describedBy?: string;
   /** The id of what says why the sheet can't be closed now, e.g. the button that reads
    *  «Lagrer …». Only the parent closes it while this is set. */
   lockedBy?: string;
@@ -79,7 +86,7 @@ function nearestHeading(): HTMLElement | null {
   return heading;
 }
 
-export function Sheet({ open, onClose, title, lockedBy, children }: SheetProps) {
+export function Sheet({ open, onClose, title, describedBy, lockedBy, children }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -149,6 +156,7 @@ export function Sheet({ open, onClose, title, lockedBy, children }: SheetProps) 
       ref={dialogRef}
       className={styles.sheet}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onClose={handleClose}
       onCancel={(event) => {
         if (locked) event.preventDefault();

@@ -55,6 +55,7 @@ chip with its sheet. These checks need a person. No manual run yet.
 | NFR-2: keyboard only on `/penger`: the toggles, the field, «Flytt» (Enter in the field sends), and focus kept in the field after a transfer |               |        |      |     |
 | NFR-2: screen reader: the hint is read with the field, a refusal is read after it, and the newest transaction is announced after a transfer |               |        |      |     |
 | NFR-2: screen reader on Hjem: the interest chip is a button, and the sheet reads the four lines in order                                    |               |        |      |     |
+| NFR-2: screen reader (#323): every sheet reads its body text after its title when it opens                                                  |               |        |      |     |
 | NFR-2: 320 px at 200 % zoom: the toggles wrap without cutting text, and nothing hides behind the tab bar                                    |               |        |      |     |
 
 ## Story 3.2: the BSU

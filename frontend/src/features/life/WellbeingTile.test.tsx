@@ -60,6 +60,7 @@ describe("WellbeingTile", () => {
     expect(dialog.open).toBe(true);
     expect(dialog).toHaveAccessibleName("Trivselsmålet");
     expect(within(dialog).getByText(WELLBEING.info_body)).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(WELLBEING.info_body);
     await user.click(within(dialog).getByRole("button", { name: SHEET_OK }));
     expect(dialog.open).toBe(false);
     expect(info).toHaveFocus();
