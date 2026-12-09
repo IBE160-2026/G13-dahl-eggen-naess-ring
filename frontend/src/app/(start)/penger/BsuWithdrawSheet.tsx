@@ -4,7 +4,7 @@
 // withdrawal»; Story 3.2): what comes to the current account, the deductions taken back,
 // and the engine's sentence that the BSU closes for the rest of the game. The safe choice
 // comes first, as in «Crisis check»: «Avbryt», then «Ta ut hele BSU-en». While the
-// withdrawal saves the sheet stays open and the button reads «Lagrer …» (then «Prøver
+// withdrawal saves the sheet can't be closed and the button reads «Lagrer …» (then «Prøver
 // fortsatt …» with «Prøv igjen»); offline it is locked, described by the offline bar. Every
 // figure and the sentence come from the view (AD-13); the labels are UI chrome.
 import type { PlayerView } from "@/shared/api/client";
@@ -48,7 +48,12 @@ export function BsuWithdrawSheet({
   onRetry,
 }: BsuWithdrawSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={WITHDRAW_TITLE}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={WITHDRAW_TITLE}
+      lockedBy={saving ? WITHDRAW_BUTTON_ID : undefined}
+    >
       <dl className={styles.withdrawFigures}>
         <div className={styles.withdrawLine}>
           <dt>{PAYOUT_LABEL}</dt>

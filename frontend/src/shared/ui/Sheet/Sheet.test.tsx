@@ -115,6 +115,40 @@ describe("Sheet", () => {
     expect(dialog().open).toBe(false);
   });
 
+  it("with lockedBy, × is locked with the reason and neither ×, Esc nor the scrim closes it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const sheet = (open: boolean, lockedBy?: string) => (
+      <Sheet open={open} title="Rente" onClose={onClose} lockedBy={lockedBy}>
+        <button type="button" id="saving">
+          Lagrer …
+        </button>
+      </Sheet>
+    );
+    const { rerender } = render(sheet(true, "saving"));
+    const close = screen.getByRole("button", { name: "Lukk" });
+    expect(close).toHaveAttribute("aria-disabled", "true");
+    expect(close).toHaveAccessibleDescription("Lagrer …");
+    await user.click(close);
+    // The key is stopped too: a browser honours a prevented `cancel` only the first times.
+    expect(fireEvent.keyDown(close, { key: "Escape" })).toBe(false);
+    fireEvent.pointerDown(dialog());
+    fireEvent.click(dialog());
+    expect(dialog().open).toBe(true);
+    // Closed by the browser anyway: it opens again.
+    act(() => dialog().close());
+    expect(dialog().open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // The parent still closes it, and without the lock so does the player.
+    rerender(sheet(false, "saving"));
+    expect(dialog().open).toBe(false);
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(sheet(true));
+    expect(close).not.toHaveAttribute("aria-disabled");
+    await user.click(close);
+    expect(dialog().open).toBe(false);
+  });
+
   it("returns focus to the heading when the opener is gone", async () => {
     const user = userEvent.setup();
     render(<Harness />);
