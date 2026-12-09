@@ -48,7 +48,7 @@ development_status:
   1-10-change-my-password: done
   epic-1-retrospective: done
 
-  epic-2: in-progress
+  epic-2: done
   2-1-write-game-figures-and-events-as-checked-yaml: done
   2-2-choose-my-life-goal-and-start-a-life: done
   2-3-get-the-pengegave-and-make-my-first-choice: done
@@ -73,7 +73,7 @@ development_status:
   epic-4: in-progress
   4-1-close-the-year-in-december: done
   4-2-see-my-year: done
-  4-3-get-a-recap-when-i-come-back: backlog
+  4-3-get-a-recap-when-i-come-back: done
   4-4-reach-one-of-four-endings-at-20: backlog
   4-5-see-the-three-choices-that-mattered-most: backlog
   4-6-start-a-new-life: backlog
@@ -132,7 +132,7 @@ development_status:
 
   epic-10: in-progress
   10-1-record-what-testers-do: done
-  10-2-export-the-records-by-tester-code: backlog
+  10-2-export-the-records-by-tester-code: done
   10-3-freeze-and-tune-the-content-before-the-playtest: backlog
   10-4-check-devices-accessibility-and-speed-by-hand-before-the-pla: backlog
   10-5-log-in-as-a-test-player-close-to-each-ending: backlog
@@ -145,7 +145,7 @@ action_items:
       or another member's review log); nobody merges their own PR before it is filled
       in"
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-2-a2-when-code-review-finds-the-frozen-spe"
     epic: 1
@@ -153,7 +153,7 @@ action_items:
       ask the human and update it in the same session (not a later issue); add to
       review rules in _bmad/custom/"
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-3-a3-document-the-merge-routine-regenerate"
     epic: 1
@@ -161,14 +161,14 @@ action_items:
       merging main, last PR to merge renumbers its migration, sprint-status change
       goes in the story PR"
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-4-a4-give-every-code-review-the-story-s-ea"
     epic: 1
     action: "A4: Give every code review the story's earlier Review Triage Log so rejected
       findings are not raised again"
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-5-a5-approve-or-reject-238-two-frozen-line"
     epic: 1
@@ -182,7 +182,7 @@ action_items:
     action: "A6: Decide #237 (deploy vs local-only playtest); if local-only, run bmad-correct-course
       for NFR-11, AD-14 and Story 1.9 and settle the Supabase requirement"
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-7-a7-fix-r1-deleteaccountsheet-must-not-tr"
     epic: 1
@@ -190,7 +190,7 @@ action_items:
       the lost-answer check got 200; test transport-200-401; same pattern in NewPasswordForm
       (R12)"
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-8-a8-in-story-1-9-spike-resultater-daily-c"
     epic: 1
@@ -204,12 +204,12 @@ action_items:
     action: "A9: Fix the changePassword docstring in frontend/src/shared/api/client.ts
       (new session and cookie, not unchanged)"
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-10-a10-close-181-197-and-218-before-or-in-t"
     epic: 1
     action: "A10: Close #181, #197 and #218 before or in the 1.9 follow-up, and run
       a hardening PR before each epic retro"
     owner: "the group"
-    status: open
+    status: in-progress
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"

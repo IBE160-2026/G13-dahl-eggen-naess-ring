@@ -1,0 +1,7 @@
+# Surface 24, the recap (Story 4.3): the h1 and the page title. A draft the group may polish.
+id: T-140
+version: 1
+kind: recap
+key: heading
+placeholders: [nickname]
+text: "Hei igjen, {nickname}"

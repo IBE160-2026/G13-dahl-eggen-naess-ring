@@ -131,6 +131,7 @@
     },
     "summary": "En rolig måned. Ingenting nytt skjedde."
   },
+  "last_action_at": null,
   "life": {
     "goal": {
       "id": "save_big",
@@ -310,6 +311,38 @@
       null,
       null
     ],
+    "recap": {
+      "continue_label": "Fortsett i februar",
+      "facts": [
+        {
+          "id": "year.where",
+          "label": "Du er her",
+          "text": "Februar · 15 år · 2026"
+        },
+        {
+          "id": "year.current",
+          "label": "Brukskonto",
+          "text": "0 kr"
+        }
+      ],
+      "have": null,
+      "heading": "Hei igjen, Mak",
+      "lead": "Alt er som da du gikk.",
+      "scene": {
+        "alt": "Speilet slik du forlot det.",
+        "marker": "Mak"
+      },
+      "teaser": {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "kind": "unlock",
+        "name": "Deltidsjobb",
+        "option": "part_time_job",
+        "price": null,
+        "price_text": null,
+        "sentence": "Da kan du ta en deltidsjobb ved siden av skolen."
+      }
+    },
     "so_far": {
       "figures": {
         "interest_charged": {

@@ -846,6 +846,7 @@ TextKind = Literal[
     "money",
     "year_end",
     "teaser",
+    "recap",
     "explain",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -918,10 +919,10 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "scene_alt",
     ),
     # Surface 08 (Story 2.6): the mirror's text alternative, «Denne måneden»'s sentence
-    # while it has no chips (`summary` for a quiet month, `summary_event` once a month
-    # held an event, `summary_first` in month 1 after the pengegave, `summary_last` in
-    # month 60, FR-49), and the text that stands in for the CTA once the life is
-    # completed (until Story 4.4).
+    # while it has no chips (`summary` for a quiet month, `summary_event` once the
+    # month's event is answered, `summary_first` in month 1 after the pengegave,
+    # `summary_last` in month 60, FR-49), and the text that stands in for the CTA once
+    # the life is completed (until Story 4.4).
     "hub": (
         "scene_alt",
         "summary",
@@ -988,6 +989,17 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *(f"sentence.{option}" for option in UNLOCK_OPTIONS),
         "ending",
     ),
+    # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
+    # the mirror's text alternative, the labels of `year`'s two facts (where the player is,
+    # the current account) and the button («Fortsett i <month>»).
+    "recap": (
+        "heading",
+        "lead",
+        "scene_alt",
+        "fact.where",
+        "fact.current",
+        "continue",
+    ),
     # «Hvorfor?» (surface 14, Story 9.1): the line naming a choice, the sum of the shares
     # after the three largest, the two accounts a result changed, the line saying a choice
     # set the wellbeing change, and one rule text per system cause (F10: a story that adds
@@ -1010,6 +1022,7 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
+    "recap": frozenset({"nickname", "month"}),
     # A choice's month and option, and config's yearly rates; every amount and share is a
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
@@ -1085,6 +1098,12 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("year_end", "chip.out"): frozenset({"amount"}),
     ("year_end", "chip.interest"): frozenset({"amount"}),
     ("year_end", "wellbeing"): frozenset({"average", "threshold"}),
+    ("recap", "heading"): frozenset({"nickname"}),
+    ("recap", "lead"): frozenset(),
+    ("recap", "scene_alt"): frozenset(),
+    ("recap", "fact.where"): frozenset(),
+    ("recap", "fact.current"): frozenset(),
+    ("recap", "continue"): frozenset({"month"}),
     ("explain", "choice"): frozenset({"month", "option"}),
     **{
         ("explain", key): frozenset()
