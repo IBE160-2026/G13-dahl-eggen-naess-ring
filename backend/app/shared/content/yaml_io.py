@@ -18,7 +18,12 @@ from yaml.nodes import MappingNode, ScalarNode
 _PLAIN_INT = re.compile(r"^[-+]?(0|[1-9][0-9]*)$")
 
 
-class _ContentLoader(yaml.SafeLoader):
+# libyaml's C parser when PyYAML has it (much faster on a whole library), else Python's;
+# the constructor below, where every refusal lives, is the same in both.
+_SafeLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class _ContentLoader(_SafeLoader):  # type: ignore[valid-type,misc]
     """SafeLoader that refuses duplicate keys and every int form but plain decimal."""
 
     def construct_yaml_int(self, node: ScalarNode) -> int:
