@@ -69,6 +69,30 @@ def test_a_room_layer_with_two_matching_states_fails_the_check(
     ) in out
 
 
+@pytest.mark.parametrize("ending", ["s", "'", "’"])
+def test_a_nickname_with_a_genitive_ending_fails_the_check(
+    tree: Tree, capsys: pytest.CaptureFixture[str], ending: str
+) -> None:
+    """FR-54: «{nickname}s», «{nickname}'» and «{nickname}’» fail, naming file and key."""
+    tree.library["texts"]["T-001"]["text"] = f"Hei, {{nickname}}{ending} liv"
+    tree.library["messages"]["M-001"]["text"] = f"Det er {{nickname}}{ending} tur."
+    tree.library["events"]["E-001"]["options"][1]["text"] = f"{{nickname}}{ending} valg"
+    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    out = capsys.readouterr().out
+    genitive = (
+        f"the nickname can't take a genitive ending («{{nickname}}{ending}»); no ending "
+        "reads right for every nickname, so write «du» or «din» instead"
+    )
+    assert f"ERROR library/v1/texts/T-001.yaml: text: {genitive}" in out
+    assert f"ERROR library/v1/messages/M-001.yaml: text: {genitive}" in out
+    assert f"ERROR library/v1/events/E-001.yaml: options[1].text: {genitive}" in out
+
+
+def test_the_nickname_with_no_ending_passes(tree: Tree) -> None:
+    tree.library["texts"]["T-001"]["text"] = "Hei, {nickname}! Sier du {nickname} - eller du?"
+    assert run_content_check(tree.write(), EFFECTS).errors == []
+
+
 def test_events_per_year_count_only_drawable_events(tree: Tree) -> None:
     events = tree.library["events"]
     events["E-001"]["age"] = {"from": "16y0m", "to": "17y11m"}

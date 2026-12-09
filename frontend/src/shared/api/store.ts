@@ -5,6 +5,7 @@ import type { components } from "./schema";
 export type GameEnvelope = components["schemas"]["GameEnvelope"];
 export type PlayerView = components["schemas"]["PlayerView"];
 type GameRequest = components["schemas"]["GameRequest"];
+export type MessageRow = components["schemas"]["MessageRowView"];
 
 /** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
  *  stories add playAgain and the rest.
@@ -14,6 +15,12 @@ type GameRequest = components["schemas"]["GameRequest"];
  *  `playthroughId` it keys the closed gate as (`playthrough_id`, month), so a reload may show
  *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
  *  shows the saved line while that month is open.
+ *  `openedMessages` holds the keys of the phone's rows opened in this page, and
+ *  `toastClosedMonth` the month whose message toast was closed (Story 5.1). Reading is
+ *  never sent to the server or stored (FR-54): a reload shows the marks and the toast
+ *  again. `openedMonth` is the month this page saw open (`acceptEnvelope`): only then
+ *  does the hub announce the month's new messages, so a load or a reload, the recap's
+ *  included, announces nothing.
  *  `recapDue` puts the recap gate up (Story 4.3): raised by `acceptEnvelope`'s one rule,
  *  cleared by the recap's button (`closeRecap`) and by any view that can't show a recap (a
  *  setup step, or a life no longer active). `recapClosedFor` is the `last_action_at` the
@@ -23,9 +30,17 @@ export type PageSession = {
   shownResult: string | null;
   closedYearEnd?: number | null;
   savedMonth?: number | null;
+  openedMessages: readonly string[];
+  toastClosedMonth: number | null;
+  openedMonth?: number | null;
   recapDue?: boolean;
   recapClosedFor?: string | null;
 };
+
+/** A fresh page-session record for `playthroughId`. */
+export function newPageSession(playthroughId: string | null): PageSession {
+  return { playthroughId, shownResult: null, openedMessages: [], toastClosedMonth: null };
+}
 
 /** The game action that is out, until it settles (Story 2.8). A screen that remounts reads
  *  from it which control reads «Lagrer …»; a retry resends `request` as stored, never a
@@ -127,6 +142,15 @@ function recapEligible(view: PlayerView): boolean {
   return view.status === "active" && !isSetup(view);
 }
 
+/** The month `view` opens after `held`, in this page (Story 5.1): an active life moved to
+ *  another month, or out of setup into its first. Null when no month opened. */
+function monthOpened(held: PlayerView, view: PlayerView): number | null {
+  const month = view.calendar?.month ?? null;
+  if (month === null || view.status !== "active" || isSetup(view)) return null;
+  if (held.calendar?.month !== month || isSetup(held)) return month;
+  return null;
+}
+
 /** The break reached `recap_threshold`: `server_time − last_action_at`, both the
  *  envelope's own, never the device clock (AD-17). False with no `last_action_at`, and for
  *  the break the recap was already closed for. */
@@ -166,8 +190,11 @@ export function acceptEnvelope(
   }
   const first = state.envelope === null;
   const kept = state.session && state.session.playthroughId === id ? state.session : null;
-  let session = kept ?? { playthroughId: id, shownResult: null };
+  let session = kept ?? newPageSession(id);
   if (shownResult !== undefined && shownResult !== null) session = { ...session, shownResult };
+  // Not on the first envelope: a load opens no month in this page.
+  const opened = kept && held ? monthOpened(held, view) : null;
+  if (opened !== null) session = { ...session, openedMonth: opened };
   const gap = () => gapReached(envelope, kept);
   const due = recapEligible(view) && ((first && (state.recapOnEntry || gap())) || (raise && gap()));
   const recapDue = recapEligible(view) && ((kept?.recapDue ?? false) || due);
@@ -216,6 +243,42 @@ export function closeRecap(): void {
   if (!state.session || !state.session.recapDue) return;
   const recapClosedFor = state.envelope?.state.last_action_at ?? null;
   emit({ ...state, session: { ...state.session, recapDue: false, recapClosedFor } });
+}
+
+/** A row of the phone was opened (Story 5.1): its mark goes, in this page only. */
+export function openMessage(key: string): void {
+  if (!state.session || state.session.openedMessages.includes(key)) return;
+  const openedMessages = [...state.session.openedMessages, key];
+  emit({ ...state, session: { ...state.session, openedMessages } });
+}
+
+/** The message toast was closed with × or Esc (Story 5.1): it stays closed this month. */
+export function closeToast(month: number): void {
+  if (!state.session || state.session.toastClosedMonth === month) return;
+  emit({ ...state, session: { ...state.session, toastClosedMonth: month } });
+}
+
+/** A new row not opened in this page: it has the dot and bold text, and it counts
+ *  (FR-54, UX-DR40). An earlier month's row is never new. */
+export function isUnread(row: MessageRow, session: PageSession | null): boolean {
+  return row.new && !(session?.openedMessages ?? []).includes(row.key);
+}
+
+/** The phone's unread rows, in the view's order. */
+export function unreadMessages(view: PlayerView, session: PageSession | null): MessageRow[] {
+  return (view.phone?.rows ?? []).filter((row) => isUnread(row, session));
+}
+
+/** What the toast shows (UX-DR18): the first unread row in the view's order and how many
+ *  more there are; null with none, or once the toast was closed this month. */
+export function toastOf(
+  view: PlayerView,
+  session: PageSession | null,
+): { row: MessageRow; more: number } | null {
+  const unread = unreadMessages(view, session);
+  const month = view.calendar?.month ?? null;
+  if (unread.length === 0 || month === null || session?.toastClosedMonth === month) return null;
+  return { row: unread[0], more: unread.length - 1 };
 }
 
 /** A refusal's view replaces the held one, by the same rule as an envelope; the envelope's

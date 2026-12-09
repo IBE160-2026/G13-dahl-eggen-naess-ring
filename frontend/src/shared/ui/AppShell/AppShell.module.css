@@ -46,6 +46,7 @@
 }
 
 .tab {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,6 +75,40 @@
 .tab[aria-current="page"] .tabIcon {
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+/* The count of new messages (UX-DR40; mockup `.dot`, `.cnt`): coral with an ink ring, since
+   coral alone is 2.5:1 (DESIGN «coral»). The number is ink on coral, 6.2:1. */
+.tabCount,
+.railCount {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-coral);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Over the icon's top right; the tab is the positioning box. */
+.tabCount::after,
+.railCount::after {
+  content: attr(data-count);
+}
+
+.tabCount {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 8px);
+}
+
+.railCount {
+  margin-left: auto;
 }
 
 /* On an ink-filled control the outline sits outside the halo (DESIGN: Focus ring). */
