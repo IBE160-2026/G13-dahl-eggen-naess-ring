@@ -1,7 +1,7 @@
 # Surface 23: the expected BSU deduction with no tax this year (rule 9, worked example
 # 6). The engine writes the amount and both rates. (Story 3.2.) A draft the group may
 # polish.
-id: T-122
+id: T-152
 version: 1
 kind: money
 key: deduction.no_tax
