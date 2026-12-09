@@ -12,6 +12,7 @@ import {
   OFFLINE_MESSAGE,
   OTHER_DEVICE_MESSAGE,
   STILL_TRYING_MESSAGE,
+  TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
 import {
@@ -514,5 +515,28 @@ describe("/penger, the bank", () => {
     });
     render(<BankStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1"));
+  });
+
+  it("a load the server keeps answering with internal_error: the h1 and the transport line", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "transport", internalError: true });
+      getGameAnswer.mockResolvedValueOnce({ kind: "ok", data: HUB_ENVELOPE });
+      render(<BankStatus />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(await screen.findByText(TRANSPORT_MESSAGE)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Banken" })).toBeInTheDocument();
+      expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
+      expect(screen.queryByText("Laster …")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Banken" })).toHaveFocus();
+      expect(screen.queryByText(TRANSPORT_MESSAGE)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

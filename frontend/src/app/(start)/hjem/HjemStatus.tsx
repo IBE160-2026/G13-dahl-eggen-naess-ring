@@ -37,7 +37,9 @@
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
-// once it is still trying.
+// once it is still trying. A load the server keeps answering with `internal_error` isn't
+// offline (herding 6): after its second attempt the h1 and the transport line, with
+// «Prøv igjen», replace «Laster …», so focus has a heading when the button goes.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +61,7 @@ import {
   type Gate,
 } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
@@ -109,6 +112,16 @@ export function HjemStatus() {
           <div className={styles.view}>
             {bar}
             <h1>Hjem</h1>
+          </div>
+        </AppShell>
+      );
+    }
+    if (chrome) {
+      return (
+        <AppShell>
+          <div className={styles.view}>
+            <h1>Hjem</h1>
+            <ChromeLine onRetry={retryNow}>{chrome}</ChromeLine>
           </div>
         </AppShell>
       );
