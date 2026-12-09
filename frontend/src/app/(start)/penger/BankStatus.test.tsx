@@ -507,6 +507,8 @@ describe("/penger, the bank", () => {
   it.each([
     ["the start", NONE_ENVELOPE],
     ["a setup step", SETUP_ENVELOPE],
+    // A page load two hours after the last action (server_time 12:00): the recap (Story 4.3).
+    ["the recap", envelope({ ...HUB_VIEW, last_action_at: "2026-12-02T10:00:00Z" })],
   ])("sends the player to /hjem under %s, with no tabs", async (_name, data) => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data });
     render(<BankStatus />);

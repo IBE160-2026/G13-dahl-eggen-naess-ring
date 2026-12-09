@@ -35,6 +35,8 @@ describe("YearEndScreen (surface 23)", () => {
     expect(price.tagName).toBe("B");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    // The timeline's «Året ›» leads to the year (Story 4.2).
+    expect(screen.getByRole("link", { name: /^Året, / })).toHaveAttribute("href", "/aaret");
   });
 
   it("points to the ending in month 60, with no post-it and no price (ci-siste)", () => {

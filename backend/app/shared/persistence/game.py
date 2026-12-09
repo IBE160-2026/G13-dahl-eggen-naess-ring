@@ -137,7 +137,14 @@ def _view(
     versions: tuple[str, str],
 ) -> BaseModel:
     state = load_state(kernel, row.state) if row is not None else None
-    return view(state, content, kernel, nickname=nickname, start_versions=versions)
+    return view(
+        state,
+        content,
+        kernel,
+        nickname=nickname,
+        start_versions=versions,
+        last_action_at=row.last_played_at if row is not None else None,
+    )
 
 
 def _bumped(state: BaseModel) -> BaseModel:
@@ -345,7 +352,14 @@ async def run_game_request(
         raise RuntimeError("the action_log insert of a new playthrough conflicted")
     logger.info("game started", extra={"user_id": str(user_id)})
     return GameAnswer(
-        view=view(state, content, kernel, nickname=user.nickname, start_versions=versions),
+        view=view(
+            state,
+            content,
+            kernel,
+            nickname=user.nickname,
+            start_versions=versions,
+            last_action_at=now,
+        ),
         result={"result_id": None, "replayed": False},
     )
 
@@ -419,6 +433,13 @@ async def _apply_action(
         extra={"user_id": str(user_id), "action": action_json.get("type")},
     )
     return GameAnswer(
-        view=view(state, content, kernel, nickname=nickname, start_versions=versions),
+        view=view(
+            state,
+            content,
+            kernel,
+            nickname=nickname,
+            start_versions=versions,
+            last_action_at=now,
+        ),
         result={"result_id": result_id, "replayed": False},
     )

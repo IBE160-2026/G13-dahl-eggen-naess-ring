@@ -94,8 +94,9 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
     await expect(page.locator(`[data-group$="-lag-${name}"]`)).toBeHidden();
   }
   // The menu stays reachable over the result gate (AD-17).
-  // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  // The tabs show over the result gate (Story 3.1); «Meny» and the timeline's «Året ›»
+  // (Story 4.2) are the only other links.
+  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
   ).toHaveText(["Hjem", "Penger"]);

@@ -124,8 +124,9 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
     "Speilbildet smiler: Sprukket. Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
   );
   await expect(page.getByText("Rommet er som før.")).toBeVisible();
-  // The tabs show over the result gate (Story 3.1); «Meny» is the only other link.
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  // The tabs show over the result gate (Story 3.1); «Meny» and the timeline's «Året ›»
+  // (Story 4.2) are the only other links.
+  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
   ).toHaveText(["Hjem", "Penger"]);

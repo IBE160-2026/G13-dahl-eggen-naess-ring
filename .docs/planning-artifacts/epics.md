@@ -1454,6 +1454,8 @@ So that I can spot where it comes from and where it goes (UX surface 19).
 **When** the view builds money per month
 **Then** each such month is marked `unknown` (null still means a later month), the chart shows it as «Ingen tall» and inert, and the year so far sums only the months with totals and says which month it counts from («Året så langt, fra mars»), with a test (AD-13, #123)
 
+**As built (2026-12-08):** the `year` part's `months`, `so_far`, `life` and `unlocks` are built for every life with a month open, from the ledger's `year_months` and `year_totals`; after month 60 they show game year 5. Each month and the year so far have in, out, tax, interest earned and interest charged as raw ints and signed texts; the parts are left out until a screen needs them. `/aaret` shows the life bar, the chart (in, out and interest earned), the ‹ › arrows, the three-figure detail read through `announce()`, the year so far, the table and the unlock post-its; «Året ›» and the timeline's month bar on the hub, a result and the year end link to it. A month's button is named by visually hidden text, not `aria-label`, since its visible «jan» is no word of «Januar: inn …» (axe `label-content-name-mismatch`). The chrome copy is a draft for the group (#291).
+
 ### Story 4.3: Get a recap when I come back
 
 **Tier:** Extension (FR-16)
@@ -1485,6 +1487,8 @@ So that I can pick up the game after a break (FR-16).
 **Given** a break of any length
 **When** I come back
 **Then** the game is exactly as I left it: no interest, events or messages ran during the break, and planned activities stay planned
+
+**As built (2026-12-09):** the view carries `last_action_at` (the row's `last_played_at`; null with no row), and the `year` part's `recap` is non-null for an active life whose `pending` isn't a setup step. It holds the heading, the lead, the selfie mirror with the nickname as its marker, the facts from the kernel's new `recap.facts` row slot (`FactRow`; `year` adds «Du er her» at order 10 and «Brukskonto» at 20, Stories 5.2 and 6.1 take 30 and 40), the FR-15 teaser, what the player has (current + savings) when the teaser has a price, and «Fortsett i <month>». The texts are the library's `recap` kind (T-140–T-145). The client raises `recapDue` in `acceptEnvelope`: a login or a completed reset (`reset({ recap: true })`) always, the first envelope into an empty store or a bfcache `pageshow` fetch by the gap rule, and the check before an input after a tab return by the gap rule, which then drops the input silently. `recapClosedFor` keeps one break from raising it twice, and a view whose life is no longer active clears it, like a setup step. «Du er her» shows the calendar's heading («November · 16 år · 2027») instead of the mockup's «November 2027, 16 år», as «Året ›» does. A completed life gets no recap until Story 4.4's ending.
 
 ### Story 4.4: Reach one of four endings at 20
 
@@ -2659,6 +2663,12 @@ So that we can measure the success metrics in §7.1 (FR-50).
 **Tier:** Core
 
 **Slice:** `playtest`
+
+**As built (2026-12-09):**
+- `python -m app.cli playtest export <file|->` (`features/playtest/export.py`, called from the slice's CLI) needs `PLAYTEST_RECORDS` on. It reads one `REPEATABLE READ`, read-only snapshot: `playtest_records LEFT JOIN users LEFT JOIN tester_codes` on `users.email = tester_codes.normalized_address`, and `testers_left`.
+- The output is one UTF-8 JSON document, `{"testers_left": n, "testers": [...]}`. Each entry is `code` plus the record's fields without the working fields `last_action_at` and `last_month`, sorted by code, so fields later stories add to `Record` are exported too. A test account is skipped as a test whether or not it has a code (this also covers an account marked after it was recorded); a record with no user or no code is skipped as "no code". The terminal shows counts only, and exported + skipped = rows read.
+- Every row is validated and the whole document built before anything is written. The file is opened with `open(path, "x")`, so an existing file is never overwritten, and a failed write removes it. With `-`, stdout carries only the document; the counts and the log line go to stderr. Each failure is one fixed line.
+- The runbook has the export («Eksport etter playtesten») and a fallback where every step is a command or a named dashboard action. The dump and restore (`pg_dump`/`pg_restore` through `docker run --rm postgres:17`, with `--clean --if-exists` because the dump creates `public`) and the row counts were rehearsed locally. The Postgres resource is the IaC SDK's `database(...)`, not `service(...)`: it owns the volume, and `postgres(...)` would pin Postgres 18. The `railway ssh` path for `-` is not checked yet, so the runbook doesn't offer it until it is.
 
 As the team,
 I want to export the records by tester code,

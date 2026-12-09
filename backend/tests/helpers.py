@@ -16,6 +16,22 @@ def unique_email() -> str:
     return f"ola.nord+{uuid.uuid4().hex[:10]}@eksempel.no"
 
 
+def add_user(
+    sql: SqlRunner, email: str, *, is_test: bool = False, nickname: str = NICKNAME
+) -> uuid.UUID:
+    """A user row straight into the database; returns its id."""
+    user_id = uuid.uuid4()
+    sql(
+        "INSERT INTO users (id, email, password_hash, nickname, created_at, last_active_at,"
+        " is_test) VALUES (:id, :email, 'x', :nickname, now(), now(), :is_test)",
+        id=user_id,
+        email=email,
+        nickname=nickname,
+        is_test=is_test,
+    )
+    return user_id
+
+
 def unique_ip() -> str:
     raw = uuid.uuid4().int
     return f"10.{raw % 250}.{(raw >> 8) % 250}.{(raw >> 16) % 250 + 1}"

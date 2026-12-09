@@ -59,8 +59,8 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7 and the
-    # teaser's 23 (Story 4.1).
-    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 55 + len(MONEY_TEXTS) + 30)]
+    # teaser's 23 (Story 4.1), and the recap's 6 (Story 4.3).
+    assert list(library.texts) == [f"T-{n:03d}" for n in range(1, 55 + len(MONEY_TEXTS) + 36)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 

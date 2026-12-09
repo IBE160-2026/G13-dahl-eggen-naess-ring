@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
+  EVENT_RESULT_ENVELOPE,
   EVENT_VIEW,
   HUB_VIEW,
   NONE_ENVELOPE,
@@ -15,7 +16,13 @@ import {
   SETUP_VIEW,
   envelope,
 } from "@/shared/test/fixtures/envelopes";
-import type { GameApiResult, GameRequest, SequencedResult } from "./client";
+import type {
+  GameApiResult,
+  GameEnvelope,
+  GameRequest,
+  PlayerView,
+  SequencedResult,
+} from "./client";
 import {
   FIGURES_CHANGED_MESSAGE,
   NOT_MOVED_MESSAGE,
@@ -31,7 +38,7 @@ import {
 // the real client; getGame feeds the store as the real one does.
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 const fetchGame = vi.fn<() => Promise<GameApiResult>>();
-const getGame = vi.fn<() => Promise<GameApiResult>>();
+const getGame = vi.fn<(options?: { raise?: boolean }) => Promise<GameApiResult>>();
 vi.mock("./client", async () => {
   const store = await import("./store");
   const epochs = await import("./reset");
@@ -43,12 +50,16 @@ vi.mock("./client", async () => {
     postAction: (body: GameRequest) => sequenced(postAction(body)),
     fetchGame: () => sequenced(fetchGame()),
     // As the real one: it waits while an action is out, and sends nothing after a reset().
-    getGame: async (): Promise<SequencedResult> => {
+    getGame: async (
+      _signal?: AbortSignal,
+      options: { raise?: boolean } = {},
+    ): Promise<SequencedResult> => {
       const epoch = epochs.currentEpoch();
       await store.actionSettled();
       if (epoch !== epochs.currentEpoch()) return { kind: "aborted", seq: 0 };
-      const result = await sequenced(getGame());
-      if (result.kind === "ok" && store.acceptEnvelope(result.data, result.seq)) {
+      const result = await sequenced(getGame(options));
+      const raise = options.raise;
+      if (result.kind === "ok" && store.acceptEnvelope(result.data, result.seq, undefined, raise)) {
         store.setChrome(null);
       }
       return result;
@@ -56,16 +67,25 @@ vi.mock("./client", async () => {
   };
 });
 const announce = vi.fn<(message: string) => void>();
+const clearAnnouncements = vi.fn<() => void>();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
   announce: (message: string) => announce(message),
-  clearAnnouncements: () => {},
+  clearAnnouncements: () => clearAnnouncements(),
 }));
 
 const { holdAmountField, loadGame, onLoggedOut, retryNow, sendAction, useGame } =
   await import("./game");
 const { reset } = await import("./reset");
-const { acceptEnvelope, acceptView, closeResult, getSnapshot, nextSeq, setChrome, subscribe } =
-  await import("./store");
+const {
+  acceptEnvelope,
+  acceptView,
+  closeRecap,
+  closeResult,
+  getSnapshot,
+  nextSeq,
+  setChrome,
+  subscribe,
+} = await import("./store");
 
 const START = { type: "start", life_goal: "debt_free", library_version: "v1" } as const;
 const CHOICE = { type: "gift_choice", option: 1 } as const;
@@ -121,6 +141,7 @@ afterEach(() => {
   fetchGame.mockReset();
   getGame.mockReset();
   announce.mockReset();
+  clearAnnouncements.mockReset();
 });
 
 describe("sendAction", () => {
@@ -855,6 +876,7 @@ describe("the game store", () => {
       refusal: null,
       heldSeq: 0,
       lastAnswerAt: null,
+      recapOnEntry: false,
     });
   });
 
@@ -952,5 +974,323 @@ describe("continue (Story 2.6)", () => {
     });
     expect(await sendAction({ type: "continue", plan_version: 0 }, HUB_VIEW)).toBe("refused");
     expect(getSnapshot().chrome).toBe(message);
+  });
+});
+
+describe("the recap (Story 4.3)", () => {
+  const SERVER_TIME = "2026-12-02T12:00:00Z";
+  const LEFT_AT = "2026-12-02T09:00:00Z";
+  const EVENT_CHOICE = { type: "event_choice", option: 1 } as const;
+
+  /** The view left at `LEFT_AT`, answered `minutes` after it (the server's own clock). */
+  function away(view: PlayerView, minutes: number, leftAt = LEFT_AT): GameEnvelope {
+    const now = new Date(Date.parse(leftAt) + minutes * 60_000).toISOString();
+    return envelope({ ...view, last_action_at: leftAt }, { server_time: now });
+  }
+  const due = () => getSnapshot().session?.recapDue ?? false;
+  const ok = (data: GameEnvelope): GameApiResult => ({ kind: "ok", data });
+
+  function returnToTab(): void {
+    setVisibility("hidden");
+    setVisibility("visible");
+  }
+
+  function pageShow(persisted: boolean): void {
+    const event = new Event("pageshow");
+    Object.defineProperty(event, "persisted", { value: persisted });
+    window.dispatchEvent(event);
+  }
+
+  it("a login raises it on the first envelope of an active hub, whatever the break", async () => {
+    reset({ recap: true });
+    expect(getSnapshot().recapOnEntry).toBe(true);
+    getGame.mockResolvedValue(ok(envelope(HUB_VIEW)));
+    await loadGame();
+    expect(due()).toBe(true);
+    expect(getSnapshot().recapOnEntry).toBe(false);
+    closeRecap();
+    expect(due()).toBe(false);
+  });
+
+  it("a login during setup gives the setup step, and the recap isn't kept for later", async () => {
+    reset({ recap: true });
+    getGame.mockResolvedValue(ok(SETUP_ENVELOPE));
+    await loadGame();
+    expect(due()).toBe(false);
+    expect(getSnapshot().recapOnEntry).toBe(false);
+    accept(envelope(HUB_VIEW));
+    expect(due()).toBe(false);
+  });
+
+  it("a login with no life gives the start screen, no recap", async () => {
+    reset({ recap: true });
+    getGame.mockResolvedValue(ok(NONE_ENVELOPE));
+    await loadGame();
+    expect(due()).toBe(false);
+  });
+
+  it("a plain reset() doesn't raise it", async () => {
+    reset({ recap: true });
+    reset();
+    expect(getSnapshot().recapOnEntry).toBe(false);
+    getGame.mockResolvedValue(ok(envelope(HUB_VIEW)));
+    await loadGame();
+    expect(due()).toBe(false);
+  });
+
+  it("a page load raises it after a break of an hour, not of 59 minutes", async () => {
+    reset();
+    getGame.mockResolvedValueOnce(ok(away(HUB_VIEW, 59)));
+    await loadGame();
+    expect(due()).toBe(false);
+    reset();
+    getGame.mockResolvedValueOnce(ok(away(HUB_VIEW, 60)));
+    await loadGame();
+    expect(due()).toBe(true);
+  });
+
+  it("measures the break by the envelope's times, never the device clock", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(SERVER_TIME) + 10 * 3_600_000);
+    reset();
+    getGame.mockResolvedValueOnce(ok(away(HUB_VIEW, 30)));
+    await loadGame();
+    expect(due()).toBe(false);
+  });
+
+  it("no last_action_at never reaches the threshold", async () => {
+    reset();
+    getGame.mockResolvedValueOnce(ok(envelope({ ...HUB_VIEW, last_action_at: null })));
+    await loadGame();
+    expect(due()).toBe(false);
+  });
+
+  it("a tab return and an action after an hour: the recap, no POST, no chrome line", async () => {
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    clearAnnouncements.mockClear();
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(due()).toBe(true);
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, chrome: null });
+    // «Lagrer …» was said, then leaves the live region: nothing is being saved. On /penger
+    // and /aaret the redirect to a fresh /hjem only moves focus, so nothing else replaces it.
+    expect(announce).toHaveBeenLastCalledWith(SAVING_MESSAGE);
+    expect(clearAnnouncements).toHaveBeenCalledOnce();
+  });
+
+  it("a tab return after a short break sends the action as before", async () => {
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 40)));
+    postAction.mockResolvedValue({ kind: "ok", data: EVENT_RESULT_ENVELOPE });
+    clearAnnouncements.mockClear();
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("sent");
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(due()).toBe(false);
+    expect(clearAnnouncements).not.toHaveBeenCalled();
+  });
+
+  it("a changed game after a long break raises the recap without the other-device line", async () => {
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(ok(away({ ...EVENT_VIEW, state_version: 9 }, 120)));
+    clearAnnouncements.mockClear();
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
+    expect(due()).toBe(true);
+    expect(getSnapshot().chrome).toBeNull();
+    expect(clearAnnouncements).toHaveBeenCalledOnce();
+  });
+
+  it("an idle check and an online fetch never raise it", async () => {
+    vi.useFakeTimers();
+    accept(away(EVENT_VIEW, 5));
+    fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    postAction.mockResolvedValue({ kind: "ok", data: EVENT_RESULT_ENVELOPE });
+    vi.setSystemTime(Date.now() + 300_000);
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("sent");
+    expect(fetchGame).toHaveBeenCalledOnce();
+    expect(due()).toBe(false);
+
+    getGame.mockResolvedValue(ok(away({ ...EVENT_DONE_VIEW, state_version: 20 }, 180)));
+    setOnline(false);
+    setOnline(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledWith({ raise: false });
+    expect(getSnapshot().envelope?.state.state_version).toBe(20);
+    expect(due()).toBe(false);
+  });
+
+  it("closed, then a tab switch with the same last_action_at: no recap again, the action goes out", async () => {
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    await sendAction(EVENT_CHOICE, EVENT_VIEW);
+    expect(due()).toBe(true);
+    closeRecap();
+    expect(getSnapshot().session?.recapClosedFor).toBe(LEFT_AT);
+
+    returnToTab();
+    fetchGame.mockResolvedValue(ok(away(EVENT_VIEW, 125)));
+    postAction.mockResolvedValue({ kind: "ok", data: EVENT_RESULT_ENVELOPE });
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("sent");
+    expect(due()).toBe(false);
+  });
+
+  it("a new break after the closed one raises it again", async () => {
+    accept(away(HUB_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValueOnce(ok(away(HUB_VIEW, 120)));
+    await sendAction({ type: "continue", plan_version: 0 }, HUB_VIEW);
+    closeRecap();
+    returnToTab();
+    const later = "2026-12-03T09:00:00Z";
+    fetchGame.mockResolvedValueOnce(ok(away({ ...HUB_VIEW, state_version: 9 }, 90, later)));
+    expect(await sendAction({ type: "continue", plan_version: 0 }, HUB_VIEW)).toBe("dropped");
+    expect(due()).toBe(true);
+  });
+
+  it("a bfcache restore raises it once; the next input doesn't check or raise again", async () => {
+    accept(away(HUB_VIEW, 5));
+    returnToTab();
+    getGame.mockResolvedValue(ok(away(HUB_VIEW, 120)));
+    pageShow(true);
+    await vi.waitFor(() => expect(due()).toBe(true));
+    expect(getGame).toHaveBeenCalledWith({ raise: true });
+    closeRecap();
+    postAction.mockResolvedValue({ kind: "ok", data: QUIET_ENVELOPE });
+    expect(await sendAction({ type: "continue", plan_version: 0 }, HUB_VIEW)).toBe("sent");
+    expect(fetchGame).not.toHaveBeenCalled();
+    expect(due()).toBe(false);
+  });
+
+  it("a pageshow that isn't a bfcache restore fetches nothing", () => {
+    accept(away(HUB_VIEW, 5));
+    pageShow(false);
+    expect(getGame).not.toHaveBeenCalled();
+  });
+
+  it("a bfcache restore with an empty store fetches nothing", async () => {
+    // A page with no game, such as /logg-inn after a logout, restored from the bfcache:
+    // no GET, so no 401 handling and no offline bar on a public page.
+    reset();
+    pageShow(true);
+    await Promise.resolve();
+    expect(getGame).not.toHaveBeenCalled();
+    expect(fetchGame).not.toHaveBeenCalled();
+  });
+
+  it("a bfcache restore while a request is out only notes the tab return", async () => {
+    accept(away(EVENT_VIEW, 5));
+    const slow = held();
+    postAction.mockReturnValueOnce(slow.promise);
+    const sent = sendAction(EVENT_CHOICE, EVENT_VIEW);
+    pageShow(true);
+    expect(getGame).not.toHaveBeenCalled();
+    slow.answer({ kind: "ok", data: EVENT_RESULT_ENVELOPE });
+    await sent;
+    // The next input checks first, and that check raises.
+    fetchGame.mockResolvedValue(ok(away(EVENT_DONE_VIEW, 120)));
+    expect(await sendAction({ type: "continue", plan_version: 0 }, EVENT_DONE_VIEW)).toBe(
+      "dropped",
+    );
+    expect(due()).toBe(true);
+  });
+
+  it("a failed tab-return check drops the input, shows offline, and its retry still raises", async () => {
+    vi.useFakeTimers();
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(TRANSPORT);
+    getGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot().offline).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledWith({ raise: true });
+    expect(due()).toBe(true);
+    expect(getSnapshot().offline).toBe(false);
+  });
+
+  it("«Prøv igjen» on a slow raising check keeps it raising", async () => {
+    vi.useFakeTimers();
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    const slow = held();
+    fetchGame.mockReturnValueOnce(slow.promise);
+    fetchGame.mockResolvedValueOnce(ok(away(EVENT_VIEW, 120)));
+    const sent = sendAction(EVENT_CHOICE, EVENT_VIEW);
+    await vi.advanceTimersByTimeAsync(5000);
+    retryNow();
+    expect(await sent).toBe("dropped");
+    expect(due()).toBe(true);
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("a setup step clears it, and so does another playthrough", () => {
+    reset();
+    accept(away(HUB_VIEW, 120));
+    expect(due()).toBe(true);
+    accept(envelope({ ...SETUP_VIEW, state_version: 9 }));
+    expect(due()).toBe(false);
+
+    reset();
+    accept(away(HUB_VIEW, 120));
+    accept(envelope({ ...HUB_VIEW, playthrough_id: "00000000-0000-4000-8000-000000000001" }));
+    expect(due()).toBe(false);
+  });
+
+  it("a later completed envelope of the same playthrough drops a due recap", () => {
+    reset();
+    accept(away(HUB_VIEW, 120));
+    expect(due()).toBe(true);
+    accept(envelope({ ...HUB_VIEW, status: "completed", state_version: 9 }));
+    expect(due()).toBe(false);
+  });
+
+  it("a plain loadGame() while a raising retry waits stays raising", async () => {
+    vi.useFakeTimers();
+    accept(away(EVENT_VIEW, 5));
+    returnToTab();
+    fetchGame.mockResolvedValue(TRANSPORT);
+    expect(await sendAction(EVENT_CHOICE, EVENT_VIEW)).toBe("dropped");
+    getGame.mockResolvedValue(ok(away(EVENT_VIEW, 120)));
+    await loadGame();
+    expect(getGame).toHaveBeenCalledWith({ raise: true });
+    expect(due()).toBe(true);
+  });
+
+  it("a bfcache restore's fetch that fails in transport is retried raising", async () => {
+    vi.useFakeTimers();
+    accept(away(HUB_VIEW, 5));
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce(ok(away(HUB_VIEW, 120)));
+    pageShow(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledTimes(1);
+    expect(due()).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(getGame).toHaveBeenLastCalledWith({ raise: true });
+    expect(due()).toBe(true);
+  });
+
+  it("a stale raising answer raises nothing", () => {
+    reset();
+    const old = nextSeq();
+    accept(away(HUB_VIEW, 5));
+    expect(acceptEnvelope(away(HUB_VIEW, 120), old, undefined, true)).toBe(false);
+    expect(due()).toBe(false);
+  });
+
+  it("stays due across later envelopes until its button closes it", () => {
+    reset();
+    accept(away(HUB_VIEW, 120));
+    accept(away({ ...HUB_VIEW, state_version: 9 }, 121));
+    expect(due()).toBe(true);
+    closeRecap();
+    accept(away({ ...HUB_VIEW, state_version: 10 }, 122));
+    expect(due()).toBe(false);
   });
 });

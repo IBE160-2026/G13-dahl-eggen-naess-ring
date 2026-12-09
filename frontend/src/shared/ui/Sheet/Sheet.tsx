@@ -3,8 +3,11 @@
 // The sheet (DESIGN: Sheet; AD-19): a native modal <dialog> on paper, sliding up on mobile
 // and centred from 768px, with a grab handle, a title, a round × and a 50% scrim.
 // Focus moves in when it opens and back to the opener when it closes (or to the screen's
-// heading if the opener is gone). Esc and a scrim click close it. Sheets are one level
-// deep: a sheet never opens while another is open.
+// heading if the opener is gone). The opener is the focused element, or the control just
+// clicked when focus is on the page or on a container around that control: WebKit doesn't
+// focus a clicked button, and focuses the nearest focusable ancestor instead, such as
+// <main tabindex="-1"> (#269). Esc and a scrim click close it. Sheets are one level deep:
+// a sheet never opens while another is open.
 import {
   useEffect,
   useId,
@@ -26,8 +29,42 @@ type SheetProps = {
 
 let openSheet: HTMLDialogElement | null = null;
 
+/** The control the current click landed on, for an opener WebKit didn't focus. It lives
+ * only for that click's task, so a later open without a click never picks it up. */
+let lastClicked: HTMLElement | null = null;
+
+// One listener for the whole page, in the capture phase so it runs before the click opens
+// anything; registered once, when the module loads in the browser. A click, not a press,
+// so a screen reader's activation (a click with no pointer events) counts too.
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const clicked = target?.closest<HTMLElement>("button, a[href], [tabindex]") ?? null;
+      lastClicked = clicked;
+      // React opens the sheet within the click's task; after it, the click is stale.
+      setTimeout(() => {
+        if (lastClicked === clicked) lastClicked = null;
+      }, 0);
+    },
+    { capture: true },
+  );
+}
+
 function isFocusable(element: Element | null): element is HTMLElement {
   return element instanceof HTMLElement && element.isConnected && element !== document.body;
+}
+
+/** The focused element, or the control just clicked when focus is on the page or on a
+ * container around it. A control inside a sheet is never an opener (one level deep): its
+ * sheet has closed. The click is read once. */
+function currentOpener(): HTMLElement | null {
+  const active = document.activeElement;
+  const clicked = isFocusable(lastClicked) && !lastClicked.closest("dialog") ? lastClicked : null;
+  lastClicked = null;
+  if (!isFocusable(active)) return clicked;
+  return clicked && active !== clicked && active.contains(clicked) ? clicked : active;
 }
 
 /** Where focus goes when the opener is gone: the screen's heading. */
@@ -52,8 +89,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         console.error("Sheet: a sheet can't open over another sheet (one level deep).");
         return;
       }
-      const active = document.activeElement;
-      openerRef.current = isFocusable(active) ? active : null;
+      openerRef.current = currentOpener();
       dialog.showModal();
       openSheet = dialog;
     } else if (open && dialog.open) {

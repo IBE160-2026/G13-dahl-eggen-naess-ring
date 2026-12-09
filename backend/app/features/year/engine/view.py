@@ -15,22 +15,62 @@ wellbeing against the trivselsmål, banded by the engine's one band function. Th
 is the kernel's single-winner `teaser_for`. Tax and the notes for dropped activities
 come with Stories 6.5 and 6.2. Every text is from the library's `year_end` and `teaser`
 texts and every amount from `format_kroner`; `year` imports only `app.shared`.
+
+`/aaret` (surface 19, Story 4.2) reads the rest of the part, built for every life with a
+month open: `months`, the twelve months of the open month's calendar year from the
+ledger's `year_months` (a closed month, the open month with its running totals, an
+`unknown` month closed before the totals were kept, or null for a later month); `so_far`,
+the ledger's `year_totals` with the month it counts from when an earlier month is
+`unknown`; `life`, the months played at each age 15-19, counting the open month; and
+`unlocks`, the FR-18 table's rows for the player's goal (`unlock_rows`), each `open` once
+its month has come. A month's figures are in, out, tax, interest earned and interest
+charged, each raw and as a signed text from `format_signed_kroner`. After month 60 the
+life is completed and month 60 is closed, so everything is game year 5.
+
+The recap (surface 24, Story 4.3): `recap` is non-null for an active life whose `pending`
+isn't a setup step, the same rule by which the client raises it (a setup step would reveal
+the pengegave; a completed life gets its ending, Story 4.4). The client decides when it
+shows (after a login, a reset or a break of `recap_threshold`); the view only carries it.
+It holds the heading («Hei igjen, <nickname>»), the lead, the selfie mirror with the
+nickname as marker, the facts from the kernel's `recap.facts` row slot (`year` adds where
+the player is, the calendar's heading, and the current account; Stories 5.2 and 6.1 add
+the new messages and the plan), the same teaser as the year end, what the player has
+(current + savings) when the teaser has a price, and the button's label («Fortsett i
+<month>»). The texts are the library's `recap` texts; nothing here runs the month.
 """
 
 from typing import Literal, cast
 
 from pydantic import BaseModel
 
-from app.shared.engine.content_model import LibraryVersion
+from app.shared.engine.content_model import (
+    ConfigVersion,
+    LibraryVersion,
+    LifeGoal,
+    UnlockOption,
+)
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import format_kroner, render
-from app.shared.engine.ledger import flow_total, year_totals
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.format import (
+    MONTH_LABELS,
+    MONTH_NAMES,
+    format_kroner,
+    format_signed_kroner,
+    render,
+)
+from app.shared.engine.ledger import LedgerSection, flow_total, year_months, year_totals
+from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.unlocks import unlock_rows
 from app.shared.engine.view import (
+    MONTHS_PER_YEAR,
+    RECAP_FACTS,
+    START_AGE,
+    TEASER_AGE,
+    TEASER_TEXTS,
     YEAR_END_CHANGED,
     YEAR_END_MONEY,
     ChangedRow,
     Direction,
+    FactRow,
     SceneView,
     TeaserView,
     YearMoneyRow,
@@ -41,7 +81,12 @@ from app.shared.engine.view import (
 from app.shared.engine.wellbeing import Band, band, year_average
 
 YEAR_END_TEXTS = "year_end"
+RECAP_TEXTS = "recap"
 WELLBEING_ROW_ID = "year.wellbeing"
+WHERE_ROW_ID = "year.where"
+CURRENT_ROW_ID = "year.current"
+# The pending steps that hold back the recap: they would reveal the pengegave (FR-16).
+SETUP_STEPS = frozenset({"setup_avatar", "setup_gift"})
 # The row's icon follows the band, so the colour is never the only signal.
 BAND_DIRECTIONS: dict[Band, Direction] = {"good": "up", "warn": "same", "bad": "down"}
 
@@ -75,9 +120,122 @@ class YearEnd(BaseModel):
     teaser: TeaserView | None
 
 
+class YearFigure(BaseModel):
+    """One of a month's figures (Story 4.2), as `YearChip` without the kind."""
+
+    # Raw signed kroner (out, tax and interest charged are negative), for bar lengths
+    # only; the UI shows `text`.
+    amount: int
+    # «+1 500 kr», «−493 kr».
+    text: str
+
+
+class YearFigures(BaseModel):
+    """A month's money, or the year's so far: the flow classes' sums (AD-9)."""
+
+    money_in: YearFigure
+    money_out: YearFigure
+    tax: YearFigure
+    interest_earned: YearFigure
+    interest_charged: YearFigure
+
+
+class YearMonth(BaseModel):
+    """One month of the year with a figure or none: closed, open or unknown."""
+
+    # The game month, 1-60.
+    month: int
+    # «Mars», and the timeline's label «mar».
+    name: str
+    label: str
+    # The open month, from the running totals.
+    open: bool
+    # Closed before the month totals were kept: no figures («Ingen tall»).
+    unknown: bool
+    # Null exactly when `unknown`.
+    figures: YearFigures | None
+
+
+class YearSoFar(BaseModel):
+    """The year so far, summed by the ledger's `year_totals`."""
+
+    figures: YearFigures
+    # The first month it counts, «mars», when an earlier month of the year is `unknown`;
+    # else null.
+    from_month_name: str | None
+
+
+class LifeYear(BaseModel):
+    """One age of the life bar: the months played at it, counting the open month."""
+
+    age: int
+    # «15 år».
+    label: str
+    # 0-12.
+    months: int
+    # «12 av 12 måneder», the bar's text for a screen reader.
+    months_text: str
+    # The age of the open month.
+    current: bool
+
+
+class YearUnlock(BaseModel):
+    """One row of the FR-18 table for the player's goal (Story 4.2)."""
+
+    option: UnlockOption
+    # «Mopedlappen», the teaser's name.
+    name: str
+    age: int
+    # «fra 16 år».
+    age_text: str
+    # Raw kroner and «12 000 kr» when the row has a price, else null.
+    price: int | None
+    price_text: str | None
+    # The row's month has come (row month ≤ the open month).
+    open: bool
+
+
+class RecapHave(BaseModel):
+    """What the player has against the teaser's price: current + savings."""
+
+    # Raw kroner, for comparisons only; the UI shows `text`.
+    amount: int
+    # «9 250 kr».
+    text: str
+
+
+class RecapView(BaseModel):
+    """Surface 24, the recap (Story 4.3): the game as the player left it."""
+
+    # «Hei igjen, Mak», the h1 and the page title.
+    heading: str
+    # «Alt er som da du gikk.»
+    lead: str
+    # The selfie mirror; its marker is the nickname.
+    scene: SceneView
+    # The facts card, the slices' `recap.facts` rows in slot order.
+    facts: list[FactRow]
+    # What comes next, as on the year end; null when no teaser row gives one.
+    teaser: TeaserView | None
+    # Current + savings when the teaser has a price, else null.
+    have: RecapHave | None
+    # «Fortsett i november».
+    continue_label: str
+
+
 class YearPart(BaseModel):
     # Non-null exactly when the view's `year_end` is true.
     end: YearEnd | None
+    # Non-null for an active life whose `pending` isn't a setup step (Story 4.3).
+    recap: RecapView | None
+    # `/aaret` (Story 4.2): the twelve months of the open month's calendar year, January
+    # first; null for a later month.
+    months: list[YearMonth | None]
+    so_far: YearSoFar
+    # Ages 15-19, in order.
+    life: list[LifeYear]
+    # The FR-18 rows for the player's goal, in table order.
+    unlocks: list[YearUnlock]
 
 
 def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
@@ -89,14 +247,122 @@ def _chip(library: LibraryVersion, kind: YearChipKind, amount: int) -> YearChip:
     return YearChip(kind=kind, amount=amount, text=text)
 
 
+# The life bar's text for a screen reader (draft copy, #291).
+LIFE_AGE = "{age} år"
+LIFE_MONTHS = "{months} av 12 måneder"
+LIFE_AGES = 5
+
+
+def _figure(amount: int) -> YearFigure:
+    return YearFigure(amount=amount, text=format_signed_kroner(amount))
+
+
+def _figures(totals: dict[str, dict[str, int]]) -> YearFigures:
+    interest = totals.get("interest", {})
+    return YearFigures(
+        money_in=_figure(flow_total(totals, "in")),
+        money_out=_figure(-flow_total(totals, "out")),
+        tax=_figure(-flow_total(totals, "tax")),
+        interest_earned=_figure(interest.get("earned", 0)),
+        interest_charged=_figure(-interest.get("charged", 0)),
+    )
+
+
+def _month_view(state: BaseModel, month: int) -> list[YearMonth | None]:
+    shown: list[YearMonth | None] = []
+    for index, row in enumerate(year_months(state, month)):
+        if row.kind == "later":
+            shown.append(None)
+            continue
+        shown.append(
+            YearMonth(
+                month=row.month,
+                name=MONTH_NAMES[index],
+                label=MONTH_LABELS[index],
+                open=row.kind == "open",
+                unknown=row.kind == "unknown",
+                figures=_figures(row.totals) if row.totals is not None else None,
+            )
+        )
+    return shown
+
+
+def _so_far(state: BaseModel, month: int, months: list[YearMonth | None]) -> YearSoFar:
+    known = [entry for entry in months if entry is not None and not entry.unknown]
+    gap = any(entry is not None and entry.unknown for entry in months)
+    first = known[0].name.lower() if gap and known else None
+    return YearSoFar(figures=_figures(year_totals(state, month)), from_month_name=first)
+
+
+def _life(month: int) -> list[LifeYear]:
+    current = (month - 1) // MONTHS_PER_YEAR
+    life = []
+    for index in range(LIFE_AGES):
+        played = min(max(month - index * MONTHS_PER_YEAR, 0), MONTHS_PER_YEAR)
+        age = START_AGE + index
+        life.append(
+            LifeYear(
+                age=age,
+                label=LIFE_AGE.format(age=age),
+                months=played,
+                months_text=LIFE_MONTHS.format(months=played),
+                current=index == current,
+            )
+        )
+    return life
+
+
+def _unlocks(
+    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+) -> list[YearUnlock]:
+    shown = []
+    for row in unlock_rows(config, goal):
+        price = config.figures.unlock_price(row)
+        shown.append(
+            YearUnlock(
+                option=row.option,
+                name=render(library.text(TEASER_TEXTS, f"name.{row.option}").text, {}),
+                age=row.age,
+                age_text=TEASER_AGE.format(age=row.age),
+                price=price,
+                price_text=format_kroner(price) if price is not None else None,
+                open=row.month <= month,
+            )
+        )
+    return shown
+
+
 def build_year(vctx: ViewContext) -> YearPart | None:
-    """Null with no row; `end` is null unless the year end is due."""
+    """Null with no row; `end` is null unless the year end is due. The rest is `/aaret`'s,
+    for the open month, or month 60 once the life is completed."""
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
         return None
     core = section(state, GameCore)
+    month = min(max(core.current_month, 1), LAST_MONTH)
+    goal = cast(LifeGoal | None, vctx.facts.get("life_goal"))
+    months = _month_view(state, month)
+    return YearPart(
+        end=_year_end(vctx, state, library, config, core, goal),
+        recap=_recap(vctx, state, library, config, core, goal),
+        months=months,
+        so_far=_so_far(state, month, months),
+        life=_life(month),
+        unlocks=_unlocks(library, config, month, goal),
+    )
+
+
+def _year_end(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    core: GameCore,
+    goal: LifeGoal | None,
+) -> YearEnd | None:
+    """The year end, or None unless it is due."""
     if not is_year_end(core, vctx.pending):
-        return YearPart(end=None)
+        return None
     month = core.current_month
     calendar = calendar_for(month, config)
     totals = year_totals(state, month)
@@ -107,21 +373,18 @@ def build_year(vctx: ViewContext) -> YearPart | None:
     ]
     if earned > 0:
         chips.append(_chip(library, "interest", earned))
-    goal = vctx.facts.get("life_goal")
-    return YearPart(
-        end=YearEnd(
-            year=calendar.year,
-            heading=_text(library, "heading", {"year": str(calendar.year)}),
-            scene=SceneView(
-                alt=_text(library, "scene_alt", {"nickname": vctx.nickname}),
-                marker=_text(library, "scene_marker"),
-            ),
-            chips=chips,
-            # The kernel checked each row's model at build (AD-21).
-            money_rows=cast(list[YearMoneyRow], vctx.rows.get(YEAR_END_MONEY, [])),
-            changed=cast(list[ChangedRow], vctx.rows.get(YEAR_END_CHANGED, [])),
-            teaser=teaser_for(library, config, month, goal),  # type: ignore[arg-type]
-        )
+    return YearEnd(
+        year=calendar.year,
+        heading=_text(library, "heading", {"year": str(calendar.year)}),
+        scene=SceneView(
+            alt=_text(library, "scene_alt", {"nickname": vctx.nickname}),
+            marker=_text(library, "scene_marker"),
+        ),
+        chips=chips,
+        # The kernel checked each row's model at build (AD-21).
+        money_rows=cast(list[YearMoneyRow], vctx.rows.get(YEAR_END_MONEY, [])),
+        changed=cast(list[ChangedRow], vctx.rows.get(YEAR_END_CHANGED, [])),
+        teaser=teaser_for(library, config, month, goal),
     )
 
 
@@ -138,3 +401,64 @@ def build_wellbeing_row(vctx: ViewContext) -> ChangedRow | None:
     level = band(average, threshold, config.figures.wellbeing_band_offset.value)
     text = _text(library, "wellbeing", {"average": str(average), "threshold": str(threshold)})
     return ChangedRow(id=WELLBEING_ROW_ID, direction=BAND_DIRECTIONS[level], text=text, band=level)
+
+
+def recap_due_rule(core: GameCore, pending: str) -> bool:
+    """Whether the life can show a recap: active, and no setup step pending (FR-16)."""
+    return core.status == "active" and pending not in SETUP_STEPS
+
+
+def _recap_text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(RECAP_TEXTS, key).text, params or {})
+
+
+def _recap(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    core: GameCore,
+    goal: LifeGoal | None,
+) -> RecapView | None:
+    """The recap, or None for a life that can't show one. Reads the stored state only."""
+    if not recap_due_rule(core, vctx.pending):
+        return None
+    month = core.current_month
+    calendar = calendar_for(month, config)
+    teaser = teaser_for(library, config, month, goal)
+    have = None
+    if teaser is not None and teaser.price is not None:
+        book = section(state, LedgerSection)
+        amount = book.current.amount + book.savings.amount
+        have = RecapHave(amount=amount, text=format_kroner(amount))
+    return RecapView(
+        heading=_recap_text(library, "heading", {"nickname": vctx.nickname}),
+        lead=_recap_text(library, "lead"),
+        scene=SceneView(alt=_recap_text(library, "scene_alt"), marker=vctx.nickname),
+        # The kernel checked each row's model at build (AD-21).
+        facts=cast(list[FactRow], vctx.rows.get(RECAP_FACTS, [])),
+        teaser=teaser,
+        have=have,
+        continue_label=_recap_text(library, "continue", {"month": calendar.month_name.lower()}),
+    )
+
+
+def build_where_row(vctx: ViewContext) -> FactRow | None:
+    """«Du er her»: the calendar's heading, «November · 16 år · 2027», as «Året ›» reads."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    month = min(max(section(state, GameCore).current_month, 1), LAST_MONTH)
+    calendar = calendar_for(month, config)
+    label = _recap_text(library, "fact.where")
+    return FactRow(id=WHERE_ROW_ID, label=label, text=calendar.heading)
+
+
+def build_current_row(vctx: ViewContext) -> FactRow | None:
+    """«Brukskonto»: the current account's balance."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    amount = section(state, LedgerSection).current.amount
+    label = _recap_text(library, "fact.current")
+    return FactRow(id=CURRENT_ROW_ID, label=label, text=format_kroner(amount))

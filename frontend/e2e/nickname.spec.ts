@@ -90,8 +90,8 @@ test("an invalid nickname shows its message in the sheet and changes nothing", a
   await openMenu(page);
   const before = await row(page).textContent();
 
-  // By keyboard: WebKit doesn't focus a clicked button, so only a keyboard opener gets focus
-  // back when the sheet closes.
+  // By keyboard on purpose: the real-browser check that a keyboard opener gets focus back
+  // when the sheet closes (the click path is in continue.spec.ts and penger.spec.ts).
   await row(page).focus();
   await page.keyboard.press("Enter");
   await waitForSheet(page);
@@ -124,8 +124,8 @@ const focusInSheet = (page: Page) =>
 test("the sheet takes focus, and the scrim and × close it with focus back on the row", async ({
   page,
 }) => {
-  // AD-20, #171. By keyboard, as above: WebKit doesn't focus a clicked button. Esc is covered
-  // by the test above.
+  // AD-20, #171. By keyboard on purpose, as above: it covers the keyboard opener. Esc is
+  // covered by the test above.
   await logInByApi(page);
   await openMenu(page);
   await row(page).focus();

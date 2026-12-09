@@ -257,6 +257,16 @@ YEAR_END_TEXTS: list[tuple[str, str, str]] = [
     ("teaser", "ending", "Snart 20."),
 ]
 
+# (kind, key, text) of the recap (surface 24, Story 4.3), test wording.
+RECAP_TEXTS: list[tuple[str, str, str]] = [
+    ("recap", "heading", "Hei, {nickname}"),
+    ("recap", "lead", "Alt er likt."),
+    ("recap", "scene_alt", "Speilet som før."),
+    ("recap", "fact.where", "Her"),
+    ("recap", "fact.current", "Bruk"),
+    ("recap", "continue", "Videre i {month}"),
+]
+
 # The FR-18 table as in config v1 (Story 4.1).
 UNLOCK_TABLE: list[dict[str, Any]] = [
     {"option": "savings_bsu", "month": 1, "age": 15},
@@ -601,7 +611,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

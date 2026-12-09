@@ -75,6 +75,25 @@ describe("gateFor", () => {
     expect(gateFor(envelope(HUB_VIEW), { ...SHOWN, shownResult: null })).toBe("hub");
   });
 
+  describe("the recap (Story 4.3)", () => {
+    const due = { playthroughId: PLAYTHROUGH_ID, shownResult: null, recapDue: true };
+
+    it("comes right after setup: before a shown result, the event, the year end and the hub", () => {
+      expect(gateFor(envelope(SETUP_VIEW), due)).toBe("setup");
+      expect(gateFor(envelope(AVATAR_VIEW), due)).toBe("setup");
+      expect(gateFor(envelope(HUB_VIEW), { ...due, shownResult: RESULT_ID })).toBe("recap");
+      expect(gateFor(envelope(EVENT_VIEW), due)).toBe("recap");
+      expect(gateFor(envelope(YEAR_END_VIEW), due)).toBe("recap");
+      expect(gateFor(envelope(QUIET_VIEW), due)).toBe("recap");
+      expect(gateFor(envelope(NONE_VIEW), due)).toBe("start");
+    });
+
+    it("is gone once it isn't due: the gate behind it shows", () => {
+      expect(gateFor(envelope(EVENT_VIEW), { ...due, recapDue: false })).toBe("event");
+      expect(gateFor(envelope(YEAR_END_VIEW), { ...due, recapDue: false })).toBe("yearEnd");
+    });
+  });
+
   describe("the year end (Story 4.1)", () => {
     const december = YEAR_END_VIEW.calendar!.month;
     const session = { playthroughId: PLAYTHROUGH_ID, shownResult: null };
@@ -119,7 +138,7 @@ describe("gateFor", () => {
 });
 
 describe("FULL_SCREEN_GATES (Story 3.1)", () => {
-  it("are the start and the setup steps: the result, event and hub gates keep the tabs", () => {
-    expect([...FULL_SCREEN_GATES].sort()).toEqual(["setup", "start"]);
+  it("are the start, the setup steps and the recap: the result, event and hub gates keep the tabs", () => {
+    expect([...FULL_SCREEN_GATES].sort()).toEqual(["recap", "setup", "start"]);
   });
 });

@@ -1,5 +1,5 @@
 /* Surface 23 (mockup V.aarsslutt): the result's layout (ResultView) with the year's chips,
-   the rows of «Hva endret seg i år», the teaser's locked post-it and two block buttons. */
+   the rows of «Hva endret seg i år» and two block buttons; the teaser is Teaser's. */
 .yearEnd {
   display: grid;
   max-width: 640px;
@@ -99,46 +99,6 @@
   border-color: var(--color-money-out);
   background: var(--color-money-out-soft);
   color: var(--color-tag-worse-text);
-}
-
-.teaser {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: center;
-  margin-top: var(--space-5);
-}
-
-/* DESIGN «Locked post-it»: yellow, square, rotated, a lock, a Kalam title and the age. */
-.postit {
-  position: relative;
-  flex: 0 0 150px;
-  padding: var(--space-3);
-  background: var(--color-locked);
-  box-shadow: var(--elevation-resting);
-  transform: rotate(-2deg);
-}
-
-.postitName {
-  font-family: var(--font-marker-family);
-  font-size: var(--font-marker-size);
-  font-weight: var(--font-marker-weight);
-  line-height: var(--font-marker-line-height);
-}
-
-.lock {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-}
-
-.sentence {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
-.price {
-  white-space: nowrap;
 }
 
 .actions {
