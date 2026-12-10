@@ -6,6 +6,10 @@ each library with the minimums from the library's named config: regular events,
 events per in-game year (not a follow-up, no required flags, an age range that
 covers the year) and boomerang pairs. While a library is unfrozen the size gates
 warn; once its manifest says `frozen: true` they fail.
+
+Story 5.3 adds the offer gate beside them: every FR-18 row of the named config with offer
+months has its offer message. It warns and fails the same way (the spine's playtest
+minimum): v1 has no offer message yet, and each option's story adds its own.
 """
 
 from dataclasses import dataclass, field
@@ -18,6 +22,7 @@ from app.shared.engine.content_model import (
     MIN_AGE_MONTHS,
     ConfigFigures,
     LibraryVersion,
+    OfferArrival,
 )
 
 # The in-game years by the player's age (rule 11: game year k is age 14 + k).
@@ -112,6 +117,27 @@ def size_gates(library: LibraryVersion, figures: ConfigFigures) -> list[GateResu
     return gates
 
 
+OFFER_GATE = "offer rows with a message"
+
+
+def offer_gate(library: LibraryVersion, figures: ConfigFigures) -> GateResult:
+    """How many of the config's FR-18 rows with offer months have an offer message in the
+    library, against how many there are (Story 5.3)."""
+    offered = {
+        message.arrival.option
+        for message in library.messages.values()
+        if isinstance(message.arrival, OfferArrival)
+    }
+    rows = [row.option for row in figures.unlock_table.value if row.offers]
+    return GateResult(
+        library.name,
+        OFFER_GATE,
+        sum(1 for option in rows if option in offered),
+        len(rows),
+        library.manifest.frozen,
+    )
+
+
 def run_content_check(root: Path, effects: EffectHandlers) -> CheckReport:
     """The content check over `root`, with the kernel's effect table (AD-21)."""
     result = collect_content(root, effects)
@@ -119,4 +145,5 @@ def run_content_check(root: Path, effects: EffectHandlers) -> CheckReport:
     for library in result.content.libraries.values():
         config = result.content.configs[library.manifest.config]
         report.gates += size_gates(library, config.figures)
+        report.gates.append(offer_gate(library, config.figures))
     return report
