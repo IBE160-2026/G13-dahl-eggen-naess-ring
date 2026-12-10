@@ -3,7 +3,7 @@ title: 'Story 4.4: Reach one of four endings at 20'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '3e6960a0518a6976fcbf9fbfc4953c7a5e0133b5'
-status: 'in-progress'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -105,6 +105,39 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- Triage decisions: avgjort uten menneske 2026-12-10 (no frozen-block disagreement was found).
+- verdicts: 28 findings — high 0, medium 0, low 17, false 11, maybe-false 0
+- findings:
+  - `[low]` `[patch]` (verification-gap) The ending's mirror is never checked to wear the player's look (AC, FR-10) — 888f6b1: `EndingScreen.test.tsx` asserts `--sc-hoodie` = `var(--sc-look-4-hoodie)` on ci-ferdig's ending.
+  - `[low]` `[patch]` (blind) The spine says the ending view carries age 20 and year `start_year + 5`; `EndingView` has only the «20 år» marker — 888f6b1: the spine sentence now says what is built and why (surface 25 shows no year). Fields would add API surface for nothing shown.
+  - `[low]` `[patch]` (blind) The spine lists the ending average among the `{value, band}` figures; the ending's wellbeing is an `EndingFact` with joined text and `band` — 888f6b1: the spine records the shape built (Story 4.4 note).
+  - `[low]` `[patch]` (blind) A fact's label and sub line run together («SpartLivsmålet var …») for screen readers — 888f6b1: a space before the `<small>`, test updated.
+  - `[low]` `[reject]` (blind) Only the first new trigger can be named (`note: str | None`) — only `below_zero` exists until Epic 7; a list is new API surface for a case that can't occur yet. Epic 7 widens it with its triggers' notes.
+  - `[low]` `[reject]` (blind) The loss ending never names its cause — with `below_zero` the only trigger, the generic loss leads are exact; per-trigger loss texts belong with Epic 7's triggers.
+  - `[low]` `[patch]` (blind) `triggers.record_month_end` and `goals.record_month_end` share a name — 888f6b1: renamed `record_triggers` in code, docstrings and tests.
+  - `[false]` `[reject]` (blind) The spec's frontend command skips `YearStatus`, `PhoneStatus` and `BankStatus` tests — the verification run used `src/app/(start)`, which runs all three (510 passed); and a fix that edits this spec is out of triage.
+  - `[low]` `[reject]` (blind) No Playwright or axe check for surface 25 — the e2e stack has no seeded users and no spec reaches month 60 (checked `frontend/e2e/`); playing 60 months in a browser is beyond this story; Vitest covers the gate, focus, title and the redirects.
+  - `[low]` `[reject]` (blind) Frontend tests cover few ending kinds; the real-kernel loss test doesn't assert lead or note — ci-ferdig is a loss (selfie, bad band) and the backend stub tests assert every kind's lead, art and note; more cases add no new path.
+  - `[low]` `[reject]` (blind) The pill and dot CSS is copied from `WellbeingTile.module.css` — a shared component is a refactor beyond a direct correction; both use the same tokens.
+  - `[false]` `[reject]` (blind) The `epic-4-context.md` rewrite drops rules 4.5/4.6 need — the file is regenerated from the planning docs by this workflow when they change (they had); the recap and play-again rules it summarized live in the spine, which 4.5/4.6 read, and the new context keeps the `playAgain` gate rules.
+  - `[low]` `[patch]` (blind) The edited 10.1 note in `epics.md` contradicts itself («stay null (both filled …)») — 888f6b1: reworded to say both are set by the completing action since 3.6 and 4.4.
+  - `[low]` `[reject]` (blind) `updated(..., ending=None)` should be required — the one production caller (`on_action`) passes it; making it required changes every existing test call for no reachable bug.
+  - `[low]` `[patch]` (blind) «Opplevelsen er kjøpt» is present tense among past-tense lines — 888f6b1: T-372 reads «Opplevelsen ble kjøpt» in both libraries; test and EXPERIENCE row updated.
+  - `[low]` `[reject]` (edge) Goal 2's label «Lavest fra januar 2030» with a partial window or a pre-3.6 life (no lowest) — only development data reaches either (3.6 rejected the same on the card); a label branch is more than a direct correction.
+  - `[false]` `[reject]` (edge) A completed view with `year.ending` null shows the hub with tabs while `/penger` redirects — `build_year` gives `ending` for every completed life (stored, or worked out on read); it is null only with no state, library or config, when the view has no `year` at all.
+  - `[low]` `[patch]` (edge) «A document stored before 4.4 has no month-59 record» is true only for one stored in month 60 — 888f6b1: `triggers.py` and the spine say «stored before Story 4.4 in month 60»; the frozen intent's sentence is left as is.
+  - `[false]` `[reject]` (intent) The loss-rule ACs are tested only on prepared trigger records — the AC itself says «these loss-rule tests use prepared states until crises exist (Epic 7)»; the real-kernel loss test also runs months 59→60.
+  - `[false]` `[reject]` (intent) Worked example 18a isn't a loss on the real kernel — the example's −400 kr at both month-ends with 120 000 kr net savings is consistent when the savings sit in the BSU (no automatic cover); it is tested as written on prepared records, and the real-kernel test uses a state rule 8 keeps true.
+  - `[low]` `[patch]` (intent) The real-kernel «first true at 60» test has no month-59 record, so no-loss follows from the missing record — 888f6b1: the test prepares a month-59 record with no trigger true.
+  - `[low]` `[reject]` (intent) The wellbeing boundary (49.5 → 50) is tested only on the stub kernel — the real kernel uses the same `average_from_19` and `decide`; the stub test sets the 42 months' scores exactly.
+  - `[false]` `[reject]` (intent) The three-goals AC's debt, BSU and month-56 parts aren't exercised — they are Story 3.6's `goals.check` (BSU excluded from the buffer, tested there) and 5.4's purchase window; debt is 0 until Epic 7. 4.4 reads `goal_result`.
+  - `[false]` `[reject]` (intent) No e2e plays through to the ending — same as the blind e2e finding.
+  - `[false]` `[reject]` (intent) «Spill på nytt» is locked — a decision in this spec: the server refuses a start while the row exists until Story 4.6; the button is present (UX-DR34) and 4.6 makes it set `playAgain`.
+  - `[false]` `[reject]` (intent) «Helt ok» and «Tungt» aren't grammatically past tense — they are EXPERIENCE's words for the ending exactly («Det gikk bra» / «Helt ok» / «Tungt»).
+  - `[false]` `[reject]` (intent) The ending redirects `/penger`, `/aaret` and `/mobil` — the spine makes the ending a full-screen gate with only `/meny`, `/om-tallene` and `/personvern` reachable; the AC asks only that the menu stays reachable.
+  - `[false]` `[reject]` (intent) The #299 AC and the read-time fallback go beyond the intent — #299 asks 4.4 to fill the record's ending, and 3.6 deferred the missing `goal_result` to 4.4; both are recorded in `epics.md` and `deferred-work.md`.
+
 ## Design Notes
 
 Keeping only the last two month-end records is enough for the loss rule and for Epic 7's «next month is a crisis month» (the latest record); the ending reads them by month number, so a record from an earlier month never counts as 59's.
@@ -122,3 +155,29 @@ Keeping only the last two month-end records is enough for the loss rule and for 
 - Run only the tests this story touches (the commands above). No docker compose, Playwright or full suite. `test_playtest_export` fails on Windows (#340): ignore it. A missing `.env` is fine.
 - Postgres tests, `openapi.json` and the view fixtures: a scratch database on the running `lifemode-db-1` container (127.0.0.1:55432; read its credentials from `docker inspect lifemode-db-1`), created for this run (e.g. `lifemode_s44`) and dropped after with its `_test*` databases, never the dev database `lifemode`. Look at how `backend/tests/conftest.py` and `app.cli` pick their database URL before running. If that takes more than a few minutes, leave those tests to CI and say so.
 - Decide open questions yourself from the PRD, spine, UX and ruleset, and record each choice and why in the Spec Change Log (dated 2026-12-10, «avgjort uten menneske 2026-12-10»). Don't stop for questions. Don't edit the `<intent-contract>` block.
+
+**E2E check (2026-12-10, after the coordinator's note):** `frontend/e2e/*.spec.ts` was searched for month 60, `completed`, the hub's completed text and the ending: no spec reaches month 60 (the stack has no seeded users; the deepest flow stops at December's year end), so no e2e expectation changes with 4.4.
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** Rule 8's month-end triggers are kept in a new kernel section `triggers` (kernel step `triggers` before `close_month`; only `below_zero` is evaluated until Epic 7), and after month 60 `year`'s `ending` slot handler stores one of four endings in `year`'s new section, checked in FR-41's order from the month-59 and month-60 records, `state.goal_result` and the ending wellbeing (months 19-60, rule 2). A life completed before 4.4 (or 3.6) gets its ending worked out on read. The view's `year.ending` feeds a full-screen ending gate (surface 25): the mirror with the player's look and «20 år», heading and lead (a loss's lead by wellbeing; goal not reached gives advice), the facts card (the goal's measure against the livsmål, wellbeing «62 · Det gikk bra» against the trivselsmål, debt), a note for a trigger first true at month 60, «Meny», and a locked «Spill på nytt» until Story 4.6. The playtest record stores the ending when the life completes (#299, fact `ending`).
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{triggers,kernel,pipeline,facts,content_model}.py` — rule 8, the section and step, the `ending` fact and text kind.
+- `backend/app/features/year/{engine/ending.py,engine/view.py,contrib.py}` — decide/store/read the ending, `EndingView`.
+- `backend/app/features/playtest/records.py` — `ending` on completion.
+- `content/library/{v1,test-v1}/texts/T-360..T-379.yaml`, both fixture files.
+- Tests: `shared/tests/test_triggers.py`, `year/tests/test_ending.py`, `tests/test_ending.py`, `playtest/tests/test_records.py`, `tests/test_playtest_records.py`; golden `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, the 10 view fixtures.
+- `frontend/src/features/year/EndingScreen.{tsx,module.css,test.tsx}`, `shared/gates/gateFor.ts`, `app/(start)/hjem/HjemStatus.tsx`, and the redirect tests in `aaret`, `mobil`, `penger`.
+- Docs: `ARCHITECTURE-SPINE.md`, `EXPERIENCE.md`, `epics.md` (#299 AC, Built note, 10.1 note), `deferred-work.md`, `epic-4-context.md` (recompiled), `sprint-status.yaml` (4.4 → review).
+
+**Review.** 28 findings: 9 patched (all low; 888f6b1), 0 deferred, 19 rejected (11 false, 8 low) with reasons in the Review Triage Log. No frozen-block disagreement.
+
+**Follow-up review recommended:** false — only low entries were patched (tests, docs, a rename, a space and a text).
+
+**Verification.** Backend: the spec's pytest set → 1174 passed; `ruff check`, `ruff format --check`, `lint-imports`, `content check` pass. On a scratch database (`lifemode_s44`, created and dropped by the implementer): `test_openapi`, `test_seed`, `test_playtest_records`, `test_year_end`, `test_recap`, `test_goals`, `test_game_api`, `test_isolation` passed, and the view fixtures were dumped there. Frontend: `typecheck`, `lint`, `format:check`, `api:check` and Vitest on `features/year`, `shared` and `app/(start)` (510 passed). Not run: Playwright, the full suite (CI).
+
+**Residual risks.** The T-360–T-379 texts are drafts. `kernel_order.txt`, `state_schema.json` and the view fixtures may conflict with Epic 6's branch at merge (regenerate). «Spill på nytt» stays locked until 4.6. The card and loan triggers and their notes wait for Epic 7.
+
