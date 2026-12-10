@@ -28,6 +28,8 @@ kernel defines (`ROW_SLOTS`; first «Denne måneden»'s chips on Hjem, `hub_mont
 others come with the stories that first need them. Story 5.2 adds the proposer kind
 `message` and the kernel's `messages` section, which only the selection step writes.
 Story 4.4 adds the kernel's `triggers` section and its continue-phase step (rule 8).
+Story 5.5 adds the proposer kind `follow_up` and the kernel's `follow_ups` section (the
+boomerang schedule), which only the selection step writes.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -49,6 +51,7 @@ from app.shared.engine.content_model import EffectParams
 from app.shared.engine.context import EffectTable
 from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
+from app.shared.engine.follow_ups import FollowUpsSection
 from app.shared.engine.goals import GoalsSection
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
@@ -93,6 +96,9 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     # Story 4.4: rule 8's triggers at the last two month-ends, written only through
     # `triggers.py`.
     ("triggers", TriggersSection, CORE_SECTION_ORDER + 9),
+    # Story 5.5: the boomerang follow-ups scheduled, written only by the selection step
+    # (AD-8).
+    ("follow_ups", FollowUpsSection, CORE_SECTION_ORDER + 10),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 

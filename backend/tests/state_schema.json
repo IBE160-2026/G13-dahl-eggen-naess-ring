@@ -317,6 +317,21 @@
         "title": "EndingRecord",
         "type": "object"
       },
+      "FollowUpsSection": {
+        "description": "The kernel section `follow_ups` (Story 5.5): every follow-up scheduled, in the\norder it was scheduled, with its status.",
+        "properties": {
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ScheduledFollowUp"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "FollowUpsSection",
+        "type": "object"
+      },
       "GameCore": {
         "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
         "properties": {
@@ -1218,6 +1233,85 @@
         "title": "ResultsSection",
         "type": "object"
       },
+      "ScheduledFollowUp": {
+        "description": "A follow-up on the schedule: the stored item, its opener, the month the opener was\nchosen in, the due month, and its status. `month` is the month it arrived or was\ndropped in, and `reason` why it was dropped.",
+        "properties": {
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Month"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "opener": {
+            "title": "Opener",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "flag_cleared",
+                  "no_fit",
+                  "no_month"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "source": {
+            "const": "library",
+            "default": "library",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "default": "waiting",
+            "enum": [
+              "waiting",
+              "arrived",
+              "dropped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "opener",
+          "opened",
+          "due"
+        ],
+        "title": "ScheduledFollowUp",
+        "type": "object"
+      },
       "SelectionSection": {
         "description": "The kernel section `selection`: the month it was made for and its event.",
         "properties": {
@@ -1626,6 +1720,9 @@
       },
       "draws": {
         "$ref": "#/$defs/DrawStore"
+      },
+      "follow_ups": {
+        "$ref": "#/$defs/FollowUpsSection"
       },
       "goals": {
         "$ref": "#/$defs/GoalsSection"

@@ -30,6 +30,7 @@ from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
+from app.shared.engine.follow_ups import FollowUpsSection, first_active_from
 from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import LedgerSection, open_month
 from app.shared.engine.pipeline import apply, check_sections
@@ -489,6 +490,62 @@ def test_the_summer_offer_arrives_with_a_full_cap_and_keeps_its_text_after_a_qui
     taken = apply(quit, summer, content, 7, kernel)
     assert [s.month for s in section(taken, WorkSection).summer_jobs] == [19]
     assert merged_facts(taken, kernel)["has_summer_job"] is True
+
+
+def _first_open_option(state: BaseModel, content: ContentSet, kernel: Kernel) -> int:
+    shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    return next(option.option for option in shown.event.options if not option.locked)  # type: ignore[attr-defined]
+
+
+def test_jonas_pays_back_in_the_first_active_month_at_or_after_the_drawn_due_month() -> None:
+    """Story 5.5's acceptance on library v1, through every slice: Jonas borrows in month 4
+    (E-006, «Låne Jonas pengene»), so the step schedules E-007 at month 5's opening with a
+    delay drawn at month 4. E-007 arrives in the first active month at or after the due
+    month and never before, and choosing it clears the flag."""
+    kernel = build_kernel()
+    content = load_content(CONTENT_ROOT, kernel.effect_table)
+    content = ContentSet(
+        configs={"v1": content.configs["v1"]}, libraries={"v1": content.libraries["v1"]}
+    )
+    state = _started(kernel, content)
+    for earlier in (LOOK, {"type": "gift_choice", "option": 0}):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    event_choice = next(a.model for a in kernel.actions if a.type == "event_choice")
+    while section(state, GameCore).current_month < 4:
+        state = apply(state, ContinueAction(type="continue", plan_version=0), content, 7, kernel)
+    state = with_event(state, "E-006")
+    state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+    assert "lent_money_to_jonas" in merged_facts(state, kernel)["content_flags"]  # type: ignore[operator]
+
+    arrived_in = None
+    while arrived_in is None and section(state, GameCore).current_month < 30:
+        plan = section(state, GameCore).plan_version
+        state = apply(state, ContinueAction(type="continue", plan_version=plan), content, 7, kernel)
+        month = section(state, GameCore).current_month
+        stored = open_event(state)
+        if stored is not None and stored.id == "E-007":
+            arrived_in = month
+            state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+        elif stored is not None:
+            option = _first_open_option(state, content, kernel)
+            state = apply(
+                state,
+                event_choice.model_validate({**EVENT_FIRST, "option": option}),
+                content,
+                7,
+                kernel,
+            )
+
+    delay = section(state, DrawStore).values["4:follow_up:delay:E-007"]
+    assert 2 <= delay <= 6
+    due = 4 + delay
+    figures = content.configs["v1"].figures
+    assert arrived_in == first_active_from(figures, due)
+    (item,) = section(state, FollowUpsSection).items
+    assert (item.id, item.opener, item.opened, item.due) == ("E-007", "E-006", 4, due)
+    assert (item.status, item.month) == ("arrived", arrived_in)
+    assert "lent_money_to_jonas" not in merged_facts(state, kernel)["content_flags"]  # type: ignore[operator]
 
 
 if __name__ == "__main__":

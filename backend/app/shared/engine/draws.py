@@ -65,6 +65,13 @@ def message_slot_key(slot: int) -> str:
     return f"selection:message:{slot}"
 
 
+def follow_up_delay_key(follow_up_id: str) -> str:
+    """The selection step's draw of a boomerang follow-up's delay from its opener's range,
+    stored at the month the opener was chosen in; the draw stores the delay in months,
+    the range's min plus the index (Story 5.5, FR-46c)."""
+    return f"follow_up:delay:{follow_up_id}"
+
+
 def unexpected_month_key(slot: int) -> str:
     """The `money` slice's draw of the month of the year's unexpected expense in `slot` (0
     first), stored at the year's first month, among the year's months no earlier slot took

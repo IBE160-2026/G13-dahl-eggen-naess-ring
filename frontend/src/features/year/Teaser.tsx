@@ -1,7 +1,8 @@
 // The teaser (FR-15; DESIGN «Locked post-it»), shared by the year end (surface 23, Story
 // 4.1) and the recap (surface 24, Story 4.3): the next age unlock as a yellow, locked post-it
 // with the name in Kalam and the age under it, and beside it the sentence with the price.
-// The ending teaser has no post-it. The recap adds what the player has (`have`, current +
+// The ending teaser and the boomerang hint (Story 5.5: an earlier choice comes back) have
+// no name, so no post-it: yellow always means locked. The recap adds what the player has (`have`, current +
 // savings) beside the price. Every text and figure is the engine's; only «Pris» and «Du
 // har» are the frontend's chrome labels.
 import type { PlayerView } from "@/shared/api/client";

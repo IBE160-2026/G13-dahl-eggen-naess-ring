@@ -1,7 +1,9 @@
 """The phone's message proposers (FR-55, Story 5.2), row by row of the spec's I/O matrix:
 goal 1's thresholds on exact amounts, the one savings-interest message, and the drawn
-messages. Story 5.3 adds the offer messages due by the FR-18 table. Proposers never draw
-or decide; the kernel's step is tested in `shared/tests/test_messages.py`.
+messages. Story 5.3 adds the offer messages due by the FR-18 table. Story 5.5 adds the
+follow-up proposer: one candidate per opener chosen with an option that sets its
+follow-up's flag. Proposers never draw or decide; the kernel's step is tested in
+`shared/tests/test_messages.py` and `shared/tests/test_follow_ups.py`.
 
 Each test builds a `KernelContext` by hand, with `life_goal` as a fact, and sets the
 ledger's balances and interest totals directly, as the ledger would hold them.
@@ -13,21 +15,24 @@ from typing import Any
 
 import pytest
 
+from app.features.phone.engine.follow_ups import propose_follow_ups
 from app.features.phone.engine.messages import (
     passed_threshold,
     propose_bank_messages,
     propose_drawn_messages,
     propose_offer_messages,
 )
-from app.shared.engine.content_model import Message
+from app.shared.engine.choices import ChoiceRecord, ChoicesSection
+from app.shared.engine.content_model import EffectParams, Message
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import default_facts
-from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.follow_ups import FollowUpCandidate
+from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.selection import ArrivedMessage, MessageCandidate, MessagesSection
-from app.shared.engine.state import new_state, with_section
-from app.shared.tests.engine_fixtures import config, library, offer_message
+from app.shared.engine.state import new_state, section, with_section
+from app.shared.tests.engine_fixtures import FOLLOW_UP_PAIR, config, library, offer_message
 
 NBSP = "\u00a0"
 KERNEL = KernelBuilder().build()
@@ -245,3 +250,95 @@ def test_two_rows_due_in_one_month_are_proposed_in_table_order() -> None:
         "M-050",
         "M-051",
     ]
+
+
+# --- the follow-up proposer (Story 5.5) -------------------------------------------------
+
+
+class _Money(EffectParams):
+    amount: int
+
+
+class _Flag(EffectParams):
+    flag: str
+    text: str
+
+    def flags_set(self) -> frozenset[str]:
+        return frozenset({self.flag})
+
+
+class _Cleared(EffectParams):
+    flag: str
+    text: str
+
+
+def _effects_kernel() -> Kernel:
+    """The effect kinds the fixtures' pair uses, typed by stand-in handlers (the real ones
+    are `life`'s): only `flag_set` sets a flag."""
+    builder = KernelBuilder()
+    builder.add_slice("stub")
+    for kind, params in (("money", _Money), ("flag_set", _Flag), ("flag_clear", _Cleared)):
+        builder.add_effect_handler(kind, params, lambda *_: True, lambda state, *_: state)
+    return builder.build()
+
+
+EFFECTS_KERNEL = _effects_kernel()
+
+
+def _pair_ctx() -> KernelContext:
+    return KernelContext(
+        content=library(extra_events=FOLLOW_UP_PAIR),
+        config=config(),
+        facts=MappingProxyType(dict(default_facts())),
+        draws=Draws(1),
+        effects=EFFECTS_KERNEL.effects,
+    )
+
+
+def _chosen(*records: tuple[int, str, int]) -> Any:
+    """Event choice records (month, event, option), in order."""
+    state = new_state(
+        KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    return with_section(
+        state,
+        ChoicesSection(
+            next_seq=len(records) + 1,
+            records=[
+                ChoiceRecord(
+                    seq=seq,
+                    month=month,
+                    event_id=event,
+                    event_version=1,
+                    option=option,
+                    stress=0,
+                    social=0,
+                )
+                for seq, (month, event, option) in enumerate(records, start=1)
+            ],
+        ),
+    )
+
+
+def test_an_opener_chosen_with_the_flag_option_proposes_its_follow_up() -> None:
+    proposed = propose_follow_ups(_chosen((1, "E-000", 0), (4, "E-010", 0)), _pair_ctx(), 5)
+    assert proposed == [FollowUpCandidate(id="E-011", version=1, opener="E-010", opened=4)]
+
+
+def test_the_openers_other_option_opens_nothing() -> None:
+    assert propose_follow_ups(_chosen((4, "E-010", 1)), _pair_ctx(), 5) == []
+
+
+def test_an_option_record_or_an_event_outside_a_pair_proposes_nothing() -> None:
+    """E-006 sets `lent_money` too, but has no boomerang; an open option's record isn't an
+    event's choice."""
+    state = _chosen((4, "E-006", 0))
+    records = section(state, ChoicesSection).records
+    option = records[0].model_copy(update={"event_id": "E-010", "kind": "option", "seq": 2})
+    state = with_section(state, ChoicesSection(next_seq=3, records=[*records, option]))
+    assert propose_follow_ups(state, _pair_ctx(), 5) == []
+
+
+def test_a_follow_up_already_chosen_isnt_proposed_again() -> None:
+    state = _chosen((4, "E-010", 0), (10, "E-011", 0))
+    assert propose_follow_ups(state, _pair_ctx(), 11) == []

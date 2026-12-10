@@ -1,11 +1,18 @@
 """The FR-18 age unlock table and the teaser's precedence (FR-15, FR-18; Story 4.1), and
 when an option is open and its offer is due (FR-18, NFR-7; Story 5.3), and the row an open
-option reads and its last month (Story 5.4)."""
+option reads and its last month (Story 5.4). Story 5.5 adds the boomerang hint between the
+unlock and the ending."""
+
+import uuid
+from typing import Any
 
 import pytest
 
 from app.shared.engine.content_model import UnlockRow
+from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
+from app.shared.engine.kernel import KernelBuilder
 from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.state import new_state, with_section
 from app.shared.engine.unlocks import (
     has_closed,
     has_opened,
@@ -56,8 +63,42 @@ def test_rows_for_another_goal_are_left_out() -> None:
     assert len(unlock_rows(config(), "experience")) == 11
 
 
-def test_the_teaser_table_is_unlock_then_the_ending() -> None:
-    assert [kind for kind, _ in TEASER_PRECEDENCE] == ["unlock", "ending"]
+def test_the_teaser_table_is_unlock_then_the_boomerang_hint_then_the_ending() -> None:
+    assert [kind for kind, _ in TEASER_PRECEDENCE] == ["unlock", "boomerang", "ending"]
+
+
+def _with_follow_up(status: str = "waiting") -> Any:
+    state = new_state(
+        KernelBuilder().build(),
+        playthrough_id=uuid.uuid4(),
+        config_version="v1",
+        library_version="v1",
+    )
+    item = ScheduledFollowUp(id="E-011", version=1, opener="E-010", opened=50, due=56)
+    return with_section(state, FollowUpsSection(items=[item.model_copy(update={"status": status})]))
+
+
+@pytest.mark.parametrize("month", [54, 55, 56, 58])
+def test_a_waiting_follow_up_gives_the_boomerang_hint_once_nothing_is_left_to_unlock(
+    month: int,
+) -> None:
+    teaser = teaser_for(library(), config(), month, "save_big", _with_follow_up())
+    assert teaser is not None and teaser.kind == "boomerang"
+    assert teaser.sentence == "Noe kommer tilbake."
+    # No name, age or price: nothing that hasn't arrived, and no locked post-it.
+    assert (teaser.option, teaser.name, teaser.age, teaser.price) == (None, None, None, None)
+
+
+def test_the_unlock_wins_over_the_boomerang_hint() -> None:
+    teaser = teaser_for(library(), config(), 53, "save_big", _with_follow_up())
+    assert teaser is not None and teaser.kind == "unlock"
+
+
+@pytest.mark.parametrize("status", ["arrived", "dropped"])
+def test_with_none_waiting_the_ending_wins(status: str) -> None:
+    teaser = teaser_for(library(), config(), 56, "save_big", _with_follow_up(status))
+    assert teaser is not None and teaser.kind == "ending"
+    assert teaser_for(library(), config(), 54, "save_big", _with_follow_up(status)) is None
 
 
 @pytest.mark.parametrize(
