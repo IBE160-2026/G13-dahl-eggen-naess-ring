@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `everyday_spending` that cost money (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-448
+version: 1
+kind: ending
+key: tip.everyday_spending_cost
+placeholders: []
+text: "Små kjøp hver uke blir store summer over et år."

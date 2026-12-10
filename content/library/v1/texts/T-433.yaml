@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism `tax` that
+# paid off (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-433
+version: 1
+kind: ending
+key: tip.tax_gain
+placeholders: []
+text: "Under frikortgrensen betaler du ingen skatt av lønna."

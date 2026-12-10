@@ -75,7 +75,8 @@ def test_valid_tree_starts_the_app_with_every_version(
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
     # teaser's 23 (Story 4.1), the recap's 7 (Stories 4.3 and 5.2), the phone's (Story 5.1)
     # and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the hub's two quiet sentences for one
-    # and adds the job view's (`work`), and Story 4.4 the ending's (`ending`).
+    # and adds the job view's (`work`), Story 4.4 the ending's (`ending`), and Story 4.5
+    # the ending's three choices with their tips by mechanism and sign.
     texts = 54 + len(MONEY_TEXTS) + 37 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
@@ -1019,6 +1020,30 @@ def test_a_gift_mechanism_must_be_in_the_lists(tree: Tree) -> None:
     assert errors_of(tree) == [
         f"{GIFT}: mechanisms: 'no_such_mechanism' isn't a mechanism in lists.yaml"
     ]
+
+
+def test_a_listed_mechanism_needs_the_endings_tips(tree: Tree) -> None:
+    """Story 4.5: the ending's tips are written for the ten mechanisms (FR-42), so a
+    mechanism outside them fails `lists.yaml`."""
+    tree.library["lists"]["mechanisms"].append("lottery")
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: mechanisms[2]: 'lottery' isn't one of the ten mechanisms the "
+        "ending's tips are written for"
+    ]
+
+
+def test_activity_kinds_load_with_their_names_and_are_unique(tree: Tree) -> None:
+    """Story 4.5 reads `lists.activity_kinds` (Story 6.1 fills it); a library without the
+    list has none."""
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].lists.activity_kinds == []
+    kinds = [{"id": "concerts", "name": "Konserter og arrangementer"}]
+    tree.library["lists"]["activity_kinds"] = kinds
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert [(k.id, k.name) for k in library.lists.activity_kinds] == [
+        ("concerts", "Konserter og arrangementer")
+    ]
+    tree.library["lists"]["activity_kinds"] = kinds * 2
+    assert any("activity kind" in error for error in errors_of(tree))
 
 
 def test_a_year_in_a_gift_result_fails(tree: Tree) -> None:

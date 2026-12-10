@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `everyday_spending` that paid off (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-449
+version: 1
+kind: ending
+key: tip.everyday_spending_gain
+placeholders: []
+text: "Litt mindre forbruk hver måned blir mye over fem år."

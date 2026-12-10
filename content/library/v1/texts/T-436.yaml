@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `fixed_costs` that cost money (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-436
+version: 1
+kind: ending
+key: tip.fixed_costs_cost
+placeholders: []
+text: "Faste utgifter kommer hver måned, så de koster mer enn de ser ut til."

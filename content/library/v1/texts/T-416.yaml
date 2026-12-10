@@ -1,0 +1,9 @@
+# Surface 25, the ending: the line when another option would have changed no money
+# (FR-39); the wellbeing difference follows it when there is one. (Story 4.5.) A draft
+# the group may polish.
+id: T-416
+version: 1
+kind: ending
+key: line.none
+placeholders: []
+text: "Et annet valg her hadde ikke endret pengene dine."

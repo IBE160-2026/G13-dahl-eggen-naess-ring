@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice that only changed wellbeing (FR-42).
+# (Story 4.5.) A draft the group may polish.
+id: T-420
+version: 1
+kind: ending
+key: tip.wellbeing
+placeholders: []
+text: "Penger er ikke alt: tid med venner og hvile teller også."

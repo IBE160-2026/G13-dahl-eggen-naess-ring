@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `consumer_loans` that cost money (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-438
+version: 1
+kind: ending
+key: tip.consumer_loans_cost
+placeholders: []
+text: "Et forbrukslån koster renter så lenge det ikke er betalt."
