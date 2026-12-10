@@ -160,6 +160,11 @@ No earlier triage logs exist for this story. Layers: intent alignment (IA), blin
   - `false` `reject` EC7: the spec's refusal order puts «not open» before «spent» — every case refuses with the same `invalid_option`, and `require_open` now runs first anyway.
   - `low` `patch` VG1: the bank's pending `take_option` (Flytt keeps its label, locked) has no test — added to `BankStatus.test.tsx`.
 
+### 2026-12-10 — Etter merge (/code-review)
+- A review of the stories merged after 5.4 (#372–#376) found one 5.4 leftover; fixed on `fiks/review-etter-merge`.
+- findings:
+  - `[low]` `[patch]` (doc) Etter merge (/code-review, 2026-12-10): `explain/engine/view.py`'s module docstring and `test_explain.py`'s test docstring still said the item's name comes «from the pinned library at the stored version», but EC4's patch looks the option up by id alone, like the event branch. Both docstrings now say it is looked up by id in the pinned library and the record's `event_version` isn't checked. No code changes.
+
 ## Design Notes
 
 ```python

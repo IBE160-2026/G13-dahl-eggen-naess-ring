@@ -378,8 +378,8 @@ def test_every_named_choice_exists_in_the_playthrough() -> None:
 
 
 def test_an_open_option_taken_is_named_by_its_item() -> None:
-    """Story 5.4: an `option` record names the open option's name, from the pinned library
-    at the stored version (the fixtures' experience)."""
+    """Story 5.4: an `option` record names the open option's name, looked up by its id in
+    the pinned library (the fixtures' experience)."""
     state = _started()
     state = ledger.receive(state, 60_000, cause=GIFT, flow_class="in", part="other")
     state, seq = record_choice(
