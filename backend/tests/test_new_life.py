@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.shared.api.errors import MESSAGES, ErrorCode
 from tests.conftest import SqlRunner
-from tests.helpers import avatar_body, end_early_body, gift_body, sign_up, start_body
+from tests.helpers import avatar_body, complete, end_early_body, gift_body, sign_up, start_body
 
 ACTIONS = "/api/game/actions"
 
@@ -37,14 +37,6 @@ def past_gift(client: TestClient) -> dict[str, Any]:
     state = started(client)
     state = post(client, avatar_body(state["playthrough_id"]))
     return post(client, gift_body(state["playthrough_id"], 0))
-
-
-def complete(sql: SqlRunner, playthrough_id: str) -> None:
-    sql(
-        "UPDATE playthroughs SET status = 'completed', "
-        "state = jsonb_set(state, '{core,status}', '\"completed\"') WHERE id = :id",
-        id=uuid.UUID(playthrough_id),
-    )
 
 
 def snapshot(sql: SqlRunner, playthrough_id: str) -> tuple[Any, ...]:
@@ -220,12 +212,14 @@ def test_end_early_on_a_finished_life_is_game_ended_and_a_repeat_replays(
     again = client.post(ACTIONS, json=body)
     assert again.status_code == 200, again.text
     assert again.json()["result"] == {"result_id": None, "replayed": True}
+    assert again.json()["state"]["status"] == "ended"
     response = client.post(ACTIONS, json=end_early_body(state["playthrough_id"]))
     assert_refused(response, 409, ErrorCode.game_ended, ended)
+    assert snapshot(sql, state["playthrough_id"]) == before
 
     complete(sql, state["playthrough_id"])
     completed = client.get("/api/game").json()["state"]
+    before = snapshot(sql, state["playthrough_id"])
     response = client.post(ACTIONS, json=end_early_body(state["playthrough_id"]))
     assert_refused(response, 409, ErrorCode.game_ended, completed)
-    rows, logs = snapshot(sql, state["playthrough_id"])
-    assert logs == before[1]
+    assert snapshot(sql, state["playthrough_id"]) == before

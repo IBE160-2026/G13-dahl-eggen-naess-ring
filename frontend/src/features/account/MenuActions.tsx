@@ -3,26 +3,30 @@
 // Surface 26, «Meny» (FR-1, FR-4, FR-5, FR-44, UX-DR33; mockup V.meny). Story 1.4 builds the
 // information row and the two logouts, Story 1.6 the nickname row and its sheet, Story 1.7 the
 // «Slett bruker» row and its sheet, Story 1.10 the «Endre passord» row and its sheet, Story
-// 4.6 the «Start et nytt liv» row and its sheet (below). /meny is a game route: it checks the session once on load,
-// and a 401 ends on the login page. The same GET /api/game gives the nickname row its value;
-// until it answers, the row is locked. After a nickname change it is fetched once more. The
-// logouts, the deletion and the password change share one flight: while one is pending, every
-// row is locked, and none is ever retried by itself (AD-18). A lost logout or deletion is never
-// taken as done: one GET /api/game decides, and only a 401 counts as logged out. While a
-// request is in flight, one status line under the rows says why the rows are locked, and every
-// locked row points at it with aria-describedby (#210; LockedButton's visible reason). If the
-// first GET fails, the same line says why the «Kallenavn» row stays locked.
+// 4.6 the «Start et nytt liv» row and its sheet (below). /meny is a game route: it checks the
+// session once on load, and a 401 ends on the login page. The same GET /api/game gives the
+// nickname row its value; until it answers, the row is locked. After a nickname change it is
+// fetched once more. The logouts, the deletion and the password change share one flight: while
+// one is pending, every row is locked, and none is ever retried by itself (AD-18). A lost
+// logout or deletion is never taken as done: one GET /api/game decides, and only a 401 counts
+// as logged out. While a request is in flight, one status line under the rows says why the
+// rows are locked, and every locked row points at it with aria-describedby (#210;
+// LockedButton's visible reason). If the first GET fails, the same line says why the
+// «Kallenavn» row stays locked.
 //
 // Story 4.6 (FR-43, UX-DR33): «Start et nytt liv» shows once the game store holds a life that
 // is active past setup, completed or ended (the page's GET feeds the store); it is hidden with
 // no life and during the setup steps, where ending early is refused. On an active life it
 // opens a confirm sheet (mockup `nytt`): «Start på nytt» sends `end_early` through the game
 // client, the sheet can't close while it saves and the button reads «Lagrer …», and once it is
-// sent the player goes to /hjem, where the ended life shows the start screens. A refusal or a
-// failure keeps the sheet open with the client's chrome line. On a completed or ended life the
-// row only sets the page session's `playAgain` and goes to /hjem: only the life-goal screen
-// sends the start (AD-17). The row is locked while offline, while a game action is out and
-// while the menu's own flight is out; the status line says why.
+// sent the player goes to /hjem, where the ended life shows the start screens. The sheet is
+// open only while the held life is active past setup, so it closes once the life has ended
+// (or another device changed it) and never sends twice. A refusal or a lost request keeps it
+// open with the client's chrome line; any other outcome closes it. On a completed or ended
+// life the row only sets the page session's `playAgain` and goes to /hjem: only the life-goal
+// screen sends the start (AD-17). The row is locked while a game action or the menu's own
+// flight is out, and offline on an active life (a finished life's row sends nothing); the
+// status line says why.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -108,7 +112,9 @@ export function MenuActions() {
   const newLifeShown =
     view !== null && (lifeOver || (view.status === "active" && !SETUP_STEPS.has(view.pending)));
   const endingEarly = game.pendingAction?.action.type === "end_early";
-  const newLifeLocked = pending || game.offline || game.pendingAction !== null;
+  // Offline only locks the row on an active life: on a finished one it sends nothing.
+  const newLifeOffline = game.offline && !lifeOver;
+  const newLifeLocked = pending || newLifeOffline || game.pendingAction !== null;
 
   useEffect(() => {
     // The game route's session check, once per page (also under development double effects).
@@ -232,8 +238,11 @@ export function MenuActions() {
       router.replace("/hjem");
     } else if (outcome === "logged-out") {
       router.replace(LOGGED_OUT_HREF);
-    } else {
+    } else if (outcome === "refused" || outcome === "transport") {
       setNewLifeFailed(true);
+    } else {
+      // Dropped (the game moved on), busy, offline or aborted: nothing to say in the sheet.
+      setNewLifeOpen(false);
     }
   }
 
@@ -248,7 +257,7 @@ export function MenuActions() {
   if (pending) status = WAITING_FOR_ANSWER;
   else if (nickname === null && firstGame === "loading") status = LOADING_NICKNAME;
   else if (nickname === null && firstGame === "failed") status = NICKNAME_FAILED;
-  else if (newLifeShown && game.offline) status = OFFLINE_MESSAGE;
+  else if (newLifeShown && newLifeOffline) status = OFFLINE_MESSAGE;
   else if (newLifeShown && game.pendingAction !== null) status = WAITING_FOR_ANSWER;
   const describedBy = status === null ? undefined : statusId;
   // Locked rows read the status line; unlocked rows carry neither attribute.
@@ -415,7 +424,7 @@ export function MenuActions() {
       />
 
       <Sheet
-        open={newLifeOpen}
+        open={newLifeOpen && newLifeShown && !lifeOver}
         onClose={() => setNewLifeOpen(false)}
         title={NEW_LIFE_TITLE}
         describedBy={newLifeId}

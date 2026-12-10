@@ -1485,6 +1485,80 @@ describe("/meny: «Start et nytt liv» (Story 4.6)", () => {
     expect(sendAction).not.toHaveBeenCalled();
   });
 
+  it("closes the sheet once the held life is no longer active past setup, so it never sends twice", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    await renderMenu();
+    await openSheet(user);
+    act(() => setGame({ envelope: envelope({ ...HUB_VIEW, status: "ended" }) }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("a logged-out outcome goes to the login page", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockResolvedValue("logged-out");
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/logg-inn?utlogget=1");
+  });
+
+  it("a dropped end-early closes the sheet with no line", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockResolvedValue("dropped");
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("still trying, the button says so and «Prøv igjen» retries now", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockImplementation((action) => {
+      setGame({ pendingAction: { action, request: {} as never, stillTrying: false } });
+      return new Promise(() => {});
+    });
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    act(() =>
+      setGame({
+        pendingAction: { action: { type: "end_early" }, request: {} as never, stillTrying: true },
+      }),
+    );
+    expect(within(sheet).getByRole("button", { name: "Prøver fortsatt …" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Prøv igjen" }));
+    expect(retryNow).toHaveBeenCalledOnce();
+  });
+
+  it("never shows a chrome line that was in the store before the sheet opened", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    gameStore.state = { ...gameStore.state, chrome: "En gammel linje." };
+    await renderMenu();
+    const sheet = await openSheet(user);
+    expect(within(sheet).queryByText("En gammel linje.")).toBeNull();
+  });
+
+  it("on a completed life works offline: it sends nothing", async () => {
+    const user = userEvent.setup();
+    holding(COMPLETED_VIEW);
+    gameStore.state = { ...gameStore.state, offline: true };
+    await renderMenu();
+    expect(newLifeRow()).not.toHaveAttribute("aria-disabled");
+    await user.click(newLifeRow());
+    expect(playAgain).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
+  });
+
   it("is locked while offline, and the status line says why", async () => {
     const user = userEvent.setup();
     holding(HUB_VIEW);

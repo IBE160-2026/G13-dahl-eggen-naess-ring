@@ -172,6 +172,16 @@ def end_early_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dic
     return body
 
 
+def complete(sql: SqlRunner, playthrough_id: str) -> None:
+    """A prepared completed life (Story 4.6): the row's status and the state's `core.status`,
+    since playing 60 months through the API is beyond these tests."""
+    sql(
+        "UPDATE playthroughs SET status = 'completed', "
+        "state = jsonb_set(state, '{core,status}', '\"completed\"') WHERE id = :id",
+        id=uuid.UUID(playthrough_id),
+    )
+
+
 def prepare_event(sql: SqlRunner, playthrough_id: str, event_id: str, version: int = 1) -> None:
     """Stores `event_id` as the current month's event in AD-8's stored-item shape, as the
     selection step (Story 2.6) stores a drawn one; for tests that need a given event in

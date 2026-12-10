@@ -34,6 +34,7 @@ from tests.conftest import SqlRunner
 from tests.helpers import (
     PASSWORD,
     avatar_body,
+    complete,
     continue_body,
     end_early_body,
     event_body,
@@ -338,15 +339,6 @@ def test_a_completed_life_is_recorded_with_its_goal(
     net = sum(account["amount"] for account in state["bank"]["accounts"])
     assert (entry["ending"], entry["net_savings_at_20"]) == (state["year"]["ending"]["kind"], net)
     assert entry["ending"] in ("loss", "real_win", "hollow_win", "not_reached")
-
-
-def complete(sql: SqlRunner, playthrough_id: str) -> None:
-    """A prepared completed life (Story 4.6's tests): the row's and the state's status."""
-    sql(
-        "UPDATE playthroughs SET status = 'completed', "
-        "state = jsonb_set(state, '{core,status}', '\"completed\"') WHERE id = :id",
-        id=uuid.UUID(playthrough_id),
-    )
 
 
 def start_again(client: TestClient, old: str) -> dict[str, Any]:
