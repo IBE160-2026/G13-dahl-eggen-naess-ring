@@ -820,7 +820,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "info" | "event";
+            kind: "info" | "offer" | "event";
             /** Sender Name */
             sender_name: string;
             /** Sender Initial */

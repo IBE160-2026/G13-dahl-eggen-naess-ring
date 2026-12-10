@@ -578,6 +578,7 @@
         "properties": {
           "category": {
             "enum": [
+              "offer",
               "bank",
               "invitation",
               "info"
