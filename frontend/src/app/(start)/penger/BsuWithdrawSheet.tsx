@@ -5,8 +5,11 @@
 // and the engine's sentence that the BSU closes for the rest of the game. The safe choice
 // comes first, as in «Crisis check»: «Avbryt», then «Ta ut hele BSU-en». While the
 // withdrawal saves the sheet can't be closed and the button reads «Lagrer …» (then «Prøver
-// fortsatt …» with «Prøv igjen»); offline it is locked, described by the offline bar. Every
-// figure and the sentence come from the view (AD-13); the labels are UI chrome.
+// fortsatt …» with «Prøv igjen»); offline it is locked, described by the offline bar. Offline
+// while it saves, ×, Esc and the scrim close the sheet again (review of #349, D1): the
+// withdrawal keeps trying behind it, and the offline bar has its own «Prøv igjen». «Avbryt»
+// stays locked, since it would not cancel the withdrawal. Every figure and the sentence come
+// from the view (AD-13); the labels are UI chrome.
 import type { PlayerView } from "@/shared/api/client";
 import { SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
@@ -52,7 +55,7 @@ export function BsuWithdrawSheet({
       open={open}
       onClose={onClose}
       title={WITHDRAW_TITLE}
-      lockedBy={saving ? WITHDRAW_BUTTON_ID : undefined}
+      lockedBy={saving && !offline ? WITHDRAW_BUTTON_ID : undefined}
     >
       <dl className={styles.withdrawFigures}>
         <div className={styles.withdrawLine}>

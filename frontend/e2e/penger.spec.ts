@@ -325,13 +325,25 @@ test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole
   });
   await sheet.getByRole("button", { name: "Ta ut hele BSU-en" }).click();
   await expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeVisible();
+  // The dialog's close events are counted: a guard that failed would close it and the sheet
+  // would open it again, which toBeVisible alone can't tell from never closing.
+  await page.evaluate(() => {
+    const counted = window as Window & { sheetCloses?: number };
+    counted.sheetCloses = 0;
+    document.querySelector("dialog[open]")?.addEventListener("close", () => {
+      counted.sheetCloses = (counted.sheetCloses ?? 0) + 1;
+    });
+  });
   for (let press = 0; press < 4; press += 1) await page.keyboard.press("Escape");
-  await expect(sheet.getByRole("button", { name: "Lukk" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  const close = sheet.getByRole("button", { name: "Lukk" });
+  await expect(close).toHaveAttribute("aria-disabled", "true");
+  // force: Playwright waits for an aria-disabled button to unlock, and offline it would.
+  await close.click({ force: true });
   await page.mouse.click(5, 5);
   await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { sheetCloses?: number }).sheetCloses)).toBe(
+    0,
+  );
   await expectNoSeriousAxeFindings(page);
   release();
   await expect(sheet).toBeHidden();
