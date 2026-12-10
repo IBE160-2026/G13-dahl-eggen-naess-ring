@@ -1,0 +1,8 @@
+# Surface 25, the ending: the heading when the goal wasn't reached, never framed as a
+# failure (NFR-8). (Story 4.4.) A draft the group may polish.
+id: T-363
+version: 1
+kind: ending
+key: heading.not_reached
+placeholders: []
+text: "Målet ble ikke nådd denne gangen"

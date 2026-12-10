@@ -34,11 +34,23 @@ describe("gateFor", () => {
     ["hub", "a quiet month after continue", envelope(QUIET_VIEW)],
     ["event", "an active month's drawn event after continue", envelope(APRIL_EVENT_VIEW)],
     ["hub", "an active month once its event is chosen", envelope(APRIL_DONE_VIEW)],
-    ["hub", "a completed life (until the ending, Story 4.4)", envelope(COMPLETED_VIEW)],
+    ["ending", "a completed life (Story 4.4)", envelope(COMPLETED_VIEW)],
     ["yearEnd", "December with nothing pending", envelope(YEAR_END_VIEW)],
     ["yearEnd", "month 60, the last December", envelope(LAST_MONTH_VIEW)],
   ] as const)("is %s for %s", (gate, _, env) => {
     expect(gateFor(env)).toBe(gate);
+  });
+
+  describe("the ending (Story 4.4)", () => {
+    const session = newPageSession(PLAYTHROUGH_ID);
+
+    it("comes right after the start screens: before a recap, a shown result and the year end", () => {
+      const completed = envelope(COMPLETED_VIEW);
+      expect(gateFor(completed, { ...session, recapDue: true })).toBe("ending");
+      expect(gateFor(completed, { ...session, shownResult: RESULT_ID })).toBe("ending");
+      expect(gateFor(envelope({ ...COMPLETED_VIEW, year_end: true }), session)).toBe("ending");
+      expect(gateFor(envelope({ ...COMPLETED_VIEW, status: "ended" }), session)).toBe("start");
+    });
   });
 
   it("puts the start ahead of any pending step", () => {
@@ -139,7 +151,7 @@ describe("gateFor", () => {
 });
 
 describe("FULL_SCREEN_GATES (Story 3.1)", () => {
-  it("are the start, the setup steps and the recap: the result, event and hub gates keep the tabs", () => {
-    expect([...FULL_SCREEN_GATES].sort()).toEqual(["recap", "setup", "start"]);
+  it("are the start, the ending, the setup steps and the recap: the result, event and hub gates keep the tabs", () => {
+    expect([...FULL_SCREEN_GATES].sort()).toEqual(["ending", "recap", "setup", "start"]);
   });
 });

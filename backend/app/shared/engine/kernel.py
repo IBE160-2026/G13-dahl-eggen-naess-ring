@@ -27,6 +27,7 @@ play through the pipeline. Story 3.1 adds the view rows
 kernel defines (`ROW_SLOTS`; first «Denne måneden»'s chips on Hjem, `hub_month`). The
 others come with the stories that first need them. Story 5.2 adds the proposer kind
 `message` and the kernel's `messages` section, which only the selection step writes.
+Story 4.4 adds the kernel's `triggers` section and its continue-phase step (rule 8).
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -58,6 +59,7 @@ from app.shared.engine.selection import (
     SelectionSection,
 )
 from app.shared.engine.state import CORE, GameCore
+from app.shared.engine.triggers import TriggersSection
 from app.shared.engine.view import (
     HUB_MONTH,
     HUB_SUMMARY,
@@ -88,6 +90,9 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("messages", MessagesSection, CORE_SECTION_ORDER + 7),
     # Story 3.6: rule 13's window and check, written only through `goals.py`.
     ("goals", GoalsSection, CORE_SECTION_ORDER + 8),
+    # Story 4.4: rule 8's triggers at the last two month-ends, written only through
+    # `triggers.py`.
+    ("triggers", TriggersSection, CORE_SECTION_ORDER + 9),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -100,8 +105,10 @@ _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 # The kernel step `wellbeing` follows the planned activities (rule 12, Story 2.7; together
 # they are AD-4's `apply_plan`). Story 3.6 adds `record_month_end` after the close
 # (`goals.record_month_end`, from month 49) and `goal_check` after month 60, before the
-# ending (`goals.check`, stored as `goal_result`, which Story 4.4's ending reads). Rule 8
-# joins before the close with Epic 7.
+# ending (`goals.check`, stored as `goal_result`, which the ending reads). Story 4.4 adds
+# the kernel step `triggers` before the close (rule 8, `triggers.record_triggers`: the
+# triggers true at the month's end, which the loss check after month 60 reads); the
+# `ending` slot is `year`'s (Story 4.4).
 OPEN, CONTINUE, AFTER_LAST = "open", "continue", "after_last"
 SLOT, KERNEL_STEP = "slot", "kernel_step"
 MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
@@ -117,6 +124,7 @@ MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
     (CONTINUE, SLOT, "planned_activities"),
     (CONTINUE, KERNEL_STEP, "wellbeing"),
     (CONTINUE, SLOT, "december_bsu"),
+    (CONTINUE, KERNEL_STEP, "triggers"),
     (CONTINUE, KERNEL_STEP, "close_month"),
     (CONTINUE, KERNEL_STEP, "record_month_end"),
     (AFTER_LAST, KERNEL_STEP, "goal_check"),

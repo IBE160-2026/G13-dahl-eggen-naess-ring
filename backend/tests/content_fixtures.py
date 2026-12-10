@@ -5,7 +5,7 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`,
-`phone`, `explain` and `work`, a room with one layer, `moped`, in two states (Story 8.1),
+`phone`, `explain`, `work` and `ending`, a room with one layer, `moped`, in two states (Story 8.1),
 and one info message from Emma (Story 5.1) with the bank messages every library needs
 (Story 5.2). Like
 test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
@@ -28,6 +28,7 @@ from app.shared.engine.content_model import OPTION_RULES, ConfigFigures
 from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
     EFFECT_KINDS,
+    ENDING_TEXTS,
     EVENT_TEXTS,
     EXPENSE_KINDS,
     EXPENSES,
@@ -258,7 +259,7 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

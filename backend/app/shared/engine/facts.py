@@ -84,6 +84,9 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "average_wage_3m": FactDeclaration("average_wage_3m", "Fraction", Fraction(0)),
         # The experience goal's purchase is made (rule 13); no provider until its story.
         "experience_bought": FactDeclaration("experience_bought", "bool", False),
+        # The ending stored after month 60 (FR-41, Story 4.4), provided by `year`: `loss`,
+        # `real_win`, `hollow_win` or `not_reached`; None before it is stored.
+        "ending": FactDeclaration("ending", "EndingKind | None", None),
         # The open month's wage in whole kroner when all three months of rule 8 paid one
         # above 0, else None; provided by `work` (Story 6.3).
         "steady_monthly_wage": FactDeclaration("steady_monthly_wage", "int | None", None),

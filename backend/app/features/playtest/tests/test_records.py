@@ -187,3 +187,46 @@ def test_an_entry_stored_before_3_6_validates_without_net_savings() -> None:
     after = state(60, "completed", playthrough_id=playthrough_id)
     later = apply(record, after, after, T0 + timedelta(minutes=1))
     assert later.playthroughs[0].net_savings_at_20 is None
+
+
+def test_the_action_that_completes_the_life_records_the_ending() -> None:
+    """#299 (Story 4.4): the fact `ending` after the completing action, kept after."""
+    playthrough_id = uuid.uuid4()
+    last = state(60, playthrough_id=playthrough_id)
+    first = updated(None, created_at=T0, before=None, after=last, goal="save_big", now=T0, day=DAY)
+    assert first.playthroughs[0].ending is None
+    done = state(60, "completed", playthrough_id=playthrough_id)
+    completed = updated(
+        first,
+        created_at=T0,
+        before=last,
+        after=done,
+        goal="save_big",
+        now=T0 + timedelta(minutes=1),
+        day=DAY,
+        ending="hollow_win",
+    )
+    assert completed.playthroughs[0].ending == "hollow_win"
+    # A later action keeps it; an action that doesn't complete never sets it.
+    again = updated(
+        completed,
+        created_at=T0,
+        before=done,
+        after=done,
+        goal="save_big",
+        now=T0 + timedelta(minutes=2),
+        day=DAY,
+        ending="loss",
+    )
+    assert again.playthroughs[0].ending == "hollow_win"
+    active = updated(
+        None,
+        created_at=T0,
+        before=None,
+        after=last,
+        goal="save_big",
+        now=T0,
+        day=DAY,
+        ending="loss",
+    )
+    assert active.playthroughs[0].ending is None

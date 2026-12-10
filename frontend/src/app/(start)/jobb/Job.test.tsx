@@ -219,7 +219,9 @@ describe("/jobb (surface 16)", () => {
   });
 
   it("a finished life locks «Ta jobben» with the engine's reason", async () => {
-    await showJob(COMPLETED_VIEW);
+    // A completed life is sent to the ending (Story 4.4), so ci-ferdig's job part is shown
+    // on an active view, as the bank's finished-life tests do.
+    await showJob({ ...APRIL_DONE_VIEW, job: COMPLETED_VIEW.job });
     const reason = COMPLETED_VIEW.job!.offers[0].locked_reason!;
     for (const button of screen.getAllByRole("button", { name: "Ta jobben" })) {
       expect(button).toHaveAttribute("aria-disabled", "true");
@@ -229,6 +231,12 @@ describe("/jobb (surface 16)", () => {
 
   it("sends the player to /hjem under a full-screen gate", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    render(<JobStatus />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
+  });
+
+  it("sends a completed life to /hjem, where the ending shows (Story 4.4)", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
     render(<JobStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
   });

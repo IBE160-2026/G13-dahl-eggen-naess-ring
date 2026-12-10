@@ -1,0 +1,9 @@
+# Surface 25, the ending: the note when the current account was first below 0 at the end
+# of month 60: no loss, but the ending names it (FR-41). Epic 7 adds the card's and the
+# loans' notes. (Story 4.4.) A draft the group may polish.
+id: T-379
+version: 1
+kind: ending
+key: note.below_zero
+placeholders: []
+text: "Brukskontoen var i minus da du fylte 20."
