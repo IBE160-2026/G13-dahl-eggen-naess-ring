@@ -1,0 +1,11 @@
+# Unexpected expense (FR-24, Story 3.5). The yearly workshop service, drawn only while
+# the player owns a moped (Rule Set «Moped service»).
+# Charged once in its drawn month at rule 1's step, under system:unexpected_expense.
+id: U-002
+version: 1
+kind: moped_service
+amount: price_moped_service
+age: {from: 16y0m, to: 19y11m}
+requires_flags: [owns_moped]
+cause: unexpected_expense
+text: "Mopedservice"

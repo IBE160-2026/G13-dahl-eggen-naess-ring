@@ -6,8 +6,8 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`
 and `phone`, a room with one layer, `moped`, in two states (Story 8.1), and one info
-message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2).
-Edit the dicts before `write()` to plant a problem.
+message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2), and
+v1's five unexpected expenses (Story 3.5). Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -26,6 +26,8 @@ from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
     EFFECT_KINDS,
     EVENT_TEXTS,
+    EXPENSE_KINDS,
+    EXPENSES,
     EXPLAIN_TEXTS,
     GIFT_TEXTS,
     HUB_TEXTS,
@@ -94,6 +96,7 @@ _VALUES: dict[str, Any] = {
     "messages_per_month": 3,
     "info_messages_per_month": 1,
     "interest_message_threshold": 50,
+    "unexpected_expenses_per_year": 1,
     "check_min_regular_events": 2,
     "check_min_events_per_year": 1,
     "check_min_boomerang_pairs": 1,
@@ -148,6 +151,7 @@ def lists() -> dict[str, Any]:
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),
         "room_layers": ["moped"],
+        "expense_kinds": deepcopy(EXPENSE_KINDS),
     }
 
 
@@ -298,6 +302,11 @@ def room_state(
     return base | extra
 
 
+def expenses() -> dict[str, dict[str, Any]]:
+    """v1's unexpected expenses (Story 3.5): the general phone screen and the moped's four."""
+    return deepcopy(EXPENSES)
+
+
 def room() -> dict[str, dict[str, Any]]:
     return {
         "R-001": room_state("R-001", "moped", "none", blocks=["owns_moped"]),
@@ -322,6 +331,7 @@ class Tree:
                 "texts": texts(),
                 "room": room(),
                 "messages": messages(),
+                "expenses": expenses(),
             }
         }
 
@@ -348,6 +358,8 @@ class Tree:
                 dump(folder / "room" / f"{stem}.yaml", item)
             for stem, item in library.get("messages", {}).items():
                 dump(folder / "messages" / f"{stem}.yaml", item)
+            for stem, item in library.get("expenses", {}).items():
+                dump(folder / "expenses" / f"{stem}.yaml", item)
         return self.root
 
 

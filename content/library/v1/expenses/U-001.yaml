@@ -1,0 +1,11 @@
+# Unexpected expense (FR-24, Story 3.5). A general expense: no flags and every age, so
+# the yearly draw and the fallback for an expense that no longer fits always find one
+# (PRD addendum «Unexpected expense schema»).
+# Charged once in its drawn month at rule 1's step, under system:unexpected_expense.
+id: U-001
+version: 1
+kind: phone_screen
+amount: price_phone_screen
+age: {from: 15y0m, to: 19y11m}
+cause: unexpected_expense
+text: "Mobilskjermen knuste"

@@ -389,6 +389,45 @@ unlock_table:
   seen: 2026-12-08
   status: settled
 
+# --- unexpected expenses (FR-24, Story 3.5) --------------------------------------
+# How many a game year draws, and the moped expenses' prices; the phone screen's is
+# price_phone_screen. Each expense in library/vN/expenses/ names its price figure.
+
+unexpected_expenses_per_year:
+  value: 1
+  rule_set_row: Unexpected expenses
+  source: "Game design, PRD FR-24; month 1 left out in #123 (2026-11-29)"
+  seen: 2026-12-10
+  status: tuning
+
+price_moped_service:
+  value: 2900
+  rule_set_row: Moped service
+  source: "MC Service AS, verksted page, 2026/27 season: «moped og scooter normalt ca. kr 2.900» (re-read 2026-11-29); close to Moto Sapiens «Liten service/årsservice: 2200kr + deler» and Fixa «rundt 2000 kr» (2026-11-30)"
+  seen: 2026-11-29
+  status: sourced
+
+price_moped_tyre:
+  value: 1700
+  rule_set_row: Moped repairs
+  source: "MC Butikken scooter tyre NOK 899, plus Örebro MC Service's working time for a rear tyre (SEK 850 at SEK 1,100 an hour) at Moto Sapiens' NOK 1,100 an hour, rounded to NOK 100 (research prices-moped-repairs-2026-11-30; #43)"
+  seen: 2026-11-30
+  status: sourced
+
+price_moped_brake_pads:
+  value: 800
+  rule_set_row: Moped repairs
+  source: "MC Butikken brake pads NOK 245 (median of seven), plus Örebro MC Service's working time (SEK 550 at SEK 1,100 an hour) at Moto Sapiens' NOK 1,100 an hour, rounded to NOK 100 (research prices-moped-repairs-2026-11-30; #43)"
+  seen: 2026-11-30
+  status: sourced
+
+price_moped_drive_belt:
+  value: 800
+  rule_set_row: Moped repairs
+  source: "MC Butikken drive belt NOK 299, plus Örebro MC Service's working time (SEK 550 at SEK 1,100 an hour) at Moto Sapiens' NOK 1,100 an hour, rounded to NOK 100 (research prices-moped-repairs-2026-11-30; #43)"
+  seen: 2026-11-30
+  status: sourced
+
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------
 # Not Rule Set rows: PRD FR-17 sets them as configuration.
 
