@@ -2357,7 +2357,8 @@
             "enum": [
               "part_time_job",
               "part_time_job_after_school",
-              "full_time_job"
+              "full_time_job",
+              "summer_job"
             ],
             "title": "Option"
           },
@@ -2376,6 +2377,17 @@
           "terms": {
             "type": "string",
             "title": "Terms"
+          },
+          "cut_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut Text"
           },
           "starts_text": {
             "type": "string",
@@ -2414,13 +2426,14 @@
           "workplace",
           "role",
           "terms",
+          "cut_text",
           "starts_text",
           "replaces_text",
           "preview",
           "locked_reason"
         ],
         "title": "JobOfferView",
-        "description": "A job the player can take now (FR-47, FR-48)."
+        "description": "A job the player can take now (FR-47, FR-48), or the summer job (Story 6.4)."
       },
       "JobPart": {
         "properties": {
@@ -2462,6 +2475,16 @@
               }
             ],
             "title": "Sticker"
+          },
+          "summer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummerJobView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2469,7 +2492,8 @@
           "current",
           "offers",
           "next_text",
-          "sticker"
+          "sticker",
+          "summer"
         ],
         "title": "JobPart",
         "description": "The job view (surface 16)."
@@ -3846,8 +3870,47 @@
         "title": "StopCostAction",
         "type": "object"
       },
+      "SummerJobView": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "workplace": {
+            "type": "string",
+            "title": "Workplace"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "title",
+          "workplace",
+          "role",
+          "terms",
+          "status_text"
+        ],
+        "title": "SummerJobView",
+        "description": "The summer job taken (Story 6.4), from the take through its July."
+      },
       "TakeJobAction": {
-        "description": "Take the job of FR-18 row `option`, from next month.",
+        "description": "Take the job of FR-18 row `option`, from next month; the summer job for the July\nafter its offer month (Story 6.4).",
         "properties": {
           "type": {
             "const": "take_job",
@@ -3858,7 +3921,8 @@
             "enum": [
               "part_time_job",
               "part_time_job_after_school",
-              "full_time_job"
+              "full_time_job",
+              "summer_job"
             ],
             "title": "Option",
             "type": "string"

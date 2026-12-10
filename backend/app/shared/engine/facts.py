@@ -39,6 +39,7 @@ DERIVED_FLAGS: tuple[str, ...] = (
     "borrows_car",
     "has_job",
     "has_full_time_job",
+    "has_summer_job",
     "has_bsu",
     "has_card",
     "has_consumer_loan",

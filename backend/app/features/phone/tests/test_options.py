@@ -81,6 +81,9 @@ def _kernel() -> Kernel:
     builder.add_fact("gift_done", 11, lambda state: section(state, Stub).gift_done)
     builder.add_fact("has_job", 12, lambda state: "has_job" in section(state, Stub).flags)
     builder.add_fact("owns_moped", 13, lambda state: "owns_moped" in section(state, Stub).flags)
+    builder.add_fact(
+        "has_summer_job", 14, lambda state: "has_summer_job" in section(state, Stub).flags
+    )
     builder.add_effect_handler("flag_set", StubFlagParams, lambda *_: True, _apply_flag)
     builder.add_slice("phone")
     contrib.contribute(builder)
@@ -384,6 +387,30 @@ def test_a_job_is_never_taken_or_listed_here_and_reads_held_with_its_own_line() 
     plain = _content(offer, part_time_job=PART_TIME).libraries["v1"].option("part_time_job")
     kept = option_view(working, content.libraries["v1"], config(), facts, plain, 3)
     assert kept is not None and kept.status_text == "Kjøpt."
+
+
+SUMMER_JOB = open_option(
+    "summer_job", "one_at_a_time", held_flag="has_summer_job", held="Du har tatt sommerjobben."
+)
+
+
+def test_the_summer_job_is_taken_like_the_jobs_never_here() -> None:
+    """Story 6.4: the summer job is taken with `work`'s `take_job`, so `take_option` refuses
+    it and the bank leaves it out; taken, its item reads its `held` line, and its next offer
+    isn't proposed while `has_summer_job` holds it."""
+    offer = offer_message("M-041", "summer_job")
+    content = _content(offer, summer_job=SUMMER_JOB)
+    free = _state(18, goal="save_big", offer_in=None)
+    assert _refused(free, "summer_job", content) == "invalid_option"
+    assert _listed(_phone(free, content), "summer_job") is None
+    assert [c.id for c in propose_offer_messages(free, _ctx(free, content), 18)] == ["M-041"]
+    taken = _state(30, goal="save_big", flags=("has_summer_job",), offer_in=None)
+    facts = _ctx(taken, content).facts
+    item = content.libraries["v1"].option("summer_job")
+    held = option_view(taken, content.libraries["v1"], config(), facts, item, 30)
+    assert held is not None
+    assert (held.status, held.status_text) == ("taken", "Du har tatt sommerjobben.")
+    assert propose_offer_messages(taken, _ctx(taken, content), 30) == []
 
 
 def test_the_experiences_offer_isnt_proposed_once_it_is_bought() -> None:

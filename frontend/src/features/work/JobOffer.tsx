@@ -11,6 +11,10 @@
 // finished life) it is a locked button with that reason. On success the take is
 // announced with the job's start, and `onTaken` says where focus goes. A refusal
 // (`job_held`, `invalid_option`) is the chrome line.
+//
+// Story 6.4: the summer job is an offer too («120 t i juli · 139,40 kr i timen · 16 728
+// kr»). When July's job hours cut it, the engine's `cut_text` sits under the terms on the
+// warn tint; when they fill the cap, `locked_reason` says why and «Ta jobben» is locked.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
 import { sendAction, type PendingAction } from "@/shared/api/game";
@@ -88,6 +92,7 @@ export function JobOffer({
         {offer.workplace} · {offer.role}
       </p>
       <p className={styles.terms}>{offer.terms}</p>
+      {offer.cut_text && <p className={styles.warning}>{offer.cut_text}</p>}
       <p className={styles.meta}>{offer.starts_text}</p>
       {offer.replaces_text && <p className={styles.meta}>{offer.replaces_text}</p>}
       <PreviewLines preview={offer.preview} />

@@ -1,0 +1,15 @@
+# The summer job (FR-48 «one at a time», FR-18 row `summer_job`, offered in months 18, 30
+# and 42 and paid in the July after; Story 6.4). Taken with `take_job` on /jobb or in
+# M-022's thread, never with `take_option`: its hours are config (`summer_job_hours`), cut
+# to the monthly cap July's job hours leave. The item gives the thread its texts;
+# `has_summer_job` marks it held until its July is paid, so next year's offer comes again.
+# A draft the group may polish.
+id: summer_job
+version: 1
+rule: one_at_a_time
+held_flag: has_summer_job
+name: Sommerjobb
+description: Sommervikar på hagesenteret i sommerferien.
+action: Ta jobben
+tip: Sommerjobben og en fast jobb deler på timene du kan jobbe i måneden.
+held: Du har tatt sommerjobben.

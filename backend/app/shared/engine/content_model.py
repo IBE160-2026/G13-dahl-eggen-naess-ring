@@ -228,11 +228,17 @@ UnlockOption = Literal[
 UNLOCK_OPTIONS: tuple[str, ...] = get_args(UnlockOption)
 FIRST_MONTH, LAST_GAME_MONTH = 1, 60
 # The FR-18 rows that give a job (Story 6.3): both part-time rows give the same part-time
-# job, and the full-time job replaces it. The summer job is Story 6.4's.
+# job, and the full-time job replaces it. `JobOption` is the type of a job held.
 JobOption = Literal["part_time_job", "part_time_job_after_school", "full_time_job"]
 JOB_OPTIONS: tuple[JobOption, ...] = get_args(JobOption)
 FULL_TIME_JOB: JobOption = "full_time_job"
 assert set(JOB_OPTIONS) <= set(UNLOCK_OPTIONS)
+# Story 6.4: the options `take_job` takes and the job view offers, the jobs and the summer
+# job (FR-18 row `summer_job`, taken in an offer month and paid in the July after it).
+WorkOption = Literal["part_time_job", "part_time_job_after_school", "full_time_job", "summer_job"]
+WORK_OPTIONS: tuple[WorkOption, ...] = get_args(WorkOption)
+SUMMER_JOB: WorkOption = "summer_job"
+assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= set(UNLOCK_OPTIONS)
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -398,6 +404,9 @@ class ConfigFigures(ContentModel):
     weekly_hours_limit: Figure[int]
     evening_free_time_divisor: Figure[int]
     evenings_max: Figure[int]
+    # The summer job's hours in its July (rule 10, FR-20, Story 6.4; Rule Set worked
+    # example 1): above 0, cut to the monthly cap that month's job hours leave.
+    summer_job_hours: Figure[Rate]
     # Tax (rule 3, FR-21, Story 6.5; Rule Set «Tax 2026», Skatteetaten satser 2026):
     # trygdeavgift's rate by age and its lower limit, above which it is never more than
     # `trygdeavgift_cap_rate` of the income over the limit; the minstefradrag's share and
@@ -489,7 +498,7 @@ class ConfigFigures(ContentModel):
         """Story 6.3: every job has hours above 0, within the weekly limit of the first
         month it can start in; the wage table starts at 15 with its ages in order; the
         limits are hours a week (the school limit not above the other); the evening
-        figures are 1 or more."""
+        figures are 1 or more. Story 6.4: the summer job's hours are above 0."""
         hours = self.job_weekly_hours.value
         if set(hours) != set(JOB_OPTIONS):
             raise ValueError("job_weekly_hours needs the hours of every job option")
@@ -517,6 +526,9 @@ class ConfigFigures(ContentModel):
         for name in ("evening_free_time_divisor", "evenings_max"):
             if getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be 1 or more")
+        # Story 6.4.
+        if self.summer_job_hours.value <= 0:
+            raise ValueError("summer_job_hours must be above 0")
 
     def _tax_ok(self) -> None:
         """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
@@ -1399,9 +1411,10 @@ MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
 MONEY_CHIP_KEYS: tuple[str, ...] = ("chip.spending",)
 # The job view (Story 6.3): each job option's workplace and role (a key has at most two
 # parts, so `workplace.<option>` and `role.<option>`), and the hub's wage chip's word.
+# Story 6.4 adds the summer job's workplace and role.
 WORK_TEXT_KEYS: tuple[str, ...] = (
-    *(f"workplace.{option}" for option in JOB_OPTIONS),
-    *(f"role.{option}" for option in JOB_OPTIONS),
+    *(f"workplace.{option}" for option in WORK_OPTIONS),
+    *(f"role.{option}" for option in WORK_OPTIONS),
     "chip.wage",
 )
 # Tax (Story 6.5, rule 3), each with the placeholders its view fills: the year end's line
@@ -1415,6 +1428,15 @@ WORK_TAX_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "tax.no_wage": frozenset(),
     "summary.tax": frozenset(),
     "summary.tax_meta": frozenset(),
+}
+# The summer job (Story 6.4, rule 10), each with the placeholders its view fills: the
+# offer locked because the job's hours fill the monthly cap (`limit`, «173 t»), the summer
+# job cut to the hours the cap leaves (`hours`, «43 t»), and cancelled at 0 h. `cut` and
+# `cancelled` are both the offer's and summer card's status and July's note.
+WORK_SUMMER_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "summer.cap_full": frozenset({"limit"}),
+    "summer.cut": frozenset({"hours", "limit"}),
+    "summer.cancelled": frozenset({"limit"}),
 }
 
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
@@ -1593,8 +1615,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "explain": EXPLAIN_TEXT_KEYS,
     # The job view (surface 16, Story 6.3): each job's workplace and role, and the hub's
     # wage chip's word. Every figure (rate, hours, pay) is a view field (AD-13). Story 6.5
-    # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`).
-    "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS),
+    # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`),
+    # Story 6.4 the summer job's cap lines (`WORK_SUMMER_PLACEHOLDERS`).
+    "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS, *WORK_SUMMER_PLACEHOLDERS),
     # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
@@ -1629,8 +1652,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
     # The job view's figures are view fields beside the texts, never placeholders (AD-13);
-    # the year end's tax line fills its live figures (Story 6.5, each key's own set below).
-    "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values()),
+    # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
+    # lines their hours (Story 6.4), each key's own set below.
+    "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13).
     "ending": frozenset({"amount", "threshold"}),
@@ -1691,6 +1715,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("phone", key): allowed for key, allowed in PHONE_OPTION_PLACEHOLDERS.items()},
     **{("work", key): frozenset() for key in WORK_TEXT_KEYS},
     **{("work", key): allowed for key, allowed in WORK_TAX_PLACEHOLDERS.items()},
+    **{("work", key): allowed for key, allowed in WORK_SUMMER_PLACEHOLDERS.items()},
     **{
         ("money", key): frozenset()
         for key in (

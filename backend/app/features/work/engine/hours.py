@@ -73,9 +73,15 @@ def hourly_rate(month: int, config: ConfigVersion) -> Decimal:
     return rows[-1].rate
 
 
+def twelfths_pay(paid: Decimal, month: int, config: ConfigVersion) -> int:
+    """The pay for `paid` twelfths of an hour in `month`, rounded half up once (rule 2):
+    paid × rate / 12. Story 6.4's summer job is paid with it on its own."""
+    return round_half_up(paid * hourly_rate(month, config) / MONTHS_PER_YEAR)
+
+
 def monthly_pay(weekly: Decimal, month: int, config: ConfigVersion) -> int:
     """The month's pay for `weekly` hours a week, rounded half up once (rule 2)."""
-    return round_half_up(paid_twelfths(weekly, month, config) * hourly_rate(month, config) / 12)
+    return twelfths_pay(paid_twelfths(weekly, month, config), month, config)
 
 
 def weekly_paid_hours(paid: Decimal) -> Fraction:

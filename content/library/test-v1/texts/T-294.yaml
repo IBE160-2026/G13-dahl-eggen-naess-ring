@@ -1,0 +1,9 @@
+# The summer job is cancelled, because the job's hours in July filled the monthly cap
+# (rule 10, FR-47, NFR-7): on the summer card and in July's «Hva gikk pengene til?». The
+# engine writes the cap. (Story 6.4.) A draft the group may polish.
+id: T-294
+version: 1
+kind: work
+key: summer.cancelled
+placeholders: [limit]
+text: "Sommerjobben ble avlyst: den faste jobben din fylte alle {limit} du kan jobbe i måneden."

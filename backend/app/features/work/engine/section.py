@@ -1,4 +1,5 @@
-"""The `work` slice's section of the state (AD-21, Story 6.3). Pure."""
+"""The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4).
+Pure."""
 
 from decimal import Decimal
 
@@ -31,10 +32,33 @@ class Job(BaseModel):
         return self.start_month <= month and (self.end_month is None or month <= self.end_month)
 
 
+class SummerJob(BaseModel):
+    """A summer job the player took (FR-47, FR-48, Story 6.4): the July it is paid in (the
+    month after its offer month), its hours (config's `summer_job_hours`) and the choice
+    record taking it made. July's income step sets what it paid for: the hours it got in
+    twelfths of an hour (the hours cut to the monthly cap the job's hours leave, not
+    rounded; 0 when it was cancelled) and its pay in whole kroner. Both are None until
+    then."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    hours: Decimal
+    choice_seq: int
+    paid_twelfths: Decimal | None = None
+    amount: int | None = None
+
+    @property
+    def paid(self) -> bool:
+        """Its July's income step has run (it was paid, cut or cancelled)."""
+        return self.paid_twelfths is not None
+
+
 class WageRecord(BaseModel):
     """What the income step paid when `month` opened (rule 10): the wage in whole kroner,
     and the hours it paid for in twelfths of an hour (weekly hours × 52, at most 12 × the
-    monthly cap), exact, which rule 12's weekly work hours read."""
+    monthly cap), exact, which rule 12's weekly work hours read. In a July with a summer
+    job (Story 6.4) both are the two jobs' sums, so every reader of wages sees both."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -54,12 +78,13 @@ class TaxRecord(BaseModel):
 
 
 class WorkSection(BaseModel):
-    """The jobs taken, oldest first, every wage paid and every tax charged, oldest first.
-    Every field has a default, so a document from before Story 6.3 (or 6.5) loads with no
-    upgrade step (AD-21)."""
+    """The jobs taken, oldest first, every wage paid and every tax charged, oldest first,
+    and the summer jobs taken (Story 6.4), oldest first. Every field has a default, so a
+    document from before Story 6.3 (or 6.5, 6.4) loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
     jobs: tuple[Job, ...] = ()
     wages: tuple[WageRecord, ...] = ()
     taxes: tuple[TaxRecord, ...] = ()
+    summer_jobs: tuple[SummerJob, ...] = ()

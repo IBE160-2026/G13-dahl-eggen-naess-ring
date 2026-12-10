@@ -1,0 +1,10 @@
+# The summer job's offer (FR-18 row `summer_job`, offered in months 18, 30 and 42, paid
+# in the July after; FR-47, FR-55; Story 6.4). No blocking flag: it arrives even when the
+# job's hours fill July's monthly cap, and the offer card under it says so. Its text never
+# changes once it has arrived; the card is live. A draft the group may polish.
+id: M-022
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Hagesenteret trenger sommervikarer i sommerferien. Vil du jobbe der?"
+arrival: {type: offer, option: summer_job}
