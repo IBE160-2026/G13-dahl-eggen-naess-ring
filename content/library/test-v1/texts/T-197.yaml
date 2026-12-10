@@ -1,0 +1,9 @@
+# Surface 17 and Hjem's month summary: example purchases at the spending level «normal»
+# before 18. Never an amount or an activity kind (UX-DR29). (Story 3.3.) A draft the
+# group may polish.
+id: T-197
+version: 1
+kind: money
+key: examples.normal_young
+placeholders: []
+text: "Kantinemat, snacks med venner og en ny genser av og til."

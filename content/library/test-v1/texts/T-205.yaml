@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14): the short label of an interest share held by the mobile rule
+# (system cause `mobile`). (Story 3.3.) A draft the group may polish.
+id: T-205
+version: 1
+kind: explain
+key: share.mobile
+placeholders: []
+text: "Mobilabonnementet"

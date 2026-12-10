@@ -1,0 +1,8 @@
+# Surface 17: a transaction row, the mobile subscription the player pays from 18 (system
+# cause `mobile`, rule 14). (Story 3.3.) A draft the group may polish.
+id: T-190
+version: 1
+kind: money
+key: entry.cost_mobile
+placeholders: []
+text: "Mobilabonnement"

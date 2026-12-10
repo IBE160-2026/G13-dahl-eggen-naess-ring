@@ -1,0 +1,8 @@
+# Surface 17: the name of the spending level «low» (rule 16) on its radio card. (Story
+# 3.3.) A draft the group may polish.
+id: T-192
+version: 1
+kind: money
+key: spending.low
+placeholders: []
+text: "Lite"

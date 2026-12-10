@@ -104,7 +104,7 @@ deferred: []
 
 **Execution:**
 - [x] `backend/app/shared/engine/{ledger.py,facts.py,costs.py,wellbeing.py,view.py,kernel.py,refusals.py,content_model.py}` -- the row `always`, the negative-balance rule, causes, facts, the `hub_summary` slot, codes, figures and text keys. Tests in `shared/tests/` cover a charge below 0, income into a negative balance (both `receive` and `carry_parts`), and that `current` still raises.
-- [ ] `content/config/*/figures.yaml`, the fixtures, `content/library/*/texts/` -- figures and the 18 texts.
+- [x] `content/config/*/figures.yaml`, the fixtures, `content/library/*/texts/` -- figures and the 18 texts.
 - [ ] `backend/app/features/life/**` -- the stop action, `stopped_month`, the facts and «fact.fixed». Tests in `life/tests/`.
 - [ ] `backend/app/features/money/**` -- the section, steps, action, facts, bank view and summary rows. Tests in `money/tests/` cover every matrix row, using a stub `wage_after_tax` and stub `owns_moped` on a test kernel.
 - [ ] `backend/tests/` -- golden files, `openapi.json`, HTTP tests for both actions and each refusal (null and omitted apart), isolation, a load test of a document from before 3.3 with a stored cost (#338), and a run of WE 15 from month 1 to 37 on the real kernel.

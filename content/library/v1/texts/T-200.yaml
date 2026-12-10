@@ -1,0 +1,9 @@
+# Surface 17 and Hjem's month summary: example purchases at the spending level «high»
+# from 18. Never an amount or an activity kind (UX-DR29). (Story 3.3.) A draft the group
+# may polish.
+id: T-200
+version: 1
+kind: money
+key: examples.high_adult
+placeholders: []
+text: "Takeaway flere ganger i uka, nye klær og ting til rommet."

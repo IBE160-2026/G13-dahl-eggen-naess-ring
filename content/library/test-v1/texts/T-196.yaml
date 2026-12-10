@@ -1,0 +1,9 @@
+# Surface 17 and Hjem's month summary: example purchases at the spending level «low»
+# from 18. Never an amount or an activity kind (UX-DR29). (Story 3.3.) A draft the group
+# may polish.
+id: T-196
+version: 1
+kind: money
+key: examples.low_adult
+placeholders: []
+text: "Mat du lager selv, handleliste i butikken og klær på salg."
