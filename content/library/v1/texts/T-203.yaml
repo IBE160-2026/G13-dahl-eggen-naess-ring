@@ -1,8 +1,8 @@
 # «Hvorfor?» (surface 14): the rule behind the transport ticket (system cause
-# `transport`, rule 14). (Story 3.3.) A draft the group may polish.
+# `transport`, rule 14). (Story 3.3, reworded in 3.4.) A draft the group may polish.
 id: T-203
 version: 1
 kind: explain
 key: system.transport
 placeholders: []
-text: "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned, også når brukskontoen ikke har nok."
+text: "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."

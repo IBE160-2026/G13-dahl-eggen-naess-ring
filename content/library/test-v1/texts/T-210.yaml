@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the rule behind the automatic transfer from savings that covers
+# a payment the current account can't (system cause `savings_cover`, FR-45). (Story 3.4.)
+# A draft the group may polish.
+id: T-210
+version: 1
+kind: explain
+key: system.savings_cover
+placeholders: []
+text: "Brukskontoen hadde ikke nok til betalingen, så resten ble flyttet automatisk fra sparekontoen."

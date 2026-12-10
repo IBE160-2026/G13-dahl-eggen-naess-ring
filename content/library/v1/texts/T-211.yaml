@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the short label of an interest share held by money the
+# automatic transfer from savings moved (system cause `savings_cover`). (Story 3.4.) A
+# draft the group may polish.
+id: T-211
+version: 1
+kind: explain
+key: share.savings_cover
+placeholders: []
+text: "Penger flyttet automatisk fra sparekontoen"
