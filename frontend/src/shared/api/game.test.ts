@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  COMPLETED_VIEW,
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
@@ -84,6 +85,7 @@ const {
   getSnapshot,
   newPageSession,
   nextSeq,
+  playAgain,
   setChrome,
   subscribe,
 } = await import("./store");
@@ -1170,6 +1172,35 @@ describe("the game store", () => {
     expect(result.current.envelope).toEqual(NONE_ENVELOPE);
     act(() => accept(SETUP_ENVELOPE));
     expect(result.current.envelope).toEqual(SETUP_ENVELOPE);
+  });
+});
+
+describe("play again (Story 4.6)", () => {
+  it("sets `playAgain` on a completed or ended life, sending nothing", () => {
+    for (const status of ["completed", "ended"] as const) {
+      reset();
+      accept(envelope({ ...COMPLETED_VIEW, status }));
+      playAgain();
+      expect(getSnapshot().session?.playAgain).toBe(true);
+    }
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("does nothing with no life or an active one", () => {
+    for (const view of [NONE_VIEW, HUB_VIEW, SETUP_VIEW]) {
+      reset();
+      accept(envelope(view));
+      playAgain();
+      expect(getSnapshot().session?.playAgain).toBeUndefined();
+    }
+  });
+
+  it("ends with the new life: its `playthrough_id` clears the record", () => {
+    reset();
+    accept(envelope(COMPLETED_VIEW));
+    playAgain();
+    accept(envelope({ ...SETUP_VIEW, playthrough_id: crypto.randomUUID() }));
+    expect(getSnapshot().session?.playAgain).toBeUndefined();
   });
 });
 

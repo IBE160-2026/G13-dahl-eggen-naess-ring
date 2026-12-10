@@ -20,11 +20,12 @@ What a record holds, and the metric each serves (PRD §7.1):
 - `first_choice_s`: seconds from `users.created_at` to the first confirmed real choice,
   an action that adds an entry to the kernel's `results` (SM-10).
 - `play_days`: the Europe/Oslo dates played on (SM-6).
-- Per playthrough (`PlaythroughEntry`): how it started (`first`, `play_again`,
-  `start_over`; SM-6, SM-8), the highest month and whether it was completed (SM-5,
-  SM-3), the goal, the ending and net savings at 20 (SM-3), and the seconds played per
-  in-game year (SM-11, CM-5): the gap since the previous action counts when it is at
-  most `SESSION_GAP` and both actions are in the same playthrough and game year.
+- Per playthrough (`PlaythroughEntry`): how it started (`first`, `play_again` after a
+  completed life, `start_over` after one ended early; SM-6, SM-8), the highest month and
+  whether it was completed (SM-5, SM-3), the goal, the ending and net savings at 20
+  (SM-3), and the seconds played per in-game year (SM-11, CM-5): the gap since the
+  previous action counts when it is at most `SESSION_GAP` and both actions are in the
+  same playthrough and game year.
 
 Net savings at 20 (rule 13's `goals.net_savings`, Story 3.6) and the ending (the fact
 `ending`, the kind `year` stores after month 60, Story 4.4) are set by the action that
@@ -101,13 +102,15 @@ def game_year(month: int) -> int:
 
 
 def _start_kind(before: BaseModel | None) -> StartKind:
-    """How a new playthrough started: the account's first, again after an ending, or
-    over before 20 (PRD §7.1 counts the last two apart). Story 4.6 starts the last two."""
+    """How a new playthrough started: the account's first, again after an ending (the
+    old life `completed`), or over before 20 (PRD §7.1 counts the last two apart). Story
+    4.6's start replaces a `completed` or an `ended` life; an ended one was ended early, so
+    it is `start_over` (an `active` one only defensively: the shell refuses that start)."""
     if before is None:
         return "first"
-    if section(before, GameCore).status == "active":
-        return "start_over"
-    return "play_again"
+    if section(before, GameCore).status == "completed":
+        return "play_again"
+    return "start_over"
 
 
 def updated(

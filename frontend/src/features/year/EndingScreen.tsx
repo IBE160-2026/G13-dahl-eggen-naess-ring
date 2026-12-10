@@ -9,26 +9,27 @@
 // the pill's dot is hidden from screen readers and the word is always there, so the colour
 // is never the only signal. The three choices that mattered join with Story 4.5.
 //
-// «Spill på nytt» is locked until Story 4.6 builds play-again: the server refuses a start
-// while the completed row exists, so a live button would end in a 409. 4.6 turns it into the
-// button that sets `playAgain`.
+// «Spill på nytt» (Story 4.6) only sets the page session's `playAgain` (`onPlayAgain`): the
+// start screens follow, and only the life-goal screen sends the start (AD-17), which replaces
+// the completed life. Nothing is sent from here, so it works offline too.
 import type { PlayerView } from "@/shared/api/client";
+import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
-import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import styles from "./EndingScreen.module.css";
 
 export type Ending = NonNullable<NonNullable<PlayerView["year"]>["ending"]>;
 
 export const PLAY_AGAIN_LABEL = "Spill på nytt";
-export const PLAY_AGAIN_LOCKED = "Du kan starte et nytt liv snart.";
 
 type EndingScreenProps = {
   view: PlayerView;
   ending: Ending;
+  /** «Spill på nytt»: the start screens show (the store's `playAgain`). */
+  onPlayAgain: () => void;
 };
 
-export function EndingScreen({ view, ending }: EndingScreenProps) {
+export function EndingScreen({ view, ending, onPlayAgain }: EndingScreenProps) {
   return (
     <div className={styles.ending}>
       <GateTop />
@@ -70,9 +71,9 @@ export function EndingScreen({ view, ending }: EndingScreenProps) {
       </dl>
       {ending.note && <p className={styles.note}>{ending.note}</p>}
       <div className={styles.actions}>
-        <LockedButton variant="primary" block reason={PLAY_AGAIN_LOCKED}>
+        <Button variant="primary" block onClick={onPlayAgain}>
           {PLAY_AGAIN_LABEL}
-        </LockedButton>
+        </Button>
       </div>
     </div>
   );

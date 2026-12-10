@@ -155,6 +155,7 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
     ]
     assert [(a.type, a.owner) for a in kernel.actions] == [
         ("continue", "kernel"),
+        ("end_early", "kernel"),
         ("start", "kernel"),
     ]
     assert [(h.order, h.owner) for h in kernel.start_hooks] == [(10, "notes")]

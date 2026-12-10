@@ -27,15 +27,18 @@ otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots
 with the selection step (AD-8). Every slot handler is checked against its owner's
 section, and only the pipeline writes `core`. A slot handler must not refuse: it runs after
 every refusal, so an `ActionRefused` from one is a `KernelError` (a logged 500), not a turn
-refusal that would hold the player in the month. Any other action goes to the handler its
-slice registered with it, and is `game_ended` on a life that isn't active. A handler
+refusal that would hold the player in the month. End early (Story 4.6, FR-43) is
+`game_ended` on a life that isn't active and `wrong_step` during the setup steps (fact
+`gift_done` false, so the pengegave can't be drawn again); otherwise it only sets the
+life `ended`, keeping its month. Any other action goes to the handler its slice
+registered with it, and is `game_ended` on a life that isn't active. A handler
 refuses by raising `ActionRefused` before it changes anything (AD-13).
 """
 
 from pydantic import BaseModel
 
 from app.shared.engine import triggers
-from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine.actions import ContinueAction, EndEarlyAction, StartAction
 from app.shared.engine.content_model import ContentIdMissing, ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -173,6 +176,13 @@ def _continue(
     return _phase(state, OPEN, month + 1, content, seed, kernel)
 
 
+def _end_early(state: BaseModel, kernel: Kernel) -> BaseModel:
+    if not merged_facts(state, kernel)["gift_done"]:
+        raise ActionRefused("wrong_step")
+    core = section(state, GameCore)
+    return with_section(state, core.model_copy(update={"status": "ended"}))
+
+
 def apply(
     state: BaseModel, action: BaseModel, content: ContentSet, seed: int, kernel: Kernel
 ) -> BaseModel:
@@ -183,6 +193,8 @@ def apply(
         raise ActionRefused("game_ended")
     if isinstance(action, ContinueAction):
         return _continue(state, action, content, seed, kernel)
+    if isinstance(action, EndEarlyAction):
+        return _end_early(state, kernel)
     registration = next((a for a in kernel.actions if type(action) is a.model), None)
     if registration is None or registration.handler is None:
         raise TypeError(f"no handler for the action {type(action).__name__}")

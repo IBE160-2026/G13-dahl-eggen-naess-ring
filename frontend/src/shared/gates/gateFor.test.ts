@@ -53,6 +53,22 @@ describe("gateFor", () => {
     });
   });
 
+  describe("play again (Story 4.6)", () => {
+    const session = newPageSession(PLAYTHROUGH_ID);
+
+    it("puts the start screens over a completed life once `playAgain` is set", () => {
+      const completed = envelope(COMPLETED_VIEW);
+      expect(gateFor(completed, { ...session, playAgain: false })).toBe("ending");
+      expect(gateFor(completed, { ...session, playAgain: true })).toBe("start");
+      expect(gateFor(completed, { ...session, playAgain: true, recapDue: true })).toBe("start");
+    });
+
+    it("never puts them over an active life", () => {
+      expect(gateFor(envelope(HUB_VIEW), { ...session, playAgain: true })).toBe("hub");
+      expect(gateFor(envelope(SETUP_VIEW), { ...session, playAgain: true })).toBe("setup");
+    });
+  });
+
   it("puts the start ahead of any pending step", () => {
     expect(gateFor(envelope({ ...SETUP_VIEW, status: "ended" }))).toBe("start");
   });
