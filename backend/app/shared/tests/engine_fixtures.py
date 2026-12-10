@@ -399,6 +399,7 @@ MESSAGES: dict[str, dict[str, Any]] = {
     ),
 }
 
+
 def expense(
     id: str, kind: str, amount: str, text: str, *, age_from: str = "15y0m", **flags: list[str]
 ) -> dict[str, Any]:
@@ -422,9 +423,7 @@ _MOPED: dict[str, Any] = {"age_from": "16y0m", "requires_flags": ["owns_moped"]}
 EXPENSES: dict[str, dict[str, Any]] = {
     "U-001": expense("U-001", "phone_screen", "price_phone_screen", "Mobilskjermen knuste"),
     "U-002": expense("U-002", "moped_service", "price_moped_service", "Mopedservice", **_MOPED),
-    "U-003": expense(
-        "U-003", "moped_repair", "price_moped_tyre", "Nytt dekk på mopeden", **_MOPED
-    ),
+    "U-003": expense("U-003", "moped_repair", "price_moped_tyre", "Nytt dekk på mopeden", **_MOPED),
     "U-004": expense(
         "U-004", "moped_repair", "price_moped_brake_pads", "Nye bremseklosser", **_MOPED
     ),

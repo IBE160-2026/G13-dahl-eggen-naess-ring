@@ -1443,6 +1443,4 @@ def test_a_library_with_expenses_needs_a_general_one(tree: Tree) -> None:
 def test_unexpected_expenses_per_year_is_0_to_11(tree: Tree, per_year: int) -> None:
     tree.configs["v1"]["figures"]["unexpected_expenses_per_year"]["value"] = per_year
     errors = errors_of(tree)
-    assert errors[0] == (
-        "config/v1/figures.yaml: (top): unexpected_expenses_per_year must be 0-11"
-    )
+    assert errors[0] == "config/v1/figures.yaml: (top): unexpected_expenses_per_year must be 0-11"

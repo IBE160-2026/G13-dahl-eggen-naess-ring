@@ -1,4 +1,4 @@
-"""The `money` slice's registrations into the kernel (AD-21, Stories 3.1, 3.2 and 3.3).
+"""The `money` slice's registrations into the kernel (AD-21, Stories 3.1-3.5).
 
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them.
 """
@@ -25,6 +25,7 @@ from app.features.money.engine.spending import (
     provide_spending_this_month,
 )
 from app.features.money.engine.transfer import TransferAction, apply_transfer
+from app.features.money.engine.unexpected import apply_unexpected_expense
 from app.features.money.engine.view import (
     BankPart,
     build_bank,
@@ -34,6 +35,7 @@ from app.features.money.engine.view import (
     build_deduction_row,
     build_interest_chip,
     build_spending_row,
+    build_unexpected_row,
 )
 from app.shared.engine.kernel import KernelBuilder
 from app.shared.engine.view import HUB_MONTH, HUB_SUMMARY, YEAR_END_MONEY
@@ -61,6 +63,10 @@ COSTS_ROW_ORDER = 20
 # Story 3.4: the automatic transfers from savings, between the costs and the bills line.
 COVER_ROW_ORDER = 25
 BILLS_ROW_ORDER = 30
+# Story 3.5: the year's unexpected expense in its slot (rule 1), and its summary row
+# between the costs and the automatic transfers.
+UNEXPECTED_EXPENSE_ORDER = 10
+UNEXPECTED_ROW_ORDER = 22
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -72,6 +78,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_month_step("fixed_costs", FIXED_COSTS_ORDER, apply_fixed_costs)
     builder.add_month_step("everyday_costs", EVERYDAY_COSTS_ORDER, apply_everyday_costs)
     builder.add_month_step("everyday_costs", SPENDING_ORDER, apply_spending)
+    builder.add_month_step("unexpected_expense", UNEXPECTED_EXPENSE_ORDER, apply_unexpected_expense)
     builder.add_month_step("savings_interest", SAVINGS_INTEREST_ORDER, apply_savings_interest)
     builder.add_month_step("savings_interest", BSU_INTEREST_ORDER, apply_bsu_interest)
     builder.add_month_step("december_bsu", DECEMBER_BSU_ORDER, apply_december_bsu)
@@ -87,6 +94,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(HUB_MONTH, INTEREST_CHIP_ROW_ORDER, build_interest_chip)
     builder.add_row(HUB_SUMMARY, SPENDING_ROW_ORDER, build_spending_row)
     builder.add_row(HUB_SUMMARY, COSTS_ROW_ORDER, build_costs_row)
+    builder.add_row(HUB_SUMMARY, UNEXPECTED_ROW_ORDER, build_unexpected_row)
     builder.add_row(HUB_SUMMARY, COVER_ROW_ORDER, build_cover_row)
     builder.add_row(HUB_SUMMARY, BILLS_ROW_ORDER, build_bills_row)
     builder.add_row(YEAR_END_MONEY, DEDUCTION_ROW_ORDER, build_deduction_row)

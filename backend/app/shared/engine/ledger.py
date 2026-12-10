@@ -10,10 +10,11 @@ part) from `FLOW_PARTS`:
   `current` (spending) never takes it below 0, never draws on savings and raises above
   it; `choice` (event options, the gift's purchase; Story 3.4) is covered from savings
   first and raises when the current account and savings together can't cover it;
-  `always` (costs, Story 3.3; unexpected expenses, Story 3.5) is covered from savings as far as they reach and then
-  charged even below 0. The cover (Story 3.4) is one `transfer` from savings to the
-  current account with its parts carried, `internal/transfer` under
-  `system:savings_cover`, booked right before the payment's own entry; it fills a
+  `always` (costs, Story 3.3; unexpected expenses, Story 3.5) is covered from savings as
+  far as they reach and then charged even below 0. The cover (Story 3.4) is one
+  `transfer` from savings to the current account with its parts carried,
+  `internal/transfer` under `system:savings_cover`, booked right before the payment's own
+  entry; it fills a
   negative current account's deficit too, so after a covered payment the current account
   is below 0 only when savings are 0, which `pay` checks. The BSU never pays. The card
   (Epic 7) comes in front of these rows with its story.

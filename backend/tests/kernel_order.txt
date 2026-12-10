@@ -71,6 +71,7 @@ month open slot everyday_costs
 month_step everyday_costs order=10 owner=money app.features.money.engine.costs.apply_everyday_costs
 month_step everyday_costs order=20 owner=money app.features.money.engine.spending.apply_spending
 month open slot unexpected_expense
+month_step unexpected_expense order=10 owner=money app.features.money.engine.unexpected.apply_unexpected_expense
 month open slot debt
 month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
@@ -92,6 +93,7 @@ row hub_month order=30 owner=money app.features.money.engine.view.build_interest
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
+row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpected_row
 row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_row
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row_slot year_end.changed ChangedRow
