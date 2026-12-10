@@ -158,6 +158,27 @@
         "title": "Seriekveld"
       }
     ],
+    "life_goal": {
+      "after_plan": null,
+      "before_plan": null,
+      "goal": "save_big",
+      "heading": "Livsmål: Spare til noe stort",
+      "note": null,
+      "percent": 0,
+      "percent_text": "0 %",
+      "rows": [
+        {
+          "amount": -54658,
+          "amount_text": "−54 658 kr",
+          "label": "Spart"
+        },
+        {
+          "amount": 100000,
+          "amount_text": "100 000 kr",
+          "label": "Målet"
+        }
+      ]
+    },
     "spending": {
       "applies_from": null,
       "levels": [

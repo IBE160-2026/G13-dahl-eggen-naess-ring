@@ -768,6 +768,16 @@
             "type": "array",
             "title": "Accounts"
           },
+          "life_goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LifeGoalCardView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "entries": {
             "items": {
               "$ref": "#/components/schemas/EntryView"
@@ -821,6 +831,7 @@
         "type": "object",
         "required": [
           "accounts",
+          "life_goal",
           "entries",
           "entries_empty",
           "directions",
@@ -830,7 +841,7 @@
           "everyday_costs"
         ],
         "title": "BankPart",
-        "description": "Surface 17 (Stories 3.1, 3.2, 3.3): the accounts, the month's transactions, the\ntransfer with the BSU deposit, the BSU withdrawal, the spending level and the running\neveryday costs."
+        "description": "Surface 17 (Stories 3.1, 3.2, 3.3, 3.6): the accounts, the life goal's progress,\nthe month's transactions, the transfer with the BSU deposit, the BSU withdrawal, the\nspending level and the running everyday costs."
       },
       "BsuDepositAction": {
         "description": "Put `amount` kroner from the current account into the BSU.",
@@ -1889,6 +1900,30 @@
         "title": "GiftPart",
         "description": "Surface 07: the drawn gift and the options it shows (FR-11)."
       },
+      "GoalRowView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "amount",
+          "amount_text"
+        ],
+        "title": "GoalRowView",
+        "description": "A row of the life-goal card (Story 3.6): «Spart», «Målet», «Gjeld», ..."
+      },
       "HealthOk": {
         "properties": {
           "status": {
@@ -2038,6 +2073,84 @@
         ],
         "title": "InterestSheetView",
         "description": "The interest sheet (UX-DR16): what interest is, the engine's four-line calculation\n(«5 048 kr», «× 2,87 %», «÷ 12 måneder», «= 12 kr denne måneden»), a pointer to\nearning more and the BSU rate, all plain sentences."
+      },
+      "LifeGoalCardView": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "enum": [
+              "save_big",
+              "debt_free",
+              "experience"
+            ],
+            "title": "Goal"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "percent_text": {
+            "type": "string",
+            "title": "Percent Text"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GoalRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "after_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Plan"
+          },
+          "before_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "heading",
+          "percent",
+          "percent_text",
+          "rows",
+          "note",
+          "after_plan",
+          "before_plan"
+        ],
+        "title": "LifeGoalCardView",
+        "description": "The life-goal card with its progress bar (Story 3.6, rule 13, UX-DR23): the\nfigure from `goals.progress`, the same measure the check after month 60 uses."
       },
       "LifeGoalView": {
         "properties": {
