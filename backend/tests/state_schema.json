@@ -249,6 +249,74 @@
         "title": "DrawStore",
         "type": "object"
       },
+      "EndingRecord": {
+        "description": "The ending stored after month 60, with what decided it.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "loss",
+              "real_win",
+              "hollow_win",
+              "not_reached"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "loss_triggers": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "Loss Triggers",
+            "type": "array"
+          },
+          "new_at_60": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "New At 60",
+            "type": "array"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "wellbeing": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wellbeing"
+          }
+        },
+        "required": [
+          "kind",
+          "wellbeing",
+          "threshold",
+          "reached"
+        ],
+        "title": "EndingRecord",
+        "type": "object"
+      },
       "GameCore": {
         "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
         "properties": {
@@ -1317,6 +1385,24 @@
         },
         "title": "WellbeingSection",
         "type": "object"
+      },
+      "YearSection": {
+        "description": "`year`'s state section (Story 4.4). Every field has a default, so a document stored\nbefore it loads with an empty section.",
+        "properties": {
+          "ending": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/EndingRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "YearSection",
+        "type": "object"
       }
     },
     "properties": {
@@ -1355,6 +1441,9 @@
       },
       "wellbeing": {
         "$ref": "#/$defs/WellbeingSection"
+      },
+      "year": {
+        "$ref": "#/$defs/YearSection"
       }
     },
     "required": [

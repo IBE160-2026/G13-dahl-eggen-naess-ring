@@ -39,12 +39,25 @@ the player is, the calendar's heading, and the current account; Stories 5.2 and 
 the new messages and the plan), the same teaser as the year end, what the player has
 (current + savings) when the teaser has a price, and the button's label («Fortsett i
 <month>»). The texts are the library's `recap` texts; nothing here runs the month.
+
+The ending (surface 25, Story 4.4): `ending` is non-null exactly when the life is
+`completed`. It is the stored ending (`engine/ending.py`), or for a life completed before
+Story 4.4 the same function on read. It carries the heading and lead of its kind (a loss's
+lead by whether ending wellbeing reached the trivselsmål), the mirror (glad for a real win
+and a goal not reached, the selfie for a hollow win and a loss) with «20 år» as marker, the
+facts card and the note naming a trigger first true at the end of month 60. The facts are
+the goal's measure against its target (goal 1 «Spart», goal 2 «Lavest fra januar <year>»,
+goal 3 «Tilgjengelig» with whether the experience was bought; the labels are `money`'s
+life-goal texts), ending wellbeing against the trivselsmål with a past-tense status by the
+engine's one band function, and the debt. The texts are the library's `ending` texts.
 """
 
 from typing import Literal, cast
 
 from pydantic import BaseModel
 
+from app.features.year.engine.ending import EndingKind, EndingRecord, ending_of, goal_result_of
+from app.shared.engine import goals
 from app.shared.engine.content_model import (
     ConfigVersion,
     LibraryVersion,
@@ -56,6 +69,7 @@ from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
     format_kroner,
+    format_month,
     format_signed_kroner,
     render,
 )
@@ -225,11 +239,51 @@ class RecapView(BaseModel):
     continue_label: str
 
 
+EndingFactId = Literal["goal", "wellbeing", "debt"]
+SceneArt = Literal["glad", "selfie"]
+
+
+class EndingFact(BaseModel):
+    """One row of the ending's facts card (Story 4.4)."""
+
+    id: EndingFactId
+    # «Spart», «Trivsel i snitt», «Gjeld».
+    label: str
+    # The small line under the label: «Livsmålet var 100 000 kr», «Trivselsmålet var 50»;
+    # null for the debt.
+    sub: str | None
+    # «100 000 kr», «62 · Det gikk bra».
+    text: str
+    # The wellbeing row's band (the pill's mark); null for the others.
+    band: Band | None
+
+
+class EndingView(BaseModel):
+    """Surface 25, the ending at 20 (Story 4.4)."""
+
+    kind: EndingKind
+    # «Du klarte målet», the h1 and the page title.
+    heading: str
+    # The one sentence under the heading.
+    lead: str
+    # The mirror's text alternative and its marker, «20 år».
+    scene: SceneView
+    # The mirror: glad for a real win and a goal not reached, the selfie otherwise.
+    scene_art: SceneArt
+    # The goal's measure (with a goal), ending wellbeing (once a month from 19 is stored)
+    # and the debt, in that order.
+    facts: list[EndingFact]
+    # Names a trigger first true at the end of month 60; else null.
+    note: str | None
+
+
 class YearPart(BaseModel):
     # Non-null exactly when the view's `year_end` is true.
     end: YearEnd | None
     # Non-null for an active life whose `pending` isn't a setup step (Story 4.3).
     recap: RecapView | None
+    # Non-null exactly when the life is `completed` (Story 4.4).
+    ending: EndingView | None
     # `/aaret` (Story 4.2): the twelve months of the open month's calendar year, January
     # first; null for a later month.
     months: list[YearMonth | None]
@@ -351,6 +405,7 @@ def build_year(vctx: ViewContext) -> YearPart | None:
     return YearPart(
         end=_year_end(vctx, state, library, config, core, goal),
         recap=_recap(vctx, state, library, config, core, goal),
+        ending=_ending(vctx, state, library, config),
         months=months,
         so_far=_so_far(state, month, months),
         life=_life(month),
@@ -468,3 +523,117 @@ def build_current_row(vctx: ViewContext) -> FactRow | None:
     amount = section(state, LedgerSection).current.amount
     label = _recap_text(library, "fact.current")
     return FactRow(id=CURRENT_ROW_ID, label=label, text=format_kroner(amount))
+
+
+# --- the ending (surface 25, Story 4.4) -------------------------------------------------------
+
+ENDING_TEXTS = "ending"
+MONEY_TEXTS = "money"
+# The age the life ends at, the mirror's marker («20 år»).
+ENDING_AGE = START_AGE + LIFE_AGES
+# The month after the last: month 49 is named with its year on the ending («januar 2030»).
+AFTER_LAST_MONTH = LAST_MONTH + 1
+# The mirror by ending: glad for a real win and a goal not reached (UX mockup `#slutt`).
+SCENE_ARTS: dict[EndingKind, SceneArt] = {
+    "real_win": "glad",
+    "not_reached": "glad",
+    "hollow_win": "selfie",
+    "loss": "selfie",
+}
+SCENE_ALTS: dict[SceneArt, str] = {"glad": "scene_alt.glad", "selfie": "scene_alt.serious"}
+# Rule 8's triggers with a note on the ending; the card's and the loans' come with Epic 7.
+NOTED_TRIGGERS = ("below_zero",)
+
+
+def _ending_text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
+    return render(library.text(ENDING_TEXTS, key).text, params or {})
+
+
+def _lead(library: LibraryVersion, record: EndingRecord) -> str:
+    if record.kind != "loss":
+        return _ending_text(library, f"lead.{record.kind}")
+    good = record.wellbeing is not None and record.wellbeing >= record.threshold
+    return _ending_text(library, "lead.loss_good" if good else "lead.loss_bad")
+
+
+def _goal_fact(
+    vctx: ViewContext, state: BaseModel, library: LibraryVersion, config: ConfigVersion
+) -> EndingFact | None:
+    """The goal's measure against its target, labelled as the bank's life-goal card."""
+    result = goal_result_of(state, vctx.facts, config)
+    if result is None:
+        return None
+    if result.goal == goals.SAVE_BIG:
+        label = render(library.text(MONEY_TEXTS, "goal.saved").text, {})
+    elif result.goal == goals.DEBT_FREE:
+        month = format_month(
+            goals.BUFFER_FROM_MONTH,
+            open_month=AFTER_LAST_MONTH,
+            start_year=config.figures.start_year.value,
+        )
+        label = render(library.text(MONEY_TEXTS, "goal.lowest").text, {"month": month})
+    else:
+        label = render(library.text(MONEY_TEXTS, "goal.available").text, {})
+    if result.goal == goals.EXPERIENCE:
+        sub = _ending_text(library, "fact.bought" if result.bought else "fact.not_bought")
+    else:
+        sub = _ending_text(library, "fact.target", {"amount": format_kroner(result.target)})
+    return EndingFact(
+        id="goal", label=label, sub=sub, text=format_kroner(result.measure), band=None
+    )
+
+
+def _wellbeing_fact(
+    library: LibraryVersion, config: ConfigVersion, record: EndingRecord
+) -> EndingFact | None:
+    """Ending wellbeing against the trivselsmål with its past-tense status; None with no
+    month from 19 stored."""
+    if record.wellbeing is None:
+        return None
+    level = band(record.wellbeing, record.threshold, config.figures.wellbeing_band_offset.value)
+    status = _ending_text(library, f"status.{level}")
+    return EndingFact(
+        id="wellbeing",
+        label=_ending_text(library, "fact.wellbeing"),
+        sub=_ending_text(library, "fact.threshold", {"threshold": str(record.threshold)}),
+        text=f"{record.wellbeing} · {status}",
+        band=level,
+    )
+
+
+def _ending(
+    vctx: ViewContext, state: BaseModel, library: LibraryVersion, config: ConfigVersion
+) -> EndingView | None:
+    """The ending, or None unless the life is completed."""
+    record = ending_of(state, vctx.facts, config)
+    if record is None:
+        return None
+    art = SCENE_ARTS[record.kind]
+    debt = EndingFact(
+        id="debt",
+        label=render(library.text(MONEY_TEXTS, "goal.debt").text, {}),
+        sub=None,
+        text=format_kroner(goals.debt(state)),
+        band=None,
+    )
+    facts = [
+        fact
+        for fact in (
+            _goal_fact(vctx, state, library, config),
+            _wellbeing_fact(library, config, record),
+            debt,
+        )
+        if fact is not None
+    ]
+    noted = next((t for t in record.new_at_60 if t in NOTED_TRIGGERS), None)
+    return EndingView(
+        kind=record.kind,
+        heading=_ending_text(library, f"heading.{record.kind}"),
+        lead=_lead(library, record),
+        scene=SceneView(
+            alt=_ending_text(library, SCENE_ALTS[art]), marker=LIFE_AGE.format(age=ENDING_AGE)
+        ),
+        scene_art=art,
+        facts=facts,
+        note=_ending_text(library, f"note.{noted}") if noted is not None else None,
+    )
