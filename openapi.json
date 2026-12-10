@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1129,6 +1129,117 @@
         "title": "ContinueAction",
         "type": "object"
       },
+      "CurrentJobView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "part_time_job",
+              "part_time_job_after_school",
+              "full_time_job"
+            ],
+            "title": "Option"
+          },
+          "workplace": {
+            "type": "string",
+            "title": "Workplace"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "rate_text": {
+            "type": "string",
+            "title": "Rate Text"
+          },
+          "weekly_text": {
+            "type": "string",
+            "title": "Weekly Text"
+          },
+          "month_hours_text": {
+            "type": "string",
+            "title": "Month Hours Text"
+          },
+          "limit_text": {
+            "type": "string",
+            "title": "Limit Text"
+          },
+          "pay_label": {
+            "type": "string",
+            "title": "Pay Label"
+          },
+          "pay": {
+            "type": "integer",
+            "title": "Pay"
+          },
+          "pay_text": {
+            "type": "string",
+            "title": "Pay Text"
+          },
+          "starts_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts Text"
+          },
+          "ends_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends Text"
+          },
+          "quit_preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPreviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quit_locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quit Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "workplace",
+          "role",
+          "rate_text",
+          "weekly_text",
+          "month_hours_text",
+          "limit_text",
+          "pay_label",
+          "pay",
+          "pay_text",
+          "starts_text",
+          "ends_text",
+          "quit_preview",
+          "quit_locked_reason"
+        ],
+        "title": "CurrentJobView",
+        "description": "The job held, or the one ending this month (UX-DR19)."
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -1217,6 +1328,8 @@
           "no_bsu",
           "cost_not_running",
           "cost_bound",
+          "job_held",
+          "no_job",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -1739,9 +1852,11 @@
                 "continue": "#/components/schemas/ContinueAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
+                "quit_job": "#/components/schemas/QuitJobAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
+                "take_job": "#/components/schemas/TakeJobAction",
                 "transfer": "#/components/schemas/TransferAction"
               },
               "propertyName": "type"
@@ -1766,6 +1881,9 @@
                 "$ref": "#/components/schemas/GiftChoiceAction"
               },
               {
+                "$ref": "#/components/schemas/QuitJobAction"
+              },
+              {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
               },
               {
@@ -1773,6 +1891,9 @@
               },
               {
                 "$ref": "#/components/schemas/StopCostAction"
+              },
+              {
+                "$ref": "#/components/schemas/TakeJobAction"
               },
               {
                 "$ref": "#/components/schemas/TransferAction"
@@ -1942,7 +2063,11 @@
         "properties": {
           "kind": {
             "type": "string",
-            "const": "interest",
+            "enum": [
+              "wage",
+              "spending",
+              "interest"
+            ],
             "title": "Kind"
           },
           "amount": {
@@ -1984,7 +2109,14 @@
             "$ref": "#/components/schemas/SceneView"
           },
           "summary": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Summary"
           },
           "chips": {
@@ -2073,6 +2205,171 @@
         ],
         "title": "InterestSheetView",
         "description": "The interest sheet (UX-DR16): what interest is, the engine's four-line calculation\n(«5 048 kr», «× 2,87 %», «÷ 12 måneder», «= 12 kr denne måneden»), a pointer to\nearning more and the BSU rate, all plain sentences."
+      },
+      "JobOfferView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "part_time_job",
+              "part_time_job_after_school",
+              "full_time_job"
+            ],
+            "title": "Option"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "workplace": {
+            "type": "string",
+            "title": "Workplace"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "starts_text": {
+            "type": "string",
+            "title": "Starts Text"
+          },
+          "replaces_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Text"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/JobPreviewView"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "title",
+          "workplace",
+          "role",
+          "terms",
+          "starts_text",
+          "replaces_text",
+          "preview",
+          "locked_reason"
+        ],
+        "title": "JobOfferView",
+        "description": "A job the player can take now (FR-47, FR-48)."
+      },
+      "JobPart": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentJobView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/JobOfferView"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "next_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Text"
+          },
+          "sticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sticker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "offers",
+          "next_text",
+          "sticker"
+        ],
+        "title": "JobPart",
+        "description": "The job view (surface 16)."
+      },
+      "JobPreviewView": {
+        "properties": {
+          "left": {
+            "type": "integer",
+            "title": "Left"
+          },
+          "left_text": {
+            "type": "string",
+            "title": "Left Text"
+          },
+          "evenings": {
+            "type": "integer",
+            "title": "Evenings"
+          },
+          "evenings_text": {
+            "type": "string",
+            "title": "Evenings Text"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "left",
+          "left_text",
+          "evenings",
+          "evenings_text",
+          "warning"
+        ],
+        "title": "JobPreviewView",
+        "description": "What next month is like with a change (FR-47): kroner left after spending each\nmonth, next month's free evenings, and a warning when its free time is low."
       },
       "LifeGoalCardView": {
         "properties": {
@@ -2328,6 +2625,30 @@
           "new": {
             "type": "boolean",
             "title": "New"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "savings_bsu",
+                  "part_time_job",
+                  "moped_licence",
+                  "moped",
+                  "summer_job",
+                  "part_time_job_after_school",
+                  "car_licence",
+                  "credit_card",
+                  "consumer_loan",
+                  "experience",
+                  "full_time_job"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
           }
         },
         "type": "object",
@@ -2621,6 +2942,16 @@
               }
             ]
           },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "life": {
             "anyOf": [
               {
@@ -2701,6 +3032,7 @@
           "event",
           "explain",
           "gift",
+          "job",
           "life",
           "phone",
           "room",
@@ -2709,6 +3041,21 @@
           "year"
         ],
         "title": "PlayerView"
+      },
+      "QuitJobAction": {
+        "description": "Quit the job held, from next month.",
+        "properties": {
+          "type": {
+            "const": "quit_job",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "QuitJobAction",
+        "type": "object"
       },
       "RecapHave": {
         "properties": {
@@ -3251,6 +3598,31 @@
           "cost"
         ],
         "title": "StopCostAction",
+        "type": "object"
+      },
+      "TakeJobAction": {
+        "description": "Take the job of FR-18 row `option`, from next month.",
+        "properties": {
+          "type": {
+            "const": "take_job",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "enum": [
+              "part_time_job",
+              "part_time_job_after_school",
+              "full_time_job"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "TakeJobAction",
         "type": "object"
       },
       "TeaserView": {

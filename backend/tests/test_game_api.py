@@ -40,11 +40,13 @@ from tests.helpers import (
     event_body,
     gift_body,
     prepare_event,
+    quit_job_body,
     sign_up,
     sign_up_body,
     spending_level_body,
     start_body,
     stop_cost_body,
+    take_job_body,
     transfer_body,
 )
 
@@ -1662,6 +1664,17 @@ def _valid_stop_cost(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return stop_cost_body(gifted["playthrough_id"], "choice:1")
 
 
+def _valid_take_job(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    march = _play_to(client, gifted, 3)
+    return take_job_body(march["playthrough_id"], "part_time_job", 3)
+
+
+def _valid_quit_job(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    taken = client.post(ACTIONS, json=_valid_take_job(client, sql)).json()["state"]
+    return quit_job_body(taken["playthrough_id"], 3)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1673,6 +1686,8 @@ VALID_ACTIONS = {
     "bsu_withdraw": _valid_bsu_withdraw,
     "set_spending_level": _valid_set_spending_level,
     "stop_cost": _valid_stop_cost,
+    "take_job": _valid_take_job,
+    "quit_job": _valid_quit_job,
 }
 
 
@@ -2443,3 +2458,146 @@ def test_a_document_from_before_story_3_3_with_a_stored_cost_charges_it_once(
     assert [(e["kind"], e["amount"]) for e in entries if e["kind"] == "out_costs"] == [
         ("out_costs", -139)
     ]
+
+
+# --- a job and a wage (spec 6.3's I/O matrix) ---------------------------------------------------
+
+
+def _take(client: TestClient, state: dict[str, Any], option: Any = "part_time_job") -> Any:
+    body = take_job_body(state["playthrough_id"], option, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _quit(client: TestClient, state: dict[str, Any]) -> Any:
+    body = quit_job_body(state["playthrough_id"], state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _in_march(client: TestClient, gifting: dict[str, Any]) -> dict[str, Any]:
+    return _play_to(client, _past_gift(client, gifting, spend=False), 3)
+
+
+def test_a_part_time_job_taken_in_march_pays_its_wage_in_april(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _in_march(client, gifting)
+    (offer,) = state["job"]["offers"]
+    assert (offer["option"], offer["locked_reason"], offer["starts_text"]) == (
+        "part_time_job",
+        None,
+        "Starter i april",
+    )
+    response = _take(client, state)
+    assert response.status_code == 200, response.text
+    assert response.json()["result"] == {"result_id": None, "replayed": False}
+    taken = response.json()["state"]
+    assert taken["job"]["current"]["starts_text"] == "Starter i april"
+    # The sticker shows while the job runs, from April.
+    assert taken["job"]["sticker"] is None
+    row = _row(sql, state["playthrough_id"])
+    (job,) = row.state["work"]["jobs"]
+    assert (job["option"], job["start_month"], job["end_month"]) == ("part_time_job", 4, None)
+    record = row.state["choices"]["records"][-1]
+    assert (record["event_id"], record["open_option"], record["month"]) == (
+        "",
+        "part_time_job",
+        3,
+    )
+    april = _continue(client, taken).json()["state"]
+    assert [(c["kind"], c["amount"]) for c in april["hub"]["chips"]][:1] == [("wage", 5911)]
+    assert april["hub"]["summary"] is None
+    assert april["job"]["sticker"] == "Jobb 10 t i uka"
+    entries = _row(sql, state["playthrough_id"]).state["ledger"]["entries"]
+    assert [e["amount"] for e in entries if e["cause"] == "system:wage"] == [5911]
+
+
+def test_a_second_job_is_refused_while_one_is_held(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    taken = _take(client, _in_march(client, gifting)).json()["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_take(client, taken), 409, ErrorCode.job_held, taken)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_quit_then_quit_again_is_no_job(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _in_march(client, gifting)
+    assert_game_refusal(_quit(client, state), 409, ErrorCode.no_job, state)
+    april = _continue(client, _take(client, state).json()["state"]).json()["state"]
+    response = _quit(client, april)
+    assert response.status_code == 200, response.text
+    quit = response.json()["state"]
+    assert quit["job"]["current"]["ends_text"] == (
+        "Du har sagt opp. Siste måned i jobben er april."
+    )
+    (job,) = _row(sql, state["playthrough_id"]).state["work"]["jobs"]
+    assert job["end_month"] == 4
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_quit(client, quit), 409, ErrorCode.no_job, quit)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_job_before_it_opens_is_an_invalid_option(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    assert state["job"]["offers"] == []
+    assert state["job"]["next_text"] is not None
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_take(client, state), 422, ErrorCode.invalid_option, state)
+    full = _take(client, state, "full_time_job")
+    assert_game_refusal(full, 422, ErrorCode.invalid_option, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_job_action_before_the_gift_is_the_wrong_step(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _gift_state(gifting)
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_take(client, state), 409, ErrorCode.wrong_step, state)
+    assert_game_refusal(_quit(client, state), 409, ErrorCode.wrong_step, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+@pytest.mark.parametrize("option", [None, "summer_job", "hoverboard", 1])
+def test_a_job_option_outside_the_three_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, option: Any
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _take(client, state, option)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_job_option_omitted_is_invalid_input_on_the_option(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    before = game_rows(sql, gifting["account"]["email"])
+    body = take_job_body(state["playthrough_id"], "part_time_job", state["calendar"]["month"])
+    del body["action"]["option"]
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 422, response.text
+    assert response.json()["fields"] == [{"field": "action.option", "code": "missing"}]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_document_from_before_story_6_3_loads_with_no_job(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """No `work` section: the default reads it (no schema bump), and the player can take a
+    job."""
+    state = _in_march(client, gifting)
+    sql(
+        "UPDATE playthroughs SET state = state - 'work' WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    shown = client.get("/api/game").json()["state"]
+    assert shown["job"]["current"] is None
+    response = _take(client, shown)
+    assert response.status_code == 200, response.text

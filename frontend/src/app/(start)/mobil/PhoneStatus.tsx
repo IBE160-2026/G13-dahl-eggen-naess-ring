@@ -12,10 +12,18 @@
 // key holds the open month, so a newer view that opens another month while the phone is
 // on screen counts as a screen change. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
 // bar shows above the phone; reading needs no network once the view is here.
+//
+// Story 6.3: a thread for a job offer (`row.option`) shows the job view's offer for that
+// option under the bubble, with «Ta jobben» (`JobOffer`); a job already held reads «Du har
+// tatt denne jobben.», another job held «Du har allerede en jobb.», and an offer that isn't
+// open now «Tilbudet er ikke åpent nå.».
+// After a take the card gives way to that line, so focus moves to it (the button is gone).
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Inbox } from "@/features/phone/Inbox";
 import { Thread } from "@/features/phone/Thread";
+import { JobOffer } from "@/features/work/JobOffer";
+import type { PlayerView } from "@/shared/api/client";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, MESSAGE_NOT_FOUND_TITLE, MESSAGES_TITLE } from "@/shared/api/messages";
 import { unreadMessages } from "@/shared/api/store";
@@ -27,6 +35,22 @@ import styles from "./PhoneStatus.module.css";
 
 /** Where the phone sends the player under a full-screen gate. */
 export const HJEM_HREF = "/hjem";
+/** Under an offer whose option isn't open now (Story 6.3). */
+export const OFFER_CLOSED = "Tilbudet er ikke åpent nå.";
+/** Under the offer of the job the player holds (Story 6.3). */
+export const OFFER_TAKEN = "Du har tatt denne jobben.";
+/** Under an offer the player can't take beside the other job they hold (Story 6.3). */
+export const OFFER_HELD = "Du har allerede en jobb.";
+
+type Row = NonNullable<PlayerView["phone"]>["rows"][number];
+type JobOption = NonNullable<PlayerView["job"]>["offers"][number]["option"];
+
+/** The offers this route answers: the jobs (Story 6.3). Other offers come with their epics. */
+const JOB_OPTIONS: ReadonlySet<string> = new Set<JobOption>([
+  "part_time_job",
+  "part_time_job_after_school",
+  "full_time_job",
+]);
 
 type PhoneStatusProps = {
   /** The row key of /mobil/[id]; left out on /mobil. */
@@ -36,6 +60,33 @@ type PhoneStatusProps = {
 export function PhoneStatus({ messageKey }: PhoneStatusProps) {
   const router = useRouter();
   const { envelope, session, pendingAction, offline, chrome } = useGame();
+  const answerLine = useRef<HTMLParagraphElement>(null);
+
+  /** What answers a job offer's thread: its offer card, or a line saying why not. */
+  function answerFor(view: PlayerView, row: Row | null) {
+    if (!row?.option || !JOB_OPTIONS.has(row.option) || !view.job) return undefined;
+    const offer = view.job.offers.find((o) => o.option === row.option);
+    if (offer) {
+      return (
+        <JobOffer
+          view={view}
+          offer={offer}
+          pendingAction={pendingAction}
+          offline={offline}
+          headingId={`thread-offer-${offer.option}`}
+          onTaken={() => answerLine.current?.focus()}
+        />
+      );
+    }
+    const current = view.job.current;
+    const held = current && !current.ends_text ? current.option : null;
+    const line = held === row.option ? OFFER_TAKEN : held ? OFFER_HELD : OFFER_CLOSED;
+    return (
+      <p ref={answerLine} tabIndex={-1}>
+        {line}
+      </p>
+    );
+  }
   const [failure, setFailure] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -100,7 +151,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
         {messageKey === undefined ? (
           <Inbox phone={phone} session={session} />
         ) : (
-          <Thread row={row} />
+          <Thread row={row} answer={answerFor(view, row)} />
         )}
       </FocusManager>
     </AppShell>

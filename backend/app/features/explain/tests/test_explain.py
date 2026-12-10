@@ -253,6 +253,31 @@ def test_a_choice_in_an_earlier_year_is_named_with_its_year() -> None:
     assert lines[1].text == "I januar 2026: «Beholde gratis»."
 
 
+def test_a_taken_job_is_named_by_its_fr18_name() -> None:
+    """Story 6.3: a choice naming an open option (a job) has no event; «Hvorfor?» names it
+    by the teaser's name for its FR-18 row."""
+    state = _started()
+    state, seq = record_choice(
+        state,
+        month=1,
+        event_id="",
+        event_version=0,
+        option=0,
+        stress=0,
+        social=0,
+        open_option="part_time_job",
+    )
+    state = ledger.receive(state, 100, cause=f"choice:{seq}", flow_class="in", part="other")
+    lines = _explain(state).entries[-1].lines
+    assert lines[0].text == "I januar: «name part_time_job»."
+
+
+def test_a_wage_is_explained_by_its_rule() -> None:
+    state = ledger.receive(_started(), 8452, cause="system:wage", flow_class="in", part="wage")
+    lines = _explain(state).entries[-1].lines
+    assert [line.text for line in lines] == ["Regel system.wage."]
+
+
 def test_interest_with_two_causes_splits_113_into_75_and_38() -> None:
     state, _ = _saved(4000, 2000)
     lines = _interest(state, 113)

@@ -211,7 +211,31 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "En rolig måned. Ingenting nytt skjedde."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": null,
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2027",
+          "left": 1510,
+          "left_text": "1 510 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i januar 2027",
+        "terms": "10 t i uka · 139,40 kr i timen · 6 041 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      }
+    ],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {
@@ -235,6 +259,7 @@
         "month_label": "okt",
         "month_name": "oktober",
         "new": false,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "I",
         "sender_name": "Ida",
@@ -247,6 +272,7 @@
         "month_label": "jul",
         "month_name": "juli",
         "new": false,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "J",
         "sender_name": "Jonas",
@@ -259,6 +285,7 @@
         "month_label": "mai",
         "month_name": "mai",
         "new": false,
+        "option": null,
         "sender_colour": "emma",
         "sender_initial": "E",
         "sender_name": "Emma",
@@ -271,6 +298,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": false,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -283,6 +311,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": false,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -295,6 +324,7 @@
         "month_label": "mar",
         "month_name": "mars",
         "new": false,
+        "option": null,
         "sender_colour": "family",
         "sender_initial": "M",
         "sender_name": "Mamma",
@@ -307,6 +337,7 @@
         "month_label": "feb",
         "month_name": "februar",
         "new": false,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "A",
         "sender_name": "Amir",

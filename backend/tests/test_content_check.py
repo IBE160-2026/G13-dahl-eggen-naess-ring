@@ -14,7 +14,7 @@ from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.tests.engine_fixtures import UNLOCK_TABLE, expected_gift_options
+from app.shared.tests.engine_fixtures import UNLOCK_TABLE, WORK_VALUES, expected_gift_options
 from tests.content_fixtures import EFFECTS, Tree, event, message
 
 
@@ -176,9 +176,11 @@ def test_repo_content_passes_the_content_check() -> None:
     for age in GAME_AGES:
         assert report.gate("v1", year_gate(age)).actual >= 2, age
     assert report.gate("v1", "boomerang pairs").actual >= 1
-    # Story 5.3: v1 has no offer message yet, so the offer gate warns (unfrozen).
+    # Story 5.3: the offer gate warns while v1 is unfrozen. Story 6.3 adds the part-time
+    # and full-time jobs' offers (M-020, M-021): 2 of 8. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (0, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (2, 8, False)
+    assert report.gate("test-v1", OFFER_GATE).actual == 0
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
@@ -193,6 +195,13 @@ def test_repo_content_passes_the_content_check() -> None:
     figures = content.configs["v1"].figures
     for name, figure in figures:
         assert figure.rule_set_row and figure.source and figure.seen, name
+    # Story 6.3: both configs carry the jobs, rates, limits and evenings the engine tests
+    # read (Rule Set «Job hours», «Hourly wage», «Working-hour limits», «Activity slots»).
+    for name in ("v1", "test-v1"):
+        shipped = content.configs[name].figures
+        for key, value in WORK_VALUES.items():
+            dumped = getattr(shipped, key).model_dump(mode="json")["value"]
+            assert dumped == value, (name, key)
     assert figures.start_year.value == 2026
     assert figures.wellbeing_threshold.value == 50
     assert figures.wellbeing_band_offset.value == 10

@@ -156,8 +156,13 @@ def age_in_months(month: int) -> int:
 
 
 def seen_events(state: BaseModel) -> frozenset[str]:
-    """The events chosen earlier in this playthrough, from the choice records."""
-    return frozenset(record.event_id for record in section(state, ChoicesSection).records)
+    """The events chosen earlier in this playthrough, from the choice records; a taken open
+    option (Story 6.3) is no event."""
+    return frozenset(
+        record.event_id
+        for record in section(state, ChoicesSection).records
+        if record.open_option is None
+    )
 
 
 def event_eligible(event: Event, month: int, flags: frozenset[str], seen: frozenset[str]) -> bool:

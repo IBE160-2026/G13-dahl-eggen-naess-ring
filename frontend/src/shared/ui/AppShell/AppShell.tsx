@@ -20,11 +20,12 @@ export type TabLabel = (typeof TAB_LABELS)[number];
 
 export type ShellTab = { label: TabLabel; href: string; icon: IconName };
 
-/** The built areas only (Story 3.1), in the tab bar's order: Plan and Jobb join with
- *  their epics, never as links to a page that isn't there. Mobil came with Story 5.1. */
+/** The built areas only (Story 3.1), in the tab bar's order: Plan joins with its epic,
+ *  never as a link to a page that isn't there. Mobil came with Story 5.1, Jobb with 6.3. */
 export const GAME_TABS: readonly ShellTab[] = [
   { label: "Hjem", href: "/hjem", icon: "home" },
   { label: "Mobil", href: "/mobil", icon: "phone" },
+  { label: "Jobb", href: "/jobb", icon: "job" },
   { label: "Penger", href: "/penger", icon: "wallet" },
 ];
 

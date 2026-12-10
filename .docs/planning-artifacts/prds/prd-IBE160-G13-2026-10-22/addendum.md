@@ -221,6 +221,8 @@ The library needs at least one card warning for ages 18-20. A crisis month that 
 
 One item per open option in `options/`, referenced by id from its offer message and listed in the money view or the job view.
 
+(2026-12-10, Story 6.3) Not built yet: the jobs (part-time, full-time) are built without `options/` items. Their hours and hourly rates are config figures (`job_weekly_hours`, `hourly_wage_rates`), their workplace and role are `work` texts, and their FR-18 row and offer message (M-020, M-021) open them. The `options/` schema comes with Story 5.4, which then moves the jobs onto their items.
+
 | Field | Content | Checked |
 |---|---|---|
 | id, version | Unique text ID, and a whole-number version | As for events |

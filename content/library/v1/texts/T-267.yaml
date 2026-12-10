@@ -1,0 +1,8 @@
+# Surface 08: the word after the spending chip's signed amount («−6 339 kr brukt»,
+# UX-DR10). (Story 6.3.) A draft the group may polish.
+id: T-267
+version: 1
+kind: money
+key: chip.spending
+placeholders: []
+text: "brukt"

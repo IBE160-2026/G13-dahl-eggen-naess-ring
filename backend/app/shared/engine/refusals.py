@@ -44,6 +44,11 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "cost_not_running": "turn",
         # Stopping an everyday cost whose binding period isn't over yet (409).
         "cost_bound": "turn",
+        # Taking a job (Story 6.3) while one is held, unless the full-time job replaces a
+        # part-time one (409).
+        "job_held": "turn",
+        # Quitting with no job held (409).
+        "no_job": "turn",
     }
 )
 

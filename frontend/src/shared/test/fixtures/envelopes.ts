@@ -52,7 +52,7 @@ export const CALENDAR: NonNullable<PlayerView["calendar"]> = HUB_VIEW.calendar!;
 export const HUB: NonNullable<PlayerView["hub"]> = HUB_VIEW.hub!;
 
 /** «Denne måneden»'s sentence in month 1, after the pengegave (#257). */
-export const FIRST_SUMMARY = HUB.summary;
+export const FIRST_SUMMARY = HUB.summary!;
 
 export const RESULT_ID = HUB_VIEW.results[0].id;
 
@@ -70,9 +70,6 @@ export const ROOM_SAME = ROOM.results[0].outcomes[0].text;
 /** February after a continue from January: a quiet month, nothing pending and no
  *  results yet (ci-stille). */
 export const QUIET_VIEW = stage(ciStille);
-
-/** «Denne måneden»'s sentence in a quiet month. */
-export const QUIET_SUMMARY = QUIET_VIEW.hub!.summary;
 
 /** February's interest chip (Story 3.1, UX-DR10/UX-DR16): the month opened on the
  *  half-saved gift in savings, so rule 2 paid interest on it (ci-stille). */
@@ -94,9 +91,6 @@ export const APRIL_DONE_VIEW = stage(ciHendelseValgt);
 export const EVENT_DONE_VIEW = APRIL_DONE_VIEW;
 export const EVENT_RESULT_ID = EVENT_DONE_VIEW.results[EVENT_DONE_VIEW.results.length - 1].id;
 
-/** «Denne måneden»'s sentence for a month that held an event, once it is chosen. */
-export const EVENT_SUMMARY = EVENT_DONE_VIEW.hub!.summary;
-
 /** December of the first year, month 12, nothing pending: the year end is due, with the
  *  moped licence teaser (ci-aarsslutt, Story 4.1). */
 export const YEAR_END_VIEW = stage(ciAarsslutt);
@@ -108,7 +102,7 @@ export const YEAR_END = YEAR_END_VIEW.year!.end!;
 export const LAST_MONTH_VIEW = stage(ciSiste);
 
 /** «Denne måneden»'s sentence while month 60 is open (FR-49). */
-export const LAST_SUMMARY = LAST_MONTH_VIEW.hub!.summary;
+export const LAST_SUMMARY = LAST_MONTH_VIEW.hub!.summary!;
 
 /** After the continue in month 60: the life is completed and the hub has no CTA
  *  (ci-ferdig). */

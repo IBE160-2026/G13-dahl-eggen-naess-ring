@@ -16,7 +16,6 @@ import {
   AVATAR_ENVELOPE,
   AVATAR_VIEW,
   COMPLETED_VIEW,
-  EVENT_SUMMARY,
   EVENT_DONE_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
@@ -32,7 +31,6 @@ import {
   NONE_ENVELOPE,
   NONE_VIEW,
   QUIET_ENVELOPE,
-  QUIET_SUMMARY,
   QUIET_VIEW,
   RESULT_ENVELOPE,
   NEW_COPY,
@@ -46,6 +44,8 @@ import {
   withNewRows,
 } from "@/shared/test/fixtures/envelopes";
 
+/** «Denne måneden» in a month with no wage or spending chip (Story 6.3, #276). */
+const NO_WAGE_SUMMARY = "Ingen lønn denne måneden.";
 const GIFT_HEADING = SETUP_VIEW.gift!.heading;
 // «Sett alt på sparekontoen», with the drawn gift's amount from the view.
 const SAVE_ALL = SETUP_VIEW.gift!.options[0];
@@ -141,7 +141,7 @@ function expectTabsAndMeny(others: string[] = ["Meny"]) {
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Hjem", "Mobil", "Penger"]);
+    expect(labels).toEqual(["Hjem", "Mobil", "Jobb", "Penger"]);
   }
   // The scene's phone sticker (Story 5.1) and the pane's inbox rows (the month's messages
   // since Story 5.2) are checked on their own.
@@ -189,23 +189,24 @@ describe("/hjem, the game root", () => {
     expect(screen.getByRole("link", { name: /^Året, / })).toHaveAttribute("href", "/aaret");
   });
 
-  it("«Denne måneden» shows the quiet sentence in a quiet month", async () => {
+  it("«Denne måneden» says no wage was paid beside an interest chip (Story 6.3, issue 276)", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(QUIET_VIEW) });
     render(<HjemStatus />);
     await expectHub("Hjem, februar");
     const month = screen.getByRole("region", { name: "Denne måneden" });
-    expect(month).toHaveTextContent(QUIET_SUMMARY);
-    expect(month).not.toHaveTextContent(FIRST_SUMMARY);
-    expect(month).not.toHaveTextContent(EVENT_SUMMARY);
+    expect(QUIET_VIEW.hub!.summary).toBe(NO_WAGE_SUMMARY);
+    expect(within(month).queryByText(FIRST_SUMMARY)).toBeNull();
+    expect(within(month).getByText(NO_WAGE_SUMMARY)).toBeInTheDocument();
+    expect(within(month).getByRole("button", { name: INTEREST_CHIP.text })).toBeInTheDocument();
   });
 
-  it("«Denne måneden» says something happened once the month's event is chosen", async () => {
+  it("«Denne måneden» has one sentence once April's event is chosen, not the old event one", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(APRIL_DONE_VIEW) });
     render(<HjemStatus />);
     await expectHub("Hjem, april");
     const month = screen.getByRole("region", { name: "Denne måneden" });
-    expect(month).toHaveTextContent(EVENT_SUMMARY);
-    expect(month).not.toHaveTextContent(QUIET_SUMMARY);
+    expect(APRIL_DONE_VIEW.hub!.summary).toBe(NO_WAGE_SUMMARY);
+    expect(month.querySelectorAll("h2 + p")).toHaveLength(1);
   });
 
   it("falls back to a plain «Hjem» when a start view comes without the start texts", async () => {
@@ -362,7 +363,7 @@ describe("/hjem, the game root", () => {
     const look = (records: MutationRecord[]) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node.textContent?.includes(HUB.summary)) hubSeen();
+          if (node.textContent?.includes(FIRST_SUMMARY)) hubSeen();
         }
       }
     };
@@ -377,7 +378,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith("Du sparte halvparten.");
     expect(announce.mock.calls.filter(([m]) => m === "Du sparte halvparten.")).toHaveLength(1);
     expect(hubSeen).not.toHaveBeenCalled();
-    expect(screen.queryByText(HUB.summary)).toBeNull();
+    expect(screen.queryByText(FIRST_SUMMARY)).toBeNull();
     const changes = screen.getByRole("list", { name: "Hva endret seg" });
     expect(changes.querySelectorAll("li")).toHaveLength(3);
     // The result's mirror wears the view's look.

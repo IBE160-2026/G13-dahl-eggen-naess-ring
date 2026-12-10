@@ -25,7 +25,14 @@ from app.shared.engine.content_model import (
     TextItem,
     WellbeingWeights,
 )
-from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS, UNLOCK_TABLE, drawn, offer
+from app.shared.tests.engine_fixtures import (
+    EFFECT_KINDS,
+    LOOKS,
+    UNLOCK_TABLE,
+    WORK_VALUES,
+    drawn,
+    offer,
+)
 
 
 def option(**extra: Any) -> dict[str, Any]:
@@ -217,6 +224,7 @@ def _figures(**values: Any) -> dict[str, Any]:
         "own_bills_age": 18,
         "spending_shares": {"low": "0.60", "normal": "0.75", "high": "0.95"},
         "unlock_table": deepcopy(UNLOCK_TABLE),
+        **deepcopy(WORK_VALUES),
     } | values
     return {
         name: {
@@ -269,6 +277,65 @@ def test_valid_figures_load() -> None:
             {"spending_shares": {"low": "-0.1", "normal": "0.75", "high": "0.95"}},
             "each spending share must be from 0 to 1",
         ),
+        # Story 6.3: jobs, wages, limits and evenings.
+        (
+            {"job_weekly_hours": {"part_time_job": "10", "full_time_job": "37.5"}},
+            "hours of every job option",
+        ),
+        (
+            {
+                "job_weekly_hours": {
+                    "part_time_job": "0",
+                    "part_time_job_after_school": "10",
+                    "full_time_job": "37.5",
+                }
+            },
+            "above 0",
+        ),
+        ({"job_weekly_hours": {"part_time_job": 10}}, "quoted string"),
+        ({"hourly_wage_rates": []}, "start at age 15"),
+        ({"hourly_wage_rates": [{"from_age": 16, "rate": "139.40"}]}, "start at age 15"),
+        (
+            {
+                "hourly_wage_rates": [
+                    {"from_age": 15, "rate": "136.41"},
+                    {"from_age": 18, "rate": "195.04"},
+                    {"from_age": 16, "rate": "139.40"},
+                ]
+            },
+            "in order",
+        ),
+        ({"hourly_wage_rates": [{"from_age": 15, "rate": "0"}]}, "must be above 0"),
+        ({"hourly_wage_rates": [{"from_age": 15, "rate": "136.415"}]}, "whole øre"),
+        # Story 6.3 review: the part-time job opens in month 3 and starts in grunnskole, so
+        # its hours must fit the school limit (12 h); the full-time job starts after it.
+        (
+            {
+                "job_weekly_hours": {
+                    "part_time_job": "12.5",
+                    "part_time_job_after_school": "10",
+                    "full_time_job": "37.5",
+                }
+            },
+            "part_time_job is over the weekly limit",
+        ),
+        (
+            {
+                "job_weekly_hours": {
+                    "part_time_job": "10",
+                    "part_time_job_after_school": "10",
+                    "full_time_job": "40.5",
+                }
+            },
+            "full_time_job is over the weekly limit",
+        ),
+        ({"hourly_wage_rates": [{"from_age": 15, "rate": 136.41}]}, "quoted string"),
+        ({"hourly_wage_rates": [{"from_age": 20, "rate": "1"}]}, "15-19"),
+        ({"weekly_hours_limit_school": 0}, "weekly hour limits"),
+        ({"weekly_hours_limit_school": 41}, "weekly hour limits"),
+        ({"weekly_hours_limit": 169}, "weekly hour limits"),
+        ({"evening_free_time_divisor": 0}, "evening_free_time_divisor must be 1 or more"),
+        ({"evenings_max": 0}, "evenings_max must be 1 or more"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

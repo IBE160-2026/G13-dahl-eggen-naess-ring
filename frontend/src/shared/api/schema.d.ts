@@ -415,6 +415,42 @@ export interface components {
             plan_version: number;
         };
         /**
+         * CurrentJobView
+         * @description The job held, or the one ending this month (UX-DR19).
+         */
+        CurrentJobView: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
+            /** Workplace */
+            workplace: string;
+            /** Role */
+            role: string;
+            /** Rate Text */
+            rate_text: string;
+            /** Weekly Text */
+            weekly_text: string;
+            /** Month Hours Text */
+            month_hours_text: string;
+            /** Limit Text */
+            limit_text: string;
+            /** Pay Label */
+            pay_label: string;
+            /** Pay */
+            pay: number;
+            /** Pay Text */
+            pay_text: string;
+            /** Starts Text */
+            starts_text: string | null;
+            /** Ends Text */
+            ends_text: string | null;
+            quit_preview: components["schemas"]["JobPreviewView"] | null;
+            /** Quit Locked Reason */
+            quit_locked_reason: string | null;
+        };
+        /**
          * DeleteAccountRequest
          * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -447,7 +483,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -646,7 +682,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -725,9 +761,9 @@ export interface components {
         HubChipView: {
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "interest";
+            kind: "wage" | "spending" | "interest";
             /** Amount */
             amount: number;
             /** Text */
@@ -743,7 +779,7 @@ export interface components {
             heading: string;
             scene: components["schemas"]["SceneView"];
             /** Summary */
-            summary: string;
+            summary: string | null;
             /** Chips */
             chips: components["schemas"]["HubChipView"][];
             /** Month Summary */
@@ -770,6 +806,62 @@ export interface components {
             pointer: string;
             /** Bsu */
             bsu: string;
+        };
+        /**
+         * JobOfferView
+         * @description A job the player can take now (FR-47, FR-48).
+         */
+        JobOfferView: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
+            /** Title */
+            title: string;
+            /** Workplace */
+            workplace: string;
+            /** Role */
+            role: string;
+            /** Terms */
+            terms: string;
+            /** Starts Text */
+            starts_text: string;
+            /** Replaces Text */
+            replaces_text: string | null;
+            preview: components["schemas"]["JobPreviewView"];
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
+        /**
+         * JobPart
+         * @description The job view (surface 16).
+         */
+        JobPart: {
+            current: components["schemas"]["CurrentJobView"] | null;
+            /** Offers */
+            offers: components["schemas"]["JobOfferView"][];
+            /** Next Text */
+            next_text: string | null;
+            /** Sticker */
+            sticker: string | null;
+        };
+        /**
+         * JobPreviewView
+         * @description What next month is like with a change (FR-47): kroner left after spending each
+         *     month, next month's free evenings, and a warning when its free time is low.
+         */
+        JobPreviewView: {
+            /** Left */
+            left: number;
+            /** Left Text */
+            left_text: string;
+            /** Evenings */
+            evenings: number;
+            /** Evenings Text */
+            evenings_text: string;
+            /** Warning */
+            warning: string | null;
         };
         /**
          * LifeGoalCardView
@@ -879,6 +971,8 @@ export interface components {
             month_name: string;
             /** New */
             new: boolean;
+            /** Option */
+            option?: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | null;
         };
         /**
          * MonthSummaryRow
@@ -969,12 +1063,24 @@ export interface components {
             event: components["schemas"]["EventPart"] | null;
             explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
+            job: components["schemas"]["JobPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             phone: components["schemas"]["PhonePart"] | null;
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
             year: components["schemas"]["YearPart"] | null;
+        };
+        /**
+         * QuitJobAction
+         * @description Quit the job held, from next month.
+         */
+        QuitJobAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quit_job";
         };
         /**
          * RecapHave
@@ -1220,6 +1326,22 @@ export interface components {
             type: "stop_cost";
             /** Cost */
             cost: string;
+        };
+        /**
+         * TakeJobAction
+         * @description Take the job of FR-18 row `option`, from next month.
+         */
+        TakeJobAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_job";
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
         };
         /**
          * TeaserView
@@ -2004,7 +2126,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2064,7 +2186,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
             409: {
                 headers: {
                     [name: string]: unknown;

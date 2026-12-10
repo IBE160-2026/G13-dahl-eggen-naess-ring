@@ -211,7 +211,13 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "En rolig måned. Ingenting nytt skjedde."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": "Deltidsjobb kan du ta fra mars.",
+    "offers": [],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {
@@ -235,6 +241,7 @@
         "month_label": "feb",
         "month_name": "februar",
         "new": true,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "A",
         "sender_name": "Amir",

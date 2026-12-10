@@ -12,7 +12,8 @@ The part lists every message that has arrived, as rows, and the inbox's two head
   choice records, and the month's open event. A copy shows only when its pinned library
   has the same id and version and a `sender`, so the gift (`GiftEvent`) and a missing or
   changed event are skipped, as `eligible_events` skips them. Its text is `sender.text`.
-  It is never stored, and it doesn't count toward the cap.
+  It is never stored, and it doesn't count toward the cap. A taken job's choice record
+  (Story 6.3) is no event and has no copy.
 
 Months run newest first. Within a month the stored messages come first, in stored order,
 which is FR-55's fill order, then the event copy (Story 5.2), so the toast shows a real
@@ -31,6 +32,9 @@ is the name's first letter, and its colour key is `emma` for Emma, `friend` for 
 friends, `family`, `job` for the employer and `bank` (DESIGN «Senders»). The part is null
 with no playthrough.
 
+An offer message's row names its FR-18 option (`option`, Story 6.3), so the thread can show
+the `job` part's offer for it with its button; the phone reads no other slice.
+
 `build_messages_row` is the recap's «Nye meldinger» row (`recap.facts`, order 30, Story
 5.2): how many messages arrived in the open month. The event copy isn't a message, so it
 isn't counted.
@@ -46,6 +50,8 @@ from app.shared.engine.content_model import (
     Event,
     LibraryVersion,
     ListedSender,
+    OfferArrival,
+    UnlockOption,
 )
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import MONTH_LABELS, format_month, render
@@ -94,6 +100,9 @@ class MessageRowView(BaseModel):
     month_name: str
     # It arrived in the open month (FR-54); an earlier month's message is never new.
     new: bool
+    # An offer message's FR-18 option (Story 6.3): the thread shows the job view's offer
+    # for it, with its button; null for any other row.
+    option: UnlockOption | None = None
 
 
 class PhonePart(BaseModel):
@@ -131,6 +140,7 @@ def _row(
     text: str,
     month: int,
     current: int,
+    option: UnlockOption | None = None,
 ) -> MessageRowView:
     return MessageRowView(
         key=key,
@@ -143,6 +153,7 @@ def _row(
         month_label=MONTH_LABELS[(month - 1) % 12],
         month_name=month_name(month),
         new=month == current,
+        option=option,
     )
 
 
@@ -154,6 +165,7 @@ def _event_copies(
     held = [
         (record.month, record.event_id, record.event_version)
         for record in section(state, ChoicesSection).records
+        if record.open_option is None
     ]
     stored = open_event(state)
     if stored is not None:
@@ -191,6 +203,7 @@ def _stored_row(
         text=render(message.text, params),
         month=arrived.month,
         current=current,
+        option=message.arrival.option if isinstance(message.arrival, OfferArrival) else None,
     )
 
 

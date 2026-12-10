@@ -640,3 +640,78 @@ def test_format_month(month: int, open_month: int | None, text: str) -> None:
 )
 def test_round_half_up_rounds_half_away_from_zero(value: Decimal | Fraction, rounded: int) -> None:
     assert round_half_up(value) == rounded
+
+
+# --- Story 6.3: the hub's sentence beside chips, and open-option choices -------------------
+
+
+def _hub(month: int, chips: list[HubChipView], status: str = "active") -> Any:
+    from app.shared.engine.state import GameCore
+    from app.shared.engine.view import calendar_for, hub_for
+
+    content = content_set()
+    core = GameCore(
+        playthrough_id=uuid.uuid4(),
+        status=status,  # type: ignore[arg-type]
+        current_month=month,
+        state_version=1,
+        config_version="v1",
+        library_version="v1",
+        state_schema=2,
+    )
+    calendar = calendar_for(month, content.configs["v1"])
+    return hub_for(core, calendar, content.libraries["v1"], "Ola", chips, [])
+
+
+@pytest.mark.parametrize(
+    ("month", "with_chips", "status", "summary"),
+    [
+        # #276: a month with chips has no sentence; with none, «Ingen lønn denne måneden.».
+        (4, True, "active", None),
+        (4, False, "active", "Ingen lønn."),
+        # Month 1 names the pengegave and month 60 the end, chips or not (T-078, T-033).
+        (1, True, "active", "Første valg."),
+        (1, False, "active", "Første valg."),
+        (60, True, "active", "Siste måned."),
+        (60, False, "active", "Siste måned."),
+        # A completed life: chips decide, as in any month.
+        (60, False, "completed", "Ingen lønn."),
+        (60, True, "completed", None),
+    ],
+)
+def test_the_hubs_sentence_stands_only_without_chips(
+    month: int, with_chips: bool, status: str, summary: str | None
+) -> None:
+    chips = [HubChipView(kind="wage", amount=8452, text="+8 452 kr lønn", sheet=None)]
+    assert _hub(month, chips if with_chips else [], status).summary == summary
+
+
+def test_a_choice_record_can_name_an_open_option() -> None:
+    from app.shared.engine.choices import ChoiceRecord, ChoicesSection
+    from app.shared.engine.selection import seen_events
+
+    kernel = KernelBuilder().build()
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    state, seq = record_choice(
+        state, month=3, event_id="E-004", event_version=1, option=0, stress=1, social=0
+    )
+    state, job = record_choice(
+        state,
+        month=3,
+        event_id="",
+        event_version=0,
+        option=0,
+        stress=0,
+        social=0,
+        open_option="part_time_job",
+    )
+    records = section(state, ChoicesSection).records
+    assert (records[0].open_option, records[1].open_option, job) == (None, "part_time_job", 2)
+    # A taken option is no event: the selection step never reads it as one seen.
+    assert seen_events(state) == frozenset({"E-004"})
+    # A record from before Story 6.3 has no option.
+    old = records[0].model_dump(mode="json")
+    del old["open_option"]
+    assert ChoiceRecord.model_validate(old).open_option is None

@@ -227,7 +227,31 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "Det skjedde noe denne måneden, og du tok et valg."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": null,
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i mai",
+          "left": 1478,
+          "left_text": "1 478 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i mai",
+        "terms": "10 t i uka · 136,41 kr i timen · 5 911 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      }
+    ],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {
@@ -251,6 +275,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": true,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -263,6 +288,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": true,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -275,6 +301,7 @@
         "month_label": "mar",
         "month_name": "mars",
         "new": false,
+        "option": null,
         "sender_colour": "family",
         "sender_initial": "M",
         "sender_name": "Mamma",
@@ -287,6 +314,7 @@
         "month_label": "feb",
         "month_name": "februar",
         "new": false,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "A",
         "sender_name": "Amir",

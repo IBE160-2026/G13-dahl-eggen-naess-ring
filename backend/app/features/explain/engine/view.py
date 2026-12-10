@@ -27,9 +27,10 @@ A choice is named through the `month` and `option` placeholders and a rule throu
 the yearly interest, `system.bsu_deduction` the deduction's share, Story 3.2); nothing
 else is a placeholder. `month` is the choice's month name from `format_month`
 («januar»), with its calendar year when that differs from the open month's («januar
-2026»), so a share from an earlier year never reads as this year's. Every choice today
-is an event's (the gift or a regular event); a story that records another kind of
-choice gives it a label here. The part is null with no playthrough. The BSU comparison
+2026»), so a share from an earlier year never reads as this year's. A choice is an
+event's (the gift or a regular event) or, Story 6.3, an open option taken (`open_option`,
+a job), named by the option's teaser name (`name.<option>`); a story that records another
+kind of choice gives it a label here. The part is null with no playthrough. The BSU comparison
 line is not built (it is on the cut list). `explain` imports only `app.shared`.
 """
 
@@ -53,6 +54,8 @@ from app.shared.engine.results import ResultEntry, ResultsSection
 from app.shared.engine.state import section
 
 EXPLAIN_TEXTS = "explain"
+# A taken open option (Story 6.3) is named by its FR-18 name.
+TEASER_TEXTS = "teaser"
 # How many shares an explanation lists before it sums the rest (FR-36).
 TOP_SHARES = 3
 
@@ -142,9 +145,14 @@ class _Texts:
         return format_month(month, open_month=self.month, start_year=start_year)
 
     def choice(self, record: ChoiceRecord) -> str:
-        """«I januar valgte du «…».»: the choice's month and its option's text."""
-        option = self.library.event(record.event_id).options[record.option]
-        text = render(option.text, _Kept(nickname=self.nickname))
+        """«I januar valgte du «…».»: the choice's month and its option's text; a taken
+        open option (Story 6.3, a job) by its FR-18 name, the teaser's."""
+        if record.open_option is not None:
+            name = self.library.text(TEASER_TEXTS, f"name.{record.open_option}").text
+            text = render(name, {})
+        else:
+            option = self.library.event(record.event_id).options[record.option]
+            text = render(option.text, _Kept(nickname=self.nickname))
         return self.text("choice", {"month": self.month_name(record.month), "option": text})
 
     def rule(self, name: str) -> str:

@@ -1,6 +1,7 @@
 // Buttons (DESIGN: Buttons). Primary, secondary, CTA and danger are pills with a 2px ink
-// border; danger is the white pill with danger-red text (mockup `.btn.danger`, «Slett bruker»);
-// ghost is underlined text. With `href` it renders a link (next/link), otherwise a button.
+// border; danger is the white pill with danger-red text (mockup `.btn.danger`, «Slett
+// bruker», «Si opp jobben»); ghost is underlined text. With `href` it renders a link
+// (next/link), otherwise a button.
 // A button that is `saving` stays focusable and is `aria-disabled` with the progress cursor
 // (UX-DR21): the caller shows «Lagrer …» and ignores clicks while it saves. A `locked` one
 // (offline, Story 2.8) is `aria-disabled` in the locked colours; the caller names the reason

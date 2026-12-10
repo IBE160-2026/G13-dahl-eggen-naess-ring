@@ -9,8 +9,12 @@
 //
 // A key the view doesn't hold (`/mobil/ukjent`, or a message from another life) shows
 // the not-found text with a link back to the inbox, and sends no request.
+//
+// Story 6.3: an offer row names its option (`row.option`); the route passes what answers
+// it under the bubble (`answer`, the job view's offer with «Ta jobben», or «Tilbudet er
+// ikke åpent nå.»), since the phone slice never imports another slice (AD-21).
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   BACK_TO_MESSAGES,
   MESSAGE_NOT_FOUND,
@@ -29,7 +33,13 @@ export function arrivedText(row: Row): string {
   return `I ${row.month_name}`;
 }
 
-export function Thread({ row }: { row: Row | null }) {
+type ThreadProps = {
+  row: Row | null;
+  /** What answers an offer, under the bubble (Story 6.3). */
+  answer?: ReactNode;
+};
+
+export function Thread({ row, answer }: ThreadProps) {
   const key = row?.key ?? null;
   useEffect(() => {
     if (key !== null) openMessage(key);
@@ -64,6 +74,7 @@ export function Thread({ row }: { row: Row | null }) {
       </div>
       <p className={styles.day}>{arrivedText(row)}</p>
       <p className={styles.bubble}>{row.text}</p>
+      {answer && <div className={styles.answer}>{answer}</div>}
     </div>
   );
 }

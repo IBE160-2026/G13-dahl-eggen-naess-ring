@@ -270,6 +270,23 @@ def test_an_offer_message_is_an_offer_row_before_the_months_other_messages() -> 
     phone = _phone(state, _content(lib))
     assert [(row.key, row.kind) for row in phone.rows] == [("m39-0", "offer"), ("m39-1", "info")]
     assert phone.rows[0].text == "Tilbud: credit_card."
+    # Story 6.3: an offer row names its option, so the thread can show the job's offer.
+    assert [row.option for row in phone.rows] == ["credit_card", None]
+
+
+def test_a_taken_jobs_choice_has_no_event_copy() -> None:
+    """Story 6.3: a choice record naming an open option is no event, so no copy."""
+    state, _ = record_choice(
+        _state(4),
+        month=3,
+        event_id="",
+        event_version=0,
+        option=0,
+        stress=0,
+        social=0,
+        open_option="part_time_job",
+    )
+    assert _phone(state).rows == []
 
 
 def test_a_document_with_story_5_1s_phone_key_loads_with_empty_messages() -> None:

@@ -19,8 +19,10 @@
 // month's chips from the engine (Story 3.1): the interest chip is a button that opens the
 // interest sheet. The sheet keeps only the chip's kind and reads its lines from the hub on
 // screen, so a newer view (another month, another device) shows its own calculation, and
-// the sheet closes when that chip is gone. Wage and spending chips come with Epic 6, and
-// the sentence stays above the chips until then. Below 768px the CTA is fixed above the
+// the sheet closes when that chip is gone. Story 6.3: the wage chip (money in) and the
+// spending chip (money out) come first; the engine's sentence shows only when it sends one
+// (a month with no chip, month 1 and month 60), so a month with chips has none (#276).
+// Below 768px the CTA is fixed above the
 // tab bar; the page keeps 150px clear under the focused control (EXPERIENCE «Focus not
 // obscured»). Under the chips «Hva gikk pengene til?» (Story 3.3, `MonthSummary`) opens the
 // engine's month summary; it shows only when the summary has a row.
@@ -35,6 +37,9 @@
 // After «Ferdig for nå» on the year end (Story 4.1) a line says everything is saved; the
 // gate change reads it after the heading, so it has no live region of its own. The
 // timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
+//
+// Story 6.3: while a job runs, a second sticker «Jobb 10 t i uka» links to /jobb (UX-DR9,
+// EXPERIENCE «Scene»).
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
@@ -79,8 +84,14 @@ export function phoneSticker(unread: number): SceneSticker {
   };
 }
 
-/** A hub chip's kind picks only its colour key: interest has the round one. */
-const CHIP_KEYS: Record<ChipKind, MoneyKey> = { interest: "rate" };
+/** The job sticker (Story 6.3): the engine's «Jobb 10 t i uka», a link to /jobb. */
+export function jobSticker(text: string): SceneSticker {
+  return { href: "/jobb", text, icon: { name: "job", tone: "ink" } };
+}
+
+/** A hub chip's kind picks only its colour key: the wage is money in, spending money out,
+ *  and interest has the round one. */
+const CHIP_KEYS: Record<ChipKind, MoneyKey> = { wage: "in", spending: "out", interest: "rate" };
 
 type HubProps = {
   view: PlayerView;
@@ -112,6 +123,7 @@ export function Hub({
   const sheet = hub.chips.find((chip) => chip.kind === sheetKind)?.sheet ?? null;
   const monthHeading = useRef<HTMLHeadingElement>(null);
   const stickers = view.phone ? [phoneSticker(unreadMessages(view, session).length)] : [];
+  if (view.job?.sticker) stickers.push(jobSticker(view.job.sticker));
   const toast = toastOf(view, session);
 
   function onCloseToast() {
@@ -145,7 +157,7 @@ export function Hub({
         <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
           {MONTH_HEADING}
         </h2>
-        <p>{hub.summary}</p>
+        {hub.summary && <p>{hub.summary}</p>}
         {hub.chips.length > 0 && (
           <div className={styles.chips}>
             {hub.chips.map((chip) => {

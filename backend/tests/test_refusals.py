@@ -45,3 +45,11 @@ def test_the_cost_stop_refusals_are_turn_refusals_with_their_texts() -> None:
     assert MESSAGES[ErrorCode.cost_bound] == (
         "Bindingstiden er ikke over ennå, så du kan ikke stoppe utgiften."
     )
+
+
+def test_the_job_refusals_are_turn_refusals_with_their_texts() -> None:
+    """Story 6.3: a job already held and no job to quit are turn refusals (409) shown as a
+    chrome line."""
+    assert (REFUSALS["job_held"], REFUSALS["no_job"]) == ("turn", "turn")
+    assert MESSAGES[ErrorCode.job_held] == "Du har allerede en jobb. Si opp den før du tar en ny."
+    assert MESSAGES[ErrorCode.no_job] == "Du har ingen jobb å si opp."

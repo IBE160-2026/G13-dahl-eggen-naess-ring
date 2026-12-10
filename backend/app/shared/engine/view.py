@@ -18,10 +18,11 @@ each line's own text from content (a flag change). The room's line for each resu
 (Story 8.1); the frontend adds it to the end of the outcome list.
 
 The hub (surface 08, Story 2.6) is the kernel's too: its visually hidden heading, the
-sentence under «Denne måneden» (`hub` texts) and the CTA's label, «Fortsett til <next
-month>», or «Se hvordan det gikk» in month 60. A completed life has no CTA: the hub
-shows the `completed` text instead, until Story 4.4 builds the ending. In month 60 the
-view lists the action members whose effect starts next month as having none (FR-49).
+sentence under «Denne måneden» (`hub` texts; Story 6.3: none beside chips) and the CTA's
+label, «Fortsett til <next month>», or «Se hvordan det gikk» in month 60. A completed life
+has no CTA: the hub shows the `completed` text instead, until Story 4.4 builds the ending.
+In month 60 the view lists the action members whose effect starts next month as having
+none (FR-49).
 
 «Denne måneden»'s chips (Story 3.1) are the hub's view rows (AD-21): each row the slices
 registered in the `hub_month` slot builds a `HubChipView` or nothing, in order, under the
@@ -76,7 +77,7 @@ from app.shared.engine.format import (
     render,
 )
 from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
-from app.shared.engine.selection import SelectionSection, open_event
+from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import next_unlock
 from app.shared.engine.wellbeing import Band
@@ -160,9 +161,9 @@ HUB_MONTH = "hub_month"
 # The view-row slot of the month summary «Hva gikk pengene til?» on Hjem (AD-21, Story
 # 3.3): the kernel's `ROW_SLOTS` gives it the row model `MonthSummaryRow`.
 HUB_SUMMARY = "hub_summary"
-# A hub chip's kind (Story 3.1): `interest`, the month's savings interest. Wage and
-# spending join with Epics 3 and 6.
-HubChipKind = Literal["interest"]
+# A hub chip's kind: `interest`, the month's savings interest (Story 3.1); `wage`, the
+# month's wage (`work`), and `spending`, the month's spending (`money`), Story 6.3.
+HubChipKind = Literal["wage", "spending", "interest"]
 
 
 class InterestSheetView(BaseModel):
@@ -286,9 +287,10 @@ class HubView(BaseModel):
     heading: str
     # The mirror-selfie scene; its marker is the nickname.
     scene: SceneView
-    # The sentence under «Denne måneden»; it stays above the chips until wage and spending
-    # exist (Epic 6).
-    summary: str
+    # The sentence under «Denne måneden»: month 1's and month 60's, or, in any other month
+    # with only an interest chip or none, «Ingen lønn denne måneden.»; null when the month
+    # has a wage or spending chip (Story 6.3, #276).
+    summary: str | None
     # «Denne måneden»'s chips, from the `hub_month` rows in order (Story 3.1).
     chips: list[HubChipView]
     # «Hva gikk pengene til?», from the `hub_summary` rows in order (Story 3.3); hidden
@@ -471,22 +473,19 @@ def calendar_for(month: int, config: ConfigVersion) -> Calendar:
 
 def hub_for(
     core: GameCore,
-    selection: SelectionSection,
     calendar: Calendar,
     library: LibraryVersion,
     nickname: str,
     chips: list[HubChipView] | None = None,
     month_summary: list[MonthSummaryRow] | None = None,
-    *,
-    event_waiting: bool,
 ) -> HubView | None:
     """The hub's texts for an active or a completed life; None for an ended one.
-    «Denne måneden» says something happened once this month's stored event has been
-    answered, and that the month was quiet otherwise: while the event still waits
-    (`event_waiting`, from `open_event`), the quiet sentence stands (#273), and the event
-    gate hides the hub then anyway. Month 1 says the pengegave was the first choice (its
-    only one: month 1 never draws an event), and while month 60 is open, it says instead
-    that continuing ends this life (FR-49)."""
+    «Denne måneden»'s chips say what the month did (wage, spending, interest), so a month
+    with a wage or spending chip has no sentence beside them (#276, Story 6.3). Month 1
+    says the pengegave was the first choice (its only one: month 1 never draws an event),
+    and while month 60 is open, it says instead that continuing ends this life (FR-49).
+    Any other month with only an interest chip, or none, says «Ingen lønn denne
+    måneden.» (`summary_none`)."""
     if core.status not in ("active", "completed"):
         return None
     completed = core.status == "completed"
@@ -495,18 +494,17 @@ def hub_for(
         nxt = calendar.next_month_name
         label = CONTINUE_LABEL.format(month=nxt.lower()) if nxt else LAST_CONTINUE_LABEL
     alt = render(library.text(HUB_TEXTS, "scene_alt").text, {"nickname": nickname})
-    held_event = (
-        selection.month == core.current_month and selection.event is not None and not event_waiting
-    )
-    summary_key = "summary_event" if held_event else "summary"
+    paid = any(chip.kind in ("wage", "spending") for chip in chips or [])
+    summary_key: str | None = None if paid else "summary_none"
     if core.current_month == 1:
         summary_key = "summary_first"
     if not completed and core.current_month == LAST_MONTH:
         summary_key = "summary_last"
+    summary = render(library.text(HUB_TEXTS, summary_key).text, {}) if summary_key else None
     return HubView(
         heading=HUB_HEADING.format(month=calendar.month_name.lower()),
         scene=SceneView(alt=alt, marker=nickname),
-        summary=render(library.text(HUB_TEXTS, summary_key).text, {}),
+        summary=summary,
         continue_label=label,
         completed=render(library.text(HUB_TEXTS, "completed").text, {}) if completed else None,
         chips=chips or [],
@@ -658,16 +656,7 @@ def view(
         # The kernel checked each row's model at build (AD-21).
         chips = cast(list[HubChipView], rows[HUB_MONTH])
         month_summary = cast(list[MonthSummaryRow], rows[HUB_SUMMARY])
-        hub = hub_for(
-            core,
-            section(state, SelectionSection),
-            calendar,
-            library,
-            nickname,
-            chips,
-            month_summary,
-            event_waiting=open_event(state) is not None,
-        )
+        hub = hub_for(core, calendar, library, nickname, chips, month_summary)
         records = {record.seq: record for record in section(state, ChoicesSection).records}
         results = [
             render_result(entry, library, kernel.effects, records.get(entry.choice))

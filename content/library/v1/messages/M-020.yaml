@@ -1,0 +1,9 @@
+# The part-time job's offer (FR-18 row `part_time_job`, offered in month 3; FR-47, FR-55;
+# Story 6.3). Blocked while a job is held. The terms and the button are the job view's
+# offer, shown under it in the thread. A draft the group may polish.
+id: M-020
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Vi trenger en ny butikkmedarbeider. Vil du jobbe hos oss ved siden av skolen?"
+arrival: {type: offer, option: part_time_job, blocks_flags: [has_job]}
