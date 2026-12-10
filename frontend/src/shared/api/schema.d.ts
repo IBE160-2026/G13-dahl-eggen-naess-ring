@@ -423,6 +423,50 @@ export interface components {
             password: string;
         };
         /**
+         * EndingFact
+         * @description One row of the ending's facts card (Story 4.4).
+         */
+        EndingFact: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "goal" | "wellbeing" | "debt";
+            /** Label */
+            label: string;
+            /** Sub */
+            sub: string | null;
+            /** Text */
+            text: string;
+            /** Band */
+            band: ("good" | "warn" | "bad") | null;
+        };
+        /**
+         * EndingView
+         * @description Surface 25, the ending at 20 (Story 4.4).
+         */
+        EndingView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "loss" | "real_win" | "hollow_win" | "not_reached";
+            /** Heading */
+            heading: string;
+            /** Lead */
+            lead: string;
+            scene: components["schemas"]["SceneView"];
+            /**
+             * Scene Art
+             * @enum {string}
+             */
+            scene_art: "glad" | "selfie";
+            /** Facts */
+            facts: components["schemas"]["EndingFact"][];
+            /** Note */
+            note: string | null;
+        };
+        /**
          * EntryView
          * @description A transaction row (DESIGN «Transaction row»): its key, text and amount.
          */
@@ -1500,6 +1544,7 @@ export interface components {
         YearPart: {
             end: components["schemas"]["YearEnd"] | null;
             recap: components["schemas"]["RecapView"] | null;
+            ending: components["schemas"]["EndingView"] | null;
             /** Months */
             months: (components["schemas"]["YearMonth"] | null)[];
             so_far: components["schemas"]["YearSoFar"];

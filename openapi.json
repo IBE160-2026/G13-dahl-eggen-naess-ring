@@ -1143,6 +1143,127 @@
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "EndingFact": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "wellbeing",
+              "debt"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "sub",
+          "text",
+          "band"
+        ],
+        "title": "EndingFact",
+        "description": "One row of the ending's facts card (Story 4.4)."
+      },
+      "EndingView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loss",
+              "real_win",
+              "hollow_win",
+              "not_reached"
+            ],
+            "title": "Kind"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "lead": {
+            "type": "string",
+            "title": "Lead"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "scene_art": {
+            "type": "string",
+            "enum": [
+              "glad",
+              "selfie"
+            ],
+            "title": "Scene Art"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/EndingFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "heading",
+          "lead",
+          "scene",
+          "scene_art",
+          "facts",
+          "note"
+        ],
+        "title": "EndingView",
+        "description": "Surface 25, the ending at 20 (Story 4.4)."
+      },
       "EntryView": {
         "properties": {
           "id": {
@@ -4010,6 +4131,16 @@
               }
             ]
           },
+          "ending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndingView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "months": {
             "items": {
               "anyOf": [
@@ -4046,6 +4177,7 @@
         "required": [
           "end",
           "recap",
+          "ending",
           "months",
           "so_far",
           "life",
