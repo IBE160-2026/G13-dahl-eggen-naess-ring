@@ -152,6 +152,9 @@ TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
 PREPARED_EVENT = {"event_choice": "E-006"}
 # The month's event stored before the earlier actions, for a member that needs it chosen.
 PREPARED_BEFORE = {"stop_cost": "E-001"}
+# The open month moved on after the earlier actions, for a member that needs it: a cost
+# runs from the month after the choice that started it (Story 3.3).
+PREPARED_MONTH = {"stop_cost": 2}
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
@@ -179,6 +182,10 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             state = apply(state, model.model_validate(earlier), content, 7, kernel)
         if registration.type in PREPARED_EVENT:
             state = with_event(state, PREPARED_EVENT[registration.type])
+        if registration.type in PREPARED_MONTH:
+            core = section(state, GameCore)
+            month = PREPARED_MONTH[registration.type]
+            state = with_section(state, core.model_copy(update={"current_month": month}))
         action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],
