@@ -16,25 +16,47 @@ draw key, stored in the draw store first (AD-6). With none eligible the month is
 The month's event is open while `selection.month` is the current month, an event is
 stored, and no choice record exists for it this month; `pending` is `event` then
 (AD-13), once the life is past the pengegave.
+
+Story 5.2 adds the month's messages (FR-55), in every month the step runs, quiet or not.
+Message proposers (kind `message`) return `MessageCandidate`s: a stored item with its
+`category` (`bank`, `invitation`, `info`), whether it is `drawn`, the formatted `params`
+its text needs (AD-13), and an optional `group` and `rank`. The step:
+
+- keeps a drawn candidate when its message is in the pinned library at that version with
+  a drawn arrival, the age is in its range, its required flags are set, no blocking flag
+  is set, and, for a one-off message, it hasn't arrived before (`message_eligible`); a
+  triggered candidate needs only its message at that version;
+- adds last month's carried bank messages before this month's bank candidates, and drops a
+  carried one when a candidate in its `group` has a higher `rank` (a higher threshold);
+- fills config's `messages_per_month` in order bank, invitations, info, with at most
+  `info_messages_per_month` info messages. Triggered candidates of a category come first in
+  proposal order; drawn ones are drawn without replacement, one draw key per slot
+  (`message_slot_key`), each among the category's remaining eligible ones sorted by id;
+- carries the bank messages that didn't fit to next month and drops the rest.
+
+What arrives is appended to the kernel section `messages`' `arrived`, which is never
+rewritten (the phone's row keys are its indexes), and `carried` is replaced. `phone` can't
+write a kernel section, so the arrivals live here and not in its own section (AD-8).
 """
 
 from collections.abc import Callable, Sequence
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.engine.choices import ChoicesSection
-from app.shared.engine.content_model import Event
+from app.shared.engine.content_model import DrawnArrival, Event, Message
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import selection_key
+from app.shared.engine.draws import message_slot_key, selection_key
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.state import GameCore, section, with_section
 
 # The age in months of game month 1 (January the year the player turns 15).
 FIRST_MONTH_AGE = 15 * 12
-# The kinds a proposer may propose; Story 2.6 builds the drawn event.
+# The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages.
 EVENT = "event"
-PROPOSER_KINDS: frozenset[str] = frozenset({EVENT})
+MESSAGE = "message"
+PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE})
 
 
 class SelectionError(Exception):
@@ -55,6 +77,46 @@ class StoredItem(BaseModel):
 Candidate = StoredItem
 # `propose(state, ctx, month) -> [Candidate]`; it never draws.
 Propose = Callable[[BaseModel, KernelContext, int], Sequence[Candidate]]
+
+
+MessageCategory = Literal["bank", "invitation", "info"]
+# FR-55's fill order.
+FILL_ORDER: tuple[MessageCategory, ...] = ("bank", "invitation", "info")
+
+
+class MessageCandidate(StoredItem):
+    """A message a proposer proposes (Story 5.2): the stored item, its category, whether
+    it is drawn, the formatted figures its text needs, and an optional `group` and `rank`
+    (a carried message is dropped when a candidate of its group has a higher rank)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    category: MessageCategory
+    drawn: bool
+    params: dict[str, str] = {}
+    group: str | None = None
+    rank: int = 0
+
+
+class ArrivedMessage(StoredItem):
+    """A message that arrived in `month`, with the formatted figures its text uses,
+    captured when it arrived (AD-13)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int = Field(ge=1, le=60)
+    params: dict[str, str] = {}
+
+
+class MessagesSection(BaseModel):
+    """The kernel section `messages` (Story 5.2): every message that has arrived, oldest
+    first and never rewritten, and the bank messages waiting for a free slot. Every field
+    has a default, so an older document loads with an empty section."""
+
+    model_config = ConfigDict(frozen=True)
+
+    arrived: list[ArrivedMessage] = []
+    carried: list[MessageCandidate] = []
 
 
 class SelectionSection(BaseModel):
@@ -127,10 +189,131 @@ def is_active_month(month: int, ctx: KernelContext) -> bool:
     return month > 1 and calendar_month in ctx.config.figures.active_months.value
 
 
-def select_month[S: BaseModel](
+def message_eligible(
+    message: Message, month: int, flags: frozenset[str], arrived: frozenset[str]
+) -> bool:
+    """FR-55: a drawn message's age in range, every required flag set, no blocking flag
+    set, and a one-off message not arrived before. A triggered message is always
+    eligible: its proposer decided it is due."""
+    arrival = message.arrival
+    if not isinstance(arrival, DrawnArrival):
+        return True
+    age = age_in_months(month)
+    return (
+        arrival.age.from_months <= age <= arrival.age.to_months
+        and all(flag in flags for flag in arrival.requires_flags)
+        and not any(flag in flags for flag in arrival.blocks_flags)
+        and not (arrival.once and message.id in arrived)
+    )
+
+
+def eligible_messages(
+    state: BaseModel, ctx: KernelContext, month: int, candidates: Sequence[MessageCandidate]
+) -> list[MessageCandidate]:
+    """The candidates that may arrive in `month`, the first of each id, in proposal order.
+    Only a message of the pinned library at the proposed version is a candidate, and a
+    drawn candidate only with a drawn arrival."""
+    flags = event_flags_set(ctx.facts)
+    arrived = frozenset(message.id for message in section(state, MessagesSection).arrived)
+    kept: dict[str, MessageCandidate] = {}
+    for candidate in candidates:
+        message = ctx.content.messages.get(candidate.id)
+        if message is None or message.version != candidate.version or candidate.id in kept:
+            continue
+        if candidate.drawn != isinstance(message.arrival, DrawnArrival):
+            continue
+        if message_eligible(message, month, flags, arrived):
+            kept[candidate.id] = candidate
+    return list(kept.values())
+
+
+def _bank_with_carried(
+    carried: Sequence[MessageCandidate], fresh: Sequence[MessageCandidate]
+) -> list[MessageCandidate]:
+    """Last month's carried bank messages, then this month's, one per id. A carried one
+    is dropped when a candidate in its group has a higher rank."""
+    pool = [*carried, *fresh]
+    kept: list[MessageCandidate] = []
+    for candidate in carried:
+        outranked = candidate.group is not None and any(
+            other.group == candidate.group and other.rank > candidate.rank for other in pool
+        )
+        if not outranked:
+            kept.append(candidate)
+    ids = {candidate.id for candidate in kept}
+    kept += [candidate for candidate in fresh if candidate.id not in ids]
+    return kept
+
+
+def _draw_slot[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, slot: int, pool: list[MessageCandidate]
+) -> tuple[S, MessageCandidate]:
+    """One drawn message for `slot` among `pool` (sorted by id), stored in the draw store."""
+    ordered = sorted(pool, key=lambda candidate: candidate.id)
+    state, index = ctx.draws.draw(state, month, message_slot_key(slot), len(ordered))
+    if not 0 <= index < len(ordered):
+        raise SelectionError(
+            f"month {month}'s stored message draw {index} for slot {slot} is outside "
+            f"0..{len(ordered) - 1}"
+        )
+    return state, ordered[index]
+
+
+def select_messages[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
-    """The selection step for the month just opened: its event, or none (AD-8)."""
+    """The message half of the selection step for `month` (FR-55, Story 5.2)."""
+    stored = section(state, MessagesSection)
+    proposed = [
+        candidate
+        for propose in proposers
+        for candidate in propose(state, ctx, month)
+        if isinstance(candidate, MessageCandidate)
+    ]
+    eligible = eligible_messages(state, ctx, month, proposed)
+    by_category = {
+        category: [c for c in eligible if c.category == category] for category in FILL_ORDER
+    }
+    # A carried message keeps its params; it still needs its message at that version.
+    still_there = eligible_messages(state, ctx, month, stored.carried)
+    by_category["bank"] = _bank_with_carried(still_there, by_category["bank"])
+    figures = ctx.config.figures
+    cap = figures.messages_per_month.value
+    chosen: list[MessageCandidate] = []
+    carried: list[MessageCandidate] = []
+    for category in FILL_ORDER:
+        room = cap - len(chosen)
+        if category == "info":
+            room = min(room, figures.info_messages_per_month.value)
+        triggered = [c for c in by_category[category] if not c.drawn]
+        drawn = [c for c in by_category[category] if c.drawn]
+        taken = triggered[: max(room, 0)]
+        chosen += taken
+        room -= len(taken)
+        while room > 0 and drawn:
+            state, picked = _draw_slot(state, ctx, month, len(chosen), drawn)
+            drawn.remove(picked)
+            chosen.append(picked)
+            room -= 1
+        if category == "bank":
+            carried = [*triggered[len(taken) :], *drawn]
+    arrived = [
+        ArrivedMessage(id=c.id, version=c.version, month=month, params=c.params) for c in chosen
+    ]
+    section_after = MessagesSection(arrived=[*stored.arrived, *arrived], carried=carried)
+    return with_section(state, section_after)
+
+
+def select_month[S: BaseModel](
+    state: S,
+    ctx: KernelContext,
+    month: int,
+    proposers: Sequence[Propose],
+    message_proposers: Sequence[Propose] = (),
+) -> S:
+    """The selection step for the month just opened: its event, or none (AD-8), and its
+    messages (Story 5.2)."""
+    state = select_messages(state, ctx, month, message_proposers)
     event: StoredItem | None = None
     if is_active_month(month, ctx):
         candidates = [c for propose in proposers for c in propose(state, ctx, month)]

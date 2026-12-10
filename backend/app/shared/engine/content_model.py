@@ -9,13 +9,13 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
-room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1), and
-the texts of kinds `start`, `avatar`, `gift`, `event`, `result`, `hub`, `wellbeing`,
-`money`, `year_end`, `teaser`, `recap`, `phone` and `explain` (`wellbeing` since Story
-2.7, `money` since Story 3.1, `year_end` and `teaser` since Story 4.1, `recap` since
-Story 4.3, `phone` since Story 5.1, `explain` since Story 9.1, with a `system.<name>`
-text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum «Event schema», «Room state
-schema», «Message schema», «Fixed lists», «Text schema»).
+room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1) with
+their arrivals (Story 5.2), and the texts of kinds `start`, `avatar`, `gift`, `event`,
+`result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`, `phone` and
+`explain` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
+since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `explain` since Story
+9.1, with a `system.<name>` text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum
+«Event schema», «Room state schema», «Message schema», «Fixed lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
 card warning, activities, the other message kinds, open options, the other text kinds
 and expenses come with the stories that use them.
@@ -292,6 +292,12 @@ class ConfigFigures(ContentModel):
     # Interest (rule 2, FR-22, Story 3.1): yearly rates, credited monthly.
     savings_interest_rate: Figure[Rate]
     bsu_interest_rate: Figure[Rate]
+    # Messages (FR-55, Story 5.2): the most new messages a month (offers and the event
+    # copy don't count), the most info messages among them, and the interest earned so
+    # far that the one savings-interest message waits for (sent once it is above it).
+    messages_per_month: Figure[int]
+    info_messages_per_month: Figure[int]
+    interest_message_threshold: Figure[int]
     # The BSU deduction (rule 9, Story 3.2): the deposits counted per calendar year, and
     # the share of them deducted from the year's tax. Rule 9's 300 000 kr lifetime cap
     # is left out: five years at the yearly cap can never reach it.
@@ -332,6 +338,12 @@ class ConfigFigures(ContentModel):
         for name in ("savings_interest_rate", "bsu_interest_rate"):
             if not 0 <= getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be a yearly rate from 0 up to 1")
+        if self.messages_per_month.value < 1:
+            raise ValueError("messages_per_month must be 1 or more")
+        if not 0 <= self.info_messages_per_month.value <= self.messages_per_month.value:
+            raise ValueError("info_messages_per_month must be 0 up to messages_per_month")
+        if self.interest_message_threshold.value < 0:
+            raise ValueError("interest_message_threshold can't be negative")
         if self.bsu_yearly_cap.value < 1:
             raise ValueError("bsu_yearly_cap must be 1 or more")
         if not 0 <= self.bsu_deduction_rate.value < 1:
@@ -847,15 +859,67 @@ class RoomState(ContentModel):
         return set(self.requires) <= flags and not set(self.blocks) & flags
 
 
+# Goal 1's bank thresholds in per cent (FR-55, Story 5.2): one message each.
+GoalThreshold = Literal[25, 50, 75, 100]
+GOAL_THRESHOLDS: tuple[int, ...] = get_args(GoalThreshold)
+
+
+class DrawnArrival(ContentModel):
+    """A message drawn from the seed (FR-55, Story 5.2): eligible while the age is in its
+    range, every required flag is set and no blocking flag is; a `once` message never
+    comes back after it has arrived."""
+
+    type: Literal["drawn"]
+    age: AgeRange
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+    once: bool
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        return self
+
+
+class GoalThresholdArrival(ContentModel):
+    """A bank message triggered when goal 1's savings pass `threshold` % (Story 5.2)."""
+
+    type: Literal["goal_threshold"]
+    threshold: GoalThreshold
+
+
+class SavingsInterestArrival(ContentModel):
+    """The one bank message triggered when the interest earned so far passes config's
+    `interest_message_threshold` (Story 5.2)."""
+
+    type: Literal["savings_interest"]
+
+
+Arrival = Annotated[
+    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival, Field(discriminator="type")
+]
+# The placeholders a message's text may use: the two the view fills in, and the ones its
+# arrival stores with it (AD-13). Both bank arrivals store `{amount}`.
+MESSAGE_VIEW_PLACEHOLDERS = frozenset({"nickname", "month"})
+ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "drawn": frozenset(),
+    "goal_threshold": frozenset({"amount"}),
+    "savings_interest": frozenset({"amount"}),
+}
+
+
 class Message(ContentModel):
-    """A message in the phone (PRD addendum «Message schema», FR-54, Story 5.1).
+    """A message in the phone (PRD addendum «Message schema», FR-54, FR-55).
 
     Story 5.1 has the info kind only: it needs no action. The sender is an id from
-    `lists.yaml`'s senders, whose name the phone shows. The text may use `{nickname}`,
-    `{month}` (the month the message arrived) and the keys of the parameters stored with
-    the message when it arrives (AD-13); the view fills them in. When a message arrives,
-    and so its age range, flags and repeat rules, comes with Story 5.2; invitations and
-    offers with their stories (5.3, 6.2).
+    `lists.yaml`'s senders, whose name the phone shows. `arrival` (Story 5.2) says how the
+    message comes: drawn by age, flags and the one-off rule, or triggered by goal 1's
+    threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
+    the message arrived) and the parameters its arrival stores (AD-13); the view fills them
+    in. Invitations and offers come with their stories (5.3, 6.2).
     """
 
     id: MessageId
@@ -863,6 +927,11 @@ class Message(ContentModel):
     kind: Literal["info"]
     sender: Name
     text: Text
+    arrival: Arrival
+
+    @property
+    def allowed_placeholders(self) -> frozenset[str]:
+        return MESSAGE_VIEW_PLACEHOLDERS | ARRIVAL_PLACEHOLDERS[self.arrival.type]
 
 
 TextKind = Literal[
@@ -1057,13 +1126,15 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     ),
     # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
     # the mirror's text alternative, the labels of `year`'s two facts (where the player is,
-    # the current account) and the button («Fortsett i <month>»).
+    # the current account), the label of `phone`'s fact (the messages that arrived this
+    # month, Story 5.2) and the button («Fortsett i <month>»).
     "recap": (
         "heading",
         "lead",
         "scene_alt",
         "fact.where",
         "fact.current",
+        "fact.messages",
         "continue",
     ),
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
@@ -1178,6 +1249,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("recap", "scene_alt"): frozenset(),
     ("recap", "fact.where"): frozenset(),
     ("recap", "fact.current"): frozenset(),
+    ("recap", "fact.messages"): frozenset(),
     ("recap", "continue"): frozenset({"month"}),
     ("explain", "choice"): frozenset({"month", "option"}),
     **{
@@ -1303,11 +1375,14 @@ class LibraryVersion(_Loaded):
             raise ContentIdMissing("event", id, self.name)
         return event
 
-    def message(self, id: str) -> Message:
-        """The one lookup for a message id; a missing id is `ContentIdMissing`."""
+    def message(self, id: str, version: int | None = None) -> Message:
+        """The one lookup for a message id; a missing id, or a stored `version` that isn't
+        the library's, is `ContentIdMissing` (Story 5.2)."""
         message = self.messages.get(id)
         if message is None:
             raise ContentIdMissing("message", id, self.name)
+        if version is not None and message.version != version:
+            raise ContentIdMissing("message", f"{id} version {version}", self.name)
         return message
 
     def look_ids(self) -> list[str]:

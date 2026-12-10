@@ -239,6 +239,12 @@ def test_valid_figures_load() -> None:
         ({"start_year": 0}, "start_year"),
         ({"check_min_regular_events": 0}, "check_min_regular_events must be 1 or more"),
         ({"experience_price": 0}, "experience_price must be 1 or more"),
+        ({"messages_per_month": 0}, "messages_per_month must be 1 or more"),
+        (
+            {"messages_per_month": 2, "info_messages_per_month": 3},
+            "info_messages_per_month must be 0 up to messages_per_month",
+        ),
+        ({"interest_message_threshold": -1}, "interest_message_threshold can't be negative"),
         ({"active_months": [1, 7]}, "more than two quiet months"),
         # Without January, November to March are quiet over the turn of the year.
         ({"active_months": [4, 7, 10]}, "more than two quiet months"),

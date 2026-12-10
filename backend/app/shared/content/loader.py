@@ -11,10 +11,10 @@ name each kind's owner as the kernel has it (AD-21).
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1) and
 `messages/<id>.yaml` (Story 5.1), one file per item with the file stem equal to the item
-id. `room/` may be left out by a library with no room layers, and `messages/` by a
-library with no messages. A library holds exactly one gift event (`type: gift`), and each room layer
-exactly one state for every combination of its flags; both are checked here so startup
-fails, never a request.
+id. `room/` may be left out by a library with no room layers. A library holds exactly one
+gift event (`type: gift`), each room layer exactly one state for every combination of its
+flags, and `messages/` exactly one message per goal 1 threshold and one savings-interest
+message (Story 5.2); all are checked here so startup fails, never a request.
 """
 
 from collections.abc import Iterable
@@ -30,6 +30,7 @@ from app.shared.content.check import (
     Kind,
     check_item,
     gift_count_errors,
+    message_errors,
     missing_text_keys,
     parse_item,
     room_errors,
@@ -270,7 +271,8 @@ def _load_library(
     room_folder = folder / "room"
     room_files = _item_files(collector, room_folder, "a room state") if room_folder.is_dir() else []
     room_raws = {path: collector.read(path) for path in room_files}
-    # Optional too: a library with no messages needs no `messages/` (Story 5.1).
+    # Read when present (Story 5.1); a missing `messages/` still fails `message_errors`,
+    # since every library needs the bank messages (Story 5.2).
     message_folder = folder / "messages"
     message_files = (
         _item_files(collector, message_folder, "a message") if message_folder.is_dir() else []
@@ -299,6 +301,10 @@ def _load_library(
     room_parsed = _parsed("room", room_raws, RoomState, effects)
     if lists is not None and len(room_parsed) == len(room_raws):
         collector.add(room_folder, room_errors(room_parsed, lists))
+    # Checked only when every message parsed, so a broken file isn't also a missing one.
+    message_parsed = _parsed("message", message_raws, Message, effects)
+    if len(message_parsed) == len(message_raws):
+        collector.add(message_folder, message_errors(message_parsed))
 
     if not isinstance(manifest, LibraryManifest) or lists is None:
         return None

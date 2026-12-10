@@ -1,0 +1,190 @@
+"""The phone's message proposers (FR-55, Story 5.2), row by row of the spec's I/O matrix:
+goal 1's thresholds on exact amounts, the one savings-interest message, and the drawn
+messages. Proposers never draw or decide; the kernel's step is tested in
+`shared/tests/test_messages.py`.
+
+Each test builds a `KernelContext` by hand, with `life_goal` as a fact, and sets the
+ledger's balances and interest totals directly, as the ledger would hold them.
+"""
+
+import uuid
+from types import MappingProxyType
+from typing import Any
+
+import pytest
+
+from app.features.phone.engine.messages import (
+    passed_threshold,
+    propose_bank_messages,
+    propose_drawn_messages,
+)
+from app.shared.engine.context import KernelContext
+from app.shared.engine.draws import Draws
+from app.shared.engine.facts import default_facts
+from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
+from app.shared.engine.selection import ArrivedMessage, MessageCandidate, MessagesSection
+from app.shared.engine.state import new_state, with_section
+from app.shared.tests.engine_fixtures import config, library
+
+NBSP = "\u00a0"
+KERNEL = KernelBuilder().build()
+TARGET = 100_000
+
+
+def _ctx(goal: str | None = "save_big", **figures: Any) -> KernelContext:
+    facts = dict(default_facts()) | {"life_goal": goal}
+    return KernelContext(
+        content=library(),
+        config=config(**figures),
+        facts=MappingProxyType(facts),
+        draws=Draws(1),
+    )
+
+
+def _state(
+    current: int = 0,
+    savings: int = 0,
+    *,
+    bsu: int = 0,
+    interest: tuple[int, ...] = (),
+    open_interest: int = 0,
+    arrived: tuple[str, ...] = (),
+    carried: tuple[str, ...] = (),
+) -> Any:
+    """Balances, each closed month's interest earned, the open month's (the month after
+    the closed ones, `len(interest) + 1`), and the messages already arrived or carried."""
+    state = new_state(
+        KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    closed = [
+        ClosedMonth(month=index + 1, totals={"interest": {"earned": amount}})
+        for index, amount in enumerate(interest)
+    ]
+    ledger = LedgerSection(
+        current=Balance(amount=current, parts={"system:pengegave": current} if current else {}),
+        savings=Balance(amount=savings, parts={"system:pengegave": savings} if savings else {}),
+        bsu=Balance(amount=bsu, parts={"system:pengegave": bsu} if bsu else {}),
+        month=len(interest) + 1,
+        totals={"interest": {"earned": open_interest}} if open_interest else {},
+        closed=closed,
+    )
+    state = with_section(state, ledger)
+    messages = MessagesSection(
+        arrived=[ArrivedMessage(id=id, version=1, month=2) for id in arrived],
+        carried=[
+            MessageCandidate(id=id, version=1, category="bank", drawn=False) for id in carried
+        ],
+    )
+    return with_section(state, messages)
+
+
+def _ids(candidates: list[MessageCandidate]) -> list[str]:
+    return [candidate.id for candidate in candidates]
+
+
+# --- goal 1's thresholds -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("net", "expected"),
+    [
+        (24_999, None),
+        (25_000, 25),
+        (49_999, 25),
+        (50_000, 50),
+        (74_999, 50),
+        (75_000, 75),
+        (99_999, 75),
+        (100_000, 100),
+        (250_000, 100),
+    ],
+)
+def test_a_threshold_is_passed_on_exact_amounts(net: int, expected: int | None) -> None:
+    assert passed_threshold(net, TARGET) == expected
+
+
+def test_75_percent_sends_the_75_message_with_the_target() -> None:
+    """75 000 of 100 000, split over both accounts: the 75 % message, ranked in goal 1."""
+    (candidate,) = propose_bank_messages(_state(25_000, 50_000), _ctx(), 5)
+    assert (candidate.id, candidate.category, candidate.drawn) == ("M-006", "bank", False)
+    assert (candidate.group, candidate.rank) == ("goal_1", 75)
+    assert candidate.params == {"amount": f"100{NBSP}000{NBSP}kr"}
+
+
+def test_74_999_sends_the_50_message_or_none_once_it_is_sent() -> None:
+    assert _ids(propose_bank_messages(_state(0, 74_999), _ctx(), 5)) == ["M-005"]
+    assert propose_bank_messages(_state(0, 74_999, arrived=("M-005",)), _ctx(), 5) == []
+
+
+def test_the_bsu_counts_toward_goal_1() -> None:
+    """Rule 13: net savings is the current account plus savings plus the BSU (Story
+    3.2), so 25 000 + 25 000 + 25 000 sends the 75 % message."""
+    state = _state(25_000, 25_000, bsu=25_000)
+    (candidate,) = propose_bank_messages(state, _ctx(), 2)
+    assert (candidate.id, candidate.group, candidate.rank) == ("M-006", "goal_1", 75)
+
+
+def test_several_passed_in_one_month_send_only_the_highest() -> None:
+    """0 → 80 000: only 75 %; 25 and 50 count as passed, so they never come later."""
+    assert _ids(propose_bank_messages(_state(0, 80_000), _ctx(), 5)) == ["M-006"]
+    after = _state(0, 80_000, arrived=("M-006",))
+    assert propose_bank_messages(after, _ctx(), 5) == []
+
+
+def test_a_carried_threshold_counts_as_sent_and_a_higher_one_still_comes() -> None:
+    assert propose_bank_messages(_state(0, 60_000, carried=("M-005",)), _ctx(), 5) == []
+    assert _ids(propose_bank_messages(_state(0, 76_000, carried=("M-005",)), _ctx(), 5)) == [
+        "M-006"
+    ]
+
+
+def test_falling_below_and_rising_again_sends_nothing_twice() -> None:
+    assert propose_bank_messages(_state(0, 30_000, arrived=("M-006",)), _ctx(), 5) == []
+
+
+@pytest.mark.parametrize("goal", ["debt_free", "experience", None])
+def test_only_goal_1_gets_threshold_messages(goal: str | None) -> None:
+    assert propose_bank_messages(_state(0, 100_000), _ctx(goal), 5) == []
+
+
+# --- the savings-interest message ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("earned", "sent"), [(49, False), (50, False), (51, True)])
+def test_the_interest_message_comes_once_the_sum_is_above_50(earned: int, sent: bool) -> None:
+    """«Over 50 kr»: 49 and exactly 50 don't send it; 51 does, with `{amount}` 51 kr."""
+    state = _state(interest=(earned - 10,), open_interest=10)
+    candidates = propose_bank_messages(state, _ctx("debt_free"), 2)
+    if not sent:
+        assert candidates == []
+        return
+    (candidate,) = candidates
+    assert (candidate.id, candidate.category, candidate.group) == ("M-003", "bank", None)
+    assert candidate.params == {"amount": f"51{NBSP}kr"}
+
+
+def test_the_interest_message_is_sent_once() -> None:
+    for held in ({"arrived": ("M-003",)}, {"carried": ("M-003",)}):
+        state = _state(interest=(40, 40), **held)  # type: ignore[arg-type]
+        assert propose_bank_messages(state, _ctx("debt_free"), 3) == []
+
+
+def test_the_interest_threshold_is_config() -> None:
+    state = _state(interest=(30,))
+    assert propose_bank_messages(state, _ctx("debt_free", interest_message_threshold=20), 2)
+
+
+def test_goal_1_proposes_the_threshold_before_the_interest() -> None:
+    state = _state(0, 30_000, interest=(60,))
+    assert _ids(propose_bank_messages(state, _ctx(), 2)) == ["M-004", "M-003"]
+
+
+# --- the drawn messages ------------------------------------------------------------------------
+
+
+def test_every_drawn_message_is_proposed_as_drawn_info_in_id_order() -> None:
+    candidates = propose_drawn_messages(_state(), _ctx(), 5)
+    assert _ids(candidates) == ["M-001", "M-002", "M-008"]
+    assert {(c.category, c.drawn, c.version) for c in candidates} == {("info", True, 1)}
+    assert all(c.params == {} for c in candidates)

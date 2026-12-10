@@ -141,10 +141,17 @@ function expectTabsAndMeny(others: string[] = ["Meny"]) {
       .map((link) => link.textContent);
     expect(labels).toEqual(["Hjem", "Mobil", "Penger"]);
   }
-  // The scene's phone sticker (Story 5.1) is checked on its own.
+  // The scene's phone sticker (Story 5.1) and the pane's inbox rows (the month's messages
+  // since Story 5.2) are checked on their own.
+  const pane = screen.queryByRole("complementary", { name: "Mobilen" });
   const links = screen
     .getAllByRole("link")
-    .filter((link) => !link.closest("nav") && !link.closest("[data-testid=scene-stickers]"));
+    .filter(
+      (link) =>
+        !link.closest("nav") &&
+        !link.closest("[data-testid=scene-stickers]") &&
+        !pane?.contains(link),
+    );
   expect(links.map((link) => link.textContent)).toEqual(others);
 }
 
@@ -707,7 +714,12 @@ describe("/hjem, the game root", () => {
   it("a quiet continue opens the next month's hub: focus on its h1, one announcement", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
-    postAction.mockResolvedValue({ kind: "ok", data: QUIET_ENVELOPE });
+    // February with no new message (the seeded one has a drawn message since Story 5.2,
+    // which adds its sentence: the next test).
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withNewRows(QUIET_VIEW, []), { result: { result_id: null, replayed: false } }),
+    });
     render(<HjemStatus />);
     await expectHub();
 

@@ -411,6 +411,11 @@
           "id": "year.current",
           "label": "Brukskonto",
           "text": "0 kr"
+        },
+        {
+          "id": "phone.messages",
+          "label": "Nye meldinger",
+          "text": "0"
         }
       ],
       "have": null,

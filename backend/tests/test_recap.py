@@ -92,6 +92,7 @@ def test_an_active_hub_has_the_recap_with_the_current_account_and_the_teaser(
     assert [(row.id, row.label) for row in recap.facts] == [
         ("year.where", "Her"),
         ("year.current", "Bruk"),
+        ("phone.messages", "Nye"),
     ]
     assert recap.facts[0].text == shown.calendar.heading
     # The whole gift went to savings, so the current account is empty.

@@ -1,0 +1,7 @@
+# An info message from Amir (FR-55, Story 5.2), drawn once. A draft the group may polish.
+id: M-009
+version: 1
+kind: info
+sender: amir
+text: "Har du testet det nye spillet? Det er gratis denne helgen."
+arrival: {type: drawn, age: {from: 15y0m, to: 17y11m}, once: true}

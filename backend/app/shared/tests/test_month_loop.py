@@ -171,8 +171,8 @@ def _propose_none(state: Any, ctx: KernelContext, month: int) -> list[StoredItem
             "two continue guard registrations have order 5",
         ),
         (
-            lambda b: b.add_selection_proposer("message", 10, _propose_none),
-            "selection proposer kind 'message' isn't known",
+            lambda b: b.add_selection_proposer("offer", 10, _propose_none),
+            "selection proposer kind 'offer' isn't known",
         ),
         (
             lambda b: (

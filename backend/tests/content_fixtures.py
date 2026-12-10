@@ -5,8 +5,9 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`
-and `phone`, a room with one layer, `moped`, in two states (Story 8.1), and one info message
-from Emma (Story 5.1). Edit the dicts before `write()` to plant a problem.
+and `phone`, a room with one layer, `moped`, in two states (Story 8.1), and one info
+message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2).
+Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -86,6 +87,9 @@ _VALUES: dict[str, Any] = {
     "bsu_yearly_cap": 27500,
     "bsu_deduction_rate": "0.10",
     "unlock_table": UNLOCK_TABLE,
+    "messages_per_month": 3,
+    "info_messages_per_month": 1,
+    "interest_message_threshold": 50,
     "check_min_regular_events": 2,
     "check_min_events_per_year": 1,
     "check_min_boomerang_pairs": 1,
@@ -241,16 +245,28 @@ def texts() -> dict[str, dict[str, Any]]:
     }
 
 
+def message(id: str, text: str, arrival: dict[str, Any], sender: str = "emma") -> dict[str, Any]:
+    return {"id": id, "version": 1, "kind": "info", "sender": sender, "text": text} | {
+        "arrival": arrival
+    }
+
+
 def messages() -> dict[str, dict[str, Any]]:
-    """One info message (Story 5.1), test wording."""
+    """One drawn info message (Story 5.1), and the bank messages every library needs
+    (Story 5.2): one per goal 1 threshold and the savings-interest one. Test wording."""
+    drawn = {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": True}
+    bank = {
+        f"M-00{index}": message(
+            f"M-00{index}",
+            f"{threshold} % av {{amount}}.",
+            {"type": "goal_threshold", "threshold": threshold},
+        )
+        for index, threshold in ((2, 25), (3, 50), (4, 75), (5, 100))
+    }
     return {
-        "M-001": {
-            "id": "M-001",
-            "version": 1,
-            "kind": "info",
-            "sender": "emma",
-            "text": "Hei {nickname}!",
-        }
+        "M-001": message("M-001", "Hei {nickname}!", drawn),
+        **bank,
+        "M-006": message("M-006", "Du har fått {amount} i rente.", {"type": "savings_interest"}),
     }
 
 

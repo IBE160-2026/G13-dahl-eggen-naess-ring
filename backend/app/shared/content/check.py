@@ -22,10 +22,14 @@ its texts are shown as written, so they hold no placeholder. `room_errors` is th
 library-level rule (PRD addendum «Room state schema»): for every combination of the flags
 a layer's states name, exactly one of its states matches.
 
-A message (Story 5.1) names a sender from `lists.yaml`. Every game text, in every item,
-falls under the nickname-genitive rule (FR-54): the nickname placeholder directly
-followed by «s», «'» or «’» fails, since no ending reads right for every nickname the
-rules allow; texts say «du» or «din» instead.
+A message (Story 5.1) names a sender from `lists.yaml`. Its text uses `{nickname}`,
+`{month}` and only what its arrival stores (Story 5.2: `{amount}` for the two bank
+arrivals), and a drawn message's flags are listed. `message_errors` is the library-level
+rule: exactly one message per goal 1 threshold and one savings-interest message.
+
+Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
+nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
+right for every nickname the rules allow; texts say «du» or «din» instead.
 """
 
 import re
@@ -40,19 +44,23 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from app.shared.engine.content_model import (
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
+    GOAL_THRESHOLDS,
     NO_LK20,
     REQUIRED_TEXT_KEYS,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
+    DrawnArrival,
     EffectRef,
     Event,
     GiftEvent,
+    GoalThresholdArrival,
     LibraryManifest,
     Lists,
     Message,
     Option,
     RoomState,
+    SavingsInterestArrival,
     TextItem,
     allowed_placeholders,
     text_marker,
@@ -611,10 +619,63 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
 
 
 def _message_errors(item: Message, lists: Lists | None) -> list[str]:
-    """The sender is in `lists.yaml`."""
-    if lists is not None and item.sender not in {sender.id for sender in lists.senders}:
-        return [f"sender: {item.sender!r} isn't a sender in lists.yaml"]
-    return []
+    """The sender and a drawn message's flags are in `lists.yaml`, and the text uses only
+    `{nickname}`, `{month}` and what its arrival stores (`{amount}` for a bank message)."""
+    errors = []
+    if lists is not None:
+        if item.sender not in {sender.id for sender in lists.senders}:
+            errors.append(f"sender: {item.sender!r} isn't a sender in lists.yaml")
+        if isinstance(item.arrival, DrawnArrival):
+            for where, names in (
+                ("arrival.requires_flags", item.arrival.requires_flags),
+                ("arrival.blocks_flags", item.arrival.blocks_flags),
+            ):
+                errors += [
+                    f"{where}: {name!r} isn't a flag in lists.yaml"
+                    for name in names
+                    if name not in lists.flag_names
+                ]
+    allowed = item.allowed_placeholders
+    listed = set(lists.placeholders) if lists is not None else None
+    for token in PLACEHOLDER.findall(item.text):
+        name = _placeholder_name(token)
+        # An unlisted one is already `_text_errors`' error.
+        if name not in allowed and (listed is None or name in listed):
+            errors.append(
+                f"text: a {item.arrival.type} message can't use {{{name}}} "
+                f"(allowed: {', '.join(sorted(allowed))})"
+            )
+    return errors
+
+
+def message_errors(messages: Mapping[str, Message]) -> list[str]:
+    """The library-level message rule (Story 5.2): exactly one bank message per goal 1
+    threshold and exactly one savings-interest message, so the triggers always have a
+    text."""
+    errors = []
+    for threshold in GOAL_THRESHOLDS:
+        ids = sorted(
+            message.id
+            for message in messages.values()
+            if isinstance(message.arrival, GoalThresholdArrival)
+            and message.arrival.threshold == threshold
+        )
+        if len(ids) != 1:
+            found = ", ".join(ids) if ids else "none"
+            errors.append(
+                f"goal_threshold {threshold}: needs exactly one message, found {len(ids)} ({found})"
+            )
+    interest = sorted(
+        message.id
+        for message in messages.values()
+        if isinstance(message.arrival, SavingsInterestArrival)
+    )
+    if len(interest) != 1:
+        found = ", ".join(interest) if interest else "none"
+        errors.append(
+            f"savings_interest: needs exactly one message, found {len(interest)} ({found})"
+        )
+    return errors
 
 
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound

@@ -58,6 +58,13 @@ def selection_key(kind: str) -> str:
     return f"selection:{kind}"
 
 
+def message_slot_key(slot: int) -> str:
+    """The selection step's draw of the message in the month's `slot` (0 first, in fill
+    order) among the eligible drawn messages of its category not drawn yet, sorted by
+    content id (Story 5.2): one key per slot, so the draws are without replacement."""
+    return f"selection:message:{slot}"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

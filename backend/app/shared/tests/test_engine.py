@@ -147,6 +147,7 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
         ("results", "kernel"),
         ("selection", "kernel"),
         ("wellbeing", "kernel"),
+        ("messages", "kernel"),
         ("notes", "notes"),
         ("other", "other"),
     ]

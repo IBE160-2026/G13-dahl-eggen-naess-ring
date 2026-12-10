@@ -22,10 +22,11 @@ month loop's points: the month-step slots (`MONTH_STEPS`, the spine's AD-21 tabl
 every action member declares whether its effect starts next month. Story 2.7 adds the
 kernel's `wellbeing` section and its continue-phase step. Story 2.9 adds the seed
 scenarios (AD-21 «CLI, jobs, seeds»): named test users the seed CLI makes by scripted
-play through the pipeline. Story 3.1 adds the view rows (AD-21): `add_row(row_slot,
-order, build)` puts a slice's row into a shared surface the kernel defines (`ROW_SLOTS`;
-first «Denne måneden»'s chips on Hjem, `hub_month`). The others come with the stories
-that first need them.
+play through the pipeline. Story 3.1 adds the view rows
+(AD-21): `add_row(row_slot, order, build)` puts a slice's row into a shared surface the
+kernel defines (`ROW_SLOTS`; first «Denne måneden»'s chips on Hjem, `hub_month`). The
+others come with the stories that first need them. Story 5.2 adds the proposer kind
+`message` and the kernel's `messages` section, which only the selection step writes.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -49,7 +50,12 @@ from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
-from app.shared.engine.selection import PROPOSER_KINDS, Propose, SelectionSection
+from app.shared.engine.selection import (
+    PROPOSER_KINDS,
+    MessagesSection,
+    Propose,
+    SelectionSection,
+)
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import (
     HUB_MONTH,
@@ -75,6 +81,8 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("results", ResultsSection, CORE_SECTION_ORDER + 4),
     ("selection", SelectionSection, CORE_SECTION_ORDER + 5),
     ("wellbeing", WellbeingSection, CORE_SECTION_ORDER + 6),
+    # Story 5.2: the messages that arrived, written only by the selection step (AD-8).
+    ("messages", MessagesSection, CORE_SECTION_ORDER + 7),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 

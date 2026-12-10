@@ -105,8 +105,8 @@ export function prepareEvent(email: string, eventId: string, version = 1): void 
   runPsql(sql, { email, event_id: eventId, version: String(version) });
 }
 
-/** A message as the `phone` section stores it (Story 5.1): AD-8's stored-item shape, the
- *  month it arrived and the parameters its text needs. */
+/** A message as the kernel's `messages` section stores it (Story 5.2): AD-8's stored-item
+ *  shape, the month it arrived and the parameters its text needs. */
 export type PreparedMessage = { id: string; month: number; params?: Record<string, string> };
 
 /** Runs `sql` with psql in the compose stack's `db` container; the values go in as psql
@@ -129,9 +129,10 @@ export function setBsuDeposited(email: string, deposited: number): void {
   runPsql(sql, { email, deposited: String(deposited) });
 }
 
-/** Replaces the `phone` section's messages in the playthrough of the user with `email`:
- *  how an e2e test makes messages arrive until Story 5.2's selection step does. psql in
- *  the compose stack's `db` container, as `prepareEvent`. */
+/** Replaces the arrived messages (the kernel section `messages`, Story 5.2) in the
+ *  playthrough of the user with `email`, and empties the carried ones: how an e2e test
+ *  fixes which messages a month holds, whatever the selection step drew. psql in the
+ *  compose stack's `db` container, as `prepareEvent`. */
 export function prepareMessages(email: string, messages: PreparedMessage[]): void {
   const stored = messages.map(({ id, month, params }) => ({
     source: "library",
@@ -140,8 +141,8 @@ export function prepareMessages(email: string, messages: PreparedMessage[]): voi
     month,
     params: params ?? {},
   }));
-  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{phone}',
-      jsonb_build_object('messages', :'messages'::jsonb))
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{messages}',
+      jsonb_build_object('arrived', :'messages'::jsonb, 'carried', '[]'::jsonb))
     FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
   runPsql(sql, { email, messages: JSON.stringify(stored) });
 }

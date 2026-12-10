@@ -170,7 +170,20 @@
   "phone": {
     "earlier_heading": "Tidligere",
     "new_heading": "Nye i februar",
-    "rows": []
+    "rows": [
+      {
+        "key": "m2-0",
+        "kind": "info",
+        "month": 2,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": true,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Har du testet det nye spillet? Det er gratis denne helgen."
+      }
+    ]
   },
   "plan_version": 0,
   "playthrough_id": "2334823f-1172-53d0-8c51-af4fd243e084",
@@ -353,6 +366,11 @@
           "id": "year.current",
           "label": "Brukskonto",
           "text": "0 kr"
+        },
+        {
+          "id": "phone.messages",
+          "label": "Nye meldinger",
+          "text": "1"
         }
       ],
       "have": null,
