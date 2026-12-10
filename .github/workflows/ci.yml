@@ -230,15 +230,18 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # A PR runs Chromium only, to keep the run short; every push to main runs all three
+      # browsers (spine, Tests; changed 2026-12-10). A WebKit or Firefox failure therefore
+      # shows on main, and is fixed in the next PR.
       - name: Install Playwright browsers
         working-directory: frontend
-        run: npx playwright install --with-deps chromium webkit firefox
+        run: npx playwright install --with-deps ${{ github.event_name == 'pull_request' && 'chromium' || 'chromium webkit firefox' }}
 
-      - name: Playwright + axe (Chromium, WebKit, Firefox)
+      - name: Playwright + axe (Chromium on a PR; Chromium, WebKit, Firefox on main)
         working-directory: frontend
         env:
           E2E_BASE_URL: http://localhost:8080
-        run: npm run e2e
+        run: npm run e2e -- ${{ github.event_name == 'pull_request' && '--project=chromium' || '' }}
 
       - name: Upload the Playwright report
         if: failure()
