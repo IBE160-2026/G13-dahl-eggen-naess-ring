@@ -1269,6 +1269,52 @@
         "title": "EndEarlyAction",
         "type": "object"
       },
+      "EndingChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "amount",
+          "amount_text",
+          "line",
+          "tip"
+        ],
+        "title": "EndingChoice",
+        "description": "One of the choices that mattered most (surface 25, Story 4.5)."
+      },
       "EndingFact": {
         "properties": {
           "id": {
@@ -1375,6 +1421,17 @@
               }
             ],
             "title": "Note"
+          },
+          "choices_heading": {
+            "type": "string",
+            "title": "Choices Heading"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/EndingChoice"
+            },
+            "type": "array",
+            "title": "Choices"
           }
         },
         "type": "object",
@@ -1385,7 +1442,9 @@
           "scene",
           "scene_art",
           "facts",
-          "note"
+          "note",
+          "choices_heading",
+          "choices"
         ],
         "title": "EndingView",
         "description": "Surface 25, the ending at 20 (Story 4.4)."
