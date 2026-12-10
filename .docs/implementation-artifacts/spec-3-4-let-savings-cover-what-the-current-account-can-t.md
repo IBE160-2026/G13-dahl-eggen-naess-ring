@@ -89,14 +89,14 @@ deferred: []
 **Working rules:** work only in the worktree `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.claude\worktrees\story-3.4` (branch `story/3.4-sparing-dekker`), with absolute paths. Commit after each task below, with a message starting `Story 3.4: ` and a short Norwegian description (e.g. `Story 3.4: sparedekning i ledger.pay()`); the first commit includes this spec file. Never push, open a PR, or merge. Don't change 3.3's line in `sprint-status.yaml`. Don't run docker compose, Playwright or the whole backend suite; `test_playtest_export` fails on Windows (#340) and is ignored. Use only text IDs T-210–T-219.
 
 **Execution:**
-- [ ] `backend/app/shared/engine/{ledger.py,view.py,content_model.py}` + `app/shared/tests/test_ledger.py` -- rows, cover, postcondition, the two functions, `MonthSummaryRow.key`, keys; tests for every ledger matrix row.
-- [ ] `content/library/*/texts/`, `engine_fixtures.py` -- T-210–T-213 and the two rewordings.
-- [ ] `backend/app/features/life/**` -- `money_possible`, `apply_money`, gift, view; tests in `life/tests/` (option short, negative current, covered option).
-- [ ] `backend/app/features/money/**` -- entry kind, cover row, contrib; tests in `money/tests/`.
-- [ ] `backend/tests/test_costs.py`, new `test_savings_cover.py`, golden files -- runs and invariant.
-- [ ] `seeds.py`, regenerate `openapi.json`, `schema.d.ts`, view fixtures against a scratch database.
-- [ ] `frontend` -- MonthSummary key, HjemStatus test, e2e specs.
-- [ ] Docs: `ARCHITECTURE-SPINE.md` AD-9 (rows, cover, functions, invariant, cause), AD-21 (row), `EXPERIENCE.md` (screen 12 lock wording, month summary built note, «Automatic transfer»), `epics.md` (3.4 «Built» note), `deferred-work.md` (resolve the four 3.4 notes), `sprint-status.yaml` (`3-4-…: review`).
+- [x] `backend/app/shared/engine/{ledger.py,view.py,content_model.py}` + `app/shared/tests/test_ledger.py` -- rows, cover, postcondition, the two functions, `MonthSummaryRow.key`, keys; tests for every ledger matrix row.
+- [x] `content/library/*/texts/`, `engine_fixtures.py` -- T-210–T-213 and the two rewordings.
+- [x] `backend/app/features/life/**` -- `money_possible`, `apply_money`, gift, view; tests in `life/tests/` (option short, negative current, covered option).
+- [x] `backend/app/features/money/**` -- entry kind, cover row, contrib; tests in `money/tests/`.
+- [x] `backend/tests/test_costs.py`, new `test_savings_cover.py`, golden files -- runs and invariant.
+- [x] `seeds.py`, regenerate `openapi.json`, `schema.d.ts`, view fixtures against a scratch database.
+- [x] `frontend` -- MonthSummary key, HjemStatus test, e2e specs.
+- [x] Docs: `ARCHITECTURE-SPINE.md` AD-9 (rows, cover, functions, invariant, cause), AD-21 (row), `EXPERIENCE.md` (screen 12 lock wording, month summary built note, «Automatic transfer»), `epics.md` (3.4 «Built» note), `deferred-work.md` (resolve the four 3.4 notes), `sprint-status.yaml` (`3-4-…: review`).
 
 **Acceptance Criteria:**
 - Given an event option that costs more than the current account and the current account plus savings cover it, when the player opens the event, then the option is pickable; when picked, savings cover the rest and Hjem's «Hva gikk pengene til?» shows «Flyttet fra sparekontoen» with the amount.
@@ -105,6 +105,11 @@ deferred: []
 - Given month 37 with savings, when the bills are charged, then the current account ends at 0 or above and the bank lists «Flyttet fra sparekontoen» before each covered bill.
 
 ## Spec Change Log
+
+- 2026-12-10, seeds: the replay gives `CI_LAST_BALANCE = −55 668` (savings 0 at month 60; the CI life's 9 753 kr in savings pay its bills until they run out). The examiner rule now also picks paid options that savings cover, so `midt-i-livet` (−1 131 kr at month 30) and `siste-maned` (−51 339 kr) empty their savings: both keep the open balance range and `savings ≥ 0`, with the reason in `life/seeds.py`. `hendelse-venter` keeps `balance ≥ 0`. A pure replay in `tests/test_savings_cover.py` also checks every scenario's targets, and it matched the Postgres `seed` run exactly.
+- 2026-12-10, tests outside the Code Map: `tests/test_game_api.py` sets savings by hand (`_set_savings`) for the locked-option view and the `invalid_option` refusal (saving the whole gift now pays E-001's option), its event-gate transfer test now asserts the option stays pickable, and a new HTTP test pays an option from savings. `HjemStatus.test.tsx` no longer finds month 60's interest chip (ci-ferdig's savings are 0 then), and `features/life/EventScreen.test.tsx` builds a locked option from `EVENT_VIEW` for its lock and offline tests, as the HjemStatus «Mangler» test does.
+- 2026-12-10, `e2e/penger.spec.ts`: the 1 500 kr move under the event gate stays (the interest sheet's basis later reads it); only the comments change, since the repair is pickable before the move too. Playwright was not run (working rules).
+- 2026-12-10, `deferred-work.md`: three notes name Story 3.4's savings cover (the seed interim, T-202/T-203, `money_possible`), and all three are resolved. The fourth mention of 3.4 (Story 3.1's hub accounts tile, «the savings target, which comes with Story 3.4 (FR-57)») is about the tile, not savings cover, so it stays open.
 
 ## Review Triage Log
 

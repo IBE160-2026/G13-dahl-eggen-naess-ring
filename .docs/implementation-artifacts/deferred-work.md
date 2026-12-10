@@ -317,12 +317,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: Until Story 3.4's savings cover, an `always` charge (fixed and everyday costs) can leave the current account below 0 while savings hold money. The seed targets (`ci-siste`, `ci-ferdig`) and the examiner ranges in `life/seeds.py` were opened for it.
   evidence: Story 3.3's interim; 3.4 tightens the ranges again once savings cover the costs.
+  resolved: 2026-12-10 by Story 3.4. Savings now cover the costs, so the current account goes below 0 only once savings are 0. `CI_LAST_BALANCE` is −55 668 kr (savings 0 at month 60) and `hendelse-venter` keeps `balance ≥ 0`. `midt-i-livet` and `siste-maned` keep an open balance range with `savings ≥ 0`: their rule now pays options from savings too and empties them, which the comment in `life/seeds.py` says. `backend/tests/test_savings_cover.py` replays every scenario and checks the invariant after every action.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: the explain texts T-202 (`system.mobile`) and T-203 (`system.transport`) say the bill is taken «også når brukskontoen ikke har nok», which describes the interim with no savings cover. Reword them when savings cover the bill first.
   evidence: PR review of Story 3.3, 2026-12-10. True only until 3.4 puts savings cover in front of the `always` row.
+  resolved: 2026-12-10 by Story 3.4. T-202 and T-203 (both libraries) now say «Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten.»
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: `money_possible` checks the current account only, so from month 37 a negative current account (the bills) locks every event option that costs money, even while savings hold enough.
   evidence: PR review of Story 3.3, 2026-12-10. Settled when 3.4 lets savings cover a choice (FR-45), and `money_possible` counts the cover.
+  resolved: 2026-12-10 by Story 3.4. `money_possible` is `ledger.missing_for_choice(state, cost) == 0`, the current account plus savings counted ≥ 0, and the event view's «Mangler» reads the same function; options pay through the row `choice`, covered from savings.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
