@@ -17,6 +17,7 @@ section wellbeing order=6 owner=kernel
 section messages order=7 owner=kernel
 section goals order=8 owner=kernel
 section triggers order=9 owner=kernel
+section follow_ups order=10 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 section work order=40 owner=work
@@ -118,6 +119,7 @@ month after_last slot ending
 month_step ending order=10 owner=year app.features.year.engine.ending.store_ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
+selection_proposer follow_up order=10 owner=phone app.features.phone.engine.follow_ups.propose_follow_ups
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages

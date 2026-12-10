@@ -4306,6 +4306,7 @@
             "type": "string",
             "enum": [
               "unlock",
+              "boomerang",
               "ending"
             ],
             "title": "Kind"
@@ -4406,7 +4407,7 @@
           "price_text"
         ],
         "title": "TeaserView",
-        "description": "What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."
+        "description": "What comes next (FR-15): the next age unlock, a hint that an earlier choice comes\nback (Story 5.5), or the ending at 20 (surface 23)."
       },
       "TransferAction": {
         "description": "Move `amount` kroner from `source` to the other account.",

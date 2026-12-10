@@ -75,7 +75,7 @@ def _write_other(state: Any, ctx: KernelContext, month: int) -> Any:
 def _kernel(register: Any = None) -> Kernel:
     builder = KernelBuilder()
     builder.add_slice("steps")
-    builder.add_state_section("steps", Steps, 10)
+    builder.add_state_section("steps", Steps, 15)
     if register is not None:
         register(builder)
     builder.add_slice("other")
