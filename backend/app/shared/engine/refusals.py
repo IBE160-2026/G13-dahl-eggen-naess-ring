@@ -39,6 +39,11 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "bsu_closed": "turn",
         # A BSU withdrawal with no BSU opened (409).
         "no_bsu": "turn",
+        # Stopping an everyday cost (Story 3.3) that isn't running: no running cost has
+        # that id, or it is already stopped (409).
+        "cost_not_running": "turn",
+        # Stopping an everyday cost whose binding period isn't over yet (409).
+        "cost_bound": "turn",
     }
 )
 

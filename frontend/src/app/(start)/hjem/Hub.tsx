@@ -22,7 +22,8 @@
 // the sheet closes when that chip is gone. Wage and spending chips come with Epic 6, and
 // the sentence stays above the chips until then. Below 768px the CTA is fixed above the
 // tab bar; the page keeps 150px clear under the focused control (EXPERIENCE «Focus not
-// obscured»).
+// obscured»). Under the chips «Hva gikk pengene til?» (Story 3.3, `MonthSummary`) opens the
+// engine's month summary; it shows only when the summary has a row.
 //
 // Story 5.1: the phone. The scene has one sticker, a link to /mobil, built here from the
 // view's phone rows minus the ones opened in this page: «2 nye» (named «2 nye meldinger»)
@@ -59,6 +60,7 @@ import { Scene, type SceneSticker } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import styles from "./Hub.module.css";
 import { InterestSheet } from "./InterestSheet";
+import { MonthSummary } from "./MonthSummary";
 
 /** The month summary's heading (EXPERIENCE word table). */
 export const MONTH_HEADING = "Denne måneden";
@@ -158,6 +160,8 @@ export function Hub({
             })}
           </div>
         )}
+        {/* Keyed by the open month: a new month's summary starts closed. */}
+        <MonthSummary key={view.calendar?.month} rows={hub.month_summary} />
       </section>
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}

@@ -22,7 +22,9 @@ action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
+action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
+action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
@@ -30,9 +32,13 @@ fact avatar_done order=25 owner=life
 fact gift_done order=30 owner=life
 fact fixed_costs order=35 owner=life
 fact content_flags order=40 owner=life
+fact everyday_costs order=45 owner=life
 fact has_bsu order=50 owner=money
 fact bsu_closed order=51 owner=money
 fact bsu_deposited_this_year order=52 owner=money
+fact spending_level order=53 owner=money
+fact spending_this_month order=54 owner=money
+fact own_bills order=55 owner=money
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
@@ -60,7 +66,10 @@ effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
 month open slot tax
 month open slot fixed_costs
+month_step fixed_costs order=10 owner=money app.features.money.engine.costs.apply_fixed_costs
 month open slot everyday_costs
+month_step everyday_costs order=10 owner=money app.features.money.engine.costs.apply_everyday_costs
+month_step everyday_costs order=20 owner=money app.features.money.engine.spending.apply_spending
 month open slot unexpected_expense
 month open slot debt
 month open slot savings_interest
@@ -80,6 +89,10 @@ selection_proposer message order=10 owner=phone app.features.phone.engine.messag
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
 row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
+row_slot hub_summary MonthSummaryRow
+row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
+row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
+row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow

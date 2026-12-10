@@ -61,6 +61,25 @@
         "title": "Balance",
         "type": "object"
       },
+      "BillsRecord": {
+        "description": "What the fixed-cost step charged for the mobile and the transport ticket when\n`month` opened (rule 14, Story 3.3).",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "BillsRecord",
+        "type": "object"
+      },
       "BsuRecord": {
         "description": "The BSU's record (rule 9, Story 3.2); its balance is the ledger's.\n\nThe first deposit opens it (`opened`), and the withdrawal closes it for the rest of\nthe playthrough (`closed_month`). `deposited` is what went in during the game year\n`deposit_year` (`ledger.year_of`): a deposit in a later year starts it again, so no\nreset step is needed. `deductions_received` adds up the December deductions paid,\nwhich the withdrawal takes back.",
         "properties": {
@@ -643,8 +662,19 @@
         "type": "object"
       },
       "MoneySection": {
-        "description": "The interest step's last record and the BSU's record. Every field has a default,\nso a document from before Story 3.1 or 3.2 loads with no upgrade step (AD-21).",
+        "description": "The interest step's last record, the BSU's record, the spending level, and what the\nspending and fixed-cost steps did last. Every field has a default, so a document from\nbefore Story 3.1, 3.2 or 3.3 loads with no upgrade step (AD-21).",
         "properties": {
+          "bills": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BillsRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "bsu": {
             "$ref": "#/$defs/BsuRecord",
             "default": {
@@ -660,6 +690,24 @@
             "anyOf": [
               {
                 "$ref": "#/$defs/InterestRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "spending": {
+            "$ref": "#/$defs/SpendingRecord",
+            "default": {
+              "chosen": null,
+              "level": "normal"
+            }
+          },
+          "spent": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SpentRecord"
               },
               {
                 "type": "null"
@@ -723,7 +771,7 @@
         "type": "object"
       },
       "RecurringCost": {
-        "description": "A monthly cost an option started (Story 2.5): stored at the pick, charged by\nStory 3.3's fixed-cost step from `from_month` on, under the choice's cause.",
+        "description": "A monthly cost an option started (Story 2.5): stored at the pick, charged by\n`money`'s everyday-cost step from `from_month` on, under the choice's cause (Story\n3.3). `stopped_month` is the month the player stopped it in from the bank: that\nmonth's charge stays, and none follows. A document from before 3.3 has none.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -744,6 +792,18 @@
           "from_month": {
             "title": "From Month",
             "type": "integer"
+          },
+          "stopped_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stopped Month"
           }
         },
         "required": [
@@ -890,6 +950,69 @@
           }
         },
         "title": "SelectionSection",
+        "type": "object"
+      },
+      "SpendingRecord": {
+        "description": "The spending level (rule 16, Story 3.3): `level` is in use, `chosen` the level the\nplayer picked this month for the next (None when unchanged). The spending step makes\n`chosen` the level when the next month opens.",
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "normal",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Chosen"
+          },
+          "level": {
+            "default": "normal",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ],
+            "title": "Level",
+            "type": "string"
+          }
+        },
+        "title": "SpendingRecord",
+        "type": "object"
+      },
+      "SpentRecord": {
+        "description": "What the spending step spent when `month` opened (Story 3.3), 0 kr included.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "level",
+          "amount"
+        ],
+        "title": "SpentRecord",
         "type": "object"
       },
       "StoredItem": {

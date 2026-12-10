@@ -685,3 +685,155 @@ def test_year_months_reads_each_month_of_the_year_as_year_totals_counts_it() -> 
     )
     rows = year_months(with_section(_fresh(_kernel()), done), 60)
     assert [(row.month, row.kind) for row in rows] == [(m, "closed") for m in range(49, 61)]
+
+
+# --- the row `always` and negative balances (Story 3.3) ------------------------------------
+
+MOBILE = system_cause("mobile")
+
+
+def test_an_always_charge_takes_the_current_account_below_0_with_no_parts() -> None:
+    state = _with_money(100)
+    state = ledger.pay(state, 437, cause=MOBILE, flow_class="out", part="costs", row="always")
+    book = section(state, LedgerSection)
+    assert book.current == ledger.Balance(amount=-337, parts={})
+    assert book.entries[-1].amount == 437
+    assert book.totals["out"] == {"costs": 437}
+    # A negative balance holds no cause, so the cause-link check has nothing to flag.
+    assert cause_link_errors(state) == []
+
+
+def test_an_always_charge_takes_the_positive_parts_in_proportion() -> None:
+    state = _with_money()
+    state = ledger.receive(
+        state, 4000, cause=system_cause("pengegave"), flow_class="in", part="other"
+    )
+    state = ledger.receive(state, 2000, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.pay(state, 113, cause=MOBILE, flow_class="out", part="costs", row="always")
+    assert section(state, LedgerSection).current.parts == {GIFT: 4000 - 75, "choice:1": 2000 - 38}
+
+
+def test_an_always_charge_on_a_negative_balance_goes_further_down() -> None:
+    state = ledger.pay(
+        _with_money(), 299, cause=MOBILE, flow_class="out", part="costs", row="always"
+    )
+    state = ledger.pay(
+        state, 238, cause=system_cause("transport"), flow_class="out", part="costs", row="always"
+    )
+    assert section(state, LedgerSection).current == ledger.Balance(amount=-537, parts={})
+
+
+def test_the_row_current_still_raises_above_the_current_account() -> None:
+    state = _with_money(100)
+    with pytest.raises(LedgerError, match="can't take 101"):
+        ledger.pay(state, 101, cause=MOBILE, flow_class="out", part="costs", row="current")
+    state = ledger.pay(
+        _with_money(100), 437, cause=MOBILE, flow_class="out", part="costs", row="always"
+    )
+    with pytest.raises(LedgerError, match="can't take 1"):
+        ledger.pay(state, 1, cause=system_cause("spending"), flow_class="out", part="spending")
+
+
+def test_an_unknown_payment_row_is_a_ledger_error() -> None:
+    with pytest.raises(LedgerError, match="isn't a payment row"):
+        ledger.pay(_with_money(100), 5, cause=MOBILE, flow_class="out", part="costs", row="card")  # type: ignore[arg-type]
+
+
+def test_income_into_a_negative_balance_fills_the_deficit_first() -> None:
+    state = ledger.pay(
+        _with_money(100), 537, cause=MOBILE, flow_class="out", part="costs", row="always"
+    )
+    state = ledger.receive(state, 1000, cause=choice_cause(1), flow_class="in", part="other")
+    assert section(state, LedgerSection).current == ledger.Balance(
+        amount=563, parts={"choice:1": 563}
+    )
+
+
+def test_income_that_doesnt_fill_the_deficit_adds_no_part() -> None:
+    state = ledger.pay(
+        _with_money(), 537, cause=MOBILE, flow_class="out", part="costs", row="always"
+    )
+    state = ledger.receive(state, 500, cause=GIFT, flow_class="in", part="other")
+    assert section(state, LedgerSection).current == ledger.Balance(amount=-37, parts={})
+    state = ledger.receive(state, 37, cause=GIFT, flow_class="in", part="other")
+    assert section(state, LedgerSection).current == ledger.Balance(amount=0, parts={})
+
+
+def test_carried_parts_into_a_negative_balance_fill_the_deficit_then_split() -> None:
+    # Savings of 750 (choice 1) and 250 (gift); the current account at −437.
+    state = ledger.receive(_with_money(), 750, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.receive(state, 250, cause=GIFT, flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        1000,
+        source="current",
+        target="savings",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    state = ledger.pay(state, 437, cause=MOBILE, flow_class="out", part="costs", row="always")
+    state = ledger.transfer(
+        state,
+        1000,
+        source="savings",
+        target="current",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+    book = section(state, LedgerSection)
+    # 563 left after the deficit, split 750:250 → 422.25 and 140.75 → 422 and 141.
+    assert book.current == ledger.Balance(amount=563, parts={GIFT: 141, "choice:1": 422})
+    assert book.savings == ledger.Balance()
+
+
+def test_a_relabelled_transfer_into_a_negative_balance_fills_the_deficit_first() -> None:
+    state = ledger.receive(_with_money(), 300, cause=GIFT, flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        300,
+        source="current",
+        target="savings",
+        cause=GIFT,
+        flow_class="internal",
+        part="transfer",
+    )
+    state = ledger.pay(state, 100, cause=MOBILE, flow_class="out", part="costs", row="always")
+    state = ledger.transfer(
+        state,
+        300,
+        source="savings",
+        target="current",
+        cause=system_cause("transfer"),
+        flow_class="internal",
+        part="transfer",
+    )
+    assert section(state, LedgerSection).current == ledger.Balance(
+        amount=200, parts={"system:transfer": 200}
+    )
+
+
+def test_no_interest_is_earned_on_a_negative_balance() -> None:
+    state = ledger.pay(
+        _with_money(), 10, cause=MOBILE, flow_class="out", part="costs", row="always"
+    )
+    with pytest.raises(LedgerError, match="no interest"):
+        ledger.add_interest(state, 1, account="current", cause=system_cause("savings_interest"))
+
+
+def test_interest_charged_this_month_reads_the_open_months_entries() -> None:
+    state = _with_money(100)
+    assert ledger.interest_charged_this_month(state) is False
+    book = section(state, LedgerSection)
+    charged = book.entries[0].model_copy(
+        update={"flow_class": "interest", "part": "charged", "source": "current", "target": None}
+    )
+    state = with_section(state, book.model_copy(update={"entries": [*book.entries, charged]}))
+    assert ledger.interest_charged_this_month(state) is True
+
+
+def test_the_cost_and_spending_causes_are_system_causes() -> None:
+    assert {"mobile", "transport", "spending"} <= ledger.SYSTEM_CAUSES

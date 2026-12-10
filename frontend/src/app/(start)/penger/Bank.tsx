@@ -33,6 +33,9 @@
 // Story 9.1: each transaction has its «Hvorfor?» under it, from the view's `explain` part,
 // keyed by the row's engine id; the rows are keyed by it too, so a new row never moves an
 // open explanation or the focus on its button.
+//
+// Story 3.3: after the transfer, «Hvor mye bruker du i måneden?» (`SpendingLevels`) and the
+// running everyday costs with «Stopp» (`EverydayCosts`), both locked like «Flytt».
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -65,6 +68,8 @@ import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { TransactionRow, transactionListClass } from "@/shared/ui/TransactionRow/TransactionRow";
 import styles from "./Bank.module.css";
 import { BsuWithdrawSheet, WITHDRAW_BUTTON_ID, WITHDRAW_LABEL } from "./BsuWithdrawSheet";
+import { EverydayCosts } from "./EverydayCosts";
+import { SpendingLevels } from "./Spending";
 
 export const BANK_TITLE = "Banken";
 export const BACK_LABEL = "Tilbake til Hjem";
@@ -143,16 +148,22 @@ export function Bank({
   const focusAccountsOnClose = useRef(false);
   const field = useRef<HTMLInputElement>(null);
   const accountsHeading = useRef<HTMLHeadingElement>(null);
+  const monthHeading = useRef<HTMLHeadingElement>(null);
   const toggles = useRef<Partial<Record<DirectionId, HTMLButtonElement | null>>>({});
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const withdrawing = pendingAction?.action.type === "bsu_withdraw";
+  // A spending level or a cost stop saving: the transfer's «Flytt» doesn't read «Lagrer …».
+  const otherSaving =
+    pendingAction?.action.type === "set_spending_level" ||
+    pendingAction?.action.type === "stop_cost";
   const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
   const locked = direction.locked_reason;
   const withdraw = bank.bsu_withdraw;
   const sheetWithdraw = withdraw ?? opened;
   // What says why the bank's controls are locked while an action saves.
-  const savingId = withdrawing ? WITHDRAW_BUTTON_ID : SAVING_BUTTON_ID;
+  const savingId = withdrawing ? WITHDRAW_BUTTON_ID : otherSaving ? undefined : SAVING_BUTTON_ID;
+  const moveSaving = saving && !withdrawing && !otherSaving;
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
   // back. While the bank is on screen an amount refusal goes to its field; a transfer still
@@ -403,17 +414,13 @@ export function Bank({
               type="submit"
               variant="primary"
               block
-              saving={saving && !withdrawing}
-              locked={offline || withdrawing}
+              saving={moveSaving}
+              locked={offline || withdrawing || otherSaving}
               aria-describedby={
                 offline ? OFFLINE_BAR_ID : withdrawing ? WITHDRAW_BUTTON_ID : undefined
               }
             >
-              {saving && !withdrawing
-                ? stillTrying
-                  ? STILL_TRYING_MESSAGE
-                  : SAVING_MESSAGE
-                : MOVE_LABEL}
+              {moveSaving ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : MOVE_LABEL}
             </Button>
           </form>
         )}
@@ -430,8 +437,25 @@ export function Bank({
         )}
       </section>
 
+      <SpendingLevels
+        view={view}
+        spending={bank.spending}
+        saving={saving}
+        offline={offline}
+        savingId={savingId}
+      />
+
+      <EverydayCosts
+        view={view}
+        costs={bank.everyday_costs}
+        saving={saving}
+        offline={offline}
+        savingId={savingId}
+        onEmptied={() => monthHeading.current?.focus()}
+      />
+
       <section className={styles.card} aria-labelledby="bank-month">
-        <h2 id="bank-month" className={styles.heading}>
+        <h2 id="bank-month" ref={monthHeading} tabIndex={-1} className={styles.heading}>
           {monthName}
         </h2>
         {bank.entries.length > 0 ? (

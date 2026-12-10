@@ -6,8 +6,10 @@ part, and each choice's money total. Every call carries a cause and a (flow clas
 part) from `FLOW_PARTS`:
 
 - `receive` puts money into the current account under its cause.
-- `pay` takes money out of the current account (AD-9's FR-45 table, current-account row
-  only; the card and the savings-cover rows come with Epics 3 and 7).
+- `pay` takes money out of the current account by a row of AD-9's FR-45 table (`PayRow`):
+  `current` (options, spending) never takes it below 0 and raises above it; `always`
+  (costs, Story 3.3) is charged even below 0. Savings cover (Story 3.4) and the card
+  (Epic 7) come in front of these rows with their stories.
 - `transfer` moves money between the player's own accounts.
 - `add_interest` adds interest earned to an account (Story 3.1).
 - `withdraw_all` empties an account into the current account (Story 3.2's BSU): the
@@ -24,7 +26,11 @@ entry keeps those shares (Story 9.1), so «Hvorfor?» names them without re-deri
 
 Cause keys are `"system:<name>"` and `"choice:<seq>"`, ordered by `cause_order` (system
 causes by name, then choices by sequence number), never by dict order, because JSONB
-reorders keys. Parts always sum to the balance. A system cause
+reorders keys. A balance's parts always sum to `max(amount, 0)` (Story 3.3): a negative
+balance has no parts. Money added to a negative balance (`receive`, `transfer`, with or
+without `carry_parts`) first fills the deficit, and only the rest is added as parts (the
+incoming shares split by largest remainder), so FR-45's «paid first by the next income»
+holds and no cause holds a part of a debt. A system cause
 names one of the rules in `SYSTEM_CAUSES`; a story that adds a rule moving money adds
 its name there, so the cause-link check (`causes.py`) knows it (F10, FR-36).
 
@@ -45,11 +51,12 @@ it appends M's totals to `closed`, a per-month list that is never rewritten, bef
 (Story 4.2) the one place that reads them one by one: the year end and `/aaret` read a
 calendar year's totals from them, never adding or picking months their own way.
 `interest_earned_so_far` (Story 5.2) sums the interest earned over every month for the
-phone's savings-interest message.
+phone's savings-interest message. `interest_charged_this_month` (Story 3.3) says whether
+the open month booked any `interest/charged` (rule 12's debt-interest row).
 
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
-divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
-it raises `LedgerError`.
+divides by zero. Paying (row `current`) or moving more than the source holds is a bug,
+not a refusal: it raises `LedgerError`. Only `pay(row="always")` may go below 0.
 """
 
 from collections.abc import Mapping
@@ -93,7 +100,8 @@ CHOICE = "choice"
 # Every rule that moves money without a choice, by name (AD-9, F10). Story 2.3: the
 # pengegave. Story 3.1: the player's transfers between their accounts (a money action is
 # never a choice) and savings interest. Story 3.2: the BSU's deposit, withdrawal, interest
-# and December deduction (rule 9). Later stories add theirs (wages, tax, costs, ...).
+# and December deduction (rule 9). Story 3.3: the mobile and the transport ticket from 18
+# (rule 14) and the month's spending (rule 16). Later stories add theirs (wages, tax, ...).
 SYSTEM_CAUSES: frozenset[str] = frozenset(
     {
         "pengegave",
@@ -103,8 +111,16 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "bsu_withdrawal",
         "bsu_interest",
         "bsu_deduction",
+        "mobile",
+        "transport",
+        "spending",
     }
 )
+
+# A row of AD-9's FR-45 payment order (Story 3.3): `current` takes money only from the
+# current account and never below 0 (options, spending); `always` is charged even when it
+# takes the current account below 0 (costs; Story 3.4 puts savings cover in front of it).
+PayRow = Literal["current", "always"]
 
 
 class LedgerError(Exception):
@@ -225,16 +241,26 @@ def _sorted_parts(parts: Mapping[str, int]) -> dict[str, int]:
     return {cause: parts[cause] for cause in sorted(parts, key=cause_order) if parts[cause]}
 
 
+def _deficit_filled(balance: Balance, amount: int) -> int:
+    """What is left of `amount` added to `balance` once its deficit (a negative amount)
+    is filled: the kroner that become parts (Story 3.3)."""
+    return amount - min(amount, max(-balance.amount, 0))
+
+
 def _added(balance: Balance, amount: int, cause: str) -> Balance:
+    """`amount` added under `cause`; on a negative balance only what is left once the
+    deficit is filled becomes `cause`'s part."""
     cause_order(cause)
     parts = dict(balance.parts)
-    parts[cause] = parts.get(cause, 0) + amount
+    rest = _deficit_filled(balance, amount)
+    if rest:
+        parts[cause] = parts.get(cause, 0) + rest
     return Balance(amount=balance.amount + amount, parts=_sorted_parts(parts))
 
 
 def _shares(balance: Balance, amount: int) -> dict[str, int]:
     """`amount` split over the balance's parts in proportion (largest remainder)."""
-    if sum(balance.parts.values()) != balance.amount:
+    if sum(balance.parts.values()) != max(balance.amount, 0):
         raise LedgerError("a balance's parts don't sum to its amount")
     return largest_remainder(amount, balance.parts)
 
@@ -254,11 +280,29 @@ def _reduced(balance: Balance, amount: int) -> Balance:
 
 
 def _added_parts(balance: Balance, shares: Mapping[str, int]) -> Balance:
-    parts = dict(balance.parts)
-    for cause, share in shares.items():
+    """The shares added cause by cause; on a negative balance the deficit is filled first,
+    and only the rest is added, split over the shares by largest remainder (Story 3.3)."""
+    for cause in shares:
         cause_order(cause)
+    total = sum(shares.values())
+    rest = _deficit_filled(balance, total)
+    added = shares if rest == total else largest_remainder(rest, shares) if rest else {}
+    parts = dict(balance.parts)
+    for cause, share in added.items():
         parts[cause] = parts.get(cause, 0) + share
-    return Balance(amount=balance.amount + sum(shares.values()), parts=_sorted_parts(parts))
+    return Balance(amount=balance.amount + total, parts=_sorted_parts(parts))
+
+
+def _charged(balance: Balance, amount: int) -> Balance:
+    """The balance after `amount` is charged even below 0 (row `always`, Story 3.3): the
+    positive parts it has are taken in proportion, and the rest takes the balance below
+    0, which then has no parts."""
+    covered = min(amount, max(balance.amount, 0))
+    parts = dict(balance.parts)
+    if covered:
+        taken = _shares(balance, covered)
+        parts = {cause: value - taken[cause] for cause, value in parts.items()}
+    return Balance(amount=balance.amount - amount, parts=_sorted_parts(parts))
 
 
 def _checked(amount: int, flow_class: FlowClass, part: str) -> None:
@@ -346,12 +390,27 @@ def receive[S: BaseModel](
     return with_section(state, booked)
 
 
-def pay[S: BaseModel](state: S, amount: int, *, cause: str, flow_class: FlowClass, part: str) -> S:
-    """Money out of the current account, paid by `cause`."""
+def pay[S: BaseModel](
+    state: S,
+    amount: int,
+    *,
+    cause: str,
+    flow_class: FlowClass,
+    part: str,
+    row: PayRow = "current",
+) -> S:
+    """Money out of the current account, paid by `cause`, by FR-45's `row`: `current`
+    raises above the current account; `always` takes it below 0 if it must (Story 3.3)."""
     _checked(amount, flow_class, part)
     cause_order(cause)
     ledger = _ledger(state)
-    ledger = ledger.model_copy(update={"current": _reduced(ledger.current, amount)})
+    if row == "always":
+        current = _charged(ledger.current, amount)
+    elif row == "current":
+        current = _reduced(ledger.current, amount)
+    else:
+        raise LedgerError(f"{row!r} isn't a payment row")
+    ledger = ledger.model_copy(update={"current": current})
     booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=None)
     return with_section(state, booked)
 
@@ -509,6 +568,13 @@ def interest_earned_so_far(state: BaseModel) -> int:
     if ledger.month >= 1 and not any(closed.month == ledger.month for closed in ledger.closed):
         rows.append(ledger.totals)
     return sum(totals.get("interest", {}).get("earned", 0) for totals in rows)
+
+
+def interest_charged_this_month(state: BaseModel) -> bool:
+    """Whether the open month booked any `interest/charged` (rule 12's debt-interest row,
+    Story 3.3); False until Epic 7 charges interest on debt."""
+    entries = section(state, LedgerSection).entries
+    return any(entry.flow_class == "interest" and entry.part == "charged" for entry in entries)
 
 
 def flow_total(totals: Mapping[str, Mapping[str, int]], flow_class: FlowClass) -> int:

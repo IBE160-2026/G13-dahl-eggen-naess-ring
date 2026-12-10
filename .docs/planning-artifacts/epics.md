@@ -1276,7 +1276,7 @@ So that I can learn how tax-favoured saving works (FR-22).
 **Tier:** Core
 
 **Slice:** `money`
-**Extension points:** month-step slots (fixed costs, everyday costs and spending, each with its `order`); facts (provides `spending_level`; reads the month's wage after tax from `work` once Epic 6 provides it, and `owns_moped`, false until Story 8.3, so transport is charged only without a moped); effect handlers for options that change spending; the month's debt interest is read from the ledger (AD-9); calls `wellbeing.add()` (a kernel call, not an extension point) for the spending level's social-life effect
+**Extension points:** month-step slots (fixed costs, everyday costs and spending, each with its `order`); facts (provides `spending_level`; reads the month's wage after tax from `work` once Epic 6 provides it, and `owns_moped`, false until Story 8.3, so transport is charged only without a moped); effect handlers for options that change spending; the month's debt interest is read from the ledger (AD-9); feeds the spending level's social-life effect to rule 12's spending row through `wellbeing.month_inputs` (changed 2026-12-10, spec 3.3: it was «calls `wellbeing.add()`», but a spending level is not a choice, AD-9)
 
 As a player,
 I want my fixed costs paid each month and to choose how much I spend,
@@ -1309,6 +1309,8 @@ So that I learn what everyday life costs (FR-23).
 **When** the months up to 18 are processed
 **Then** the current account never goes below 0 (worked example 15)
 **And** the month summary shows total spending with pre-written example purchases that have no amounts of their own and never name an activity kind (UX-DR29)
+
+**Built (2026-12-10, spec 3.3):** `ledger.pay()` gets the FR-45 row `always`, which lets fixed and everyday costs take the current account below 0 (a negative balance has no cause parts, and the next income fills the deficit first); spending stays on `current`, capped at what the current account holds. Bills start in month 37 (`own_bills_age: 18`). Everyday costs are named by the choice that started them and stopped from the bank with `stop_cost`; a stop applies from the next month. Two deviations: options that *change* or *stop* a cost, and options that change spending, are not built (no v1 event uses one, `deferred-work.md`), so no effect handler is registered for them; and the spending level's social effect goes through rule 12's existing spending row (`wellbeing.month_inputs`), not `wellbeing.add()`, since a spending level is not a choice (AD-9). `wage_after_tax` has no provider until Epic 6, so nothing is spent until then. Hjem gets «Hva gikk pengene til?» (a new `hub_summary` row slot), shown only when it has rows. New refusal codes `cost_not_running` and `cost_bound`. Until Story 3.4's savings cover, costs can leave the current account below 0 while savings hold money.
 
 ### Story 3.4: Let savings cover what the current account can't
 

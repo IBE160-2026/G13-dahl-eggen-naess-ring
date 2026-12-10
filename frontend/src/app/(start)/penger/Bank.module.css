@@ -204,3 +204,66 @@
     display: none;
   }
 }
+
+/* «Hvor mye bruker du i måneden?» (Story 3.3): the radio cards under the heading, the level
+   in use and a pick for next month as a bold line under the examples. */
+.spending {
+  margin-top: var(--space-3);
+}
+
+.mark {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+/* The running everyday costs (Story 3.3): the event's title and the kroner a month on one
+   line, «Stopp» under, with its locked reason as a meta line. */
+.costs {
+  margin-top: var(--space-2);
+  list-style: none;
+}
+
+.cost {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.cost:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.costLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.costTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.costAmount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Visually hidden, still read: the cost's title after «Stopp», so each button has its own
+   name. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

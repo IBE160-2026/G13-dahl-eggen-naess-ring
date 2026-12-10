@@ -1,5 +1,5 @@
-"""The `money` slice's view (AD-13, Stories 3.1 and 3.2): the `bank` part, the hub's
-interest chip and the year end's expected BSU deduction. Pure.
+"""The `money` slice's view (AD-13, Stories 3.1, 3.2 and 3.3): the `bank` part, the hub's
+interest chip, the month summary's rows and the year end's expected BSU deduction. Pure.
 
 `bank` is surface 17: the current account and savings with engine-formatted amounts, the
 open month's transactions newest first (the kernel ledger's `entries`, so a later story's
@@ -23,6 +23,21 @@ the action `kind` it sends. `bsu_withdraw` is null with no open BSU, else the pa
 clawback and the sentence for the confirm sheet; `bsu_note` says how much of the open
 month's latest deposit fit under the cap when it was cut (worked example 14). The BSU's
 texts are `money` library texts filled by `format_kroner` and `format_percent`.
+
+Story 3.3 adds the spending level and the everyday costs. `spending` is «Hvor mye bruker
+du i måneden?»: each level with its name, the kroner this month's wage after tax would
+give it, its example purchases (before or from `own_bills_age`), whether it is in use
+(`current`) and whether it was picked for next month (`chosen`); «Gjelder fra <måned>»
+while a change waits, the no-wage note while `wage_after_tax` is 0, and the turn lock
+«Flytt» has. `everyday_costs` lists the costs options started that aren't stopped, each
+named by the event that started it, with the reason its «Stopp» is locked: the turn lock,
+or «Bindingstiden varer ut <måned>.», the first month it may be stopped in. The mobile and
+the ticket are transactions of their own kinds (`cost_mobile`, `cost_transport`); any
+other cost is `out_costs`.
+
+The `hub_summary` rows are «Hva gikk pengene til?» (UX-DR29): the month's spending with
+the level's examples, the month's `out/costs` with their names, and, in the month the
+player turns `own_bills_age`, the bills line. A row with nothing to say is left out.
 
 The `year_end.money` row is the expected BSU deduction, for an open BSU only, from the
 same `expected_deduction` the December step pays, with the sentence for no tax, no
@@ -53,8 +68,21 @@ from app.features.money.engine.bsu import (
     is_open,
     withdrawal,
 )
+from app.features.money.engine.costs import (
+    MOBILE_CAUSE,
+    TRANSPORT_CAUSE,
+    everyday_costs,
+    first_bills_month,
+    pays_own_bills,
+)
 from app.features.money.engine.interest import MONTHS_PER_YEAR, is_whole
 from app.features.money.engine.section import MoneySection
+from app.features.money.engine.spending import (
+    spending_amount,
+    spending_record,
+    spent_this_month,
+    wage_after_tax,
+)
 from app.features.money.engine.transfer import (
     MIN_AMOUNT,
     STEP,
@@ -62,17 +90,25 @@ from app.features.money.engine.transfer import (
     TransferSource,
     transfer_max,
 )
-from app.shared.engine.content_model import ConfigVersion, ContentIdMissing, LibraryVersion
+from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.content_model import (
+    ConfigVersion,
+    ContentIdMissing,
+    LibraryVersion,
+    SpendingLevel,
+)
 from app.shared.engine.context import ViewContext
+from app.shared.engine.costs import EverydayCost, first_stop_month, running_in, stoppable_in
 from app.shared.engine.format import (
     format_kroner,
+    format_month,
     format_percent,
     format_signed_kroner,
     render,
 )
-from app.shared.engine.ledger import Account, LedgerEntry, LedgerSection, entry_id
-from app.shared.engine.state import GameCore, section
-from app.shared.engine.view import HubChipView, InterestSheetView, YearMoneyRow
+from app.shared.engine.ledger import CHOICE, Account, LedgerEntry, LedgerSection, entry_id
+from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.view import HubChipView, InterestSheetView, MonthSummaryRow, YearMoneyRow
 
 MONEY_TEXTS = "money"
 # The range under the amount field and the out-of-range refusal (EXPERIENCE «Amount
@@ -89,6 +125,24 @@ SHEET_MONTHS_LINE = f"÷ {MONTHS_PER_YEAR} måneder"
 SHEET_TOTAL_LINE = "= {amount} denne måneden"
 # The last line when balance × rate / 12 isn't whole kroner, so the amount is rounded.
 SHEET_ROUNDED_LINE = "≈ {amount} denne måneden"
+
+# The spending level (Story 3.3, EXPERIENCE «Spending»): when a change applies, and why
+# nothing is spent with no wage.
+APPLIES_FROM = "Gjelder fra {month}"
+NO_WAGE_NOTE = "Du har ingen lønn ennå, så du bruker ingenting."
+# Why an everyday cost's «Stopp» is locked while binding is left: the month it may be
+# stopped in (Story 3.3).
+BINDING_REASON = "Bindingstiden varer ut {month}."
+# Month 60 (FR-49): a spending level or a cost stop lands next month, which never comes, so
+# both are locked with this reason (the turn lock still wins).
+LOCKED_LAST_MONTH = "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."
+SPENDING_LEVELS: tuple[SpendingLevel, ...] = ("low", "normal", "high")
+# The month summary's row ids (`hub_summary`, Story 3.3).
+SPENDING_ROW_ID = "money.spending"
+COSTS_ROW_ID = "money.costs"
+BILLS_ROW_ID = "money.bills"
+# A cost entry's kind by its system cause; any other cost is `out_costs` (Story 3.3).
+COST_KINDS: dict[str, str] = {MOBILE_CAUSE: "cost_mobile", TRANSPORT_CAUSE: "cost_transport"}
 
 # A direction's id, unique in `directions`, and the action type it sends (Story 3.2).
 DirectionId = Literal["to_savings", "to_current", "to_bsu"]
@@ -180,9 +234,54 @@ class BsuWithdrawView(BaseModel):
     locked_reason: str | None
 
 
+class SpendingLevelView(BaseModel):
+    """One radio card of «Hvor mye bruker du i måneden?» (Story 3.3)."""
+
+    level: SpendingLevel
+    # «Lite», «Vanlig», «Mye».
+    name: str
+    # What this month's wage after tax would give at this level; raw kroner for
+    # comparisons only, the UI shows `amount_text`.
+    amount: int
+    amount_text: str
+    # Example purchases, never an amount or an activity kind.
+    examples: str
+    # The level in use («Dette bruker du nå»).
+    current: bool
+    # Picked this month for the next.
+    chosen: bool
+
+
+class SpendingView(BaseModel):
+    """The spending level (rule 16, Story 3.3)."""
+
+    levels: list[SpendingLevelView]
+    # «Gjelder fra mars» while a picked level waits for next month; else null.
+    applies_from: str | None
+    # «Du har ingen lønn ennå, så du bruker ingenting.» with no wage; else null.
+    note: str | None
+    # Why no level can be picked now (a life that is over, the setup); else null.
+    locked_reason: str | None
+
+
+class EverydayCostView(BaseModel):
+    """A running everyday cost an option started, with «Stopp» (Story 3.3)."""
+
+    # The starting choice's cause, `choice:<seq>`: what `stop_cost` sends.
+    id: str
+    # The event that started it.
+    title: str
+    amount: int
+    # «139 kr i måneden» is the UI's; this is «139 kr».
+    amount_text: str
+    # Why «Stopp» is locked: the turn lock, or «Bindingstiden varer ut mars.»; else null.
+    stop_locked_reason: str | None
+
+
 class BankPart(BaseModel):
-    """Surface 17 (Stories 3.1, 3.2): the accounts, the month's transactions, the transfer
-    with the BSU deposit, and the BSU withdrawal."""
+    """Surface 17 (Stories 3.1, 3.2, 3.3): the accounts, the month's transactions, the
+    transfer with the BSU deposit, the BSU withdrawal, the spending level and the running
+    everyday costs."""
 
     # Brukskonto, Sparekonto, then BSU once it is opened.
     accounts: list[AccountView]
@@ -197,6 +296,10 @@ class BankPart(BaseModel):
     # After a deposit this month that was cut to the year's cap: how much went in and how
     # much stayed; null otherwise.
     bsu_note: str | None
+    # «Hvor mye bruker du i måneden?» (Story 3.3).
+    spending: SpendingView
+    # The running everyday costs, in the order they started (Story 3.3).
+    everyday_costs: list[EverydayCostView]
 
 
 def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = None) -> str:
@@ -214,7 +317,9 @@ MOVE_KINDS: dict[tuple[Account | None, Account | None], str] = {
 
 def entry_kind(entry: LedgerEntry) -> str:
     """The `entry.<kind>` text of a ledger entry: a move by its direction, BSU interest
-    by the account it lands on."""
+    by the account it lands on, the mobile and the ticket by their cause."""
+    if (entry.flow_class, entry.part) == ("out", "costs") and entry.cause in COST_KINDS:
+        return COST_KINDS[entry.cause]
     if entry.flow_class == "internal" and entry.part == "transfer":
         return MOVE_KINDS.get((entry.source, entry.target), "internal_transfer")
     if (entry.flow_class, entry.part, entry.target) == ("interest", "earned", "bsu"):
@@ -263,6 +368,17 @@ def _turn_lock(active: bool, set_up: bool) -> str | None:
         return LOCKED_ENDED
     if not set_up:
         return LOCKED_SETUP
+    return None
+
+
+def _next_month_lock(state: BaseModel, active: bool, set_up: bool) -> str | None:
+    """Why an action that lands next month can't be sent: the turn lock, else month 60's
+    (FR-49: it would have no effect)."""
+    turn = _turn_lock(active, set_up)
+    if turn is not None:
+        return turn
+    if section(state, GameCore).current_month >= LAST_MONTH:
+        return LOCKED_LAST_MONTH
     return None
 
 
@@ -392,6 +508,116 @@ def _bsu_note(state: BaseModel, library: LibraryVersion) -> str | None:
     return _text(library, "bsu.note", params)
 
 
+class _Kept(dict[str, str]):
+    """Fills the placeholders it has and leaves any other as written."""
+
+    def __missing__(self, key: str) -> str:
+        return "{" + key + "}"
+
+
+def _cost_title(state: BaseModel, library: LibraryVersion, cause: str, nickname: str) -> str | None:
+    """The title of the event whose choice `cause` (`choice:<seq>`) started a cost; None
+    when there is no such choice or the library lacks the event."""
+    kind, _, rest = cause.partition(":")
+    if kind != CHOICE or not rest.isdigit():
+        return None
+    seq = int(rest)
+    record = next((r for r in section(state, ChoicesSection).records if r.seq == seq), None)
+    if record is None:
+        return None
+    try:
+        title = library.event(record.event_id).title
+    except ContentIdMissing:
+        return None
+    return render(title, _Kept(nickname=nickname))
+
+
+def _cost_name(state: BaseModel, library: LibraryVersion, entry: LedgerEntry, nickname: str) -> str:
+    """A cost entry's name in the month summary: the mobile, the ticket, or the event."""
+    if entry.cause in COST_KINDS:
+        return _entry_text(library, entry, "out")
+    title = _cost_title(state, library, entry.cause, nickname)
+    return title if title is not None else _entry_text(library, entry, "out")
+
+
+def _examples(
+    library: LibraryVersion, level: SpendingLevel, month: int, config: ConfigVersion
+) -> str:
+    age = "adult" if pays_own_bills(month, config) else "young"
+    return _text(library, f"examples.{level}_{age}")
+
+
+def _spending(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    turn: str | None,
+) -> SpendingView:
+    record = spending_record(state)
+    month = section(state, GameCore).current_month
+    wage = wage_after_tax(vctx.facts)
+    levels = []
+    for level in SPENDING_LEVELS:
+        amount = spending_amount(level, wage, config)
+        levels.append(
+            SpendingLevelView(
+                level=level,
+                name=_text(library, f"spending.{level}"),
+                amount=amount,
+                amount_text=format_kroner(amount),
+                examples=_examples(library, level, month, config),
+                current=level == record.level,
+                chosen=level == record.chosen,
+            )
+        )
+    applies_from = None
+    if record.chosen is not None and turn is None:
+        start_year = config.figures.start_year.value
+        name = format_month(month + 1, open_month=month, start_year=start_year)
+        applies_from = APPLIES_FROM.format(month=name)
+    return SpendingView(
+        levels=levels,
+        applies_from=applies_from,
+        note=NO_WAGE_NOTE if wage == 0 else None,
+        locked_reason=turn,
+    )
+
+
+def _stop_locked_reason(
+    cost: EverydayCost, month: int, start_year: int, turn: str | None
+) -> str | None:
+    if turn is not None:
+        return turn
+    if stoppable_in(cost, month):
+        return None
+    name = format_month(first_stop_month(cost), open_month=month, start_year=start_year)
+    return BINDING_REASON.format(month=name)
+
+
+def _everyday_costs(
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    turn: str | None,
+) -> list[EverydayCostView]:
+    month = section(state, GameCore).current_month
+    start_year = config.figures.start_year.value
+    fallback = _text(library, "entry.out_costs")
+    return [
+        EverydayCostView(
+            id=cost.id,
+            title=_cost_title(state, library, cost.id, vctx.nickname) or fallback,
+            amount=cost.amount,
+            amount_text=format_kroner(cost.amount),
+            stop_locked_reason=_stop_locked_reason(cost, month, start_year, turn),
+        )
+        for cost in everyday_costs(vctx.facts)
+        if running_in(cost, month)
+    ]
+
+
 def build_bank(vctx: ViewContext) -> BankPart | None:
     """Null with no playthrough; every direction locked during the setup steps and once
     the life isn't active."""
@@ -433,6 +659,10 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         directions=directions,
         bsu_withdraw=_bsu_withdraw(state, library, active, set_up),
         bsu_note=_bsu_note(state, library),
+        spending=_spending(vctx, state, library, config, _next_month_lock(state, active, set_up)),
+        everyday_costs=_everyday_costs(
+            vctx, state, library, config, _next_month_lock(state, active, set_up)
+        ),
     )
 
 
@@ -498,3 +728,62 @@ def build_deduction_row(vctx: ViewContext) -> YearMoneyRow | None:
     else:
         text = _text(library, "deduction.amount", {"amount": amount})
     return YearMoneyRow(id=DEDUCTION_ROW_ID, text=text)
+
+
+# --- «Hva gikk pengene til?» (Story 3.3) ---------------------------------------------------
+
+
+def build_spending_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The month's spending, with the level's example purchases; none when it spent 0."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    spent = spent_this_month(state)
+    if spent is None:
+        return None
+    return MonthSummaryRow(
+        id=SPENDING_ROW_ID,
+        title=_text(library, "entry.out_spending"),
+        amount=-spent.amount,
+        amount_text=format_kroner(-spent.amount),
+        meta=_examples(library, spent.level, spent.month, config),
+    )
+
+
+def build_costs_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The open month's costs, with their names; none when nothing was charged."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    entries = [
+        entry
+        for entry in section(state, LedgerSection).entries
+        if (entry.flow_class, entry.part) == ("out", "costs")
+    ]
+    total = sum(entry.amount for entry in entries)
+    if total <= 0:
+        return None
+    names = [_cost_name(state, library, entry, vctx.nickname) for entry in entries]
+    return MonthSummaryRow(
+        id=COSTS_ROW_ID,
+        title=_text(library, "entry.out_costs"),
+        amount=-total,
+        amount_text=format_kroner(-total),
+        meta=", ".join(names),
+    )
+
+
+def build_bills_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The bills line, in the month the player turns `own_bills_age` only."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    if not first_bills_month(section(state, GameCore).current_month, config):
+        return None
+    return MonthSummaryRow(
+        id=BILLS_ROW_ID,
+        title=_text(library, "summary.bills"),
+        amount=None,
+        amount_text=None,
+        meta=None,
+    )

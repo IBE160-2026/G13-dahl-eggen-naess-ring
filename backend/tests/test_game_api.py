@@ -42,7 +42,9 @@ from tests.helpers import (
     prepare_event,
     sign_up,
     sign_up_body,
+    spending_level_body,
     start_body,
+    stop_cost_body,
     transfer_body,
 )
 
@@ -1369,6 +1371,8 @@ def test_continue_from_month_1_opens_a_quiet_february(
         "summary": "Første valg.",
         # January opened before the gift: no savings yet, so no interest chip (Story 3.1).
         "chips": [],
+        # Nothing spent and no costs before 18: no month summary (Story 3.3).
+        "month_summary": [],
         "continue_label": "Fortsett til februar",
         "completed": None,
     }
@@ -1630,6 +1634,17 @@ def _valid_bsu_withdraw(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return bsu_withdraw_body(deposited["playthrough_id"])
 
 
+def _valid_set_spending_level(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    return spending_level_body(gifted["playthrough_id"], "high")
+
+
+def _valid_stop_cost(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    _store_cost(sql, gifted)
+    return stop_cost_body(gifted["playthrough_id"], "choice:1")
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1639,6 +1654,8 @@ VALID_ACTIONS = {
     "transfer": _valid_transfer,
     "bsu_deposit": _valid_bsu_deposit,
     "bsu_withdraw": _valid_bsu_withdraw,
+    "set_spending_level": _valid_set_spending_level,
+    "stop_cost": _valid_stop_cost,
 }
 
 
@@ -2166,3 +2183,227 @@ def test_a_document_from_before_story_3_2_loads_and_plays_on(
     response = _deposit(client, shown, 10)
     assert response.status_code == 200, response.text
     assert response.json()["state"]["bank"]["accounts"][2]["amount"] == 10
+
+
+# --- costs and spending (spec 3.3's I/O matrix) ----------------------------------------------
+
+
+def _level(client: TestClient, state: dict[str, Any], level: Any) -> Any:
+    body = spending_level_body(state["playthrough_id"], level, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _stop(client: TestClient, state: dict[str, Any], cost: Any) -> Any:
+    body = stop_cost_body(state["playthrough_id"], cost, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def _store_cost(
+    sql: SqlRunner, state: dict[str, Any], *, binding: int = 0, from_month: int = 1
+) -> None:
+    """A running everyday cost under the gift's choice (`choice:1`), stored as an option's
+    `monthly_cost` stores it (the API tests' content has no `monthly_cost` option)."""
+    cost = {
+        "amount": 139,
+        "card_payable": True,
+        "binding_months": binding,
+        "cause": "choice:1",
+        "from_month": from_month,
+    }
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{life,costs}', "
+        "jsonb_build_array(CAST(:cost AS jsonb))) WHERE id = :id",
+        cost=json.dumps(cost),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+
+
+def test_a_spending_level_applies_from_next_month_and_is_no_choice(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    spending = state["bank"]["spending"]
+    assert [(lv["level"], lv["name"], lv["current"]) for lv in spending["levels"]] == [
+        ("low", "Lite", False),
+        ("normal", "Vanlig", True),
+        ("high", "Mye", False),
+    ]
+    # No wage until Epic 6: every level is 0 kr, and the bank says why.
+    assert [lv["amount"] for lv in spending["levels"]] == [0, 0, 0]
+    assert spending["note"] == "Du har ingen lønn ennå, så du bruker ingenting."
+    response = _level(client, state, "high")
+    assert response.status_code == 200, response.text
+    shown = response.json()["state"]["bank"]["spending"]
+    assert [(lv["level"], lv["current"], lv["chosen"]) for lv in shown["levels"]] == [
+        ("low", False, False),
+        ("normal", True, False),
+        ("high", False, True),
+    ]
+    assert shown["applies_from"] == "Gjelder fra februar"
+    row = _row(sql, state["playthrough_id"])
+    assert row.state["money"]["spending"] == {"level": "normal", "chosen": "high"}
+    assert [r["seq"] for r in row.state["choices"]["records"]] == [1]
+    after = _continue(client, response.json()["state"]).json()["state"]["bank"]["spending"]
+    assert [lv["level"] for lv in after["levels"] if lv["current"]] == ["high"]
+    assert after["applies_from"] is None
+
+
+def test_choosing_the_level_in_use_again_clears_the_change(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    changed = _level(client, state, "low").json()["state"]
+    back = _level(client, changed, "normal")
+    assert back.status_code == 200, back.text
+    assert back.json()["state"]["bank"]["spending"]["applies_from"] is None
+    row = _row(sql, state["playthrough_id"])
+    assert row.state["money"]["spending"] == {"level": "normal", "chosen": None}
+
+
+@pytest.mark.parametrize("level", ["lots", None, 1])
+def test_a_level_outside_the_three_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, level: Any
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _level(client, state, level)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_level_omitted_is_invalid_input_on_the_level(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    before = game_rows(sql, gifting["account"]["email"])
+    body = spending_level_body(state["playthrough_id"], "high", state["calendar"]["month"])
+    del body["action"]["level"]
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert response.json()["fields"] == [{"field": "action.level", "code": "missing"}]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_level_or_a_stop_before_the_gift_is_the_wrong_step(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _gift_state(gifting)
+    assert state["bank"]["spending"]["locked_reason"] == (
+        "Du kan flytte penger når oppstarten er ferdig."
+    )
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_level(client, state, "high"), 409, ErrorCode.wrong_step, state)
+    assert_game_refusal(_stop(client, state, "choice:1"), 409, ErrorCode.wrong_step, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def _with_cost(
+    client: TestClient,
+    gifting: dict[str, Any],
+    sql: SqlRunner,
+    *,
+    binding: int = 0,
+    from_month: int = 1,
+) -> dict[str, Any]:
+    state = _past_gift(client, gifting, spend=False)
+    _store_cost(sql, state, binding=binding, from_month=from_month)
+    shown: dict[str, Any] = client.get("/api/game").json()["state"]
+    return shown
+
+
+def test_a_free_cost_stops_and_leaves_the_list(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_cost(client, gifting, sql)
+    (cost,) = state["bank"]["everyday_costs"]
+    assert cost == {
+        "id": "choice:1",
+        "title": "Hva gjør du med pengegaven?",
+        "amount": 139,
+        "amount_text": f"139{NBSP}kr",
+        "stop_locked_reason": None,
+    }
+    response = _stop(client, state, "choice:1")
+    assert response.status_code == 200, response.text
+    assert response.json()["state"]["bank"]["everyday_costs"] == []
+    row = _row(sql, state["playthrough_id"])
+    assert row.state["life"]["costs"][0]["stopped_month"] == 1
+    # A stop is no choice.
+    assert [r["seq"] for r in row.state["choices"]["records"]] == [1]
+
+
+def test_a_bound_cost_is_refused_with_its_binding_reason(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_cost(client, gifting, sql, binding=12)
+    (cost,) = state["bank"]["everyday_costs"]
+    assert cost["stop_locked_reason"] == "Bindingstiden varer ut desember."
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _stop(client, state, "choice:1")
+    assert_game_refusal(response, 409, ErrorCode.cost_bound, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_cost_that_isnt_running_is_refused(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_cost(client, gifting, sql)
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(_stop(client, state, "choice:9"), 409, ErrorCode.cost_not_running, state)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+    stopped = _stop(client, state, "choice:1").json()["state"]
+    twice = _stop(client, stopped, "choice:1")
+    assert_game_refusal(twice, 409, ErrorCode.cost_not_running, stopped)
+
+
+def test_a_stop_with_the_cost_null_is_invalid_input(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_cost(client, gifting, sql)
+    before = game_rows(sql, gifting["account"]["email"])
+    response = _stop(client, state, None)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_stop_with_the_cost_omitted_is_invalid_input_on_the_cost(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _with_cost(client, gifting, sql)
+    before = game_rows(sql, gifting["account"]["email"])
+    body = stop_cost_body(state["playthrough_id"], "choice:1", state["calendar"]["month"])
+    del body["action"]["cost"]
+    response = client.post(ACTIONS, json=body)
+    assert response.status_code == 422, response.text
+    assert (response.json()["code"], response.json()["state"]) == ("invalid_input", None)
+    assert response.json()["fields"] == [{"field": "action.cost", "code": "missing"}]
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_document_from_before_story_3_3_with_a_stored_cost_charges_it_once(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """#338: a cost stored before this story, with no `stopped_month` and no money
+    spending fields, loads with the defaults and is charged from the next month that
+    opens, once; the months it missed are never charged back."""
+    state = _past_gift(client, gifting, spend=False)
+    _store_cost(sql, state, from_month=1)
+    sql(
+        "UPDATE playthroughs SET state = ((state #- '{money,spending}') #- '{money,spent}') "
+        "#- '{money,bills}' WHERE id = :id",
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    shown = client.get("/api/game").json()["state"]
+    assert [lv["level"] for lv in shown["bank"]["spending"]["levels"] if lv["current"]] == [
+        "normal"
+    ]
+    assert [c["id"] for c in shown["bank"]["everyday_costs"]] == ["choice:1"]
+    response = _continue(client, shown)
+    assert response.status_code == 200, response.text
+    entries = response.json()["state"]["bank"]["entries"]
+    assert [(e["kind"], e["amount"]) for e in entries if e["kind"] == "out_costs"] == [
+        ("out_costs", -139)
+    ]

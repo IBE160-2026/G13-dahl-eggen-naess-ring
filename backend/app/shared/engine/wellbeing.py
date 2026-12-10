@@ -19,9 +19,12 @@ the monthly changes are configuration, OQ-8); the numbers above are v1's.
 The continue phase's kernel step `apply_month` (after `planned_activities`) writes month
 M's figures once and the usual values that carry over; the view calls `month_figures`
 for the open month on the live state, so the tile and the step use the one function.
-Until the stories that bring them, the step passes school hours (rule 11) and the month's
-choice effects only: work hours are 0, and spending, debt interest, a postponed
-instalment, a crisis and activities are off.
+The inputs are school hours (rule 11), the month's choice effects, and (Story 3.3) the
+spending row: the fact `spending_this_month` (the level of the open month's spending, or
+None with none) and whether the open month booked any `interest/charged`
+(`ledger.interest_charged_this_month`). Spending's social change is a rule 12 row, not a
+choice cause, so it never goes through `add()` (AD-9). Until the stories that bring them,
+work hours are 0, and a postponed instalment, a crisis and activities are off.
 """
 
 from collections.abc import Mapping, Sequence
@@ -40,7 +43,7 @@ from app.shared.engine.content_model import (
     WellbeingWeights,
 )
 from app.shared.engine.context import KernelContext
-from app.shared.engine.ledger import choice_cause
+from app.shared.engine.ledger import choice_cause, interest_charged_this_month
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.state import section, with_section
 
@@ -241,11 +244,22 @@ def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
     return [(record.stress, record.social) for record in records if record.month == month]
 
 
+def month_inputs(state: BaseModel, facts: Mapping[str, object]) -> MonthInputs:
+    """Rule 12's inputs that are built so far (Story 3.3): the open month's spending
+    level and whether it booked debt interest."""
+    spending = facts.get("spending_this_month")
+    return MonthInputs(
+        spending=spending if spending in ("low", "normal", "high") else None,  # type: ignore[arg-type]
+        debt_interest=interest_charged_this_month(state),
+    )
+
+
 def month_figures(
     state: BaseModel, config: ConfigVersion, facts: Mapping[str, object], month: int
 ) -> Rule12Result | None:
     """Rule 12 for `month` on `state` with the inputs built so far; None with no life
-    goal (no weights)."""
+    goal (no weights). The spending row reads `spending_this_month` and the open month's
+    debt interest (Story 3.3)."""
     goal = facts.get("life_goal")
     if goal is None:
         return None
@@ -254,7 +268,7 @@ def month_figures(
         stress=stress,
         social=social,
         school=school_hours(month),
-        inputs=MonthInputs(),
+        inputs=month_inputs(state, facts),
         effects=month_effects(state, month),
         weights=weights_for(config, goal),  # type: ignore[arg-type]
         changes=config.figures.wellbeing_changes.value,

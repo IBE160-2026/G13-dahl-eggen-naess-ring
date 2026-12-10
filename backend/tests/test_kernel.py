@@ -139,10 +139,22 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     # Story 3.2: a BSU deposit, and a withdrawal after one.
     "bsu_deposit": ([LOOK, PC], BSU_DEPOSIT),
     "bsu_withdraw": ([LOOK, PC, BSU_DEPOSIT], {"type": "bsu_withdraw"}),
+    # Story 3.3: a spending level for next month, and a stop of the cost E-001's first
+    # option started (choice 2, no binding).
+    "set_spending_level": ([LOOK, PC], {"type": "set_spending_level", "level": "high"}),
+    "stop_cost": (
+        [LOOK, PC, {"type": "event_choice", "option": 0}],
+        {"type": "stop_cost", "cost": "choice:2"},
+    ),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
 PREPARED_EVENT = {"event_choice": "E-006"}
+# The month's event stored before the earlier actions, for a member that needs it chosen.
+PREPARED_BEFORE = {"stop_cost": "E-001"}
+# The open month moved on after the earlier actions, for a member that needs it: a cost
+# runs from the month after the choice that started it (Story 3.3).
+PREPARED_MONTH = {"stop_cost": 2}
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
@@ -163,11 +175,17 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
     for registration in handled:
         state = _started(kernel, content)
         before, member = HANDLER_ACTIONS[registration.type]
+        if registration.type in PREPARED_BEFORE:
+            state = with_event(state, PREPARED_BEFORE[registration.type])
         for earlier in before:
             model = next(a.model for a in kernel.actions if a.type == earlier["type"])
             state = apply(state, model.model_validate(earlier), content, 7, kernel)
         if registration.type in PREPARED_EVENT:
             state = with_event(state, PREPARED_EVENT[registration.type])
+        if registration.type in PREPARED_MONTH:
+            core = section(state, GameCore)
+            month = PREPARED_MONTH[registration.type]
+            state = with_section(state, core.model_copy(update={"current_month": month}))
         action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],

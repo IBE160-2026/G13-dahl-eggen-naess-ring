@@ -59,12 +59,14 @@ from app.shared.engine.selection import (
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.view import (
     HUB_MONTH,
+    HUB_SUMMARY,
     RECAP_FACTS,
     YEAR_END_CHANGED,
     YEAR_END_MONEY,
     ChangedRow,
     FactRow,
     HubChipView,
+    MonthSummaryRow,
     ViewBase,
     YearMoneyRow,
 )
@@ -122,10 +124,11 @@ DECEMBER_SLOT = "december_bsu"
 # each row's declared return type once, so `view()` takes the rows as they come. Story
 # 3.1: `hub_month`, the chips under «Denne måneden» on Hjem. Story 4.1: `year_end.changed`,
 # the year end's «Hva endret seg i år». Story 3.2: `year_end.money`, the lines under the
-# year end's money chips. Story 4.3: `recap.facts`, the recap's facts card. The ending
-# joins with its story.
+# year end's money chips. Story 4.3: `recap.facts`, the recap's facts card. Story 3.3:
+# `hub_summary`, «Hva gikk pengene til?» on Hjem. The ending joins with its story.
 ROW_SLOTS: dict[str, type[BaseModel]] = {
     HUB_MONTH: HubChipView,
+    HUB_SUMMARY: MonthSummaryRow,
     YEAR_END_CHANGED: ChangedRow,
     YEAR_END_MONEY: YearMoneyRow,
     RECAP_FACTS: FactRow,

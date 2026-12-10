@@ -79,7 +79,42 @@
         "text": "Rente du har fått"
       }
     ],
-    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
+    "everyday_costs": [],
+    "spending": {
+      "applies_from": null,
+      "levels": [
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Matpakke hjemmefra, en brus i ny og ne og brukte klær.",
+          "level": "low",
+          "name": "Lite"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": true,
+          "examples": "Kantinemat, snacks med venner og en ny genser av og til.",
+          "level": "normal",
+          "name": "Vanlig"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Takeaway, nye klær ofte og mye snacks og brus.",
+          "level": "high",
+          "name": "Mye"
+        }
+      ],
+      "locked_reason": null,
+      "note": "Du har ingen lønn ennå, så du bruker ingenting."
+    }
   },
   "calendar": {
     "age": 15,
@@ -166,6 +201,7 @@
     "completed": null,
     "continue_label": "Fortsett til mai",
     "heading": "Hjem, april",
+    "month_summary": [],
     "scene": {
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"

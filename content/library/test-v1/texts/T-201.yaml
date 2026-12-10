@@ -1,0 +1,9 @@
+# Hjem's month summary «Hva gikk pengene til?»: the line in the month the player turns
+# 18 and starts paying their own bills (rule 14). (Story 3.3.) A draft the group may
+# polish.
+id: T-201
+version: 1
+kind: money
+key: summary.bills
+placeholders: []
+text: "Fra nå betaler du mobilen og månedskortet selv. Før betalte foreldrene dine dem."

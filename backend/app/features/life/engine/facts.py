@@ -28,5 +28,8 @@ def provide_content_flags(state: BaseModel) -> frozenset[str]:
 
 
 def provide_fixed_costs(state: BaseModel) -> int:
-    """`fixed_costs`: the monthly costs choices started, in whole kroner (Story 2.5)."""
-    return sum(cost.amount for cost in section(state, LifeSection).costs)
+    """`fixed_costs`: the monthly costs choices started and the player hasn't stopped, in
+    whole kroner (Stories 2.5 and 3.3)."""
+    return sum(
+        cost.amount for cost in section(state, LifeSection).costs if cost.stopped_month is None
+    )

@@ -192,6 +192,41 @@ bsu_deduction_rate:
   seen: 2026-12-08
   status: settled
 
+# Costs and spending (rules 14 and 16, Story 3.3): from own_bills_age the player pays the
+# mobile and, without a moped, the transport ticket each month; each month's spending is
+# the level's share of the wage after tax.
+
+own_bills_age:
+  value: 18
+  rule_set_row: Fixed costs before 18
+  source: "Game design, Rule Set v1 rule 14 (PRD FR-23): the parents pay mobile and transport until the 18th birthday"
+  seen: 2026-12-10
+  status: settled
+
+cost_mobile:
+  value: 299
+  rule_set_row: Mobile subscription
+  source: "Youth plans NOK 229-449 a month; PlussMobil 25GB Ung NOK 299 (tek.no, talkmore.no, Nov 2026; research prices-oq3-oq17-2026-11-12)"
+  seen: 2026-11-12
+  status: sourced
+
+cost_transport_ticket:
+  value: 238
+  rule_set_row: Youth public transport, 30 days
+  source: "Ruter, from August 2026 (state-subsidised until April 2027)"
+  seen: 2026-11-12
+  status: sourced
+
+spending_shares:
+  value:
+    low: "0.60"
+    normal: "0.75"
+    high: "0.95"
+  rule_set_row: Spending level
+  source: "Game design, tuning (PRD OQ-8), checked against SIFO referansebudsjett 2026"
+  seen: 2026-12-10
+  status: tuning
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

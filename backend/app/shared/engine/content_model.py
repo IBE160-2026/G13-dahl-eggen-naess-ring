@@ -134,6 +134,8 @@ def _unique(values: list[str], what: str) -> None:
 
 FigureStatus = Literal["sourced", "assumption", "tuning", "partly_sourced", "settled"]
 LifeGoal = Literal["save_big", "debt_free", "experience"]
+# Rule 16's spending levels (Story 3.3): low, normal (the default) and high.
+SpendingLevel = Literal["low", "normal", "high"]
 
 
 class Figure[T](ContentModel):
@@ -303,6 +305,13 @@ class ConfigFigures(ContentModel):
     # is left out: five years at the yearly cap can never reach it.
     bsu_yearly_cap: Figure[int]
     bsu_deduction_rate: Figure[Rate]
+    # Costs and spending (rules 14 and 16, Story 3.3): the age the player pays their own
+    # mobile and transport from, the two monthly prices, and each spending level's share
+    # of the wage after tax.
+    own_bills_age: Figure[int]
+    cost_mobile: Figure[int]
+    cost_transport_ticket: Figure[int]
+    spending_shares: Figure[dict[SpendingLevel, Rate]]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -348,6 +357,16 @@ class ConfigFigures(ContentModel):
             raise ValueError("bsu_yearly_cap must be 1 or more")
         if not 0 <= self.bsu_deduction_rate.value < 1:
             raise ValueError("bsu_deduction_rate must be a share from 0 up to 1")
+        if not 15 <= self.own_bills_age.value <= 20:
+            raise ValueError("own_bills_age must be an age the game covers, 15-20")
+        for name in ("cost_mobile", "cost_transport_ticket"):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
+        shares = self.spending_shares.value
+        if set(shares) != set(get_args(SpendingLevel)):
+            raise ValueError("spending_shares needs one share per spending level")
+        if not all(0 <= share <= 1 for share in shares.values()):
+            raise ValueError("each spending share must be from 0 to 1")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -953,7 +972,8 @@ TextKind = Literal[
 # (flow class, part) of the ledger has one, and a transfer between the current account
 # and savings is named by its direction, so a later story's ledger calls show in the bank.
 # Story 3.2: a BSU deposit and withdrawal by their direction, the clawback, and BSU
-# interest by the account it lands on.
+# interest by the account it lands on. Story 3.3: the mobile and the transport ticket,
+# each a cost by its own system cause.
 MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "to_savings",
     "to_current",
@@ -965,6 +985,8 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "in_other",
     "out_spending",
     "out_costs",
+    "cost_mobile",
+    "cost_transport",
     "out_unexpected",
     "out_activities",
     "out_purchases",
@@ -992,6 +1014,18 @@ MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "deduction.no_deposits": frozenset({"amount"}),
     "deduction.amount": frozenset({"amount"}),
 }
+
+# The spending level's texts in the bank and the month summary (Story 3.3), none with a
+# placeholder: each level's name, its example purchases below and from `own_bills_age`
+# (never an activity kind), and the summary's line in the month the player starts paying
+# their own bills.
+# A key has at most two parts, so a level's name is `spending.<level>` and its examples
+# `examples.<level>_<age>`.
+MONEY_SPENDING_KEYS: tuple[str, ...] = (
+    *(f"spending.{level}" for level in get_args(SpendingLevel)),
+    *(f"examples.{level}_{age}" for level in get_args(SpendingLevel) for age in ("young", "adult")),
+    "summary.bills",
+)
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
 # sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
@@ -1090,7 +1124,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # The bank (surface 17, Story 3.1): the account names and sub lines, the line for a
     # month with no transactions, each transaction kind, the interest chip's word and the
     # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
-    # BSU's texts (`MONEY_BSU_PLACEHOLDERS`).
+    # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
+    # bills line (`MONEY_SPENDING_KEYS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -1104,6 +1139,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "sheet.pointer",
         "sheet.bsu",
         *MONEY_BSU_PLACEHOLDERS,
+        *MONEY_SPENDING_KEYS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1235,6 +1271,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             "sheet.title",
             "sheet.intro",
             "sheet.pointer",
+            *MONEY_SPENDING_KEYS,
         )
     },
     ("year_end", "heading"): frozenset({"year"}),

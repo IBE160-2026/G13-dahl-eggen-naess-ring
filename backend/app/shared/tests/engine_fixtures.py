@@ -246,6 +246,16 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "deduction.no_tax", "Fradrag {amount}. Ingen skatt. {bsu_rate} mot {savings_rate}."),
     ("money", "deduction.no_deposits", "Fradrag {amount}. Ingen innskudd i år."),
     ("money", "deduction.amount", "Fradrag {amount}. Kommer når du fortsetter."),
+    # The spending level and the bills line (Story 3.3).
+    ("money", "spending.low", "Lite"),
+    ("money", "spending.normal", "Vanlig"),
+    ("money", "spending.high", "Mye"),
+    *(
+        ("money", f"examples.{level}_{age}", f"Eksempler {level} {age}")
+        for level in ("low", "normal", "high")
+        for age in ("young", "adult")
+    ),
+    ("money", "summary.bills", "Nå betaler du regningene selv."),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -653,6 +663,10 @@ _VALUES: dict[str, Any] = {
     "bsu_interest_rate": "0.0561",
     "bsu_yearly_cap": 27500,
     "bsu_deduction_rate": "0.10",
+    "own_bills_age": 18,
+    "cost_mobile": 299,
+    "cost_transport_ticket": 238,
+    "spending_shares": {"low": "0.60", "normal": "0.75", "high": "0.95"},
     "unlock_table": UNLOCK_TABLE,
     "messages_per_month": 3,
     "info_messages_per_month": 1,

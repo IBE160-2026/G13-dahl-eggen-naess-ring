@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14): the short label of an interest share held by the spending
+# rule (system cause `spending`). (Story 3.3.) A draft the group may polish.
+id: T-207
+version: 1
+kind: explain
+key: share.spending
+placeholders: []
+text: "Hverdagsforbruket"

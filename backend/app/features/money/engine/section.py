@@ -1,8 +1,10 @@
-"""The `money` slice's section of the state (AD-21, Stories 3.1 and 3.2). Pure."""
+"""The `money` slice's section of the state (AD-21, Stories 3.1, 3.2 and 3.3). Pure."""
 
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
+
+from app.shared.engine.content_model import SpendingLevel
 
 
 class InterestRecord(BaseModel):
@@ -50,11 +52,46 @@ class BsuRecord(BaseModel):
     last_deposit: LastDeposit | None = None
 
 
+class SpendingRecord(BaseModel):
+    """The spending level (rule 16, Story 3.3): `level` is in use, `chosen` the level the
+    player picked this month for the next (None when unchanged). The spending step makes
+    `chosen` the level when the next month opens."""
+
+    model_config = ConfigDict(frozen=True)
+
+    level: SpendingLevel = "normal"
+    chosen: SpendingLevel | None = None
+
+
+class SpentRecord(BaseModel):
+    """What the spending step spent when `month` opened (Story 3.3), 0 kr included."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    level: SpendingLevel
+    amount: int
+
+
+class BillsRecord(BaseModel):
+    """What the fixed-cost step charged for the mobile and the transport ticket when
+    `month` opened (rule 14, Story 3.3)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    amount: int
+
+
 class MoneySection(BaseModel):
-    """The interest step's last record and the BSU's record. Every field has a default,
-    so a document from before Story 3.1 or 3.2 loads with no upgrade step (AD-21)."""
+    """The interest step's last record, the BSU's record, the spending level, and what the
+    spending and fixed-cost steps did last. Every field has a default, so a document from
+    before Story 3.1, 3.2 or 3.3 loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
     interest: InterestRecord | None = None
     bsu: BsuRecord = BsuRecord()
+    spending: SpendingRecord = SpendingRecord()
+    spent: SpentRecord | None = None
+    bills: BillsRecord | None = None

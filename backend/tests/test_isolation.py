@@ -30,7 +30,9 @@ from tests.helpers import (
     bsu_withdraw_body,
     gift_body,
     sign_up_body,
+    spending_level_body,
     start_body,
+    stop_cost_body,
     transfer_body,
     unique_ip,
 )
@@ -218,6 +220,40 @@ def test_a_bsu_deposit_and_withdrawal_touch_only_my_bsu(
     assert withdrawn.json()["state"]["bank"]["accounts"][2]["sub"] == "Avsluttet"
     assert footprint(sql, a) == before_a
     assert [x["key"] for x in game_state(client, a)["bank"]["accounts"]] == ["current", "savings"]
+
+
+def test_a_spending_level_and_a_cost_stop_touch_only_my_game(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """Story 3.3: the spending level and the everyday costs are per player; naming the
+    other game is game_changed, and my stop finds only my own costs."""
+    a, b = two
+    assert a.playthrough_id is not None and b.playthrough_id is not None
+    _past_the_gift(client, a)
+    own = _past_the_gift(client, b)
+    # A running cost in A's game only (the test content has no `monthly_cost` option).
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{life,costs}', "
+        '\'[{"amount": 139, "card_payable": false, "binding_months": 0, '
+        '"cause": "choice:1", "from_month": 1}]\'::jsonb) WHERE id = :id',
+        id=uuid.UUID(a.playthrough_id),
+    )
+    before_a = footprint(sql, a)
+    with playing_as(client, b) as c:
+        wrong = c.post(ACTIONS, json=spending_level_body(a.playthrough_id, "high"))
+        assert_game_refusal(wrong, 409, ErrorCode.game_changed, own)
+        wrong = c.post(ACTIONS, json=stop_cost_body(a.playthrough_id, "choice:1"))
+        assert_game_refusal(wrong, 409, ErrorCode.game_changed, own)
+        # B has no running cost: A's cost id is no cost of B's.
+        mine = c.post(ACTIONS, json=stop_cost_body(b.playthrough_id, "choice:1"))
+        assert_game_refusal(mine, 409, ErrorCode.cost_not_running, own)
+        changed = c.post(ACTIONS, json=spending_level_body(b.playthrough_id, "high"))
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["state"]["bank"]["spending"]["applies_from"] == "Gjelder fra februar"
+    assert footprint(sql, a) == before_a
+    shown = game_state(client, a)
+    assert shown["bank"]["spending"]["applies_from"] is None
+    assert [cost["id"] for cost in shown["bank"]["everyday_costs"]] == ["choice:1"]
 
 
 def test_a_start_naming_the_other_players_game_is_game_changed(
