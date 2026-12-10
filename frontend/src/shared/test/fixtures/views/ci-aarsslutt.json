@@ -434,7 +434,12 @@
         }
       ],
       "heading": "2026 er over",
-      "money_rows": [],
+      "money_rows": [
+        {
+          "id": "work.tax",
+          "text": "Ingen skatt i år: du har ikke hatt lønn."
+        }
+      ],
       "scene": {
         "alt": "Speilet: Mak smiler til speilbildet sitt.",
         "marker": "Godt nytt år"

@@ -62,8 +62,11 @@ hadde ikke nok.»), and, in the month the player turns `own_bills_age`, the bill
 row with nothing to say is left out.
 
 The `year_end.money` row is the expected BSU deduction, for an open BSU only, from the
-same `expected_deduction` the December step pays, with the sentence for no tax, no
-deposits this year, or the amount that comes when the player continues.
+same `expected_deduction` the December step pays, with the sentence for, in this order: no
+tax, no deposits this year, a deduction rounded to 0 kr (1-4 kr deposited, #306), one cut
+to the year's tax, which it names (#306, Story 6.5), or the amount that comes when the
+player continues. It follows `work`'s tax line (Story 6.5), which `money` reads only as
+the fact `tax_this_year`.
 
 The `hub_month` rows are the spending chip (Story 6.3), «−6 339 kr brukt» in a month the
 spending step spent above 0, and the interest chip under «Denne måneden»: only when the interest
@@ -88,7 +91,9 @@ from app.features.money.engine.bsu import (
     deposit_max,
     deposited_this_year,
     expected_deduction,
+    full_deduction,
     is_open,
+    tax_fact,
     withdrawal,
 )
 from app.features.money.engine.costs import (
@@ -921,9 +926,10 @@ def build_deduction_row(vctx: ViewContext) -> YearMoneyRow | None:
         return None
     figures = config.figures
     amount = format_kroner(expected_deduction(state, vctx.facts, config))
-    tax = vctx.facts.get("tax_this_year")
+    tax = tax_fact(vctx.facts)
+    full = full_deduction(state, config)
     month = section(state, GameCore).current_month
-    if not isinstance(tax, int) or tax <= 0:
+    if tax <= 0:
         text = _text(
             library,
             "deduction.no_tax",
@@ -935,6 +941,10 @@ def build_deduction_row(vctx: ViewContext) -> YearMoneyRow | None:
         )
     elif deposited_this_year(record, month) == 0:
         text = _text(library, "deduction.no_deposits", {"amount": amount})
+    elif full == 0:
+        text = _text(library, "deduction.rounded", {"amount": amount})
+    elif full > tax:
+        text = _text(library, "deduction.limited", {"amount": amount, "tax": format_kroner(tax)})
     else:
         text = _text(library, "deduction.amount", {"amount": amount})
     return YearMoneyRow(id=DEDUCTION_ROW_ID, text=text)

@@ -1,0 +1,8 @@
+# Surface 23: the year's tax on the year's wages (rule 3), above the BSU line. The engine
+# writes the tax and the wages. (Story 6.5.) A draft the group may polish.
+id: T-282
+version: 1
+kind: work
+key: tax.year
+placeholders: [amount, wage]
+text: "Skatt i år: {amount} av {wage} i lønn."

@@ -1222,6 +1222,25 @@
         "title": "StoredItem",
         "type": "object"
       },
+      "TaxRecord": {
+        "description": "What the tax step charged when `month` opened (rule 3, Story 6.5): the increase in\nthe year's tax, in whole kroner, above 0 (a month with none has no record).",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "TaxRecord",
+        "type": "object"
+      },
       "UnexpectedRecord": {
         "description": "One planned unexpected expense (FR-24, Story 3.5): the game year it belongs to\n(`ledger.year_of`, from 0: year 0 is the first game year, months 1-12, which the\nspec and docs call «year 1»), its slot in that year (0 first), the month drawn for it and the\nexpense drawn for it when the year was planned. Once its month opens, `charged` is the\nid of the expense charged (the planned one, or a general one when the planned one no\nlonger fits) and `amount` its kroner; a record whose month passed before it was\nplanned stays uncharged.",
         "properties": {
@@ -1347,7 +1366,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, and every wage paid, oldest first. Every field has a\ndefault, so a document from before Story 6.3 loads with no upgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first.\nEvery field has a default, so a document from before Story 6.3 (or 6.5) loads with no\nupgrade step (AD-21).",
         "properties": {
           "jobs": {
             "default": [],
@@ -1355,6 +1374,14 @@
               "$ref": "#/$defs/Job"
             },
             "title": "Jobs",
+            "type": "array"
+          },
+          "taxes": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/TaxRecord"
+            },
+            "title": "Taxes",
             "type": "array"
           },
           "wages": {

@@ -1,0 +1,8 @@
+# Hjem's month summary «Hva gikk pengene til?»: the title of the month's tax row (rule 3,
+# UX-DR29). (Story 6.5.) A draft the group may polish.
+id: T-285
+version: 1
+kind: work
+key: summary.tax
+placeholders: []
+text: "Skatt"

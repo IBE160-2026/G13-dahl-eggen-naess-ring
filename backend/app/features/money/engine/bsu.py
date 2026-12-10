@@ -177,18 +177,28 @@ def apply_bsu_interest[S: BaseModel](state: S, ctx: KernelContext, month: int) -
     return ledger.add_interest(state, amount, account="bsu", cause=BSU_INTEREST_CAUSE)
 
 
-def expected_deduction(state: BaseModel, facts: Mapping[str, object], config: ConfigVersion) -> int:
-    """Rule 9's deduction for the open month's calendar year: the rate of the year's
-    deposits up to the cap, rounded once (1 235 kr gives 124 kr), never above the year's
-    tax (`tax_this_year`, 0 until Story 6.5); 0 for a BSU that isn't open."""
+def full_deduction(state: BaseModel, config: ConfigVersion) -> int:
+    """Rule 9's deduction before the tax limit: the rate of the open month's calendar
+    year's deposits up to the cap, rounded once (1 235 kr gives 124 kr; 1-4 kr gives 0 kr);
+    0 for a BSU that isn't open. The year end's line names why it is cut (#306)."""
     record = bsu_record(state)
     if not is_open(record):
         return 0
     figures = config.figures
     counted = min(deposited_this_year(record, _month(state)), figures.bsu_yearly_cap.value)
-    full = round_half_up(figures.bsu_deduction_rate.value * counted)
+    return round_half_up(figures.bsu_deduction_rate.value * counted)
+
+
+def tax_fact(facts: Mapping[str, object]) -> int:
+    """The fact `tax_this_year` (Story 6.5's `work` provides it), 0 when it isn't an int."""
     tax = facts.get("tax_this_year")
-    return max(min(full, tax if isinstance(tax, int) else 0), 0)
+    return tax if isinstance(tax, int) else 0
+
+
+def expected_deduction(state: BaseModel, facts: Mapping[str, object], config: ConfigVersion) -> int:
+    """Rule 9's deduction for the open month's calendar year: the full deduction, never
+    above the year's tax (`tax_this_year`); 0 for a BSU that isn't open."""
+    return max(min(full_deduction(state, config), tax_fact(facts)), 0)
 
 
 def apply_december_bsu[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
