@@ -26,6 +26,7 @@ import {
   FIRST_SUMMARY,
   HUB,
   HUB_VIEW,
+  INTEREST_CHIP,
   LAST_MONTH_VIEW,
   LAST_SUMMARY,
   NONE_ENVELOPE,
@@ -127,9 +128,8 @@ const CTA = { name: /Fortsett til februar/ };
 
 /** The wellbeing tile's (i) (Story 2.7). */
 const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" });
-/** Month 60's interest chip: the CI life keeps its savings to the end (ci-ferdig). */
-const CHIP = () => screen.getByRole("button", { name: COMPLETED_VIEW.hub!.chips[0].text });
-/** Month 60's «Hva gikk pengene til?» (Story 3.3): ci-ferdig pays the bills from 18. */
+/** Month 60's «Hva gikk pengene til?» (Story 3.3): ci-ferdig pays the bills from 18. Its
+ *  savings paid them until they ran out (Story 3.4), so month 60 has no interest chip. */
 const SUMMARY = () => screen.getByRole("button", { name: "Hva gikk pengene til?" });
 
 /** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other
@@ -450,11 +450,34 @@ describe("/hjem, the game root", () => {
     expect(document.title).toBe(`${EVENT_TITLE} · LifeMode`);
     expect(announce).not.toHaveBeenCalled();
     expect(screen.getByTestId("scene")).toHaveAttribute("data-dim", "true");
+    // Since Story 3.4 savings pay for the repair (ci-hendelse holds 9 569 kr there), so it
+    // is pickable with no «Mangler».
     expect(
       screen.getByRole("button", { name: /Reparere skjermen nå/ }),
-    ).toHaveAccessibleDescription("Mangler 2 500 kr");
+    ).not.toHaveAccessibleDescription();
     // The bank stays reachable under the event gate (Story 3.1).
     expectTabsAndMeny();
+  });
+
+  it("an option the current account and savings can't cover says what it lacks", async () => {
+    // The engine locks it and writes «Mangler …» (FR-45); the client only shows it.
+    const missing = "Mangler 1 500 kr";
+    const event = EVENT_VIEW.event!;
+    const locked = {
+      ...EVENT_VIEW,
+      event: {
+        ...event,
+        options: event.options.map((option) =>
+          option.option === 0 ? { ...option, locked: true, missing_text: missing } : option,
+        ),
+      },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(locked) });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    const repair = screen.getByRole("button", { name: /Reparere skjermen nå/ });
+    expect(repair).toHaveAccessibleDescription(missing);
+    expect(repair).toHaveAttribute("aria-disabled", "true");
   });
 
   it("closes the gift's result first, then shows the event with focus and one announcement", async () => {
@@ -816,7 +839,8 @@ describe("/hjem, the game root", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
-    expect(screen.getAllByRole("button")).toEqual([CHIP(), SUMMARY(), INFO()]);
+    expect(COMPLETED_VIEW.hub!.chips).toEqual([]);
+    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), INFO()]);
     // The completed hub is a new gate: focus goes back to its h1, and it is announced with
     // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
@@ -967,13 +991,23 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    // No CTA: month 60's interest chip, its month summary and the wellbeing tile's (i) are
-    // the only buttons.
-    expect(screen.getAllByRole("button")).toEqual([CHIP(), SUMMARY(), INFO()]);
+    // No CTA: month 60's month summary and the wellbeing tile's (i) are the only buttons
+    // (savings ran out before month 60, so there is no interest chip, Story 3.4).
+    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), INFO()]);
     // Month 60's footer leads with the average (ci-ferdig).
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
     expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
+  });
+
+  it("a completed life with an interest chip shows it as a button before the summary and the (i)", async () => {
+    // ci-ferdig's savings are 0 at month 60 (Story 3.4), so the chip is put in by hand.
+    const view = { ...COMPLETED_VIEW, hub: { ...COMPLETED_VIEW.hub!, chips: [INTEREST_CHIP] } };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(view) });
+    render(<HjemStatus />);
+    await expectHub("Hjem, desember");
+    const chip = screen.getByRole("button", { name: INTEREST_CHIP.text });
+    expect(screen.getAllByRole("button")).toEqual([chip, SUMMARY(), INFO()]);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {

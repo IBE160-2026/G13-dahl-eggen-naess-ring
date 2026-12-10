@@ -1,6 +1,7 @@
 """Costs and spending on the real kernel (Story 3.3): worked example 15 from month 1 to
 37, a cost an option started and stopped from the bank, and AD-9's totals invariant with
-negative balances.
+negative balances. Story 3.4: savings cover the bills, and after every step the current
+account is below 0 only when savings are 0.
 
 `life` stores the cost and `money` charges it through the fact `everyday_costs`; a
 slice's own tests can't import another slice, so these run here on the full kernel and
@@ -35,6 +36,7 @@ KERNEL = build_kernel()
 NBSP = " "
 MINUS = "−"
 AT_18 = 37
+COVER = system_cause("savings_cover")
 
 
 def _apply(state: Any, action: Any) -> Any:
@@ -82,6 +84,8 @@ def _invariant(state: Any) -> None:
     if not book.closed or book.closed[-1].month != book.month:
         net += _net(book.totals)
     assert book.current.amount + book.savings.amount + book.bsu.amount == net
+    # FR-45 (Story 3.4): savings cover what the current account can't.
+    assert book.current.amount >= 0 or book.savings.amount == 0
 
 
 def _step(state: Any) -> Any:
@@ -111,10 +115,11 @@ def _costs(state: Any) -> list[tuple[str, int]]:
 
 def test_worked_example_15_runs_from_month_1_to_37() -> None:
     """No job, 10 000 kr in savings, 0 kr on the current account: nothing is charged and
-    nothing spent before 18; month 37 charges the mobile and the ticket, below 0, and the
-    month summary says so."""
+    nothing spent before 18; month 37 charges the mobile and the ticket, savings cover
+    them (Story 3.4), and the month summary says so."""
     state = _saved_gift()
     while section(state, GameCore).current_month < AT_18:
+        before = section(state, LedgerSection).savings.amount
         state = _step(state)
         _invariant(state)
         if section(state, GameCore).current_month < AT_18:
@@ -124,14 +129,35 @@ def test_worked_example_15_runs_from_month_1_to_37() -> None:
             assert book.current.amount >= 0
     book = section(state, LedgerSection)
     assert _costs(state) == [(system_cause("mobile"), 299), (system_cause("transport"), 238)]
-    # Savings cover comes with Story 3.4: until then the bills take the current account
-    # below 0 while savings still hold money.
-    assert book.current.amount == -537 and book.current.parts == {}
+    # Savings cover both bills: the current account stays at 0, savings lose 537 (and
+    # earned the month's interest).
+    earned = book.totals.get("interest", {}).get("earned", 0)
+    assert book.current.amount == 0 and book.current.parts == {}
+    assert book.savings.amount == before + earned - 537
     assert book.savings.amount > 10_000
+    # The bank's order: each bill right after the automatic transfer that covers it.
+    assert [
+        (entry.cause, entry.amount)
+        for entry in book.entries
+        if entry.flow_class in ("internal", "out")
+    ] == [
+        (COVER, 299),
+        (system_cause("mobile"), 299),
+        (COVER, 238),
+        (system_cause("transport"), 238),
+    ]
     hub = _view(state).hub
-    assert [(r.id, r.amount_text, r.meta) for r in hub.month_summary] == [
-        ("money.costs", f"{MINUS}537{NBSP}kr", "Post cost_mobile, Post cost_transport"),
-        ("money.bills", None, None),
+    assert [(r.id, r.amount_text, r.meta, r.key) for r in hub.month_summary] == [
+        ("money.costs", f"{MINUS}537{NBSP}kr", "Post cost_mobile, Post cost_transport", "out"),
+        ("money.cover", f"537{NBSP}kr", "Brukskontoen hadde ikke nok.", "move"),
+        ("money.bills", None, None, "out"),
+    ]
+    bank = [(e.kind, e.amount) for e in _view(state).bank.entries if e.key in ("out", "move")]
+    assert bank == [
+        ("cost_transport", -238),
+        ("savings_cover", 238),
+        ("cost_mobile", -299),
+        ("savings_cover", 299),
     ]
 
 
@@ -153,9 +179,16 @@ def test_an_option_cost_is_charged_from_next_month_and_stops_from_the_bank() -> 
     (cost,) = _view(state).bank.everyday_costs
     assert (cost.title, cost.amount, cost.stop_locked_reason) == ("Hendelse E-001", 139, None)
     assert _costs(state) == [(cost.id, 139)]
-    assert section(state, LedgerSection).choice_money[cost.id] == -139
+    book = section(state, LedgerSection)
+    assert book.choice_money[cost.id] == -139
+    # The current account is 0 after the gift was saved: savings cover the cost.
+    assert book.current.amount == 0
+    assert [(e.cause, e.amount) for e in book.entries if e.cause == COVER] == [(COVER, 139)]
     summary = _view(state).hub.month_summary
-    assert [(r.id, r.meta) for r in summary] == [("money.costs", "Hendelse E-001")]
+    assert [(r.id, r.meta) for r in summary] == [
+        ("money.costs", "Hendelse E-001"),
+        ("money.cover", "Brukskontoen hadde ikke nok."),
+    ]
     # Stopped in month 6: month 6's charge stays, month 7 charges nothing.
     state = _apply(state, StopCostAction(type="stop_cost", cost=cost.id))
     assert _view(state).bank.everyday_costs == []

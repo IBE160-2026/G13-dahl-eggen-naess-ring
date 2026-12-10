@@ -26,7 +26,7 @@ from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeG
 from app.shared.engine.context import ViewContext
 from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
 from app.shared.engine.format import format_kroner, render
-from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.ledger import LedgerSection, missing_for_choice
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import SceneView
 from app.shared.engine.wellbeing import (
@@ -150,7 +150,8 @@ class EventOptionView(BaseModel):
     amount_text: str
     # Not possible now: aria-disabled, and sending it anyway is `invalid_option`.
     locked: bool
-    # «Mangler 2 500 kr» when the current account can't cover the cost, else null.
+    # «Mangler 2 500 kr» when the current account and savings together can't cover the
+    # cost (`ledger.missing_for_choice`, Story 3.4), else null.
     missing_text: str | None
 
 
@@ -272,7 +273,7 @@ def _event_text(library: LibraryVersion, key: str, params: dict[str, str] | None
     return render(library.text(EVENT_TEXTS, key).text, params or {})
 
 
-def _option_view(vctx: ViewContext, index: int, option: Option, current: int) -> EventOptionView:
+def _option_view(vctx: ViewContext, index: int, option: Option) -> EventOptionView:
     assert vctx.state is not None and vctx.content is not None
     library = vctx.content
     refs = option.effects
@@ -287,7 +288,8 @@ def _option_view(vctx: ViewContext, index: int, option: Option, current: int) ->
     else:
         amount, text = money, format_kroner(money)
     locked = not option_possible(vctx.state, refs, vctx.effects, vctx)
-    missing = option_cost(refs, vctx.effects) - max(current, 0)
+    # The same ledger function the `money` effect's `possible` reads (#123).
+    missing = missing_for_choice(vctx.state, option_cost(refs, vctx.effects))
     missing_text = None
     if locked and missing > 0:
         missing_text = _event_text(library, "missing", {"amount": format_kroner(missing)})
@@ -337,10 +339,7 @@ def build_event(vctx: ViewContext) -> EventPart | None:
             )
             for key, amount, text in facts
         ],
-        options=[
-            _option_view(vctx, index, option, book.current.amount)
-            for index, option in enumerate(event.options)
-        ],
+        options=[_option_view(vctx, index, option) for index, option in enumerate(event.options)],
     )
 
 

@@ -3,15 +3,15 @@
   "bank": {
     "accounts": [
       {
-        "amount": -65596,
-        "amount_text": "−65 596 kr",
+        "amount": -55668,
+        "amount_text": "−55 668 kr",
         "key": "current",
         "sub": "Til hverdagen",
         "title": "Brukskonto"
       },
       {
-        "amount": 10938,
-        "amount_text": "10 938 kr",
+        "amount": 0,
+        "amount_text": "0 kr",
         "key": "savings",
         "sub": "Gir 2,87 % rente i året",
         "title": "Sparekonto"
@@ -40,13 +40,13 @@
         "cap_left": null,
         "id": "to_current",
         "kind": "transfer",
-        "locked_reason": null,
-        "max": 10938,
-        "max_text": "10 938 kr",
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
         "min": 1,
         "min_text": "1 kr",
-        "range_error": "Velg et beløp fra 1 kr til 10 938 kr.",
-        "range_hint": "Fra 1 kr til 10 938 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
         "source": "savings",
         "step": 1,
         "step_text": "1 kr",
@@ -70,14 +70,6 @@
       }
     ],
     "entries": [
-      {
-        "amount": 26,
-        "amount_text": "+26 kr",
-        "id": "60-7",
-        "key": "rate",
-        "kind": "interest_earned",
-        "text": "Rente du har fått"
-      },
       {
         "amount": -119,
         "amount_text": "−119 kr",
@@ -226,7 +218,7 @@
           {
             "amount": null,
             "amount_text": null,
-            "text": "Fra du fylte 18 år, betaler du mobilabonnementet selv. Det trekkes hver måned, også når brukskontoen ikke har nok."
+            "text": "Fra du fylte 18 år, betaler du mobilabonnementet selv. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
           }
         ]
       },
@@ -236,7 +228,7 @@
           {
             "amount": null,
             "amount_text": null,
-            "text": "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned, også når brukskontoen ikke har nok."
+            "text": "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
           }
         ]
       },
@@ -279,46 +271,13 @@
             "text": "I april 2028 valgte du «Skaffe deg et eget abonnement»."
           }
         ]
-      },
-      {
-        "entry_id": "60-7",
-        "lines": [
-          {
-            "amount": null,
-            "amount_text": null,
-            "text": "Banken betaler 2,87 % rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."
-          },
-          {
-            "amount": 26,
-            "amount_text": "+26 kr",
-            "text": "I januar 2026 valgte du «Spar halvparten, bruk resten»."
-          }
-        ]
       }
     ],
     "results": []
   },
   "gift": null,
   "hub": {
-    "chips": [
-      {
-        "amount": 26,
-        "kind": "interest",
-        "sheet": {
-          "bsu": "BSU er sparing til egen bolig og gir 5,61 % rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.",
-          "intro": "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
-          "lines": [
-            "10 912 kr",
-            "× 2,87 %",
-            "÷ 12 måneder",
-            "≈ 26 kr denne måneden"
-          ],
-          "pointer": "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
-          "title": "Rente"
-        },
-        "text": "+26 kr rente"
-      }
-    ],
+    "chips": [],
     "completed": null,
     "continue_label": "Se hvordan det gikk",
     "heading": "Hjem, desember",
@@ -327,6 +286,7 @@
         "amount": -1781,
         "amount_text": "−1 781 kr",
         "id": "money.costs",
+        "key": "out",
         "meta": "Mobilabonnement, Månedskort, Kantina eller matpakke, Musikk uten reklame, Treningssenter med binding, Seriekveld",
         "title": "Faste utgifter"
       }
@@ -585,11 +545,6 @@
           "amount": -21372,
           "kind": "out",
           "text": "−21 372 kr ut"
-        },
-        {
-          "amount": 310,
-          "kind": "interest",
-          "text": "+310 kr i rente"
         }
       ],
       "heading": "2030 er over",
@@ -655,8 +610,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 25,
-            "text": "+25 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -684,8 +639,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 25,
-            "text": "+25 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -713,8 +668,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -742,8 +697,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -771,8 +726,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -800,8 +755,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -829,8 +784,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -858,8 +813,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -887,8 +842,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -916,8 +871,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -945,8 +900,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -974,8 +929,8 @@
             "text": "+0 kr"
           },
           "interest_earned": {
-            "amount": 26,
-            "text": "+26 kr"
+            "amount": 0,
+            "text": "+0 kr"
           },
           "money_in": {
             "amount": 0,
@@ -1008,7 +963,7 @@
         {
           "id": "year.current",
           "label": "Brukskonto",
-          "text": "−65 596 kr"
+          "text": "−55 668 kr"
         },
         {
           "id": "phone.messages",
@@ -1041,8 +996,8 @@
           "text": "+0 kr"
         },
         "interest_earned": {
-          "amount": 310,
-          "text": "+310 kr"
+          "amount": 0,
+          "text": "+0 kr"
         },
         "money_in": {
           "amount": 0,

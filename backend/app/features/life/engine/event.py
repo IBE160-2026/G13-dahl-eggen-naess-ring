@@ -6,8 +6,10 @@ before it changes anything: `wrong_step` while a setup step (the look or the gif
 still open, `already_chosen` when no event waits for a choice (it was made, or the
 month has none), and `invalid_option` for an index outside the list (no negative
 indexing) or an option that isn't possible now: every effect's `possible` must hold on
-the state before the option, so an option whose cost the current account can't cover
-is refused (FR-45; the view shows it locked with the missing amount).
+the state before the option, so an option whose cost the current account and savings
+together can't cover is refused (FR-45, Story 3.4; the view shows it locked with the
+missing amount, from the same `ledger.missing_for_choice`). A cost savings can cover is
+paid with an automatic transfer from savings in front of it.
 
 Then it records the choice with the option's wellbeing (applied from Story 2.7),
 applies the option's effects in content order under the choice's cause (AD-9, AD-21),

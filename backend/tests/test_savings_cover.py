@@ -1,0 +1,179 @@
+"""Savings cover on the real kernel (Story 3.4, FR-45, AD-9): every seed scenario's life
+replayed purely, and an event option paid from savings.
+
+The replay plays each scenario as `python -m app.cli seed` does (`cli._play_seed`), with
+no database: the start pins the scenario's seed, library and playthrough id, every
+action is validated as a game request and applied on the state stored as JSON (as the
+pipeline loads it), and `continue` takes the view's `plan_version`. After every action
+the current account is below 0 only when savings are 0, AD-9's totals hold, and each
+CI user's targets (and each examiner user's targets and ranges) are met, so a seed
+figure that moves fails here before `test_seed` runs against Postgres.
+"""
+
+import json
+import uuid
+from collections.abc import Mapping
+from functools import cache
+from typing import Any
+
+import pytest
+from pydantic import BaseModel, TypeAdapter
+
+from app.cli import seed_library, seed_playthrough_id, target_misses
+from app.features.life.engine.avatar import AvatarChoiceAction
+from app.features.life.engine.event import EventChoiceAction
+from app.features.life.engine.gift import GiftChoiceAction
+from app.features.life.seeds import seed_facts
+from app.registry import build_kernel
+from app.shared.content.loader import load_content
+from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.actions import StartAction
+from app.shared.engine.causes import cause_link_errors
+from app.shared.engine.content_model import ContentSet
+from app.shared.engine.draws import DrawStore, pengegave_key
+from app.shared.engine.kernel import SeedScenario
+from app.shared.engine.ledger import LedgerSection, flow_total, system_cause
+from app.shared.engine.pipeline import apply
+from app.shared.engine.state import GameCore, load_state, new_state, section
+from app.shared.engine.view import view
+from app.shared.tests.engine_fixtures import content_set, with_event
+
+KERNEL = build_kernel()
+COVER = system_cause("savings_cover")
+NBSP = "\u00a0"
+
+
+@cache
+def _content() -> ContentSet:
+    return load_content(CONTENT_ROOT, KERNEL.effect_table)
+
+
+def _net(totals: Mapping[str, Mapping[str, int]]) -> int:
+    interest = totals.get("interest", {})
+    return (
+        flow_total(totals, "in")
+        - flow_total(totals, "tax")
+        - flow_total(totals, "out")
+        + interest.get("earned", 0)
+        - interest.get("charged", 0)
+    )
+
+
+def _invariant(state: BaseModel) -> None:
+    """FR-45's invariant and AD-9's: the current account is below 0 only when savings are
+    0; each balance's parts sum to max(amount, 0); every cause links; and the balances are
+    the sum of every month's net flow."""
+    book = section(state, LedgerSection)
+    assert book.current.amount >= 0 or book.savings.amount == 0, (
+        f"month {book.month}: current {book.current.amount} with savings {book.savings.amount}"
+    )
+    for balance in (book.current, book.savings, book.bsu):
+        assert sum(balance.parts.values()) == max(balance.amount, 0)
+    assert cause_link_errors(state) == []
+    net = sum(_net(closed.totals) for closed in book.closed)
+    if not book.closed or book.closed[-1].month != book.month:
+        net += _net(book.totals)
+    assert book.current.amount + book.savings.amount + book.bsu.amount == net
+
+
+def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
+    """The scenario's life, as `cli._play_seed` plays it: the last state and view, and how
+    many times savings covered a payment. The invariant is checked after every action."""
+    content = _content()
+    library = seed_library(scenario, content)
+    versions = (library, content.libraries[library].manifest.config)
+    adapter: TypeAdapter[Any] = TypeAdapter(KERNEL.game_request_type)
+    state: BaseModel | None = None
+    shown: Any = view(None, content, KERNEL, nickname=scenario.nickname, start_versions=versions)
+    # Each automatic transfer once, by (month, its place in the month's entries).
+    covers: set[tuple[int, int]] = set()
+    index = 0
+    while True:
+        if scenario.rule is not None:
+            action = scenario.rule(shown)
+        else:
+            action = scenario.actions[index] if index < len(scenario.actions) else None
+        if action is None:
+            return state, shown, len(covers)
+        filled = dict(action)
+        if "plan_version" in filled:
+            filled["plan_version"] = shown.plan_version
+        body = adapter.validate_json(
+            json.dumps(
+                {
+                    "request_id": str(uuid.uuid4()),
+                    "playthrough_id": str(shown.playthrough_id) if shown.playthrough_id else None,
+                    "month": shown.calendar.month if shown.calendar is not None else 1,
+                    "action": filled,
+                }
+            )
+        )
+        if isinstance(body.action, StartAction):
+            state = new_state(
+                KERNEL,
+                playthrough_id=seed_playthrough_id(scenario.name),
+                config_version=versions[1],
+                library_version=versions[0],
+            )
+        assert state is not None
+        state = apply(state, body.action, content, scenario.seed, KERNEL)
+        # Stored and loaded as the pipeline does, so JSONB's key order can't hide a bug.
+        state = load_state(KERNEL, state.model_dump(mode="json"))
+        _invariant(state)
+        book = section(state, LedgerSection)
+        covers |= {(book.month, i) for i, entry in enumerate(book.entries) if entry.cause == COVER}
+        shown = view(state, content, KERNEL, nickname=scenario.nickname, start_versions=versions)
+        index += 1
+
+
+@pytest.mark.parametrize("scenario", KERNEL.seed_scenarios, ids=lambda s: s.name)
+def test_every_seed_scenarios_run_keeps_the_current_account_at_0_while_savings_last(
+    scenario: SeedScenario,
+) -> None:
+    state, shown, _ = _replay(scenario)
+    assert target_misses(scenario, seed_facts(state, shown)) == []
+
+
+def test_the_long_seed_runs_use_savings_cover() -> None:
+    """The lives that reach 18 pay bills the current account can't: savings cover them."""
+    long_runs = [s for s in KERNEL.seed_scenarios if s.name in ("ci-siste", "siste-maned")]
+    assert len(long_runs) == 2
+    for scenario in long_runs:
+        state, _, covers = _replay(scenario)
+        assert state is not None and section(state, GameCore).current_month == 60
+        assert covers > 0
+
+
+def test_an_option_is_paid_from_savings_on_the_real_kernel() -> None:
+    """The gift saved whole (0 kr on the current account): E-004's repair, 2 500 kr, is
+    pickable and paid by an automatic transfer from savings, which Hjem's month summary
+    and the result show."""
+    content = content_set()
+    seed = 7
+    state = new_state(
+        KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    state = state.model_copy(update={"draws": DrawStore(values={f"1:{pengegave_key()}": 10_000})})
+    for start in (
+        StartAction(type="start", life_goal="save_big", library_version="v1"),
+        AvatarChoiceAction(type="avatar_choice", look="look-1"),
+        GiftChoiceAction(type="gift_choice", option=0),
+    ):
+        state = apply(state, start, content, seed, KERNEL)
+    state = with_event(state, "E-004")
+    shown: Any = view(state, content, KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+    repair = shown.event.options[0]
+    assert (repair.amount, repair.locked, repair.missing_text) == (-2500, False, None)
+
+    state = apply(state, EventChoiceAction(type="event_choice", option=0), content, seed, KERNEL)
+    _invariant(state)
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (0, 7500)
+    assert [(e.cause, e.amount) for e in book.entries if e.cause == COVER] == [(COVER, 2500)]
+    shown = view(state, content, KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+    cover = [row for row in shown.hub.month_summary if row.id == "money.cover"]
+    assert [(row.amount, row.amount_text, row.key) for row in cover] == [
+        (2500, f"2{NBSP}500{NBSP}kr", "move")
+    ]
+    outcomes = [outcome.text for outcome in shown.results[-1].outcomes]
+    assert f"Spar: 10{NBSP}000{NBSP}kr → 7{NBSP}500{NBSP}kr" in outcomes
