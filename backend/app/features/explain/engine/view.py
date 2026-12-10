@@ -29,7 +29,8 @@ else is a placeholder. `month` is the choice's month name from `format_month`
 («januar»), with its calendar year when that differs from the open month's («januar
 2026»), so a share from an earlier year never reads as this year's. A choice is an
 event's (the gift or a regular event: its option's text) or an open option taken (Story
-5.4: the item's name, from the pinned library at the stored version). The part is null
+5.4: the item's name, from the pinned library at the stored version; Story 6.3: a job
+with no item, the after-school part-time job, by its teaser name). The part is null
 with no playthrough. The BSU comparison line is not built (it is on the cut list).
 `explain` imports only `app.shared`.
 """
@@ -54,6 +55,8 @@ from app.shared.engine.results import ResultEntry, ResultsSection
 from app.shared.engine.state import section
 
 EXPLAIN_TEXTS = "explain"
+# A taken open option (Story 6.3) is named by its FR-18 name.
+TEASER_TEXTS = "teaser"
 # How many shares an explanation lists before it sums the rest (FR-36).
 TOP_SHARES = 3
 
@@ -144,9 +147,14 @@ class _Texts:
 
     def choice(self, record: ChoiceRecord) -> str:
         """«I januar valgte du «…».»: the choice's month and its option's text, or for an
-        open option taken (Story 5.4) the item's name."""
+        open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
+        its teaser name (`name.<option>`)."""
         if record.kind == "option":
-            text = self.library.option(record.event_id).name
+            item = self.library.options.get(record.event_id)
+            if item is not None:
+                text = item.name
+            else:
+                text = render(self.library.text(TEASER_TEXTS, f"name.{record.event_id}").text, {})
         else:
             option = self.library.event(record.event_id).options[record.option]
             text = render(option.text, _Kept(nickname=self.nickname))

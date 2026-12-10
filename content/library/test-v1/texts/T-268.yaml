@@ -1,0 +1,9 @@
+# Surface 08 (Story 6.3, #276): «Denne måneden»'s sentence in a month with no wage or
+# spending chip (also beside an interest chip), in place of T-029 and T-032. A month with
+# a wage or spending chip has no sentence. A draft the group may polish.
+id: T-268
+version: 1
+kind: hub
+key: summary_none
+placeholders: []
+text: "Ingen lønn denne måneden."

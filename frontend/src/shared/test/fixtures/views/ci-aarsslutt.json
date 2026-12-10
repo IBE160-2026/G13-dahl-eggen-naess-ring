@@ -211,7 +211,31 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "En rolig måned. Ingenting nytt skjedde."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": null,
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2027",
+          "left": 1510,
+          "left_text": "1 510 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i januar 2027",
+        "terms": "10 t i uka · 139,40 kr i timen · 6 041 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      }
+    ],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {

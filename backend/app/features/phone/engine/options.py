@@ -38,6 +38,12 @@ month.
 `OptionView` is the same in the bank's list (`PhonePart.options`), the offer's thread
 (`MessageRowView.option`) and, from Story 6.3, the job view. Its figures come from
 `format_kroner`; the texts hold none.
+
+Story 6.3: the jobs (`JOB_OPTIONS`) are taken with `work`'s `take_job`, which starts the
+job next month with its terms, so `take_option` refuses them (`invalid_option`) and the
+bank's list leaves them out: they are on /jobb. Their items give the offer's thread the
+name, description and tip, and their `held_flag` is `has_job`, so a job held reads as
+`taken` with the item's own `held` line («Du har jobben.») instead of «Kjøpt.».
 """
 
 from collections.abc import Mapping
@@ -50,6 +56,7 @@ from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
+    JOB_OPTIONS,
     ConfigVersion,
     LibraryVersion,
     LifeGoal,
@@ -184,7 +191,7 @@ def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = 
     return render(library.text(PHONE_TEXTS, f"option.{key}").text, params or {})
 
 
-def _status_text(library: LibraryVersion, shown: OptionState) -> str | None:
+def _status_text(library: LibraryVersion, item: OpenOption, shown: OptionState) -> str | None:
     match shown.status:
         case "locked":
             return TEASER_AGE.format(age=shown.row.age)
@@ -193,7 +200,7 @@ def _status_text(library: LibraryVersion, shown: OptionState) -> str | None:
         case "blocked":
             return shown.reason
         case "taken":
-            return _text(library, "taken")
+            return item.held if item.held is not None else _text(library, "taken")
         case "expired":
             last = last_month(shown.row)
             return _text(library, "expired", {"month": format_month(last)}) if last else None
@@ -227,7 +234,7 @@ def option_view(
         price=shown.price,
         price_text=format_kroner(shown.price) if shown.price is not None else None,
         status=shown.status,
-        status_text=_status_text(library, shown),
+        status_text=_status_text(library, item, shown),
         action_label=item.action,
         locked=shown.status != "available" or not can_act(state, facts),
     )
@@ -242,11 +249,11 @@ def listed_options(
 ) -> list[OptionView]:
     """The bank's «Kan kjøpes eller selges» (EXPERIENCE «Open options»): the player's
     goal's options with an item, in table order, that are neither taken nor expired. A
-    locked one shows with its age."""
+    locked one shows with its age. The jobs are on /jobb, not here (Story 6.3)."""
     shown = []
     for row in unlock_rows(config, _goal(facts)):
         item = library.options.get(row.option)
-        if item is None:
+        if item is None or item.id in JOB_OPTIONS:
             continue
         view = option_view(state, library, config, facts, item, month)
         if view is not None and view.status not in ("taken", "expired"):
@@ -258,7 +265,8 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     item = ctx.content.options.get(action.option)
-    if item is None:
+    # A job is taken with `take_job` (Story 6.3), never here.
+    if item is None or item.id in JOB_OPTIONS:
         raise ActionRefused("invalid_option")
     month = section(state, GameCore).current_month
     require_open(ctx.config, item.id, month, _goal(ctx.facts))

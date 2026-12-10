@@ -135,8 +135,9 @@ def settings(database_url: str) -> Settings:
 @pytest.fixture(scope="session")
 def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
     tree = Tree(tmp_path_factory.mktemp("content"))
-    # One open option (Story 5.4), so the API has a valid `take_option` from month 3.
-    tree.library["options"] = open_options("part_time_job")
+    # Open options (Story 5.4): the part-time job's item (taken with `take_job`, Story
+    # 6.3), and the moped, so the API has a valid `take_option` from month 13.
+    tree.library["options"] = open_options("part_time_job", "moped")
     return load_content(tree.write(), EFFECTS)
 
 

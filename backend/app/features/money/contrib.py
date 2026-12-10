@@ -1,4 +1,4 @@
-"""The `money` slice's registrations into the kernel (AD-21, Stories 3.1-3.5).
+"""The `money` slice's registrations into the kernel (AD-21, Stories 3.1-3.5 and 6.3).
 
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them.
 """
@@ -21,6 +21,7 @@ from app.features.money.engine.spending import (
     SetSpendingLevelAction,
     apply_set_spending_level,
     apply_spending,
+    provide_next_spending_level,
     provide_spending_level,
     provide_spending_this_month,
 )
@@ -34,6 +35,7 @@ from app.features.money.engine.view import (
     build_cover_row,
     build_deduction_row,
     build_interest_chip,
+    build_spending_chip,
     build_spending_row,
     build_unexpected_row,
 )
@@ -67,6 +69,10 @@ BILLS_ROW_ORDER = 30
 # between the costs and the automatic transfers.
 UNEXPECTED_EXPENSE_ORDER = 10
 UNEXPECTED_ROW_ORDER = 22
+# Story 6.3: the spending chip under «Denne måneden», after work's wage chip (10) and before
+# the interest chip (30), and the level next month spends at, which the job view reads.
+SPENDING_CHIP_ROW_ORDER = 20
+NEXT_SPENDING_LEVEL_FACT_ORDER = 56
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -90,7 +96,11 @@ def contribute(builder: KernelBuilder) -> None:
         "spending_this_month", SPENDING_THIS_MONTH_FACT_ORDER, provide_spending_this_month
     )
     builder.add_fact("own_bills", OWN_BILLS_FACT_ORDER, own_bills)
+    builder.add_fact(
+        "next_spending_level", NEXT_SPENDING_LEVEL_FACT_ORDER, provide_next_spending_level
+    )
     builder.add_view_part("bank", BankPart, build_bank)
+    builder.add_row(HUB_MONTH, SPENDING_CHIP_ROW_ORDER, build_spending_chip)
     builder.add_row(HUB_MONTH, INTEREST_CHIP_ROW_ORDER, build_interest_chip)
     builder.add_row(HUB_SUMMARY, SPENDING_ROW_ORDER, build_spending_row)
     builder.add_row(HUB_SUMMARY, COSTS_ROW_ORDER, build_costs_row)

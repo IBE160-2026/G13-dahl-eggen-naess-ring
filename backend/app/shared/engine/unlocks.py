@@ -13,7 +13,8 @@ month (the full-time job is offered in 54 and starts in 55, so its offer can be 
 unlocks» (FR-18). `require_open` refuses an option that isn't open with `invalid_option`
 (NFR-7: «hasn't unlocked yet»). Story 5.4's open options ask `row_for` (the row of an
 option for a goal), `has_opened`, `has_closed` (past its last month) and `last_month` (for
-the expired status's text), so no caller reads the months.
+the expired status's text), so no caller reads the months. Story 6.3's `take_job` calls
+`require_open`, and the job view asks `next_opening` when the next job opens.
 """
 
 from collections.abc import Iterable
@@ -38,6 +39,18 @@ def next_unlock(config: ConfigVersion, month: int, goal: LifeGoal | None) -> Unl
     """The row that opens first after `month`, or None when nothing is left to unlock.
     On a tie the row listed first wins."""
     later = [row for row in unlock_rows(config, goal) if opens_at(row) > month]
+    return min(later, key=opens_at, default=None)
+
+
+def next_opening(
+    config: ConfigVersion, month: int, goal: LifeGoal | None, options: Iterable[UnlockOption]
+) -> UnlockRow | None:
+    """The row among `options` that opens first after `month`, or None (Story 6.3: the
+    job view's «when the next job opens»). On a tie the row listed first wins."""
+    wanted = set(options)
+    later = [
+        row for row in unlock_rows(config, goal) if row.option in wanted and opens_at(row) > month
+    ]
     return min(later, key=opens_at, default=None)
 
 

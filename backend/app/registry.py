@@ -16,6 +16,7 @@ from app.features.money import contrib as money_contrib
 from app.features.phone import contrib as phone_contrib
 from app.features.playtest import contrib as playtest_contrib
 from app.features.playtest import models as playtest_models  # noqa: F401
+from app.features.work import contrib as work_contrib
 from app.features.year import contrib as year_contrib
 from app.shared.engine.kernel import Kernel, KernelBuilder
 
@@ -32,6 +33,7 @@ SLICES: tuple[tuple[str, Callable[[KernelBuilder], None]], ...] = (
     ("money", money_contrib.contribute),
     ("phone", phone_contrib.contribute),
     ("playtest", playtest_contrib.contribute),
+    ("work", work_contrib.contribute),
     ("year", year_contrib.contribute),
 )
 

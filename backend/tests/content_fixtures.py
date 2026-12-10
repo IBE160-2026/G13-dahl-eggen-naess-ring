@@ -5,11 +5,12 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`,
-`phone`, `explain` and `ending`, a room with one layer, `moped`, in two states (Story
-8.1), and one info message from Emma (Story 5.1) with the bank messages every library
-needs (Story 5.2). Like test-v1 it has no unexpected expenses; a test that needs v1's
-five adds `expenses()` (Story 3.5), and no open options; a test that needs one adds
-`open_options(...)` (Story 5.4). Edit the dicts before `write()` to plant a problem.
+`phone`, `explain`, `work` and `ending`, a room with one layer, `moped`, in two states (Story 8.1),
+and one info message from Emma (Story 5.1) with the bank messages every library needs
+(Story 5.2). Like
+test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
+3.5), and no open options; a test that needs one adds `open_options(...)` (Story 5.4). Edit
+the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -42,6 +43,8 @@ from app.shared.tests.engine_fixtures import (
     RECAP_TEXTS,
     UNLOCK_TABLE,
     WELLBEING_TEXTS,
+    WORK_TEXTS,
+    WORK_VALUES,
     YEAR_END_TEXTS,
     flag_clear,
     flag_set,
@@ -101,6 +104,7 @@ _VALUES: dict[str, Any] = {
     "info_messages_per_month": 1,
     "interest_message_threshold": 50,
     "unexpected_expenses_per_year": 1,
+    **WORK_VALUES,
     "check_min_regular_events": 2,
     "check_min_events_per_year": 1,
     "check_min_boomerang_pairs": 1,
@@ -252,7 +256,7 @@ def text(id: str, key: str, value: str, kind: str = "start", **extra: Any) -> di
 def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + ENDING_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

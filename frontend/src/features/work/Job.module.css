@@ -1,0 +1,42 @@
+/* The job offer (Story 6.3; mockup V.jobb `.offer`, `.meta`): a white card with the title,
+   the workplace and role, the terms, the preview and «Ta jobben». The warning sits on the
+   warn tint, never coral (DESIGN «coral»). */
+.offer {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.offerTitle {
+  font-size: 17px;
+}
+
+.meta {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.terms {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+.preview {
+  margin-top: var(--space-2);
+}
+
+.warning {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-status-warn-soft);
+}
+
+.actions {
+  margin-top: var(--space-3);
+}

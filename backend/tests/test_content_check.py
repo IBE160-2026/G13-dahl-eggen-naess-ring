@@ -15,7 +15,7 @@ from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_c
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentIdMissing
-from app.shared.tests.engine_fixtures import UNLOCK_TABLE, expected_gift_options
+from app.shared.tests.engine_fixtures import UNLOCK_TABLE, WORK_VALUES, expected_gift_options
 from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
 
 
@@ -180,9 +180,12 @@ def test_repo_content_passes_the_content_check() -> None:
         assert report.gate("v1", year_gate(age)).actual >= 2, age
     assert report.gate("v1", "boomerang pairs").actual >= 1
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
-    # experience's offer message (M-040) and its open option, so 1 of 8 rows has one.
+    # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
+    # and full-time jobs' (M-020, M-021, with their items): 3 of 8 rows have one. test-v1
+    # has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (1, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (3, 8, False)
+    assert report.gate("test-v1", OFFER_GATE).actual == 0
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
@@ -197,6 +200,13 @@ def test_repo_content_passes_the_content_check() -> None:
     figures = content.configs["v1"].figures
     for name, figure in figures:
         assert figure.rule_set_row and figure.source and figure.seen, name
+    # Story 6.3: both configs carry the jobs, rates, limits and evenings the engine tests
+    # read (Rule Set «Job hours», «Hourly wage», «Working-hour limits», «Activity slots»).
+    for name in ("v1", "test-v1"):
+        shipped = content.configs[name].figures
+        for key, value in WORK_VALUES.items():
+            dumped = getattr(shipped, key).model_dump(mode="json")["value"]
+            assert dumped == value, (name, key)
     assert figures.start_year.value == 2026
     assert figures.wellbeing_threshold.value == 50
     assert figures.wellbeing_band_offset.value == 10
@@ -418,10 +428,18 @@ def test_an_offer_message_needs_its_open_option(tree: Tree) -> None:
 
 def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     """Story 5.4: v1 has the experience and M-040; test-v1, which the CI users play, has
-    neither, only the option statuses' texts."""
+    neither, only the option statuses' texts. Story 6.3 adds the part-time and full-time
+    jobs' items, held by `has_job` and `has_full_time_job` with their own held line."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
-    assert list(v1.options) == ["experience"]
+    assert sorted(v1.options) == ["experience", "full_time_job", "part_time_job"]
+    for job, flag in (("part_time_job", "has_job"), ("full_time_job", "has_full_time_job")):
+        item = v1.option(job)
+        assert (item.rule, item.held_flag, item.held) == (
+            "one_at_a_time",
+            flag,
+            "Du har en jobb.",
+        )
     assert (v1.option("experience").rule, v1.option("experience").effects) == ("once", [])
     offer = v1.message("M-040")
     assert (offer.kind, offer.arrival.type) == ("offer", "offer")

@@ -1,0 +1,8 @@
+# The job view (surface 16, UX-DR19): the full-time job's workplace (FR-18 row `full_time_job`). The rate, the hours and the
+# pay are the engine's, beside it. (Story 6.3.) A draft the group may polish.
+id: T-264
+version: 1
+kind: work
+key: workplace.full_time_job
+placeholders: []
+text: "Lageret"

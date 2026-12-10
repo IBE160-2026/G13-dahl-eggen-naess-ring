@@ -1,0 +1,8 @@
+# The job view (surface 16, UX-DR19): the part-time job's role. The rate, the hours and the
+# pay are the engine's, beside it. (Story 6.3.) A draft the group may polish.
+id: T-261
+version: 1
+kind: work
+key: role.part_time_job
+placeholders: []
+text: "Butikkmedarbeider"

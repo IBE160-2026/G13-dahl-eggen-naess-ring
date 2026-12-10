@@ -12,6 +12,7 @@ all; the slices that own them (belongings, work, money, credit) register provide
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from fractions import Fraction
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -37,6 +38,7 @@ DERIVED_FLAGS: tuple[str, ...] = (
     "has_car_licence",
     "borrows_car",
     "has_job",
+    "has_full_time_job",
     "has_bsu",
     "has_card",
     "has_consumer_loan",
@@ -67,15 +69,25 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # The mobile and transport ticket the open month charged from 18 (rule 14), in
         # whole kroner, provided by `money`; 0 before 18 (Story 3.3).
         "own_bills": FactDeclaration("own_bills", "int", 0),
-        # The month's wage after tax, in whole kroner, that spending is a share of (rule
-        # 16); no provider until Epic 6, so 0 and nothing is spent.
+        # The level next month spends at (Story 6.3): the one picked this month, else the
+        # one in use, provided by `money`; the job view's previews read it.
+        "next_spending_level": FactDeclaration("next_spending_level", "SpendingLevel", "normal"),
+        # The open month's wage after tax, in whole kroner, that spending is a share of
+        # (rule 16), provided by `work` (Story 6.3); gross until Story 6.5 brings tax.
         "wage_after_tax": FactDeclaration("wage_after_tax", "int", 0),
+        # The open month's paid work hours as weekly hours, exact (rule 12's weekly work
+        # hours: paid twelfths / 52), provided by `work` (Story 6.3); 0 without a job.
+        "weekly_work_hours": FactDeclaration("weekly_work_hours", "Fraction", Fraction(0)),
+        # Rule 8's average wage: the wages paid at the income steps of the open month and
+        # the two before, / 3, exact; months with none count 0. Provided by `work`.
+        "average_wage_3m": FactDeclaration("average_wage_3m", "Fraction", Fraction(0)),
         # The experience goal's purchase is made (rule 13); no provider until its story.
         "experience_bought": FactDeclaration("experience_bought", "bool", False),
         # The ending stored after month 60 (FR-41, Story 4.4), provided by `year`: `loss`,
         # `real_win`, `hollow_win` or `not_reached`; None before it is stored.
         "ending": FactDeclaration("ending", "EndingKind | None", None),
-        # A steady job's monthly wage in whole kroner, None without one; no provider yet.
+        # The open month's wage in whole kroner when all three months of rule 8 paid one
+        # above 0, else None; provided by `work` (Story 6.3).
         "steady_monthly_wage": FactDeclaration("steady_monthly_wage", "int | None", None),
         # The BSU (rule 9, Story 3.2), provided by `money`: it was withdrawn and closed for
         # the rest of the playthrough, and the kroner deposited in it this calendar year.

@@ -1,0 +1,9 @@
+# The full-time job's offer (FR-18 row `full_time_job`, offered in month 54, starting in
+# 55; FR-47, FR-55; Story 6.3). It replaces a part-time job. The terms and the button are
+# the job view's offer, shown under it in the thread. A draft the group may polish.
+id: M-021
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Snart er du ferdig med skolen. Vi har en fast fulltidsjobb på lageret. Er det noe for deg?"
+arrival: {type: offer, option: full_time_job}
