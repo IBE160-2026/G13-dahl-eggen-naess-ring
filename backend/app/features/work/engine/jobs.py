@@ -25,8 +25,10 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   it (taking it is undone, so take, quit and take again in one month leave one record and
   no 0/0 cause in FR-42's ranking), and the job it replaced this month is held again
   (taking the full-time job and quitting it in the same month keeps the part-time job;
-  review after merge, 2026-12-10). The swap removing a part-time job that hadn't started
-  removes its record too. FR-47's pending hours request, open hours offer and placed
+  review after merge, 2026-12-10). This holds only for a part-time job that had started:
+  the swap removing a part-time job that hadn't started removes its record too, so quitting
+  the full-time job then leaves no job (review of #380; v1's offers never meet this, since
+  the part-time job opens in month 3 and the full-time job in 54). FR-47's pending hours request, open hours offer and placed
   shifts are Stories 6.6 and 6.7's: the section holds none of them yet.
 """
 
