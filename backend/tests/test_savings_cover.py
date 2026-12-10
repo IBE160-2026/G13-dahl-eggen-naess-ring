@@ -22,11 +22,11 @@ import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from app.cli import seed_library, seed_playthrough_id, target_misses
-from app.features.money.engine.section import MoneySection
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.life.seeds import seed_facts
+from app.features.money.engine.section import MoneySection
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
