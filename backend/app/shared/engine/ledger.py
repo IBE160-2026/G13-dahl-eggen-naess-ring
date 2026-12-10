@@ -116,8 +116,9 @@ CHOICE = "choice"
 # (rule 14) and the month's spending (rule 16). Story 3.4: the automatic transfer from
 # savings that covers a payment (FR-45). Story 3.5: the year's unexpected expense (FR-24),
 # charged by row `always`. Story 6.3: the month's wage at the income step (rule 10; the
-# PRD addendum keeps wages a system cause, never a choice). Later stories add theirs (tax,
-# ...).
+# PRD addendum keeps wages a system cause, never a choice). Story 6.5: the month's tax
+# (rule 3), the increase in the year's tax, charged by row `always` as flow class `tax`.
+# Later stories add theirs.
 SYSTEM_CAUSES: frozenset[str] = frozenset(
     {
         "pengegave",
@@ -133,6 +134,7 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "savings_cover",
         "unexpected_expense",
         "wage",
+        "tax",
     }
 )
 

@@ -55,6 +55,7 @@ fact wage_after_tax order=67 owner=work
 fact weekly_work_hours order=68 owner=work
 fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
+fact tax_this_year order=71 owner=work
 fact ending order=80 owner=year
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
@@ -84,6 +85,7 @@ effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
 month_step income order=10 owner=work app.features.work.engine.income.apply_income
 month open slot tax
+month_step tax order=10 owner=work app.features.work.engine.tax.apply_tax
 month open slot fixed_costs
 month_step fixed_costs order=10 owner=money app.features.money.engine.costs.apply_fixed_costs
 month open slot everyday_costs
@@ -117,6 +119,7 @@ row hub_month order=10 owner=work app.features.work.engine.view.build_wage_chip
 row hub_month order=20 owner=money app.features.money.engine.view.build_spending_chip
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow
+row hub_summary order=5 owner=work app.features.work.engine.view.build_tax_row
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
 row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpected_row
@@ -125,6 +128,7 @@ row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow
+row year_end.money order=5 owner=work app.features.work.engine.view.build_tax_year_row
 row year_end.money order=10 owner=money app.features.money.engine.view.build_deduction_row
 row_slot recap.facts FactRow
 row recap.facts order=10 owner=year app.features.year.engine.view.build_where_row

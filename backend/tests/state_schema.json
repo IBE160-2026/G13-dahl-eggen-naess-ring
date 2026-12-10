@@ -1317,6 +1317,25 @@
         "title": "StoredItem",
         "type": "object"
       },
+      "TaxRecord": {
+        "description": "What the tax step charged when `month` opened (rule 3, Story 6.5): the increase in\nthe year's tax, in whole kroner, above 0 (a month with none has no record).",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "TaxRecord",
+        "type": "object"
+      },
       "TriggersSection": {
         "description": "The kernel section `triggers` (Story 4.4). Every field has a default, so a document\nstored before it loads with an empty section.",
         "properties": {
@@ -1471,7 +1490,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, and every wage paid, oldest first. Every field has a\ndefault, so a document from before Story 6.3 loads with no upgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first.\nEvery field has a default, so a document from before Story 6.3 (or 6.5) loads with no\nupgrade step (AD-21).",
         "properties": {
           "jobs": {
             "default": [],
@@ -1479,6 +1498,14 @@
               "$ref": "#/$defs/Job"
             },
             "title": "Jobs",
+            "type": "array"
+          },
+          "taxes": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/TaxRecord"
+            },
+            "title": "Taxes",
             "type": "array"
           },
           "wages": {

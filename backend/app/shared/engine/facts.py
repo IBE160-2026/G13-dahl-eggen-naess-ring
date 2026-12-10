@@ -73,7 +73,8 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # one in use, provided by `money`; the job view's previews read it.
         "next_spending_level": FactDeclaration("next_spending_level", "SpendingLevel", "normal"),
         # The open month's wage after tax, in whole kroner, that spending is a share of
-        # (rule 16), provided by `work` (Story 6.3); gross until Story 6.5 brings tax.
+        # (rule 16), provided by `work` (Story 6.3): the wage less the month's tax (Story
+        # 6.5), never below 0.
         "wage_after_tax": FactDeclaration("wage_after_tax", "int", 0),
         # The open month's paid work hours as weekly hours, exact (rule 12's weekly work
         # hours: paid twelfths / 52), provided by `work` (Story 6.3); 0 without a job.
@@ -95,7 +96,8 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "bsu_closed": FactDeclaration("bsu_closed", "bool", False),
         "bsu_deposited_this_year": FactDeclaration("bsu_deposited_this_year", "int", 0),
         # The tax calculated for this calendar year under rule 3, in whole kroner; the BSU
-        # deduction is limited to it. No provider until Story 6.5, so 0.
+        # deduction is limited to it. Provided by `work` (Story 6.5): the tax charged in
+        # the open month's game year so far, the year's tax once December's step has run.
         "tax_this_year": FactDeclaration("tax_this_year", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`

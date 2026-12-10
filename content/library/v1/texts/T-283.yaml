@@ -1,0 +1,9 @@
+# Surface 23: no tax this year, because the year's wages are at or under trygdeavgiftens
+# lower limit (rule 3, worked example 1). The engine writes the wages and the limit.
+# (Story 6.5.) A draft the group may polish.
+id: T-283
+version: 1
+kind: work
+key: tax.none
+placeholders: [wage, limit]
+text: "Ingen skatt i år: du tjente {wage}, og lønn opp til {limit} i året er skattefri."

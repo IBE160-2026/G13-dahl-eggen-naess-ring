@@ -265,6 +265,9 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "deduction.no_tax", "Fradrag {amount}. Ingen skatt. {bsu_rate} mot {savings_rate}."),
     ("money", "deduction.no_deposits", "Fradrag {amount}. Ingen innskudd i år."),
     ("money", "deduction.amount", "Fradrag {amount}. Kommer når du fortsetter."),
+    # The deduction rounded to 0 kr and cut to the year's tax (Story 6.5, #306).
+    ("money", "deduction.rounded", "Fradrag {amount}. For lite satt inn."),
+    ("money", "deduction.limited", "Fradrag {amount}. Ikke over skatten, {tax}."),
     # The spending level and the bills line (Story 3.3).
     ("money", "spending.low", "Lite"),
     ("money", "spending.normal", "Vanlig"),
@@ -299,6 +302,12 @@ WORK_TEXTS: list[tuple[str, str, str]] = [
     *(("work", f"workplace.{option}", f"Sted {option}") for option in JOB_OPTIONS),
     *(("work", f"role.{option}", f"Rolle {option}") for option in JOB_OPTIONS),
     ("work", "chip.wage", "lønn"),
+    # Tax (Story 6.5): the year end's line and the month summary's row.
+    ("work", "tax.year", "Skatt {amount} av {wage}."),
+    ("work", "tax.none", "Ingen skatt: {wage} under {limit}."),
+    ("work", "tax.no_wage", "Ingen skatt: ingen lønn."),
+    ("work", "summary.tax", "Skatt"),
+    ("work", "summary.tax_meta", "Årets økning."),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -782,7 +791,8 @@ WELLBEING_CHANGES: dict[str, int] = {
     "social_low": 20,
 }
 
-# Rule 10's jobs, rates and limits and the evenings, as in config v1 (Story 6.3).
+# Rule 10's jobs, rates and limits and the evenings, as in config v1 (Story 6.3), and rule
+# 3's tax figures (Story 6.5).
 WORK_VALUES: dict[str, Any] = {
     "job_weekly_hours": {
         "part_time_job": "10",
@@ -798,6 +808,18 @@ WORK_VALUES: dict[str, Any] = {
     "weekly_hours_limit": 40,
     "evening_free_time_divisor": 20,
     "evenings_max": 4,
+    "trygdeavgift_rates": [
+        {"from_age": 15, "rate": "0.051"},
+        {"from_age": 17, "rate": "0.076"},
+    ],
+    "trygdeavgift_lower_limit": 99650,
+    "trygdeavgift_cap_rate": "0.25",
+    "minstefradrag_rate": "0.46",
+    "minstefradrag_max": 95700,
+    "personfradrag": 114540,
+    "income_tax_rate": "0.22",
+    "trinnskatt_threshold": 226100,
+    "trinnskatt_rate": "0.017",
 }
 
 _VALUES: dict[str, Any] = {
@@ -922,6 +944,9 @@ def library(
                 "savings_rate",
                 "goal",
                 "percent",
+                "wage",
+                "limit",
+                "tax",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

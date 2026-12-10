@@ -1,0 +1,9 @@
+# Surface 23: the expected BSU deduction when the full deduction is above the year's tax,
+# so it is cut to the tax, which the line names (rule 9; #306). The engine writes the
+# amount and the tax. (Story 6.5.) A draft the group may polish.
+id: T-280
+version: 1
+kind: money
+key: deduction.limited
+placeholders: [amount, tax]
+text: "Forventet BSU-fradrag: {amount}. Fradraget kan ikke bli større enn skatten din i år, {tax}."

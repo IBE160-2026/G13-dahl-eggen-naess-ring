@@ -280,6 +280,76 @@ evenings_max:
   seen: 2026-12-10
   status: tuning
 
+# --- tax (rule 3, FR-21, Story 6.5) ------------------------------------------------
+# The year's tax on the wages paid in a game year: trygdeavgift above the lower limit,
+# never more than the cap rate of the income over it; income tax on the income less the
+# minstefradrag above the personfradrag; and trinnskatt step 1. Rounded once on the sum.
+
+trygdeavgift_rates:
+  value:
+    - {from_age: 15, rate: "0.051"}
+    - {from_age: 17, rate: "0.076"}
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trygdeavgift 7.6 %, 5.1 % under 17 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trygdeavgift_lower_limit:
+  value: 99650
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: the lower limit for trygdeavgift (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trygdeavgift_cap_rate:
+  value: "0.25"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trygdeavgift is never more than 25 % of the income above the lower limit (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+minstefradrag_rate:
+  value: "0.46"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: minstefradrag 46 % of wage income (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+minstefradrag_max:
+  value: 95700
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: minstefradrag at most NOK 95,700 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+personfradrag:
+  value: 114540
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: personfradrag NOK 114,540 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+income_tax_rate:
+  value: "0.22"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: tax on ordinary income 22 % (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trinnskatt_threshold:
+  value: 226100
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trinnskatt step 1 from NOK 226,100 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trinnskatt_rate:
+  value: "0.017"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trinnskatt step 1 is 1.7 % (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

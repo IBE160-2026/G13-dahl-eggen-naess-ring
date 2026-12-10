@@ -26,6 +26,14 @@ time is under config's `free_time_low`. Every figure is formatted here (AD-13).
 
 The `hub_month` row is the wage chip, «+8 452 kr lønn», in a month the income step paid a
 wage.
+
+Story 6.5 adds two rows for tax (rule 3). The `hub_summary` row `work.tax` is «Skatt» in
+«Hva gikk pengene til?», with the month's tax and the meta line, in a month the tax step
+charged tax. The `year_end.money` row `work.tax` is the year's tax line, before the BSU
+line: `tax.year` with the year's tax and wages when the wages are above trygdeavgift's
+lower limit, `tax.none` with the wages and the limit when they are above 0 and at or under
+it, else `tax.no_wage`. Its live figures are placeholders filled by `format_kroner`, as the
+BSU's year-end line's are (AD-13's dated exception).
 """
 
 from decimal import Decimal
@@ -45,6 +53,7 @@ from app.features.work.engine.hours import (
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import can_take, held_job, running_job, work_section
 from app.features.work.engine.section import Job
+from app.features.work.engine.tax import tax_in, year_taxes, year_wages
 from app.shared.engine.content_model import (
     JOB_OPTIONS,
     ConfigVersion,
@@ -58,7 +67,7 @@ from app.shared.engine.format import format_kroner, format_month, format_signed_
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import is_open, next_opening, opens_at
-from app.shared.engine.view import HubChipView
+from app.shared.engine.view import HubChipView, MonthSummaryRow, YearMoneyRow
 from app.shared.engine.wellbeing import evenings, free_time, school_hours
 
 WORK_TEXTS = "work"
@@ -165,8 +174,10 @@ class JobPart(BaseModel):
     sticker: str | None
 
 
-def _text(library: LibraryVersion, kind: str, key: str) -> str:
-    return render(library.text(kind, key).text, {})
+def _text(
+    library: LibraryVersion, kind: str, key: str, params: dict[str, str] | None = None
+) -> str:
+    return render(library.text(kind, key).text, params or {})
 
 
 def format_hours(hours: Decimal | Fraction) -> str:
@@ -356,3 +367,56 @@ def build_wage_chip(vctx: ViewContext) -> HubChipView | None:
         text=f"{format_signed_kroner(record.amount)} {word}",
         sheet=None,
     )
+
+
+# The rows' ids (Story 6.5): the month summary's tax row and the year end's tax line.
+TAX_ROW_ID = "work.tax"
+
+
+def build_tax_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """«Skatt» in «Hva gikk pengene til?» with the month's tax, in a month the tax step
+    charged tax; else None."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    record = tax_in(state, section(state, GameCore).current_month)
+    if record is None or record.amount <= 0:
+        return None
+    return MonthSummaryRow(
+        id=TAX_ROW_ID,
+        title=_text(library, WORK_TEXTS, "summary.tax"),
+        amount=-record.amount,
+        amount_text=format_kroner(-record.amount),
+        meta=_text(library, WORK_TEXTS, "summary.tax_meta"),
+        key="out",
+    )
+
+
+def build_tax_year_row(vctx: ViewContext) -> YearMoneyRow | None:
+    """The year end's tax line: the year's tax and wages, or why there is none."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    month = section(state, GameCore).current_month
+    wages = year_wages(state, month)
+    limit = config.figures.trygdeavgift_lower_limit.value
+    if wages > limit:
+        text = _text(
+            library,
+            WORK_TEXTS,
+            "tax.year",
+            {
+                "amount": format_kroner(year_taxes(state, month)),
+                "wage": format_kroner(wages),
+            },
+        )
+    elif wages > 0:
+        text = _text(
+            library,
+            WORK_TEXTS,
+            "tax.none",
+            {"wage": format_kroner(wages), "limit": format_kroner(limit)},
+        )
+    else:
+        text = _text(library, WORK_TEXTS, "tax.no_wage")
+    return YearMoneyRow(id=TAX_ROW_ID, text=text)

@@ -8,14 +8,19 @@ the income steps paid:
 - `has_full_time_job`: the job held is the full-time job, the derived flag that holds the
   full-time job's item (merge of Story 5.4): `has_job` would mark the full-time offer
   taken while a part-time job is held, which the full-time job replaces.
-- `wage_after_tax`: the open month's wage (gross until Story 6.5 brings tax), 0 with none;
-  spending is a share of it (rule 16).
+- `wage_after_tax`: the open month's wage less the month's tax (Story 6.5), never below
+  0, 0 with no wage; spending is a share of it (rule 16).
+- `tax_this_year`: the tax charged in the open month's game year so far (rule 3, Story
+  6.5); the tax step has run when December's BSU step and the year end read it, so it is
+  the year's tax then. `money`'s BSU deduction is limited to it (rule 9).
 - `weekly_work_hours`: the open month's paid hours as weekly hours, exact (paid twelfths /
   52), 0 with none; rule 12's free time reads it.
 - `average_wage_3m`: the wages of the open month and the two before / 3, exact; months with
   none, and months before the game, count 0 (rule 8).
 - `steady_monthly_wage`: the open month's wage when all three months paid one above 0, else
   None (rule 8's steady wage).
+
+Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
 """
 
 from fractions import Fraction
@@ -25,6 +30,7 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
+from app.features.work.engine.tax import tax_in, year_taxes
 from app.shared.engine.content_model import FULL_TIME_JOB
 from app.shared.engine.state import GameCore, section
 
@@ -48,9 +54,18 @@ def has_full_time_job(state: BaseModel) -> bool:
 
 
 def wage_after_tax(state: BaseModel) -> int:
-    """`wage_after_tax`: the open month's wage, 0 with none."""
-    record = wage_in(state, _open_month(state))
-    return record.amount if record is not None else 0
+    """`wage_after_tax`: the open month's wage less its tax, never below 0; 0 with none."""
+    month = _open_month(state)
+    record = wage_in(state, month)
+    if record is None:
+        return 0
+    tax = tax_in(state, month)
+    return max(record.amount - (tax.amount if tax is not None else 0), 0)
+
+
+def tax_this_year(state: BaseModel) -> int:
+    """`tax_this_year`: the tax charged in the open month's game year so far."""
+    return year_taxes(state, _open_month(state))
 
 
 def weekly_work_hours(state: BaseModel) -> Fraction:

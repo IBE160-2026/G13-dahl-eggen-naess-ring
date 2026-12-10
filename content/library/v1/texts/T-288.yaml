@@ -1,0 +1,10 @@
+# «Hvorfor?» (surface 14): the short label of an interest share for the system cause
+# `tax`. The key exists because every system cause needs a `share.<name>` text (F10,
+# `EXPLAIN_SHARE_KEYS`); this cause never holds a share, since tax only takes money out.
+# (Story 6.5.) A draft the group may polish.
+id: T-288
+version: 1
+kind: explain
+key: share.tax
+placeholders: []
+text: "Skatt"
