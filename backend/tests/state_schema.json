@@ -249,6 +249,74 @@
         "title": "DrawStore",
         "type": "object"
       },
+      "EndingRecord": {
+        "description": "The ending stored after month 60, with what decided it.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "loss",
+              "real_win",
+              "hollow_win",
+              "not_reached"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "loss_triggers": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "Loss Triggers",
+            "type": "array"
+          },
+          "new_at_60": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "New At 60",
+            "type": "array"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "wellbeing": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wellbeing"
+          }
+        },
+        "required": [
+          "kind",
+          "wellbeing",
+          "threshold",
+          "reached"
+        ],
+        "title": "EndingRecord",
+        "type": "object"
+      },
       "GameCore": {
         "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
         "properties": {
@@ -901,6 +969,33 @@
         "title": "MoneySection",
         "type": "object"
       },
+      "MonthEndTriggers": {
+        "description": "The triggers true at the end of `month`, in rule 8's order.",
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "true": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "True",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "MonthEndTriggers",
+        "type": "object"
+      },
       "MonthWellbeing": {
         "description": "One closed month's figures: this month's parts (activities included) and score.",
         "properties": {
@@ -1299,6 +1394,35 @@
         "title": "TaxRecord",
         "type": "object"
       },
+      "TriggersSection": {
+        "description": "The kernel section `triggers` (Story 4.4). Every field has a default, so a document\nstored before it loads with an empty section.",
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MonthEndTriggers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MonthEndTriggers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "TriggersSection",
+        "type": "object"
+      },
       "UnexpectedRecord": {
         "description": "One planned unexpected expense (FR-24, Story 3.5): the game year it belongs to\n(`ledger.year_of`, from 0: year 0 is the first game year, months 1-12, which the\nspec and docs call «year 1»), its slot in that year (0 first), the month drawn for it and the\nexpense drawn for it when the year was planned. Once its month opens, `charged` is the\nid of the expense charged (the planned one, or a general one when the planned one no\nlonger fits) and `amount` its kroner; a record whose month passed before it was\nplanned stays uncharged.",
         "properties": {
@@ -1461,6 +1585,24 @@
         },
         "title": "WorkSection",
         "type": "object"
+      },
+      "YearSection": {
+        "description": "`year`'s state section (Story 4.4). Every field has a default, so a document stored\nbefore it loads with an empty section.",
+        "properties": {
+          "ending": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/EndingRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "YearSection",
+        "type": "object"
       }
     },
     "properties": {
@@ -1494,11 +1636,17 @@
       "selection": {
         "$ref": "#/$defs/SelectionSection"
       },
+      "triggers": {
+        "$ref": "#/$defs/TriggersSection"
+      },
       "wellbeing": {
         "$ref": "#/$defs/WellbeingSection"
       },
       "work": {
         "$ref": "#/$defs/WorkSection"
+      },
+      "year": {
+        "$ref": "#/$defs/YearSection"
       }
     },
     "required": [

@@ -5,7 +5,7 @@ builds a `KernelContext` once per step, with `ctx.draws` bound to the seed (AD-6
 `ctx.effects` holding the effect handlers, and runs the handlers for the action. A
 handler writes its owner's section, and the kernel's sections other than `core` only
 through the kernel's functions (`ledger`, `draws`, `choices`, `results`, `selection`,
-`messages`, `goals`);
+`messages`, `goals`, `triggers`);
 `apply` compares every other section before and after each handler and raises
 `KernelError` if one changed. An action handler may run an option's effects
 (`shared/engine/effects.py`), whose handlers may belong to other slices; each effect is
@@ -16,23 +16,29 @@ The start opens month 1 in the ledger (AD-9), then runs each slice's start hook 
 order. Continue (Story 2.6) closes month M and opens M + 1 in one step (AD-4): it refuses
 first (`game_ended` on a life that isn't active, `plan_changed` on a stale
 `plan_version`, then `cannot_continue` with the first continue guard's reason), then runs
-the `continue` phase for M (the planned activities, then the wellbeing step, rule 12),
-closes M in the ledger and, from month 49, records rule 13's lowest available money
-(`goals.record_month_end`, Story 3.6). After month 60 it runs the `after_last` phase with
-month 60, rule 13's check first (`goals.check`, stored as `goal_result`, with the step's
-facts and config) and then the `ending` slot, and sets the life `completed`, keeping month 60;
+the `continue` phase for M (the planned activities, then the wellbeing step, rule 12,
+then in December the BSU step, then rule 8's triggers at M's end, `triggers.record_triggers`
+with the step's facts and config, Story 4.4), closes M in the ledger and, from month 49,
+records rule 13's lowest available money (`goals.record_month_end`, Story 3.6). After
+month 60 it runs the `after_last` phase with month 60, rule 13's check first (`goals.check`,
+stored as `goal_result`, with the step's facts and config) and then the `ending` slot
+(`year` stores the ending, Story 4.4), and sets the life `completed`, keeping month 60;
 otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots, ending
 with the selection step (AD-8). Every slot handler is checked against its owner's
 section, and only the pipeline writes `core`. A slot handler must not refuse: it runs after
 every refusal, so an `ActionRefused` from one is a `KernelError` (a logged 500), not a turn
-refusal that would hold the player in the month. Any other action goes to the handler its
-slice registered with it, and is `game_ended` on a life that isn't active. A handler
+refusal that would hold the player in the month. End early (Story 4.6, FR-43) is
+`game_ended` on a life that isn't active and `wrong_step` during the setup steps (fact
+`gift_done` false, so the pengegave can't be drawn again); otherwise it only sets the
+life `ended`, keeping its month. Any other action goes to the handler its slice
+registered with it, and is `game_ended` on a life that isn't active. A handler
 refuses by raising `ActionRefused` before it changes anything (AD-13).
 """
 
 from pydantic import BaseModel
 
-from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine import triggers
+from app.shared.engine.actions import ContinueAction, EndEarlyAction, StartAction
 from app.shared.engine.content_model import ContentIdMissing, ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -104,6 +110,8 @@ def _kernel_step(
 ) -> BaseModel:
     if name == "close_month":
         return close_month(state, month)
+    if name == "triggers":
+        return triggers.record_triggers(state, ctx.facts, ctx.config, month)
     if name == "record_month_end":
         return record_month_end(state, month)
     if name == "goal_check":
@@ -168,6 +176,13 @@ def _continue(
     return _phase(state, OPEN, month + 1, content, seed, kernel)
 
 
+def _end_early(state: BaseModel, kernel: Kernel) -> BaseModel:
+    if not merged_facts(state, kernel)["gift_done"]:
+        raise ActionRefused("wrong_step")
+    core = section(state, GameCore)
+    return with_section(state, core.model_copy(update={"status": "ended"}))
+
+
 def apply(
     state: BaseModel, action: BaseModel, content: ContentSet, seed: int, kernel: Kernel
 ) -> BaseModel:
@@ -178,6 +193,8 @@ def apply(
         raise ActionRefused("game_ended")
     if isinstance(action, ContinueAction):
         return _continue(state, action, content, seed, kernel)
+    if isinstance(action, EndEarlyAction):
+        return _end_early(state, kernel)
     registration = next((a for a in kernel.actions if type(action) is a.model), None)
     if registration is None or registration.handler is None:
         raise TypeError(f"no handler for the action {type(action).__name__}")

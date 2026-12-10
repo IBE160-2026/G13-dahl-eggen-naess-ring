@@ -12,12 +12,12 @@ The schema covers regular events, the fixed pengegave event (`type: gift`, Story
 room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1) with
 their arrivals (Story 5.2), the unexpected expenses with their kinds (Story 3.5), and the
 texts of kinds `start`, `avatar`, `gift`, `event`,
-`result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`, `phone` and
-`explain` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
-since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `explain` since Story
-9.1, with a `system.<name>` text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum
-«Event schema», «Room state schema», «Message schema», «Unexpected expense schema», «Fixed
-lists», «Text schema»).
+`result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`, `phone`, `explain`
+and `ending` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
+since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `ending` since Story
+4.4, `explain` since Story 9.1, with a `system.<name>` text for every rule in
+`ledger.SYSTEM_CAUSES`; PRD addendum «Event schema», «Room state schema», «Message
+schema», «Unexpected expense schema», «Fixed lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). The open options
 (`options/`, Story 5.4, PRD addendum «Open option schema») are items keyed by their FR-18
 option name. Crisis events, the card warning, activities, the other message kinds and the
@@ -1281,6 +1281,33 @@ class OpenOption(ContentModel):
         return self
 
 
+# Surface 25's texts (Story 4.4), in the order the ending reads them.
+ENDING_KINDS: tuple[str, ...] = ("loss", "real_win", "hollow_win", "not_reached")
+ENDING_TEXT_KEYS: tuple[str, ...] = (
+    *(f"heading.{kind}" for kind in ENDING_KINDS),
+    "lead.real_win",
+    "lead.hollow_win",
+    "lead.not_reached",
+    "lead.loss_good",
+    "lead.loss_bad",
+    "scene_alt.glad",
+    "scene_alt.serious",
+    "fact.target",
+    "fact.bought",
+    "fact.not_bought",
+    "fact.wellbeing",
+    "fact.threshold",
+    "status.good",
+    "status.warn",
+    "status.bad",
+    "note.below_zero",
+)
+# The ending's keys with a placeholder; the others use none.
+ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "fact.target": frozenset({"amount"}),
+    "fact.threshold": frozenset({"threshold"}),
+}
+
 TextKind = Literal[
     "start",
     "avatar",
@@ -1296,6 +1323,7 @@ TextKind = Literal[
     "phone",
     "explain",
     "work",
+    "ending",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -1590,6 +1618,12 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`),
     # Story 6.4 the summer job's cap lines (`WORK_SUMMER_PLACEHOLDERS`).
     "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS, *WORK_SUMMER_PLACEHOLDERS),
+    # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
+    # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
+    # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
+    # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
+    # and the loans' notes).
+    "ending": ENDING_TEXT_KEYS,
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1621,6 +1655,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
     # lines their hours (Story 6.4), each key's own set below.
     "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
+    # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
+    # measured figure is a view field beside the text (AD-13).
+    "ending": frozenset({"amount", "threshold"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -1723,6 +1760,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         for key in EXPLAIN_SYSTEM_KEYS
     },
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
+    **{("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset()) for key in ENDING_TEXT_KEYS},
 }
 
 

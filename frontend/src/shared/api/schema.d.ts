@@ -459,6 +459,63 @@ export interface components {
             password: string;
         };
         /**
+         * EndEarlyAction
+         * @description End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month
+         *     and can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that
+         *     isn't active (`game_ended`). It has no fields.
+         */
+        EndEarlyAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "end_early";
+        };
+        /**
+         * EndingFact
+         * @description One row of the ending's facts card (Story 4.4).
+         */
+        EndingFact: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "goal" | "wellbeing" | "debt";
+            /** Label */
+            label: string;
+            /** Sub */
+            sub: string | null;
+            /** Text */
+            text: string;
+            /** Band */
+            band: ("good" | "warn" | "bad") | null;
+        };
+        /**
+         * EndingView
+         * @description Surface 25, the ending at 20 (Story 4.4).
+         */
+        EndingView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "loss" | "real_win" | "hollow_win" | "not_reached";
+            /** Heading */
+            heading: string;
+            /** Lead */
+            lead: string;
+            scene: components["schemas"]["SceneView"];
+            /**
+             * Scene Art
+             * @enum {string}
+             */
+            scene_art: "glad" | "selfie";
+            /** Facts */
+            facts: components["schemas"]["EndingFact"][];
+            /** Note */
+            note: string | null;
+        };
+        /**
          * EntryView
          * @description A transaction row (DESIGN «Transaction row»): its key, text and amount.
          */
@@ -682,7 +739,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1642,6 +1699,7 @@ export interface components {
         YearPart: {
             end: components["schemas"]["YearEnd"] | null;
             recap: components["schemas"]["RecapView"] | null;
+            ending: components["schemas"]["EndingView"] | null;
             /** Months */
             months: (components["schemas"]["YearMonth"] | null)[];
             so_far: components["schemas"]["YearSoFar"];
@@ -2200,7 +2258,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2260,7 +2318,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
             409: {
                 headers: {
                     [name: string]: unknown;

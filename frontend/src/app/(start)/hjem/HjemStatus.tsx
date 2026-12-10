@@ -45,6 +45,18 @@
 // Story 9.1: the result gets its «Hvorfor?» from the view's `explain` part, looked up by
 // the result's id.
 //
+// Story 4.4: a completed life shows the ending (surface 25), a full-screen gate right after
+// the start screens: no tabs, its title is its heading and its key is `ending`, so the
+// completing continue moves focus to its h1 and announces the heading. After the ending a
+// login lands here. A view without `year.ending` falls back to the completed hub and its
+// text.
+//
+// Story 4.6: «Spill på nytt» sets the page session's `playAgain`, so gateFor gives the
+// start gate over the completed life: its key turns `start`, and focus moves to the
+// life-goal screen's h1. Nothing is sent until that screen's confirm, whose start names the
+// completed life and replaces it. An `ended` life (ended early from the menu) shows the
+// start screens straight away.
+//
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
@@ -60,11 +72,18 @@ import { EventScreen } from "@/features/life/EventScreen";
 import { Inbox } from "@/features/phone/Inbox";
 import { GiftScreen, GIFT_TITLE } from "@/features/life/GiftScreen";
 import { LifeGoalScreen, LIFE_GOAL_TITLE } from "@/features/life/LifeGoalScreen";
+import { EndingScreen } from "@/features/year/EndingScreen";
 import { RecapScreen } from "@/features/year/RecapScreen";
 import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { arrivalSentence, LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
-import { closeRecap, closeResult, closeYearEnd, unreadMessages } from "@/shared/api/store";
+import {
+  closeRecap,
+  closeResult,
+  closeYearEnd,
+  playAgain,
+  unreadMessages,
+} from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import {
   FULL_SCREEN_GATES,
@@ -80,9 +99,12 @@ import { ResultView } from "@/shared/ui/ResultView/ResultView";
 import styles from "./HjemStatus.module.css";
 import { Hub } from "./Hub";
 
-// The result, recap and year-end gates' titles are their headings and the event gate's the
-// event's title, set below; the setup gate's comes from its step.
-const TITLES: Record<Exclude<Gate, "result" | "setup" | "recap" | "event" | "yearEnd">, string> = {
+// The result, recap, ending and year-end gates' titles are their headings and the event
+// gate's the event's title, set below; the setup gate's comes from its step.
+const TITLES: Record<
+  Exclude<Gate, "result" | "setup" | "recap" | "ending" | "event" | "yearEnd">,
+  string
+> = {
   start: LIFE_GOAL_TITLE,
   hub: "Hjem",
 };
@@ -160,6 +182,8 @@ export function HjemStatus() {
   if (gate === "start" && !view.start) gate = "hub";
   if (gate === "setup" && !avatar && !gift) gate = "hub";
   if (gate === "event" && !monthEvent) gate = "hub";
+  const ending = gate === "ending" ? (view.year?.ending ?? null) : null;
+  if (gate === "ending" && !ending) gate = "hub";
   const yearEnd = gate === "yearEnd" ? (view.year?.end ?? null) : null;
   if (gate === "yearEnd" && !yearEnd) gate = "hub";
   const result = gate === "result" ? shownResultOf(envelope, session) : null;
@@ -168,28 +192,35 @@ export function HjemStatus() {
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
   else if (recap) title = recap.heading;
+  else if (ending) title = ending.heading;
   else if (yearEnd) title = yearEnd.heading;
   else
     title =
       TITLES[
-        gate === "result" || gate === "event" || gate === "yearEnd" || gate === "recap"
+        gate === "result" ||
+        gate === "event" ||
+        gate === "yearEnd" ||
+        gate === "recap" ||
+        gate === "ending"
           ? "hub"
           : gate
       ];
   const hubKey = `hub:${view.calendar?.month ?? 0}${view.status === "completed" ? ":completed" : ""}`;
   const gateKey = recap
     ? "recap"
-    : result
-      ? `result:${result.id}`
-      : gate === "setup"
-        ? `setup:${view.pending}`
-        : gate === "event" && monthEvent
-          ? `event:${monthEvent.event_id}`
-          : yearEnd
-            ? `year-end:${view.calendar?.month ?? 0}`
-            : gate === "hub"
-              ? hubKey
-              : gate;
+    : ending
+      ? "ending"
+      : result
+        ? `result:${result.id}`
+        : gate === "setup"
+          ? `setup:${view.pending}`
+          : gate === "event" && monthEvent
+            ? `event:${monthEvent.event_id}`
+            : yearEnd
+              ? `year-end:${view.calendar?.month ?? 0}`
+              : gate === "hub"
+                ? hubKey
+                : gate;
 
   const state = { pendingAction, offline, chrome };
   // The completed text replaces the CTA without its own heading, so it is read with the
@@ -220,6 +251,8 @@ export function HjemStatus() {
       <FocusManager gateKey={gateKey} title={title} message={message}>
         {recap ? (
           <RecapScreen view={view} recap={recap} onContinue={closeRecap} />
+        ) : ending ? (
+          <EndingScreen view={view} ending={ending} onPlayAgain={playAgain} />
         ) : gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (

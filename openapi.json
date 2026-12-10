@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1254,6 +1254,142 @@
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "EndEarlyAction": {
+        "description": "End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month\nand can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that\nisn't active (`game_ended`). It has no fields.",
+        "properties": {
+          "type": {
+            "const": "end_early",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EndEarlyAction",
+        "type": "object"
+      },
+      "EndingFact": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "wellbeing",
+              "debt"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "sub",
+          "text",
+          "band"
+        ],
+        "title": "EndingFact",
+        "description": "One row of the ending's facts card (Story 4.4)."
+      },
+      "EndingView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loss",
+              "real_win",
+              "hollow_win",
+              "not_reached"
+            ],
+            "title": "Kind"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "lead": {
+            "type": "string",
+            "title": "Lead"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneView"
+          },
+          "scene_art": {
+            "type": "string",
+            "enum": [
+              "glad",
+              "selfie"
+            ],
+            "title": "Scene Art"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/EndingFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "heading",
+          "lead",
+          "scene",
+          "scene_art",
+          "facts",
+          "note"
+        ],
+        "title": "EndingView",
+        "description": "Surface 25, the ending at 20 (Story 4.4)."
+      },
       "EntryView": {
         "properties": {
           "id": {
@@ -1850,6 +1986,7 @@
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
                 "continue": "#/components/schemas/ContinueAction",
+                "end_early": "#/components/schemas/EndEarlyAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
@@ -1874,6 +2011,9 @@
               },
               {
                 "$ref": "#/components/schemas/ContinueAction"
+              },
+              {
+                "$ref": "#/components/schemas/EndEarlyAction"
               },
               {
                 "$ref": "#/components/schemas/EventChoiceAction"
@@ -4422,6 +4562,16 @@
               }
             ]
           },
+          "ending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndingView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "months": {
             "items": {
               "anyOf": [
@@ -4458,6 +4608,7 @@
         "required": [
           "end",
           "recap",
+          "ending",
           "months",
           "so_far",
           "life",

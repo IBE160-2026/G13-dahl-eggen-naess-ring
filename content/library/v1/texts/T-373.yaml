@@ -1,0 +1,8 @@
+# Surface 25, the ending: goal 3's sub line when the experience wasn't bought. (Story
+# 4.4.) A draft the group may polish.
+id: T-373
+version: 1
+kind: ending
+key: fact.not_bought
+placeholders: []
+text: "Opplevelsen ble ikke kjøpt"

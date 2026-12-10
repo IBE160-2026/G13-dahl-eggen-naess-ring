@@ -16,13 +16,16 @@ section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section messages order=7 owner=kernel
 section goals order=8 owner=kernel
+section triggers order=9 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 section work order=40 owner=work
+section year order=60 owner=year
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
+action end_early owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
@@ -55,6 +58,7 @@ fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
 fact has_summer_job order=72 owner=work
+fact ending order=80 owner=year
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
@@ -101,10 +105,12 @@ month continue slot planned_activities
 month continue kernel_step wellbeing
 month continue slot december_bsu
 month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
+month continue kernel_step triggers
 month continue kernel_step close_month
 month continue kernel_step record_month_end
 month after_last kernel_step goal_check
 month after_last slot ending
+month_step ending order=10 owner=year app.features.year.engine.ending.store_ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages

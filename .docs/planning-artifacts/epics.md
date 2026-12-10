@@ -1538,6 +1538,12 @@ So that I see what my choices added up to (FR-41, FR-9a).
 **Then** it shows the player's avatar with its chosen look in the mirror, as in the mockup (`#slutt`, FR-10), the ending's heading and sentence, three facts (saved against the livsmål, average wellbeing against the trivselsmål with a status in past tense, debt; saved and debt from `state.goal_result`), and one «Spill på nytt» (UX-DR34); «goal not reached» gives general advice and is never framed as failure (NFR-8)
 **And** the menu stays reachable over the ending; the seeded users at month 59 close to each ending come last, in Story 10.5, since they need wages, open options and crises
 
+**Given** month 60 is continued and the life completes (#299, added 2026-12-10)
+**When** the playtest record is updated
+**Then** the playthrough's entry gets `ending` from the fact `ending` (the stored ending's kind), set by the action that completes it and kept after, and entries stored before stay valid with it null
+
+**Built (2026-12-10, spec 4.4):** rule 8 lives in `shared/engine/triggers.py`: `below_zero` is the one trigger that can be true until Epic 7 adds the card and the loans, and a kernel step `triggers` between `december_bsu` and `close_month` keeps the last two month-end records in a new kernel section `triggers` (defaulted, no schema bump). `year` gets the state section `year`, whose `ending` slot handler stores an `EndingRecord` (kind, ending wellbeing, threshold, reached, the loss triggers and the ones new at 60), and the fact `ending`. A life completed before 4.4 (or before 3.6, with no `goal_result`) gets its ending worked out on read in the view. The view's `year.ending` carries the heading, the lead (a loss's by whether ending wellbeing reached the threshold), the mirror (glad for a real win and a goal not reached, the selfie otherwise) with «20 år», the facts (the goal's measure labelled as the bank's card, wellbeing with a past-tense status and band, debt) and a note for a trigger first true at 60. The texts are T-360–T-379, kind `ending`. In the client the ending is a full-screen gate right after the start screens, so `/penger`, `/aaret` and `/mobil` send a completed life to `/hjem`. «Spill på nytt» is a locked button until Story 4.6 builds play-again, since the server refuses a start while the completed row exists (Story 4.6 made it live, 2026-12-10). The three choices are Story 4.5's.
+
 ### Story 4.5: See the three choices that mattered most
 
 **Tier:** Core; grouped activities can be cut
@@ -1586,7 +1592,7 @@ So that I can try other choices (FR-43).
 **And** the start creates a new playthrough with a new pengegave; in one transaction the on-action hooks run with the old state (Story 10.1's record), the finished playthrough is deleted and the new one is created, and a failure rolls back all three, with a test; and nothing from it carries over (FR-43). Seen disclosures belong to the account, not the playthrough, so deleting a life never touches them; Story 9.3 adds them and tests that they survive a new life
 
 **Given** a life in progress
-**When** I choose «Nytt liv» in the menu and confirm
+**When** I choose «Start et nytt liv» in the menu and confirm
 **Then** the end-early action ends the life (`ended`), it can't be resumed, and the start screens follow; on a `completed` or `ended` life the menu only sets `playAgain`
 **And** an account never has more than one playthrough in progress, and a start while one is active is refused (NFR-7)
 
@@ -1597,7 +1603,9 @@ So that I can try other choices (FR-43).
 **Given** I ended my life early (`ended`)
 **When** I log in or come back
 **Then** the start screens show (AD-17), with no ending summary, since an ended life has no ending
-**And** «Nytt liv» is hidden during the setup steps, and an end-early sent then is refused (NFR-7), so starting over can't redraw the pengegave
+**And** «Start et nytt liv» is hidden during the setup steps, and an end-early sent then is refused (NFR-7), so starting over can't redraw the pengegave
+
+**Built (2026-12-10, spec 4.6):** play again has no action member of its own: it is the `start`, sent from the life-goal screen with the shown view's `playthrough_id`. The shell accepts it on a `completed` or `ended` row it names; an active row, a row not named or a stale library stays `409 game_changed`, then `wrong_month`. In one transaction it builds the new life, runs the on-action hooks with the old state as `before`, deletes the old row (its `action_log` cascades) and inserts the new one, so a failing hook rolls all three back; a repeated start replays from the new row's log. End early is the kernel member `end_early` (no fields): `wrong_step` during the setup steps, `game_ended` on a life that isn't active, otherwise the life turns `ended` and keeps its month. The playtest record's start kind is `play_again` after a `completed` life and `start_over` after an `ended` one. In the client, «Spill på nytt» is a live button that sets the page session's `playAgain`, and `gateFor` gives the start screens over a `completed` life while it is set. The menu's row reads «Start et nytt liv» (the mockup's wording), after «Dette lagrer vi»: on an active life past setup it asks in the sheet «Starte et nytt liv?» and sends `end_early`, on a `completed` or `ended` one it only sets `playAgain`; it is hidden with no life and during setup, and locked offline and while a request is out. No game texts were needed (T-380–T-389 stay unused).
 
 ## Epic 5: Mobilen og valgene som står åpne
 
@@ -2652,7 +2660,7 @@ The group can run the playtest: records per tester and export by tester code, th
 - The kernel has `add_on_action(order, hook)` and `add_lock(order, lock)`. The pipeline takes the locks right after the playthrough lock and runs the hooks right after the engine step, both only while `PLAYTEST_RECORDS` is on. The hook is `records.on_action(session, user, before, after, action, now, kernel)`: `user` is the account id, `created_at` and `is_test`, and `kernel` lets it read `life_goal` through `merged_facts`. A hook that raises rolls the whole action back.
 - `DeletedUser.removed` is replaced by `playtest_records`, the switch, which `delete_account` takes from settings. The hook always deletes the record and decides "removed" from its own `DELETE … RETURNING`.
 - `playtest_records` (one row per account, no foreign key, JSONB lists) holds `first_choice_s` (to the first action that adds a `results` entry: today the pengegave and events), the Europe/Oslo play days, and one entry per playthrough: how it started, highest month, completed, goal, ending, net savings at 20 and the seconds per in-game year (gaps of at most 10 minutes, `SESSION_GAP`, in the same playthrough and game year). `playtest_counters` has the one `testers_left` row.
-- Left to later stories: the ending (Story 4.4) and net savings at 20 (Story 3.6) stay null; `play_again` and `start_over` are set once Story 4.6 starts a new life on an old one, which passes the old state as `before`; months with applied activities, months whose activities changed, the month-plan time and applied invitations are added to the record by the stories that add activities, the plan and invitations (6.1, 6.2, 5.2).
+- Net savings at 20 and the ending are set by the action that completes the playthrough since Stories 3.6 and 4.4 (2026-12-10, #299). Story 4.6 (2026-12-10) sets `play_again` after a completed life and `start_over` after one ended early, since its start passes the old state as `before`. Left to later stories: months with applied activities, months whose activities changed, the month-plan time and applied invitations are added to the record by the stories that add activities, the plan and invitations (6.1, 6.2, 5.2).
 
 As the team,
 I want a small record per tester account,

@@ -647,6 +647,40 @@
   },
   "year": {
     "end": null,
+    "ending": {
+      "facts": [
+        {
+          "band": null,
+          "id": "goal",
+          "label": "Spart",
+          "sub": "Livsmålet var 100 000 kr",
+          "text": "−55 668 kr"
+        },
+        {
+          "band": "good",
+          "id": "wellbeing",
+          "label": "Trivsel i snitt",
+          "sub": "Trivselsmålet var 50",
+          "text": "89 · Det gikk bra"
+        },
+        {
+          "band": null,
+          "id": "debt",
+          "label": "Gjeld",
+          "sub": null,
+          "text": "0 kr"
+        }
+      ],
+      "heading": "Økonomien holdt ikke",
+      "kind": "loss",
+      "lead": "Du hadde det bra, men pengene gikk ikke opp de siste månedene.",
+      "note": null,
+      "scene": {
+        "alt": "Speilbildet ser alvorlig ut.",
+        "marker": "20 år"
+      },
+      "scene_art": "selfie"
+    },
     "life": [
       {
         "age": 15,

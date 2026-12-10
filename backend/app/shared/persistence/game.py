@@ -7,7 +7,11 @@
   user's `sessions`, then the playthrough row (AD-4's order), then, while
   PLAYTEST_RECORDS is on, each slice's extra lock (AD-15), looks the `request_id`
   up in the current row's `action_log`, raises every refusal before its first write,
-  and appends the `action_log` row last. A start inserts the row; every other action
+  and appends the `action_log` row last. A start inserts the row; on a `completed` or
+  `ended` row that it names (play again or start over, Story 4.6) it replaces it: the
+  on-action hooks run with the old state as `before`, then the old row is deleted (its
+  `action_log` and slice rows cascade) and the new one inserted, all in the request's one
+  transaction, so a failure rolls all three back. Every other action
   goes through `_apply_action`, which refuses a missing or other row (`game_changed`), a
   life that isn't active (`game_ended`) and a wrong month, in that order, then maps the
   engine's `ActionRefused` (continue's `plan_changed`, then its guards'
@@ -34,7 +38,7 @@ from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import Row, insert, select, update
+from sqlalchemy import Row, delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -299,10 +303,12 @@ async def run_game_request(
             now=now,
             playtest_records=settings.playtest_records,
         )
-    # A start: refused when any row exists (replacing an ended life is Story 4.6), when
-    # the request names another playthrough, or when its versions aren't the ones shown.
+    # A start: refused on an active row (one life in progress, FR-9), when the request
+    # names another playthrough (a finished row must be named: play again, Story 4.6), or
+    # when its versions aren't the ones shown.
     named_current = body.playthrough_id is None if row is None else body.playthrough_id == row.id
-    if row is not None or not named_current or action.library_version != versions[0]:
+    finished = row is None or row.status in ("completed", "ended")
+    if not finished or not named_current or action.library_version != versions[0]:
         raise _refuse(ErrorCode.game_changed, 409, current, user_id)
     if body.month != 1:
         raise _refuse(ErrorCode.wrong_month, 409, current, user_id)
@@ -320,9 +326,14 @@ async def run_game_request(
         config_version=versions[1],
         library_version=versions[0],
     )
+    before = load_state(kernel, row.state) if row is not None else None
     state = _bumped(apply(state, action, content, seed, kernel))
     if settings.playtest_records:
-        await _run_on_action(db, kernel, game_user, None, state, action, now)
+        await _run_on_action(db, kernel, game_user, before, state, action, now)
+    if row is not None:
+        # Before the insert, so `uq_playthroughs_user_id` holds; the old row's
+        # `action_log` and slice rows cascade.
+        await db.execute(delete(Playthrough).where(Playthrough.id == row.id))
     columns = indexed_columns(state)
     await db.execute(
         insert(Playthrough).values(
