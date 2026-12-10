@@ -257,6 +257,12 @@
   white-space: nowrap;
 }
 
+/* The open options (Story 5.4): each row is the phone's `OptionCard`. */
+.options {
+  margin-top: var(--space-2);
+  list-style: none;
+}
+
 /* Visually hidden, still read: the cost's title after «Stopp», so each button has its own
    name. */
 .hidden {

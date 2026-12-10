@@ -1,0 +1,13 @@
+# The full-time job (FR-48 «one at a time», FR-18 row `full_time_job`, offered in month 54
+# and starting in 55; Story 6.3). Taken with `take_job` on /jobb or in M-021's thread,
+# never with `take_option`; it replaces a part-time job. The item gives the thread its
+# texts; `has_full_time_job` marks it held, so a part-time job doesn't hide its offer. A draft the group may polish.
+id: full_time_job
+version: 1
+rule: one_at_a_time
+held_flag: has_full_time_job
+name: Fulltidsjobb
+description: Lagermedarbeider på lageret, når du er ferdig med skolen.
+action: Ta jobben
+tip: En fulltidsjobb tar en deltidsjobb sin plass.
+held: Du har en jobb.

@@ -209,10 +209,11 @@ def test_take_part_time_in_month_3_runs_from_april_and_pays_5911() -> None:
         4,
         None,
     )
-    # Taking a job is a choice (FR-48): a record naming the option, no event, no wellbeing.
+    # Taking a job is a choice (FR-48): an `option` record naming the job (Story 5.4's
+    # model), no event, no wellbeing; the fixtures have no item for it, so version 0.
     record = section(taken, ChoicesSection).records[-1]
-    assert (record.seq, record.month, record.open_option) == (job.choice_seq, 3, "part_time_job")
-    assert (record.event_id, record.event_version, record.option) == ("", 0, 0)
+    assert (record.seq, record.month, record.kind) == (job.choice_seq, 3, "option")
+    assert (record.event_id, record.event_version, record.option) == ("part_time_job", 0, 0)
     assert (record.stress, record.social) == (0, 0)
     assert "" not in seen_events(taken)
     # Nothing is paid in month 3; month 4's income step pays it under `system:wage`.
@@ -375,7 +376,7 @@ def test_old_documents_load_with_an_empty_work_section() -> None:
     document = state.model_dump(mode="json")
     del document["work"]
     for record in document["choices"]["records"]:
-        record.pop("open_option", None)
+        record.pop("kind", None)
     loaded = KERNEL.state_type.model_validate(document)
     assert section(loaded, WorkSection) == WorkSection()
     stored = Job(option="part_time_job", weekly_hours=TEN, start_month=4, choice_seq=1)

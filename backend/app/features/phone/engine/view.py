@@ -12,8 +12,7 @@ The part lists every message that has arrived, as rows, and the inbox's two head
   choice records, and the month's open event. A copy shows only when its pinned library
   has the same id and version and a `sender`, so the gift (`GiftEvent`) and a missing or
   changed event are skipped, as `eligible_events` skips them. Its text is `sender.text`.
-  It is never stored, and it doesn't count toward the cap. A taken job's choice record
-  (Story 6.3) is no event and has no copy.
+  It is never stored, and it doesn't count toward the cap.
 
 Months run newest first. Within a month the stored messages come first, in stored order,
 which is FR-55's fill order, then the event copy (Story 5.2), so the toast shows a real
@@ -32,8 +31,9 @@ is the name's first letter, and its colour key is `emma` for Emma, `friend` for 
 friends, `family`, `job` for the employer and `bank` (DESIGN «Senders»). The part is null
 with no playthrough.
 
-An offer message's row names its FR-18 option (`option`, Story 6.3), so the thread can show
-the `job` part's offer for it with its button; the phone reads no other slice.
+Story 5.4: an offer's row carries its open option (`OptionView`, from `options.py`) with
+its status now, and the part lists the bank's open options (`options`), so the thread and
+the bank show the same name, price and status. Both read the facts and the config.
 
 `build_messages_row` is the recap's «Nye meldinger» row (`recap.facts`, order 30, Story
 5.2): how many messages arrived in the open month. The event copy isn't a message, so it
@@ -44,14 +44,15 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.shared.engine.choices import ChoicesSection
+from app.features.phone.engine.options import OptionView, listed_options, option_view
+from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import (
+    ConfigVersion,
     ContentIdMissing,
     Event,
     LibraryVersion,
     ListedSender,
     OfferArrival,
-    UnlockOption,
 )
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import MONTH_LABELS, format_month, render
@@ -100,9 +101,9 @@ class MessageRowView(BaseModel):
     month_name: str
     # It arrived in the open month (FR-54); an earlier month's message is never new.
     new: bool
-    # An offer message's FR-18 option (Story 6.3): the thread shows the job view's offer
-    # for it, with its button; null for any other row.
-    option: UnlockOption | None = None
+    # An offer's open option now, with any status (Story 5.4), the same as the bank's
+    # row; None for any other row, or an offer whose option has no item.
+    option: OptionView | None = None
 
 
 class PhonePart(BaseModel):
@@ -113,6 +114,9 @@ class PhonePart(BaseModel):
     # «Tidligere»: over the earlier months' messages.
     earlier_heading: str
     rows: list[MessageRowView]
+    # The bank's «Kan kjøpes eller selges» (Story 5.4): the player's goal's open options
+    # that are neither taken nor expired, in table order; a locked one with its age.
+    options: list[OptionView] = []
 
 
 def month_name(month: int) -> str:
@@ -140,7 +144,6 @@ def _row(
     text: str,
     month: int,
     current: int,
-    option: UnlockOption | None = None,
 ) -> MessageRowView:
     return MessageRowView(
         key=key,
@@ -153,7 +156,6 @@ def _row(
         month_label=MONTH_LABELS[(month - 1) % 12],
         month_name=month_name(month),
         new=month == current,
-        option=option,
     )
 
 
@@ -163,9 +165,7 @@ def _event_copies(
     """The copy of each event with a sender: the chosen ones in record order, then the
     open one. An event the pinned library lacks, or has at another version, is skipped."""
     held = [
-        (record.month, record.event_id, record.event_version)
-        for record in section(state, ChoicesSection).records
-        if record.open_option is None
+        (record.month, record.event_id, record.event_version) for record in event_records(state)
     ]
     stored = open_event(state)
     if stored is not None:
@@ -192,30 +192,42 @@ def _event_copies(
 
 
 def _stored_row(
-    library: LibraryVersion, index: int, arrived: ArrivedMessage, nickname: str, current: int
+    vctx: ViewContext,
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    index: int,
+    arrived: ArrivedMessage,
+    current: int,
 ) -> MessageRowView:
     message = library.message(arrived.id, arrived.version)
-    params = {**arrived.params, "nickname": nickname, "month": month_name(arrived.month)}
-    return _row(
+    params = {**arrived.params, "nickname": vctx.nickname, "month": month_name(arrived.month)}
+    row = _row(
         key=f"m{arrived.month}-{index}",
         kind=message.kind,
         sender=_sender(library, message.sender),
         text=render(message.text, params),
         month=arrived.month,
         current=current,
-        option=message.arrival.option if isinstance(message.arrival, OfferArrival) else None,
     )
+    if not isinstance(message.arrival, OfferArrival):
+        return row
+    item = library.options.get(message.arrival.option)
+    if item is None:
+        return row
+    shown = option_view(state, library, config, vctx.facts, item, current)
+    return row.model_copy(update={"option": shown})
 
 
 def build_phone(vctx: ViewContext) -> PhonePart | None:
     """The inbox; null with no playthrough."""
-    state, library = vctx.state, vctx.content
-    if state is None or library is None:
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
         return None
     core = section(state, GameCore)
     current = core.current_month
     rows = [
-        _stored_row(library, index, arrived, vctx.nickname, current)
+        _stored_row(vctx, state, library, config, index, arrived, current)
         for index, arrived in enumerate(section(state, MessagesSection).arrived)
         if arrived.month <= current
     ]
@@ -231,6 +243,7 @@ def build_phone(vctx: ViewContext) -> PhonePart | None:
         ),
         earlier_heading=render(library.text(PHONE_TEXTS, "inbox.earlier").text, {}),
         rows=rows,
+        options=listed_options(state, library, config, vctx.facts, current),
     )
 
 

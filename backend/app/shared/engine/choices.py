@@ -5,17 +5,20 @@ links use it, never `request_id` or log order. The record keeps the option's wel
 effects as content gave them; applying them is Story 2.7, and the view never shows
 them before they are picked (AD-13).
 
-Story 6.3 adds choices that aren't an event's option: taking an open option such as a job
-(FR-48 «counts as a choice»). Such a record names the FR-18 option in `open_option`, with
-`event_id` empty, version and option 0 and no wellbeing effect. It is never the month's
-real choice, and nothing reads it as an event (`selection.seen_events`, the phone's event
-copies and «Hvorfor?» skip or name it by its option).
+A record's `kind` (Story 5.4) is `event` for an event's option (the gift or a regular
+event, `option` its index) and `option` for an open option taken (FR-48): then
+`event_id` and `event_version` hold the open option's id and version, `option` is 0 and
+the wellbeing effects are 0. An `option` record is never the month's real choice. The
+default keeps every document stored before it an `event` record, so no schema bump.
 """
+
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.shared.engine.content_model import UnlockOption
 from app.shared.engine.state import section, with_section
+
+ChoiceKind = Literal["event", "option"]
 
 
 class ChoiceRecord(BaseModel):
@@ -28,9 +31,8 @@ class ChoiceRecord(BaseModel):
     option: int
     stress: int
     social: int
-    # The FR-18 option taken (Story 6.3), for a choice that isn't an event's option; None
-    # for an event's (and for a record from before the story).
-    open_option: UnlockOption | None = None
+    # `event` for an event's option, `option` for an open option taken (Story 5.4).
+    kind: ChoiceKind = "event"
 
 
 class ChoicesSection(BaseModel):
@@ -51,7 +53,7 @@ def record_choice[S: BaseModel](
     option: int,
     stress: int,
     social: int,
-    open_option: UnlockOption | None = None,
+    kind: ChoiceKind = "event",
 ) -> tuple[S, int]:
     """The state with the choice recorded, and its sequence number."""
     choices = section(state, ChoicesSection)
@@ -63,7 +65,13 @@ def record_choice[S: BaseModel](
         option=option,
         stress=stress,
         social=social,
-        open_option=open_option,
+        kind=kind,
     )
     updated = ChoicesSection(next_seq=choices.next_seq + 1, records=[*choices.records, record])
     return with_section(state, updated), record.seq
+
+
+def event_records(state: BaseModel) -> list[ChoiceRecord]:
+    """The records of events' options, in order: the ones the month's choice, the phone's
+    event copies and the seen events read."""
+    return [record for record in section(state, ChoicesSection).records if record.kind == "event"]

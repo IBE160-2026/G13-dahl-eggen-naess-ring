@@ -254,18 +254,19 @@ def test_a_choice_in_an_earlier_year_is_named_with_its_year() -> None:
 
 
 def test_a_taken_job_is_named_by_its_fr18_name() -> None:
-    """Story 6.3: a choice naming an open option (a job) has no event; «Hvorfor?» names it
-    by the teaser's name for its FR-18 row."""
+    """Story 6.3: a job taken is an `option` record; with no item in the library (the
+    after-school part-time job has none) «Hvorfor?» names it by the teaser's name for its
+    FR-18 row."""
     state = _started()
     state, seq = record_choice(
         state,
         month=1,
-        event_id="",
+        event_id="part_time_job",
         event_version=0,
         option=0,
         stress=0,
         social=0,
-        open_option="part_time_job",
+        kind="option",
     )
     state = ledger.receive(state, 100, cause=f"choice:{seq}", flow_class="in", part="other")
     lines = _explain(state).entries[-1].lines
@@ -374,3 +375,26 @@ def test_every_named_choice_exists_in_the_playthrough() -> None:
     ]
     assert _texts(_explain(state).entries[-1].lines[1:]) == expected
     assert [text for text, _ in expected] == [LABEL[2], LABEL[1], LABEL[0]]
+
+
+def test_an_open_option_taken_is_named_by_its_item() -> None:
+    """Story 5.4: an `option` record names the open option's name, from the pinned library
+    at the stored version (the fixtures' experience)."""
+    state = _started()
+    state = ledger.receive(state, 60_000, cause=GIFT, flow_class="in", part="other")
+    state, seq = record_choice(
+        state,
+        month=section(state, LedgerSection).month,
+        event_id="experience",
+        event_version=1,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    state = ledger.pay(
+        state, 60_000, cause=choice_cause(seq), flow_class="out", part="purchases", row="choice"
+    )
+    assert cause_link_errors(state) == []
+    lines = _explain(state).entries[-1].lines
+    assert _texts(lines) == [("I januar: «Den store opplevelsen».", None)]

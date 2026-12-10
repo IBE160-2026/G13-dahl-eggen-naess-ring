@@ -15,9 +15,11 @@ import json
 import uuid
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
 from app.features.money.engine.section import MoneySection
+from app.features.phone.engine.options import option_state
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
@@ -29,6 +31,7 @@ from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
 from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import LedgerSection, open_month
 from app.shared.engine.pipeline import apply, check_sections
+from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import (
     STATE_SCHEMA,
@@ -38,7 +41,13 @@ from app.shared.engine.state import (
     section,
     with_section,
 )
-from app.shared.tests.engine_fixtures import content_set, with_event
+from app.shared.tests.engine_fixtures import (
+    config,
+    content_set,
+    open_option,
+    with_event,
+)
+from app.shared.tests.engine_fixtures import library as fixture_library
 
 HERE = Path(__file__).resolve().parent
 ORDER = HERE / "kernel_order.txt"
@@ -154,6 +163,9 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         [LOOK, PC, TAKE_PART_TIME],
         {"type": "quit_job"},
     ),
+    # Story 5.4: a prepared moped (no price, open from month 13 for every goal); a job is
+    # taken with `take_job` (Story 6.3).
+    "take_option": ([LOOK, PC], {"type": "take_option", "option": "moped"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -162,10 +174,18 @@ PREPARED_EVENT = {"event_choice": "E-006"}
 PREPARED_BEFORE = {"stop_cost": "E-001"}
 # The open month moved on after the earlier actions, for a member that needs it: a cost
 # runs from the month after the choice that started it (Story 3.3).
-PREPARED_MONTH = {"stop_cost": 2}
+PREPARED_MONTH = {"stop_cost": 2, "take_option": 13}
 # The open month moved on before the earlier actions: the part-time job opens in month 3
 # (FR-18, Story 6.3).
 PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3}
+# The content a member needs beyond the fixtures': an open option to take (Story 5.4).
+MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
+PREPARED_CONTENT = {
+    "take_option": lambda: ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": fixture_library(options={"moped": MOPED})},
+    )
+}
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
@@ -180,10 +200,10 @@ def _started(kernel: Kernel, content: ContentSet) -> BaseModel:
 
 def test_every_action_handler_writes_only_its_owners_section() -> None:
     kernel = build_kernel()
-    content = content_set()
     handled = [a for a in kernel.actions if a.handler is not None]
     assert sorted(a.type for a in handled) == sorted(HANDLER_ACTIONS)
     for registration in handled:
+        content = PREPARED_CONTENT.get(registration.type, content_set)()
         state = _started(kernel, content)
         before, member = HANDLER_ACTIONS[registration.type]
         if registration.type in PREPARED_BEFORE:
@@ -297,13 +317,6 @@ def test_derived_flags_match_the_librarys_derived_flags() -> None:
         assert set(DERIVED_FLAGS) == derived, library.name
 
 
-if __name__ == "__main__":
-    kernel = build_kernel()
-    ORDER.write_text(order_text(kernel), encoding="utf-8")
-    SCHEMA.write_text(schema_text(kernel), encoding="utf-8")
-    print(f"wrote {ORDER.name} and {SCHEMA.name}")
-
-
 def test_spending_at_18_is_a_share_of_the_wage_in_the_whole_kernel() -> None:
     """Story 6.3's I/O matrix, the spending row, through every slice: the part-time job
     taken in month 36 pays 10 h at 18 in month 37 (8 452 kr, `system:wage`), and normal
@@ -330,3 +343,51 @@ def test_spending_at_18_is_a_share_of_the_wage_in_the_whole_kernel() -> None:
     spent = section(month37, MoneySection).spent
     assert spent is not None and (spent.month, spent.level, spent.amount) == (37, "normal", 6339)
     assert merged_facts(month37, kernel)["wage_after_tax"] == 8452
+
+
+def test_a_held_job_marks_its_item_taken_and_the_full_time_offer_stays_open() -> None:
+    """Story 6.3 with Story 5.4's open options: a job taken with `take_job` turns its item's
+    held flag true, so the part-time job reads `taken` and isn't offered or takeable again
+    (5.4's deferral), while the full-time job, held by `has_full_time_job`, stays open to a
+    part-time worker until it is taken too."""
+    kernel = build_kernel()
+    items = {
+        "part_time_job": open_option("part_time_job", "one_at_a_time", held_flag="has_job"),
+        "full_time_job": open_option(
+            "full_time_job", "one_at_a_time", held_flag="has_full_time_job"
+        ),
+    }
+    content = ContentSet(configs={"v1": config()}, libraries={"v1": fixture_library(options=items)})
+    library, cfg = content.libraries["v1"], content.configs["v1"]
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 3}))
+    take = next(a.model for a in kernel.actions if a.type == "take_job")
+
+    def status(state: BaseModel, option: str, month: int) -> str | None:
+        facts = merged_facts(state, kernel)
+        shown = option_state(state, cfg, facts, library.option(option), month)
+        return shown.status if shown is not None else None
+
+    assert status(state, "part_time_job", 3) == "available"
+    state = apply(state, take.model_validate(TAKE_PART_TIME), content, 7, kernel)
+    assert status(state, "part_time_job", 3) == "taken"
+    with pytest.raises(ActionRefused) as refused:
+        apply(state, take.model_validate(TAKE_PART_TIME), content, 7, kernel)
+    assert refused.value.code == "job_held"
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 54}))
+    assert status(state, "full_time_job", 54) == "available"
+    full = {"type": "take_job", "option": "full_time_job"}
+    state = apply(state, take.model_validate(full), content, 7, kernel)
+    assert status(state, "full_time_job", 54) == "taken"
+
+
+if __name__ == "__main__":
+    kernel = build_kernel()
+    ORDER.write_text(order_text(kernel), encoding="utf-8")
+    SCHEMA.write_text(schema_text(kernel), encoding="utf-8")
+    print(f"wrote {ORDER.name} and {SCHEMA.name}")

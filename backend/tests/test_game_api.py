@@ -47,6 +47,7 @@ from tests.helpers import (
     start_body,
     stop_cost_body,
     take_job_body,
+    take_option_body,
     transfer_body,
 )
 
@@ -1675,6 +1676,14 @@ def _valid_quit_job(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return quit_job_body(taken["playthrough_id"], 3)
 
 
+def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """The moped (an open option of the API content, Story 5.4) in month 13. A job is
+    taken with `take_job` (Story 6.3), so `take_option` refuses the part-time job."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    state = _play_to(client, gifted, 13)
+    return take_option_body(state["playthrough_id"], "moped", month=13)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1688,6 +1697,7 @@ VALID_ACTIONS = {
     "stop_cost": _valid_stop_cost,
     "take_job": _valid_take_job,
     "quit_job": _valid_quit_job,
+    "take_option": _valid_take_option,
 }
 
 
@@ -2498,9 +2508,12 @@ def test_a_part_time_job_taken_in_march_pays_its_wage_in_april(
     (job,) = row.state["work"]["jobs"]
     assert (job["option"], job["start_month"], job["end_month"]) == ("part_time_job", 4, None)
     record = row.state["choices"]["records"][-1]
-    assert (record["event_id"], record["open_option"], record["month"]) == (
-        "",
+    # Story 5.4's record model: kind `option`, the job and its item's version (the API
+    # content has a part-time job item).
+    assert (record["kind"], record["event_id"], record["event_version"], record["month"]) == (
+        "option",
         "part_time_job",
+        1,
         3,
     )
     april = _continue(client, taken).json()["state"]

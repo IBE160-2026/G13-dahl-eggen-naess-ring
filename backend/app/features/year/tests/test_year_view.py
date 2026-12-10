@@ -207,6 +207,16 @@ def test_the_full_time_jobs_post_it_opens_with_its_offer_in_54() -> None:
         assert job.open is expected, month
 
 
+def test_the_experiences_post_it_leaves_the_list_after_its_last_month() -> None:
+    """Story 5.4 (5.3's deferral): open through 56, gone from 57, as the offer is expired."""
+    kernel = _kernel("experience")
+    for month, shown in ((44, True), (56, True), (57, False), (60, False)):
+        rows = _year(kernel, _state(kernel, month)).unlocks  # type: ignore[union-attr]
+        experience = [row for row in rows if row.option == "experience"]
+        assert bool(experience) is shown, month
+        assert all(row.open for row in experience)
+
+
 @pytest.mark.parametrize("goal", ["save_big", "debt_free", "experience"])
 def test_an_open_option_has_an_open_post_it_and_no_teaser(goal: str) -> None:
     """Story 5.3's acceptance: in every month 1-60, an option `is_open` says is open (for

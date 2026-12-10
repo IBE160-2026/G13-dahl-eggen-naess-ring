@@ -30,6 +30,7 @@ action set_spending_level owner=money starts_next_month app.features.money.engin
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
 action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
+action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
@@ -45,11 +46,13 @@ fact spending_level order=53 owner=money
 fact spending_this_month order=54 owner=money
 fact own_bills order=55 owner=money
 fact next_spending_level order=56 owner=money
-fact has_job order=60 owner=work
-fact wage_after_tax order=61 owner=work
-fact weekly_work_hours order=62 owner=work
-fact average_wage_3m order=63 owner=work
-fact steady_monthly_wage order=64 owner=work
+fact experience_bought order=60 owner=phone
+fact has_job order=65 owner=work
+fact has_full_time_job order=66 owner=work
+fact wage_after_tax order=67 owner=work
+fact weekly_work_hours order=68 owner=work
+fact average_wage_3m order=69 owner=work
+fact steady_monthly_wage order=70 owner=work
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart

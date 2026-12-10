@@ -8,6 +8,7 @@ import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client
 import {
   AMOUNT_TOO_LARGE_MESSAGE,
   costStoppedMessage,
+  optionTakenMessage,
   MOVED_MESSAGE,
   NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
@@ -22,6 +23,7 @@ import {
   COMPLETED_VIEW,
   EMPTY_SOURCE_REASON,
   EVENT_ENVELOPE,
+  EXPERIENCE,
   HUB_VIEW,
   NEW_COPY,
   NEW_COPY_2,
@@ -38,6 +40,8 @@ import {
   withBsu,
   withCosts,
   withNewRows,
+  plain,
+  withOption,
   withSpending,
 } from "@/shared/test/fixtures/envelopes";
 
@@ -1327,5 +1331,90 @@ describe("/penger, everyday costs (Story 3.3)", () => {
     await waitFor(() => expect(screen.getByText(message, { selector: "p" })).toBeInTheDocument());
     expect(costs().getAllByRole("listitem")).toHaveLength(LATE_COSTS.length);
     expect(announce).not.toHaveBeenCalledWith(costStoppedMessage(LATE_COSTS[0].title));
+  });
+});
+
+describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
+  const options = () => within(screen.getByRole("region", { name: "Kan kjøpes eller selges" }));
+
+  it("lists the open option with its price, the same as its offer shows it", async () => {
+    await showBank(envelope(withOption(HUB_VIEW, EXPERIENCE.available)));
+    const [row] = options().getAllByRole("listitem");
+    expect(row).toHaveTextContent("Den store opplevelsen");
+    expect(row).toHaveTextContent(plain(EXPERIENCE.available.price_text!));
+    expect(
+      within(row).getByRole("button", { name: "Kjøp Den store opplevelsen" }),
+    ).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("is hidden with no open option", async () => {
+    await showBank();
+    expect(screen.queryByRole("region", { name: "Kan kjøpes eller selges" })).toBeNull();
+  });
+
+  it.each([
+    ["missing", EXPERIENCE.missing_money],
+    ["locked by age", EXPERIENCE.locked],
+  ])("%s: «Kjøp» is locked with the engine's status and sends nothing", async (_, option) => {
+    const user = userEvent.setup();
+    await showBank(envelope(withOption(HUB_VIEW, option)));
+    const button = options().getByRole("button", { name: "Kjøp Den store opplevelsen" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(option.status_text!);
+    await user.click(button);
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("while an option saves, «Flytt» keeps its label and is locked, not «Lagrer …»", async () => {
+    const user = userEvent.setup();
+    const before = withOption(HUB_VIEW, EXPERIENCE.available);
+    const after: PlayerView = {
+      ...withOption(HUB_VIEW, EXPERIENCE.taken, []),
+      state_version: before.state_version + 1,
+    };
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(before));
+    await user.type(field(), "100");
+    await user.click(options().getByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Lagrer …" })).toBeNull();
+    await user.click(flytt());
+    expect(postAction).toHaveBeenCalledOnce();
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(after, { result: { result_id: null, replayed: false } }),
+      }),
+    );
+    expect(flytt()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("«Kjøp» sends take_option, the option leaves the list and focus goes on", async () => {
+    const user = userEvent.setup();
+    const before = withOption(HUB_VIEW, EXPERIENCE.available);
+    const after: PlayerView = {
+      ...withOption(HUB_VIEW, EXPERIENCE.taken, []),
+      state_version: before.state_version + 1,
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(after, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank(envelope(before));
+    await user.click(options().getByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: { type: "take_option", option: "experience" },
+    });
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(optionTakenMessage("Den store opplevelsen")),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Kan kjøpes eller selges" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 2, name: "Januar" })).toHaveFocus(),
+    );
   });
 });

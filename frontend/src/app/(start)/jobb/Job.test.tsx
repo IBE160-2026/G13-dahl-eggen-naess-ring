@@ -10,6 +10,7 @@ import { JOB_QUIT_MESSAGE } from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
   COMPLETED_VIEW,
+  EXPERIENCE,
   NEW_COPY,
   QUIET_VIEW,
   SETUP_ENVELOPE,
@@ -238,7 +239,16 @@ describe("/mobil/[id], a job offer's thread (Story 6.3)", () => {
     ...NEW_COPY,
     key: "m4-9",
     kind: "offer" as const,
-    option: "part_time_job" as const,
+    // The job's open option (Story 5.4's `OptionView`); the thread shows the job view's
+    // offer in its place.
+    option: {
+      ...EXPERIENCE.available,
+      option: "part_time_job" as const,
+      name: "Deltidsjobb",
+      price: null,
+      price_text: null,
+      action_label: "Ta jobben",
+    },
   };
 
   function showThread(view: PlayerView) {
@@ -251,6 +261,9 @@ describe("/mobil/[id], a job offer's thread (Story 6.3)", () => {
     const card = await screen.findByRole("region", { name: OFFER.title });
     expect(card).toHaveTextContent(plain(OFFER.terms));
     expect(within(card).getByRole("button", { name: "Ta jobben" })).toBeInTheDocument();
+    // The job view's card stands in for the option card: one «Ta jobben», which sends
+    // `take_job`.
+    expect(screen.getAllByRole("button", { name: "Ta jobben" })).toHaveLength(1);
   });
 
   it("says the offer isn't open now when the job part has no such offer", async () => {

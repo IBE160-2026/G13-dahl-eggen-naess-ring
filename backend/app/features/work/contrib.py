@@ -8,6 +8,7 @@ interest (30). The facts take 60-64.
 
 from app.features.work.engine.facts import (
     average_wage_3m,
+    has_full_time_job,
     has_job,
     steady_monthly_wage,
     wage_after_tax,
@@ -27,11 +28,13 @@ from app.shared.engine.view import HUB_MONTH
 
 SECTION_ORDER = 40
 INCOME_ORDER = 10
-HAS_JOB_FACT_ORDER = 60
-WAGE_AFTER_TAX_FACT_ORDER = 61
-WEEKLY_WORK_HOURS_FACT_ORDER = 62
-AVERAGE_WAGE_FACT_ORDER = 63
-STEADY_WAGE_FACT_ORDER = 64
+# After `phone`'s `experience_bought` (60, Story 5.4).
+HAS_JOB_FACT_ORDER = 65
+HAS_FULL_TIME_JOB_FACT_ORDER = 66
+WAGE_AFTER_TAX_FACT_ORDER = 67
+WEEKLY_WORK_HOURS_FACT_ORDER = 68
+AVERAGE_WAGE_FACT_ORDER = 69
+STEADY_WAGE_FACT_ORDER = 70
 WAGE_CHIP_ROW_ORDER = 10
 
 
@@ -41,6 +44,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(QuitJobAction, apply_quit_job, starts_next_month=True)
     builder.add_month_step("income", INCOME_ORDER, apply_income)
     builder.add_fact("has_job", HAS_JOB_FACT_ORDER, has_job)
+    builder.add_fact("has_full_time_job", HAS_FULL_TIME_JOB_FACT_ORDER, has_full_time_job)
     builder.add_fact("wage_after_tax", WAGE_AFTER_TAX_FACT_ORDER, wage_after_tax)
     builder.add_fact("weekly_work_hours", WEEKLY_WORK_HOURS_FACT_ORDER, weekly_work_hours)
     builder.add_fact("average_wage_3m", AVERAGE_WAGE_FACT_ORDER, average_wage_3m)

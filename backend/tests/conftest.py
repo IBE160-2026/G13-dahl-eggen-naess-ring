@@ -33,7 +33,7 @@ from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
-from tests.content_fixtures import EFFECTS, Tree
+from tests.content_fixtures import EFFECTS, Tree, open_options
 
 SETTINGS_ENV = (
     "APP_ENV",
@@ -134,7 +134,11 @@ def settings(database_url: str) -> Settings:
 
 @pytest.fixture(scope="session")
 def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
-    return load_content(Tree(tmp_path_factory.mktemp("content")).write(), EFFECTS)
+    tree = Tree(tmp_path_factory.mktemp("content"))
+    # Open options (Story 5.4): the part-time job's item (taken with `take_job`, Story
+    # 6.3), and the moped, so the API has a valid `take_option` from month 13.
+    tree.library["options"] = open_options("part_time_job", "moped")
+    return load_content(tree.write(), EFFECTS)
 
 
 @pytest.fixture

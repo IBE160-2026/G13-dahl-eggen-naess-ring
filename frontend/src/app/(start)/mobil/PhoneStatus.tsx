@@ -11,9 +11,12 @@
 // («Mamma, mars», so two threads from one sender differ), or the not-found heading. Its
 // key holds the open month, so a newer view that opens another month while the phone is
 // on screen counts as a screen change. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
-// bar shows above the phone; reading needs no network once the view is here.
+// bar shows above the phone; reading needs no network once the view is here. Story 5.4: an
+// offer's thread sends `take_option` from its open option, locked offline and while an
+// action saves.
 //
-// Story 6.3: a thread for a job offer (`row.option`) shows the job view's offer for that
+// Story 6.3: a thread for a job offer (`row.option.option` a job) shows, in place of the
+// option card, the job view's offer for that
 // option under the bubble, with «Ta jobben» (`JobOffer`); a job already held reads «Du har
 // tatt denne jobben.», another job held «Du har allerede en jobb.», and an offer that isn't
 // open now «Tilbudet er ikke åpent nå.».
@@ -64,8 +67,9 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
 
   /** What answers a job offer's thread: its offer card, or a line saying why not. */
   function answerFor(view: PlayerView, row: Row | null) {
-    if (!row?.option || !JOB_OPTIONS.has(row.option) || !view.job) return undefined;
-    const offer = view.job.offers.find((o) => o.option === row.option);
+    const option = row?.option?.option;
+    if (!option || !JOB_OPTIONS.has(option) || !view.job) return undefined;
+    const offer = view.job.offers.find((o) => o.option === option);
     if (offer) {
       return (
         <JobOffer
@@ -80,7 +84,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
     }
     const current = view.job.current;
     const held = current && !current.ends_text ? current.option : null;
-    const line = held === row.option ? OFFER_TAKEN : held ? OFFER_HELD : OFFER_CLOSED;
+    const line = held === option ? OFFER_TAKEN : held ? OFFER_HELD : OFFER_CLOSED;
     return (
       <p ref={answerLine} tabIndex={-1}>
         {line}
@@ -151,7 +155,13 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
         {messageKey === undefined ? (
           <Inbox phone={phone} session={session} />
         ) : (
-          <Thread row={row} answer={answerFor(view, row)} />
+          <Thread
+            row={row}
+            view={view}
+            saving={pendingAction !== null}
+            offline={offline}
+            answer={answerFor(view, row)}
+          />
         )}
       </FocusManager>
     </AppShell>

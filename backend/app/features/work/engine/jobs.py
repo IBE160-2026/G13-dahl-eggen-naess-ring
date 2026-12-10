@@ -9,8 +9,10 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   starts in (unreachable with a valid config); `job_held` when a job is held, unless the
   new one is the full-time job and the held one a part-time job. An option that is null,
   omitted or no job option is `invalid_input` at the request. Taking a job is a choice
-  (FR-48 «counts as a choice»): a choice record naming the option (`open_option`), with no
-  event and no wellbeing effect; it is never the month's real choice. The job's terms are
+  (FR-48 «counts as a choice»): a choice record of kind `option` (Story 5.4's model) whose
+  `event_id` is the option and `event_version` its item's version (0 for the after-school
+  part-time job, which has no item), with no wellbeing effect; it is never the month's
+  real choice. The job's terms are
   config (`job_weekly_hours`). The full-time job replaces a part-time one: the part-time
   job ends at M, or is removed when it hadn't started, so two jobs never run in one month.
 - `quit_job{}` refuses `wrong_step` during the setup, then `no_job` with no job held. It
@@ -96,15 +98,16 @@ def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelCon
     held = held_job(work)
     if held is not None:
         work = _ended(work, held, month)
+    item = ctx.content.options.get(action.option)
     state, seq = record_choice(
         state,
         month=month,
-        event_id="",
-        event_version=0,
+        event_id=action.option,
+        event_version=item.version if item is not None else 0,
         option=0,
         stress=0,
         social=0,
-        open_option=action.option,
+        kind="option",
     )
     job = Job(option=action.option, weekly_hours=weekly, start_month=start, choice_seq=seq)
     return with_section(state, work.model_copy(update={"jobs": (*work.jobs, job)}))

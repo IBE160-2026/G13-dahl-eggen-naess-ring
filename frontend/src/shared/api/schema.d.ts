@@ -682,7 +682,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -971,8 +971,7 @@ export interface components {
             month_name: string;
             /** New */
             new: boolean;
-            /** Option */
-            option?: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | null;
+            option?: components["schemas"]["OptionView"] | null;
         };
         /**
          * MonthSummaryRow
@@ -1006,6 +1005,38 @@ export interface components {
             /** Nickname */
             nickname: string;
         };
+        /**
+         * OptionView
+         * @description An open option as the bank, the offer's thread and the job view show it.
+         */
+        OptionView: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Tip */
+            tip: string | null;
+            /** Price */
+            price: number | null;
+            /** Price Text */
+            price_text: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "locked" | "available" | "missing_money" | "blocked" | "taken" | "expired";
+            /** Status Text */
+            status_text: string | null;
+            /** Action Label */
+            action_label: string;
+            /** Locked */
+            locked: boolean;
+        };
         /** OutcomeView */
         OutcomeView: {
             /**
@@ -1027,6 +1058,11 @@ export interface components {
             earlier_heading: string;
             /** Rows */
             rows: components["schemas"]["MessageRowView"][];
+            /**
+             * Options
+             * @default []
+             */
+            options: components["schemas"]["OptionView"][];
         };
         /** PlayerView */
         PlayerView: {
@@ -1342,6 +1378,22 @@ export interface components {
              * @enum {string}
              */
             option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
+        };
+        /**
+         * TakeOptionAction
+         * @description Take the open option `option` (its FR-18 option name) now.
+         */
+        TakeOptionAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_option";
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job";
         };
         /**
          * TeaserView

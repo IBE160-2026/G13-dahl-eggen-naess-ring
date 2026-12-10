@@ -147,34 +147,18 @@
             "title": "Event Version",
             "type": "integer"
           },
+          "kind": {
+            "default": "event",
+            "enum": [
+              "event",
+              "option"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "month": {
             "title": "Month",
             "type": "integer"
-          },
-          "open_option": {
-            "anyOf": [
-              {
-                "enum": [
-                  "savings_bsu",
-                  "part_time_job",
-                  "moped_licence",
-                  "moped",
-                  "summer_job",
-                  "part_time_job_after_school",
-                  "car_licence",
-                  "credit_card",
-                  "consumer_loan",
-                  "experience",
-                  "full_time_job"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Open Option"
           },
           "option": {
             "title": "Option",

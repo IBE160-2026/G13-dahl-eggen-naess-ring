@@ -4,7 +4,10 @@ Apart from `has_job`, the facts read the wage records, never the jobs, so they s
 the income steps paid:
 
 - `has_job`: a job is held (taken and not quit), a derived flag content reads (the
-  part-time offer message blocks on it).
+  part-time offer message blocks on it, and it is the part-time job item's held flag).
+- `has_full_time_job`: the job held is the full-time job, the derived flag that holds the
+  full-time job's item (merge of Story 5.4): `has_job` would mark the full-time offer
+  taken while a part-time job is held, which the full-time job replaces.
 - `wage_after_tax`: the open month's wage (gross until Story 6.5 brings tax), 0 with none;
   spending is a share of it (rule 16).
 - `weekly_work_hours`: the open month's paid hours as weekly hours, exact (paid twelfths /
@@ -22,6 +25,7 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
+from app.shared.engine.content_model import FULL_TIME_JOB
 from app.shared.engine.state import GameCore, section
 
 # Rule 8 reads the open month and the two before.
@@ -35,6 +39,12 @@ def _open_month(state: BaseModel) -> int:
 def has_job(state: BaseModel) -> bool:
     """`has_job`: a job is held."""
     return held_job(work_section(state)) is not None
+
+
+def has_full_time_job(state: BaseModel) -> bool:
+    """`has_full_time_job`: the job held is the full-time job."""
+    held = held_job(work_section(state))
+    return held is not None and held.option == FULL_TIME_JOB
 
 
 def wage_after_tax(state: BaseModel) -> int:

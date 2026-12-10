@@ -28,10 +28,11 @@ the yearly interest, `system.bsu_deduction` the deduction's share, Story 3.2); n
 else is a placeholder. `month` is the choice's month name from `format_month`
 («januar»), with its calendar year when that differs from the open month's («januar
 2026»), so a share from an earlier year never reads as this year's. A choice is an
-event's (the gift or a regular event) or, Story 6.3, an open option taken (`open_option`,
-a job), named by the option's teaser name (`name.<option>`); a story that records another
-kind of choice gives it a label here. The part is null with no playthrough. The BSU comparison
-line is not built (it is on the cut list). `explain` imports only `app.shared`.
+event's (the gift or a regular event: its option's text) or an open option taken (Story
+5.4: the item's name, from the pinned library at the stored version; Story 6.3: a job
+with no item, the after-school part-time job, by its teaser name). The part is null
+with no playthrough. The BSU comparison line is not built (it is on the cut list).
+`explain` imports only `app.shared`.
 """
 
 from collections.abc import Mapping
@@ -145,11 +146,15 @@ class _Texts:
         return format_month(month, open_month=self.month, start_year=start_year)
 
     def choice(self, record: ChoiceRecord) -> str:
-        """«I januar valgte du «…».»: the choice's month and its option's text; a taken
-        open option (Story 6.3, a job) by its FR-18 name, the teaser's."""
-        if record.open_option is not None:
-            name = self.library.text(TEASER_TEXTS, f"name.{record.open_option}").text
-            text = render(name, {})
+        """«I januar valgte du «…».»: the choice's month and its option's text, or for an
+        open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
+        its teaser name (`name.<option>`)."""
+        if record.kind == "option":
+            item = self.library.options.get(record.event_id)
+            if item is not None:
+                text = item.name
+            else:
+                text = render(self.library.text(TEASER_TEXTS, f"name.{record.event_id}").text, {})
         else:
             option = self.library.event(record.event_id).options[record.option]
             text = render(option.text, _Kept(nickname=self.nickname))

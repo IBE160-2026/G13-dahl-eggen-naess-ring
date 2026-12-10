@@ -18,9 +18,10 @@ since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `explain` sin
 9.1, with a `system.<name>` text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum
 «Event schema», «Room state schema», «Message schema», «Unexpected expense schema», «Fixed
 lists», «Text schema»).
-Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
-card warning, activities, the other message kinds, open options and the other text kinds
-come with the stories that use them.
+Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). The open options
+(`options/`, Story 5.4, PRD addendum «Open option schema») are items keyed by their FR-18
+option name. Crisis events, the card warning, activities, the other message kinds and the
+other text kinds come with the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -1146,6 +1147,74 @@ class Expense(ContentModel):
         )
 
 
+# FR-48's one-at-a-time rules (Story 5.4): `once` per playthrough, `one_at_a_time` (held
+# while its `held_flag` is set) and `one_card` per playthrough.
+OptionRule = Literal["once", "one_at_a_time", "one_card"]
+# The rule of every open option FR-48 lists. Savings/BSU and the part-time job after
+# school aren't open options, so they can't have an item.
+OPTION_RULES: dict[UnlockOption, OptionRule] = {
+    "part_time_job": "one_at_a_time",
+    "moped_licence": "once",
+    "moped": "one_at_a_time",
+    "summer_job": "one_at_a_time",
+    "car_licence": "once",
+    "credit_card": "one_card",
+    "consumer_loan": "one_at_a_time",
+    "experience": "once",
+    "full_time_job": "one_at_a_time",
+}
+assert set(OPTION_RULES) <= set(UNLOCK_OPTIONS)
+
+
+class OptionCondition(ContentModel):
+    """A derived flag an open option needs (`has_job`, a licence), and the line the bank
+    and the thread show while it isn't set (FR-48: blocked, with what's missing)."""
+
+    flag: Name
+    missing: Text
+
+
+class OpenOption(ContentModel):
+    """An open option (PRD addendum «Open option schema», FR-48, Story 5.4).
+
+    One item per option in `options/`, keyed by its FR-18 option name (`experience`), so
+    its offer message names it already. The months and the price stay in the config's
+    FR-18 row (`unlocks.py`, `unlock_price`): the item has neither. `rule` is FR-48's
+    (`OPTION_RULES`); `held_flag` is the derived flag that marks one as held, needed for
+    `one_at_a_time`. `requires` are derived flags it needs, each with the line shown when
+    it isn't set. The texts are shown as written: the name, a short description, the
+    button's label and a one-sentence tip. `effects` are typed by their handlers, as an
+    event option's, and apply under the choice's cause when it is taken.
+
+    Story 6.3: `held` is the status line of a one-at-a-time option while it is held, in
+    place of the shared «Kjøpt.» (a job reads «Du har jobben.»); None keeps «Kjøpt.».
+    """
+
+    id: UnlockOption
+    version: int = Field(ge=1)
+    rule: OptionRule
+    held_flag: Name | None = None
+    requires: list[OptionCondition] = []
+    name: Text
+    description: Text
+    action: Text
+    tip: Text | None = None
+    held: Text | None = None
+    effects: list[EffectRef] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        expected = OPTION_RULES.get(self.id)
+        if expected is None:
+            raise ValueError(f"{self.id!r} isn't an open option in FR-48, so it has no item")
+        if self.rule != expected:
+            raise ValueError(f"{self.id}'s rule is {expected!r} (FR-48), not {self.rule!r}")
+        if self.rule == "one_at_a_time" and self.held_flag is None:
+            raise ValueError("a one_at_a_time option needs the held_flag that marks it held")
+        _unique([condition.flag for condition in self.requires], "required flag")
+        return self
+
+
 TextKind = Literal[
     "start",
     "avatar",
@@ -1254,6 +1323,14 @@ WORK_TEXT_KEYS: tuple[str, ...] = (
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 # The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
 MONEY_UNEXPECTED_KEYS: tuple[str, ...] = ("summary.unexpected",)
+
+# An open option's statuses (Story 5.4), each with the placeholders its view fills: the
+# kroner it lacks, and the last month it could be taken.
+PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "option.missing": frozenset({"amount"}),
+    "option.taken": frozenset(),
+    "option.expired": frozenset({"month"}),
+}
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
 # sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
@@ -1407,8 +1484,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "continue",
     ),
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
-    # «Tidligere».
-    "phone": ("inbox.new", "inbox.earlier"),
+    # «Tidligere». Story 5.4: an open option's statuses beside its price, in the bank and
+    # the offer's thread: the money it lacks, taken, and expired after its last month.
+    "phone": ("inbox.new", "inbox.earlier", *PHONE_OPTION_PLACEHOLDERS),
     # «Hvorfor?» (surface 14, Story 9.1): the line naming a choice, the sum of the shares
     # after the three largest, the two accounts a result changed, the line saying a choice
     # set the wellbeing change, and one rule text and one share label per system cause
@@ -1439,8 +1517,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
     "recap": frozenset({"nickname", "month"}),
-    # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1).
-    "phone": frozenset({"month"}),
+    # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1), and an open
+    # option's missing kroner and last month (Story 5.4).
+    "phone": frozenset({"month"}).union(*PHONE_OPTION_PLACEHOLDERS.values()),
     # A choice's month and option, and config's yearly rates; every amount and share is a
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
@@ -1500,6 +1579,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("money", key): allowed for key, allowed in MONEY_GOAL_PLACEHOLDERS.items()},
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
+    **{("phone", key): allowed for key, allowed in PHONE_OPTION_PLACEHOLDERS.items()},
     **{
         ("money", key): frozenset()
         for key in (
@@ -1629,6 +1709,9 @@ class LibraryVersion(_Loaded):
     # The unexpected expenses (Story 3.5), keyed and ordered by id; a library with none
     # charges none.
     expenses: dict[str, Expense] = {}
+    # The open options (Story 5.4), keyed and ordered by their FR-18 option name; an
+    # option with no item can't be taken.
+    options: dict[str, OpenOption] = {}
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
@@ -1638,6 +1721,7 @@ class LibraryVersion(_Loaded):
             ("room", self.room),
             ("messages", self.messages),
             ("expenses", self.expenses),
+            ("options", self.options),
         )
         for kind, items in items_by_kind:
             if list(items) != sorted(items):
@@ -1676,6 +1760,17 @@ class LibraryVersion(_Loaded):
         if expense is None:
             raise ContentIdMissing("expense", id, self.name)
         return expense
+
+    def option(self, id: str, version: int | None = None) -> OpenOption:
+        """The one lookup for an open option a state names (a choice record); a missing
+        id, or a stored `version` that isn't the library's, is `ContentIdMissing`. Whether
+        an option has an item at all is `options.get`'s question."""
+        item = self.options.get(id)
+        if item is None:
+            raise ContentIdMissing("option", id, self.name)
+        if version is not None and item.version != version:
+            raise ContentIdMissing("option", f"{id} version {version}", self.name)
+        return item
 
     def look_ids(self) -> list[str]:
         """The preset looks' ids, `look-1`..`look-6` (FR-10)."""

@@ -146,6 +146,67 @@ export function withNewRows(view: PlayerView, rows: PhoneRow[]): PlayerView {
   return { ...view, phone: { ...view.phone!, rows } };
 }
 
+// Open options (Story 5.4). The CI users play test-v1, which has no open option, so the
+// dumped views list none: these are the shapes the engine's `OptionView` takes for goal 3's
+// experience (v1's texts), by status.
+export type OpenOption = NonNullable<PhoneRow["option"]>;
+const EXPERIENCE_BASE = {
+  option: "experience",
+  name: "Den store opplevelsen",
+  description: "Interrail i åtte uker, betalt med det du har spart.",
+  tip: "Det du har igjen etterpå, er bufferen din fram til du fyller 20.",
+  price: 60000,
+  price_text: `60\u00a0000\u00a0kr`,
+  action_label: "Kjøp",
+} as const;
+/** The experience by status, as the bank and its offer's thread show it. */
+export const EXPERIENCE: Record<OpenOption["status"], OpenOption> = {
+  available: { ...EXPERIENCE_BASE, status: "available", status_text: null, locked: false },
+  missing_money: {
+    ...EXPERIENCE_BASE,
+    status: "missing_money",
+    status_text: `Mangler 12\u00a0000\u00a0kr`,
+    locked: true,
+  },
+  locked: { ...EXPERIENCE_BASE, status: "locked", status_text: "fra 18 år", locked: true },
+  blocked: {
+    ...EXPERIENCE_BASE,
+    status: "blocked",
+    status_text: "Du trenger en jobb først.",
+    locked: true,
+  },
+  taken: { ...EXPERIENCE_BASE, status: "taken", status_text: "Kjøpt.", locked: true },
+  expired: {
+    ...EXPERIENCE_BASE,
+    status: "expired",
+    status_text: "Tilbudet varte ut august.",
+    locked: true,
+  },
+};
+/** `text` as Testing Library reads it: the engine's no-break spaces as plain spaces. */
+export const plain = (text: string) => text.replace(/\u00a0/g, " ");
+/** The experience's offer (M-040) from the bank, new in its month, with `option`. */
+export function offerRow(option: OpenOption): PhoneRow {
+  return {
+    ...NEW_COPY,
+    key: "m44-0",
+    kind: "offer",
+    sender_name: "Banken",
+    sender_initial: "B",
+    sender_colour: "bank",
+    text: "Nå kan du kjøpe den store opplevelsen du har spart til.",
+    option,
+  };
+}
+/** A view whose phone holds the experience's offer and lists `listed` in the bank. */
+export function withOption(
+  view: PlayerView,
+  thread: OpenOption,
+  listed: OpenOption[] = [thread],
+): PlayerView {
+  return { ...view, phone: { ...view.phone!, rows: [offerRow(thread)], options: listed } };
+}
+
 type BankPart = NonNullable<PlayerView["bank"]>;
 type Direction = BankPart["directions"][number];
 

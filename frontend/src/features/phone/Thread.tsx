@@ -7,14 +7,21 @@
 // the row in this page only (`openMessage`): its dot and bold text go, and the counts drop
 // by one. Nothing is sent to the server, so a reload shows the mark again.
 //
+// Story 5.4: an offer's thread shows its open option under the bubble (`OptionCard`, the
+// same view as the bank's row) with the tip and the engine's button; «Kjøp» sends
+// `take_option`, and after it the card shows the status «Kjøpt.» and takes focus. An
+// expired offer shows its status line instead of a button.
+//
 // A key the view doesn't hold (`/mobil/ukjent`, or a message from another life) shows
 // the not-found text with a link back to the inbox, and sends no request.
 //
-// Story 6.3: an offer row names its option (`row.option`); the route passes what answers
-// it under the bubble (`answer`, the job view's offer with «Ta jobben», or «Tilbudet er
-// ikke åpent nå.»), since the phone slice never imports another slice (AD-21).
+// Story 6.3: a job's offer is taken with `take_job`, not `take_option`, so for a job the
+// route passes what answers it under the bubble (`answer`, the job view's offer with «Ta
+// jobben», or a line saying why not) in place of the option card, since the phone slice
+// never imports another slice (AD-21).
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { PlayerView } from "@/shared/api/client";
 import {
   BACK_TO_MESSAGES,
   MESSAGE_NOT_FOUND,
@@ -24,6 +31,7 @@ import {
 import { openMessage, type MessageRow as Row } from "@/shared/api/store";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { SenderAvatar } from "./MessageRow";
+import { OptionCard } from "./OptionCard";
 import styles from "./Phone.module.css";
 
 export const INBOX_HREF = "/mobil";
@@ -35,12 +43,17 @@ export function arrivedText(row: Row): string {
 
 type ThreadProps = {
   row: Row | null;
-  /** What answers an offer, under the bubble (Story 6.3). */
+  /** The view the option's action is sent from (Story 5.4). */
+  view: PlayerView;
+  saving: boolean;
+  offline: boolean;
+  /** What answers a job's offer, in place of the option card (Story 6.3). */
   answer?: ReactNode;
 };
 
-export function Thread({ row, answer }: ThreadProps) {
+export function Thread({ row, view, saving, offline, answer }: ThreadProps) {
   const key = row?.key ?? null;
+  const optionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (key !== null) openMessage(key);
   }, [key]);
@@ -74,7 +87,22 @@ export function Thread({ row, answer }: ThreadProps) {
       </div>
       <p className={styles.day}>{arrivedText(row)}</p>
       <p className={styles.bubble}>{row.text}</p>
-      {answer && <div className={styles.answer}>{answer}</div>}
+      {answer ? (
+        <div className={styles.answer}>{answer}</div>
+      ) : (
+        row.option && (
+          <div ref={optionRef} tabIndex={-1} className={styles.option}>
+            <OptionCard
+              view={view}
+              option={row.option}
+              variant="card"
+              saving={saving}
+              offline={offline}
+              onTaken={() => optionRef.current?.focus()}
+            />
+          </div>
+        )
+      )}
     </div>
   );
 }

@@ -9,6 +9,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.shared.engine.content_model import (
+    OPTION_RULES,
+    UNLOCK_OPTIONS,
     AgeRange,
     ConfigFigures,
     ContentIdMissing,
@@ -20,6 +22,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     Lists,
     Message,
+    OpenOption,
     Option,
     RoomState,
     TextItem,
@@ -32,6 +35,7 @@ from app.shared.tests.engine_fixtures import (
     WORK_VALUES,
     drawn,
     offer,
+    open_option,
 )
 
 
@@ -424,6 +428,62 @@ def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
 def test_an_offer_message_is_refused(kind: str, arrival: dict[str, Any], error: str) -> None:
     with pytest.raises(ValidationError, match=error):
         Message.model_validate(_message(kind, arrival))
+
+
+# --- open options (Story 5.4) -----------------------------------------------------------------
+
+
+def test_fr_48s_rules_cover_every_open_option_and_leave_out_the_rest() -> None:
+    assert set(OPTION_RULES) == set(UNLOCK_OPTIONS) - {"savings_bsu", "part_time_job_after_school"}
+    assert [option for option, rule in OPTION_RULES.items() if rule == "once"] == [
+        "moped_licence",
+        "car_licence",
+        "experience",
+    ]
+    assert [option for option, rule in OPTION_RULES.items() if rule == "one_card"] == [
+        "credit_card"
+    ]
+
+
+def test_an_open_option_is_keyed_by_its_option_with_conditions_and_effects() -> None:
+    item = OpenOption.model_validate(
+        open_option(
+            "credit_card",
+            "one_card",
+            requires=[{"flag": "has_job", "missing": "Du trenger en jobb."}],
+            effects=[{"kind": "flag_set", "flag": "x", "text": "Ja."}],
+        )
+    )
+    assert (item.id, item.rule, item.held_flag) == ("credit_card", "one_card", None)
+    assert [c.flag for c in item.requires] == ["has_job"]
+    assert item.effects[0].kind == "flag_set"
+
+
+@pytest.mark.parametrize(
+    ("raw", "error"),
+    [
+        (open_option("experience", "one_card"), "rule is 'once'"),
+        (open_option("moped", "one_at_a_time"), "needs the held_flag"),
+        (open_option("savings_bsu"), "isn't an open option in FR-48"),
+        (open_option("hoverboard"), "id"),
+        (open_option("experience") | {"opens": 44}, "opens"),
+        (open_option("experience") | {"price": "experience_price"}, "price"),
+        (
+            open_option(
+                "experience",
+                requires=[
+                    {"flag": "has_job", "missing": "A."},
+                    {"flag": "has_job", "missing": "B."},
+                ],
+            ),
+            "listed twice",
+        ),
+        (open_option("experience", name=""), "name"),
+    ],
+)
+def test_an_open_option_is_refused(raw: dict[str, Any], error: str) -> None:
+    with pytest.raises(ValidationError, match=error):
+        OpenOption.model_validate(raw)
 
 
 def test_active_months_may_leave_two_quiet_months_over_new_year() -> None:

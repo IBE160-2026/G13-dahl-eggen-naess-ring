@@ -221,7 +221,7 @@ The library needs at least one card warning for ages 18-20. A crisis month that 
 
 One item per open option in `options/`, referenced by id from its offer message and listed in the money view or the job view.
 
-(2026-12-10, Story 6.3) Not built yet: the jobs (part-time, full-time) are built without `options/` items. Their hours and hourly rates are config figures (`job_weekly_hours`, `hourly_wage_rates`), their workplace and role are `work` texts, and their FR-18 row and offer message (M-020, M-021) open them. The `options/` schema comes with Story 5.4, which then moves the jobs onto their items.
+(2026-12-10, Story 6.3) Not built yet: the jobs (part-time, full-time) are built without `options/` items. Their hours and hourly rates are config figures (`job_weekly_hours`, `hourly_wage_rates`), their workplace and role are `work` texts, and their FR-18 row and offer message (M-020, M-021) open them. The `options/` schema comes with Story 5.4, which then moves the jobs onto their items. (2026-12-10, merge of 5.4 into 6.3) The part-time and full-time jobs now have items (`part_time_job`, `full_time_job`: texts for the offer's thread, `one_at_a_time`, held by `has_job` and `has_full_time_job`, an optional `held` status line), but their terms stay config and they are taken with `take_job`, not `take_option`, since a job starts next month and the full-time job replaces a part-time one. The after-school part-time job has no item (FR-48's rule table has no row for it).
 
 | Field | Content | Checked |
 |---|---|---|
@@ -235,6 +235,13 @@ One item per open option in `options/`, referenced by id from its offer message 
 | offer message | The id of its offer message, or none, as in FR-18's column | Matches FR-18 |
 | disclosure, mechanism, teaching point | The D-number shown with the first offer, if any; the mechanism; one sentence | Exist |
 | texts | Name and a short description in Norwegian. "Can't pay yet" and blocked reasons are system texts | Not empty; no alcohol or tobacco (NFR-8) |
+
+**As built (Story 5.4, 2026-12-10).** An item in `options/` is `<option>.yaml`, named by its FR-18 option (`experience.yaml`), with `id` (the option), `version`, `rule` (`once`, `one_at_a_time` or `one_card`, checked against FR-48's table), `held_flag` (the derived flag that marks one as held; required for `one_at_a_time`), `requires` (a list of `{flag, missing}`: a derived flag that must be set and the Norwegian line shown while it isn't), `name`, `description`, `action` (the button label), an optional `tip`, and `effects` (typed by their handlers, as an event option's). It differs from the table above in three ways, each so that one fact has one source:
+- **No `opens`, `expires`, price or offer keys.** The FR-18 table in the config (`unlock_table`) already holds each row's month, offer months, last month (`closes`) and price figure, and `unlocks.py` is the one reader of the months; the offer message names its option, not the other way round. The check fails an item whose option has no row in the config's table, and an offer message whose option has no item.
+- **Blocked reasons are inline content, not system texts.** Each condition carries its own `missing` line, so no text key depends on which flags content uses. "Can't pay yet", "taken" and "expired" are system texts of kind `phone` (`option.missing` with `{amount}`, `option.taken`, `option.expired` with `{month}`; T-340 to T-342).
+- **Conditions and held flags are derived flags only** (AD-16): a content flag is refused, as is an effect that sets a derived flag. An effect can't pay or cost money either: the price is the row's alone. The item's texts are shown as written, with no placeholders.
+
+Disclosure, mechanism and teaching point come with the stories that need them (Epics 7 and 8); v1 has the experience's item only, and the other options' items come with their stories.
 
 ### Room state schema (FR-34)
 

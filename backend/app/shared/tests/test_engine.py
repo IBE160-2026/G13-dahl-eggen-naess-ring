@@ -14,7 +14,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.actions import ActionModel, StartAction
-from app.shared.engine.choices import record_choice
+from app.shared.engine.choices import ChoiceRecord, record_choice
 from app.shared.engine.content_model import EffectParams, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -30,7 +30,7 @@ from app.shared.engine.format import (
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
 from app.shared.engine.rounding import round_half_up
-from app.shared.engine.selection import SelectionSection, StoredItem
+from app.shared.engine.selection import SelectionSection, StoredItem, open_event, seen_events
 from app.shared.engine.state import (
     STATE_SCHEMA,
     GameCore,
@@ -279,6 +279,29 @@ def test_pending_event_row(
         )
     facts = {"life_goal": "save_big", "avatar_done": True, "gift_done": gift_done}
     assert pending_for(core, facts, state) == expected
+
+
+def test_an_option_record_isnt_the_months_choice() -> None:
+    """Story 5.4: an open option taken in the month leaves the month's event open; an
+    event's record of the same id would close it."""
+    state = _state(_kernel())
+    core = section(state, GameCore).model_copy(update={"status": "active", "current_month": 4})
+    state = with_section(state, core)
+    state = with_section(state, SelectionSection(month=4, event=StoredItem(id="E-004", version=1)))
+    choice = {"month": 4, "event_id": "E-004", "event_version": 1, "option": 0}
+    taken, _ = record_choice(state, **choice, stress=0, social=0, kind="option")
+    assert open_event(taken) is not None
+    assert seen_events(taken) == frozenset()
+    chosen, _ = record_choice(state, **choice, stress=0, social=0)
+    assert open_event(chosen) is None
+    assert seen_events(chosen) == {"E-004"}
+
+
+def test_a_stored_record_without_a_kind_is_an_events() -> None:
+    """Every document stored before Story 5.4 holds event records: the default, no bump."""
+    record = {"seq": 1, "month": 1, "event_id": "E-000", "event_version": 1, "option": 0}
+    loaded = ChoiceRecord.model_validate(record | {"stress": 0, "social": 0})
+    assert loaded.kind == "event"
 
 
 # --- upgrades ---------------------------------------------------------------------------------
@@ -684,34 +707,3 @@ def test_the_hubs_sentence_stands_only_without_chips(
 ) -> None:
     chips = [HubChipView(kind="wage", amount=8452, text="+8 452 kr lønn", sheet=None)]
     assert _hub(month, chips if with_chips else [], status).summary == summary
-
-
-def test_a_choice_record_can_name_an_open_option() -> None:
-    from app.shared.engine.choices import ChoiceRecord, ChoicesSection
-    from app.shared.engine.selection import seen_events
-
-    kernel = KernelBuilder().build()
-    state = new_state(
-        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
-    )
-    state, seq = record_choice(
-        state, month=3, event_id="E-004", event_version=1, option=0, stress=1, social=0
-    )
-    state, job = record_choice(
-        state,
-        month=3,
-        event_id="",
-        event_version=0,
-        option=0,
-        stress=0,
-        social=0,
-        open_option="part_time_job",
-    )
-    records = section(state, ChoicesSection).records
-    assert (records[0].open_option, records[1].open_option, job) == (None, "part_time_job", 2)
-    # A taken option is no event: the selection step never reads it as one seen.
-    assert seen_events(state) == frozenset({"E-004"})
-    # A record from before Story 6.3 has no option.
-    old = records[0].model_dump(mode="json")
-    del old["open_option"]
-    assert ChoiceRecord.model_validate(old).open_option is None
