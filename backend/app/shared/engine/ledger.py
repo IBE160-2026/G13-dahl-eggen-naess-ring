@@ -10,7 +10,7 @@ part) from `FLOW_PARTS`:
   `current` (spending) never takes it below 0, never draws on savings and raises above
   it; `choice` (event options, the gift's purchase; Story 3.4) is covered from savings
   first and raises when the current account and savings together can't cover it;
-  `always` (costs, Story 3.3) is covered from savings as far as they reach and then
+  `always` (costs, Story 3.3; unexpected expenses, Story 3.5) is covered from savings as far as they reach and then
   charged even below 0. The cover (Story 3.4) is one `transfer` from savings to the
   current account with its parts carried, `internal/transfer` under
   `system:savings_cover`, booked right before the payment's own entry; it fills a
@@ -113,7 +113,8 @@ CHOICE = "choice"
 # never a choice) and savings interest. Story 3.2: the BSU's deposit, withdrawal, interest
 # and December deduction (rule 9). Story 3.3: the mobile and the transport ticket from 18
 # (rule 14) and the month's spending (rule 16). Story 3.4: the automatic transfer from
-# savings that covers a payment (FR-45). Later stories add theirs (wages, tax, ...).
+# savings that covers a payment (FR-45). Story 3.5: the year's unexpected expense (FR-24),
+# charged by row `always`. Later stories add theirs (wages, tax, ...).
 SYSTEM_CAUSES: frozenset[str] = frozenset(
     {
         "pengegave",
@@ -127,6 +128,7 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "transport",
         "spending",
         "savings_cover",
+        "unexpected_expense",
     }
 )
 
@@ -134,7 +136,8 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
 # from the current account and never below 0. `choice` (event options and the gift's
 # purchase, Story 3.4) is covered from savings, then paid, and raises when the current
 # account and savings together can't cover it. `always` (fixed and everyday costs, Story
-# 3.3) is covered from savings as far as they reach, then charged even below 0.
+# 3.3; unexpected expenses, Story 3.5) is covered from savings as far as they reach, then
+# charged even below 0.
 PayRow = Literal["current", "choice", "always"]
 # The rows savings cover (Story 3.4).
 _COVERED_ROWS: frozenset[str] = frozenset({"choice", "always"})

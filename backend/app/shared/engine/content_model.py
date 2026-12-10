@@ -10,15 +10,17 @@ leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4)
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
 room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1) with
-their arrivals (Story 5.2), and the texts of kinds `start`, `avatar`, `gift`, `event`,
+their arrivals (Story 5.2), the unexpected expenses with their kinds (Story 3.5), and the
+texts of kinds `start`, `avatar`, `gift`, `event`,
 `result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`, `phone` and
 `explain` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
 since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `explain` since Story
 9.1, with a `system.<name>` text for every rule in `ledger.SYSTEM_CAUSES`; PRD addendum
-«Event schema», «Room state schema», «Message schema», «Fixed lists», «Text schema»).
+«Event schema», «Room state schema», «Message schema», «Unexpected expense schema», «Fixed
+lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). Crisis events, the
-card warning, activities, the other message kinds, open options, the other text kinds
-and expenses come with the stories that use them.
+card warning, activities, the other message kinds, open options and the other text kinds
+come with the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -109,6 +111,8 @@ EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
 RoomStateId = Annotated[str, StringConstraints(pattern=r"^R-[0-9]{3,}$")]
 MessageId = Annotated[str, StringConstraints(pattern=r"^M-[0-9]{3,}$")]
+# An unexpected expense (Story 3.5): `U-` and three digits.
+ExpenseId = Annotated[str, StringConstraints(pattern=r"^U-[0-9]{3}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 # An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
@@ -312,6 +316,14 @@ class ConfigFigures(ContentModel):
     cost_mobile: Figure[int]
     cost_transport_ticket: Figure[int]
     spending_shares: Figure[dict[SpendingLevel, Rate]]
+    # Unexpected expenses (FR-24, Story 3.5): how many a game year draws (Rule Set
+    # «Unexpected expenses»), and the moped expenses' prices (Rule Set «Moped service»,
+    # «Moped repairs»); the phone screen's is `price_phone_screen` above.
+    unexpected_expenses_per_year: Figure[int]
+    price_moped_service: Figure[int]
+    price_moped_tyre: Figure[int]
+    price_moped_brake_pads: Figure[int]
+    price_moped_drive_belt: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -367,6 +379,9 @@ class ConfigFigures(ContentModel):
             raise ValueError("spending_shares needs one share per spending level")
         if not all(0 <= share <= 1 for share in shares.values()):
             raise ValueError("each spending share must be from 0 to 1")
+        # At most one in each month of a year but January of the first (FR-24).
+        if not 0 <= self.unexpected_expenses_per_year.value <= 11:
+            raise ValueError("unexpected_expenses_per_year must be 0-11")
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -462,6 +477,8 @@ class Lists(ContentModel):
     # The room's layers, one per belonging, in the order the room's text names them
     # (FR-34, Story 8.1); at most `ROOM_MAX_LAYERS`.
     room_layers: list[Name] = Field(default=[], max_length=ROOM_MAX_LAYERS)
+    # The unexpected expenses' kinds (FR-24, Story 3.5); each expense names one.
+    expense_kinds: list[Name] = []
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -472,6 +489,7 @@ class Lists(ContentModel):
         _unique(self.lk20_codes, "LK20 code")
         _unique(self.placeholders, "placeholder")
         _unique(self.room_layers, "room layer")
+        _unique(self.expense_kinds, "expense kind")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -953,6 +971,55 @@ class Message(ContentModel):
         return MESSAGE_VIEW_PLACEHOLDERS | ARRIVAL_PLACEHOLDERS[self.arrival.type]
 
 
+class Expense(ContentModel):
+    """An unexpected expense (PRD addendum «Unexpected expense schema», FR-24, Story 3.5).
+
+    A deduction, never an event: the `money` slice draws one a year among the expenses
+    whose age range holds the player's age in the drawn month, whose required flags are
+    all set and whose blocking flags aren't, and charges it at its rule 1 step. `kind` is
+    one of `lists.yaml`'s `expense_kinds`. `amount` names an `int` figure in the library's
+    config, so every amount is config (AD-7). `cause` names the system cause it is charged
+    under, a name in `ledger.SYSTEM_CAUSES`, whose `system.<cause>` text «Hvorfor?» shows.
+    `text` is its Norwegian name, shown as written in the bank and the month summary.
+    """
+
+    id: ExpenseId
+    version: int = Field(ge=1)
+    kind: Name
+    amount: Name
+    age: AgeRange
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+    cause: Name
+    text: Text
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        return self
+
+    @property
+    def is_general(self) -> bool:
+        """No flags and every age: the draw and the fallback can always use it."""
+        return (
+            not self.requires_flags
+            and not self.blocks_flags
+            and self.age.from_months == MIN_AGE_MONTHS
+            and self.age.to_months == MAX_AGE_MONTHS
+        )
+
+    def fits(self, age: int, flags: set[str] | frozenset[str]) -> bool:
+        """The age (in months) is in range, every required flag is set, no blocking one."""
+        return (
+            self.age.from_months <= age <= self.age.to_months
+            and set(self.requires_flags) <= flags
+            and not set(self.blocks_flags) & flags
+        )
+
+
 TextKind = Literal[
     "start",
     "avatar",
@@ -1031,6 +1098,8 @@ MONEY_SPENDING_KEYS: tuple[str, ...] = (
 
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
+# The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
+MONEY_UNEXPECTED_KEYS: tuple[str, ...] = ("summary.unexpected",)
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
 # sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
@@ -1131,7 +1200,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
     # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
     # bills line (`MONEY_SPENDING_KEYS`), Story 3.4 the automatic transfer's summary line
-    # (`MONEY_COVER_KEYS`).
+    # (`MONEY_COVER_KEYS`), Story 3.5 the unexpected expense's (`MONEY_UNEXPECTED_KEYS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -1147,6 +1216,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_BSU_PLACEHOLDERS,
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
+        *MONEY_UNEXPECTED_KEYS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1280,6 +1350,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             "sheet.pointer",
             *MONEY_SPENDING_KEYS,
             *MONEY_COVER_KEYS,
+            *MONEY_UNEXPECTED_KEYS,
         )
     },
     ("year_end", "heading"): frozenset({"year"}),
@@ -1390,6 +1461,9 @@ class LibraryVersion(_Loaded):
     room: dict[str, RoomState] = {}
     # The phone's messages (Story 5.1), keyed and ordered by id.
     messages: dict[str, Message] = {}
+    # The unexpected expenses (Story 3.5), keyed and ordered by id; a library with none
+    # charges none.
+    expenses: dict[str, Expense] = {}
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
@@ -1398,6 +1472,7 @@ class LibraryVersion(_Loaded):
             ("texts", self.texts),
             ("room", self.room),
             ("messages", self.messages),
+            ("expenses", self.expenses),
         )
         for kind, items in items_by_kind:
             if list(items) != sorted(items):
@@ -1429,6 +1504,13 @@ class LibraryVersion(_Loaded):
         if version is not None and message.version != version:
             raise ContentIdMissing("message", f"{id} version {version}", self.name)
         return message
+
+    def expense(self, id: str) -> Expense:
+        """The one lookup for an expense id; a missing id is `ContentIdMissing` (Story 3.5)."""
+        expense = self.expenses.get(id)
+        if expense is None:
+            raise ContentIdMissing("expense", id, self.name)
+        return expense
 
     def look_ids(self) -> list[str]:
         """The preset looks' ids, `look-1`..`look-6` (FR-10)."""
