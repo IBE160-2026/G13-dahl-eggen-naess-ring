@@ -29,3 +29,41 @@ Brukeren ba om status i BMad og deretter om noe å bygge, og valgte Story 5.2 «
 ### Åpne punkter
 - BSU-saldoen må inn i `goals.net_savings` når både 3.2 og 5.2 er flettet (#352).
 - Implementeringen av 5.2 fortsetter i en ny `bmad-build`-økt fra spec-en i worktreen (sprint-status `ready-for-dev`, ingen eget issue).
+
+## 2026-12-10 kl. 03:40 — Myggsaa
+
+### Oppgave
+Implementere Story 5.2 fra den godkjente spec-en med `bmad-build` i worktreen, og deretter committe og lage PR. Brukeren spurte også om en løkke med `bmad-build-auto` og `/loop` som bygger, tester og merger flere storyer etter hverandre. Løkka ble droppet, og økta tok bare 5.2. Merge gjør gruppa selv.
+
+### Plan
+- `bmad-build` steg 3–5 fra spec-en: [`spec-5-2-get-the-right-messages-each-month.md`](../../.docs/implementation-artifacts/spec-5-2-get-the-right-messages-each-month.md).
+- En subagent implementerte. Jeg sjekket selv diffen mot oppgavene og I/O-matrisen og kjørte testene.
+- Review med tre lag: blind hunter, edge case hunter og verification gap. Rettelsene ble sendt tilbake til den samme subagenten.
+- Før push ble `main` flettet inn (Story 3.2 BSU hadde kommet dit).
+- Tolkninger jeg tok på brukerens vegne, som står i spec-ens Implementation Notes:
+  - Recap-tallet teller ikke hendelseskopien.
+  - `{amount}` i terskelmeldingene er målbeløpet.
+
+### Resultat
+- **Commits på `story/5.2-riktige-meldinger`:**
+  - `f4ca98c`: storyen og review-rettelsene.
+  - `584f40d`: fletten med main. Konfliktene i `content_model.py`, begge `figures.yaml`, EXPERIENCE og `e2e/helpers.ts` var tillegg på samme sted, og begge sider er beholdt.
+  - `79d07f9`: `goals.net_savings` tar med BSU (regel 13). M-008 sier «Sparingen din …» fordi rentesummen nå også har BSU-renten. View-fixturene er dumpet på nytt.
+- **PR #358** «Story 5.2: Riktige meldinger hver måned». Den lukker #309, #346, #347 og #352 ved merge. Den er ikke merget og venter på review fra gruppa.
+- **Review:** 21 funn.
+  - 10 ble rettet, blant annet:
+    - M-002 kom 36 ganger i én gjennomspilling og er nå en engangsmelding.
+    - Det manglet tester for de tre nye konfigurasjonsreglene.
+    - M-010 var for tidlig ute.
+  - 1 ble utsatt, og så løst etter fletten (BSU-renten).
+  - 10 ble avvist.
+  - Loggen står i spec-ens Review Triage Log.
+- **Verifisert før fletten:**
+  - Backend: ruff, lint-imports og `content check` er rene. pytest: 1665 passerte, og 1 feilet på Windows-rettigheten (#340).
+  - Frontend: lint, typecheck og `api:check` er rene. Vitest: 636 av 636 passerte.
+  - e2e: 210 av 210 passerte etter ny kjøring av 11 Firefox-tester som feilet fordi maskinen sov.
+- **Verifisert etter fletten:** 77 tester for telefonen, meldingene og seed, pluss `content check`. CI tar resten.
+- **Testmiljø:** e2e kjørte mot en egen stack, `lifemode-s52` (port 8092, DB 55492), og databasene `lifemode_s52` og `lifemode_s52_test` på den delte Postgres-en (55432). Brukerens `lifemode`-stack ble ikke rørt. Merk at `e2e/helpers.ts` bruker `docker compose exec db`, så e2e mot en annen stack trenger `COMPOSE_PROJECT_NAME`.
+
+### Åpne punkter
+- Utkast-tekstene for meldingene må godkjennes av gruppa (#359).
