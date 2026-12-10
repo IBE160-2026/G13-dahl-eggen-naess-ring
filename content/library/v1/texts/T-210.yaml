@@ -6,4 +6,4 @@ version: 1
 kind: explain
 key: system.savings_cover
 placeholders: []
-text: "Brukskontoen hadde ikke nok til betalingen, så resten ble flyttet automatisk fra sparekontoen."
+text: "Brukskontoen hadde ikke nok, så penger ble flyttet automatisk fra sparekontoen, så langt sparepengene rakk."

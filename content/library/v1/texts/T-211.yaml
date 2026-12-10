@@ -1,6 +1,7 @@
-# «Hvorfor?» (surface 14): the short label of an interest share held by money the
-# automatic transfer from savings moved (system cause `savings_cover`). (Story 3.4.) A
-# draft the group may polish.
+# «Hvorfor?» (surface 14): the short label of an interest share for the system cause
+# `savings_cover`. The key exists because every system cause needs a `share.<name>` text
+# (F10, `EXPLAIN_SHARE_KEYS`); this cause never holds a share, since the cover carries
+# savings' own causes (`carry_parts=True`). (Story 3.4.) A draft the group may polish.
 id: T-211
 version: 1
 kind: explain

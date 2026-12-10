@@ -26,6 +26,7 @@ import {
   FIRST_SUMMARY,
   HUB,
   HUB_VIEW,
+  INTEREST_CHIP,
   LAST_MONTH_VIEW,
   LAST_SUMMARY,
   NONE_ENVELOPE,
@@ -997,6 +998,16 @@ describe("/hjem, the game root", () => {
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
     expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
+  });
+
+  it("a completed life with an interest chip shows it as a button before the summary and the (i)", async () => {
+    // ci-ferdig's savings are 0 at month 60 (Story 3.4), so the chip is put in by hand.
+    const view = { ...COMPLETED_VIEW, hub: { ...COMPLETED_VIEW.hub!, chips: [INTEREST_CHIP] } };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(view) });
+    render(<HjemStatus />);
+    await expectHub("Hjem, desember");
+    const chip = screen.getByRole("button", { name: INTEREST_CHIP.text });
+    expect(screen.getAllByRole("button")).toEqual([chip, SUMMARY(), INFO()]);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {
