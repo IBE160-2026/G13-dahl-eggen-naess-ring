@@ -1541,6 +1541,42 @@ describe("/meny: «Start et nytt liv» (Story 4.6)", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  // Review of #380: a dropped end-early with no chrome line (recap raised, or the check
+  // couldn't reach the server) has nothing to say, so the sheet closes as before.
+  it("a dropped end-early with no line closes the sheet", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockResolvedValue("dropped");
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  // Review of #380: the moved line belongs to the life that failed; a new life drops it.
+  it("the status line drops the failed life's line once another life is in view", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockImplementation(async () => {
+      setGame({
+        envelope: envelope({ ...HUB_VIEW, status: "ended" }),
+        chrome: "Spillet ble endret på en annen enhet.",
+      });
+      return "dropped";
+    });
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    const outside = () =>
+      screen
+        .queryAllByText("Spillet ble endret på en annen enhet.")
+        .filter((line) => line.closest("dialog") === null);
+    expect(outside()).toHaveLength(1);
+    act(() => setGame({ envelope: envelope({ ...SETUP_VIEW, playthrough_id: "another-life" }) }));
+    expect(outside()).toHaveLength(0);
+  });
+
   // Review after merge (2026-12-10): the sheet was only hidden while `newLifeOpen` stayed
   // true, so it came back by itself once a life was active past setup again.
   it("a sheet closed by the life changing doesn't open by itself when a life is active again", async () => {
