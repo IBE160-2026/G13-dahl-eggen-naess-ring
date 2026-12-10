@@ -48,6 +48,29 @@ describe("YearEndScreen (surface 23)", () => {
     expect(teaser).not.toHaveTextContent("Pris");
   });
 
+  it("hints at a waiting follow-up with a sentence only: no post-it, name, age or price (Story 5.5)", () => {
+    const sentence = "Noe du valgte tidligere kan komme tilbake til deg.";
+    show({
+      ...YEAR_END,
+      teaser: {
+        kind: "boomerang",
+        option: null,
+        name: null,
+        age: null,
+        age_text: null,
+        sentence,
+        price: null,
+        price_text: null,
+      },
+    });
+    const teaser = screen.getByRole("region", { name: "Neste" });
+    // Yellow means locked (UX-DR31): the hint has no post-it and names nothing to come.
+    expect(within(teaser).queryByRole("heading")).toBeNull();
+    expect(teaser).toHaveTextContent(sentence);
+    expect(teaser).not.toHaveTextContent("Pris");
+    expect(teaser).not.toHaveTextContent("fra ");
+  });
+
   it("shows the interest chip when the view has one, and no list or teaser when empty", () => {
     show({
       ...YEAR_END,

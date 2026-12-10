@@ -43,6 +43,13 @@ numbers are as before.
 What arrives is appended to the kernel section `messages`' `arrived`, which is never
 rewritten (the phone's row keys are its indexes), and `carried` is replaced. `phone` can't
 write a kernel section, so the arrivals live here and not in its own section (AD-8).
+
+Story 5.5 adds the boomerang follow-ups (FR-46c), proposer kind `follow_up`. After the
+messages, the step schedules each new `FollowUpCandidate` (its delay drawn and stored)
+in the kernel section `follow_ups` (`follow_ups.py`), then picks the month's event in
+`EVENT_ORDER`: a follow-up due by now that fits, else the drawn event. A month a
+follow-up took gets no drawn event. The drawn pool never holds a follow-up (FR-46b «never
+drawn at random»), nor an opener whose longest delay lands past the last active month.
 """
 
 from collections.abc import Callable, Sequence
@@ -55,14 +62,25 @@ from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferA
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import message_slot_key, selection_key
 from app.shared.engine.facts import event_flags_set
-from app.shared.engine.state import GameCore, section, with_section
+from app.shared.engine.follow_ups import (
+    FollowUpCandidate,
+    is_active,
+    opener_drawable,
+    schedule,
+    take_follow_up,
+)
+from app.shared.engine.state import GameCore, age_in_months, section, with_section
 
-# The age in months of game month 1 (January the year the player turns 15).
-FIRST_MONTH_AGE = 15 * 12
-# The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages.
+# The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages,
+# Story 5.5 the boomerang follow-ups.
 EVENT = "event"
 MESSAGE = "message"
-PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE})
+FOLLOW_UP = "follow_up"
+PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE, FOLLOW_UP})
+# Which kind takes the month's event, first that gives one (FR-46c's collision order).
+# The crisis (Story 7.7) and the card warning (Story 7.6) add their kinds here, before
+# `follow_up`, in that order.
+EVENT_ORDER: tuple[str, ...] = (FOLLOW_UP, EVENT)
 
 
 class SelectionError(Exception):
@@ -151,11 +169,6 @@ def open_event(state: BaseModel) -> StoredItem | None:
     return None if chosen else stored
 
 
-def age_in_months(month: int) -> int:
-    """The player's age in months during game month `month`."""
-    return FIRST_MONTH_AGE + month - 1
-
-
 def seen_events(state: BaseModel) -> frozenset[str]:
     """The events chosen earlier in this playthrough, from the choice records."""
     return frozenset(record.event_id for record in event_records(state))
@@ -176,7 +189,9 @@ def eligible_events(
     state: BaseModel, ctx: KernelContext, month: int, candidates: Sequence[Candidate]
 ) -> list[Candidate]:
     """The candidates that may arrive in `month`, one per id, sorted by content id. Only
-    a regular event of the pinned library at the proposed version is a candidate."""
+    a regular event of the pinned library at the proposed version is a candidate. A
+    follow-up never is (it is scheduled, Story 5.5), nor an opener whose longest delay
+    from `month` lands past the last active month."""
     # Content flags through the `content_flags` fact `life` provides, derived flags
     # through their boolean facts (AD-16); the kernel never reads `life` itself.
     flags = event_flags_set(ctx.facts)
@@ -186,6 +201,8 @@ def eligible_events(
         event = ctx.content.events.get(candidate.id)
         if not isinstance(event, Event) or event.version != candidate.version:
             continue
+        if event.is_follow_up or not opener_drawable(event, month, ctx.config.figures):
+            continue
         if event_eligible(event, month, flags, seen):
             kept[candidate.id] = candidate
     return [kept[key] for key in sorted(kept)]
@@ -193,8 +210,7 @@ def eligible_events(
 
 def is_active_month(month: int, ctx: KernelContext) -> bool:
     """Whether game month `month` is one of config's active months; month 1 never is drawn."""
-    calendar_month = (month - 1) % 12 + 1
-    return month > 1 and calendar_month in ctx.config.figures.active_months.value
+    return is_active(ctx.config.figures, month)
 
 
 def message_eligible(
@@ -321,25 +337,60 @@ def select_messages[S: BaseModel](
     return with_section(state, section_after)
 
 
+def _drawn_event[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> tuple[S, StoredItem | None]:
+    """The month's drawn event among the eligible candidates, or None (FR-46b)."""
+    if not is_active_month(month, ctx):
+        return state, None
+    candidates = [c for propose in proposers for c in propose(state, ctx, month)]
+    eligible = eligible_events(state, ctx, month, candidates)
+    if not eligible:
+        return state, None
+    state, index = ctx.draws.draw(state, month, selection_key(EVENT), len(eligible))
+    if not 0 <= index < len(eligible):
+        raise SelectionError(
+            f"month {month}'s stored event draw {index} is outside 0..{len(eligible) - 1}"
+        )
+    return state, eligible[index]
+
+
+def _follow_up_event[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> tuple[S, StoredItem | None]:
+    """The new follow-ups scheduled, then the one that takes `month`, or None (FR-46c)."""
+    candidates = [
+        candidate
+        for propose in proposers
+        for candidate in propose(state, ctx, month)
+        if isinstance(candidate, FollowUpCandidate)
+    ]
+    state = schedule(state, ctx, candidates)
+    state, taken = take_follow_up(state, ctx, month)
+    if taken is None:
+        return state, None
+    return state, StoredItem(id=taken.id, version=taken.version)
+
+
 def select_month[S: BaseModel](
     state: S,
     ctx: KernelContext,
     month: int,
     proposers: Sequence[Propose],
     message_proposers: Sequence[Propose] = (),
+    follow_up_proposers: Sequence[Propose] = (),
 ) -> S:
-    """The selection step for the month just opened: its event, or none (AD-8), and its
-    messages (Story 5.2)."""
+    """The selection step for the month just opened: its messages (Story 5.2), then its
+    event in `EVENT_ORDER`, a follow-up (Story 5.5) or the drawn one, or none (AD-8)."""
     state = select_messages(state, ctx, month, message_proposers)
     event: StoredItem | None = None
-    if is_active_month(month, ctx):
-        candidates = [c for propose in proposers for c in propose(state, ctx, month)]
-        eligible = eligible_events(state, ctx, month, candidates)
-        if eligible:
-            state, index = ctx.draws.draw(state, month, selection_key(EVENT), len(eligible))
-            if not 0 <= index < len(eligible):
-                raise SelectionError(
-                    f"month {month}'s stored event draw {index} is outside 0..{len(eligible) - 1}"
-                )
-            event = eligible[index]
+    for kind in EVENT_ORDER:
+        if kind == FOLLOW_UP:
+            state, event = _follow_up_event(state, ctx, month, follow_up_proposers)
+        elif kind == EVENT:
+            state, event = _drawn_event(state, ctx, month, proposers)
+        else:
+            raise SelectionError(f"the selection step has no event step for kind {kind!r}")
+        if event is not None:
+            break
     return with_section(state, SelectionSection(month=month, event=event))

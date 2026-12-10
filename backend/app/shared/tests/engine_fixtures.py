@@ -324,6 +324,8 @@ YEAR_END_TEXTS: list[tuple[str, str, str]] = [
         for option in UNLOCK_OPTIONS
         for part in ("name", "sentence")
     ),
+    # Story 5.5: the hint while a follow-up waits.
+    ("teaser", "boomerang", "Noe kommer tilbake."),
     ("teaser", "ending", "Snart 20."),
 ]
 
@@ -633,6 +635,28 @@ REGULAR_EVENTS: dict[str, dict[str, Any]] = {
     ),
 }
 
+# A boomerang pair (Story 5.5), as v1's E-006 and E-007 but apart from the drawn events
+# the other tests count on, so a test adds it with `library(extra_events=FOLLOW_UP_PAIR)`:
+# E-010 lends money (the follow-up comes 2-6 months later), E-011 is paid back.
+FOLLOW_UP_PAIR: dict[str, dict[str, Any]] = {
+    "E-010": regular_event(
+        "E-010",
+        regular_option(
+            "Låne bort", money(-750), flag_set("lent_money", "Jonas skylder deg penger.")
+        ),
+        regular_option("Si nei", stress=1, social=-3),
+        age={"from": "15y0m", "to": "19y5m"},
+        boomerang={"pair": "lending", "role": "opener", "delay": {"min": 2, "max": 6}},
+    ),
+    "E-011": regular_event(
+        "E-011",
+        regular_option("Ta imot", money(750), flag_clear("lent_money", "Jonas har betalt.")),
+        regular_option("La ham beholde dem", flag_clear("lent_money", "Du lot ham beholde dem.")),
+        requires_flags=["lent_money"],
+        boomerang={"pair": "lending", "role": "follow_up"},
+    ),
+}
+
 # The room's layers and states (Story 8.1), as v1's `lists.yaml` and `room/`:
 # (id, layer, state, requires, blocks, picture, text, changed).
 ROOM_LAYERS: list[str] = ["moped", "licence", "phone"]
@@ -897,6 +921,7 @@ def library(
     gift: dict[str, Any] | None = None,
     expenses: dict[str, dict[str, Any]] | None = None,
     options: dict[str, dict[str, Any]] | None = None,
+    extra_events: dict[str, dict[str, Any]] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
@@ -913,7 +938,8 @@ def library(
         )
         texts[item.id] = item
     event = _EVENT.validate_python(gift if gift is not None else gift_event())
-    regular = [_EVENT.validate_python(deepcopy(raw)) for raw in REGULAR_EVENTS.values()]
+    raws = {**REGULAR_EVENTS, **(extra_events or {})}
+    regular = [_EVENT.validate_python(deepcopy(raws[id])) for id in sorted(raws)]
     return LibraryVersion(
         name=name,
         manifest=LibraryManifest(config=config_name, frozen=frozen),

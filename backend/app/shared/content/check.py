@@ -42,6 +42,13 @@ placeholder. `expense_errors` is the library-level rule (PRD addendum «Unexpect
 schema»): a library with expenses has at least one general one (no flags, every age), so
 the yearly draw and the fallback always find one. A library with none loads.
 
+A boomerang pair (Story 5.5, #179) must be reachable on the regular schedule: the opener
+has an active month in its age range from which its longest delay lands by the last
+active month (`opener_months`), and the follow-up's age range covers every month its
+opener can make it due in (each such opener month × each delay, the first active month at
+or after: `regular_take_months`). The pushed-out months are only reported
+(`check_runner.follow_up_notes`).
+
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
 right for every nickname the rules allow; texts say «du» or «din» instead.
@@ -84,7 +91,9 @@ from app.shared.engine.content_model import (
     allowed_placeholders,
     text_marker,
 )
+from app.shared.engine.follow_ups import first_active_from, is_active, opener_drawable
 from app.shared.engine.kernel import EffectHandler
+from app.shared.engine.state import LAST_MONTH, age_in_months
 from app.shared.engine.unlocks import offered_options
 
 EffectHandlers = Mapping[str, EffectHandler]
@@ -618,6 +627,82 @@ def _boomerang_errors(event: Event, events: Mapping[str, Event | GiftEvent]) -> 
     return []
 
 
+def opener_months(opener: Event, figures: ConfigFigures) -> list[int]:
+    """The active months an opener can be drawn in by its age range, its longest delay
+    landing by the last active month (Story 5.5); its flags aren't read."""
+    return [
+        month
+        for month in range(1, LAST_MONTH + 1)
+        if is_active(figures, month)
+        and opener.age.from_months <= age_in_months(month) <= opener.age.to_months
+        and opener_drawable(opener, month, figures)
+    ]
+
+
+def regular_take_months(opener: Event, figures: ConfigFigures) -> list[int]:
+    """The months a follow-up of `opener` arrives in on the regular schedule: for each
+    drawable opener month and each delay, the first active month at or after the due
+    month."""
+    delay = opener.boomerang.delay if opener.boomerang is not None else None
+    if delay is None:
+        return []
+    taken = {
+        first_active_from(figures, month + months)
+        for month in opener_months(opener, figures)
+        for months in range(delay.min, delay.max + 1)
+    }
+    return sorted(month for month in taken if month is not None)
+
+
+def _pair_opener(event: Event, events: Mapping[str, Event | GiftEvent]) -> Event | None:
+    """A follow-up's one opener, or None (`_boomerang_errors` reports any other count)."""
+    boomerang = event.boomerang
+    if boomerang is None:
+        return None
+    openers = [
+        other
+        for other in events.values()
+        if isinstance(other, Event)
+        and other.boomerang is not None
+        and other.boomerang.pair == boomerang.pair
+        and other.boomerang.role == "opener"
+    ]
+    return openers[0] if len(openers) == 1 else None
+
+
+def _follow_up_reach_errors(
+    event: Event, events: Mapping[str, Event | GiftEvent], figures: ConfigFigures
+) -> list[str]:
+    """An opener that is never drawable, or a follow-up whose age range misses a month its
+    opener can make it due in (Story 5.5, #179)."""
+    boomerang = event.boomerang
+    if boomerang is None:
+        return []
+    if boomerang.role == "opener":
+        if opener_months(event, figures):
+            return []
+        longest = boomerang.delay.max if boomerang.delay is not None else 0
+        return [
+            f"boomerang.delay: the opener is never drawable: no active month in its age range "
+            f"lets its longest delay ({longest} months) land by the last active month"
+        ]
+    opener = _pair_opener(event, events)
+    if opener is None:
+        return []
+    missed = [
+        month
+        for month in regular_take_months(opener, figures)
+        if not event.age.from_months <= age_in_months(month) <= event.age.to_months
+    ]
+    if not missed:
+        return []
+    months = ", ".join(str(month) for month in missed)
+    return [
+        f"age: {event.age.from_}-{event.age.to} misses month(s) {months}, where it can arrive "
+        f"after its opener {opener.id}"
+    ]
+
+
 def _text_item_errors(item: TextItem, texts: Mapping[str, TextItem]) -> list[str]:
     """A text's placeholders: declared = used, and only those its kind supplies (AD-13);
     and its (kind, key) is used once in the library."""
@@ -954,7 +1039,10 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
             errors += _amount_errors(item, ctx.figures)
         if ctx.lists is not None:
             errors += _name_errors(item, ctx.lists)
-        errors += _boomerang_errors(item, ctx.events)
+        pair_errors = _boomerang_errors(item, ctx.events)
+        errors += pair_errors
+        if not pair_errors and ctx.figures is not None:
+            errors += _follow_up_reach_errors(item, ctx.events, ctx.figures)
         errors += _text_errors(item, ctx.lists)
         errors += _event_placeholder_errors(item)
     elif isinstance(item, GiftEvent):

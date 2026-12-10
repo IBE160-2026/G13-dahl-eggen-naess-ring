@@ -37,9 +37,11 @@ or crisis and holds until continue. Its «Hva endret seg i år» is the view-row
 `year_end.changed`: `view()` builds every slot's rows before the parts and hands them to
 the parts in `vctx.rows`, so `year` lists what other slices add without importing them
 (AD-21). The teaser (FR-15) is a single-winner field: the first row of
-`TEASER_PRECEDENCE` that gives one wins (the next age unlock, then the ending at 20 from
-month 55; Story 5.5 adds the boomerang hint between them). Its age and price are view
-fields beside its text, never placeholders (AD-13).
+`TEASER_PRECEDENCE` that gives one wins (the next age unlock, then, with no unlock left,
+the boomerang hint while a scheduled follow-up waits (Story 5.5), then the ending at 20
+from month 55). Its age and price are view fields beside its text, never placeholders
+(AD-13). The boomerang hint is one generic sentence with no name, age or price, so it is
+no locked post-it (UX-DR31), and it never names a follow-up that hasn't arrived.
 
 The recap (surface 24, Story 4.3): `last_action_at` is the row's `last_played_at`, the
 time of the last applied action (null with no row), so the client can measure a break
@@ -69,6 +71,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
+from app.shared.engine.follow_ups import waiting
 from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
@@ -261,17 +264,20 @@ class FactRow(BaseModel):
     text: str
 
 
-TeaserKind = Literal["unlock", "ending"]
+TeaserKind = Literal["unlock", "boomerang", "ending"]
 
 
 class TeaserView(BaseModel):
-    """What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."""
+    """What comes next (FR-15): the next age unlock, a hint that an earlier choice comes
+    back (Story 5.5), or the ending at 20 (surface 23)."""
 
     kind: TeaserKind
-    # The FR-18 row's option and name, «Mopedlappen»; null for the ending.
+    # The FR-18 row's option and name, «Mopedlappen»; null for the boomerang hint and the
+    # ending.
     option: UnlockOption | None
     name: str | None
-    # The age it opens at, raw and as «fra 16 år»; null for the ending.
+    # The age it opens at, raw and as «fra 16 år»; null for the boomerang hint and the
+    # ending.
     age: int | None
     age_text: str | None
     sentence: str
@@ -395,7 +401,11 @@ def is_year_end(core: GameCore | None, pending: str) -> bool:
 
 
 def _unlock_teaser(
-    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+    goal: LifeGoal | None,
+    state: BaseModel | None,
 ) -> TeaserView | None:
     row = next_unlock(config, month, goal)
     if row is None:
@@ -413,8 +423,35 @@ def _unlock_teaser(
     )
 
 
+def _boomerang_teaser(
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+    goal: LifeGoal | None,
+    state: BaseModel | None,
+) -> TeaserView | None:
+    """A generic hint while a scheduled follow-up waits (Story 5.5): no name, age or
+    price, so nothing that hasn't arrived is shown."""
+    if state is None or not waiting(state):
+        return None
+    return TeaserView(
+        kind="boomerang",
+        option=None,
+        name=None,
+        age=None,
+        age_text=None,
+        sentence=render(library.text(TEASER_TEXTS, "boomerang").text, {}),
+        price=None,
+        price_text=None,
+    )
+
+
 def _ending_teaser(
-    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+    goal: LifeGoal | None,
+    state: BaseModel | None,
 ) -> TeaserView | None:
     if month < ENDING_TEASER_FROM:
         return None
@@ -431,21 +468,29 @@ def _ending_teaser(
 
 
 # The single-winner teaser (AD-21): the first row that gives a teaser wins, else none.
-# Each row reads the pinned library and config, the open month and the life goal.
-TeaserRow = Callable[[LibraryVersion, ConfigVersion, int, LifeGoal | None], TeaserView | None]
+# Each row reads the pinned library and config, the open month, the life goal and the
+# state (None with no playthrough; the boomerang hint reads the follow-up schedule).
+TeaserRow = Callable[
+    [LibraryVersion, ConfigVersion, int, LifeGoal | None, BaseModel | None], TeaserView | None
+]
 TEASER_PRECEDENCE: tuple[tuple[TeaserKind, TeaserRow], ...] = (
     ("unlock", _unlock_teaser),
+    ("boomerang", _boomerang_teaser),
     ("ending", _ending_teaser),
 )
 
 
 def teaser_for(
-    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+    goal: LifeGoal | None,
+    state: BaseModel | None = None,
 ) -> TeaserView | None:
     """The teaser for open month `month` (FR-15): the first row of `TEASER_PRECEDENCE`
     that gives one, or None."""
     for _, row in TEASER_PRECEDENCE:
-        teaser = row(library, config, month, goal)
+        teaser = row(library, config, month, goal, state)
         if teaser is not None:
             return teaser
     return None

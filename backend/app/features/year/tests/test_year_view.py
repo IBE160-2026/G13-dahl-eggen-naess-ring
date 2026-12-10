@@ -10,6 +10,7 @@ import pytest
 
 from app.features.year import contrib
 from app.features.year.engine.view import YearPart
+from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.state import GameCore, new_state, section, with_section
@@ -274,6 +275,37 @@ def test_a_teaser_without_a_price_has_no_have() -> None:
     assert part is not None and part.recap is not None
     assert part.recap.teaser is not None and part.recap.teaser.price is None
     assert part.recap.have is None
+
+
+def test_the_recap_hints_at_a_waiting_follow_up_once_nothing_is_left_to_unlock() -> None:
+    """Story 5.5: a recap in month 56 (nothing left to unlock from 54) with a follow-up
+    waiting shows the boomerang hint; with none waiting the ending; before 54 the unlock."""
+    kernel = _kernel()
+    item = ScheduledFollowUp(id="E-011", version=1, opener="E-010", opened=52, due=58)
+    waiting = FollowUpsSection(items=[item])
+    for month, kind in ((56, "boomerang"), (53, "unlock")):
+        part = _year(kernel, with_section(_state(kernel, month), waiting))
+        assert part is not None and part.recap is not None and part.recap.teaser is not None
+        assert part.recap.teaser.kind == kind, month
+    part = _year(kernel, _state(kernel, 56))
+    assert part is not None and part.recap is not None and part.recap.teaser is not None
+    assert part.recap.teaser.kind == "ending"
+    # The view never carries a follow-up that hasn't arrived (AD-13): not its id, its
+    # opener or its due month, anywhere.
+    shown = view(
+        with_section(_state(kernel, 56), waiting),
+        content_set(),
+        kernel,
+        nickname="Ola",
+        start_versions=("v1", "v1"),
+    ).model_dump_json()
+    assert "E-011" not in shown and "E-010" not in shown and "follow_up" not in shown
+    # The year end passes the state too (built by hand: in play, month 60's opening
+    # drops what still waits, so no December has one waiting with nothing to unlock).
+    arrived = item.model_copy(update={"due": 60})
+    part = _year(kernel, with_section(_state(kernel, 60), FollowUpsSection(items=[arrived])))
+    assert part is not None and part.end is not None and part.end.teaser is not None
+    assert part.end.teaser.kind == "boomerang"
 
 
 def test_no_recap_during_a_setup_step_or_for_a_completed_life() -> None:

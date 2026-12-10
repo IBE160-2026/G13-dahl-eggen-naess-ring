@@ -73,10 +73,11 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
-    # teaser's 23 (Story 4.1), the recap's 7 (Stories 4.3 and 5.2), the phone's (Story 5.1)
-    # and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the hub's two quiet sentences for one
-    # and adds the job view's (`work`), and Story 4.4 the ending's (`ending`).
-    texts = 54 + len(MONEY_TEXTS) + 37 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    # teaser's 24 (Story 4.1; Story 5.5's boomerang hint), the recap's 7 (Stories 4.3 and
+    # 5.2), the phone's (Story 5.1) and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the hub's
+    # two quiet sentences for one and adds the job view's (`work`), and Story 4.4 the
+    # ending's (`ending`).
+    texts = 54 + len(MONEY_TEXTS) + 38 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
@@ -803,6 +804,8 @@ def _text_id(library: dict[str, Any], kind: str, key: str) -> str:
         ("year_end", "wellbeing"),
         ("teaser", "name.moped_licence"),
         ("teaser", "sentence.full_time_job"),
+        # Story 5.5: T-390 in the play libraries.
+        ("teaser", "boomerang"),
         ("teaser", "ending"),
     ],
 )
