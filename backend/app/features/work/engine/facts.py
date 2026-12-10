@@ -23,6 +23,9 @@ the income steps paid:
 - `steady_monthly_wage`: the open month's wage when all three months paid one above 0, else
   None (rule 8's steady wage).
 
+- `planned_costs` (Story 6.1): the open month's placed activities' costs in evening
+  order (`plan.py`); `money`'s goal card pays them on a copy (FR-9c).
+
 Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
 """
 
@@ -33,6 +36,7 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
+from app.features.work.engine.plan import planned_costs as plan_costs
 from app.features.work.engine.summer import pending_summer
 from app.features.work.engine.tax import tax_in, year_taxes
 from app.shared.engine.content_model import FULL_TIME_JOB
@@ -103,3 +107,8 @@ def steady_monthly_wage(state: BaseModel) -> int | None:
     """`steady_monthly_wage`: the open month's wage when all three months paid above 0."""
     wages = last_wages(state)
     return wages[-1] if all(amount > 0 for amount in wages) else None
+
+
+def planned_costs(state: BaseModel) -> tuple[int, ...]:
+    """`planned_costs`: the open month's placed activities' costs, in evening order."""
+    return plan_costs(state)

@@ -28,7 +28,10 @@ action continue owner=kernel
 action end_early owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
+action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
+action remove_activity owner=work plan_action app.features.work.engine.plan.apply_remove_activity
+action repeat_plan owner=work plan_action app.features.work.engine.plan.apply_repeat_plan
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
@@ -58,6 +61,7 @@ fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
 fact has_summer_job order=72 owner=work
+fact planned_costs order=73 owner=work
 fact ending order=80 owner=year
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
@@ -67,6 +71,7 @@ view_part gift owner=life GiftPart
 view_part job owner=work JobPart
 view_part life owner=life LifePart
 view_part phone owner=phone PhonePart
+view_part plan owner=work PlanPart
 view_part room owner=belongings RoomPart
 view_part start owner=life StartPart
 view_part wellbeing owner=life WellbeingPart
@@ -137,6 +142,7 @@ row_slot recap.facts FactRow
 row recap.facts order=10 owner=year app.features.year.engine.view.build_where_row
 row recap.facts order=20 owner=year app.features.year.engine.view.build_current_row
 row recap.facts order=30 owner=phone app.features.phone.engine.view.build_messages_row
+row recap.facts order=40 owner=work app.features.work.engine.plan_view.build_plan_row
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life

@@ -303,3 +303,18 @@ def bsu_withdraw_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> 
     }
     body.update(overrides)
     return body
+
+
+def plan_body(
+    playthrough_id: str, action: dict[str, Any], month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A month-plan request (Story 6.1): `place_activity`, `remove_activity` or
+    `repeat_plan`, with its `plan_version` in `action`."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": action,
+    }
+    body.update(overrides)
+    return body

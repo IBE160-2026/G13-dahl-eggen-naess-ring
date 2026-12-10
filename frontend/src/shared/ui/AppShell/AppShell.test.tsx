@@ -26,13 +26,17 @@ describe("AppShell", () => {
       const links = within(nav).getAllByRole("link");
       expect(links.map((link) => link.textContent?.trim())).toEqual([
         "Hjem",
+        "Plan",
         "Mobil",
         "Jobb",
         "Penger",
       ]);
-      // Never a link to an area that isn't built (Story 3.1); Mobil came with Story 5.1
-      // and Jobb with Story 6.3.
-      expect(links.some((link) => link.getAttribute("href") === "/plan")).toBe(false);
+      // Never a link to an area that isn't built (Story 3.1); Mobil came with Story 5.1,
+      // Jobb with Story 6.3 and Plan, between Hjem and Mobil, with Story 6.1.
+      expect(links.find((link) => link.textContent?.trim() === "Plan")).toHaveAttribute(
+        "href",
+        "/plan",
+      );
       expect(links.find((link) => link.textContent?.trim() === "Jobb")).toHaveAttribute(
         "href",
         "/jobb",
@@ -69,6 +73,38 @@ describe("AppShell", () => {
       </AppShell>,
     );
     expect(screen.getAllByRole("link", { name: "Mobil" })).toHaveLength(2);
+  });
+
+  it("a dot on the Plan tab: bare, hidden from screen readers, «Plan, noe nytt» read", () => {
+    const { rerender } = render(
+      <AppShell tabs={GAME_TABS} current="Hjem" dots={{ Plan: true }}>
+        <h1>Hjem</h1>
+      </AppShell>,
+    );
+    for (const nav of screen.getAllByRole("navigation", { name: "Hovedmeny" })) {
+      const plan = within(nav).getByRole("link", { name: "Plan, noe nytt" });
+      expect(plan).toHaveAttribute("href", "/plan");
+      // The text stays «Plan» (WCAG 2.5.3): the dot has no number and no text.
+      expect(plan).toHaveTextContent(/^Plan$/);
+      const dot = plan.querySelector("[data-dot]");
+      expect(dot).toHaveAttribute("aria-hidden", "true");
+      expect(dot).toBeEmptyDOMElement();
+    }
+    rerender(
+      <AppShell tabs={GAME_TABS} current="Hjem" dots={{ Plan: false }}>
+        <h1>Hjem</h1>
+      </AppShell>,
+    );
+    expect(screen.getAllByRole("link", { name: "Plan" })).toHaveLength(2);
+    expect(document.querySelector("[data-dot]")).toBeNull();
+    // A count wins over a dot on the same tab.
+    rerender(
+      <AppShell tabs={GAME_TABS} current="Hjem" badges={{ Mobil: 2 }} dots={{ Mobil: true }}>
+        <h1>Hjem</h1>
+      </AppShell>,
+    );
+    expect(screen.getAllByRole("link", { name: "Mobil, 2 nye" })).toHaveLength(2);
+    expect(document.querySelector("[data-dot]")).toBeNull();
   });
 
   it("renders the right pane only when given one", () => {

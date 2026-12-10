@@ -42,6 +42,14 @@ placeholder. `expense_errors` is the library-level rule (PRD addendum «Unexpect
 schema»): a library with expenses has at least one general one (no flags, every age), so
 the yearly draw and the fallback always find one. A library with none loads.
 
+An activity (Story 6.1) names a kind from `lists.yaml`'s `activity_kinds`, a mechanism and
+flags from `lists.yaml`, and as its price an `int` figure of the library's config above
+0 kr (or none, for a free activity); its name and description are shown as written, so
+they hold no placeholder. `activity_errors` is the library-level rule (PRD addendum
+«Activity schema», FR-53): a library with activities has at least 5 basic ones, at least
+2 of them free and general (no flags, ages 15-20), so a player with 0 kr can always plan.
+A library with none loads.
+
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
 right for every nickname the rules allow; texts say «du» or «din» instead.
@@ -63,6 +71,7 @@ from app.shared.engine.content_model import (
     GOAL_THRESHOLDS,
     NO_LK20,
     REQUIRED_TEXT_KEYS,
+    Activity,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -101,6 +110,7 @@ Kind = Literal[
     "message",
     "expense",
     "option",
+    "activity",
 ]
 
 MODELS: dict[Kind, type[BaseModel]] = {
@@ -113,6 +123,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "message": Message,
     "expense": Expense,
     "option": OpenOption,
+    "activity": Activity,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -897,6 +908,70 @@ def expense_errors(expenses: Mapping[str, Expense]) -> list[str]:
     ]
 
 
+def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
+    """The kind, the mechanism and the flags are in `lists.yaml`, the price is an `int`
+    figure of the config above 0 kr, and the texts are shown as written (Story 6.1)."""
+    errors = []
+    lists = ctx.lists
+    if lists is not None:
+        if item.kind not in lists.activity_kinds:
+            errors.append(f"kind: {item.kind!r} isn't an activity kind in lists.yaml")
+        if item.mechanism not in lists.mechanisms:
+            errors.append(f"mechanism: {item.mechanism!r} isn't a mechanism in lists.yaml")
+        for where, names in (
+            ("requires_flags", item.requires_flags),
+            ("blocks_flags", item.blocks_flags),
+        ):
+            errors += [
+                f"{where}: {name!r} isn't a flag in lists.yaml"
+                for name in names
+                if name not in lists.flag_names
+            ]
+    if item.price is not None:
+        if item.price not in ConfigFigures.model_fields:
+            errors.append(f"price: {item.price!r} isn't a figure in the config")
+        elif ctx.figures is not None:
+            value = getattr(ctx.figures, item.price).value
+            if isinstance(value, bool) or not isinstance(value, int):
+                errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
+            elif value <= 0:
+                errors.append(
+                    f"price: {item.price!r} must be above 0 kr; a free activity has no price"
+                )
+    for where, text in (("name", item.name), ("description", item.description)):
+        for token in PLACEHOLDER.findall(text):
+            errors.append(
+                f"{where}: an activity's texts are shown as written, "
+                f"so it can't use {{{_placeholder_name(token)}}}"
+            )
+    return errors
+
+
+# FR-53: the library's basic activities, and the free general ones among them.
+ACTIVITY_MIN_BASIC = 5
+ACTIVITY_MIN_FREE = 2
+
+
+def activity_errors(activities: Mapping[str, Activity]) -> list[str]:
+    """The library-level activity rule (Story 6.1, FR-53): a library with activities has
+    at least 5 basic ones, at least 2 of them free with no flags and every age."""
+    if not activities:
+        return []
+    basic = [a for a in activities.values() if a.availability == "basic"]
+    errors = []
+    if len(basic) < ACTIVITY_MIN_BASIC:
+        errors.append(
+            f"the library has {len(basic)} basic activities; it needs at least {ACTIVITY_MIN_BASIC}"
+        )
+    free = [a for a in basic if a.is_free and a.is_general]
+    if len(free) < ACTIVITY_MIN_FREE:
+        errors.append(
+            f"the library has {len(free)} free basic activities with no flags and age "
+            f"15y0m-19y11m; it needs at least {ACTIVITY_MIN_FREE}"
+        )
+    return errors
+
+
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound
 # keeps a content slip from making the check explode.
 ROOM_MAX_LAYER_FLAGS = 10
@@ -980,6 +1055,9 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Expense):
         errors += _expense_errors(item, ctx)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, Activity):
+        errors += _activity_errors(item, ctx)
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, OpenOption):
         item, errors = typed_option_effects(item, ctx.effects)

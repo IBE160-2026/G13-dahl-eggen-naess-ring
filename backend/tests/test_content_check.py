@@ -282,6 +282,43 @@ def test_repo_expenses_are_v1s_five_with_a_general_one_and_none_in_test_v1() -> 
     assert content.libraries["test-v1"].expenses == {}
 
 
+def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() -> None:
+    """Spec 6.1 (#57): A-001-A-007 with the catalogue's kinds, ages, prices and effects,
+    three free and general, in v1 and test-v1."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    for name in ("v1", "test-v1"):
+        library = content.libraries[name]
+        figures = content.configs[library.manifest.config].figures
+        named = {
+            id: (
+                a.kind,
+                a.age.to,
+                getattr(figures, a.price).value if a.price is not None else 0,
+                a.card_payable,
+                a.stress,
+                a.social,
+                a.name,
+            )
+            for id, a in library.activities.items()
+        }
+        assert named == {
+            "A-001": ("friends", "19y11m", 0, False, 0, 4, "Kveld med venner hjemme"),
+            "A-002": ("sport", "19y11m", 0, False, -3, 1, "Tur eller trening ute"),
+            "A-003": ("rest", "19y11m", 0, False, -5, 0, "Slappe av hjemme"),
+            "A-004": ("sport", "17y11m", 40, True, -3, 2, "Svømmehallen"),
+            "A-005": ("friends", "19y11m", 129, True, -1, 4, "Kafé med en venn"),
+            "A-006": ("sport", "19y11m", 349, True, -4, 1, "Treningssenter, én måned"),
+            "A-007": ("sport", "19y11m", 142, True, -3, 3, "Fotballtrening i idrettslaget"),
+        }
+        assert [id for id, a in library.activities.items() if a.is_general and a.is_free] == [
+            "A-001",
+            "A-002",
+            "A-003",
+        ]
+        assert {a.availability for a in library.activities.values()} == {"basic"}
+        assert library.text("recap", "fact.planned").text == "Planlagt"
+
+
 # --- open options (Story 5.4; PRD addendum «Open option schema») ---------------------------
 
 

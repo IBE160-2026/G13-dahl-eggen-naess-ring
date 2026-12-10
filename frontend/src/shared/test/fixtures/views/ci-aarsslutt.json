@@ -348,6 +348,120 @@
       }
     ]
   },
+  "plan": {
+    "activities": [
+      {
+        "cost": 0,
+        "description": "Dere er hjemme hos en av dere og prater, ser en serie eller lager mat sammen.",
+        "id": "A-001",
+        "kind": "friends",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +4",
+        "placed": false,
+        "title": "Kveld med venner hjemme"
+      },
+      {
+        "cost": 0,
+        "description": "En tur i skogen eller en løpetur rundt i nabolaget.",
+        "id": "A-002",
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +1 · Stress −3",
+        "placed": false,
+        "title": "Tur eller trening ute"
+      },
+      {
+        "cost": 0,
+        "description": "En rolig kveld hjemme uten planer.",
+        "id": "A-003",
+        "kind": "rest",
+        "locked_reason": null,
+        "meta": "Gratis · Stress −5",
+        "placed": false,
+        "title": "Slappe av hjemme"
+      },
+      {
+        "cost": 40,
+        "description": "Noen runder i bassenget i svømmehallen, med ungdomsbillett.",
+        "id": "A-004",
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "−40 kr · Sosialt +2 · Stress −3",
+        "placed": false,
+        "title": "Svømmehallen"
+      },
+      {
+        "cost": 129,
+        "description": "En kaffe latte og en kanelbolle med en venn.",
+        "id": "A-005",
+        "kind": "friends",
+        "locked_reason": null,
+        "meta": "−129 kr · Sosialt +4 · Stress −1",
+        "placed": false,
+        "title": "Kafé med en venn"
+      },
+      {
+        "cost": 349,
+        "description": "Et månedskort på treningssenteret, med binding.",
+        "id": "A-006",
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "−349 kr · Sosialt +1 · Stress −4",
+        "placed": false,
+        "title": "Treningssenter, én måned"
+      },
+      {
+        "cost": 142,
+        "description": "Trening med laget i idrettslaget, betalt som en del av årsavgiften.",
+        "id": "A-007",
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "−142 kr · Sosialt +3 · Stress −3",
+        "placed": false,
+        "title": "Fotballtrening i idrettslaget"
+      }
+    ],
+    "evenings": [
+      {
+        "activity": null,
+        "label": "Kveld 1",
+        "meta": null,
+        "slot": 1,
+        "title": "Tom"
+      },
+      {
+        "activity": null,
+        "label": "Kveld 2",
+        "meta": null,
+        "slot": 2,
+        "title": "Tom"
+      },
+      {
+        "activity": null,
+        "label": "Kveld 3",
+        "meta": null,
+        "slot": 3,
+        "title": "Tom"
+      },
+      {
+        "activity": null,
+        "label": "Kveld 4",
+        "meta": null,
+        "slot": 4,
+        "title": "Tom"
+      }
+    ],
+    "free": 4,
+    "locked_line": "Skole tar resten av uka",
+    "locked_reason": null,
+    "not_placed": [],
+    "repeat_text": null,
+    "summary": "4 frie kvelder · 0 planlagt",
+    "title": "Kveldene i desember",
+    "total": 0,
+    "total_label": "Aktivitetene koster",
+    "total_text": "0 kr"
+  },
   "plan_version": 0,
   "playthrough_id": "a8afa85c-5f2e-50ed-8105-fc7e9ad029cb",
   "results": [],
@@ -863,6 +977,11 @@
           "id": "phone.messages",
           "label": "Nye meldinger",
           "text": "0"
+        },
+        {
+          "id": "work.plan",
+          "label": "Planlagt",
+          "text": "0 av 4 frie kvelder"
         }
       ],
       "have": {

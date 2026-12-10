@@ -71,6 +71,8 @@ const PATHS = {
   ),
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   dash: <path d="M6 12h12" />,
+  // The plan's «+ Legg til» and the add list's + (Story 6.1).
+  plus: <path d="M12 5v14M5 12h14" />,
   info: <path d="M12 11v6M12 7.5v.5" />,
   wallet: (
     <>

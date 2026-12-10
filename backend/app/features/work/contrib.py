@@ -13,6 +13,11 @@ before money's BSU line at 10).
 Story 6.4 adds the summer job: `take_job` takes it, the income step pays it, the derived
 flag `has_summer_job` (72) holds its item, and July's note when it was cut or cancelled is
 a line in the month summary (6, after the tax row).
+
+Story 6.1 adds the month plan: the three plan actions (`plan_action=True`, so the pipeline
+checks and raises `plan_version`), the fact `planned_costs` (73), which `money`'s goal card
+pays on a copy, the `plan` view part (`/plan`) and the recap's «Planlagt» row (40, after
+`phone`'s messages at 30).
 """
 
 from app.features.work.engine.facts import (
@@ -20,6 +25,7 @@ from app.features.work.engine.facts import (
     has_full_time_job,
     has_job,
     has_summer_job,
+    planned_costs,
     steady_monthly_wage,
     tax_this_year,
     wage_after_tax,
@@ -32,6 +38,15 @@ from app.features.work.engine.jobs import (
     apply_quit_job,
     apply_take_job,
 )
+from app.features.work.engine.plan import (
+    PlaceActivityAction,
+    RemoveActivityAction,
+    RepeatPlanAction,
+    apply_place_activity,
+    apply_remove_activity,
+    apply_repeat_plan,
+)
+from app.features.work.engine.plan_view import PlanPart, build_plan, build_plan_row
 from app.features.work.engine.section import WorkSection
 from app.features.work.engine.tax import apply_tax
 from app.features.work.engine.view import (
@@ -43,7 +58,7 @@ from app.features.work.engine.view import (
     build_wage_chip,
 )
 from app.shared.engine.kernel import KernelBuilder
-from app.shared.engine.view import HUB_MONTH, HUB_SUMMARY, YEAR_END_MONEY
+from app.shared.engine.view import HUB_MONTH, HUB_SUMMARY, RECAP_FACTS, YEAR_END_MONEY
 
 SECTION_ORDER = 40
 INCOME_ORDER = 10
@@ -63,12 +78,24 @@ TAX_YEAR_ROW_ORDER = 5
 # Story 6.4: the summer job.
 HAS_SUMMER_JOB_FACT_ORDER = 72
 SUMMER_ROW_ORDER = 6
+# Story 6.1: the month plan.
+PLANNED_COSTS_FACT_ORDER = 73
+PLAN_ROW_ORDER = 40
 
 
 def contribute(builder: KernelBuilder) -> None:
     builder.add_state_section("work", WorkSection, SECTION_ORDER)
     builder.add_action(TakeJobAction, apply_take_job, starts_next_month=True)
     builder.add_action(QuitJobAction, apply_quit_job, starts_next_month=True)
+    builder.add_action(
+        PlaceActivityAction, apply_place_activity, starts_next_month=False, plan_action=True
+    )
+    builder.add_action(
+        RemoveActivityAction, apply_remove_activity, starts_next_month=False, plan_action=True
+    )
+    builder.add_action(
+        RepeatPlanAction, apply_repeat_plan, starts_next_month=False, plan_action=True
+    )
     builder.add_month_step("income", INCOME_ORDER, apply_income)
     builder.add_month_step("tax", TAX_ORDER, apply_tax)
     builder.add_fact("has_job", HAS_JOB_FACT_ORDER, has_job)
@@ -79,8 +106,11 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("steady_monthly_wage", STEADY_WAGE_FACT_ORDER, steady_monthly_wage)
     builder.add_fact("tax_this_year", TAX_THIS_YEAR_FACT_ORDER, tax_this_year)
     builder.add_fact("has_summer_job", HAS_SUMMER_JOB_FACT_ORDER, has_summer_job)
+    builder.add_fact("planned_costs", PLANNED_COSTS_FACT_ORDER, planned_costs)
     builder.add_view_part("job", JobPart, build_job)
+    builder.add_view_part("plan", PlanPart, build_plan)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)
     builder.add_row(HUB_SUMMARY, TAX_ROW_ORDER, build_tax_row)
     builder.add_row(HUB_SUMMARY, SUMMER_ROW_ORDER, build_summer_row)
     builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)
+    builder.add_row(RECAP_FACTS, PLAN_ROW_ORDER, build_plan_row)

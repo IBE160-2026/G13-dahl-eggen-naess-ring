@@ -32,7 +32,10 @@ refusal that would hold the player in the month. End early (Story 4.6, FR-43) is
 `gift_done` false, so the pengegave can't be drawn again); otherwise it only sets the
 life `ended`, keeping its month. Any other action goes to the handler its slice
 registered with it, and is `game_ended` on a life that isn't active. A handler
-refuses by raising `ActionRefused` before it changes anything (AD-13).
+refuses by raising `ActionRefused` before it changes anything (AD-13). A plan action
+(Story 6.1, `ActionRegistration.plan_action`) is refused `plan_changed` before its
+handler when its `plan_version` isn't the state's, and raises `plan_version` by 1 after
+its handler succeeds (#123).
 """
 
 from pydantic import BaseModel
@@ -198,7 +201,14 @@ def apply(
     registration = next((a for a in kernel.actions if type(action) is a.model), None)
     if registration is None or registration.handler is None:
         raise TypeError(f"no handler for the action {type(action).__name__}")
+    core = section(state, GameCore)
+    if registration.plan_action and action.plan_version != core.plan_version:  # type: ignore[attr-defined]
+        raise ActionRefused("plan_changed")
     ctx = _context(state, content, seed, kernel)
     after = registration.handler(state, action, ctx)
     check_sections(kernel, state, after, registration.owner, also=frozenset(ctx.effect_owners_run))
+    if registration.plan_action:
+        # Only the pipeline writes `core` (AD-21): the plan changed, so its version rises.
+        core = section(after, GameCore)
+        after = with_section(after, core.model_copy(update={"plan_version": core.plan_version + 1}))
     return after

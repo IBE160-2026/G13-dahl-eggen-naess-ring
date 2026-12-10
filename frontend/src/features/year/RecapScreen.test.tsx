@@ -21,8 +21,9 @@ describe("RecapScreen (surface 24)", () => {
     expect(screen.getByTestId("scene-marker")).toHaveTextContent("Mak");
     const terms = screen.getAllByRole("term").map((term) => term.textContent);
     const values = screen.getAllByRole("definition").map((value) => value.textContent);
-    // «Nye meldinger» (Story 5.2): January gets no message, so it reads 0.
-    expect(terms).toEqual(["Du er her", "Brukskonto", "Nye meldinger"]);
+    // «Nye meldinger» (Story 5.2): January gets no message, so it reads 0. «Planlagt»
+    // (Story 6.1): nothing is planned yet in January's free evenings.
+    expect(terms).toEqual(["Du er her", "Brukskonto", "Nye meldinger", "Planlagt"]);
     expect(values).toEqual(recap.facts.map((fact) => fact.text));
     // «Du er her» reads the calendar's heading, as «Året ›» does.
     expect(values[0]).toBe(HUB_VIEW.calendar!.heading);

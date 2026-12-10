@@ -1,0 +1,14 @@
+# Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-kafe` (#57).
+# The price is config's `price_cafe`, cited there. A draft text the group may polish.
+id: A-005
+version: 1
+availability: basic
+kind: friends
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+price: price_cafe
+card_payable: true
+stress: -1
+social: 4
+name: "Kafé med en venn"
+description: "En kaffe latte og en kanelbolle med en venn."

@@ -1,0 +1,373 @@
+// /plan through the real game store (Story 6.1): the evenings and the add list, placing from
+// the sheet (an evening) and from the list beside it (the first free evening), removing,
+// «Samme kvelder som i <måned>», the locks, the Fritid | Jobb filters, the Plan tab's dot,
+// a stale plan, and the gates that send the player to /hjem. The client's calls are mocked
+// as in Job.test.tsx. jsdom applies no CSS, so both the sheet's opener and the list beside
+// the evenings are in the document here.
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
+import { OTHER_DEVICE_MESSAGE } from "@/shared/api/messages";
+import {
+  APRIL_DONE_VIEW,
+  COMPLETED_VIEW,
+  SETUP_ENVELOPE,
+  envelope,
+} from "@/shared/test/fixtures/envelopes";
+
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+
+const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
+const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
+vi.mock("@/shared/api/client", async () => {
+  const store = await import("@/shared/api/store");
+  const sequenced = async (answer: Promise<GameApiResult>) => {
+    const seq = store.nextSeq();
+    return { ...(await answer), seq };
+  };
+  return {
+    getGame: async () => {
+      await store.actionSettled();
+      const result = await sequenced(getGameAnswer());
+      if (result.kind === "ok" && store.acceptEnvelope(result.data, result.seq)) {
+        store.setChrome(null);
+      }
+      return result;
+    },
+    fetchGame: () => sequenced(getGameAnswer()),
+    postAction: (body: GameRequest) => sequenced(postAction(body)),
+  };
+});
+
+const announce = vi.fn<(message: string) => void>();
+vi.mock("@/shared/ui/LiveRegion/announce", () => ({
+  announce: (message: string) => announce(message),
+  clearAnnouncements: () => {},
+}));
+
+const { PlanStatus } = await import("./PlanStatus");
+const { reset } = await import("@/shared/api/reset");
+
+afterEach(() => {
+  reset();
+  replace.mockReset();
+  getGameAnswer.mockReset();
+  postAction.mockReset();
+  announce.mockReset();
+});
+
+type PlanPart = NonNullable<PlayerView["plan"]>;
+/** toHaveTextContent collapses the view's no-break spaces; so does the expected text here. */
+const plain = (text: string) => text.replace(/\s+/g, " ");
+/** April after its event (ci-hendelse-valgt): four free evenings, nothing planned. */
+const APRIL = APRIL_DONE_VIEW;
+const PLAN = APRIL.plan!;
+const CAFE = PLAN.activities.find((activity) => activity.id === "A-005")!;
+const REST = PLAN.activities.find((activity) => activity.id === "A-003")!;
+
+/** The plan as the engine shows it after Kafé went on `slot`. */
+function withCafe(slot: number, extra: Partial<PlanPart> = {}): PlayerView {
+  return {
+    ...APRIL,
+    state_version: APRIL.state_version + 1,
+    plan_version: APRIL.plan_version + 1,
+    plan: {
+      ...PLAN,
+      summary: "4 frie kvelder · 1 planlagt",
+      free: 3,
+      evenings: PLAN.evenings.map((evening) =>
+        evening.slot === slot
+          ? { ...evening, activity: CAFE.id, title: CAFE.title, meta: CAFE.meta }
+          : evening,
+      ),
+      activities: PLAN.activities.map((activity) =>
+        activity.id === CAFE.id ? { ...activity, placed: true } : activity,
+      ),
+      total: CAFE.cost,
+      total_text: "129 kr",
+      ...extra,
+    },
+  };
+}
+
+const answered = (view: PlayerView) =>
+  ({ kind: "ok", data: envelope(view, { result: { result_id: null, replayed: false } }) }) as const;
+
+async function showPlan(view: PlayerView = APRIL) {
+  getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(view) });
+  render(<PlanStatus />);
+  return screen.findByRole("heading", { level: 1, name: view.plan!.title });
+}
+
+function evenings() {
+  return within(screen.getByRole("list", { name: "Kveldene" }));
+}
+
+/** The add list beside the evenings (from 1100px). */
+function sideList() {
+  return within(screen.getByRole("region", { name: "Legg til en aktivitet" }));
+}
+
+describe("/plan (surface 15)", () => {
+  it("shows the month's free evenings, the locked line and the total under the Plan tab", async () => {
+    await showPlan();
+    expect(document.title).toBe("Plan · LifeMode");
+    expect(screen.getByText("4 frie kvelder · 0 planlagt")).toBeInTheDocument();
+    const rows = evenings().getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Kveld 1TomLegg tilVelg i lista →",
+      "Kveld 2TomLegg tilVelg i lista →",
+      "Kveld 3TomLegg tilVelg i lista →",
+      "Kveld 4TomLegg tilVelg i lista →",
+      "Skole tar resten av uka",
+    ]);
+    expect(screen.getByText("Aktivitetene koster").parentElement).toHaveTextContent(
+      "Aktivitetene koster0 kr",
+    );
+    // The list beside the evenings: every activity with its cost and effect.
+    const titles = sideList()
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent);
+    expect(titles).toEqual(PLAN.activities.map((activity) => activity.title));
+    expect(sideList().getByText(plain(CAFE.meta))).toBeInTheDocument();
+    // The Plan tab is current and carries the dot while free evenings are left.
+    const tab = screen.getAllByRole("link", { name: "Plan, noe nytt" })[0];
+    expect(tab).toHaveAttribute("href", "/plan");
+    expect(tab).toHaveAttribute("aria-current", "page");
+    // Nothing of last month's to place again.
+    expect(screen.queryByRole("button", { name: /^Samme kvelder/ })).toBeNull();
+  });
+
+  it("«Legg til» opens the list in a sheet titled with the evening; + places it there", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(answered(withCafe(2)));
+    await showPlan();
+    await user.click(evenings().getByRole("button", { name: "Legg til, Kveld 2" }));
+    const sheet = await screen.findByRole("dialog", { name: "Kveld 2" });
+    const cafe = within(sheet).getByRole("heading", { level: 3, name: CAFE.title });
+    const add = within(sheet).getByRole("button", { name: "Legg til", description: CAFE.title });
+    expect(cafe).toBeInTheDocument();
+    await user.click(add);
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "place_activity",
+      activity: "A-005",
+      slot: 2,
+      plan_version: APRIL.plan_version,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const row = evenings().getAllByRole("listitem")[1];
+    expect(row).toHaveTextContent(`Kveld 2${CAFE.title}${plain(CAFE.meta)}`);
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Kafé med en venn er lagt på Kveld 2.");
+    // The list marks it placed with a check.
+    expect(sideList().getByText("Planlagt")).toBeInTheDocument();
+    expect(screen.getByText("Aktivitetene koster").parentElement).toHaveTextContent("129 kr");
+  });
+
+  it("+ in the list beside the evenings places on the first free evening", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(answered(withCafe(1)));
+    await showPlan();
+    await user.click(sideList().getByRole("button", { name: "Legg til", description: CAFE.title }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "place_activity",
+      activity: "A-005",
+      slot: null,
+      plan_version: APRIL.plan_version,
+    });
+    const row = await waitFor(() => {
+      const first = evenings().getAllByRole("listitem")[0];
+      expect(first).toHaveTextContent(CAFE.title);
+      return first;
+    });
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  it("× removes the activity, announces the empty evening and focuses its «Legg til»", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(
+      answered({ ...APRIL, state_version: APRIL.state_version + 2, plan_version: 2 }),
+    );
+    await showPlan(withCafe(1));
+    await user.click(
+      evenings().getByRole("button", { name: "Fjern Kafé med en venn fra Kveld 1" }),
+    );
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "remove_activity",
+      slot: 1,
+      plan_version: APRIL.plan_version + 1,
+    });
+    const add = await screen.findByRole("button", { name: "Legg til, Kveld 1" });
+    await waitFor(() => expect(add).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Kveld 1 er tom igjen.");
+  });
+
+  it("from 1100px, where the evening's «Legg til» is hidden, × focuses the list's heading", async () => {
+    const user = userEvent.setup();
+    // jsdom applies no CSS: the evening's «Legg til» reads as hidden, as it is from 1100px.
+    Object.defineProperty(HTMLElement.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: HTMLElement) {
+        return !this.hasAttribute("data-add-slot");
+      },
+    });
+    try {
+      postAction.mockResolvedValue(
+        answered({ ...APRIL, state_version: APRIL.state_version + 2, plan_version: 2 }),
+      );
+      await showPlan(withCafe(1));
+      await user.click(
+        evenings().getByRole("button", { name: "Fjern Kafé med en venn fra Kveld 1" }),
+      );
+      const heading = screen.getByRole("heading", { level: 2, name: "Legg til en aktivitet" });
+      await waitFor(() => expect(heading).toHaveFocus());
+    } finally {
+      delete (HTMLElement.prototype as { checkVisibility?: unknown }).checkVisibility;
+    }
+  });
+
+  it("a locked activity says why: no free evening, or what is missing", async () => {
+    const full = "Alle de frie kveldene er fylt opp. Fjern en aktivitet først.";
+    const view = withCafe(1, {
+      free: 0,
+      activities: PLAN.activities.map((activity) =>
+        activity.id === REST.id
+          ? { ...activity, locked_reason: full }
+          : activity.id === CAFE.id
+            ? { ...activity, placed: true }
+            : { ...activity, locked_reason: "Mangler 249 kr" },
+      ),
+    });
+    await showPlan(view);
+    const rest = sideList().getByRole("button", {
+      name: "Legg til",
+      description: `${full} ${REST.title}`,
+    });
+    expect(rest).toHaveAttribute("aria-disabled", "true");
+    const missing = sideList().getAllByRole("button", {
+      name: "Legg til",
+      description: /^Mangler/,
+    });
+    expect(missing).toHaveLength(PLAN.activities.length - 2);
+    for (const button of missing) expect(button).toHaveAttribute("aria-disabled", "true");
+    // No free evening: the Plan tab has no dot.
+    expect(screen.getAllByRole("link", { name: "Plan" })).toHaveLength(2);
+  });
+
+  it("«Samme kvelder som i mars» sends repeat_plan and lists what didn't fit", async () => {
+    const user = userEvent.setup();
+    const repeated = withCafe(1, {
+      not_placed: [
+        { activity: "A-006", title: "Treningssenter, én måned", text: "Mangler 78 kr." },
+      ],
+    });
+    postAction.mockResolvedValue(answered(repeated));
+    await showPlan({ ...APRIL, plan: { ...PLAN, repeat_text: "Samme kvelder som i mars" } });
+    await user.click(screen.getByRole("button", { name: "Samme kvelder som i mars" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "repeat_plan",
+      plan_version: APRIL.plan_version,
+    });
+    const note = await waitFor(() => {
+      const strong = screen
+        .getAllByText("Treningssenter, én måned")
+        .find((el) => el.tagName === "STRONG");
+      expect(strong).toBeDefined();
+      return strong!;
+    });
+    expect(note.parentElement).toHaveTextContent("Treningssenter, én måned Mangler 78 kr.");
+    expect(announce).toHaveBeenCalledWith(
+      "Planen er fylt ut. 4 frie kvelder · 1 planlagt. 1 aktivitet kom ikke med.",
+    );
+    await waitFor(() => expect(evenings().getAllByRole("listitem")[0]).toHaveFocus());
+  });
+
+  it("a repeat that placed nothing says so and names the list of what didn't fit", async () => {
+    const user = userEvent.setup();
+    const repeated: PlayerView = {
+      ...APRIL,
+      state_version: APRIL.state_version + 1,
+      plan_version: APRIL.plan_version + 1,
+      plan: {
+        ...PLAN,
+        not_placed: [
+          { activity: "A-006", title: "Treningssenter, én måned", text: "Mangler 78 kr." },
+        ],
+      },
+    };
+    postAction.mockResolvedValue(answered(repeated));
+    await showPlan({ ...APRIL, plan: { ...PLAN, repeat_text: "Samme kvelder som i mars" } });
+    await user.click(screen.getByRole("button", { name: "Samme kvelder som i mars" }));
+    const list = await screen.findByRole("list", { name: "Kom ikke med" });
+    expect(list).toHaveTextContent("Treningssenter, én måned Mangler 78 kr.");
+    expect(announce).toHaveBeenCalledWith(`Ingen av aktivitetene kom med. ${PLAN.summary}.`);
+  });
+
+  it("Fritid | Jobb are toggle buttons; Jobb has no shifts until Story 6.7", async () => {
+    const user = userEvent.setup();
+    await showPlan();
+    const leisure = sideList().getByRole("button", { name: "Fritid" });
+    const work = sideList().getByRole("button", { name: "Jobb" });
+    expect(leisure).toHaveAttribute("aria-pressed", "true");
+    expect(work).toHaveAttribute("aria-pressed", "false");
+    await user.click(work);
+    expect(work).toHaveAttribute("aria-pressed", "true");
+    expect(sideList().getByText("Du har ingen jobb ennå.")).toBeInTheDocument();
+    expect(sideList().queryByRole("heading", { level: 3 })).toBeNull();
+  });
+
+  it("with a job, the Jobb filter says there are no shifts this month", async () => {
+    const user = userEvent.setup();
+    const current = { ...COMPLETED_VIEW.job, current: {} } as unknown as PlayerView["job"];
+    await showPlan({ ...APRIL, job: current });
+    await user.click(sideList().getByRole("button", { name: "Jobb" }));
+    expect(sideList().getByText("Ingen vakter denne måneden.")).toBeInTheDocument();
+  });
+
+  it("a stale plan is refused with plan_changed and shows the chrome line", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "plan_changed", message: "Planen er endret.", state: withCafe(1) } as never,
+    });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(APRIL) });
+    await showPlan();
+    await user.click(sideList().getByRole("button", { name: "Legg til", description: REST.title }));
+    expect(await screen.findByText(OTHER_DEVICE_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("a finished life locks every control with the engine's reason", async () => {
+    const reason = "Livet er ferdig, så du kan ikke planlegge kveldene.";
+    const view = withCafe(1, {
+      locked_reason: reason,
+      repeat_text: "Samme kvelder som i mars",
+      activities: PLAN.activities.map((activity) => ({ ...activity, locked_reason: reason })),
+    });
+    await showPlan(view);
+    expect(
+      evenings().getByRole("button", { name: "Fjern Kafé med en venn fra Kveld 1" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Samme kvelder som i mars" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    for (const button of sideList().getAllByRole("button", { name: "Legg til" })) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+    // The empty evenings' «Legg til» is locked too, and the Plan tab has no dot.
+    expect(evenings().getByRole("button", { name: "Legg til, Kveld 2" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getAllByRole("link", { name: "Plan" })).toHaveLength(2);
+  });
+
+  it("sends the player to /hjem under a full-screen gate", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    render(<PlanStatus />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
+  });
+});
