@@ -31,10 +31,12 @@ CI_LIBRARY = "test-v1"
 CI_GOAL: LifeGoal = "save_big"
 # «Lilla genser», as the hand-written fixtures had it.
 CI_LOOK = "look-4"
-# «Spar halvparten, bruk resten»: it leaves the current account at 0, so an event's paid
-# option is locked with its «Mangler» text.
+# «Spar halvparten, bruk resten»: it leaves the current account at 0 and 9 500 kr in
+# savings. Since Story 3.4 savings pay for an option the current account can't (FR-45), so
+# April's repair is pickable from savings, not locked.
 CI_GIFT_OPTION = 1
-# The CI users' seed, picked so that April draws an event with a locked option.
+# The CI users' seed, picked so that April draws an event with a paid option (locked
+# before Story 3.4, pickable from savings since).
 CI_SEED = 28
 # The examiner users' seed.
 EXAMINER_SEED = 20_261_207
@@ -148,9 +150,10 @@ CI_SISTE = (
 CI_FERDIG = (*CI_SISTE, *continues(1))
 # Story 3.3: from month 37 the mobile and the ticket are charged, and the monthly costs
 # the event options started are charged from the month after each pick, all by FR-45's
-# row `always`. Savings cover comes with Story 3.4, so until then the current account at
-# month 60 is below 0 while savings still hold money (the spec's «Interim until 3.4»).
-CI_LAST_BALANCE = -65_596
+# row `always`. Story 3.4: savings cover them as far as they reach, so the current account
+# stays at 0 until savings are empty, and only then goes below 0; at month 60 savings are
+# 0 (`backend/tests/test_savings_cover.py` replays the run and checks it after every step).
+CI_LAST_BALANCE = -55_668
 
 CI_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
@@ -246,9 +249,13 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
 
 # Story 3.3: the rule picks the first option that isn't locked, and a monthly cost is never
 # locked, so these lives pay costs from the month after the pick, and from 18 the mobile
-# and the ticket. With no savings cover until Story 3.4 the current account goes below 0
-# while savings hold money, so the users past their first costs have an open balance
-# range, and savings must stay at 0 or more, until 3.4 brings back (0, None).
+# and the ticket. Story 3.4: savings cover what the current account can't, and an option
+# savings can pay is no longer locked, so the rule spends savings on paid options too.
+# Their run (`backend/tests/test_savings_cover.py`) empties savings before month 30, so
+# `midt-i-livet` and `siste-maned` end below 0 with savings at 0: their balance range
+# stays open, and savings must stay at 0 or more. FR-45's invariant (below 0 only with
+# savings at 0) is checked after every step of that replay. `hendelse-venter` stops
+# before any cost, so its balance stays at 0 or more.
 
 EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
