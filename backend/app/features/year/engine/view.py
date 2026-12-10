@@ -23,9 +23,10 @@ ledger's `year_months` (a closed month, the open month with its running totals, 
 the ledger's `year_totals` with the month it counts from when an earlier month is
 `unknown`; `life`, the months played at each age 15-19, counting the open month; and
 `unlocks`, the FR-18 table's rows for the player's goal (`unlock_rows`), each `open` once
-its month has come. A month's figures are in, out, tax, interest earned and interest
-charged, each raw and as a signed text from `format_signed_kroner`. After month 60 the
-life is completed and month 60 is closed, so everything is game year 5.
+the month it opens has come (`opens_at`, Story 5.3: the earlier of its month and its
+first offer month, as the teaser reads it). A month's figures are in, out, tax, interest
+earned and interest charged, each raw and as a signed text from `format_signed_kroner`.
+After month 60 the life is completed and month 60 is closed, so everything is game year 5.
 
 The recap (surface 24, Story 4.3): `recap` is non-null for an active life whose `pending`
 isn't a setup step, the same rule by which the client raises it (a setup step would reveal
@@ -59,7 +60,7 @@ from app.shared.engine.format import (
 )
 from app.shared.engine.ledger import LedgerSection, flow_total, year_months, year_totals
 from app.shared.engine.state import LAST_MONTH, GameCore, section
-from app.shared.engine.unlocks import unlock_rows
+from app.shared.engine.unlocks import opens_at, unlock_rows
 from app.shared.engine.view import (
     MONTHS_PER_YEAR,
     RECAP_FACTS,
@@ -191,7 +192,7 @@ class YearUnlock(BaseModel):
     # Raw kroner and «12 000 kr» when the row has a price, else null.
     price: int | None
     price_text: str | None
-    # The row's month has come (row month ≤ the open month).
+    # The month it opens has come (`opens_at(row)` ≤ the open month, Story 5.3).
     open: bool
 
 
@@ -326,7 +327,7 @@ def _unlocks(
                 age_text=TEASER_AGE.format(age=row.age),
                 price=price,
                 price_text=format_kroner(price) if price is not None else None,
-                open=row.month <= month,
+                open=opens_at(row) <= month,
             )
         )
     return shown
