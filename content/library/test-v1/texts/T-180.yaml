@@ -1,0 +1,8 @@
+# Surface 24, the recap (Story 5.2): the label of the row with the count of messages that
+# arrived this month; the count is the engine's. A draft the group may polish.
+id: T-180
+version: 1
+kind: recap
+key: fact.messages
+placeholders: []
+text: "Nye meldinger"

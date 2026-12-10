@@ -39,9 +39,11 @@ The month loop calls `close_month(M)` as the last step of closing month M (AD-4,
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
 `open_month(M + 1)` starts the next month's empty totals.
 
-`year_totals` (Story 4.1) is the one place that sums months, and `year_months` (Story 4.2)
-the one place that reads them one by one: the year end and `/aaret` read a calendar year's
-totals from them, never adding or picking months their own way.
+`year_totals` (Story 4.1) is the one place that sums a year's months, and `year_months`
+(Story 4.2) the one place that reads them one by one: the year end and `/aaret` read a
+calendar year's totals from them, never adding or picking months their own way.
+`interest_earned_so_far` (Story 5.2) sums the interest earned over every month for the
+phone's savings-interest message.
 
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying or moving more than the source holds is a bug, not a refusal:
@@ -440,6 +442,17 @@ def year_months(state: BaseModel, month: int) -> list[YearMonthTotals]:
         else:
             months.append(YearMonthTotals(game_month, "later", None))
     return months
+
+
+def interest_earned_so_far(state: BaseModel) -> int:
+    """The interest earned in the playthrough so far, in kroner (Story 5.2): `interest`
+    `earned` summed over every closed month, plus the open month's running totals while it
+    isn't closed. A month closed before the totals were kept isn't counted."""
+    ledger = section(state, LedgerSection)
+    rows = [closed.totals for closed in ledger.closed]
+    if ledger.month >= 1 and not any(closed.month == ledger.month for closed in ledger.closed):
+        rows.append(ledger.totals)
+    return sum(totals.get("interest", {}).get("earned", 0) for totals in rows)
 
 
 def flow_total(totals: Mapping[str, Mapping[str, int]], flow_class: FlowClass) -> int:

@@ -1,7 +1,8 @@
-# An info message from Emma (FR-54, Story 5.1). Prepared content: Story 5.2 decides when
-# it arrives. A draft the group may polish.
+# An info message from Emma (FR-54, Story 5.1). Drawn once, while at school
+# (Story 5.2). A draft the group may polish.
 id: M-002
 version: 1
 kind: info
 sender: emma
 text: "Hei {nickname}! Så du at kantina har pizza på fredag?"
+arrival: {type: drawn, age: {from: 15y0m, to: 18y5m}, once: true}

@@ -1,6 +1,7 @@
 // The phone (spec 5.1): surfaces 09 (toast), 10 (inbox) and 11 (thread), in all three
-// browsers against the compose stack. Messages arrive only with Story 5.2, so the test
-// stores them with `prepareMessages` (psql, as `prepareEvent`). Sign up, pick a goal and a
+// browsers against the compose stack. Month 1 gets no drawn messages, and from month 2
+// the selection step (Story 5.2) draws them, so the test fixes each month's messages with
+// `prepareMessages` (psql, as `prepareEvent`). Sign up, pick a goal and a
 // look, save the whole pengegave and close its result; under the start gates /mobil sends
 // the player to /hjem. January's hub has nothing new: the sticker reads «Mobil». Two
 // messages are stored for January and the page reloaded: below 1100 px the toast comes
@@ -9,8 +10,9 @@
 // the toast closes it with focus on «Denne måneden», and a reload brings it back. The toast
 // opens the thread; back in the inbox that row has lost its dot and the counts are one
 // less, and a reload restores both. An unknown key shows the not-found text. A row in the
-// pane opens the thread in the centre column. Next month the two sit under «Tidligere»
-// with no mark, and a third stored for February is the only new one. Every phone screen is
+// pane opens the thread in the centre column. Next month (its drawn messages replaced) the
+// two sit under «Tidligere» with no mark, and a third stored for February is the only new
+// one. Every phone screen is
 // checked at every width with axe, for horizontal scroll and for the one live region.
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -184,8 +186,7 @@ test("the inbox, the thread and the toast, with marks that live in the page only
   await page.goto("/hjem");
   await page.getByRole("button", { name: /Fortsett til februar/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, februar" })).toBeFocused();
-  await expect(sticker(page)).toHaveAccessibleName("Mobil");
-  await expect(page.getByTestId("message-toast")).toHaveCount(0);
+  // February's drawn and bank messages (Story 5.2) are replaced by the three prepared.
   prepareMessages(email, [FIRST, SECOND, THIRD]);
   await page.goto("/mobil");
   await expect(page.getByRole("heading", { level: 1, name: "Meldinger" })).toBeFocused();

@@ -1,7 +1,7 @@
-# An info message from the bank (FR-54, Story 5.1). Prepared content: Story 5.2 decides
-# when it arrives. A draft the group may polish.
+# An info message from the bank (FR-54, Story 5.1). Drawn once (Story 5.2). A draft the group may polish.
 id: M-003
 version: 1
 kind: info
 sender: bank
 text: "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: true}

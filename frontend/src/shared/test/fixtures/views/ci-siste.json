@@ -147,6 +147,18 @@
     "new_heading": "Nye i desember",
     "rows": [
       {
+        "key": "m37-6",
+        "kind": "info",
+        "month": 37,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Nå som du er 18, skriver du under på avtaler selv. Spør meg hvis du lurer på noe."
+      },
+      {
         "key": "e28-E-002",
         "kind": "event",
         "month": 28,
@@ -169,6 +181,18 @@
         "sender_initial": "E",
         "sender_name": "Emma",
         "text": "Festival? Alle skal! Dagspass eller alle dagene, du bestemmer."
+      },
+      {
+        "key": "m18-5",
+        "kind": "info",
+        "month": 18,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Jeg har fått sommerjobb på kafeen! Det er visst plass til flere."
       },
       {
         "key": "e16-E-010",
@@ -205,6 +229,66 @@
         "sender_initial": "J",
         "sender_name": "Jonas",
         "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
+      },
+      {
+        "key": "m5-4",
+        "kind": "info",
+        "month": 5,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "sender_colour": "emma",
+        "sender_initial": "E",
+        "sender_name": "Emma",
+        "text": "Hei Mak! Så du at kantina har pizza på fredag?"
+      },
+      {
+        "key": "m4-2",
+        "kind": "info",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Sparekontoen har gitt deg 69 kr i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
+      },
+      {
+        "key": "m4-3",
+        "kind": "info",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."
+      },
+      {
+        "key": "m3-1",
+        "kind": "info",
+        "month": 3,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Vi betaler mobilen din til du fyller 18."
+      },
+      {
+        "key": "m2-0",
+        "kind": "info",
+        "month": 2,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Har du testet det nye spillet? Det er gratis denne helgen."
       }
     ]
   },
@@ -715,6 +799,11 @@
           "id": "year.current",
           "label": "Brukskonto",
           "text": "0 kr"
+        },
+        {
+          "id": "phone.messages",
+          "label": "Nye meldinger",
+          "text": "0"
         }
       ],
       "have": null,

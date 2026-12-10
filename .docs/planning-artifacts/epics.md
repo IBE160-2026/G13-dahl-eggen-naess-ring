@@ -1650,6 +1650,8 @@ So that the phone feels alive without flooding me (FR-55).
 **And** each message's arrival month and `new` flag are in the view (AD-13), and the recap from Story 4.3 says how many messages arrived this month (FR-16)
 **And** when savings pass several thresholds in one month, all of them count as passed and only the highest sends a message, and a bank message moved to next month is dropped if a higher one replaces it
 
+**As built (2026-12-09):** the messages that arrive live in the kernel section `messages` (`arrived`, append-only, and `carried` for bank messages that didn't fit), written only by the selection step; `phone` has no section of its own. At most `info_messages_per_month` (1) info messages arrive a month, in the slots the bank messages and invitations left free. The recap's «Nye meldinger» counts the stored messages that arrived this month and leaves out the event copy.
+
 ### Story 5.3: Unlock options as I grow up
 
 **Tier:** Core

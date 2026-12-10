@@ -62,11 +62,11 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
-    # teaser's 23 (Story 4.1), the recap's 6 (Story 4.3), the phone's (Story 5.1) and
-    # «Hvorfor?»'s (Story 9.1).
-    texts = 55 + len(MONEY_TEXTS) + 36 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    # teaser's 23 (Story 4.1), the recap's 7 (Stories 4.3 and 5.2), the phone's (Story 5.1)
+    # and «Hvorfor?»'s (Story 9.1).
+    texts = 55 + len(MONEY_TEXTS) + 37 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
-    assert list(library.messages) == ["M-001"]
+    assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
@@ -1248,11 +1248,12 @@ def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
 
 
 def test_messages_load_in_id_order(tree: Tree) -> None:
-    first = tree.library["messages"]["M-001"]
-    tree.library["messages"] = {"M-002": first | {"id": "M-002"}, "M-001": first}
+    messages = tree.library["messages"]
+    first = messages["M-001"]
+    tree.library["messages"] = {"M-010": first | {"id": "M-010"}, **messages}
     library = load_content(tree.write(), EFFECTS).libraries["v1"]
-    assert list(library.messages) == ["M-001", "M-002"]
-    assert library.message("M-002").sender == "emma"
+    assert list(library.messages) == [*(f"M-00{n}" for n in range(1, 7)), "M-010"]
+    assert library.message("M-010").sender == "emma"
     with pytest.raises(ContentIdMissing):
         library.message("M-404")
 
@@ -1267,25 +1268,75 @@ def test_a_message_change_changes_the_fingerprint_and_a_text_change_doesnt(
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
 
 
-def test_a_library_with_no_messages_needs_no_messages_folder(tree: Tree) -> None:
+def test_a_library_with_no_messages_lacks_the_bank_messages(tree: Tree) -> None:
+    """Story 5.2: every library needs one message per goal 1 threshold and the
+    savings-interest message, so even a library with no `messages/` fails."""
     tree.library["messages"] = {}
-    assert load_content(tree.write(), EFFECTS).libraries["v1"].messages == {}
+    assert errors_of(tree) == [
+        f"library/v1/messages: goal_threshold {t}: needs exactly one message, found 0 (none)"
+        for t in (25, 50, 75, 100)
+    ] + ["library/v1/messages: savings_interest: needs exactly one message, found 0 (none)"]
+
+
+def test_two_messages_for_one_threshold_and_none_for_another_fail(tree: Tree) -> None:
+    messages = tree.library["messages"]
+    messages["M-003"]["arrival"] = {"type": "goal_threshold", "threshold": 25}
+    messages["M-007"] = messages["M-006"] | {"id": "M-007"}
+    assert errors_of(tree) == [
+        "library/v1/messages: goal_threshold 25: needs exactly one message, found 2 (M-002, M-003)",
+        "library/v1/messages: goal_threshold 50: needs exactly one message, found 0 (none)",
+        "library/v1/messages: savings_interest: needs exactly one message, found 2 (M-006, M-007)",
+    ]
+
+
+def test_a_drawn_message_cant_use_amount(tree: Tree) -> None:
+    """Only the bank's two arrivals store `{amount}`; the check names the file."""
+    tree.library["messages"]["M-001"]["text"] = "Hei {nickname}, du har {amount}."
+    assert errors_of(tree) == [
+        "library/v1/messages/M-001.yaml: text: a drawn message can't use {amount} "
+        "(allowed: month, nickname)"
+    ]
+
+
+def test_a_bank_message_may_use_amount_but_not_another_placeholder(tree: Tree) -> None:
+    tree.library["messages"]["M-002"]["text"] = "{amount} til {nickname} i {month}, {rate}."
+    assert errors_of(tree) == [
+        "library/v1/messages/M-002.yaml: text: a goal_threshold message can't use {rate} "
+        "(allowed: amount, month, nickname)"
+    ]
+
+
+def test_a_drawn_messages_flags_are_listed_and_its_arrival_is_typed(tree: Tree) -> None:
+    messages = tree.library["messages"]
+    messages["M-001"]["arrival"] = {
+        "type": "drawn",
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "requires_flags": ["nope"],
+        "once": True,
+    }
+    messages["M-002"]["arrival"] = {"type": "goal_threshold", "threshold": 30}
+    errors = errors_of(tree)
+    assert errors[0] == (
+        "library/v1/messages/M-001.yaml: arrival.requires_flags: 'nope' isn't a flag in lists.yaml"
+    )
+    assert errors[1].startswith("library/v1/messages/M-002.yaml: arrival.goal_threshold.threshold")
+    assert len(errors) == 2
 
 
 def test_a_message_names_a_listed_sender_and_a_known_kind(tree: Tree) -> None:
     first = tree.library["messages"]["M-001"]
     tree.library["messages"] |= {
-        "M-002": first | {"id": "M-002", "sender": "nobody"},
-        "M-003": first | {"id": "M-003", "kind": "gossip"},
-        "M-004": first | {"id": "M-005"},
+        "M-012": first | {"id": "M-012", "sender": "nobody"},
+        "M-013": first | {"id": "M-013", "kind": "gossip"},
+        "M-014": first | {"id": "M-015"},
     }
     errors = errors_of(tree)
     assert errors[0] == (
-        "library/v1/messages/M-002.yaml: sender: 'nobody' isn't a sender in lists.yaml"
+        "library/v1/messages/M-012.yaml: sender: 'nobody' isn't a sender in lists.yaml"
     )
-    assert errors[1].startswith("library/v1/messages/M-003.yaml: kind: ")
+    assert errors[1].startswith("library/v1/messages/M-013.yaml: kind: ")
     assert errors[2] == (
-        "library/v1/messages/M-004.yaml: id: 'M-005' doesn't match the file name 'M-004'"
+        "library/v1/messages/M-014.yaml: id: 'M-015' doesn't match the file name 'M-014'"
     )
     assert len(errors) == 3
 

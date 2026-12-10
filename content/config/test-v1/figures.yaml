@@ -151,6 +151,32 @@ bsu_interest_rate:
   seen: 2026-12-07
   status: settled
 
+# --- messages (FR-55, Story 5.2) --------------------------------------------------
+# How many new messages arrive a month (offers and the event copy don't count), how many
+# of them may be info messages, and the interest earned so far that the one
+# savings-interest message waits for (it is sent once the sum is above it).
+
+messages_per_month:
+  value: 3
+  rule_set_row: Messages a month
+  source: "Game design, tuning (PRD FR-55, OQ-8): at most 3 new a month"
+  seen: 2026-12-09
+  status: tuning
+
+info_messages_per_month:
+  value: 1
+  rule_set_row: Messages a month
+  source: "Game design, tuning (PRD FR-55, OQ-8): at most 1 info message a month, so one-off messages spread over the years (decided 2026-12-09, Story 5.2)"
+  seen: 2026-12-09
+  status: tuning
+
+interest_message_threshold:
+  value: 50
+  rule_set_row: Savings interest message
+  source: "PRD FR-55: one savings-interest message the first month the interest earned passes 50 kr"
+  seen: 2026-12-09
+  status: tuning
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

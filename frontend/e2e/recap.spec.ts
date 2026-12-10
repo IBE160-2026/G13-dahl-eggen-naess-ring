@@ -69,9 +69,11 @@ test("a login opens an active life on the recap, and its button leads to the hub
   await expect(page).toHaveTitle(`${RECAP} · LifeMode`);
   await expect(page.getByText("Alt er som da du gikk.")).toBeVisible();
   // The facts card: where the player is and the current account (the gift is all saved).
-  await expect(page.getByRole("term")).toHaveText(["Du er her", "Brukskonto"]);
+  await expect(page.getByRole("term")).toHaveText(["Du er her", "Brukskonto", "Nye meldinger"]);
   await expect(page.getByRole("definition").first()).toHaveText("Januar · 15 år · 2026");
   await expect(page.getByRole("definition").nth(1)).toHaveText(/^0\s+kr$/);
+  // Month 1 gets no messages (Story 5.2).
+  await expect(page.getByRole("definition").nth(2)).toHaveText("0");
   await expect(page.getByRole("region", { name: "Neste" })).toBeVisible();
   // Full screen: no tabs, «Meny» reachable.
   await expect(page.getByRole("navigation")).toHaveCount(0);

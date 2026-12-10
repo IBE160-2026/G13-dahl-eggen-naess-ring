@@ -1,10 +1,11 @@
-"""The inbox (FR-54, AD-8, AD-13, Story 5.1): the `phone` view part, row by row of the
-spec's I/O matrix, on a test kernel with the `phone` slice alone.
+"""The inbox (FR-54, AD-8, AD-13, Stories 5.1 and 5.2): the `phone` view part, row by row
+of the spec's I/O matrix, on a test kernel with the `phone` slice alone.
 
-The slice reads kernel sections only (the core, the choice records and the month's
-selection), so no stub slice is needed. Messages arrive only through tests in 5.1: the
-tests write `PhoneSection` as Story 5.2's selection step will. The library is the engine
-fixtures', with a sender put on E-004 (Ida) for the event copy.
+The slice reads kernel sections only (the core, the choice records, the month's selection
+and the arrived messages), so no stub slice is needed. These tests write the kernel's
+`messages` section as the selection step does (the step itself is tested in
+`shared/tests/test_messages.py`, the proposers in `test_proposers.py`). The library is
+the engine fixtures', with a sender put on E-004 (Ida) for the event copy.
 """
 
 import uuid
@@ -13,8 +14,7 @@ from typing import Any
 import pytest
 
 from app.features.phone import contrib
-from app.features.phone.engine.section import ArrivedMessage, PhoneSection
-from app.features.phone.engine.view import PhonePart
+from app.features.phone.engine.view import PhonePart, build_messages_row
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import (
     ContentIdMissing,
@@ -24,7 +24,10 @@ from app.shared.engine.content_model import (
     Message,
     Sender,
 )
+from app.shared.engine.context import ViewContext
+from app.shared.engine.facts import default_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
+from app.shared.engine.selection import ArrivedMessage, MessagesSection
 from app.shared.engine.state import CORE, GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import config, library, with_event
@@ -63,7 +66,7 @@ def _state(month: int = 4, *stored: ArrivedMessage) -> Any:
     )
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"current_month": month}))
-    return with_section(state, PhoneSection(messages=list(stored)))
+    return with_section(state, MessagesSection(arrived=list(stored)))
 
 
 def _arrived(id: str, month: int, **params: str) -> ArrivedMessage:
@@ -88,6 +91,20 @@ def _phone(state: Any, content: ContentSet | None = None) -> PhonePart:
     phone = shown.phone  # type: ignore[attr-defined]
     assert isinstance(phone, PhonePart)
     return phone
+
+
+def _vctx(state: Any) -> ViewContext:
+    content = _content()
+    return ViewContext(
+        state=state,
+        content=content.libraries["v1"] if state is not None else None,
+        config=content.configs["v1"] if state is not None else None,
+        facts=default_facts(),
+        nickname="Ola",
+        start_content=None,
+        start_config=None,
+        pending="none",
+    )
 
 
 def _keys(phone: PhonePart) -> list[tuple[str, bool]]:
@@ -125,17 +142,17 @@ def test_two_new_this_month_and_one_earlier() -> None:
     assert (bank.month, bank.month_label, bank.month_name) == (3, "mar", "mars")
 
 
-def test_the_open_events_copy_comes_first_and_is_never_stored() -> None:
-    """Open event E-004 (sender Ida): the first row, Ida «I» in the friend colour, with
-    the sender text; `phone` stays empty."""
+def test_the_open_events_copy_comes_after_the_stored_messages_and_is_never_stored() -> None:
+    """Open event E-004 (sender Ida): after the month's stored messages (Story 5.2's toast
+    order), Ida «I» in the friend colour, with the sender text; nothing is stored."""
     state = with_event(_state(4, _arrived("M-001", 4)), "E-004")
     phone = _phone(state)
-    assert _keys(phone) == [("e4-E-004", True), ("m4-0", True)]
-    copy = phone.rows[0]
+    assert _keys(phone) == [("m4-0", True), ("e4-E-004", True)]
+    copy = phone.rows[1]
     assert copy.kind == "event"
     assert (copy.sender_name, copy.sender_initial, copy.sender_colour) == ("Ida", "I", "friend")
     assert copy.text == "Har du sett siste episode, Ola?"
-    assert section(state, PhoneSection).messages == [_arrived("M-001", 4)]
+    assert section(state, MessagesSection).arrived == [_arrived("M-001", 4)]
 
 
 def test_a_chosen_events_copy_stays_in_its_month() -> None:
@@ -211,8 +228,14 @@ def test_a_repeated_message_id_gets_its_own_key() -> None:
 
 
 def test_sender_colours_follow_the_sender_kind() -> None:
-    boss = Message(id="M-010", version=1, kind="info", sender="boss", text="Ny vakt?")
-    jonas = Message(id="M-011", version=1, kind="info", sender="jonas", text="Gaming?")
+    arrival = {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": True}
+    boss, jonas = (
+        Message.model_validate(
+            {"id": id, "version": 1, "kind": "info", "sender": sender, "text": text}
+            | {"arrival": arrival}
+        )
+        for id, sender, text in (("M-010", "boss", "Ny vakt?"), ("M-011", "jonas", "Gaming?"))
+    )
     state = _state(4, _arrived("M-010", 4), _arrived("M-011", 4))
     rows = _phone(state, _content(_library(**{"M-010": boss, "M-011": jonas}))).rows
     assert [(row.sender_name, row.sender_initial, row.sender_colour) for row in rows] == [
@@ -226,10 +249,48 @@ def test_a_stored_message_the_library_lacks_is_content_id_missing() -> None:
         _phone(_state(4, _arrived("M-404", 4)))
 
 
-def test_a_document_from_before_story_5_1_loads_with_an_empty_phone() -> None:
-    """Old state: no `phone` key in the document, and no upgrade step (no schema bump)."""
+def test_a_stored_version_the_library_doesnt_have_is_content_id_missing() -> None:
+    """Story 5.2: a stored message at another version than the library's is the same
+    error as a missing id, never a render with the wrong placeholders."""
+    stored = ArrivedMessage(id="M-001", version=2, month=4)
+    with pytest.raises(ContentIdMissing, match="M-001 version 2"):
+        _phone(_state(4, stored))
+
+
+def test_a_bank_message_renders_its_stored_amount() -> None:
+    """M-006 (goal 1's 75 %) with the target captured when it arrived."""
+    phone = _phone(_state(4, _arrived("M-006", 4, amount=f"100{NBSP}000{NBSP}kr")))
+    assert phone.rows[0].text == f"75 % av 100{NBSP}000{NBSP}kr."
+
+
+def test_a_document_with_story_5_1s_phone_key_loads_with_empty_messages() -> None:
+    """Old state: Story 5.1's `phone` section (only tests wrote it) is ignored, the kernel's
+    `messages` section is empty, and there is no upgrade step (no schema bump)."""
     document = _state(4).model_dump(mode="json")
-    del document["phone"]
+    del document["messages"]
+    document["phone"] = {"messages": [{"source": "library", "id": "M-001", "version": 1}]}
     loaded = load_state(KERNEL, document)
-    assert section(loaded, PhoneSection) == PhoneSection()
+    assert section(loaded, MessagesSection) == MessagesSection()
     assert section(loaded, GameCore).state_schema == document[CORE]["state_schema"]
+    assert _phone(loaded).rows == []
+
+
+# --- the recap's row (Story 5.2) -----------------------------------------------------------
+
+
+def test_the_recap_row_counts_this_months_messages_only() -> None:
+    """Two this month, one last month, and the event copy: «Nye» 2 (the copy isn't a
+    message)."""
+    state = with_event(
+        _state(4, _arrived("M-001", 3), _arrived("M-002", 4), _arrived("M-003", 4, amount="1")),
+        "E-004",
+    )
+    row = build_messages_row(_vctx(state))
+    assert row is not None
+    assert (row.id, row.label, row.text) == ("phone.messages", "Nye", "2")
+
+
+def test_the_recap_row_says_0_with_no_message_and_is_none_with_no_life() -> None:
+    row = build_messages_row(_vctx(_state(4)))
+    assert row is not None and row.text == "0"
+    assert build_messages_row(_vctx(None)) is None

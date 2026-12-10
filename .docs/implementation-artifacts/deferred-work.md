@@ -240,6 +240,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
   summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
+  note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
@@ -271,12 +272,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
   summary: When Story 5.2 writes `phone.messages`, a stored message's `params` must cover every placeholder its text uses besides `{nickname}` and `{month}`, and a stored version that no longer matches the library's must have a defined outcome. Today `_stored_row` (`backend/app/features/phone/engine/view.py`) renders with whatever is stored and ignores `arrived.version`, so a missing param raises `KeyError` and fails the whole `GET /api/game` view.
   evidence: Medium, unverified for 5.1. Nothing outside tests writes `phone.messages` in 5.1, so it can't happen yet. To settle it: have 5.2's selection step (or a `placeholders` field on `Message`, checked by the content check) guarantee the params, and test a version mismatch.
+  resolved: 2026-12-09 by Story 5.2. The content check limits a message's placeholders to `{nickname}`, `{month}` and what its arrival stores (`{amount}` for the two bank arrivals), the bank proposer always stores `amount`, and a stored version that isn't the library's raises `ContentIdMissing` as a missing id does (`test_a_stored_version_the_library_doesnt_have_is_content_id_missing`).
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
   summary: (UX question for 5.2) In 5.1 the only rows are event copies, so the toast and the arrival sentence always show the copy of the event the player has just answered (event → result → hub). The frozen block and the matrix make the copy new in its month, so 5.1 keeps it. When 5.2 sends real messages, decide whether a resolved event's copy should start the toast and the sentence, or only sit unread in the inbox.
   evidence: PR review of #341, 2026-12-09 (adversarial lens). Settled by a UX decision in EXPERIENCE «Toast» and a test in `Hub.test.tsx`.
+  resolved: 2026-12-09 by Story 5.2 (decided by the human): within a month the stored messages come first in fill order, then the event copy, so the toast shows a real message when there is one. EXPERIENCE «Toast» has the note; the order is the view's (`test_the_open_events_copy_comes_after_the_stored_messages_and_is_never_stored`).
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
   summary: A stored row's key is `m<month>-<index in phone.messages>` (`backend/app/features/phone/engine/view.py`, `_stored_row`). If Story 5.2 removes or reorders entries (for example a bank message a higher threshold replaces), later keys shift: `openedMessages` marks the wrong row and `/mobil/m4-2` opens another message.
   evidence: PR review of #341, 2026-12-09. Settled by 5.2 keeping `phone.messages` append-only (with a test), or storing an arrival sequence number on `ArrivedMessage` and keying by it.
+  resolved: 2026-12-09 by Story 5.2. The arrivals moved to the kernel section `messages`, whose `arrived` is append-only (`test_arrived_is_append_only_across_months`); a replaced bank message waits in `carried` and is dropped there, never removed from `arrived`.
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
   summary: A row shows only its month («mar», «I mars»), with no year or age, so under «Tidligere» March in year 1 and March in year 3 look and sound the same. It matters once 5.2 fills the inbox and 5.5's follow-ups refer to earlier months.
   evidence: PR review of #341, 2026-12-09. Settled by adding an age marker to `MessageRowView` (for example «16 år», never a four-digit year), shown in the thread and the earlier rows.
@@ -292,3 +296,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-9-1-ask-why-something-changed.md`
   summary: Two choices of the same option in the same month would read the same share line on an interest entry, with different amounts.
   evidence: PR review of #345, 2026-12-09. No producer today: one event a month, and the gift is its own event. Settled when repeatable choices arrive (activities, Epic 6) by merging shares with the same label or naming them apart.
+
+## Deferred from: spec-5-2-get-the-right-messages-each-month.md (2026-12-09)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-2-get-the-right-messages-each-month.md`
+  summary: Once Story 3.2 (BSU) merges, `ledger.interest_earned_so_far` will also count BSU interest, so the savings-interest message («Sparekontoen har gitt deg {amount} i rente») can come early and show a figure that isn't the savings account's alone.
+  evidence: Code review of Story 5.2 (blind hunter), 2026-12-09; severity medium, unverified, since 3.2 isn't on main. `interest_earned_so_far` sums the month totals' `interest.earned`, and `ledger.add_interest`'s docstring says BSU books its interest with cause `system:bsu_interest`. Whether BSU interest lands in the same `interest.earned` part settles it. If it does, 3.2 (or whichever of 3.2 and 5.2 merges last) counts only the cause `system:savings_interest`, with a test.

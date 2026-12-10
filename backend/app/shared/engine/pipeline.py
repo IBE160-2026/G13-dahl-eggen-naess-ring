@@ -4,7 +4,8 @@
 builds a `KernelContext` once per step, with `ctx.draws` bound to the seed (AD-6) and
 `ctx.effects` holding the effect handlers, and runs the handlers for the action. A
 handler writes its owner's section, and the kernel's sections other than `core` only
-through the kernel's functions (`ledger`, `draws`, `choices`, `results`, `selection`);
+through the kernel's functions (`ledger`, `draws`, `choices`, `results`, `selection`,
+`messages`);
 `apply` compares every other section before and after each handler and raises
 `KernelError` if one changed. An action handler may run an option's effects
 (`shared/engine/effects.py`), whose handlers may belong to other slices; each effect is
@@ -47,7 +48,7 @@ from app.shared.engine.kernel import (
 )
 from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import EVENT, select_month
+from app.shared.engine.selection import EVENT, MESSAGE, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 from app.shared.engine.wellbeing import apply_month
 
@@ -101,7 +102,7 @@ def _kernel_step(
     if name == "close_month":
         return close_month(state, month)
     if name == "selection":
-        return select_month(state, ctx, month, kernel.proposers(EVENT))
+        return select_month(state, ctx, month, kernel.proposers(EVENT), kernel.proposers(MESSAGE))
     if name == "wellbeing":
         return apply_month(state, ctx, month)
     raise KeyError(f"the kernel has no month step {name!r}")

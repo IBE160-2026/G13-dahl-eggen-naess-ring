@@ -11,9 +11,10 @@ when it runs them, as it does for any content built in code.
 The room (Story 8.1) mirrors v1's `room/`: the layers moped, licence and phone with their
 eight states and v1's texts, and the flags they read.
 
-The phone (Story 5.1) has v1's senders, the inbox's two headings and three info
-messages in test wording: M-001 from family, M-002 from Emma with the nickname and M-003
-from the bank with an amount parameter, which the message stores when it arrives.
+The phone (Story 5.1) has v1's senders, the inbox's two headings and messages in test
+wording (`MESSAGES`): two drawn ones, the bank's savings-interest and four goal 1
+threshold messages with an amount parameter, which the message stores when it arrives,
+and one drawn from 18 (Story 5.2).
 """
 
 import re
@@ -254,6 +255,7 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
     ("recap", "scene_alt", "Speilet som før."),
     ("recap", "fact.where", "Her"),
     ("recap", "fact.current", "Bruk"),
+    ("recap", "fact.messages", "Nye"),
     ("recap", "continue", "Videre i {month}"),
 ]
 
@@ -309,23 +311,47 @@ SENDERS: list[dict[str, str]] = [
     {"id": "bank", "kind": "bank", "name": "Banken"},
 ]
 
-# The phone's info messages (Story 5.1), test wording.
+# Every age a message may be drawn at.
+ALL_AGES: dict[str, str] = {"from": "15y0m", "to": "19y11m"}
+
+
+def drawn(*, once: bool, age: dict[str, str] | None = None, **flags: list[str]) -> dict[str, Any]:
+    """A drawn arrival (Story 5.2): every age unless given, and the flags it reads."""
+    return {"type": "drawn", "age": dict(age or ALL_AGES), **flags, "once": once}
+
+
+def _message(id: str, sender: str, text: str, arrival: dict[str, Any]) -> dict[str, Any]:
+    return {"id": id, "version": 1, "kind": "info", "sender": sender, "text": text} | {
+        "arrival": arrival
+    }
+
+
+# The phone's messages, test wording. Story 5.1's three, with Story 5.2's arrivals: M-001
+# from family (drawn once), M-002 from Emma with the nickname and the month (drawn, may
+# repeat) and M-003 the bank's savings-interest message with its amount; Story 5.2 adds goal
+# 1's four threshold messages (M-004 to M-007, the target as the amount) and M-008 from
+# Jonas, drawn once from 18.
 MESSAGES: dict[str, dict[str, Any]] = {
-    "M-001": {"id": "M-001", "version": 1, "kind": "info", "sender": "family", "text": "Ring meg."},
-    "M-002": {
-        "id": "M-002",
-        "version": 1,
-        "kind": "info",
-        "sender": "emma",
-        "text": "Hei {nickname}! Ses i {month}?",
+    "M-001": _message("M-001", "family", "Ring meg.", drawn(once=True)),
+    "M-002": _message("M-002", "emma", "Hei {nickname}! Ses i {month}?", drawn(once=False)),
+    "M-003": _message(
+        "M-003", "bank", "Du har {amount} på sparekontoen.", {"type": "savings_interest"}
+    ),
+    **{
+        f"M-00{index}": _message(
+            f"M-00{index}",
+            "bank",
+            f"{threshold} % av {{amount}}.",
+            {"type": "goal_threshold", "threshold": threshold},
+        )
+        for index, threshold in ((4, 25), (5, 50), (6, 75), (7, 100))
     },
-    "M-003": {
-        "id": "M-003",
-        "version": 1,
-        "kind": "info",
-        "sender": "bank",
-        "text": "Du har {amount} på sparekontoen.",
-    },
+    "M-008": _message(
+        "M-008",
+        "jonas",
+        "Gratulerer med 18!",
+        drawn(once=True, age={"from": "18y0m", "to": "19y11m"}),
+    ),
 }
 
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
@@ -609,6 +635,9 @@ _VALUES: dict[str, Any] = {
     "savings_interest_rate": "0.0287",
     "bsu_interest_rate": "0.0561",
     "unlock_table": UNLOCK_TABLE,
+    "messages_per_month": 3,
+    "info_messages_per_month": 1,
+    "interest_message_threshold": 50,
 }
 
 

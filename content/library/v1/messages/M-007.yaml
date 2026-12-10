@@ -1,0 +1,7 @@
+# Goal 1's 100 % bank message (FR-55, Story 5.2): `{amount}` is goal 1's target. A draft the group may polish.
+id: M-007
+version: 1
+kind: info
+sender: bank
+text: "Du har nådd sparemålet ditt på {amount}. Gratulerer!"
+arrival: {type: goal_threshold, threshold: 100}

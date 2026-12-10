@@ -1,7 +1,7 @@
-# An info message from family (FR-54, Story 5.1). Prepared content: Story 5.2 decides
-# when it arrives. A draft the group may polish.
+# An info message from family (FR-54, Story 5.1). Drawn once, before 17y6m (Story 5.2). A draft the group may polish.
 id: M-001
 version: 1
 kind: info
 sender: family
 text: "Vi betaler mobilen din til du fyller 18."
+arrival: {type: drawn, age: {from: 15y0m, to: 17y5m}, once: true}

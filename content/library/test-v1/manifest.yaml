@@ -7,6 +7,8 @@
 # layers or picture keys updates this copy too.
 # Story 5.1 copied in library v1's phone texts (T-120, T-121) and its prepared messages
 # (`messages/`) on 2026-12-08, so the CI seed users' views carry the phone.
+# Story 5.2 copied in library v1's messages with their arrivals (M-001-M-011) and the
+# recap's message row (T-180) on 2026-12-09.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

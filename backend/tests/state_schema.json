@@ -2,7 +2,7 @@
   "schema": {
     "$defs": {
       "ArrivedMessage": {
-        "description": "A message that arrived in `month`, with the formatted figures its text uses.",
+        "description": "A message that arrived in `month`, with the formatted figures its text uses,\ncaptured when it arrived (AD-13).",
         "properties": {
           "id": {
             "title": "Id",
@@ -464,6 +464,94 @@
         "title": "LifeSection",
         "type": "object"
       },
+      "MessageCandidate": {
+        "description": "A message a proposer proposes (Story 5.2): the stored item, its category, whether\nit is drawn, the formatted figures its text needs, and an optional `group` and `rank`\n(a carried message is dropped when a candidate of its group has a higher rank).",
+        "properties": {
+          "category": {
+            "enum": [
+              "bank",
+              "invitation",
+              "info"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "drawn": {
+            "title": "Drawn",
+            "type": "boolean"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "rank": {
+            "default": 0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "source": {
+            "const": "library",
+            "default": "library",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "category",
+          "drawn"
+        ],
+        "title": "MessageCandidate",
+        "type": "object"
+      },
+      "MessagesSection": {
+        "description": "The kernel section `messages` (Story 5.2): every message that has arrived, oldest\nfirst and never rewritten, and the bank messages waiting for a free slot. Every field\nhas a default, so an older document loads with an empty section.",
+        "properties": {
+          "arrived": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ArrivedMessage"
+            },
+            "title": "Arrived",
+            "type": "array"
+          },
+          "carried": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/MessageCandidate"
+            },
+            "title": "Carried",
+            "type": "array"
+          }
+        },
+        "title": "MessagesSection",
+        "type": "object"
+      },
       "MoneySection": {
         "description": "The interest step's last record. Every field has a default, so a document from\nbefore Story 3.1 loads with no upgrade step (AD-21).",
         "properties": {
@@ -531,21 +619,6 @@
           }
         },
         "title": "PartTotals",
-        "type": "object"
-      },
-      "PhoneSection": {
-        "description": "Every field has a default, so a document from before Story 5.1 loads with an empty\n`phone` section and no upgrade step (AD-21).",
-        "properties": {
-          "messages": {
-            "default": [],
-            "items": {
-              "$ref": "#/$defs/ArrivedMessage"
-            },
-            "title": "Messages",
-            "type": "array"
-          }
-        },
-        "title": "PhoneSection",
         "type": "object"
       },
       "RecurringCost": {
@@ -807,11 +880,11 @@
       "life": {
         "$ref": "#/$defs/LifeSection"
       },
+      "messages": {
+        "$ref": "#/$defs/MessagesSection"
+      },
       "money": {
         "$ref": "#/$defs/MoneySection"
-      },
-      "phone": {
-        "$ref": "#/$defs/PhoneSection"
       },
       "results": {
         "$ref": "#/$defs/ResultsSection"
