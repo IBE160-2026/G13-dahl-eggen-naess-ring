@@ -46,6 +46,7 @@ def _state(
     current: int = 0,
     savings: int = 0,
     *,
+    bsu: int = 0,
     interest: tuple[int, ...] = (),
     open_interest: int = 0,
     arrived: tuple[str, ...] = (),
@@ -63,6 +64,7 @@ def _state(
     ledger = LedgerSection(
         current=Balance(amount=current, parts={"system:pengegave": current} if current else {}),
         savings=Balance(amount=savings, parts={"system:pengegave": savings} if savings else {}),
+        bsu=Balance(amount=bsu, parts={"system:pengegave": bsu} if bsu else {}),
         month=len(interest) + 1,
         totals={"interest": {"earned": open_interest}} if open_interest else {},
         closed=closed,
@@ -113,6 +115,14 @@ def test_75_percent_sends_the_75_message_with_the_target() -> None:
 def test_74_999_sends_the_50_message_or_none_once_it_is_sent() -> None:
     assert _ids(propose_bank_messages(_state(0, 74_999), _ctx(), 5)) == ["M-005"]
     assert propose_bank_messages(_state(0, 74_999, arrived=("M-005",)), _ctx(), 5) == []
+
+
+def test_the_bsu_counts_toward_goal_1() -> None:
+    """Rule 13: net savings is the current account plus savings plus the BSU (Story
+    3.2), so 25 000 + 25 000 + 25 000 sends the 75 % message."""
+    state = _state(25_000, 25_000, bsu=25_000)
+    (candidate,) = propose_bank_messages(state, _ctx(), 2)
+    assert (candidate.id, candidate.group, candidate.rank) == ("M-006", "goal_1", 75)
 
 
 def test_several_passed_in_one_month_send_only_the_highest() -> None:

@@ -1,8 +1,8 @@
 # The savings-interest bank message (FR-55, Story 5.2), sent once: `{amount}` is the
-# interest earned so far. A draft the group may polish.
+# interest earned so far, on savings and the BSU together. A draft the group may polish.
 id: M-008
 version: 1
 kind: info
 sender: bank
-text: "Sparekontoen har gitt deg {amount} i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
+text: "Sparingen din har gitt deg {amount} i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
 arrival: {type: savings_interest}
