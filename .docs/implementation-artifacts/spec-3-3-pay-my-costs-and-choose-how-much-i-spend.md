@@ -111,7 +111,7 @@ deferred: []
 - [x] `backend/app/features/life/seeds.py`, `frontend/src/shared/test/fixtures/views/` -- update the targets and ranges, and regenerate the fixtures.
 - [x] `frontend/src/shared/api/*`, `hjem/*`, `penger/*` -- the summary, the spending cards and the stop list, with Vitest tests.
 - [x] `ARCHITECTURE-SPINE.md` (AD-9 the row `always`, negative-balance parts and the 3 causes; AD-13 error rows; AD-16 the 5 facts; AD-21 `hub_summary`, the 2 actions and the steps; the kernel row on spending through rule 12), `EXPERIENCE.md` (the month summary's costs row and bills line, the hidden empty summary, the stop list in the bank), `prd.md` FR-23 (dated note: option change/stop deferred), `epics.md` (3.3 «Built» note: the deviations and the `wellbeing.add` line), `deferred-work.md` (option change/stop, spending-changing effects) -- record the decisions above.
-- [ ] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-3-pay-my-costs-and-choose-how-much-i-spend: review`.
+- [x] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-3-pay-my-costs-and-choose-how-much-i-spend: review`.
 
 **Acceptance Criteria:**
 - Given month 37 opens, when the player opens Hjem, then «Hva gikk pengene til?» is closed. Opened, it lists «Faste utgifter» with −537 kr and the names «Mobilabonnement, Månedskort», and the bills line.
