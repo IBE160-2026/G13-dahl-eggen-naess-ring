@@ -249,8 +249,11 @@ class UnlockRow(ContentModel):
             raise ValueError("an unlock row's month must be 1-60")
         if not 15 <= self.age <= 20:
             raise ValueError("an unlock row's age must be 15-20")
-        if not all(FIRST_MONTH <= month <= LAST_GAME_MONTH for month in self.offers):
-            raise ValueError("an unlock row's offer months must be 1-60")
+        # Month 1 opens with the start, never the selection step, so no offer arrives then.
+        if not all(FIRST_MONTH < month <= LAST_GAME_MONTH for month in self.offers):
+            raise ValueError(
+                "an unlock row's offer months must be 2-60 (month 1 has no selection step)"
+            )
         if self.offers != sorted(set(self.offers)):
             raise ValueError("an unlock row's offer months must be distinct and in order")
         if self.closes is not None:

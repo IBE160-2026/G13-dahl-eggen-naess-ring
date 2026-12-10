@@ -69,6 +69,7 @@ from app.shared.engine.content_model import (
     text_marker,
 )
 from app.shared.engine.kernel import EffectHandler
+from app.shared.engine.unlocks import offered_options
 
 EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
@@ -639,8 +640,7 @@ def _offer_row_errors(item: Message, figures: ConfigFigures) -> list[str]:
     if not isinstance(item.arrival, OfferArrival):
         return []
     option = item.arrival.option
-    rows = [row for row in figures.unlock_table.value if row.option == option and row.offers]
-    if rows:
+    if option in offered_options(figures.unlock_table.value):
         return []
     return [f"arrival.option: {option!r} has no offer months in the config's unlock_table"]
 

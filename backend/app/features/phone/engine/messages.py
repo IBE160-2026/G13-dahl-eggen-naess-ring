@@ -140,7 +140,7 @@ def propose_offer_messages(
     for row in offers_due(ctx.config, month, goal):
         candidates += [
             _candidate(message, category="offer", drawn=False)
-            for message in ctx.content.messages.values()
+            for message in sorted(ctx.content.messages.values(), key=lambda m: m.id)
             if isinstance(message.arrival, OfferArrival) and message.arrival.option == row.option
         ]
     return candidates

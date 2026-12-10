@@ -3,7 +3,7 @@ title: 'Story 5.3: Unlock options as I grow up'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: 'e4a4ffc507d092dcfeb0fce99f377c885a1cae61'
-status: 'in-progress'
+status: 'in-review'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:

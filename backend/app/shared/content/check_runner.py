@@ -24,6 +24,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     OfferArrival,
 )
+from app.shared.engine.unlocks import offered_options
 
 # The in-game years by the player's age (rule 11: game year k is age 14 + k).
 GAME_AGES = tuple(range(MIN_AGE_MONTHS // 12, MAX_AGE_MONTHS // 12 + 1))
@@ -128,11 +129,11 @@ def offer_gate(library: LibraryVersion, figures: ConfigFigures) -> GateResult:
         for message in library.messages.values()
         if isinstance(message.arrival, OfferArrival)
     }
-    rows = [row.option for row in figures.unlock_table.value if row.offers]
+    rows = offered_options(figures.unlock_table.value)
     return GateResult(
         library.name,
         OFFER_GATE,
-        sum(1 for option in rows if option in offered),
+        len(rows & offered),
         len(rows),
         library.manifest.frozen,
     )

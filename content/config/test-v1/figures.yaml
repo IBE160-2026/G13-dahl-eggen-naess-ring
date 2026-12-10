@@ -398,8 +398,8 @@ unlock_table:
       closes: 56
     - {option: full_time_job, month: 55, age: 19, offers: [54]}
   rule_set_row: "None: PRD FR-18, the age unlock table"
-  source: "PRD FR-18 (rule 11): opening months, ages and offer months; the summer job's first month is 18 (June); the experience closes after month 56 (epic 5)"
-  seen: 2026-12-08
+  source: "PRD FR-18 (rule 11): opening months, ages and offer months; the summer job's first month is 18 (June); the experience is «44, open until the end of month 56»"
+  seen: 2026-12-10
   status: settled
 
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------

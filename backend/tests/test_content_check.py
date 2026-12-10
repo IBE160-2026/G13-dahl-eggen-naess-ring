@@ -14,7 +14,7 @@ from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.tests.engine_fixtures import expected_gift_options
+from app.shared.tests.engine_fixtures import UNLOCK_TABLE, expected_gift_options
 from tests.content_fixtures import EFFECTS, Tree, event, message
 
 
@@ -182,6 +182,11 @@ def test_repo_content_passes_the_content_check() -> None:
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
+    # The shipped FR-18 table is the one every engine test reads (Story 5.3): months,
+    # offer months and the last month.
+    for name in ("v1", "test-v1"):
+        table = content.configs[name].figures.unlock_table.value
+        assert [row.model_dump(exclude_defaults=True) for row in table] == UNLOCK_TABLE, name
     assert all(event.options for event in content.libraries["v1"].events.values())
 
     # Config v1 carries every figure with its Rule Set row, source and date.

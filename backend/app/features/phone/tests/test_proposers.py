@@ -212,8 +212,15 @@ def test_an_offer_is_proposed_in_its_offer_month_only(month: int, ids: list[str]
 
 
 def test_the_summer_job_offer_comes_each_year() -> None:
-    proposed = [m for m in range(1, 61) if propose_offer_messages(_state(), _ctx(offers=OFFERS), m)]
-    assert [m for m in proposed if m not in (39, 44)] == [18, 30, 42]
+    """Every month with an offer for goal 1: the summer job's three and the card's 39."""
+    ctx = _ctx(offers=OFFERS)
+    proposed = [(m, _ids(propose_offer_messages(_state(), ctx, m))) for m in range(1, 61)]
+    assert [(m, ids) for m, ids in proposed if ids] == [
+        (18, ["M-041"]),
+        (30, ["M-041"]),
+        (39, ["M-040"]),
+        (42, ["M-041"]),
+    ]
 
 
 @pytest.mark.parametrize(("goal", "ids"), [("experience", ["M-042"]), ("save_big", [])])

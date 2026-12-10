@@ -14,6 +14,8 @@ unlocks» (FR-18). `require_open` refuses an option that isn't open with `invali
 (NFR-7: «hasn't unlocked yet»); the take action that calls it comes with Story 5.4.
 """
 
+from collections.abc import Iterable
+
 from app.shared.engine.content_model import ConfigVersion, LifeGoal, UnlockOption, UnlockRow
 from app.shared.engine.refusals import ActionRefused
 
@@ -52,6 +54,12 @@ def require_open(
     """Refuse an option that isn't open (`invalid_option`, 422) before anything changes."""
     if not is_open(config, option, month, goal):
         raise ActionRefused("invalid_option")
+
+
+def offered_options(rows: Iterable[UnlockRow]) -> set[UnlockOption]:
+    """The options among `rows` whose row has offer months, so the content check can ask
+    without reading the months itself."""
+    return {row.option for row in rows if row.offers}
 
 
 def offers_due(config: ConfigVersion, month: int, goal: LifeGoal | None) -> list[UnlockRow]:

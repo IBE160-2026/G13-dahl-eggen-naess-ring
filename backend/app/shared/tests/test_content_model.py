@@ -296,8 +296,9 @@ def _unlock_rows(*changes: tuple[int, dict[str, Any]]) -> list[dict[str, Any]]:
         (_unlock_rows((2, {"goal": "rich"})), "goal"),
         # Story 5.3: the offer months and the last month (rows 2 moped licence, month 13;
         # 9 experience, month 44).
-        (_unlock_rows((2, {"offers": [61]})), "offer months must be 1-60"),
-        (_unlock_rows((2, {"offers": [0]})), "offer months must be 1-60"),
+        (_unlock_rows((2, {"offers": [61]})), "offer months must be 2-60"),
+        (_unlock_rows((2, {"offers": [0]})), "offer months must be 2-60"),
+        (_unlock_rows((0, {"offers": [1]})), "month 1 has no selection step"),
         (_unlock_rows((4, {"offers": [30, 18]})), "distinct and in order"),
         (_unlock_rows((4, {"offers": [18, 18]})), "distinct and in order"),
         (_unlock_rows((9, {"offers": [44, 57]})), "offer month can't be after its closes"),
