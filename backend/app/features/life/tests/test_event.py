@@ -151,23 +151,73 @@ def test_a_monthly_cost_and_money_received_show_their_amounts(kernel: Kernel) ->
     assert (repaid.amount, _plain(repaid.amount_text)) == (750, "750 kr")
 
 
+def _accounts(state: Any, current: int, savings: int) -> Any:
+    """`state` with the current account and savings set by hand, the money all the gift's
+    (choice 1): a negative balance has no parts (Story 3.3)."""
+    book = section(state, LedgerSection)
+    balances = {
+        name: Balance(amount=amount, parts={"choice:1": amount} if amount > 0 else {})
+        for name, amount in (("current", current), ("savings", savings))
+    }
+    return with_section(state, book.model_copy(update=balances))
+
+
 @pytest.mark.parametrize(
-    ("gift", "option", "current", "missing"),
+    ("current", "savings", "missing"),
     [
-        # Save it all: 0 on the current account, so the 2 500 is missing in full.
-        (10000, SAVE_ALL, 0, "Mangler 2 500 kr"),
-        # The gaming PC from 20 000 leaves 1 505.
-        (20000, PC, 1505, "Mangler 995 kr"),
+        # Neither account has it: the 2 500 is missing in full.
+        (0, 0, "Mangler 2 500 kr"),
+        # Savings count (FR-45, Story 3.4): 1 000 of the 2 500 is there.
+        (0, 1000, "Mangler 1 500 kr"),
+        (1000, 500, "Mangler 1 000 kr"),
+        # A negative current account counts as nothing, never less (#123).
+        (-300, 0, "Mangler 2 500 kr"),
+        (-300, 1000, "Mangler 1 800 kr"),
     ],
 )
-def test_an_option_the_current_account_cant_cover_is_locked_with_the_missing_amount(
-    kernel: Kernel, gift: int, option: int, current: int, missing: str
+def test_an_option_the_current_account_and_savings_cant_cover_is_locked_with_the_missing_amount(
+    kernel: Kernel, current: int, savings: int, missing: str
 ) -> None:
-    state = with_event(_past_gift(kernel, gift, option), "E-004")
-    assert section(state, LedgerSection).current.amount == current
+    state = _accounts(with_event(_past_gift(kernel), "E-004"), current, savings)
     repair, live_with_it = _view(kernel, state).event.options
     assert (repair.locked, _plain(repair.missing_text)) == (True, missing)
     assert (live_with_it.locked, live_with_it.missing_text) == (False, None)
+
+
+def test_the_gaming_pc_from_20_000_leaves_1_505_and_the_repair_lacks_995(kernel: Kernel) -> None:
+    state = with_event(_past_gift(kernel, 20000, PC), "E-004")
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (1505, 0)
+    repair = _view(kernel, state).event.options[0]
+    assert (repair.locked, _plain(repair.missing_text)) == (True, "Mangler 995 kr")
+
+
+def test_an_option_savings_can_cover_is_pickable_and_paid_from_savings(kernel: Kernel) -> None:
+    # Save it all: 0 on the current account and 10 000 in savings.
+    state = with_event(_past_gift(kernel, 10000, SAVE_ALL), "E-004")
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (0, 10000)
+    repair = _view(kernel, state).event.options[0]
+    assert (repair.locked, repair.missing_text) == (False, None)
+
+    state = _choose(kernel, state, 0)
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (0, 7500)
+    cover, payment = book.entries[-2:]
+    assert (cover.cause, cover.flow_class, cover.source, cover.target, cover.amount) == (
+        "system:savings_cover",
+        "internal",
+        "savings",
+        "current",
+        2500,
+    )
+    assert (payment.cause, payment.amount) == ("choice:2", 2500)
+    # The cover is internal: the choice's money total is the payment alone.
+    assert book.choice_money["choice:2"] == -2500
+    entry = section(state, ResultsSection).entries[-1]
+    assert (entry.current_before, entry.current_after) == (0, 0)
+    assert (entry.savings_before, entry.savings_after) == (10000, 7500)
+    assert cause_link_errors(state) == []
 
 
 def test_the_event_part_is_null_unless_the_event_is_pending(kernel: Kernel) -> None:
@@ -301,8 +351,11 @@ def test_a_choice_with_no_wellbeing_effect_gets_no_wellbeing_chip(kernel: Kernel
 # --- refusals ---------------------------------------------------------------------------------
 
 
-def test_an_option_the_account_cant_cover_is_refused_and_nothing_changes(kernel: Kernel) -> None:
-    state = with_event(_past_gift(kernel, 10000, SAVE_ALL), "E-004")
+@pytest.mark.parametrize(("current", "savings"), [(0, 1000), (-300, 0), (-300, 2700)])
+def test_an_option_the_accounts_cant_cover_is_refused_and_nothing_changes(
+    kernel: Kernel, current: int, savings: int
+) -> None:
+    state = _accounts(with_event(_past_gift(kernel), "E-004"), current, savings)
     assert _refused(kernel, state, 0) == "invalid_option"
     # The refusal is raised before the first write: the free option still works after.
     assert _choose(kernel, state, 1) != state
@@ -398,3 +451,20 @@ def test_money_in_is_possible_on_a_negative_current_account(kernel: Kernel) -> N
     state = with_section(state, book.model_copy(update={"current": Balance(amount=-200, parts={})}))
     assert money_possible(state, MoneyParams(amount=750), None)
     assert not money_possible(state, MoneyParams(amount=-1), None)
+
+
+@pytest.mark.parametrize(
+    ("current", "savings", "cost", "possible"),
+    [
+        (0, 9569, 2500, True),
+        (0, 1000, 2500, False),
+        (-300, 0, 100, False),
+        (-300, 400, 100, True),
+        (-300, 399, 100, False),
+    ],
+)
+def test_a_cost_is_possible_when_the_current_account_and_savings_cover_it(
+    kernel: Kernel, current: int, savings: int, cost: int, possible: bool
+) -> None:
+    state = _accounts(_past_gift(kernel), current, savings)
+    assert money_possible(state, MoneyParams(amount=-cost), None) is possible
