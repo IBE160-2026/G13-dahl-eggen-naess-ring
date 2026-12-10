@@ -78,7 +78,7 @@ deferred: []
 - [x] `features/phone/` -- `propose_offer_messages`, `RowKind`, registration; proposer tests and a pipeline test that a fixture offer arrives in its month
 - [x] `check.py`, `check_runner.py`, `loader.py` -- the offer rules and the offer gate, with tests
 - [x] `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts` -- goldens
-- [ ] `ARCHITECTURE-SPINE.md` (the unlock table row's columns), `epics.md` (5.3 «As built»), `deferred-work.md` (summer job closing, offer gate turns blocking with the freeze), `sprint-status.yaml` (`review`)
+- [x] `ARCHITECTURE-SPINE.md` (the unlock table row's columns), `epics.md` (5.3 «As built»), `deferred-work.md` (summer job closing, offer gate turns blocking with the freeze), `sprint-status.yaml` (`review`)
 
 **Acceptance Criteria:**
 - Given a playthrough played months 1–60 on v1, when each month opens, then no offer message arrives and the content check warns about the offer gate without failing.
