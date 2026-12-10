@@ -61,12 +61,12 @@ development_status:
   2-10-see-only-my-own-game: done
   epic-2-retrospective: done
 
-  epic-3: in-progress
+  epic-3: done
   3-1-move-money-to-savings-and-earn-interest: done
   3-2-save-in-a-bsu: done
   3-3-pay-my-costs-and-choose-how-much-i-spend: done
   3-4-let-savings-cover-what-the-current-account-can-t: done
-  3-5-meet-unexpected-expenses: review
+  3-5-meet-unexpected-expenses: done
   3-6-see-how-close-i-am-to-my-life-goal: done
   epic-3-retrospective: optional
 
@@ -82,7 +82,7 @@ development_status:
   epic-5: in-progress
   5-1-read-my-messages-on-the-phone: done
   5-2-get-the-right-messages-each-month: done
-  5-3-unlock-options-as-i-grow-up: review
+  5-3-unlock-options-as-i-grow-up: done
   5-4-take-options-that-stay-open-including-the-big-experience: backlog
   5-5-meet-follow-ups-to-my-earlier-choices: backlog
   epic-5-retrospective: optional
