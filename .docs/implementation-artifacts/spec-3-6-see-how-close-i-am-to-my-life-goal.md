@@ -81,14 +81,14 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/app/shared/engine/{goals,kernel,pipeline}.py` + `shared/tests/test_goals.py` -- rule 13, the section, the two steps; tests for every engine row of the matrix, a month-loop run from 48 to after 60 on a test kernel, and a pre-3.6 document.
-- [ ] `content_model.py`, both fixture files, `content/library/*/texts/T-230..T-239.yaml` -- the texts.
-- [ ] `backend/app/features/money/engine/view.py` + `money/tests/test_goals_view.py` -- the card per goal, the window label, the bought stub, the after-plan marking.
-- [ ] `backend/app/features/playtest/records.py` + tests -- net savings at 20.
-- [ ] `backend/tests/` golden files, `openapi.json`, view fixtures (scratch Postgres if reachable, else CI).
-- [ ] `frontend/src/app/(start)/penger/*`, `shared/api/schema.d.ts`, fixtures -- the card with Vitest.
-- [ ] `ARCHITECTURE-SPINE.md` (section `goals`, the step names, partial-window detection, `debt` = 0 until Epic 7, floored percent), `EXPERIENCE.md` (bank life-goal card note), `epics.md` (3.6 Built note and the #299 AC), `deferred-work.md` (#299's 3.6 part done) -- record the decisions.
-- [ ] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-6-see-how-close-i-am-to-my-life-goal: review`.
+- [x] `backend/app/shared/engine/{goals,kernel,pipeline}.py` + `shared/tests/test_goals.py` -- rule 13, the section, the two steps; tests for every engine row of the matrix, a month-loop run from 48 to after 60 on a test kernel, and a pre-3.6 document.
+- [x] `content_model.py`, both fixture files, `content/library/*/texts/T-230..T-239.yaml` -- the texts.
+- [x] `backend/app/features/money/engine/view.py` + `money/tests/test_goals_view.py` -- the card per goal, the window label, the bought stub, the after-plan marking.
+- [x] `backend/app/features/playtest/records.py` + tests -- net savings at 20.
+- [x] `backend/tests/` golden files, `openapi.json`, view fixtures (scratch Postgres if reachable, else CI).
+- [x] `frontend/src/app/(start)/penger/*`, `shared/api/schema.d.ts`, fixtures -- the card with Vitest.
+- [x] `ARCHITECTURE-SPINE.md` (section `goals`, the step names, partial-window detection, `debt` = 0 until Epic 7, floored percent), `EXPERIENCE.md` (bank life-goal card note), `epics.md` (3.6 Built note and the #299 AC), `deferred-work.md` (#299's 3.6 part done) -- record the decisions.
+- [x] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-6-see-how-close-i-am-to-my-life-goal: review`.
 
 **Acceptance Criteria:**
 - Given a life with goal 1 and 42 000 kr in net savings, when `/penger` is shown, then the card «Livsmål: Spare til noe stort» shows «42 %» beside the heading, a progress bar at 42, «Spart 42 000 kr» and «Målet 100 000 kr».
@@ -96,6 +96,15 @@ deferred: []
 - Given month 60 is continued, when the life completes, then `goals.goal_result` holds the same measure `progress` showed for an unchanged month, and the playtest entry has `net_savings_at_20`.
 
 ## Spec Change Log
+
+- 2026-12-10, view model name: the bank's card is `LifeGoalCardView`, not `LifeGoalView`. The `life` slice already has a `LifeGoalView` (the start's goal), and two models with one name would collide in `openapi.json`'s schemas. Same fields as the intent. avgjort uten menneske 2026-12-10
+- 2026-12-10, placeholders: the content check wants every placeholder listed in `lists.yaml`, so `goal` and `percent` are added there (v1, test-v1 and both fixture files), next to `MONEY_GOAL_PLACEHOLDERS`. avgjort uten menneske 2026-12-10
+- 2026-12-10, `goals.py`'s shape: `check(state, facts, config)` stays pure, and the kernel step calls `store_check(state, facts, config)`, which writes its result to `goal_result`; `goal_result(state)` reads it (the spine's `state.goal_result`). The spine's `check(state, facts, content)` is now `config`, as the intent says, and the spine says so. avgjort uten menneske 2026-12-10
+- 2026-12-10, `net_savings` is now `available_money + bsu`, so it subtracts `debt` (0 until Epic 7) as the intent's formula says; the signature is unchanged and Story 5.2's caller gets the same figures. avgjort uten menneske 2026-12-10
+- 2026-12-10, goal 3 after the purchase: `progress`'s `target` is 0 (the check's), and the bar is 100 or 0. Goal 2's row label («Tilgjengelig» or «Lavest fra januar») is read from the section (`lowest_from_49`), not from a new `GoalProgress` field, so `GoalProgress` keeps the intent's fields. avgjort uten menneske 2026-12-10
+- 2026-12-10, the goal name in the heading is the start's `goal_name.<goal>` rendered with the nickname (the start kind's only placeholder), as `life`'s view renders it. avgjort uten menneske 2026-12-10
+- 2026-12-10, `tests/test_playtest_records.py`'s completed-life test expected `net_savings_at_20` to stay null; it now expects the bank's accounts summed (current + savings + BSU, no debt yet). A real-kernel test (`backend/tests/test_goals.py`) covers the v1 words of AC 1, the month-55 window of AC 2, and AC 3 for all three goals. avgjort uten menneske 2026-12-10
+- 2026-12-10, frontend: the card is `penger/LifeGoal.tsx` after the accounts card; the bar's fill width and `aria-valuenow` are the view's `percent` (an inline width, as the wellbeing tile's bars), `aria-valuetext` is `percent_text`. The marking after the plan follows the mockup: «Etter planlagte aktiviteter» in ink inside a meta line, then `before_plan`. The fixture helper `bank()` in `envelopes.ts` keeps the dumped card when it changes balances (the bank tests that use it don't read the card); `withGoal` builds the other goals' cards from v1's words. avgjort uten menneske 2026-12-10
 
 ## Review Triage Log
 
@@ -106,6 +115,8 @@ Detecting the partial window from `lowest is None` at a close after 49 needs no 
 `check` and `progress` share one measure function per goal, so the bar and the verdict after month 60 cannot drift (FR-9c «worked out the same way»).
 
 ## Verification
+
+**Run 2026-12-10:** against a scratch Postgres database (`lifemode_s36` on `lifemode-db-1`, port 55432; created for this run, its `_test` and `_test_seed_*` databases dropped with it after): the whole backend suite without `test_playtest_export` before the fixtures were regenerated gave 1884 passed and 4 failed (the 3 stale-fixture `test_seed` tests, and `test_month_p90`, a timing bound that passed on its own rerun). After `seed` and `dump-view-fixtures`, the spec's backend command plus `tests/test_goals.py`, `test_playtest_records.py` and `test_seed.py` gave 1097 passed; `ruff check`, `ruff format --check` and `lint-imports` pass. Frontend: `typecheck`, `lint`, `prettier --check`, `api:check` and the whole Vitest suite (721 passed).
 
 **Commands:**
 - `cd backend && uv run pytest -q app/shared app/features/money app/features/life app/features/phone app/features/playtest tests/test_kernel.py tests/test_content_check.py tests/test_content_loader.py tests/test_openapi.py && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- expected: all pass (`test_playtest_export` is excluded, #340).
