@@ -3,7 +3,7 @@ title: "Story 3.4: Let savings cover what the current account can't"
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '2046c27b26045f76d9a6ed8744f7380ca200db30'
-status: 'in-progress'
+status: 'done'
 baseline_revision: '2046c27b26045f76d9a6ed8744f7380ca200db30'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -11,7 +11,14 @@ context:
   - '{project-root}/.docs/implementation-artifacts/epic-3-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      The examiner rule `first_free_option` now pays options from savings, so `midt-i-livet` and `siste-maned` empty their savings and show a player below 0; whether the examiner users should prefer options with no cost is the group's call.
+    evidence: |-
+      Review 2026-12-10 (blind hunter, intent alignment). With savings cover every paid option is unlocked, and the rule picks the first unlocked option, so the examiner lives end with savings 0 (midt-i-livet -1 131 kr at month 30, siste-maned -51 339 kr). These users are what the examiner sees. Settled by the group deciding how the examiner rule plays (for example the first unlocked option with no cost, which FR-17 guarantees), then tightening the ranges to balance >= 0.
+    location: >-
+      backend/app/features/life/seeds.py
+    severity: medium
 ---
 
 <intent-contract>
@@ -113,6 +120,32 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- verdicts: 22 findings — high 0, medium 2, low 17, false 3, maybe-false 0 (the verification-gap layer reported no gaps)
+- findings:
+  - `[low]` `[reject]` (intent-alignment) No browser test pays an option from savings; e2e only asserts the repair is pickable — the user's rule for this run is no new Playwright tests unless an AC can only be checked in the browser; paying from savings is checked over HTTP (`test_game_api`) and on the real kernel (`test_savings_cover`), and the rendering of a pickable option and of the cover row in Vitest.
+  - `[low]` `[reject]` (intent-alignment) The locked-option e2e check was removed — with savings cover the locked state can't be reached by normal play early in a life; the lock and refusal are checked over HTTP and the rendering in Vitest. A SQL helper to empty savings in e2e would be more than a direct fix.
+  - `[low]` `[reject]` (intent-alignment) The muted mark is CSS and not asserted; «the month's transactions» aren't in the summary — the `data-key="move"` attribute is asserted; the transactions point is the same as the blind hunter's purchases-row finding below.
+  - `[false]` `[reject]` (intent-alignment) The invariant isn't checked after every payment in the worked examples — `pay()` itself raises when a covered payment leaves the current account below 0 with savings left, so every payment of every worked-example test, seed run and replay is checked.
+  - `[low]` `[reject]` (intent-alignment) A stored 3.3-interim document with a negative current account and savings isn't corrected on load — 3.3 isn't merged, so no such document exists outside a local dev database; the next covered payment fills the deficit (`test_the_cover_fills_an_interim_documents_deficit_too`), and a state upgrade is excluded (no `STATE_SCHEMA` bump).
+  - `[medium]` `[defer]` (intent-alignment) The examiner users keep open balance ranges and end with savings 0 instead of «tightened» ranges — real: the rule now spends savings on paid options. Changing how the examiner users play changes what sensor sees, so it's the group's call; deferred in frontmatter and `deferred-work.md`. avgjort uten menneske 2026-12-10
+  - `[false]` `[reject]` (intent-alignment) AC 2/3 parts (no interest on a negative account, income fills the deficit, spending never from savings) aren't tested here — 3.3's tests cover income into a negative balance and the spending cap; this diff adds `test_spending_never_draws_on_savings`; interest is only paid on savings and the BSU; activities and the card don't exist yet.
+  - `[low]` `[reject]` (edge-case) No state upgrade for an interim document — same as the intent-alignment finding above.
+  - `[low]` `[reject]` (edge-case) The spec's task says four 3.4 notes are resolved but only three are — the fourth is about the hub tile, not savings cover, and the Spec Change Log says so; the fix would edit this build's spec.
+  - `[medium]` `[reject]` (blind) The cover row can appear with no summary row for the purchase it paid — real, but UX's month-summary list (EXPERIENCE «Month summary») has no purchases row; adding one is a new UX surface and changes month 1's summary for the gift. The cover row's line «Brukskontoen hadde ikke nok.» and the result screen's savings line explain it. Raised to the group in the result. avgjort uten menneske 2026-12-10
+  - `[low]` `[patch]` (blind) Spine AD-9 «Month totals» says `close_month` stores the summary lines — a dated note now says the summary is built from the open month's entries and only totals are stored (8198539).
+  - `[low]` `[reject]` (blind) `epic-3-context.md` reads stale once 3.4 lands — it is the context snapshot compiled at the start of 3.4, regenerated by the next story's run when planning docs are newer.
+  - `[low]` `[patch]` (blind) T-211's comment describes a share that can't happen — the comment now says the key exists because every system cause needs a share text and this cause never holds one (8198539).
+  - `[low]` `[patch]` (blind) T-210 «resten ble flyttet» is wrong for a partial cover or a filled deficit — now «Brukskontoen hadde ikke nok, så penger ble flyttet automatisk fra sparekontoen, så langt sparepengene rakk.» in both libraries (8198539).
+  - `[low]` `[patch]` (blind) The completed hub lost its check of the interest chip as a button — `HjemStatus.test.tsx` has a hand-built case again (8198539).
+  - `[low]` `[reject]` (blind) No e2e test pays an option from savings — same as the first intent-alignment finding.
+  - `[low]` `[patch]` (blind) `penger.spec.ts` comments claim the repair was pickable before the move without asserting it — the claim is removed from both comments (8198539).
+  - `[false]` `[reject]` (blind) The offline test in `EventScreen.test.tsx` only proves offline locks an option that was already locked — it asserts the free option «Leve med sprekkene», which isn't locked by the engine, is locked offline, and the locked repair's combined description.
+  - `[low]` `[reject]` (blind) `deferred-work.md` marks the seed note resolved though ranges weren't tightened — the resolved line states what changed and why the two examiner ranges stay open; the follow-up is the deferred examiner-rule item.
+  - `[low]` `[reject]` (blind) No warning before savings pay for an option — FR-45 and EXPERIENCE ask for none; the result shows the savings change and the bank and Hjem show the transfer. A hint is a new UX decision for the group.
+  - `[low]` `[reject]` (blind) Hand-written test states break AD-9's totals — test-only states (`_set_savings`, `_accounts`, `_overdrawn`) that never close a month and assert nothing about totals; documenting each is not a direct fix.
+  - `[low]` `[reject]` (blind) Nothing records that 3.4 is built on 3.3 (still in review) — the main session opens the PR after 3.3 merges and merges `main` in then; the PR body states it.
+
 ## Design Notes
 
 The cover is a real transfer, so every reader that already understands moves keeps working: the bank lists it, «Hvorfor?» names its rule, AD-9's totals ignore it (internal), and the result lines read both balances around the choice. `carry_parts=True` keeps savings' cause parts (FR-39): the payment then takes from the merged parts in proportion, as `pay()` always has.
@@ -131,3 +164,35 @@ if row != "current" and need > 0 and book.savings.amount > 0:
 - `cd backend && uv run pytest -q app/shared app/features/money app/features/life tests/test_kernel.py tests/test_costs.py tests/test_savings_cover.py tests/test_refusals.py tests/test_content_check.py tests/test_content_loader.py tests/test_openapi.py tests/test_explain.py && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- expected: all pass.
 - Postgres tests (`test_seed`, `test_game_api`, `test_isolation`) and the view fixtures: against a scratch database `lifemode_s34` on `lifemode-db-1` (127.0.0.1:55432), created and dropped by this run; else left to CI. There is no `.env`: set `DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:55432/lifemode_s34` (and the other settings `.env.example` lists, with test values) in the shell for these runs only. Never touch the dev database `lifemode` or any other container. View fixtures: `uv run python -m app.cli clear-game-data && uv run python -m app.cli seed && uv run python -m app.cli dump-view-fixtures` against that scratch database.
 - `cd frontend && npm run typecheck && npm run lint && npx vitest run src/app/\(start\)/hjem src/app/\(start\)/penger src/shared && npm run api:check` -- expected: all pass.
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** `ledger.pay()` now follows FR-45's payment order with the rows `current` (spending, current account only), `choice` (event options and the gift's purchase: covered from savings, raises when both together can't pay) and `always` (costs: covered from savings as far as they reach, then charged even below 0). The cover is one automatic transfer savings → current under the new system cause `savings_cover`, booked right before its payment; `pay()` raises if a covered payment leaves the current account below 0 while savings hold money. `money_for_choices`/`missing_for_choice` are the one function pair the option lock, «Mangler … kr» and the `invalid_option` refusal read (#123). The bank lists each cover as «Flyttet fra sparekontoen» (`savings_cover`), and Hjem's «Hva gikk pengene til?» gets the row `money.cover` (the month's covers summed, «Brukskontoen hadde ikke nok.», muted `move` mark).
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{ledger,view,content_model}.py` — rows, cover, invariant check, the two functions, `MonthSummaryRow.key`, keys.
+- `backend/app/features/life/engine/{effects,view,gift,event}.py` — options pay row `choice`; lock and «Mangler» from `missing_for_choice`.
+- `backend/app/features/money/engine/{view,costs}.py`, `contrib.py` — entry kind, cover row (order 25).
+- `backend/app/features/life/seeds.py` — `CI_LAST_BALANCE` −55 668, examiner range comments.
+- Tests: `shared/tests/test_ledger.py`, `life/tests/test_event.py`, `money/tests/test_costs_engine.py`, `tests/test_costs.py`, new `tests/test_savings_cover.py`, `tests/test_game_api.py`; golden files, `openapi.json`, `schema.d.ts`, view fixtures.
+- `content/library/{v1,test-v1}/texts/T-210..T-213` new, T-202/T-203 reworded.
+- Frontend: `hjem/{MonthSummary.tsx,Hub.module.css}`, `HjemStatus.test.tsx`, `MonthSummary.test.tsx`, `features/life/EventScreen.test.tsx`, `e2e/{event,penger}.spec.ts`.
+- Docs: `ARCHITECTURE-SPINE.md` (AD-9, AD-21), `EXPERIENCE.md`, `epics.md` (3.4 «Built»), `deferred-work.md`, `epic-3-context.md` (recompiled), `sprint-status.yaml` (3.4 → review).
+
+**Review findings.** 22 findings from four layers (verification-gap found none): 0 high, 2 medium, 17 low, 3 false. Patched: 5 low (spine AD-9 note on the month summary, T-210 wording, T-211 comment, `penger.spec.ts` comments, the completed hub's chip test). Deferred: 1 medium (the examiner rule now empties savings; the group decides how the examiner users play). Rejected: 16, each with its reason in the Review Triage Log; one medium among them (no summary row for the purchase a cover paid; a purchases row is a new UX surface, raised to the group).
+
+**Follow-up review: not recommended (false).** No high or medium entry was patched on this pass (patched: 0 high, 0 medium, 5 low).
+
+**Verification.** On 2026-12-10, after the patches:
+- Backend against a scratch database `lifemode_s34` on `lifemode-db-1` (created and dropped by this run, with its `_test*` databases): the spec's list plus `test_seed`, `test_game_api`, `test_isolation` and `test_bsu` → 1210 passed. `ruff check`, `ruff format --check`, `lint-imports` pass. `test_seed` confirms the committed view fixtures equal a fresh dump.
+- Frontend: `typecheck`, `lint`, `prettier --check` (changed folders), `api:check` pass; Vitest on `hjem`, `penger`, `shared`, `features` → 656 passed.
+- Not run locally: Playwright (`event.spec.ts`, `penger.spec.ts` changed; `continue.spec.ts` may now pick a paid April option covered from savings) and docker compose. CI runs them.
+
+**Residual risks.**
+- The examiner users (`midt-i-livet`, `siste-maned`) now end with savings 0 and a negative current account (deferred).
+- The month summary shows the cover with no row for an option purchase it paid (rejected, for the group).
+- One summary row sums the month's covers instead of one row per transfer (recorded deviation in `epics.md` and `EXPERIENCE.md`).
+- 3.4 is built on 3.3's branch (PR #363, not merged); `CI_LAST_BALANCE` and the fixtures assume 3.3 lands as it is.
+- T-210–T-213 and the new T-202/T-203 wording are drafts for the group.
