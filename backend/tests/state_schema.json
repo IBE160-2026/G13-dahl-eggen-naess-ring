@@ -147,6 +147,15 @@
             "title": "Event Version",
             "type": "integer"
           },
+          "kind": {
+            "default": "event",
+            "enum": [
+              "event",
+              "option"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "month": {
             "title": "Month",
             "type": "integer"

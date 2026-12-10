@@ -227,6 +227,7 @@
   "phone": {
     "earlier_heading": "Tidligere",
     "new_heading": "Nye i februar",
+    "options": [],
     "rows": [
       {
         "key": "m2-0",
@@ -235,6 +236,7 @@
         "month_label": "feb",
         "month_name": "februar",
         "new": true,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "A",
         "sender_name": "Amir",

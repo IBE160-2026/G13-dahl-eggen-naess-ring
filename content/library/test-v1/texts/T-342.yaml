@@ -1,0 +1,9 @@
+# An open option's status in the offer's thread after its last month (FR-48, Story 5.4).
+# `month` is the last month it could be taken, which the engine fills in. A draft the group
+# may polish.
+id: T-342
+version: 1
+kind: phone
+key: option.expired
+placeholders: [month]
+text: "Tilbudet varte ut {month}."

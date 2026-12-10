@@ -14,8 +14,9 @@ from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
+from app.shared.engine.content_model import ContentIdMissing
 from app.shared.tests.engine_fixtures import UNLOCK_TABLE, expected_gift_options
-from tests.content_fixtures import EFFECTS, Tree, event, message
+from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
 
 
 @pytest.fixture
@@ -62,6 +63,7 @@ def test_the_offer_gate_counts_rows_with_an_offer_message(tree: Tree) -> None:
     counts the rows that have one, and warns while the library is unfrozen."""
     tree.library["messages"]["M-007"] = _offer("M-007", "credit_card")
     tree.library["messages"]["M-008"] = _offer("M-008", "summer_job")
+    tree.library["options"] = open_options("credit_card", "summer_job")
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", OFFER_GATE)
@@ -89,6 +91,7 @@ def test_the_offer_gate_passes_when_every_offer_row_has_its_message(tree: Tree) 
     offered = [row["option"] for row in table if row.get("offers")]
     for index, option in enumerate(offered, start=10):
         tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
+    tree.library["options"] = open_options(*offered)
     gate = run_content_check(tree.write(), EFFECTS).gate("v1", OFFER_GATE)
     assert (gate.actual, gate.minimum, gate.passed) == (8, 8, True)
 
@@ -176,9 +179,10 @@ def test_repo_content_passes_the_content_check() -> None:
     for age in GAME_AGES:
         assert report.gate("v1", year_gate(age)).actual >= 2, age
     assert report.gate("v1", "boomerang pairs").actual >= 1
-    # Story 5.3: v1 has no offer message yet, so the offer gate warns (unfrozen).
+    # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
+    # experience's offer message (M-040) and its open option, so 1 of 8 rows has one.
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (0, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (1, 8, False)
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
@@ -266,3 +270,163 @@ def test_repo_expenses_are_v1s_five_with_a_general_one_and_none_in_test_v1() -> 
     assert {e.cause for e in library.expenses.values()} == {"unexpected_expense"}
     assert figures.unexpected_expenses_per_year.value == 1
     assert content.libraries["test-v1"].expenses == {}
+
+
+# --- open options (Story 5.4; PRD addendum «Open option schema») ---------------------------
+
+
+def _option_errors(tree: Tree) -> list[str]:
+    return collect_content(tree.write(), EFFECTS).errors
+
+
+def test_open_options_load_by_option_name_with_their_lookup(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped", "experience")
+    tree.library["messages"]["M-040"] = _offer("M-040", "experience")
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert list(library.options) == ["experience", "moped"]
+    assert library.option("moped").held_flag == "owns_moped"
+    assert library.option("experience", 1).rule == "once"
+    with pytest.raises(ContentIdMissing, match="option credit_card"):
+        library.option("credit_card")
+    with pytest.raises(ContentIdMissing, match="option experience version 2"):
+        library.option("experience", 2)
+
+
+def test_an_open_option_change_changes_the_fingerprint_and_a_text_change_doesnt(
+    tree: Tree,
+) -> None:
+    tree.library["options"] = open_options("experience")
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["options"]["experience"]["name"] = "Turen"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["options"]["experience"]["requires"] = [
+        {"flag": "owns_moped", "missing": "Du trenger en moped."}
+    ]
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_an_open_options_rule_is_fr_48s(tree: Tree) -> None:
+    tree.library["options"] = open_options("experience")
+    tree.library["options"]["experience"]["rule"] = "one_card"
+    assert _option_errors(tree) == [
+        "library/v1/options/experience.yaml: (top): experience's rule is 'once' (FR-48), "
+        "not 'one_card'"
+    ]
+
+
+def test_a_one_at_a_time_option_needs_its_held_flag(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
+    del tree.library["options"]["moped"]["held_flag"]
+    assert _option_errors(tree) == [
+        "library/v1/options/moped.yaml: (top): a one_at_a_time option needs the held_flag "
+        "that marks it held"
+    ]
+
+
+@pytest.mark.parametrize("option", ["savings_bsu", "part_time_job_after_school"])
+def test_an_option_fr_48_doesnt_list_has_no_item(tree: Tree, option: str) -> None:
+    tree.library["options"] = {option: open_options("experience")["experience"] | {"id": option}}
+    assert _option_errors(tree) == [
+        f"library/v1/options/{option}.yaml: (top): {option!r} isn't an open option in FR-48, "
+        "so it has no item"
+    ]
+
+
+def test_an_open_option_reads_only_listed_derived_flags(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
+    tree.library["options"]["moped"] |= {
+        "held_flag": "lent_money",
+        "requires": [
+            {"flag": "has_job", "missing": "Du trenger en jobb."},
+            {"flag": "other_flag", "missing": "Du trenger noe annet."},
+        ],
+    }
+    assert _option_errors(tree) == [
+        "library/v1/options/moped.yaml: held_flag: 'lent_money' isn't a derived flag; an open "
+        "option reads facts only (AD-16)",
+        "library/v1/options/moped.yaml: requires[0].flag: 'has_job' isn't a flag in lists.yaml",
+        "library/v1/options/moped.yaml: requires[1].flag: 'other_flag' isn't a derived flag; "
+        "an open option reads facts only (AD-16)",
+    ]
+
+
+def test_an_open_options_effects_are_typed_and_change_only_content_flags(tree: Tree) -> None:
+    tree.library["options"] = open_options("experience")
+    tree.library["options"]["experience"]["effects"] = [
+        {"kind": "flag_set", "flag": "owns_moped", "text": "Du har en moped."},
+        {"kind": "flag_clear", "flag": "lent_money", "text": "Ferdig."},
+        {"kind": "flag_clear", "flag": "lent_money", "text": "Igjen."},
+    ]
+    assert _option_errors(tree) == [
+        "library/v1/options/experience.yaml: effects[0].flag: 'owns_moped' is a derived flag; "
+        "content may require or block it, never set or clear it (AD-16)",
+        "library/v1/options/experience.yaml: effects[2]: a second effect on the flag "
+        "lent_money (effects[1] has it); an option has one",
+    ]
+    tree.library["options"]["experience"]["effects"] = [{"kind": "teleport"}]
+    assert _option_errors(tree) == [
+        "library/v1/options/experience.yaml: effects[0].kind: 'teleport' has no effect "
+        "handler in the kernel"
+    ]
+
+
+def test_an_open_options_effects_cant_pay_or_cost_money(tree: Tree) -> None:
+    """The price is the FR-18 row's: an effect that pays or costs at the pick is refused, so
+    the view's status and the action's payment can't disagree."""
+    tree.library["options"] = open_options("experience")
+    for amount in (-100, 100):
+        tree.library["options"]["experience"]["effects"] = [{"kind": "money", "amount": amount}]
+        assert _option_errors(tree) == [
+            "library/v1/options/experience.yaml: effects[0]: an open option's effect can't pay "
+            "or cost money; its price is the FR-18 row's",
+        ]
+
+
+def test_an_open_options_texts_are_shown_as_written(tree: Tree) -> None:
+    tree.library["options"] = open_options("experience")
+    tree.library["options"]["experience"]["description"] = "En tur for {nickname}."
+    tree.library["options"]["experience"]["tip"] = "Den koster 60 000 kr."
+    errors = _option_errors(tree)
+    assert errors[0] == (
+        "library/v1/options/experience.yaml: description: an open option's texts are shown "
+        "as written, so it can't use {nickname}"
+    )
+    assert errors[1].startswith(
+        "library/v1/options/experience.yaml: tip: game text can't write an amount ('60"
+    )
+    assert len(errors) == 2
+
+
+def test_an_open_option_needs_a_row_in_the_table(tree: Tree) -> None:
+    table = tree.configs["v1"]["figures"]["unlock_table"]["value"]
+    table[:] = [row for row in table if row["option"] != "moped"]
+    tree.library["options"] = open_options("moped")
+    assert _option_errors(tree) == [
+        "library/v1/options/moped.yaml: id: 'moped' has no row in the config's unlock_table"
+    ]
+
+
+def test_an_offer_message_needs_its_open_option(tree: Tree) -> None:
+    tree.library["messages"]["M-040"] = _offer("M-040", "experience")
+    assert _option_errors(tree) == [
+        "library/v1/messages/M-040.yaml: arrival.option: 'experience' has no open option in "
+        "options/"
+    ]
+    tree.library["options"] = open_options("experience")
+    assert _option_errors(tree) == []
+
+
+def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
+    """Story 5.4: v1 has the experience and M-040; test-v1, which the CI users play, has
+    neither, only the option statuses' texts."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
+    assert list(v1.options) == ["experience"]
+    assert (v1.option("experience").rule, v1.option("experience").effects) == ("once", [])
+    offer = v1.message("M-040")
+    assert (offer.kind, offer.arrival.type) == ("offer", "offer")
+    assert getattr(offer.arrival, "option") == "experience"  # noqa: B009
+    assert test_v1.options == {}
+    for library in (v1, test_v1):
+        assert library.text("phone", "option.missing").placeholders == ["amount"]
+        assert library.text("phone", "option.expired").placeholders == ["month"]

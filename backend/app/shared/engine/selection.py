@@ -50,7 +50,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferArrival
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import message_slot_key, selection_key
@@ -143,9 +143,10 @@ def open_event(state: BaseModel) -> StoredItem | None:
     stored = selection.event
     if stored is None or selection.month != core.current_month:
         return None
+    # An open option taken (Story 5.4) is never the month's real choice.
     chosen = any(
         record.month == core.current_month and record.event_id == stored.id
-        for record in section(state, ChoicesSection).records
+        for record in event_records(state)
     )
     return None if chosen else stored
 
@@ -157,7 +158,7 @@ def age_in_months(month: int) -> int:
 
 def seen_events(state: BaseModel) -> frozenset[str]:
     """The events chosen earlier in this playthrough, from the choice records."""
-    return frozenset(record.event_id for record in section(state, ChoicesSection).records)
+    return frozenset(record.event_id for record in event_records(state))
 
 
 def event_eligible(event: Event, month: int, flags: frozenset[str], seen: frozenset[str]) -> bool:

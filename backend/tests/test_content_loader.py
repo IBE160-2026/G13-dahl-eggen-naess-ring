@@ -28,7 +28,16 @@ from app.shared.tests.engine_fixtures import (
     money,
     monthly_cost,
 )
-from tests.content_fixtures import EFFECTS, Tree, expenses, message, option, room_state, text
+from tests.content_fixtures import (
+    EFFECTS,
+    Tree,
+    expenses,
+    message,
+    open_options,
+    option,
+    room_state,
+    text,
+)
 
 DB = "postgresql://u:p@localhost:5432/lifemode"
 
@@ -1351,29 +1360,39 @@ def test_a_message_falls_under_the_game_text_rules(tree: Tree) -> None:
 
 
 def _offer(id: str, option: str, *blocks: str) -> dict[str, Any]:
-    """An offer message (Story 5.3) for `option`, with the flags that block it."""
+    """An offer message (Story 5.3) for `option`, with the flags that block it. Its open
+    option's item (Story 5.4) is the test's to add."""
     arrival = {"type": "offer", "option": option, "blocks_flags": list(blocks)}
     return message(id, "Tilbud til {nickname} i {month}.", arrival) | {"kind": "offer"}
 
 
 def test_an_offer_message_for_a_row_with_offer_months_loads(tree: Tree) -> None:
     tree.library["messages"]["M-007"] = _offer("M-007", "credit_card", "lent_money")
+    tree.library["options"] = open_options("credit_card")
     library = load_content(tree.write(), EFFECTS).libraries["v1"]
     assert library.message("M-007").kind == "offer"
 
 
 def test_an_offer_message_for_a_row_with_no_offer_months_fails(tree: Tree) -> None:
-    """Savings/BSU has no offer month in the FR-18 table: the check names the file."""
+    """Savings/BSU has no offer month in the FR-18 table: the check names the file. It
+    isn't an open option either (FR-48), so it has no item (Story 5.4)."""
     tree.library["messages"]["M-007"] = _offer("M-007", "savings_bsu")
-    assert errors_of(tree) == [
+    errors = errors_of(tree)
+    assert (
         "library/v1/messages/M-007.yaml: arrival.option: 'savings_bsu' has no offer months "
         "in the config's unlock_table"
-    ]
+    ) in errors
+    assert (
+        "library/v1/messages/M-007.yaml: arrival.option: 'savings_bsu' has no open option "
+        "in options/"
+    ) in errors
+    assert len(errors) == 2
 
 
 def test_two_offer_messages_for_one_option_fail(tree: Tree) -> None:
     tree.library["messages"]["M-007"] = _offer("M-007", "summer_job")
     tree.library["messages"]["M-008"] = _offer("M-008", "summer_job")
+    tree.library["options"] = open_options("summer_job")
     assert errors_of(tree) == [
         "library/v1/messages: offer summer_job: needs at most one message, found 2 (M-007, M-008)"
     ]
@@ -1382,6 +1401,7 @@ def test_two_offer_messages_for_one_option_fail(tree: Tree) -> None:
 def test_an_offers_blocking_flags_are_listed_and_it_stores_no_amount(tree: Tree) -> None:
     offer = _offer("M-007", "credit_card", "nope")
     tree.library["messages"]["M-007"] = offer | {"text": "Kortet gir deg {amount}."}
+    tree.library["options"] = open_options("credit_card")
     assert errors_of(tree) == [
         "library/v1/messages/M-007.yaml: arrival.blocks_flags: 'nope' isn't a flag in lists.yaml",
         "library/v1/messages/M-007.yaml: text: an offer message can't use {amount} "

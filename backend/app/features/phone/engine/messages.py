@@ -21,7 +21,8 @@ section. The phone reads only facts and kernel sections.
   table (`offers_due`, for the player's `life_goal` fact), in table order, then id order
   within a row. Each is an `offer` candidate: the step lets it through outside the cap
   unless a blocking flag is set. A row with no offer message proposes nothing; the content
-  check's offer gate reports it.
+  check's offer gate reports it. Story 5.4: an option that is taken (spent, or held by its
+  one-at-a-time rule, `option_state`) proposes nothing either.
 """
 
 from collections.abc import Iterable
@@ -29,6 +30,7 @@ from typing import cast
 
 from pydantic import BaseModel
 
+from app.features.phone.engine.options import option_state
 from app.shared.engine.content_model import (
     GOAL_THRESHOLDS,
     DrawnArrival,
@@ -138,6 +140,10 @@ def propose_offer_messages(
     goal = cast("LifeGoal | None", ctx.facts.get("life_goal"))
     candidates: list[MessageCandidate] = []
     for row in offers_due(ctx.config, month, goal):
+        item = ctx.content.options.get(row.option)
+        shown = option_state(state, ctx.config, ctx.facts, item, month) if item else None
+        if shown is not None and shown.status == "taken":
+            continue
         candidates += [
             _candidate(message, category="offer", drawn=False)
             for message in sorted(ctx.content.messages.values(), key=lambda m: m.id)

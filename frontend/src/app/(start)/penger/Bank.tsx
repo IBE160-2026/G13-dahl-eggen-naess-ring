@@ -39,6 +39,9 @@
 //
 // Story 3.6: the life goal's progress (`LifeGoal`) right after the accounts card, when the
 // view has one.
+//
+// Story 5.4: «Kan kjøpes eller selges» (`OpenOptions`) after the everyday costs, from the
+// view's `phone.options`, locked like «Flytt».
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -73,6 +76,7 @@ import styles from "./Bank.module.css";
 import { BsuWithdrawSheet, WITHDRAW_BUTTON_ID, WITHDRAW_LABEL } from "./BsuWithdrawSheet";
 import { EverydayCosts } from "./EverydayCosts";
 import { LifeGoal } from "./LifeGoal";
+import { OpenOptions } from "./OpenOptions";
 import { SpendingLevels } from "./Spending";
 
 export const BANK_TITLE = "Banken";
@@ -157,10 +161,12 @@ export function Bank({
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const withdrawing = pendingAction?.action.type === "bsu_withdraw";
-  // A spending level or a cost stop saving: the transfer's «Flytt» doesn't read «Lagrer …».
+  // A spending level, a cost stop or an option saving: the transfer's «Flytt» doesn't read
+  // «Lagrer …».
   const otherSaving =
     pendingAction?.action.type === "set_spending_level" ||
-    pendingAction?.action.type === "stop_cost";
+    pendingAction?.action.type === "stop_cost" ||
+    pendingAction?.action.type === "take_option";
   const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
   const locked = direction.locked_reason;
   const withdraw = bank.bsu_withdraw;
@@ -454,6 +460,15 @@ export function Bank({
       <EverydayCosts
         view={view}
         costs={bank.everyday_costs}
+        saving={saving}
+        offline={offline}
+        savingId={savingId}
+        onEmptied={() => monthHeading.current?.focus()}
+      />
+
+      <OpenOptions
+        view={view}
+        options={view.phone?.options ?? []}
         saving={saving}
         offline={offline}
         savingId={savingId}

@@ -1,0 +1,12 @@
+# Goal 3's big experience (FR-48, rule 13, Story 5.4): open in months 44-56 for goal 3
+# only, once per playthrough. Its months and its price (`experience_price`) are the
+# config's FR-18 row; it is paid from the current account and savings, never on credit,
+# and refused while available money after debt is below the price. A draft the group may
+# polish.
+id: experience
+version: 1
+rule: once
+name: Den store opplevelsen
+description: Interrail i åtte uker, betalt med det du har spart.
+action: Kjøp
+tip: Det du har igjen etterpå, er bufferen din fram til du fyller 20.

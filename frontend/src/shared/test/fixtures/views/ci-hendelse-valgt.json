@@ -243,6 +243,7 @@
   "phone": {
     "earlier_heading": "Tidligere",
     "new_heading": "Nye i april",
+    "options": [],
     "rows": [
       {
         "key": "m4-2",
@@ -251,6 +252,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": true,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -263,6 +265,7 @@
         "month_label": "apr",
         "month_name": "april",
         "new": true,
+        "option": null,
         "sender_colour": "bank",
         "sender_initial": "B",
         "sender_name": "Banken",
@@ -275,6 +278,7 @@
         "month_label": "mar",
         "month_name": "mars",
         "new": false,
+        "option": null,
         "sender_colour": "family",
         "sender_initial": "M",
         "sender_name": "Mamma",
@@ -287,6 +291,7 @@
         "month_label": "feb",
         "month_name": "februar",
         "new": false,
+        "option": null,
         "sender_colour": "friend",
         "sender_initial": "A",
         "sender_name": "Amir",

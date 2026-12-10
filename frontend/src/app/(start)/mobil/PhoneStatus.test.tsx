@@ -2,15 +2,19 @@
 // gates, and the full-screen gates that send the player to /hjem. The client's calls are
 // mocked as in BankStatus.test.tsx.
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest } from "@/shared/api/client";
+import { optionTakenMessage } from "@/shared/api/messages";
 import {
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
+  EXPERIENCE,
   HUB_VIEW,
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   envelope,
+  withOption,
 } from "@/shared/test/fixtures/envelopes";
 
 const replace = vi.fn();
@@ -78,5 +82,32 @@ describe("/mobil, the inbox", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Meldinger" })).toBeNull();
+  });
+});
+
+describe("/mobil/[id], an offer's thread (Story 5.4)", () => {
+  it("«Kjøp» sends take_option, then the card shows «Kjøpt.» and takes focus", async () => {
+    const user = userEvent.setup();
+    const before = withOption(HUB_VIEW, EXPERIENCE.available);
+    const after = {
+      ...withOption(HUB_VIEW, EXPERIENCE.taken, []),
+      state_version: before.state_version + 1,
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(before) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(after, { result: { result_id: null, replayed: false } }),
+    });
+    render(<PhoneStatus messageKey="m44-0" />);
+    await user.click(await screen.findByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: { type: "take_option", option: "experience" },
+    });
+    await waitFor(() => expect(screen.getByText("Kjøpt.")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /Kjøp/ })).toBeNull();
+    expect(announce).toHaveBeenCalledWith(optionTakenMessage("Den store opplevelsen"));
+    await waitFor(() =>
+      expect(screen.getByText("Kjøpt.").closest("[tabindex='-1']")).toHaveFocus(),
+    );
   });
 });

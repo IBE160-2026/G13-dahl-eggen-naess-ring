@@ -1,0 +1,294 @@
+"""Open options (FR-48, FR-18, FR-45, NFR-7, rule 13, Story 5.4): `take_option`, the one
+status, the view and the `experience_bought` fact. Pure.
+
+An open option is an item of the pinned library's `options/` (`OpenOption`), keyed by its
+FR-18 option name. Its months and price stay in the config's FR-18 row, which only
+`unlocks.py` reads (`row_for`, `has_opened`, `has_closed`, `last_month`), and the row
+names its price figure (`unlock_price`).
+
+`option_state` is the one place that decides an option's status for a player in a month;
+the action, the bank's list, the offer's thread and the offer proposer all call it. In
+this order:
+
+- no row for the player's life goal (the experience for goal 1 or 2): no status, so the
+  option isn't listed and taking it is refused;
+- `taken`: a `once` or `one_card` option is spent by an earlier `option` choice record
+  for it (or its `held_flag` set); a `one_at_a_time` option is held while its `held_flag`
+  is set, and open again once it isn't;
+- `locked`: before its month («fra 18 år», never takeable: FR-18, NFR-7);
+- `expired`: after its last month (the experience after 56);
+- `blocked`: a condition's derived flag isn't set, with the condition's own line;
+- `missing_money`: the price is more than the money a choice can use (FR-45: the current
+  account plus savings, `ledger.money_for_choices`), or, for an option bought after debt
+  (rule 13, `AFTER_DEBT_OPTIONS`: the experience), than `goals.available_money`, so debt
+  counts and a loan can't pay it. Never the card. It stays open and listed;
+- `available`.
+
+`take_option{option}` refuses before anything changes (NFR-7): `wrong_step` while the
+start's setup is open, then `invalid_option` (422, as Story 5.3's `require_open` and an
+unaffordable event option refuse) when the library has no item for it or its status
+isn't `available`, or when one of its effects isn't possible. Then it records a choice
+of kind `option` (`event_id`/`event_version` the item's id and version, option 0, no
+wellbeing; never the month's real choice), pays the row's price from the current account
+with savings covering the rest (`ledger.pay`, row `choice`) and applies the item's
+effects through their handlers, all under the choice's cause (AD-9). It appends no
+result: the bank's row and «Hvorfor?» carry the cause link. Its effect is now, not next
+month.
+
+`OptionView` is the same in the bank's list (`PhonePart.options`), the offer's thread
+(`MessageRowView.option`) and, from Story 6.3, the job view. Its figures come from
+`format_kroner`; the texts hold none.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Literal, cast
+
+from pydantic import BaseModel
+
+from app.shared.engine import goals, ledger
+from app.shared.engine.actions import ActionModel
+from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.content_model import (
+    ConfigVersion,
+    LibraryVersion,
+    LifeGoal,
+    OpenOption,
+    UnlockOption,
+    UnlockRow,
+)
+from app.shared.engine.context import KernelContext
+from app.shared.engine.effects import apply_effects, option_possible
+from app.shared.engine.facts import derived_flags_set
+from app.shared.engine.format import format_kroner, format_month, render
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.state import GameCore, section
+from app.shared.engine.unlocks import (
+    has_closed,
+    has_opened,
+    last_month,
+    require_open,
+    row_for,
+    unlock_rows,
+)
+from app.shared.engine.view import TEASER_AGE
+
+PHONE_TEXTS = "phone"
+EXPERIENCE: UnlockOption = "experience"
+# The options bought after debt (rule 13): goal 3's experience is refused while
+# `goals.available_money` (current account plus savings, less debt) is below its price.
+AFTER_DEBT_OPTIONS: frozenset[str] = frozenset({EXPERIENCE})
+
+OptionStatus = Literal["locked", "available", "missing_money", "blocked", "taken", "expired"]
+
+
+class TakeOptionAction(ActionModel):
+    """Take the open option `option` (its FR-18 option name) now."""
+
+    type: Literal["take_option"]
+    option: UnlockOption
+
+
+@dataclass(frozen=True, slots=True)
+class OptionState:
+    """An option's status for a player in a month, with what its view shows."""
+
+    status: OptionStatus
+    row: UnlockRow
+    # The row's price in kroner, None for an option with no price.
+    price: int | None
+    # The kroner it lacks while `missing_money`, else 0.
+    missing: int = 0
+    # The unmet condition's line while `blocked`.
+    reason: str | None = None
+
+
+class OptionView(BaseModel):
+    """An open option as the bank, the offer's thread and the job view show it."""
+
+    # The FR-18 option name, which `take_option` sends.
+    option: UnlockOption
+    name: str
+    description: str
+    # One sentence, or None.
+    tip: str | None
+    # The row's price in kroner, and as text («60 000 kr»); None with no price.
+    price: int | None
+    price_text: str | None
+    status: OptionStatus
+    # «fra 18 år», «Mangler 12 000 kr», the condition's line, «Kjøpt.», or «Tilbudet varte
+    # ut august.»; None while available.
+    status_text: str | None
+    # The button's label, «Kjøp».
+    action_label: str
+    # The button can't send now: the status isn't `available`, the setup is open, or the
+    # life isn't active.
+    locked: bool
+
+
+def taken_before(state: BaseModel, option: str) -> bool:
+    """Whether an earlier `option` choice record took `option` in this playthrough."""
+    return any(
+        record.kind == "option" and record.event_id == option
+        for record in section(state, ChoicesSection).records
+    )
+
+
+def _goal(facts: Mapping[str, object]) -> LifeGoal | None:
+    return cast("LifeGoal | None", facts.get("life_goal"))
+
+
+def _held(item: OpenOption, facts: Mapping[str, object]) -> bool:
+    return item.held_flag is not None and bool(facts.get(item.held_flag))
+
+
+def money_for(state: BaseModel, option: str) -> int:
+    """What can pay `option` (FR-45, rule 13): available money after debt for the
+    experience, else the current account plus savings. Never the card."""
+    if option in AFTER_DEBT_OPTIONS:
+        return goals.available_money(state)
+    return ledger.money_for_choices(state)
+
+
+def option_state(
+    state: BaseModel,
+    config: ConfigVersion,
+    facts: Mapping[str, object],
+    item: OpenOption,
+    month: int,
+) -> OptionState | None:
+    """The option's status in `month`; None when the table has no row for the player's
+    life goal (the option isn't the player's)."""
+    row = row_for(config, item.id, _goal(facts))
+    if row is None:
+        return None
+    price = config.figures.unlock_price(row)
+    spent = item.rule in ("once", "one_card") and taken_before(state, item.id)
+    if spent or _held(item, facts):
+        return OptionState("taken", row, price)
+    if not has_opened(row, month):
+        return OptionState("locked", row, price)
+    if has_closed(row, month):
+        return OptionState("expired", row, price)
+    flags = derived_flags_set(facts)
+    unmet = next((c for c in item.requires if c.flag not in flags), None)
+    if unmet is not None:
+        return OptionState("blocked", row, price, reason=unmet.missing)
+    missing = max((price or 0) - money_for(state, item.id), 0)
+    if missing:
+        return OptionState("missing_money", row, price, missing=missing)
+    return OptionState("available", row, price)
+
+
+def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = None) -> str:
+    return render(library.text(PHONE_TEXTS, f"option.{key}").text, params or {})
+
+
+def _status_text(library: LibraryVersion, shown: OptionState) -> str | None:
+    match shown.status:
+        case "locked":
+            return TEASER_AGE.format(age=shown.row.age)
+        case "missing_money":
+            return _text(library, "missing", {"amount": format_kroner(shown.missing)})
+        case "blocked":
+            return shown.reason
+        case "taken":
+            return _text(library, "taken")
+        case "expired":
+            last = last_month(shown.row)
+            return _text(library, "expired", {"month": format_month(last)}) if last else None
+        case _:
+            return None
+
+
+def can_act(state: BaseModel, facts: Mapping[str, object]) -> bool:
+    """Whether the player can take an option at all now: the life is active and the
+    start's setup is done."""
+    return section(state, GameCore).status == "active" and bool(facts.get("gift_done"))
+
+
+def option_view(
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    facts: Mapping[str, object],
+    item: OpenOption,
+    month: int,
+) -> OptionView | None:
+    """The option as the player sees it in `month`; None when it isn't the player's."""
+    shown = option_state(state, config, facts, item, month)
+    if shown is None:
+        return None
+    return OptionView(
+        option=item.id,
+        name=item.name,
+        description=item.description,
+        tip=item.tip,
+        price=shown.price,
+        price_text=format_kroner(shown.price) if shown.price is not None else None,
+        status=shown.status,
+        status_text=_status_text(library, shown),
+        action_label=item.action,
+        locked=shown.status != "available" or not can_act(state, facts),
+    )
+
+
+def listed_options(
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    facts: Mapping[str, object],
+    month: int,
+) -> list[OptionView]:
+    """The bank's «Kan kjøpes eller selges» (EXPERIENCE «Open options»): the player's
+    goal's options with an item, in table order, that are neither taken nor expired. A
+    locked one shows with its age."""
+    shown = []
+    for row in unlock_rows(config, _goal(facts)):
+        item = library.options.get(row.option)
+        if item is None:
+            continue
+        view = option_view(state, library, config, facts, item, month)
+        if view is not None and view.status not in ("taken", "expired"):
+            shown.append(view)
+    return shown
+
+
+def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: KernelContext) -> S:
+    if not ctx.facts["gift_done"]:
+        raise ActionRefused("wrong_step")
+    item = ctx.content.options.get(action.option)
+    if item is None:
+        raise ActionRefused("invalid_option")
+    month = section(state, GameCore).current_month
+    require_open(ctx.config, item.id, month, _goal(ctx.facts))
+    shown = option_state(state, ctx.config, ctx.facts, item, month)
+    if shown is None or shown.status != "available":
+        raise ActionRefused("invalid_option")
+    if not option_possible(state, item.effects, ctx.effects, ctx):
+        raise ActionRefused("invalid_option")
+
+    # Every refusal is above; the writes follow.
+    state, seq = record_choice(
+        state,
+        month=month,
+        event_id=item.id,
+        event_version=item.version,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    cause = ledger.choice_cause(seq)
+    if shown.price:
+        # FR-45's row `choice` (Story 3.4): savings cover what the current account lacks.
+        state = ledger.pay(
+            state, shown.price, cause=cause, flow_class="out", part="purchases", row="choice"
+        )
+    state, _ = apply_effects(state, item.effects, cause, ctx)
+    return state
+
+
+def provide_experience_bought(state: BaseModel) -> bool:
+    """`experience_bought` (rule 13): goal 3's experience was taken."""
+    return taken_before(state, EXPERIENCE)

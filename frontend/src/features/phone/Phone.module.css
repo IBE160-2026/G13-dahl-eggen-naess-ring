@@ -232,6 +232,11 @@
   overflow-wrap: anywhere;
 }
 
+/* The offer's open option under the bubble (Story 5.4); it takes focus after «Kjøp». */
+.option {
+  display: grid;
+}
+
 .textLink {
   color: var(--color-cobalt);
   font-weight: 700;

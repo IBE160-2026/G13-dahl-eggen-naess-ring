@@ -5,21 +5,27 @@ The content is the engine fixtures': a gift of 30 000 kr, all saved, so goal 1's
 message and the savings-interest message (about 72 kr of interest in month 2) arrive in
 month 2, beside at most one drawn info message. Like library v1, it has no offer message,
 so no offer arrives (Story 5.3); a test adds fixture offers to see them arrive in their
-offer months, outside the cap.
+offer months, outside the cap. Story 5.4: goal 3's experience, offered in month 44 by
+M-040 (added here, as v1 has it), is taken through the pipeline, and the goal check after
+month 60 reads `experience_bought` from the phone's provider.
 """
 
 import uuid
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
+from app.features.phone.engine.options import TakeOptionAction
 from app.registry import build_kernel
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.draws import DrawStore, pengegave_key
+from app.shared.engine.goals import GoalsSection
 from app.shared.engine.kernel import Kernel
+from app.shared.engine.ledger import receive, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.selection import MessagesSection
 from app.shared.engine.state import LAST_MONTH, GameCore, load_state, new_state, section
@@ -35,8 +41,14 @@ def _view(kernel: Kernel, state: Any) -> Any:
     return view(state, CONTENT, kernel, nickname="Ola", start_versions=("v1", "v1"))
 
 
-def _played(seed: int, goal: str = "save_big", content: ContentSet = CONTENT) -> Any:
-    """A life played to its end: the gift all saved, each event's first open option."""
+def _played(
+    seed: int,
+    goal: str = "save_big",
+    content: ContentSet = CONTENT,
+    before_continue: Callable[[Any], Any] | None = None,
+) -> Any:
+    """A life played to its end: the gift all saved, each event's first open option, and
+    `before_continue` run on the state each month before it continues."""
     state = new_state(
         KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
@@ -54,6 +66,8 @@ def _played(seed: int, goal: str = "save_big", content: ContentSet = CONTENT) ->
             option = next(o.option for o in shown.event.options if not o.locked)
             choice = EventChoiceAction(type="event_choice", option=option)
             state = apply(state, choice, content, seed, KERNEL)
+        if before_continue is not None:
+            state = before_continue(state)
         version = section(state, GameCore).plan_version
         state = apply(
             state, ContinueAction(type="continue", plan_version=version), content, seed, KERNEL
@@ -140,3 +154,39 @@ def test_an_old_document_with_a_phone_key_loads_with_empty_messages() -> None:
     }
     loaded = load_state(KERNEL, document)
     assert section(loaded, MessagesSection) == MessagesSection()
+
+
+def test_goal_3_takes_the_experience_from_its_offer_and_the_goal_check_sees_it() -> None:
+    """Story 5.4's acceptance: in month 44 M-040 arrives, its thread shows the same name,
+    price and status as the bank's row, and taking it is seen by the goal check after
+    month 60 (`experience_bought` from `phone`)."""
+    offered = library()
+    offer = offer_message("M-040", "experience")
+    offered = offered.model_copy(update={"messages": {**offered.messages, "M-040": offer}})
+    content = ContentSet(configs={"v1": config()}, libraries={"v1": offered})
+    seen: dict[str, Any] = {}
+
+    def take_in_44(state: Any) -> Any:
+        if section(state, GameCore).current_month != 44:
+            return state
+        # The life has no wage before Epic 6, so the test gives it the money.
+        state = receive(
+            state, 70_000, cause=system_cause("pengegave"), flow_class="in", part="other"
+        )
+        phone = view(state, content, KERNEL, nickname="Ola", start_versions=("v1", "v1")).phone
+        row = next(row for row in phone.rows if row.kind == "offer")
+        seen["thread"], seen["bank"] = row.option, phone.options[0]
+        seen["arrived"] = [(m.id, m.month) for m in section(state, MessagesSection).arrived]
+        action = TakeOptionAction(type="take_option", option="experience")
+        return apply(state, action, content, 1, KERNEL)
+
+    state = _played(1, "experience", content, take_in_44)
+    assert ("M-040", 44) in seen["arrived"]
+    assert seen["thread"] == seen["bank"]
+    assert (seen["bank"].name, seen["bank"].price, seen["bank"].status) == (
+        "Den store opplevelsen",
+        60_000,
+        "available",
+    )
+    result = section(state, GoalsSection).goal_result
+    assert result is not None and result.bought is True

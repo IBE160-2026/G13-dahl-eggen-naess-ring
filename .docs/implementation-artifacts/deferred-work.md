@@ -340,7 +340,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
   evidence: Story 5.3 adds the gate beside the size gates (`offer_gate` in `backend/app/shared/content/check_runner.py`), blocking only when the manifest says `frozen: true`. The waiver list (`waived_gates`) isn't built yet; when it is, it must refuse this gate.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
-  summary: For Story 5.4: after the experience closes (month 56), its `/aaret` post-it still shows as open (white) in months 57-60, while `require_open` refuses it. The post-it needs a closed or expired state.
+  summary: (Resolved 2026-12-10 by Story 5.4: `/aaret` drops a row past its `closes` (`has_closed` in `unlocks.py`), and the bank and the offer's thread show the option as expired with «Tilbudet varte ut august.».) For Story 5.4: after the experience closes (month 56), its `/aaret` post-it still shows as open (white) in months 57-60, while `require_open` refuses it. The post-it needs a closed or expired state.
   evidence: Code review of Story 5.3, 2026-12-10 (edge case hunter, blind hunter). `year/engine/view.py` sets `open=opens_at(row) <= month`. The yellow post-it means «not yet» (UX-DR31), so showing it as locked would mislead too. Expired offers are 5.4's (FR-48 «Dated offers»).
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: For Stories 6.6 and 8.4: `Message` requires that kind `offer` and arrival `offer` (an FR-18 row) go together, so drawn offers (extra shifts, the gift moped) and the employer's answer about hours can't be kind `offer` yet. Those stories widen the rule with their own arrival.
@@ -369,3 +369,24 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-5-meet-unexpected-expenses.md`
   summary: For Story 9.4 (FR-57 upcoming costs): a planned unexpected expense is drawn ahead of its month but is meant to be unexpected, so 9.4 must decide whether it is listed among next month's known costs.
   evidence: Review of Story 3.5, 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an `out/unexpected` charge not listed breaks it, and listing it removes the surprise FR-24 teaches. Settled by 9.4 leaving `out/unexpected` out of that test, or by a UX decision to list it.
+
+## Deferred from: spec-5-4-take-options-that-stay-open-including-the-big-experience.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: An option whose effect isn't possible now (`option_possible` false) is refused by `take_option` with `invalid_option`, but its view still says `available` with an open «Kjøp». No v1 option has such an effect yet; the first story whose option can hit it (a belonging or licence already held, Epic 8) should show it as `blocked` with a reason.
+  evidence: Story 5.4 checks `option_possible` only in the action, since the view's statuses come from the FR-18 table, the rule, the conditions and the price.
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: For Story 6.3: the job options' `OptionView`s are built (`option_view`), but the job view that lists them isn't; 6.3 shows them there and decides whether the bank's «Kan kjøpes eller selges» keeps listing the jobs.
+  evidence: Story 5.4 lists every open option in `phone.options` (the bank's section), as only the experience has an item.
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: Library test-v1 has no open option, so the CI users' dumped views list none and the frontend's option tests use hand-built `OptionView`s (`EXPERIENCE` in `envelopes.ts`). A seed user who plays goal 3 to month 44 on v1 would give a dumped view to test against.
+  evidence: The CI seed users play test-v1 (worked examples' figures); adding an option there would change their runs.
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: A held one-at-a-time option (a job, a loan, a gift moped) shows T-341 «Kjøpt.», and the frontend announces «<navn> er kjøpt.», which is wrong for anything not bought. The first job, loan or moped story (6.3, 7.3, 8.4) adds a `held` status or a status text per option.
+  evidence: `option_state` returns `taken` for a spent or a held option and the view has one text. v1's only option is the experience, which is bought. Found in the 5.4 review (BH1), decided without a human 2026-12-10.
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: A one-at-a-time option is held only while the owning slice's fact turns its `held_flag` true (AD-16; an option effect can't set a derived flag). Each option story (6.3/6.4, 7.3, 8.3) must make taking the option lead there through its own effect kind, and test «taken, then not offered or takeable while held»; otherwise the option can be bought again and again.
+  evidence: The content check can't see which flag an effect kind's section leads to. No v1 option is one-at-a-time. Found in the 5.4 review (BH3, EC3).
+- source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
+  summary: The bank names an option purchase only by the generic «Kjøp» entry text, and Hjem's «Hva gikk pengene til?» has no purchases row; only «Hvorfor?» names the option.
+  evidence: Event purchases show the same way today. Naming the row by the option would need the money view to read choice records. Found in the 5.4 review (BH5).

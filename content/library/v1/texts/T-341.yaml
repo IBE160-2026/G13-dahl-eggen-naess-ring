@@ -1,0 +1,8 @@
+# An open option's status in the offer's thread once it is taken (FR-48, Story 5.4). A
+# draft the group may polish.
+id: T-341
+version: 1
+kind: phone
+key: option.taken
+placeholders: []
+text: "Kjøpt."

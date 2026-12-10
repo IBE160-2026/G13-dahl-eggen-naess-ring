@@ -1,0 +1,10 @@
+# The experience's offer message (FR-18, FR-48, Story 5.4): it arrives in month 44 for goal
+# 3 and points to the open option `experience`, whose price and status the thread shows
+# beside the text. Its last month is the config's `closes` alone, so the text doesn't name
+# it. A draft the group may polish.
+id: M-040
+version: 1
+kind: offer
+sender: bank
+text: "Nå kan du kjøpe den store opplevelsen du har spart til."
+arrival: {type: offer, option: experience}

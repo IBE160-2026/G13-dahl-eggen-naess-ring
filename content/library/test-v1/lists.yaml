@@ -1,6 +1,7 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds, crisis actions, open option kinds
-# and conditions.
+# that isn't here. Later stories add activity kinds and crisis actions. Open options
+# (Story 5.4) need no list of their own: their kinds are the FR-18 option names, and
+# their conditions and held flags are the derived flags below.
 
 # Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
 # content may require or block them, never set or clear them (AD-16).

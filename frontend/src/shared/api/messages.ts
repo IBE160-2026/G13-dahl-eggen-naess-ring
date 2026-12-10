@@ -67,3 +67,12 @@ export const NEW_MESSAGE_FROM = "Ny melding fra";
 export const CLOSE_TOAST = "Lukk varselet";
 /** Read after a new row's text, where the coral dot shows it. */
 export const UNREAD_LABEL = "Ny";
+
+// Open options (Story 5.4; EXPERIENCE «Open options»). The name, price, status and button
+// label come from the engine; the bank's heading and the announcement are chrome.
+/** The bank's section of open options (FR-48). */
+export const OPEN_OPTIONS_HEADING = "Kan kjøpes eller selges";
+/** Announced after an open option is taken, from the bank or its offer. */
+export function optionTakenMessage(name: string): string {
+  return `${name} er kjøpt.`;
+}

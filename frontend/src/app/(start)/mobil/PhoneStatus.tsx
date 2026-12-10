@@ -11,7 +11,9 @@
 // («Mamma, mars», so two threads from one sender differ), or the not-found heading. Its
 // key holds the open month, so a newer view that opens another month while the phone is
 // on screen counts as a screen change. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
-// bar shows above the phone; reading needs no network once the view is here.
+// bar shows above the phone; reading needs no network once the view is here. Story 5.4: an
+// offer's thread sends `take_option` from its open option, locked offline and while an
+// action saves.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Inbox } from "@/features/phone/Inbox";
@@ -100,7 +102,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
         {messageKey === undefined ? (
           <Inbox phone={phone} session={session} />
         ) : (
-          <Thread row={row} />
+          <Thread row={row} view={view} saving={pendingAction !== null} offline={offline} />
         )}
       </FocusManager>
     </AppShell>

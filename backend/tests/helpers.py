@@ -231,6 +231,20 @@ def stop_cost_body(
     return body
 
 
+def take_option_body(
+    playthrough_id: str, option: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `take_option` request (Story 5.4): take the open option `option`."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "take_option", "option": option},
+    }
+    body.update(overrides)
+    return body
+
+
 def bsu_withdraw_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
     """A `bsu_withdraw` request (Story 3.2): the whole BSU out."""
     body: dict[str, Any] = {

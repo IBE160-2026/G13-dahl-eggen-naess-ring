@@ -37,7 +37,13 @@ from app.shared.engine.state import (
     section,
     with_section,
 )
-from app.shared.tests.engine_fixtures import content_set, with_event
+from app.shared.tests.engine_fixtures import (
+    config,
+    content_set,
+    open_option,
+    with_event,
+)
+from app.shared.tests.engine_fixtures import library as fixture_library
 
 HERE = Path(__file__).resolve().parent
 ORDER = HERE / "kernel_order.txt"
@@ -146,6 +152,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         [LOOK, PC, {"type": "event_choice", "option": 0}],
         {"type": "stop_cost", "cost": "choice:2"},
     ),
+    # Story 5.4: a prepared part-time job (no price, open from month 3 for every goal).
+    "take_option": ([LOOK, PC], {"type": "take_option", "option": "part_time_job"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -154,7 +162,15 @@ PREPARED_EVENT = {"event_choice": "E-006"}
 PREPARED_BEFORE = {"stop_cost": "E-001"}
 # The open month moved on after the earlier actions, for a member that needs it: a cost
 # runs from the month after the choice that started it (Story 3.3).
-PREPARED_MONTH = {"stop_cost": 2}
+PREPARED_MONTH = {"stop_cost": 2, "take_option": 3}
+# The content a member needs beyond the fixtures': an open option to take (Story 5.4).
+PART_TIME_JOB = open_option("part_time_job", "one_at_a_time", held_flag="has_job")
+PREPARED_CONTENT = {
+    "take_option": lambda: ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": fixture_library(options={"part_time_job": PART_TIME_JOB})},
+    )
+}
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
@@ -169,10 +185,10 @@ def _started(kernel: Kernel, content: ContentSet) -> BaseModel:
 
 def test_every_action_handler_writes_only_its_owners_section() -> None:
     kernel = build_kernel()
-    content = content_set()
     handled = [a for a in kernel.actions if a.handler is not None]
     assert sorted(a.type for a in handled) == sorted(HANDLER_ACTIONS)
     for registration in handled:
+        content = PREPARED_CONTENT.get(registration.type, content_set)()
         state = _started(kernel, content)
         before, member = HANDLER_ACTIONS[registration.type]
         if registration.type in PREPARED_BEFORE:

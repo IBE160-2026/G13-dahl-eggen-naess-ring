@@ -11,7 +11,9 @@ An option is open from `opens_at(row)`, the earlier of its month and its first o
 month (the full-time job is offered in 54 and starts in 55, so its offer can be taken in
 54), to its `closes`, and only for its row's life goal. Only the month counts: «only age
 unlocks» (FR-18). `require_open` refuses an option that isn't open with `invalid_option`
-(NFR-7: «hasn't unlocked yet»); the take action that calls it comes with Story 5.4.
+(NFR-7: «hasn't unlocked yet»). Story 5.4's open options ask `row_for` (the row of an
+option for a goal), `has_opened`, `has_closed` (past its last month) and `last_month` (for
+the expired status's text), so no caller reads the months.
 """
 
 from collections.abc import Iterable
@@ -39,13 +41,34 @@ def next_unlock(config: ConfigVersion, month: int, goal: LifeGoal | None) -> Unl
     return min(later, key=opens_at, default=None)
 
 
+def row_for(config: ConfigVersion, option: UnlockOption, goal: LifeGoal | None) -> UnlockRow | None:
+    """The row of `option` for a player with `goal`, or None when the table has none for
+    that goal (the experience for goal 1 or 2)."""
+    return next((row for row in unlock_rows(config, goal) if row.option == option), None)
+
+
+def has_opened(row: UnlockRow, month: int) -> bool:
+    """Whether the row's option has opened by `month`."""
+    return opens_at(row) <= month
+
+
+def has_closed(row: UnlockRow, month: int) -> bool:
+    """Whether `month` is after the row's last month (the experience after 56); a row with
+    no `closes` never closes."""
+    return row.closes is not None and month > row.closes
+
+
+def last_month(row: UnlockRow) -> int | None:
+    """The last month the row's option can be taken, for its expired status; None when it
+    never closes."""
+    return row.closes
+
+
 def is_open(config: ConfigVersion, option: UnlockOption, month: int, goal: LifeGoal | None) -> bool:
     """Whether `option` can be taken in `month` by a player with `goal`: its row is for
     that goal, has opened and hasn't closed. An option with no row is never open."""
-    for row in unlock_rows(config, goal):
-        if row.option == option:
-            return opens_at(row) <= month and (row.closes is None or month <= row.closes)
-    return False
+    row = row_for(config, option, goal)
+    return row is not None and has_opened(row, month) and not has_closed(row, month)
 
 
 def require_open(
