@@ -1,5 +1,7 @@
 """Savings cover on the real kernel (Story 3.4, FR-45, AD-9): every seed scenario's life
-replayed purely, and an event option paid from savings.
+replayed purely, and an event option paid from savings. Story 3.5: the examiner users play
+library v1, so their lives meet v1's unexpected expenses, one a year (FR-24); the CI users
+play test-v1, which has none.
 
 The replay plays each scenario as `python -m app.cli seed` does (`cli._play_seed`), with
 no database: the start pins the scenario's seed, library and playthrough id, every
@@ -20,6 +22,7 @@ import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from app.cli import seed_library, seed_playthrough_id, target_misses
+from app.features.money.engine.section import MoneySection
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
@@ -40,6 +43,7 @@ from app.shared.tests.engine_fixtures import content_set, with_event
 
 KERNEL = build_kernel()
 COVER = system_cause("savings_cover")
+UNEXPECTED = system_cause("unexpected_expense")
 NBSP = "\u00a0"
 
 
@@ -79,6 +83,14 @@ def _invariant(state: BaseModel) -> None:
 def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
     """The scenario's life, as `cli._play_seed` plays it: the last state and view, and how
     many times savings covered a payment. The invariant is checked after every action."""
+    state, shown, covers, _ = _replay_with_expenses(scenario)
+    return state, shown, covers
+
+
+def _replay_with_expenses(
+    scenario: SeedScenario,
+) -> tuple[BaseModel | None, Any, int, frozenset[tuple[int, str, int]]]:
+    """`_replay`, and every unexpected expense booked as (month, cause, kroner)."""
     content = _content()
     library = seed_library(scenario, content)
     versions = (library, content.libraries[library].manifest.config)
@@ -87,6 +99,7 @@ def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
     shown: Any = view(None, content, KERNEL, nickname=scenario.nickname, start_versions=versions)
     # Each automatic transfer once, by (month, its place in the month's entries).
     covers: set[tuple[int, int]] = set()
+    expenses: set[tuple[int, str, int]] = set()
     index = 0
     while True:
         if scenario.rule is not None:
@@ -94,7 +107,7 @@ def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
         else:
             action = scenario.actions[index] if index < len(scenario.actions) else None
         if action is None:
-            return state, shown, len(covers)
+            return state, shown, len(covers), frozenset(expenses)
         filled = dict(action)
         if "plan_version" in filled:
             filled["plan_version"] = shown.plan_version
@@ -122,6 +135,11 @@ def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
         _invariant(state)
         book = section(state, LedgerSection)
         covers |= {(book.month, i) for i, entry in enumerate(book.entries) if entry.cause == COVER}
+        expenses |= {
+            (book.month, entry.cause, entry.amount)
+            for entry in book.entries
+            if (entry.flow_class, entry.part) == ("out", "unexpected")
+        }
         shown = view(state, content, KERNEL, nickname=scenario.nickname, start_versions=versions)
         index += 1
 
@@ -142,6 +160,35 @@ def test_the_long_seed_runs_use_savings_cover() -> None:
         state, _, covers = _replay(scenario)
         assert state is not None and section(state, GameCore).current_month == 60
         assert covers > 0
+
+
+def test_a_v1_life_meets_one_unexpected_expense_a_year_in_its_drawn_month() -> None:
+    """Story 3.5's AC: the examiner user who plays v1 to month 60 is charged exactly one
+    expense in each game year, in the month its plan drew (year 1 never in month 1), under
+    `system:unexpected_expense`; the state is stored and loaded after every action, so a
+    reload gives the same month and expense."""
+    (scenario,) = [s for s in KERNEL.seed_scenarios if s.name == "siste-maned"]
+    state, _, _, booked = _replay_with_expenses(scenario)
+    assert state is not None
+    records = section(state, MoneySection).unexpected
+    assert [record.year for record in records] == [0, 1, 2, 3, 4]
+    assert section(state, MoneySection).unexpected_years == (0, 1, 2, 3, 4)
+    for record in records:
+        assert 12 * record.year + 1 <= record.month <= 12 * record.year + 12
+        assert record.charged is not None and record.amount > 0
+    assert records[0].month != 1
+    assert sorted(booked) == [(r.month, UNEXPECTED, r.amount) for r in records]
+
+
+def test_the_ci_lives_on_test_v1_meet_no_unexpected_expense() -> None:
+    """test-v1 has no expenses: the CI users keep the worked examples' figures."""
+    for scenario in KERNEL.seed_scenarios:
+        if seed_library(scenario, _content()) != "test-v1":
+            continue
+        state, _, _, booked = _replay_with_expenses(scenario)
+        assert booked == frozenset(), scenario.name
+        if state is not None:
+            assert section(state, MoneySection).unexpected == ()
 
 
 def test_an_option_is_paid_from_savings_on_the_real_kernel() -> None:
