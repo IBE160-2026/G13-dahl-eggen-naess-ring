@@ -3,9 +3,9 @@ title: 'Story 3.3: Pay my costs and choose how much I spend'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '50191364f4cd9c1be11c02daa26b83fe3de467bc'
-status: 'in-review'
+status: 'done'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-3-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-3-2-save-in-a-bsu.md'
@@ -135,6 +135,41 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- verdicts: 31 findings — high 0, medium 6, low 22, false 3, maybe-false 0
+- findings:
+  - `[low]` `[patch]` (verification-gap) The bank's `otherSaving` branch (a spending pick or cost stop pending) had no test — added a BankStatus test that holds a pick pending: «Flytt» keeps its label, is `aria-disabled`, sends nothing (b9a0052).
+  - `[low]` `[patch]` (verification-gap) The `onEmptied` focus fallback after the last cost is stopped had no test — added a test from one cost to none: the region goes and the month heading gets focus (b9a0052).
+  - `[low]` `[reject]` (verification-gap, other) `savingId` is undefined while a spending pick or stop saves, so the locked controls have no description — real, but the window is one request, the controls are `aria-disabled`, and the fix needs a new saving-status element (new surface), not a direct correction.
+  - `[medium]` `[patch]` (blind) Month 60 offers both next-month actions and shows «Gjelder fra januar 2031» — FR-49 says such actions are hidden or marked as having no effect; the bank now locks the spending cards and every «Stopp» in month 60 with «Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.» and never shows `applies_from` then; tests for month 59/60 and a finished life (b9a0052). Spec Change Log, avgjort uten menneske 2026-12-10.
+  - `[low]` `[reject]` (blind) The event's «fact.fixed» adds `fixed_costs` (commitments) and `own_bills` (charged this month) — real in month 36 and in a stop month, but the line reads as the monthly costs and is right from month 37 on; a correct fix needs a new fact for bills due by age, more than a direct correction.
+  - `[medium]` `[patch]` (blind) AC 4, AD-9's totals with negative balances, wasn't checked although `_invariant`'s docstring claimed it — `_invariant` in `backend/tests/test_costs.py` now checks current + savings + BSU against the sum of every month's net flow after each step of the WE 15 run and the option-cost run (b9a0052).
+  - `[low]` `[patch]` (blind) Interim behaviour for 3.4 and 8.3 wasn't recorded (T-202/T-203 wording, `money_possible` checking only the current account, T-201 naming the ticket for a moped owner) — three entries added to `deferred-work.md` (b9a0052).
+  - `[low]` `[reject]` (blind) The examiner users' balance range is open and the CI seeds end at −65 596 kr — the intent's Interim decision sanctions it; `ci-siste`/`ci-ferdig` still pin the exact figure, so regressions there are caught.
+  - `[low]` `[patch]` (blind) `cost_not_running`'s message «Denne utgiften er allerede stoppet.» is wrong for an unknown id — now «Denne utgiften er stoppet eller finnes ikke.» (b9a0052).
+  - `[low]` `[reject]` (blind) Spec bookkeeping: `deferred: []` vs `deferred-work.md`, and `game.ts` in the Code Map untouched — the fix is editing this build's spec (`deferred` is the review's defer list, and `sendAction` is generic, so `game.ts` needed no change).
+  - `[low]` `[reject]` (blind) Capped spending still gives rule 12's ±2 — the intent decides it (`spending_this_month` is the level when the month spent above 0); changing it edits the spec.
+  - `[low]` `[reject]` (blind) Fixed and everyday costs blur: option costs sit under «Faste utgifter» and show as `out_costs` in the bank — both are explicit intent decisions (summary row and entry kinds).
+  - `[low]` `[reject]` (blind) A cost borrows its event's title, some read oddly, and «Kantinemat» in the normal-young example overlaps E-003 — the title rule is the intent's; the texts are drafts the group polishes. Raised to the group in the result.
+  - `[low]` `[reject]` (blind) `cost_transport_ticket: 238`'s source says the subsidy runs to April 2027 while the game charges it from 2029 — figure sourcing is the group's call; raised in the result.
+  - `[low]` `[patch]` (blind) `summary.bills` always names the ticket, wrong for a moped owner once 8.3 provides `owns_moped` — recorded for 8.3 in `deferred-work.md` (b9a0052).
+  - `[low]` `[reject]` (blind) No accessible description while a spending pick or stop saves — same as the verification-gap «other» finding; rejected for the same reason.
+  - `[medium]` `[patch]` (intent-alignment) The AD-9 totals AC was checked only as parts sums and cause links — same root cause as the blind totals finding; patched there (b9a0052).
+  - `[false]` `[reject]` (intent-alignment) Spending and its social effect are verified only on a stub kernel — the intent says tests register a stub `wage_after_tax` provider, and no wage exists until Epic 6.
+  - `[low]` `[reject]` (intent-alignment) HTTP stop tests store the cost with SQL, and the HTTP #338 test's `from_month` is 1 — the #338 matrix row is covered at engine level, and the option→stop path on the real kernel (`tests/test_costs.py`); adding v1-like content to test-v1 is more than a direct correction.
+  - `[low]` `[reject]` (intent-alignment) The month-37 AC's player wording («Mobilabonnement, Månedskort») is checked only via engine-fixture names — the content check proves the keys exist in both libraries; the wording is content.
+  - `[low]` `[reject]` (intent-alignment) «fact.fixed» mixes two kinds of figure — same as the blind finding; rejected for the same reason.
+  - `[low]` `[reject]` (intent-alignment) The `impeccable` skill wasn't loaded, `messages.ts` has no per-code entries, and the «Flytt» lock text is reused — each is a recorded deviation in the Spec Change Log; the skill isn't installed.
+  - `[false]` `[reject]` (intent-alignment) The epics' WE 15 criterion «never below 0» seems contradicted from month 37 — the criterion says «up to 18»; the WE 15 test covers months 2–36, where it holds.
+  - `[medium]` `[patch]` (edge-case) `set_spending_level` in month 60 shows «Gjelder fra januar 2031» — same root cause as the blind month-60 finding; patched there (b9a0052).
+  - `[medium]` `[patch]` (edge-case) A `binding_months: 0` cost could be stopped in its pick month and never be charged — epics say a cost is «first charged in the month after the choice»; a cost now runs only from its `from_month` (`running_in`), so `stop_cost` refuses `cost_not_running` before then and the bank lists running costs only; tests in shared, life, money and `tests/test_costs.py`; `test_kernel`'s handler test now stops in month 2 (b9a0052, 96cd812). Spec Change Log, avgjort uten menneske 2026-12-10.
+  - `[low]` `[reject]` (edge-case) `own_bills_age` 15 or 20 passes validation but behaves oddly — v1 and test-v1 set 18; a config at the range's edge isn't reachable in play.
+  - `[low]` `[reject]` (edge-case) No `aria-describedby` while a spending pick or stop saves — same as the verification-gap «other» finding.
+  - `[low]` `[patch]` (edge-case) `MonthSummary` kept its open state into the next month — keyed by `calendar.month` in `Hub.tsx`, with a Vitest case (b9a0052).
+  - `[low]` `[patch]` (edge-case) `cost_not_running`'s text is wrong for an unknown id — same as the blind finding; patched there.
+  - `[false]` `[reject]` (edge-case) The text keys differ from the spec's names — the Spec Change Log records the two-segment rename, and the content check validates the real keys in both libraries.
+  - `[medium]` `[patch]` (edge-case) The totals invariant isn't asserted — same as the blind totals finding; patched there.
+
 ## Design Notes
 
 A negative balance with no parts keeps every existing helper valid. `_taken` refuses to take from it, `add_interest` refuses it, and the next income fills the deficit before any cause gets a part. That is FR-45's «paid first by the next income», and it gives Story 3.4 a clean base for its savings cover.
@@ -149,3 +184,34 @@ The cost id is the choice's cause key. The bank, the stop action and «Hvorfor?�
 - `cd backend && uv run pytest -q app/shared app/features/money app/features/life tests/test_kernel.py tests/test_refusals.py tests/test_content_check.py tests/test_content_loader.py tests/test_openapi.py tests/test_explain.py && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- expected: all pass. Tests that need Postgres (`test_game_api`, `test_seed`, `test_isolation`, …) run in CI if no local database is reachable.
 - View fixtures: regenerate them with `uv run python -m app.cli clear-game-data && … seed && … dump-view-fixtures` only against a scratch database made for this story (for example `lifemode_s33` on a Postgres already running at `127.0.0.1`, created and dropped by this run), never against a dev database `lifemode`. If no Postgres is reachable, leave `test_seed` to CI and say so in the result.
 - `cd frontend && npm run typecheck && npm run lint && npx vitest run src/app/\(start\)/hjem src/app/\(start\)/penger src/shared/api && npm run api:check` -- expected: all pass.
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** `money` charges the player's own bills from month 37 (mobile 299, ticket 238 without a moped), the everyday costs event options started, and the month's spending (a share of `wage_after_tax`, 0 until Epic 6). Costs use the new FR-45 row `always` in `ledger.pay()`, which may take the current account below 0 (a negative balance has no parts; the next income fills the deficit first). The bank gets «Hvor mye bruker du i måneden?» and the running costs with «Stopp» (`set_spending_level`, `stop_cost`, refusals `cost_not_running` and `cost_bound`); Hjem gets «Hva gikk pengene til?» (`hub_summary`). Spending reaches social life through rule 12's spending row.
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{ledger,costs,facts,wellbeing,view,kernel,refusals,content_model}.py` — row `always`, negative-balance parts, 5 facts, `EverydayCost` with `running_in`/`stoppable_in`, `hub_summary`, codes, figures, text keys.
+- `backend/app/features/life/engine/{costs,section,facts,view,effects}.py`, `contrib.py` — `stop_cost`, `stopped_month`, the `everyday_costs` fact, «fact.fixed» with the bills.
+- `backend/app/features/money/engine/{costs,spending,section,view,transfer,bsu}.py`, `contrib.py` — the steps, the action, the facts, the bank's spending and cost list, the month-60 lock, the summary rows, `max` clamped at 0.
+- `backend/app/shared/api/{errors,game}.py`, `openapi.json`, `backend/tests/*` golden files and tests, `backend/app/features/life/seeds.py`.
+- `content/config/*/figures.yaml`, `content/library/*/texts/T-190..T-207.yaml`, both fixture files.
+- `frontend/src/app/(start)/hjem/{MonthSummary.tsx,Hub.tsx,Hub.module.css}`, `penger/{Spending.tsx,EverydayCosts.tsx,Bank.tsx,Bank.module.css}`, tests, `shared/api/{messages.ts,schema.d.ts}`, `shared/test/fixtures/*`.
+- Docs: `ARCHITECTURE-SPINE.md`, `EXPERIENCE.md`, `prd.md` (FR-23 note), `epics.md` (3.3 «Built»), `deferred-work.md`, `sprint-status.yaml` (3.3 → review).
+
+**Review findings.** 31 findings: 6 medium, 22 low, 3 false. Patched: 3 medium entries (month-60 lock, a cost runs only from its `from_month`, the AD-9 totals check) and 6 low ones (two frontend tests, the `cost_not_running` text, `MonthSummary` keyed by month, two `deferred-work.md` notes). Deferred: none. Rejected: 16, each with its reason in the Review Triage Log (spec decisions, recorded deviations, the interim until 3.4, text and figure polish for the group, and one small accessibility gap while a spending pick or stop saves).
+
+**Follow-up review: recommended (true).** Three medium entries were patched on this first pass: 0 high, 3 medium, 6 low. The unverified risk is the two new rules the patches brought in, which no review layer has seen: the bank's month-60 lock (`_next_month_lock`) and «a cost isn't running before its `from_month`» (`running_in`, which changes `stop_cost` and the bank list).
+
+**Verification.** On 2026-12-10, after the patches:
+- Backend: `pytest` on `app/shared`, `app/features/money`, `app/features/life`, `test_kernel`, `test_refusals`, `test_content_check`, `test_content_loader`, `test_openapi` and `test_explain` gave 935 passed. The 7 errors are tests that need the Postgres settings (`.env`), which this run didn't have. `ruff check`, `ruff format --check` and `lint-imports` pass.
+- Postgres tests: the implementation agent ran the whole backend suite (1837 passed, without `test_playtest_export`) against a scratch database before review. After the patches it ran `test_seed`, `test_costs`, `test_refusals`, `test_openapi` and `test_game_api -k "cost or spending"`, and all passed. CI runs the rest of `test_game_api` and `test_isolation`.
+- Frontend: `typecheck` and `lint` pass, and so does `api:check`. Vitest on `hjem`, `penger` and `shared/api` gave 283 passed.
+- Not run locally: Playwright and docker compose. CI runs them.
+
+**Residual risks.**
+- Until 3.4 the current account goes below 0 from month 37 while savings hold money.
+- From month 37, the event options that cost money lock for that reason. This is recorded in `deferred-work.md`.
+- Spending can't be seen in the real game until Epic 6 provides `wage_after_tax`.
+- The texts T-190–T-207 are drafts. So is the chrome wording (the month-60 lock, «Utgifter hver måned», the new `cost_not_running` text).
