@@ -19,6 +19,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
+from app.shared.engine.ledger import LedgerEntry, LedgerSection, interest_charged_this_month
 from app.shared.engine.pipeline import apply
 from app.shared.engine.state import new_state, section, with_section
 from app.shared.engine.wellbeing import (
@@ -344,6 +345,57 @@ def test_month_figures_include_the_months_choices() -> None:
     assert (figures.stress, figures.social) == (18, 64)
     # A choice of another month isn't in this month's figures.
     assert month_figures(state, config(), merged_facts(state, kernel), 2).social == 60  # type: ignore[union-attr]
+
+
+def _spending_kernel(level: str | None) -> Kernel:
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("spending_this_month", 20, lambda state: level)
+    return builder.build()
+
+
+def _with_debt_interest(state: Any) -> Any:
+    """The open month with an `interest/charged` entry (Epic 7 books it; built here)."""
+    book = section(state, LedgerSection)
+    entry = LedgerEntry(
+        flow_class="interest",
+        part="charged",
+        amount=12,
+        source="current",
+        target=None,
+        cause="system:pengegave",
+    )
+    return with_section(state, book.model_copy(update={"entries": [*book.entries, entry]}))
+
+
+@pytest.mark.parametrize(
+    ("level", "debt", "social"),
+    [
+        ("low", False, 58),
+        ("normal", False, 60),
+        ("high", False, 62),
+        ("high", True, 60),
+        (None, False, 60),
+    ],
+)
+def test_the_spending_row_reads_the_months_spending_and_debt_interest(
+    level: str | None, debt: bool, social: int
+) -> None:
+    """Rule 12's spending row (Story 3.3): Lite −2, Mye +2, Mye nothing with debt interest,
+    and no spending (no wage) changes nothing."""
+    kernel = _spending_kernel(level)
+    state = _state(kernel)
+    if debt:
+        state = _with_debt_interest(state)
+    assert interest_charged_this_month(state) is debt
+    figures = month_figures(state, config(), merged_facts(state, kernel), 1)
+    assert figures is not None
+    assert figures.usual_social == social
+    # The step uses the same inputs, and spending isn't a choice cause (AD-9).
+    after = apply_month(state, _ctx(kernel, state), 1)
+    assert section(after, WellbeingSection).social == social
+    assert section(after, WellbeingSection).choice_totals == {}
 
 
 def test_with_no_life_goal_there_are_no_figures_and_the_step_does_nothing() -> None:

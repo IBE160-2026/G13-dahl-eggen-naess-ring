@@ -26,6 +26,9 @@ view lists the action members whose effect starts next month as having none (FR-
 «Denne måneden»'s chips (Story 3.1) are the hub's view rows (AD-21): each row the slices
 registered in the `hub_month` slot builds a `HubChipView` or nothing, in order, under the
 sentence. Their kinds (`HubChipKind`) are the hub's own, apart from the result's chips.
+«Hva gikk pengene til?» (Story 3.3, UX-DR29) is the view-row slot `hub_summary`, with the
+row model `MonthSummaryRow`: what the open month's money went to (spending, fixed costs,
+the bills line at 18), shown as `hub.month_summary`; the frontend hides it when empty.
 
 The year end (surface 23, Story 4.1): `year_end` is true in a December month (12, 24, 36,
 48, 60) while the life is active and nothing is pending, so it follows December's event
@@ -154,6 +157,9 @@ class ChipView(BaseModel):
 
 # The view-row slot of «Denne måneden»'s chips on Hjem (AD-21, Story 3.1).
 HUB_MONTH = "hub_month"
+# The view-row slot of the month summary «Hva gikk pengene til?» on Hjem (AD-21, Story
+# 3.3): the kernel's `ROW_SLOTS` gives it the row model `MonthSummaryRow`.
+HUB_SUMMARY = "hub_summary"
 # A hub chip's kind (Story 3.1): `interest`, the month's savings interest. Wage and
 # spending join with Epics 3 and 6.
 HubChipKind = Literal["interest"]
@@ -182,6 +188,23 @@ class HubChipView(BaseModel):
     text: str
     # The interest sheet the chip opens; null for a chip that is no button.
     sheet: InterestSheetView | None
+
+
+class MonthSummaryRow(BaseModel):
+    """One row of «Hva gikk pengene til?» (UX-DR29, Story 3.3): a slice's row in the
+    `hub_summary` slot, in its order. A row with no amount is a line of text (the bills
+    line at 18)."""
+
+    # Stable within the slot, for the frontend's keys: `<slice>.<name>`.
+    id: str
+    # «Hverdagsforbruk», «Faste utgifter», or the line itself.
+    title: str
+    # Raw signed kroner, for comparisons only; the UI shows `amount_text`. Null for a line.
+    amount: int | None
+    # «−537 kr»; null for a line.
+    amount_text: str | None
+    # The line under the title: example purchases, or the costs' names; null for none.
+    meta: str | None
 
 
 class OutcomeView(BaseModel):
@@ -264,6 +287,9 @@ class HubView(BaseModel):
     summary: str
     # «Denne måneden»'s chips, from the `hub_month` rows in order (Story 3.1).
     chips: list[HubChipView]
+    # «Hva gikk pengene til?», from the `hub_summary` rows in order (Story 3.3); hidden
+    # when empty.
+    month_summary: list[MonthSummaryRow]
     # The CTA, «Fortsett til februar», or «Se hvordan det gikk» in month 60; null once
     # the life is completed.
     continue_label: str | None
@@ -446,6 +472,7 @@ def hub_for(
     library: LibraryVersion,
     nickname: str,
     chips: list[HubChipView] | None = None,
+    month_summary: list[MonthSummaryRow] | None = None,
     *,
     event_waiting: bool,
 ) -> HubView | None:
@@ -479,6 +506,7 @@ def hub_for(
         continue_label=label,
         completed=render(library.text(HUB_TEXTS, "completed").text, {}) if completed else None,
         chips=chips or [],
+        month_summary=month_summary or [],
     )
 
 
@@ -625,6 +653,7 @@ def view(
         calendar = calendar_for(core.current_month, config)
         # The kernel checked each row's model at build (AD-21).
         chips = cast(list[HubChipView], rows[HUB_MONTH])
+        month_summary = cast(list[MonthSummaryRow], rows[HUB_SUMMARY])
         hub = hub_for(
             core,
             section(state, SelectionSection),
@@ -632,6 +661,7 @@ def view(
             library,
             nickname,
             chips,
+            month_summary,
             event_waiting=open_event(state) is not None,
         )
         records = {record.seq: record for record in section(state, ChoicesSection).records}

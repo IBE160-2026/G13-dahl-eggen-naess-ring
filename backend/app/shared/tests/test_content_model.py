@@ -213,6 +213,8 @@ def _figures(**values: Any) -> dict[str, Any]:
         "bsu_interest_rate": "0.0561",
         "bsu_yearly_cap": 27500,
         "bsu_deduction_rate": "0.10",
+        "own_bills_age": 18,
+        "spending_shares": {"low": "0.60", "normal": "0.75", "high": "0.95"},
         "unlock_table": deepcopy(UNLOCK_TABLE),
     } | values
     return {
@@ -254,6 +256,18 @@ def test_valid_figures_load() -> None:
         ({"bsu_yearly_cap": 0}, "bsu_yearly_cap must be 1 or more"),
         ({"bsu_deduction_rate": "1"}, "bsu_deduction_rate must be a share"),
         ({"bsu_deduction_rate": "-0.1"}, "bsu_deduction_rate must be a share"),
+        ({"own_bills_age": 14}, "own_bills_age must be an age"),
+        ({"cost_mobile": -1}, "cost_mobile can't be negative"),
+        ({"cost_transport_ticket": -1}, "cost_transport_ticket can't be negative"),
+        ({"spending_shares": {"low": "0.6", "normal": "0.75"}}, "one share per spending level"),
+        (
+            {"spending_shares": {"low": "0.6", "normal": "0.75", "high": "1.05"}},
+            "each spending share must be from 0 to 1",
+        ),
+        (
+            {"spending_shares": {"low": "-0.1", "normal": "0.75", "high": "0.95"}},
+            "each spending share must be from 0 to 1",
+        ),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

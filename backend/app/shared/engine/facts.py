@@ -51,9 +51,25 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "avatar_done": FactDeclaration("avatar_done", "bool", False),
         # The pengegave choice is made, provided by `life` (FR-11).
         "gift_done": FactDeclaration("gift_done", "bool", False),
-        # The monthly costs started by choices, in whole kroner, provided by `life`
-        # (Story 2.5; charged by Story 3.3's fixed-cost step).
+        # The monthly costs started by choices and not stopped, in whole kroner, provided
+        # by `life` (Story 2.5; charged by Story 3.3's everyday-cost step).
         "fixed_costs": FactDeclaration("fixed_costs", "int", 0),
+        # The monthly costs choices started, each an `EverydayCost` (`shared/engine/
+        # costs.py`) in the order they started, stopped ones included; provided by `life`
+        # and charged by `money` (Story 3.3).
+        "everyday_costs": FactDeclaration("everyday_costs", "tuple[EverydayCost, ...]", ()),
+        # The spending level (rule 16, Story 3.3), provided by `money`: `low`, `normal` or
+        # `high`; a change applies from next month, so this is the level in use.
+        "spending_level": FactDeclaration("spending_level", "SpendingLevel", "normal"),
+        # The level of the open month's spending, or None in a month with none (no wage, or
+        # nothing left on the current account), provided by `money`: rule 12's spending row.
+        "spending_this_month": FactDeclaration("spending_this_month", "SpendingLevel | None", None),
+        # The mobile and transport ticket the open month charged from 18 (rule 14), in
+        # whole kroner, provided by `money`; 0 before 18 (Story 3.3).
+        "own_bills": FactDeclaration("own_bills", "int", 0),
+        # The month's wage after tax, in whole kroner, that spending is a share of (rule
+        # 16); no provider until Epic 6, so 0 and nothing is spent.
+        "wage_after_tax": FactDeclaration("wage_after_tax", "int", 0),
         # The experience goal's purchase is made (rule 13); no provider until its story.
         "experience_bought": FactDeclaration("experience_bought", "bool", False),
         # A steady job's monthly wage in whole kroner, None without one; no provider yet.
