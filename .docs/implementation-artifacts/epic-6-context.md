@@ -4,11 +4,11 @@
 
 ## Goal
 
-Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42, paid in July: months 19, 31 and 43) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice, the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It provides the wage facts that spending, the BSU deduction, the card, the loan and rule 8 read. Status: 6.3 (job and wage), 6.4 (summer job) and 6.5 (tax) are built. The `work` slice, `/jobb`, the `income` and `tax` steps, the wage and tax facts and the summer job (taken with `take_job`, paid in July under the shared cap, M-022 and its item) exist. Hours offers, shifts and the plan don't exist yet.
+Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42, paid in July: months 19, 31 and 43) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice, the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It provides the wage facts that spending, the BSU deduction, the card, the loan and rule 8 read. Status: 6.3 (job and wage), 6.4 (summer job), 6.5 (tax) and 6.1 (the month plan) are built. The `work` slice, `/jobb`, the `income` and `tax` steps, the wage and tax facts and the summer job (taken with `take_job`, paid in July under the shared cap, M-022 and its item) exist. (Story 6.1) The activities (A-001–A-007), `/plan` with place, remove and «Samme kvelder som i <måned>», `plan_version` on the plan actions, the fact `planned_costs` and the recap's «Planlagt» exist too; the plan isn't applied at continue yet (6.2). Hours offers and shifts don't exist yet.
 
 ## Stories
 
-- Story 6.1: Plan my free evenings
+- Story 6.1: Plan my free evenings (built)
 - Story 6.2: Live my planned activities when the month ends
 - Story 6.3: Get a job and earn a wage (built)
 - Story 6.4: Work a summer job (built)
@@ -128,12 +128,12 @@ Give the player work and free time. They take a part-time job (from month 3), a 
 
 ## Cross-Story Dependencies
 
-- **Order:** 6.3, 6.4 and 6.5 are done.
+- **Order:** 6.3, 6.4, 6.5 and 6.1 are done.
   - 6.6 and 6.7 build on the job model. 6.4's cut uses extra shifts that 6.6 builds, so prepared states stand in for now; 6.6 adds extra shifts to the cut and the warning before a change would cut a taken summer job.
   - 6.1 needs catalogue #57 and comes before 6.2. 6.7 places shifts through 6.1's plan.
 - **Open work for these stories:**
   - 6.6: quitting and the replacement must end extra shifts, cancel the pending request and lapse an open offer. 6.6 also adds tax to the previews.
-  - 6.1: the after-the-plan copy, which the bank's goal card and month 60 read, and December's activities on the year end.
+  - 6.2: `apply_plan` at continue, which replaces 6.1's after-the-plan copy in `money`'s goal card (it pays `planned_costs` on a copy), month 60's read of it, and December's activities on the year end.
   - The examiner users take no job (#368, a decision for the group).
 - **Earlier epics:**
   - the ledger and savings cover (3.4), spending and the BSU December step (3.2, 3.3)

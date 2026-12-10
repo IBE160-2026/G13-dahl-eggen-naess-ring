@@ -1,7 +1,8 @@
-"""The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4).
-Pure."""
+"""The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4;
+the month plans, Story 6.1). Pure."""
 
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -80,10 +81,51 @@ class TaxRecord(BaseModel):
     amount: int
 
 
+class PlannedActivity(BaseModel):
+    """An activity placed on a free evening (FR-52, FR-53, Story 6.1): the evening (1-based,
+    «Kveld n»), the activity's id and version, and its price in whole kroner when it was
+    placed (0 for a free one)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    slot: int
+    activity: str
+    version: int
+    cost: int
+
+
+NotPlacedReason = Literal["no_evening", "not_available", "missing"]
+
+
+class NotPlaced(BaseModel):
+    """One of last month's activities «Samme kvelder som i <måned>» couldn't place (Story
+    6.1, #123): no free evening was left, it isn't available now (age, flags, gone from
+    the library), or it can't be paid, with the kroner missing (0 for the other reasons)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    activity: str
+    reason: NotPlacedReason
+    missing: int = 0
+
+
+class MonthPlan(BaseModel):
+    """The plan of `month` (Story 6.1): its placed activities in evening order, and what the
+    last «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.
+    A month with nothing planned has no plan."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    placed: tuple[PlannedActivity, ...] = ()
+    not_placed: tuple[NotPlaced, ...] = ()
+
+
 class WorkSection(BaseModel):
     """The jobs taken, oldest first, every wage paid and every tax charged, oldest first,
-    and the summer jobs taken (Story 6.4), oldest first. Every field has a default, so a
-    document from before Story 6.3 (or 6.5, 6.4) loads with no upgrade step (AD-21)."""
+    the summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest
+    first. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,
+    6.1) loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -91,3 +133,4 @@ class WorkSection(BaseModel):
     wages: tuple[WageRecord, ...] = ()
     taxes: tuple[TaxRecord, ...] = ()
     summer_jobs: tuple[SummerJob, ...] = ()
+    plans: tuple[MonthPlan, ...] = ()

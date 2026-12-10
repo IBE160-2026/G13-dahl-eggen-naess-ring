@@ -93,8 +93,11 @@ def test_an_active_hub_has_the_recap_with_the_current_account_and_the_teaser(
         ("year.where", "Her"),
         ("year.current", "Bruk"),
         ("phone.messages", "Nye"),
+        ("work.plan", "Planlagt"),
     ]
     assert recap.facts[0].text == shown.calendar.heading
+    # Story 6.1: nothing is planned in January's four free evenings.
+    assert recap.facts[3].text == "0 av 4 frie kvelder"
     # The whole gift went to savings, so the current account is empty.
     assert recap.facts[1].text == "0 kr"
     # January's next unlock, the part-time job, has no price: no «Du har».

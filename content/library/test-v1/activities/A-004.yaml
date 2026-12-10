@@ -1,0 +1,14 @@
+# Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-svommehall` (#57).
+# The price is config's `price_swimming_pool`, cited there. A draft text the group may polish.
+id: A-004
+version: 1
+availability: basic
+kind: sport
+mechanism: everyday_spending
+age: {from: 15y0m, to: 17y11m}
+price: price_swimming_pool
+card_payable: true
+stress: -3
+social: 2
+name: "Svømmehallen"
+description: "Noen runder i bassenget i svømmehallen, med ungdomsbillett."

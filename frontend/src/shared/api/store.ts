@@ -281,6 +281,12 @@ export function unreadMessages(view: PlayerView, session: PageSession | null): M
   return (view.phone?.rows ?? []).filter((row) => isUnread(row, session));
 }
 
+/** The tabs' dots (UX-DR40, Story 6.1): Plan while the open month has free evenings left
+ *  and the plan can be changed (none on a life that is over). */
+export function tabDots(view: PlayerView): { Plan: boolean } {
+  return { Plan: (view.plan?.free ?? 0) > 0 && !view.plan?.locked_reason };
+}
+
 /** What the toast shows (UX-DR18): the first unread row in the view's order and how many
  *  more there are; null with none, or once the toast was closed this month. */
 export function toastOf(

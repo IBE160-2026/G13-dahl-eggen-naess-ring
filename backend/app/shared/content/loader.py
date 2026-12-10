@@ -10,11 +10,14 @@ name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1),
-`messages/<id>.yaml` (Story 5.1), `expenses/<id>.yaml` (Story 3.5) and
-`options/<option>.yaml` (Story 5.4, keyed by the FR-18 option name), one file per item
-with the file stem equal to the item id. `room/` may be left out by a library with no room
-layers, `expenses/` by a library with no unexpected expenses (the engine then charges
-none), and `options/` by a library with no open option (none can be taken). Every offer
+`messages/<id>.yaml` (Story 5.1), `expenses/<id>.yaml` (Story 3.5),
+`options/<option>.yaml` (Story 5.4, keyed by the FR-18 option name) and
+`activities/<id>.yaml` (Story 6.1), one file per item with the file stem equal to the item
+id. `room/` may be left out by a library with no room layers, `expenses/` by a library
+with no unexpected expenses (the engine then charges none), `options/` by a library with
+no open option (none can be taken), and `activities/` by a library with nothing to plan
+(engine fixtures, older trees); a library with any activity has at least 5 basic
+activities, 2 of them free and general. Every offer
 message's option has an item in `options/`. A library holds exactly one gift event
 (`type: gift`), each room layer exactly one state for every combination of its flags,
 `messages/` exactly one message per goal 1 threshold and one savings-interest message
@@ -33,6 +36,7 @@ from app.shared.content.check import (
     CheckContext,
     EffectHandlers,
     Kind,
+    activity_errors,
     check_item,
     expense_errors,
     gift_count_errors,
@@ -45,6 +49,7 @@ from app.shared.content.check import (
 from app.shared.content.fingerprint import fingerprint
 from app.shared.content.yaml_io import load_yaml
 from app.shared.engine.content_model import (
+    Activity,
     ConfigFigures,
     ConfigManifest,
     ConfigVersion,
@@ -72,6 +77,7 @@ LIBRARY_ENTRIES = {
     "messages",
     "expenses",
     "options",
+    "activities",
 }
 # Files the OS or an editor leaves behind; never content.
 OS_FILES = {"thumbs.db", "desktop.ini"}
@@ -308,6 +314,12 @@ def _load_library(
         _item_files(collector, option_folder, "an open option") if option_folder.is_dir() else []
     )
     option_raws = {path: collector.read(path) for path in option_files}
+    # Optional (Story 6.1): a library with no `activities/` has nothing to plan.
+    activity_folder = folder / "activities"
+    activity_files = (
+        _item_files(collector, activity_folder, "an activity") if activity_folder.is_dir() else []
+    )
+    activity_raws = {path: collector.read(path) for path in activity_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
     ctx = CheckContext(
@@ -324,6 +336,7 @@ def _load_library(
     messages: list[Message] = _checked_items(collector, "message", message_raws, ctx)
     expenses: list[Expense] = _checked_items(collector, "expense", expense_raws, ctx)
     options: list[OpenOption] = _checked_items(collector, "option", option_raws, ctx)
+    activities: list[Activity] = _checked_items(collector, "activity", activity_raws, ctx)
     # Counted only when every event parsed, so a broken gift file isn't also "no gift".
     if (folder / "events").is_dir() and len(ctx.events) == len(event_raws):
         collector.add(folder / "events", gift_count_errors(ctx.events))
@@ -347,6 +360,10 @@ def _load_library(
     expense_parsed = _parsed("expense", expense_raws, Expense, effects)
     if len(expense_parsed) == len(expense_raws):
         collector.add(expense_folder, expense_errors(expense_parsed))
+    # Checked only when every activity parsed, so a broken file isn't also a missing one.
+    activity_parsed = _parsed("activity", activity_raws, Activity, effects)
+    if len(activity_parsed) == len(activity_raws):
+        collector.add(activity_folder, activity_errors(activity_parsed))
 
     if not isinstance(manifest, LibraryManifest) or lists is None:
         return None
@@ -356,6 +373,7 @@ def _load_library(
     messages.sort(key=lambda message: message.id)
     expenses.sort(key=lambda expense: expense.id)
     options.sort(key=lambda option: option.id)
+    activities.sort(key=lambda activity: activity.id)
     items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
     items += [("event", event.id, event) for event in events]
     items += [("text", text.id, text) for text in texts]
@@ -363,6 +381,7 @@ def _load_library(
     items += [("message", message.id, message) for message in messages]
     items += [("expense", expense.id, expense) for expense in expenses]
     items += [("option", option.id, option) for option in options]
+    items += [("activity", activity.id, activity) for activity in activities]
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
@@ -378,6 +397,7 @@ def _load_library(
         messages={message.id: message for message in messages},
         expenses={expense.id: expense for expense in expenses},
         options={option.id: option for option in options},
+        activities={activity.id: activity for activity in activities},
         fingerprint=computed,
     )
 

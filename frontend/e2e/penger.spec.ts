@@ -89,10 +89,11 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   const requests = watchRequests(page, baseURL!);
   const email = await throughTheGift(page);
 
-  // Hjem shows the tabs: only the built areas (Mobil since Story 5.1, Jobb since 6.3), never an unbuilt one.
+  // Hjem shows the tabs: only the built areas (Mobil since Story 5.1, Jobb since 6.3, Plan
+  // since 6.1), never an unbuilt one.
   await page.setViewportSize({ width: 390, height: 800 });
   const tabs = page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true");
-  await expect(tabs.getByRole("link")).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   await tabs.getByRole("link", { name: "Penger" }).click();
 
   await expect(page).toHaveURL(/\/penger$/);

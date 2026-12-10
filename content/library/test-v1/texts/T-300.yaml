@@ -1,0 +1,8 @@
+# Surface 24, the recap (Story 6.1): the label of the row with what is planned this
+# month («1 av 4 frie kvelder», the engine's). A draft the group may polish.
+id: T-300
+version: 1
+kind: recap
+key: fact.planned
+placeholders: []
+text: "Planlagt"

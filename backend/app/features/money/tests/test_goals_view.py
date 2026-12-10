@@ -38,6 +38,8 @@ class Stub(BaseModel):
     gift_done: bool = True
     goal: str | None = "save_big"
     bought: bool = False
+    # `work`'s fact `planned_costs` (Story 6.1).
+    planned: tuple[int, ...] = ()
 
 
 def _kernel() -> Kernel:
@@ -49,6 +51,7 @@ def _kernel() -> Kernel:
     builder.add_fact("gift_done", 90, lambda state: section(state, Stub).gift_done)
     builder.add_fact("life_goal", 91, lambda state: section(state, Stub).goal)
     builder.add_fact("experience_bought", 92, lambda state: section(state, Stub).bought)
+    builder.add_fact("planned_costs", 93, lambda state: section(state, Stub).planned)
     return builder.build()
 
 
@@ -203,3 +206,48 @@ def test_a_plan_that_changes_the_money_marks_the_card_with_the_figure_before_it(
     same = _life_goal(_vctx(before), before, before, library, config)
     assert same is not None
     assert (same.after_plan, same.before_plan) == (None, None)
+
+
+def _owned(state: Any, *, current: int, savings: int = 0) -> Any:
+    """Balances with their parts (the pengegave's), so a payment can split them."""
+    gift = "system:pengegave"
+    book = section(state, LedgerSection)
+    return with_section(
+        state,
+        book.model_copy(
+            update={
+                "current": Balance(amount=current, parts={gift: current} if current else {}),
+                "savings": Balance(amount=savings, parts={gift: savings} if savings else {}),
+            }
+        ),
+    )
+
+
+def test_the_card_pays_the_planned_activities_on_a_copy() -> None:
+    """Story 6.1: `after` is the state with the fact `planned_costs` paid, each in evening
+    order on the choice row and only if it fits; the stored balances don't move."""
+    state = _owned(_started(), current=300, savings=39_700)
+    state = with_section(state, Stub(planned=(129, 0, 349)))
+    card = _card(state)
+    assert card is not None
+    assert _rows(card)[0] == ("Spart", kr("39 522 kr"))
+    assert card.after_plan == "Etter planlagte aktiviteter"
+    assert card.before_plan == f"Før planen: 40{NBSP}%."
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (300, 39_700)
+    # One that no longer fits is skipped: 200 kr pays the café, not the gym.
+    poor = with_section(_owned(_started(), current=200), Stub(planned=(129, 349)))
+    card = _card(poor)
+    assert card is not None
+    assert _rows(card)[0] == ("Spart", kr("71 kr"))
+    # Nothing planned marks nothing.
+    plain = _card(_owned(_started(), current=300, savings=39_700))
+    assert plain is not None
+    assert (plain.after_plan, plain.before_plan) == (None, None)
+    # A life that is over runs no plan, so its card shows none paid.
+    over = _owned(_started(), current=300, savings=39_700)
+    core = section(over, GameCore)
+    over = with_section(over, core.model_copy(update={"status": "ended"}))
+    ended = _card(with_section(over, Stub(planned=(129,))))
+    assert ended is not None
+    assert (ended.after_plan, ended.before_plan) == (None, None)

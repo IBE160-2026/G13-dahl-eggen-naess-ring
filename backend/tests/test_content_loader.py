@@ -73,14 +73,15 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert [e.id for e in library.regular_events] == ["E-001", "E-002", "E-003"]
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
-    # teaser's 24 (Story 4.1; Story 5.5's boomerang hint), the recap's 7 (Stories 4.3 and
-    # 5.2), the phone's (Story 5.1) and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the hub's
-    # two quiet sentences for one and adds the job view's (`work`), and Story 4.4 the
+    # teaser's 24 (Story 4.1; Story 5.5's boomerang hint), the recap's 8 (Stories 4.3, 5.2
+    # and 6.1), the phone's (Story 5.1) and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the
+    # hub's two quiet sentences for one and adds the job view's (`work`), and Story 4.4 the
     # ending's (`ending`).
-    texts = 54 + len(MONEY_TEXTS) + 38 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    texts = 54 + len(MONEY_TEXTS) + 39 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
+    assert list(library.activities) == [f"A-00{n}" for n in range(1, 8)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
 
@@ -1550,4 +1551,119 @@ def test_an_expense_kind_listed_twice_fails(tree: Tree) -> None:
     tree.library["lists"]["expense_kinds"].append("phone_screen")
     assert errors_of(tree)[0] == (
         "library/v1/lists.yaml: (top): expense kind 'phone_screen' is listed twice"
+    )
+
+
+# --- activities (Story 6.1; PRD addendum «Activity schema») -----------------------------
+
+
+def test_activities_load_in_id_order_with_their_lookup(tree: Tree) -> None:
+    items = tree.library["activities"]
+    tree.library["activities"] = {"A-009": items["A-005"] | {"id": "A-009"}, **items}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert list(library.activities) == [f"A-00{n}" for n in range(1, 8)] + ["A-009"]
+    assert library.activity("A-005").price == "price_cafe"
+    assert library.activity("A-001", 1).is_free
+    assert library.activity("A-001").is_general
+    assert not library.activity("A-004").is_general
+    with pytest.raises(ContentIdMissing, match="activity A-404"):
+        library.activity("A-404")
+    with pytest.raises(ContentIdMissing, match="activity A-001 version 2"):
+        library.activity("A-001", 2)
+
+
+def test_a_library_with_no_activities_loads_with_none(tree: Tree) -> None:
+    """The engine fixtures' older trees: `activities/` is optional."""
+    del tree.library["activities"]
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.activities == {}
+
+
+def test_an_activity_change_changes_the_fingerprint_and_a_name_change_doesnt(tree: Tree) -> None:
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["activities"]["A-005"]["name"] = "Kafé"
+    tree.library["activities"]["A-005"]["description"] = "En kaffe."
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["activities"]["A-005"]["social"] = 5
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_an_activity_names_listed_names_and_a_whole_kroner_figure(tree: Tree) -> None:
+    items = tree.library["activities"]
+    items["A-002"] |= {"kind": "gaming", "requires_flags": ["owns_car"]}
+    items["A-003"] |= {"mechanism": "relaxing"}
+    items["A-005"] |= {"price": "price_nothing"}
+    items["A-006"] |= {"price": "savings_interest_rate"}
+    items["A-007"] |= {"description": "Trening med {nickname}"}
+    assert errors_of(tree) == [
+        "library/v1/activities/A-002.yaml: kind: 'gaming' isn't an activity kind in lists.yaml",
+        "library/v1/activities/A-002.yaml: requires_flags: 'owns_car' isn't a flag in lists.yaml",
+        "library/v1/activities/A-003.yaml: mechanism: 'relaxing' isn't a mechanism in lists.yaml",
+        "library/v1/activities/A-005.yaml: price: 'price_nothing' isn't a figure in the config",
+        "library/v1/activities/A-006.yaml: price: 'savings_interest_rate' isn't a figure of "
+        "whole kroner",
+        "library/v1/activities/A-007.yaml: description: an activity's texts are shown as "
+        "written, so it can't use {nickname}",
+    ]
+
+
+def test_an_activitys_price_is_above_0_kr(tree: Tree) -> None:
+    tree.configs["v1"]["figures"]["price_cafe"]["value"] = 0
+    assert errors_of(tree) == [
+        "library/v1/activities/A-005.yaml: price: 'price_cafe' must be above 0 kr; a free "
+        "activity has no price"
+    ]
+
+
+def test_an_activitys_schema_is_checked(tree: Tree) -> None:
+    items = tree.library["activities"]
+    items["A-002"]["id"] = "A-02"
+    items["A-003"]["card_payable"] = True
+    items["A-004"]["social"] = 11
+    items["A-005"]["availability"] = "invitation"
+    items["A-006"]["blocks_flags"] = ["owns_moped"]
+    items["A-006"]["requires_flags"] = ["owns_moped"]
+    items["A-007"]["name"] = "Trening til 142 kr"
+    errors = errors_of(tree)
+    assert errors[0].startswith("library/v1/activities/A-002.yaml: id: ")
+    assert errors[1] == (
+        "library/v1/activities/A-003.yaml: (top): a free activity has nothing to pay, so it "
+        "isn't card_payable"
+    )
+    assert errors[2].startswith("library/v1/activities/A-004.yaml: social: ")
+    assert errors[3].startswith("library/v1/activities/A-005.yaml: availability: ")
+    assert errors[4] == (
+        "library/v1/activities/A-006.yaml: (top): a flag can't be both required and blocking"
+    )
+    assert errors[5].startswith(
+        "library/v1/activities/A-007.yaml: name: game text can't write an amount ('142 kr')"
+    )
+    assert len(errors) == 6
+
+
+def test_a_library_with_activities_needs_5_basic_with_2_free_and_general(tree: Tree) -> None:
+    """FR-53: a player with 0 kr can always plan."""
+    items = tree.library["activities"]
+    items["A-001"]["age"] = {"from": "16y0m", "to": "19y11m"}
+    items["A-002"]["requires_flags"] = ["owns_moped"]
+    assert errors_of(tree) == [
+        "library/v1/activities: the library has 1 free basic activities with no flags and age "
+        "15y0m-19y11m; it needs at least 2"
+    ]
+
+
+def test_a_library_with_too_few_basic_activities_fails(tree: Tree) -> None:
+    items = tree.library["activities"]
+    tree.library["activities"] = {id: items[id] for id in ("A-003", "A-004", "A-005", "A-006")}
+    assert errors_of(tree) == [
+        "library/v1/activities: the library has 4 basic activities; it needs at least 5",
+        "library/v1/activities: the library has 1 free basic activities with no flags and age "
+        "15y0m-19y11m; it needs at least 2",
+    ]
+
+
+def test_an_activity_kind_listed_twice_fails(tree: Tree) -> None:
+    tree.library["lists"]["activity_kinds"].append("sport")
+    assert errors_of(tree)[0] == (
+        "library/v1/lists.yaml: (top): activity kind 'sport' is listed twice"
     )

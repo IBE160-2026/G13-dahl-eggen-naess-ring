@@ -40,6 +40,7 @@ from tests.helpers import (
     end_early_body,
     event_body,
     gift_body,
+    plan_body,
     prepare_event,
     quit_job_body,
     sign_up,
@@ -1691,6 +1692,31 @@ def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return end_early_body(gifted["playthrough_id"])
 
 
+def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
+    action = {"type": "place_activity", "activity": activity}
+    action |= {"plan_version": state["plan_version"]} | extra
+    return plan_body(state["playthrough_id"], action, state["calendar"]["month"])
+
+
+def _valid_place_activity(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 6.1: «Kafé med en venn» on the first free evening, paid from the gift."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    return _place(gifted)
+
+
+def _valid_remove_activity(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    placed = client.post(ACTIONS, json=_valid_place_activity(client, sql)).json()["state"]
+    action = {"type": "remove_activity", "slot": 1, "plan_version": placed["plan_version"]}
+    return plan_body(placed["playthrough_id"], action)
+
+
+def _valid_repeat_plan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    placed = client.post(ACTIONS, json=_valid_place_activity(client, sql)).json()["state"]
+    february = _play_to(client, placed, 2)
+    action = {"type": "repeat_plan", "plan_version": february["plan_version"]}
+    return plan_body(february["playthrough_id"], action, 2)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1706,6 +1732,9 @@ VALID_ACTIONS = {
     "quit_job": _valid_quit_job,
     "take_option": _valid_take_option,
     "end_early": _valid_end_early,
+    "place_activity": _valid_place_activity,
+    "remove_activity": _valid_remove_activity,
+    "repeat_plan": _valid_repeat_plan,
 }
 
 
@@ -2625,3 +2654,44 @@ def test_a_document_from_before_story_6_3_loads_with_no_job(
     assert shown["job"]["current"] is None
     response = _take(client, shown)
     assert response.status_code == 200, response.text
+
+
+# --- the month plan (Story 6.1, FR-49, #123) -------------------------------------------------
+
+
+@pytest.mark.parametrize("member", ["place_activity", "remove_activity", "repeat_plan"])
+def test_a_plan_action_from_an_older_plan_is_plan_changed_with_the_view(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner, member: str
+) -> None:
+    """Two devices on one plan: one places, then the other sends a plan action with the
+    plan it showed (version 0); it gets 409 `plan_changed` with the current view and
+    nothing changes."""
+    state = _past_gift(client, gifting, spend=False)
+    first = client.post(ACTIONS, json=_place(state))
+    assert first.status_code == 200, first.text
+    placed = first.json()["state"]
+    assert placed["plan_version"] == 1
+    assert placed["plan"]["evenings"][0]["title"] == "Kafé med en venn"
+    assert placed["plan"]["free"] == 3
+    before = game_rows(sql, gifting["account"]["email"])
+    actions = {
+        "place_activity": {"type": "place_activity", "activity": "A-001", "plan_version": 0},
+        "remove_activity": {"type": "remove_activity", "slot": 1, "plan_version": 0},
+        "repeat_plan": {"type": "repeat_plan", "plan_version": 0},
+    }
+    response = client.post(ACTIONS, json=plan_body(state["playthrough_id"], actions[member]))
+
+    assert_game_refusal(response, 409, ErrorCode.plan_changed, placed)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_a_plan_action_that_fails_its_checks_is_invalid_option(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    state = _past_gift(client, gifting, spend=False)
+    placed = client.post(ACTIONS, json=_place(state)).json()["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+    response = client.post(ACTIONS, json=_place(placed))
+
+    assert_game_refusal(response, 422, ErrorCode.invalid_option, placed)
+    assert game_rows(sql, gifting["account"]["email"]) == before

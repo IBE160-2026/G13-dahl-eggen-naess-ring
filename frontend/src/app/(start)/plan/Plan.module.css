@@ -1,0 +1,265 @@
+/* Surface 15 (DESIGN «Slot row», Layout «The plan»; mockup `#plan`). One column below
+   1100px, where «+ Legg til» opens the add list in a sheet; from 1100px two columns, your
+   evenings | the add list, which is always visible, and an empty evening reads «Velg i lista
+   →» instead of a button. Which one shows is CSS only. */
+.status {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.plan {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Focus not obscured (2.4.11): a focused control scrolls clear of the fixed tab bar. */
+.plan :focus {
+  scroll-margin-bottom: 150px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The round back link (mockup `.back`); the rail takes over from 768px. */
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+@media (width >= 768px) {
+  .back {
+    display: none;
+  }
+}
+
+.summary,
+.meta,
+.lock,
+.none {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.summary {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.columns,
+.evenings {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.slots {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The slot row (DESIGN): a Kalam label, the title and cost · effect. */
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 68px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.filled {
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.empty {
+  border: 2px dashed var(--color-ink-muted);
+}
+
+.label {
+  flex: none;
+  width: 64px;
+  font-family: var(--font-marker-small-family);
+  font-size: var(--font-marker-small-size);
+  font-weight: var(--font-marker-small-weight);
+  line-height: var(--font-marker-small-line-height);
+}
+
+.slotText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.slotTitle {
+  font-weight: 700;
+}
+
+.emptyTitle {
+  color: var(--color-ink-muted);
+}
+
+/* The round × on a filled evening (two classes, so it wins over the button's own). */
+.slot .remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.slot .add {
+  flex: none;
+}
+
+/* «Velg i lista →»: from 1100px only, quiet, not a control. */
+.hint {
+  display: none;
+  flex: none;
+  color: var(--color-ink-muted);
+}
+
+/* School and work: one quiet locked line with a lock icon. */
+.lockedLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.notPlaced {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  list-style: none;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+/* The add list beside the evenings: from 1100px only; below it lives in the sheet. */
+.side {
+  display: none;
+}
+
+.sideHeading {
+  margin-bottom: var(--space-3);
+  font-size: 17px;
+}
+
+.addList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Fritid | Jobb: two toggle buttons (`aria-pressed`), the pressed one ink-filled. */
+.filter {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.filter[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.activities {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.activityText {
+  min-width: 0;
+}
+
+.activityTitle {
+  font-size: 16px;
+}
+
+.description {
+  margin-top: var(--space-1);
+  font-size: 14px;
+}
+
+.activityControl {
+  flex: none;
+  max-width: 45%;
+}
+
+.placed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+@media (width >= 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .side {
+    display: block;
+  }
+
+  .slot .add {
+    display: none;
+  }
+
+  .hint {
+    display: inline;
+  }
+}

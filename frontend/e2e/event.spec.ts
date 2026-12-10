@@ -110,7 +110,7 @@ test("a stored event is shown, an option savings can pay is pickable, and a choi
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
+  ).toHaveText(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   await checkEveryWidth(page);
 
   // The free option is chosen.
@@ -128,7 +128,7 @@ test("a stored event is shown, an option savings can pay is pickable, and a choi
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
+  ).toHaveText(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   await checkEveryWidth(page);
 
   // «Hvorfor?» opens in place by key and keeps focus (Story 9.1).

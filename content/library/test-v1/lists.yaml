@@ -1,5 +1,5 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds and crisis actions. Open options
+# that isn't here. Later stories add crisis actions. Open options
 # (Story 5.4) need no list of their own: their kinds are the FR-18 option names, and
 # their conditions and held flags are the derived flags below.
 
@@ -131,3 +131,7 @@ room_layers: [moped, licence, phone]
 # test-v1 has no `expenses/` (the CI users replay the worked examples, which charge no
 # unexpected expense unless stated); the list is here for the schema only.
 expense_kinds: [phone_screen, moped_service, moped_repair]
+
+# The activities' kinds (FR-42, FR-53, Story 6.1; activity catalogue v1, #57). Each
+# activity in `activities/` names one; FR-42 and the money view group by it.
+activity_kinds: [friends, sport, rest, culture, concerts, trips, shopping]

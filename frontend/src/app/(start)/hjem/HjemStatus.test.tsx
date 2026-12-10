@@ -146,7 +146,7 @@ function expectTabsAndMeny(others: string[] = ["Meny"]) {
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Hjem", "Mobil", "Jobb", "Penger"]);
+    expect(labels).toEqual(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   }
   // The scene's phone sticker (Story 5.1) and the pane's inbox rows (the month's messages
   // since Story 5.2) are checked on their own.
@@ -192,6 +192,8 @@ describe("/hjem, the game root", () => {
     expect(sticker).toHaveAttribute("href", "/mobil");
     expectTabsAndMeny(["Meny", "Året"]);
     expect(screen.getByRole("link", { name: /^Året, / })).toHaveAttribute("href", "/aaret");
+    // Free evenings are left (Story 6.1, UX-DR40): the Plan tab carries its dot.
+    expect(screen.getAllByRole("link", { name: "Plan, noe nytt" })).toHaveLength(2);
   });
 
   it("«Denne måneden» says no wage was paid beside an interest chip (Story 6.3, issue 276)", async () => {
@@ -1043,6 +1045,8 @@ describe("/hjem, the game root", () => {
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
     expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
+    // A life that is over plans nothing, so the Plan tab has no dot (Story 6.1).
+    expect(screen.getAllByRole("link", { name: "Plan" })).toHaveLength(2);
   });
 
   it("a completed life with an interest chip shows it as a button before the summary and the (i)", async () => {
