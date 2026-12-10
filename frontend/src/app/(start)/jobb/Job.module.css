@@ -99,6 +99,12 @@
   margin-top: var(--space-2);
 }
 
+/* The summer card's terms (Story 6.4), as the offer's. */
+.summerTerms {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
 .offers {
   display: grid;
   gap: var(--space-3);

@@ -88,7 +88,44 @@ const CURRENT: NonNullable<JobPart["current"]> = {
 const TAKEN_VIEW: PlayerView = {
   ...APRIL_DONE_VIEW,
   state_version: APRIL_DONE_VIEW.state_version + 1,
-  job: { current: CURRENT, offers: [], next_text: null, sticker: null },
+  job: { current: CURRENT, offers: [], next_text: null, sticker: null, summer: null },
+};
+
+/** Story 6.4: the summer job's offer in its offer month, as the engine formats it. */
+const SUMMER_OFFER: JobPart["offers"][number] = {
+  ...OFFER,
+  option: "summer_job",
+  title: "Sommerjobb",
+  workplace: "Hagesenteret",
+  role: "Sommervikar",
+  terms: "120 t i juli · 139,40 kr i timen · 16 728 kr",
+  cut_text: null,
+  starts_text: "Starter i juli",
+  replaces_text: null,
+  locked_reason: null,
+};
+const SUMMER_CARD: NonNullable<JobPart["summer"]> = {
+  month: APRIL_DONE_VIEW.calendar!.month + 1,
+  title: "Sommerjobb",
+  workplace: "Hagesenteret",
+  role: "Sommervikar",
+  terms: "120 t i juli · 139,40 kr i timen · 16 728 kr",
+  status_text: "Starter i juli",
+};
+const CAP_FULL =
+  "Sommerjobben får ingen timer: den faste jobben din fyller alle 173 t du kan jobbe i måneden.";
+const CUT = "Sommerjobben får bare 43 t, fordi du kan jobbe høyst 173 t i måneden til sammen.";
+
+/** The summer offer beside the part-time job's, open. */
+const SUMMER_VIEW: PlayerView = {
+  ...APRIL_DONE_VIEW,
+  job: { ...APRIL_DONE_VIEW.job!, offers: [OFFER, SUMMER_OFFER] },
+};
+/** After taking the summer job: its card, and the part-time offer still open. */
+const SUMMER_TAKEN_VIEW: PlayerView = {
+  ...APRIL_DONE_VIEW,
+  state_version: APRIL_DONE_VIEW.state_version + 1,
+  job: { ...APRIL_DONE_VIEW.job!, offers: [OFFER], summer: SUMMER_CARD },
 };
 
 async function showJob(view: PlayerView = APRIL_DONE_VIEW) {
@@ -239,6 +276,131 @@ describe("/jobb (surface 16)", () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
     render(<JobStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
+  });
+});
+
+describe("/jobb, the summer job (Story 6.4)", () => {
+  it("offers the summer job beside the job, with its July terms", async () => {
+    await showJob(SUMMER_VIEW);
+    const offers = screen.getByRole("region", { name: "Ledige jobber" });
+    const card = within(offers).getByRole("region", { name: "Sommerjobb" });
+    expect(card).toHaveTextContent("Hagesenteret · Sommervikar");
+    expect(card).toHaveTextContent(plain(SUMMER_OFFER.terms));
+    expect(card).toHaveTextContent("Starter i juli");
+    expect(within(card).getByRole("button", { name: "Ta jobben" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
+  it("shows the cut under the terms when July's job hours cut it", async () => {
+    const cut = { ...SUMMER_OFFER, cut_text: CUT };
+    await showJob({ ...SUMMER_VIEW, job: { ...SUMMER_VIEW.job!, offers: [cut] } });
+    const card = screen.getByRole("region", { name: "Sommerjobb" });
+    expect(card).toHaveTextContent(CUT);
+  });
+
+  it("locks «Ta jobben» with why when the cap is full", async () => {
+    const full = { ...SUMMER_OFFER, locked_reason: CAP_FULL };
+    await showJob({ ...SUMMER_VIEW, job: { ...SUMMER_VIEW.job!, offers: [full] } });
+    const card = screen.getByRole("region", { name: "Sommerjobb" });
+    const button = within(card).getByRole("button", { name: "Ta jobben" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(CAP_FULL);
+  });
+
+  it("«Ta jobben» sends take_job with the summer job and focuses its card", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(SUMMER_TAKEN_VIEW, { result: { result_id: null, replayed: false } }),
+    });
+    await showJob(SUMMER_VIEW);
+    const offer = screen.getByRole("region", { name: "Sommerjobb" });
+    await user.click(within(offer).getByRole("button", { name: "Ta jobben" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "take_job",
+      option: "summer_job",
+    });
+    const heading = await screen.findByRole("heading", { level: 2, name: "Sommerjobb" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Du tok jobben. Starter i juli.");
+    const card = screen.getByRole("region", { name: "Sommerjobb" });
+    expect(card).toHaveTextContent("Hagesenteret · Sommervikar");
+    expect(card).toHaveTextContent(plain(SUMMER_CARD.terms));
+    expect(card).toHaveTextContent("Starter i juli");
+  });
+
+  it("says when the next job opens beside the summer offer", async () => {
+    const next = "Fulltidsjobb kan du ta fra juni.";
+    await showJob({
+      ...SUMMER_VIEW,
+      job: { ...SUMMER_VIEW.job!, offers: [SUMMER_OFFER], next_text: next },
+    });
+    expect(screen.getByRole("region", { name: "Ledige jobber" })).toBeInTheDocument();
+    expect(screen.getByText(next)).toBeInTheDocument();
+  });
+});
+
+describe("/mobil/[id], the summer job's offer thread (Story 6.4)", () => {
+  const month = APRIL_DONE_VIEW.calendar!.month;
+  const SUMMER_ROW = {
+    ...NEW_COPY,
+    key: `m${month}-8`,
+    kind: "offer" as const,
+    month,
+    option: {
+      ...EXPERIENCE.available,
+      option: "summer_job" as const,
+      name: "Sommerjobb",
+      price: null,
+      price_text: null,
+      action_label: "Ta jobben",
+    },
+  };
+
+  function showThread(view: PlayerView, row = SUMMER_ROW) {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withNewRows(view, [row])) });
+    render(<PhoneStatus messageKey={row.key} />);
+  }
+
+  it("shows the summer offer, locked with why when the cap is full", async () => {
+    const full = { ...SUMMER_OFFER, locked_reason: CAP_FULL };
+    showThread({ ...SUMMER_VIEW, job: { ...SUMMER_VIEW.job!, offers: [OFFER, full] } });
+    const card = await screen.findByRole("region", { name: "Sommerjobb" });
+    const button = within(card).getByRole("button", { name: "Ta jobben" });
+    expect(button).toHaveAccessibleDescription(CAP_FULL);
+    expect(screen.getAllByRole("button", { name: "Ta jobben" })).toHaveLength(1);
+  });
+
+  it("says the summer job is taken, even beside a job held", async () => {
+    showThread({
+      ...SUMMER_TAKEN_VIEW,
+      job: { ...SUMMER_TAKEN_VIEW.job!, current: CURRENT },
+    });
+    expect(await screen.findByText("Du har tatt sommerjobben.")).toBeInTheDocument();
+  });
+
+  it("says a cancelled summer job is taken and why July cancelled it", async () => {
+    const cancelled =
+      "Sommerjobben ble avlyst: den faste jobben din fylte alle 173 t du kan jobbe i måneden.";
+    showThread({
+      ...SUMMER_TAKEN_VIEW,
+      job: { ...SUMMER_TAKEN_VIEW.job!, summer: { ...SUMMER_CARD, status_text: cancelled } },
+    });
+    expect(await screen.findByText("Du har tatt sommerjobben.")).toBeInTheDocument();
+    expect(screen.getByText(cancelled)).toBeInTheDocument();
+  });
+
+  it("an earlier year's message reads closed beside this year's summer job", async () => {
+    showThread(SUMMER_TAKEN_VIEW, { ...SUMMER_ROW, key: "m0-8", month: month - 12 });
+    expect(await screen.findByText("Tilbudet er ikke åpent nå.")).toBeInTheDocument();
+    expect(screen.queryByText("Du har tatt sommerjobben.")).toBeNull();
+  });
+
+  it("an earlier month's message reads closed, even with an offer open now", async () => {
+    showThread(SUMMER_VIEW, { ...SUMMER_ROW, key: "m1-8", month: month - 1 });
+    expect(await screen.findByText("Tilbudet er ikke åpent nå.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ta jobben" })).toBeNull();
   });
 });
 

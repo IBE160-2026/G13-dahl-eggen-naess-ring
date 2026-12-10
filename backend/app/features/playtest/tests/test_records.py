@@ -45,9 +45,10 @@ def test_game_years() -> None:
 
 
 def test_a_new_life_after_an_ending_is_play_again_and_before_20_start_over() -> None:
-    ended = state(60, "completed")
-    active = state(30)
-    for before, kind in ((ended, "play_again"), (active, "start_over")):
+    completed = state(60, "completed")
+    ended = state(30, "ended")
+    active = state(30)  # only defensively: the shell refuses a start on an active life
+    for before, kind in ((completed, "play_again"), (ended, "start_over"), (active, "start_over")):
         first = apply(None, None, before, T0)
         again = apply(first, before, state(1), T0 + timedelta(minutes=1))
         assert [e.started for e in again.playthroughs] == ["first", kind]

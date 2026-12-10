@@ -1,0 +1,9 @@
+# The summer job is cut to the hours the monthly cap leaves beside the job (rule 10): on
+# the offer, on the summer card and in July's «Hva gikk pengene til?». The engine writes
+# the hours it gets and the cap. (Story 6.4.) A draft the group may polish.
+id: T-293
+version: 1
+kind: work
+key: summer.cut
+placeholders: [hours, limit]
+text: "Sommerjobben får bare {hours}, fordi du kan jobbe høyst {limit} i måneden til sammen."

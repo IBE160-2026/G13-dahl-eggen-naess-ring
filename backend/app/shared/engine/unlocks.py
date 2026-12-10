@@ -14,7 +14,9 @@ unlocks» (FR-18). `require_open` refuses an option that isn't open with `invali
 (NFR-7: «hasn't unlocked yet»). Story 5.4's open options ask `row_for` (the row of an
 option for a goal), `has_opened`, `has_closed` (past its last month) and `last_month` (for
 the expired status's text), so no caller reads the months. Story 6.3's `take_job` calls
-`require_open`, and the job view asks `next_opening` when the next job opens.
+`require_open`, and the job view asks `next_opening` when the next job opens. Story 6.4's
+summer job can be taken only in an offer month of its row (`offered_now`: 18, 30, 42), so
+the July it is paid in is the month after, and the offer is gone after that July.
 """
 
 from collections.abc import Iterable
@@ -82,6 +84,15 @@ def is_open(config: ConfigVersion, option: UnlockOption, month: int, goal: LifeG
     that goal, has opened and hasn't closed. An option with no row is never open."""
     row = row_for(config, option, goal)
     return row is not None and has_opened(row, month) and not has_closed(row, month)
+
+
+def offered_now(
+    config: ConfigVersion, option: UnlockOption, month: int, goal: LifeGoal | None
+) -> bool:
+    """Whether `option` is open in `month` and `month` is one of its row's offer months
+    (Story 6.4: the summer job is taken in its offer month and paid the month after)."""
+    row = row_for(config, option, goal)
+    return row is not None and is_open(config, option, month, goal) and month in row.offers
 
 
 def require_open(

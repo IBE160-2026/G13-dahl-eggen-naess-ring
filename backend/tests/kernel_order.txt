@@ -26,6 +26,7 @@ action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_cho
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
+action end_early owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
@@ -57,6 +58,7 @@ fact weekly_work_hours order=68 owner=work
 fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
+fact has_summer_job order=72 owner=work
 fact ending order=80 owner=year
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
@@ -122,6 +124,7 @@ row hub_month order=20 owner=money app.features.money.engine.view.build_spending
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=5 owner=work app.features.work.engine.view.build_tax_row
+row hub_summary order=6 owner=work app.features.work.engine.view.build_summer_row
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
 row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpected_row

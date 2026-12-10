@@ -17,6 +17,17 @@ Pure.
   replaces, its preview and its turn lock.
 - `next_text`: with no offer, when the next job the player could take opens; else null.
 - `sticker`: «Jobb 10 t i uka» while a job runs in the open month, for the scene.
+- `summer` (Story 6.4): the summer job taken, from the take through its July.
+
+Story 6.4's summer offer joins `offers` in an offer month of its row (`offered_now`) while
+no summer job is taken for the July after: its terms («120 t i juli · 139,40 kr i timen ·
+16 728 kr»), `cut_text` (`summer.cut`) when July's job hours as they stand cut it, a July
+preview (the summer pay left after spending, July's evenings with both jobs' hours), and
+`locked_reason` `summer.cap_full` when they leave 0 h, else the turn lock. The summer card
+names it with the hours it gets and its status: «Starter i juli» (or, before July, `summer.cut`
+or `summer.cap_full` when July's job hours as they stand cut it), then «Betalt i juli.», or
+in a July that cut or cancelled it, `summer.cut` or `summer.cancelled`, which is also that
+July's line `work.summer` in «Hva gikk pengene til?».
 
 A preview (FR-47, EXPERIENCE «Offer card») is what next month would be like: the kroner
 left after spending each month (the wage − round(share × wage) at the level next month
@@ -45,6 +56,7 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import (
     hourly_rate,
     month_hours,
+    monthly_cap,
     monthly_pay,
     paid_twelfths,
     weekly_limit,
@@ -52,21 +64,31 @@ from app.features.work.engine.hours import (
 )
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import can_take, held_job, running_job, work_section
-from app.features.work.engine.section import Job
+from app.features.work.engine.section import Job, SummerJob, WorkSection
+from app.features.work.engine.summer import (
+    full_twelfths,
+    job_twelfths,
+    room_twelfths,
+    summer_for,
+    summer_pay,
+    summer_twelfths,
+)
 from app.features.work.engine.tax import tax_in, year_taxes, year_wages
 from app.shared.engine.content_model import (
     JOB_OPTIONS,
+    SUMMER_JOB,
     ConfigVersion,
     JobOption,
     LibraryVersion,
     LifeGoal,
     SpendingLevel,
+    WorkOption,
 )
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_month, format_signed_kroner, render
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.state import LAST_MONTH, GameCore, section
-from app.shared.engine.unlocks import is_open, next_opening, opens_at
+from app.shared.engine.unlocks import is_open, next_opening, offered_now, opens_at
 from app.shared.engine.view import HubChipView, MonthSummaryRow, YearMoneyRow
 from app.shared.engine.wellbeing import evenings, free_time, school_hours
 
@@ -98,6 +120,9 @@ LOCKED_ENDED = "Livet er ferdig, så du kan ikke ta eller si opp en jobb."
 LOCKED_SETUP = "Du kan ta en jobb når oppstarten er ferdig."
 LOCKED_LAST_MONTH = "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."
 LOCKED_QUIT = "Du har allerede sagt opp."
+# The summer job (Story 6.4): its terms and the summer card's status once paid in full.
+SUMMER_TERMS_TEXT = "{hours} · {rate} · {pay}"
+PAID_TEXT = "Betalt i {month}."
 
 
 class JobPreviewView(BaseModel):
@@ -144,23 +169,43 @@ class CurrentJobView(BaseModel):
 
 
 class JobOfferView(BaseModel):
-    """A job the player can take now (FR-47, FR-48)."""
+    """A job the player can take now (FR-47, FR-48), or the summer job (Story 6.4)."""
 
-    option: JobOption
+    option: WorkOption
     # The FR-18 row's name, «Deltidsjobb».
     title: str
     workplace: str
     role: str
-    # «10 t i uka · 136,41 kr i timen · 5 911 kr i måneden».
+    # «10 t i uka · 136,41 kr i timen · 5 911 kr i måneden»; the summer job's «120 t i juli
+    # · 139,40 kr i timen · 16 728 kr».
     terms: str
+    # The summer job's hours cut by July's job hours as they stand now, «Sommerjobben får
+    # bare 43 t, …» (Story 6.4); else null.
+    cut_text: str | None
     # «Starter i april».
     starts_text: str
     # «Deltidsjobben slutter når denne starter.» for the full-time job over a part-time
     # one; else null.
     replaces_text: str | None
     preview: JobPreviewView
-    # Why «Ta jobben» is locked; null when it can be sent.
+    # Why «Ta jobben» is locked; null when it can be sent. The summer job's reads that
+    # July's job hours fill the monthly cap (Story 6.4).
     locked_reason: str | None
+
+
+class SummerJobView(BaseModel):
+    """The summer job taken (Story 6.4), from the take through its July."""
+
+    # Its July (game month), raw: the thread asks whether it answers its offer.
+    month: int
+    # The FR-18 row's name, «Sommerjobb».
+    title: str
+    workplace: str
+    role: str
+    # «120 t i juli · 139,40 kr i timen · 16 728 kr» with the hours it gets (or got).
+    terms: str
+    # «Starter i juli», then «Betalt i juli.», or the cut or the cancel note.
+    status_text: str
 
 
 class JobPart(BaseModel):
@@ -172,6 +217,8 @@ class JobPart(BaseModel):
     next_text: str | None
     # «Jobb 10 t i uka» while a job runs in the open month; else null.
     sticker: str | None
+    # The summer job taken, from the take through its July (Story 6.4); else null.
+    summer: SummerJobView | None
 
 
 def _text(
@@ -207,6 +254,15 @@ def preview(
     nxt = month + 1
     paid = paid_twelfths(weekly, nxt, config)
     wage = monthly_pay(weekly, nxt, config) if weekly > 0 else 0
+    return _preview(wage, paid, month, config, level)
+
+
+def _preview(
+    wage: int, paid: Decimal, month: int, config: ConfigVersion, level: SpendingLevel
+) -> JobPreviewView:
+    """Next month with `wage` kroner left after spending's share of it, and its free time
+    with `paid` twelfths of work."""
+    nxt = month + 1
     share = config.figures.spending_shares.value[level]
     left = wage - round_half_up(share * wage)
     free = free_time(school_hours(nxt), weekly_paid_hours(paid))
@@ -302,9 +358,117 @@ def _offer(
         role=_text(library, WORK_TEXTS, f"role.{option}"),
         terms=terms,
         starts_text=STARTS_TEXT.format(month=_month(start, month, config)),
+        cut_text=None,
         replaces_text=REPLACES_TEXT if held is not None else None,
         preview=preview(weekly, month, config, level),
         locked_reason=turn,
+    )
+
+
+def _hours(twelfths: Decimal) -> str:
+    """Twelfths as the month's hours, «43 t»."""
+    return HOURS_TEXT.format(hours=format_hours(month_hours(twelfths)))
+
+
+def _cap_text(month: int, config: ConfigVersion) -> str:
+    """The monthly cap in `month`, «173 t»."""
+    return HOURS_TEXT.format(hours=monthly_cap(month, config))
+
+
+def _summer_terms(twelfths: Decimal, pay: int, july: int, month: int, config: ConfigVersion) -> str:
+    return SUMMER_TERMS_TEXT.format(
+        hours=MONTH_HOURS_IN.format(
+            hours=format_hours(month_hours(twelfths)), month=_month(july, month, config)
+        ),
+        rate=RATE_TEXT.format(rate=format_rate(hourly_rate(july, config))),
+        pay=format_kroner(pay),
+    )
+
+
+def _cut_text(got: Decimal, july: int, library: LibraryVersion, config: ConfigVersion) -> str:
+    return _text(
+        library,
+        WORK_TEXTS,
+        "summer.cut",
+        {"hours": _hours(got), "limit": _cap_text(july, config)},
+    )
+
+
+def _summer_offer(
+    work: WorkSection,
+    month: int,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    level: SpendingLevel,
+    turn: str | None,
+) -> JobOfferView:
+    """The summer job offered for the July after `month`, checked against July's job
+    hours as they stand now."""
+    july = month + 1
+    hours = config.figures.summer_job_hours.value
+    full = full_twelfths(hours)
+    got = summer_twelfths(hours, room_twelfths(work, july, config))
+    pay = summer_pay(got, july, config)
+    if got <= 0:
+        cap_full = {"limit": _cap_text(july, config)}
+        locked = _text(library, WORK_TEXTS, "summer.cap_full", cap_full)
+    else:
+        locked = turn
+    return JobOfferView(
+        option=SUMMER_JOB,
+        title=_text(library, TEASER_TEXTS, f"name.{SUMMER_JOB}"),
+        workplace=_text(library, WORK_TEXTS, f"workplace.{SUMMER_JOB}"),
+        role=_text(library, WORK_TEXTS, f"role.{SUMMER_JOB}"),
+        terms=_summer_terms(full, summer_pay(full, july, config), july, month, config),
+        cut_text=_cut_text(got, july, library, config) if 0 < got < full else None,
+        starts_text=STARTS_TEXT.format(month=_month(july, month, config)),
+        replaces_text=None,
+        preview=_preview(pay, job_twelfths(work, july, config) + got, month, config, level),
+        locked_reason=locked,
+    )
+
+
+def _summer_note(summer: SummerJob, library: LibraryVersion, config: ConfigVersion) -> str | None:
+    """July's note for a summer job its income step cut or cancelled; else None."""
+    got = summer.paid_twelfths
+    if got is None or got >= full_twelfths(summer.hours):
+        return None
+    if got <= 0:
+        limit = {"limit": _cap_text(summer.month, config)}
+        return _text(library, WORK_TEXTS, "summer.cancelled", limit)
+    return _cut_text(got, summer.month, library, config)
+
+
+def _summer(
+    work: WorkSection, month: int, library: LibraryVersion, config: ConfigVersion
+) -> SummerJobView | None:
+    """The summer job taken for next month, or the one paid this month."""
+    summer = summer_for(work, month + 1) or summer_for(work, month)
+    if summer is None:
+        return None
+    july = summer.month
+    if summer.paid_twelfths is not None:
+        got, pay = summer.paid_twelfths, summer.amount or 0
+        note = _summer_note(summer, library, config)
+        status = note if note is not None else PAID_TEXT.format(month=_month(july, month, config))
+    else:
+        got = summer_twelfths(summer.hours, room_twelfths(work, july, config))
+        pay = summer_pay(got, july, config)
+        # Before July, the hours it would get as they stand, with why when they're cut.
+        if got <= 0:
+            cap_full = {"limit": _cap_text(july, config)}
+            status = _text(library, WORK_TEXTS, "summer.cap_full", cap_full)
+        elif got < full_twelfths(summer.hours):
+            status = _cut_text(got, july, library, config)
+        else:
+            status = STARTS_TEXT.format(month=_month(july, month, config))
+    return SummerJobView(
+        month=july,
+        title=_text(library, TEASER_TEXTS, f"name.{SUMMER_JOB}"),
+        workplace=_text(library, WORK_TEXTS, f"workplace.{SUMMER_JOB}"),
+        role=_text(library, WORK_TEXTS, f"role.{SUMMER_JOB}"),
+        terms=_summer_terms(got, pay, july, month, config),
+        status_text=status,
     )
 
 
@@ -332,12 +496,15 @@ def build_job(vctx: ViewContext) -> JobPart | None:
         for option in takeable
         if is_open(config, option, month, goal)
     ]
+    # The next job is told only when no job is offered; the summer offer doesn't hide it.
     next_text = None
     if not offers:
         row = next_opening(config, month, goal, takeable)
         if row is not None:
             name = _text(library, TEASER_TEXTS, f"name.{row.option}")
             next_text = NEXT_TEXT.format(name=name, month=_month(opens_at(row), month, config))
+    if offered_now(config, SUMMER_JOB, month, goal) and summer_for(work, month + 1) is None:
+        offers.append(_summer_offer(work, month, library, config, level, turn))
     return JobPart(
         current=(
             _current(shown, month, library, config, level, turn) if shown is not None else None
@@ -349,6 +516,7 @@ def build_job(vctx: ViewContext) -> JobPart | None:
             if running is not None
             else None
         ),
+        summer=_summer(work, month, library, config),
     )
 
 
@@ -371,6 +539,23 @@ def build_wage_chip(vctx: ViewContext) -> HubChipView | None:
 
 # The rows' ids (Story 6.5): the month summary's tax row and the year end's tax line.
 TAX_ROW_ID = "work.tax"
+# Story 6.4: July's line when the summer job was cut or cancelled.
+SUMMER_ROW_ID = "work.summer"
+
+
+def build_summer_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """In a July whose summer job was cut or cancelled, a line in «Hva gikk pengene til?»
+    with the note; else None."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    summer = summer_for(work_section(state), section(state, GameCore).current_month)
+    note = _summer_note(summer, library, config) if summer is not None else None
+    if note is None:
+        return None
+    return MonthSummaryRow(
+        id=SUMMER_ROW_ID, title=note, amount=None, amount_text=None, meta=None, key="out"
+    )
 
 
 def build_tax_row(vctx: ViewContext) -> MonthSummaryRow | None:

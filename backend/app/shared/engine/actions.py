@@ -2,8 +2,8 @@
 
 Each member is strict and validated in JSON mode inside `kernel.game_request_type`:
 unknown fields are ignored, and a missing field, a `null` or another type is refused
-(NFR-7). Story 2.6 adds continue; end early and play again come with the stories that
-need them.
+(NFR-7). Story 2.6 adds continue, Story 4.6 end early. Play again is no member of its
+own: it is the start, sent on a `completed` or `ended` row that it names (Story 4.6).
 """
 
 from typing import Literal
@@ -33,3 +33,11 @@ class ContinueAction(ActionModel):
 
     type: Literal["continue"]
     plan_version: int
+
+
+class EndEarlyAction(ActionModel):
+    """End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month
+    and can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that
+    isn't active (`game_ended`). It has no fields."""
+
+    type: Literal["end_early"]

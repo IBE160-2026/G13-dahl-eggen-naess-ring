@@ -4,125 +4,144 @@
 
 ## Goal
 
-Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice (backend and frontend), the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It fills the kernel slots `income`, `tax` and `planned_activities`, and with them `apply_plan`. It provides the wage facts that the spending (rule 16), the BSU deduction, the card, the loan and rule 8 already read with their defaults. Until this epic, spending, tax and the BSU deduction stay at 0 kr. None of the stories is built yet, and the `work` slice doesn't exist.
+Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42, paid in July: months 19, 31 and 43) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice, the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It provides the wage facts that spending, the BSU deduction, the card, the loan and rule 8 read. Status: 6.3 (job and wage), 6.4 (summer job) and 6.5 (tax) are built. The `work` slice, `/jobb`, the `income` and `tax` steps, the wage and tax facts and the summer job (taken with `take_job`, paid in July under the shared cap, M-022 and its item) exist. Hours offers, shifts and the plan don't exist yet.
 
 ## Stories
 
 - Story 6.1: Plan my free evenings
 - Story 6.2: Live my planned activities when the month ends
-- Story 6.3: Get a job and earn a wage
-- Story 6.4: Work a summer job
-- Story 6.5: Pay tax on my wages
+- Story 6.3: Get a job and earn a wage (built)
+- Story 6.4: Work a summer job (built)
+- Story 6.5: Pay tax on my wages (built)
 - Story 6.6: Ask for more or fewer hours and take extra shifts
 - Story 6.7: Take one-off shifts
 
 ## Requirements & Constraints
 
 - **Wages (rule 10, FR-20, FR-47):**
-  - Monthly pay is weekly hours × 52 / 12 × the hourly rate for the player's age that month: 136.41 at 15, 139.40 at 16-17 and 195.04 from 18.
-  - Always multiply first and divide by 12 last, once, in `Decimal`, and round only through the rule 2 function. Each job's pay is rounded on its own. Reference figures: 10 h at 18 pays 8 452 kr, 37.5 h pays 31 694 kr and 40 h pays 33 742 kr.
-  - Wages are paid only at the income step. The plan never adds wages or hours to the current month.
+  - Pay is hours × the hourly rate for the player's age in the month paid: 136.41 at 15, 139.40 at 16-17 and 195.04 from 18. Weekly jobs convert with × 52 / 12.
+  - Multiply first, divide by 12 last, once, in `Decimal`, and round only through the rule 2 function (AD-6).
+  - In a July with two jobs, each job's pay is rounded on its own and the two are added.
+  - Reference figures: 10 h at 18 pays 8 452 kr, 37.5 h pays 31 694 kr and 40 h pays 33 742 kr. A summer job at 16 of 120 h pays 16 728 kr with no tax (worked example 1, F7).
+  - Wages are paid only at the income step. The plan never adds wages to the current month.
 - **Hour limits (rule 10):**
-  - 12 h a week in months 1-18 and 40 h from month 19. Each change is checked against the limit of the month it applies from.
-  - The monthly cap is 173 h, which part-time hours and a summer job share.
-  - Hour checks compare exact values in twelfths, never rounded hours.
-- **Jobs (FR-47):**
-  - The player has at most one part-time or full-time job, plus a summer job in July. Taking a job is a choice with a cause link.
-  - Every hours change, quit or replacement applies from the next month. The full-time job replaces the part-time job and never runs beside it.
-  - On a quit: placed one-off shifts stay and are paid as stored, a pending hours request is cancelled, an open hours offer lapses, and running extra shifts end.
-- **Hours offers:**
-  - The player makes one request at a time. The employer answers in a message the next month: ±2 h a week, stopping at the limit or the 4 h floor. The answer is no only when the player is already at the limit or the floor.
-  - An answer is accepted only in its month. Extra shifts are +4 h a week for 3 months, offered only below the limit, with none running and a later income step left.
-  - All of these figures are config.
-- **Summer job (6.4):**
-  - At July's income step it is cut to fit the 173 h cap, counting that month's hours with extra shifts. A cut to 0 h cancels it with a note.
-  - If the cap is full when the offer arrives, the offer can't be taken. The cap is checked again with July's hours as they stand each time the player tries, until July's income step.
+  - The weekly limit is 12 h in months 1-18 and 40 h from month 19. A change is checked against the limit of the month it applies from.
+  - The monthly cap is 173 h, shared by part-time hours (extra shifts included) and the summer job. Summer jobs use the limits for weeks without school.
+  - Hour checks compare exact values in twelfths, never rounded hours (#123). Hours that are cut to fit the cap aren't rounded.
+- **Jobs (FR-47, FR-56):**
+  - The player has at most one part-time or full-time job, plus a summer job in July. Taking a job is a choice with a cause link (FR-36), but it isn't the month's real choice.
+  - Every change applies from the next month. The full-time job replaces the part-time job.
+  - On a quit or a replacement, placed one-off shifts are paid as stored, a pending hours request is cancelled, an open hours offer lapses and running extra shifts end.
+- **Summer job (6.4; rule 10, FR-47, FR-48, FR-55):**
+  - At July's income step, the summer job is cut to fit the 173 h cap using that month's hours with extra shifts. For example, 30 h a week of part-time cuts 120 h to 43 h. This is an NFR-7 non-refusal case with its own test.
+  - A cut to 0 h cancels the summer job with a note, which is also a non-refusal case with its own test.
+  - If the cap is full when the offer is made, the message still arrives, says the cap is full and why, and the job can't be taken.
+  - Until July's income step, the cap is checked again with July's hours as they stand each time the player tries. Quitting or ending extra shifts in June can make room. The message keeps the text it arrived with.
+  - It is a dated offer. It can be taken from its message or the job view until that July's income step, and a pushed-out offer stays open until its July. After that, the offer shows as expired and taking it is refused (NFR-7).
+  - Until 6.6 exists, raised hours and extra shifts are tested with prepared states.
 - **Tax (rule 3, FR-21):**
-  - Tax is worked out on each game year's wage income at 2026 rates. A wage belongs to the year it is paid.
-  - Trygdeavgift is 7.6 %, or 5.1 % in game years 1-2. It is never more than 25 % of the income above 99 650 kr.
-  - Income tax is 22 % of (income − minstefradrag of 46 %, at most 95 700 kr) above the 114 540 kr personfradrag. Trinnskatt is 1.7 % from 226 100 kr.
-  - The year's tax is rounded once on the sum. Each month's tax step deducts the increase in the year's tax.
-  - Checks: worked example 5 (110 000 kr pays 2 588 kr) and worked example 1 (no tax).
-- **Steady wage and 3-month average (rule 8):** both read the wage paid at the income steps of months M, M−1 and M−2. A one-off shift's pay counts in the month it is paid. Months before the start count as 0.
+  - Each game year is one tax year at 2026 rates, and a wage belongs to the year it is paid.
+  - Trygdeavgift is 0 up to 99 650 kr. Above that it is 7.6 % (5.1 % under 17) of the whole income, at most 25 % of the income above the limit.
+  - Income tax is 22 % of (income − minstefradrag of 46 %, at most 95 700 kr) above the 114 540 kr personfradrag. Trinnskatt is 1.7 % above 226 100 kr.
+  - The year's tax is rounded once. Each month the tax is the increase in the year's tax. Worked examples 5 (2 588 kr) and 1 (no tax) are tests.
+- **Steady wage and 3-month average (rule 8):** both read the gross wage paid in months M, M−1 and M−2, one-off shift pay included in the month it is paid. Months before the start count as 0.
+- **Hours offers and extra shifts (6.6, FR-47):**
+  - The player makes one request at a time. The answer comes next month: ±2 h a week, stopping at the limit or the 4 h floor, and no only when the player is already there. An answer is accepted only in its month.
+  - Extra shifts add +4 h a week for 3 months. They are offered only below the limit, with none running and a later income step left.
+  - Warn before an hours change or extra shifts would cut a summer job the player has taken.
+  - All of these figures are config.
 - **Free time and evenings (rules 10 and 12, FR-52):**
-  - Free time = 100 − 2 × (school hours + weekly work hours − 30), clamped to 0-100. School counts as 30 h a week in school months. Weekly work hours include extra shifts but never one-off shifts.
-  - Evenings = free time ÷ 20, rounded down, from 1 to 4 (config). The count is fixed when the month opens.
-- **Activities (FR-53):**
-  - Planning moves no money. An activity can be placed at most once a month. An activity fits only if it can be paid on top of the ones already placed, in slot order.
-  - Planned activities are applied when the player continues. Each is rechecked for eligibility and payment, and a failed one is dropped with a «Ble ikke noe av» note (worked example 25).
-  - Activities are paid like options (FR-45: current account, then savings, never split; the card arrives in 7.2), on top of spending.
-  - Effects are ±10 per activity and at most ±15 per part per month. They count in that month's wellbeing only and never change free time.
-  - An applied activity is a choice, but not the month's real choice.
-  - The library needs at least 5 basic activities, 2 of them free, flag-free and for ages 15-20. Activity catalogue #57 (in the brief folder) gives the sourced prices.
+  - Free time is 100 − 2 × (school 30 h + weekly work hours − 30), clamped to 0-100. It includes extra shifts but never one-off shifts.
+  - Evenings are free time ÷ 20, rounded down, from 1 to 4, and fixed when the month opens.
+- **Activities (FR-53, FR-45):**
+  - Planning moves no money. An activity is placed at most once a month and fits only if it can be paid on top of the activities already placed.
+  - When the player continues, each activity is rechecked. A failed one is dropped with «Ble ikke noe av» (worked example 25).
+  - Effects are at most ±15 per part per month, count in that month only, and never change free time.
+  - The library needs at least 5 basic activities, 2 of them free for ages 15-20. Catalogue #57 has the sourced prices.
 - **One-off shifts (6.7):**
-  - The selection step offers up to 2 a month, and none in month 60.
-  - A shift takes an evening. Its pay is hours × the age rate in the month worked, rounded once when placed, stored, and paid and taxed with next month's wage.
-  - A shift fits only within rule 10 and the 173 h cap. It has no wellbeing effect. Worked example 29 is the answer key.
-- **Refusals (NFR-7):** each refusal and non-refusal case gets its own test. The codes already reserved are `request_pending`, `offer_not_open` and `plan_changed`.
+  - Up to 2 a month, none in month 60. A shift takes an evening and its pay is rounded once when it is placed.
+  - The shift is paid and taxed with next month's wage. It must fit within rule 10 and the 173 h cap, and it has no wellbeing effect. Worked example 29 is the answer key.
+- **Refusals (NFR-7):** each refusal and non-refusal case gets its own test. The codes in use are `wrong_step`, `invalid_option`, `job_held`, `no_job`, `request_pending`, `offer_not_open` and `plan_changed`.
 
 ## Technical Decisions
 
-- **Slice (AD-21):** the code goes in `features/work/` and imports no other slice. Registrations:
-  - month-step slots `income` and `tax` (open phase, first), and `planned_activities` (continue phase, before the kernel's `wellbeing`)
-  - actions (job, hours, extra shifts, place, remove, same as last month)
-  - selection proposers (job and summer-job offers, the hours answer, extra-shift offers, one-off shifts, invitations)
-  - message actions, view parts and rows, and facts
+- **Slice (AD-21):** the code goes in `features/work/` (backend and frontend) and imports no other slice. Every registration updates `backend/tests/kernel_order.txt`.
+  - Month steps: `income` (10) pays the job running this month (`start_month`..`end_month`) under `system:wage`. `tax` (10, right after it) books the rise in the year's tax. `planned_activities` (continue phase, before `wellbeing`) belongs to 6.2.
+  - State: `Job{option, weekly_hours, start_month, end_month, choice_seq}`, `WageRecord{month, amount, paid_twelfths}` and `TaxRecord{month, amount}` in `work.taxes`.
+- **Taking jobs:**
+  - `take_job{option}` and `quit_job{}` are `starts_next_month=True`.
+  - `take_job` checks, in order: `wrong_step`, then that the option is open (`unlocks.require_open`) and that its weekly hours fit the limit of the start month in `Decimal` (`invalid_option`), then `job_held` (409).
+  - It records a choice of kind `option` (`ChoiceRecord.kind`) with no event, no wellbeing change and no money of its own.
+  - Jobs have `options/` items for the thread texts and the held line «Du har en jobb.». Their terms stay in config (`job_weekly_hours`, `hourly_wage_rates`), and `take_option` refuses them with `invalid_option`.
+  - The summer job follows this path (Story 6.4): `take_job{option: "summer_job"}` (`WorkOption`), only in an offer month of its row (`unlocks.offered_now`), for the July after, refusing `wrong_step`, `invalid_option` (not an offer month), `job_held` (already taken for that July), then `invalid_option` (July's job hours fill the cap). Its terms are config (`summer_job_hours`), and its item `options/summer_job.yaml` is held by the `work` fact `has_summer_job` (taken, July not yet paid), tested twice-taken.
+- **Summer job in the unlock table (AD-7, FR-18):** `unlock_table` has the summer job's offer months (18, 30 and 42), but not its per-July closing (19, 31 and 43) or its pay months. `is_open` keeps it open from 18 to the end. Story 6.4 gave it a rule of its own instead of a closing per offer: `unlocks.offered_now` (open and in an offer month), so it is taken in 18, 30 or 42 and paid in the July after. Its offer message is M-022 (no blocking flag); the offer gate reads 4 of 8 and warns until v1 freezes.
+- **Facts (AD-16):** `work` provides:
+  - `has_job` and `weekly_work_hours`
+  - `wage_after_tax`: the wage less this month's tax, never below 0
+  - `average_wage_3m` and `steady_monthly_wage`, both gross
+  - `tax_this_year`, which `money`'s December BSU step and the year end read
 
-  Every registration updates `backend/tests/kernel_order.txt`.
-- **Facts (AD-16):** `work` provides `has_job` (a derived flag that content and draws read), `steady_monthly_wage`, `average_wage_3m`, the month's wage after tax (`wage_after_tax`, declared and defaulted to 0) and `tax_this_year`. `money`'s December BSU step reads `tax_this_year`. `work` reads `spending_level` for its previews.
+  `money` provides `next_spending_level` for the previews.
 - **Ledger (AD-9):**
-  - Wages are `in/wage`, gross, including summer jobs and one-off shifts, under a system cause. Wages are never ranked as a choice.
-  - Tax is the `tax` flow, used only by the monthly tax step. It is never negative, and the BSU deduction stays separate. Tax is charged like an `always` row (savings cover, then below 0).
-  - Activities are `out/activities` by kind, on the `choice` row, linked to the activity.
-  - These are choices: applied activities, placed shifts, and accepted hours and extra-shift offers. These are not: quitting, a no, and plan changes.
-  - The month summary and the bank read the ledger `entries` and month totals.
-- **`plan_version` (AD-4):** a kernel state counter, raised only by place, remove and «same as last month», and reset when a month opens. Continue and every plan action carry it, and a mismatch is `409 plan_changed`.
-- **`apply_plan` (AD-4):** the planned activities, then wellbeing, with no draws. The view runs `apply_plan` on a copy to get every after-the-plan figure (score, parts, goal and target progress). Once 6.1 runs the copy, the bank's life-goal card uses that after-state instead of `after = state`.
-- **Wellbeing:** `wellbeing.add(state, part, delta, cause, scope)` gets its `scope` in 6.2. The kernel keeps both the usual value and this month's value.
-- **Selection (AD-8):** a single step decides the month's messages and one-off shifts. Proposers never draw. Draws use keys from `draws.py` only, and tests pre-fill the draw store.
-  - The `Message` model ties kind `offer` to an FR-18 `offer` arrival. 6.6 must widen it for drawn extra-shift offers and the triggered hours answer.
-- **Content (AD-7):**
-  - New folders: `library/vN/activities/` and `shifts/` (a shift is never an activity, since it pays), plus job items under `options/`. Each follows its schema in the PRD addendum.
-  - Hours and rates are quoted decimals. Every price above 0 kr is cited.
-  - The FR-18 rows `part_time_job` (3), `part_time_job_after_school` (19), `summer_job` (18, 30, 42) and `full_time_job` (54 → 55) are already in config `unlock_table`. Their offer messages are still missing: the offer gate warns now and fails once v1 is frozen.
-  - Editing `test-v1` means regenerating the seeds and view fixtures. Once wages exist, seed targets and examiner ranges shift too.
-- **Exact money (AD-6):** amounts are `int` kroner, and rates and hours are `Decimal`. The only roundings are the ones listed under Requirements, plus rounding down for the monthly cap and the evening count. The engine supplies no default for any game figure.
-- **View (AD-13):** the backend formats every amount and hour string. Previews are view statuses next to the text, never placeholders: kroner left after spending, next month's evenings and the free-time warning. The frontend never computes a figure.
+  - Wages are `receive()` as `in/wage` (gross, summer jobs and shifts included) under `system:wage`, and are never ranked as a choice.
+  - Tax is `pay(row="always")` as `tax/tax` under `system:tax`: savings cover first, then below 0. It is never negative.
+  - Activities are `out/activities` on the `choice` row.
+  - Choices: taking a job, applied activities, placed shifts, and accepted hours and extra-shift offers. Not choices: quitting, a no, and plan changes.
+- **Exact money (AD-6):** amounts are `int` kroner, and rates and hours are `Decimal` or twelfths. Round only as listed above, plus rounding down for the cap and the evening count. Every game figure is config.
+- **`plan_version` and `apply_plan` (AD-4):**
+  - `plan_version` is raised by place, remove and «same as last month», and reset when a month opens. A mismatch is `409 plan_changed`.
+  - The view runs `apply_plan` on a copy to get the after-the-plan figures. The bank's goal card then uses that copy.
+- **Selection (AD-8):** one step decides the month's messages and shifts. Proposers never draw. The `Message` model ties kind `offer` to an FR-18 `offer` arrival, and 6.6 widens it.
+- **View (AD-13):**
+  - The backend formats every string. Previews (kroner left after spending, next month's evenings, the warning below 50 free time) are view statuses.
+  - The previews still use the gross wage. 6.6's offer card decides how tax shows there.
+  - Parts so far:
+    - the `job` part
+    - the hub chips `work.wage` (10) and `money.spending` (20)
+    - `work.tax` (5), first in «Hva gikk pengene til?» and on the year end before the BSU line
+
+  Changing `test-v1` means regenerating the seeds and view fixtures.
 
 ## UX & Interaction Patterns
 
-- **Plan (UX-DR14):** slot rows read «Kveld 1» (Kalam), with title and cost · effect, or «Tom» when empty. School and work show as one locked line.
-  - Below 1100 px, «+ Legg til» opens the add list in a sheet titled with the evening.
-  - From 1100 px, the list is always visible beside the rows, empty rows read «Velg i lista →», and + places on the first free evening.
-  - The list has a Fritid | Jobb toggle (`aria-pressed`). Placed items show a check. With no free evening the add buttons lock with «Alle de frie kveldene er fylt opp. Fjern en aktivitet først.»
-  - With no job, the Jobb filter says «Du har ingen jobb ennå.» «Aktivitetene koster» counts activity costs only.
-  - Placing is tap-to-place, with no dragging. The first plan shows disclosure D26.
-- **Job view (UX-DR19):** shows workplace and role, the rate, weekly and monthly hours, the limit, expected pay, offers, and «Spør om flere/færre timer». While a request is pending, these become «Du har spurt om flere timer. Line svarer i desember.», and «Svar på tilbudet først.» locks them while an offer is open.
-  - Each one-off shift row has «Til planen», which opens Plan on Jobb, and shows «I planen» once placed.
-  - Ended extra shifts show «Avsluttet» and «Slutter etter <måned>».
-  - «Si opp jobben» uses the `danger` colour.
-- **Offer card:** a question, a consequence sentence (kroner left after spending each month and free evenings as a number, never only the extra wage), and Ja takk / Nei takk. It warns below 50 free time and shows as expired after its month.
-- **Words:** use «fri kveld / frie kvelder», «planlagt», «Tom», «vakt» and «ekstravakter». Never use «plass», «slot» or «ledig».
-- **Dots (UX-DR40):** a bare coral dot with an ink ring and «, noe nytt» marks Plan while free evenings are left, and Jobb while an offer is unanswered.
-- **Wellbeing tile (UX-DR13):** «Vanligvis n» goes under a bar when the plan changes it. The footer gains evenings («Fritid 72 gir deg 3 frie kvelder.»).
-- **Month summary (UX-DR29):** gets a «Kveldene i <måned>» heading, with free activities shown as «Gratis», and a tax row. A dropped activity gets a «Ble ikke noe av» note card on the next month's Hjem (UX-DR15).
-- **Invitations (UX-DR17):** «Legg i planen» places the activity, and «Nei takk» only closes the message.
-- **Announcements:** placing, removing, answering an offer and changing hours are announced in the live region. Focus moves to the filled row, back to «Legg til», or to the confirmation line.
+- **Job view (UX-DR19, FR-56):**
+  - Built so far: the `/jobb` tab (between Mobil and Penger), the hub sticker «Jobb 10 t i uka», and the job card with «Faste timer», «Mest du kan jobbe» and «Lønn i <måned>».
+  - «Si opp jobben» uses `danger`. With no job, the view says «Du har ingen jobb.» and lists «Ledige jobber» with terms, start, preview and «Ta jobben», or tells when the next job opens.
+  - A job's offer thread in /mobil shows the same offer card, or one of «Du har tatt denne jobben.», «Du har allerede en jobb.» or «Tilbudet er ikke åpent nå.».
+  - A blocked summer job shows that the cap is full and why, where the tap would go (UX-DR31). Once expired it reads as expired.
+  - 6.6 adds «Spør om flere/færre timer» (locked with «Svar på tilbudet først.»), «Avsluttet» and «Slutter etter <måned>».
+  - 6.7 adds the shift rows with «Til planen» and «I planen».
+- **Offer card:** terms, start, what it replaces, and the consequence as kroner left after spending each month and free evenings. It warns below 50 free time and never shows only the extra wage.
+- **Plan (UX-DR14):**
+  - Rows read «Kveld n» with title and cost · effect, or «Tom» when empty. School and work show as one locked line.
+  - Below 1100 px the add list opens in a sheet. From 1100 px it is always visible.
+  - The list has a Fritid | Jobb toggle (`aria-pressed`). With no free evening it shows «Alle de frie kveldene er fylt opp. Fjern en aktivitet først.»
+  - Placing is tap-to-place with no dragging, and the first plan shows disclosure D26.
+- **Words:** «fri kveld / frie kvelder», «planlagt», «Tom», «vakt» and «ekstravakter». Never «plass», «slot» or «ledig».
+- **Dots (UX-DR40):** a bare coral dot with «, noe nytt» marks Plan while evenings are free, and Jobb while an offer is unanswered.
+- **Other:**
+  - «Vanligvis n» on the wellbeing tile (UX-DR13).
+  - «Kveldene i <måned>» in the month summary (UX-DR29).
+  - The «Ble ikke noe av» note card (UX-DR15).
+  - Invitations with «Legg i planen» and «Nei takk» (UX-DR17).
+  - Placing, removing, answering and taking are announced in the live region, and focus moves to the changed row or the confirmation line.
 
 ## Cross-Story Dependencies
 
-- **Order inside the epic:** 6.3 comes first for wages and the job model. 6.4, 6.5, 6.6 and 6.7 build on it. 6.1 needs catalogue #57 and comes before 6.2, and 6.7 places shifts through 6.1's plan.
-- **From earlier epics:**
-  - the ledger's `choice` and `always` rows and savings cover (3.4)
-  - spending and the BSU December step, which wait for `wage_after_tax` and `tax_this_year` (3.2, 3.3)
-  - `goals.py` and the bank's after-plan mark (3.6)
-  - the year end's `year_end.money` rows, where the tax line joins (4.1), and the recap's planned row (4.3)
-  - the phone, message selection and offer gate (5.1-5.3)
+- **Order:** 6.3, 6.4 and 6.5 are done.
+  - 6.6 and 6.7 build on the job model. 6.4's cut uses extra shifts that 6.6 builds, so prepared states stand in for now; 6.6 adds extra shifts to the cut and the warning before a change would cut a taken summer job.
+  - 6.1 needs catalogue #57 and comes before 6.2. 6.7 places shifts through 6.1's plan.
+- **Open work for these stories:**
+  - 6.6: quitting and the replacement must end extra shifts, cancel the pending request and lapse an open offer. 6.6 also adds tax to the previews.
+  - 6.1: the after-the-plan copy, which the bank's goal card and month 60 read, and December's activities on the year end.
+  - The examiner users take no job (#368, a decision for the group).
+- **Earlier epics:**
+  - the ledger and savings cover (3.4), spending and the BSU December step (3.2, 3.3)
+  - `goals.py` (3.6) and the year end (4.1)
+  - the phone, selection, `unlocks.py`, the offer gate and open options (5.1-5.4)
   - the seeds (2.9)
-- **Deferred items for this epic:**
-  - 6.4 owns the summer job's per-July closing (19/31/43) and its pay months, which `unlock_table` lacks.
-  - 6.1 and 6.5 decide how December's continue-phase money (activities, BSU deduction) shows on a year end.
-  - 6.1 and 6.2 fill the playtest record (plan time, invitations).
-- **Later epics:** Epic 7 reads the steady wage and average (card, loan, rule 8), card-paid activities (7.2), activities and extra shifts in crisis months (7.7) and the shift crisis option. 8.x events offer extra shifts through an effect handler.
+- **Later epics:**
+  - Epic 7 reads the steady wage and the average (card, loan, rule 8), card-paid activities (7.2) and the crisis shift option (7.7).
+  - Epic 8 offers extra shifts from events.
 
-<!-- Compiled 2026-12-10 at the start of Story 6.3. -->
+<!-- Refreshed 2026-12-10 at the start of Story 6.4, after Stories 6.3 and 6.5. -->

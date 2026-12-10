@@ -37,6 +37,7 @@ from tests.helpers import (
     bsu_deposit_body,
     bsu_withdraw_body,
     continue_body,
+    end_early_body,
     event_body,
     gift_body,
     prepare_event,
@@ -1684,6 +1685,12 @@ def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return take_option_body(state["playthrough_id"], "moped", month=13)
 
 
+def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """A life past the gift (Story 4.6: end early is refused during setup)."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    return end_early_body(gifted["playthrough_id"])
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1698,6 +1705,7 @@ VALID_ACTIONS = {
     "take_job": _valid_take_job,
     "quit_job": _valid_quit_job,
     "take_option": _valid_take_option,
+    "end_early": _valid_end_early,
 }
 
 
@@ -2562,6 +2570,9 @@ def test_a_job_before_it_opens_is_an_invalid_option(
     assert_game_refusal(_take(client, state), 422, ErrorCode.invalid_option, state)
     full = _take(client, state, "full_time_job")
     assert_game_refusal(full, 422, ErrorCode.invalid_option, state)
+    # Story 6.4: the summer job outside its offer months.
+    summer = _take(client, state, "summer_job")
+    assert_game_refusal(summer, 422, ErrorCode.invalid_option, state)
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
@@ -2575,8 +2586,8 @@ def test_a_job_action_before_the_gift_is_the_wrong_step(
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
-@pytest.mark.parametrize("option", [None, "summer_job", "hoverboard", 1])
-def test_a_job_option_outside_the_three_is_invalid_input(
+@pytest.mark.parametrize("option", [None, "moped", "hoverboard", 1])
+def test_a_job_option_outside_the_work_options_is_invalid_input(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner, option: Any
 ) -> None:
     state = _past_gift(client, gifting, spend=False)

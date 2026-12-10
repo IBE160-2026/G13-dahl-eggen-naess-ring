@@ -7,8 +7,10 @@
 // is pending, and the gate shows until the page session closed it for that month. The hub
 // is last. The recap (Story 4.3) comes right after setup: the page-session record's
 // `recapDue` puts it up, and it fills the screen. The ending (Story 4.4) comes right after the
-// start screens: a `completed` life shows it, full-screen, before anything else. The crisis
-// step joins the order with its story.
+// start screens: a `completed` life shows it, full-screen, before anything else. The start
+// screens show with no life, for an `ended` one, and for a `completed` one once the page
+// session's `playAgain` is set («Spill på nytt», Story 4.6). The crisis step joins the order
+// with its story.
 import type { GameEnvelope } from "@/shared/api/client";
 import type { PageSession } from "@/shared/api/store";
 
@@ -28,6 +30,7 @@ export const FULL_SCREEN_GATES: ReadonlySet<Gate> = new Set<Gate>([
 export function gateFor(envelope: GameEnvelope, session: PageSession | null = null): Gate {
   const { status, pending, results } = envelope.state;
   if (status === "none" || status === "ended") return "start";
+  if (status === "completed" && session?.playAgain) return "start";
   if (status === "completed") return "ending";
   if (pending === "setup_avatar" || pending === "setup_gift") return "setup";
   if (session?.recapDue) return "recap";

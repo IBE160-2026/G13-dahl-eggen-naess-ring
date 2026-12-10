@@ -7,8 +7,10 @@ export type PlayerView = components["schemas"]["PlayerView"];
 type GameRequest = components["schemas"]["GameRequest"];
 export type MessageRow = components["schemas"]["MessageRowView"];
 
-/** The page-session record: never persisted, cleared when `playthrough_id` changes. Later
- *  stories add playAgain and the rest.
+/** The page-session record: never persisted, cleared when `playthrough_id` changes.
+ *  `playAgain` (Story 4.6) puts the start screens up over a `completed` life: «Spill på nytt»
+ *  and the menu's «Start et nytt liv» set it, and only the life-goal screen sends the start
+ *  (AD-17). The new life's `playthrough_id` clears the record, and the flag with it.
  *  `shownResult` is the result entry the player has yet to close with «Fortsett»: set by an
  *  action's answer that names one, so a reload shows no result gate (AD-17).
  *  `closedYearEnd` is the month whose year end was closed (Story 4.1): with the record's
@@ -35,6 +37,7 @@ export type PageSession = {
   openedMonth?: number | null;
   recapDue?: boolean;
   recapClosedFor?: string | null;
+  playAgain?: boolean;
 };
 
 /** A fresh page-session record for `playthroughId`. */
@@ -243,6 +246,15 @@ export function closeRecap(): void {
   if (!state.session || !state.session.recapDue) return;
   const recapClosedFor = state.envelope?.state.last_action_at ?? null;
   emit({ ...state, session: { ...state.session, recapDue: false, recapClosedFor } });
+}
+
+/** «Spill på nytt», or «Start et nytt liv» on a finished life (Story 4.6): the start
+ *  screens show while the held view is `completed` or `ended`. Nothing is sent. */
+export function playAgain(): void {
+  const status = state.envelope?.state.status;
+  if (!state.session || state.session.playAgain) return;
+  if (status !== "completed" && status !== "ended") return;
+  emit({ ...state, session: { ...state.session, playAgain: true } });
 }
 
 /** A row of the phone was opened (Story 5.1): its mark goes, in this page only. */

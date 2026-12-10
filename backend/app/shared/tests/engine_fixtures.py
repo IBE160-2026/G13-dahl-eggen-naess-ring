@@ -35,9 +35,9 @@ from pydantic import BaseModel, TypeAdapter
 from app.shared.engine.content_model import (
     EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
-    JOB_OPTIONS,
     MONEY_ENTRY_KINDS,
     UNLOCK_OPTIONS,
+    WORK_OPTIONS,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -299,8 +299,8 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
 
 # (kind, key, text) of the job view and the wage chip (Story 6.3), test wording.
 WORK_TEXTS: list[tuple[str, str, str]] = [
-    *(("work", f"workplace.{option}", f"Sted {option}") for option in JOB_OPTIONS),
-    *(("work", f"role.{option}", f"Rolle {option}") for option in JOB_OPTIONS),
+    *(("work", f"workplace.{option}", f"Sted {option}") for option in WORK_OPTIONS),
+    *(("work", f"role.{option}", f"Rolle {option}") for option in WORK_OPTIONS),
     ("work", "chip.wage", "lønn"),
     # Tax (Story 6.5): the year end's line and the month summary's row.
     ("work", "tax.year", "Skatt {amount} av {wage}."),
@@ -308,6 +308,10 @@ WORK_TEXTS: list[tuple[str, str, str]] = [
     ("work", "tax.no_wage", "Ingen skatt: ingen lønn."),
     ("work", "summary.tax", "Skatt"),
     ("work", "summary.tax_meta", "Årets økning."),
+    # The summer job (Story 6.4): the offer locked by the cap, cut, cancelled.
+    ("work", "summer.cap_full", "Fullt: {limit}."),
+    ("work", "summer.cut", "Kortet ned til {hours} av {limit}."),
+    ("work", "summer.cancelled", "Avlyst: {limit} fullt."),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -832,6 +836,8 @@ WORK_VALUES: dict[str, Any] = {
     "weekly_hours_limit": 40,
     "evening_free_time_divisor": 20,
     "evenings_max": 4,
+    # The summer job (Story 6.4).
+    "summer_job_hours": "120",
     "trygdeavgift_rates": [
         {"from_age": 15, "rate": "0.051"},
         {"from_age": 17, "rate": "0.076"},
@@ -973,6 +979,7 @@ def library(
                 "wage",
                 "limit",
                 "tax",
+                "hours",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

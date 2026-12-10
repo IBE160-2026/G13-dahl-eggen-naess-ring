@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1253,6 +1253,21 @@
         ],
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "EndEarlyAction": {
+        "description": "End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month\nand can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that\nisn't active (`game_ended`). It has no fields.",
+        "properties": {
+          "type": {
+            "const": "end_early",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EndEarlyAction",
+        "type": "object"
       },
       "EndingFact": {
         "properties": {
@@ -1971,6 +1986,7 @@
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
                 "continue": "#/components/schemas/ContinueAction",
+                "end_early": "#/components/schemas/EndEarlyAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
@@ -1995,6 +2011,9 @@
               },
               {
                 "$ref": "#/components/schemas/ContinueAction"
+              },
+              {
+                "$ref": "#/components/schemas/EndEarlyAction"
               },
               {
                 "$ref": "#/components/schemas/EventChoiceAction"
@@ -2338,7 +2357,8 @@
             "enum": [
               "part_time_job",
               "part_time_job_after_school",
-              "full_time_job"
+              "full_time_job",
+              "summer_job"
             ],
             "title": "Option"
           },
@@ -2357,6 +2377,17 @@
           "terms": {
             "type": "string",
             "title": "Terms"
+          },
+          "cut_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut Text"
           },
           "starts_text": {
             "type": "string",
@@ -2395,13 +2426,14 @@
           "workplace",
           "role",
           "terms",
+          "cut_text",
           "starts_text",
           "replaces_text",
           "preview",
           "locked_reason"
         ],
         "title": "JobOfferView",
-        "description": "A job the player can take now (FR-47, FR-48)."
+        "description": "A job the player can take now (FR-47, FR-48), or the summer job (Story 6.4)."
       },
       "JobPart": {
         "properties": {
@@ -2443,6 +2475,16 @@
               }
             ],
             "title": "Sticker"
+          },
+          "summer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummerJobView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2450,7 +2492,8 @@
           "current",
           "offers",
           "next_text",
-          "sticker"
+          "sticker",
+          "summer"
         ],
         "title": "JobPart",
         "description": "The job view (surface 16)."
@@ -3827,8 +3870,47 @@
         "title": "StopCostAction",
         "type": "object"
       },
+      "SummerJobView": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "workplace": {
+            "type": "string",
+            "title": "Workplace"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "title",
+          "workplace",
+          "role",
+          "terms",
+          "status_text"
+        ],
+        "title": "SummerJobView",
+        "description": "The summer job taken (Story 6.4), from the take through its July."
+      },
       "TakeJobAction": {
-        "description": "Take the job of FR-18 row `option`, from next month.",
+        "description": "Take the job of FR-18 row `option`, from next month; the summer job for the July\nafter its offer month (Story 6.4).",
         "properties": {
           "type": {
             "const": "take_job",
@@ -3839,7 +3921,8 @@
             "enum": [
               "part_time_job",
               "part_time_job_after_school",
-              "full_time_job"
+              "full_time_job",
+              "summer_job"
             ],
             "title": "Option",
             "type": "string"

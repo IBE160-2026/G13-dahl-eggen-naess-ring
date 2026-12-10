@@ -14,6 +14,13 @@
 // Taking or quitting is an action with the Saving state, locked offline. On success it is
 // announced, and focus goes to the job card's heading. A refusal is the chrome line. One-off
 // shifts, hours requests and the employer's other offers come with Stories 6.6 and 6.7.
+//
+// Story 6.4: the summer job taken shows as its own card under the job (or «Du har ingen
+// jobb.»), from the take through its July: the title (h2), workplace and role, the terms
+// with the hours it gets, and the engine's status («Starter i juli», «Betalt i juli.», or
+// why it was cut or cancelled). Its offer is one of «Ledige jobber»; after a take focus
+// goes to the summer card. When the next job opens is said whenever the engine says it,
+// also beside the summer offer.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -57,6 +64,7 @@ type JobProps = {
 export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
   const router = useRouter();
   const currentHeading = useRef<HTMLHeadingElement>(null);
+  const summerHeading = useRef<HTMLHeadingElement>(null);
   const noJobLine = useRef<HTMLParagraphElement>(null);
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
@@ -66,6 +74,11 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
   /** The job card's heading, or «Du har ingen jobb.» when a job quit before it started is gone. */
   function focusCurrent() {
     (currentHeading.current ?? noJobLine.current)?.focus();
+  }
+
+  /** The summer card's heading, after the summer job is taken. */
+  function focusSummer() {
+    (summerHeading.current ?? currentHeading.current ?? noJobLine.current)?.focus();
   }
 
   async function quit() {
@@ -151,7 +164,20 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
         </p>
       )}
 
-      {job.offers.length > 0 ? (
+      {job.summer && (
+        <section className={styles.card} aria-labelledby="job-summer">
+          <h2 id="job-summer" ref={summerHeading} tabIndex={-1} className={styles.heading}>
+            {job.summer.title}
+          </h2>
+          <p className={styles.meta}>
+            {job.summer.workplace} · {job.summer.role}
+          </p>
+          <p className={styles.summerTerms}>{job.summer.terms}</p>
+          <p className={styles.meta}>{job.summer.status_text}</p>
+        </section>
+      )}
+
+      {job.offers.length > 0 && (
         <section className={styles.offers} aria-labelledby="job-offers">
           <h2 id="job-offers" className={styles.heading}>
             {OFFERS_HEADING}
@@ -165,13 +191,12 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
               offline={offline}
               headingId={`job-offer-${offer.option}`}
               level={3}
-              onTaken={focusCurrent}
+              onTaken={offer.option === "summer_job" ? focusSummer : focusCurrent}
             />
           ))}
         </section>
-      ) : (
-        job.next_text && <p className={styles.next}>{job.next_text}</p>
       )}
+      {job.next_text && <p className={styles.next}>{job.next_text}</p>}
     </div>
   );
 }

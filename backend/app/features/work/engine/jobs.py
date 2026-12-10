@@ -15,6 +15,8 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   real choice. The job's terms are
   config (`job_weekly_hours`). The full-time job replaces a part-time one: the part-time
   job ends at M, or is removed when it hadn't started, so two jobs never run in one month.
+- Story 6.4: `take_job{option: "summer_job"}` takes the summer job (`summer.py`), with its
+  own refusals after `wrong_step`; the jobs' path above is unchanged.
 - `quit_job{}` refuses `wrong_step` during the setup, then `no_job` with no job held. It
   sets the job's last month to M, or removes a job that hadn't started. It is no choice
   and changes no wellbeing. FR-47's pending hours request, open hours offer and placed
@@ -27,9 +29,10 @@ from pydantic import BaseModel
 
 from app.features.work.engine.hours import within_limit
 from app.features.work.engine.section import Job, WorkSection
+from app.features.work.engine.summer import apply_take_summer_job
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
-from app.shared.engine.content_model import FULL_TIME_JOB, JobOption, LifeGoal
+from app.shared.engine.content_model import FULL_TIME_JOB, JobOption, LifeGoal, WorkOption
 from app.shared.engine.context import KernelContext
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, section, with_section
@@ -37,10 +40,11 @@ from app.shared.engine.unlocks import require_open
 
 
 class TakeJobAction(ActionModel):
-    """Take the job of FR-18 row `option`, from next month."""
+    """Take the job of FR-18 row `option`, from next month; the summer job for the July
+    after its offer month (Story 6.4)."""
 
     type: Literal["take_job"]
-    option: JobOption
+    option: WorkOption
 
 
 class QuitJobAction(ActionModel):
@@ -85,31 +89,34 @@ def _ended(work: WorkSection, job: Job, month: int) -> WorkSection:
 def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelContext) -> S:
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
+    if action.option == "summer_job":
+        return apply_take_summer_job(state, ctx)
+    option: JobOption = action.option
     month = section(state, GameCore).current_month
     goal = cast("LifeGoal | None", ctx.facts.get("life_goal"))
-    require_open(ctx.config, action.option, month, goal)
-    weekly = ctx.config.figures.job_weekly_hours.value[action.option]
+    require_open(ctx.config, option, month, goal)
+    weekly = ctx.config.figures.job_weekly_hours.value[option]
     start = month + 1
     if not within_limit(weekly, start, ctx.config):
         raise ActionRefused("invalid_option")
     work = work_section(state)
-    if not can_take(work, action.option):
+    if not can_take(work, option):
         raise ActionRefused("job_held")
     held = held_job(work)
     if held is not None:
         work = _ended(work, held, month)
-    item = ctx.content.options.get(action.option)
+    item = ctx.content.options.get(option)
     state, seq = record_choice(
         state,
         month=month,
-        event_id=action.option,
+        event_id=option,
         event_version=item.version if item is not None else 0,
         option=0,
         stress=0,
         social=0,
         kind="option",
     )
-    job = Job(option=action.option, weekly_hours=weekly, start_month=start, choice_seq=seq)
+    job = Job(option=option, weekly_hours=weekly, start_month=start, choice_seq=seq)
     return with_section(state, work.model_copy(update={"jobs": (*work.jobs, job)}))
 
 

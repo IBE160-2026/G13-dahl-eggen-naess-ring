@@ -45,7 +45,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine.actions import ContinueAction, EndEarlyAction, StartAction
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import EffectParams
 from app.shared.engine.context import EffectTable
@@ -640,6 +640,7 @@ class KernelBuilder:
             self.add_state_section(name, model, order)
         self.add_action(StartAction, starts_next_month=False)
         self.add_action(ContinueAction, starts_next_month=False)
+        self.add_action(EndEarlyAction, starts_next_month=False)
 
     def add_slice(self, name: str) -> None:
         """Record that a slice is wired in. Called by the registry before `contribute`;
@@ -671,7 +672,7 @@ class KernelBuilder:
         """An action member of the one union (AD-4); its `type` is a one-value Literal.
 
         A slice's member needs `handler(state, action, ctx) -> state`; the kernel's own
-        members (the start, continue) keep their built-in handling in the pipeline. Every
+        members (the start, continue, end early) keep their built-in handling in the pipeline. Every
         member says whether its effect starts next month (FR-49): in month 60 the view
         lists those as having no effect.
         """

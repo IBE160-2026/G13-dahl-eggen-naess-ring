@@ -28,6 +28,7 @@ from tests.helpers import (
     avatar_body,
     bsu_deposit_body,
     bsu_withdraw_body,
+    end_early_body,
     gift_body,
     sign_up_body,
     spending_level_body,
@@ -269,6 +270,34 @@ def test_a_start_naming_the_other_players_game_is_game_changed(
 
     assert_game_refusal(response, 409, ErrorCode.game_changed, none_view)
     assert (footprint(sql, a), footprint(sql, fresh)) == (before_a, before_fresh)
+
+
+def test_ending_early_or_starting_again_naming_the_other_players_game_is_game_changed(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """Story 4.6: end early names only my game, and a new life replaces only my finished
+    one, even when the other player's life is finished too."""
+    a, b = two
+    assert a.playthrough_id is not None and b.playthrough_id is not None
+    _past_the_gift(client, a)
+    own = _past_the_gift(client, b)
+    before_a, before_b = footprint(sql, a), footprint(sql, b)
+    with playing_as(client, b) as c:
+        response = c.post(ACTIONS, json=end_early_body(a.playthrough_id))
+    assert_game_refusal(response, 409, ErrorCode.game_changed, own)
+    assert (footprint(sql, a), footprint(sql, b)) == (before_a, before_b)
+
+    for player in (a, b):
+        with playing_as(client, player) as c:
+            ended = c.post(ACTIONS, json=end_early_body(player.playthrough_id))
+        assert ended.status_code == 200, ended.text
+    b_ended = game_state(client, b)
+    before_a, before_b = footprint(sql, a), footprint(sql, b)
+    with playing_as(client, b) as c:
+        shown = b_ended["start"]["library_version"]
+        response = c.post(ACTIONS, json=start_body(shown, playthrough_id=a.playthrough_id))
+    assert_game_refusal(response, 409, ErrorCode.game_changed, b_ended)
+    assert (footprint(sql, a), footprint(sql, b)) == (before_a, before_b)
 
 
 def test_a_request_id_the_other_player_used_is_applied_to_my_own_game(

@@ -51,6 +51,12 @@
 // login lands here. A view without `year.ending` falls back to the completed hub and its
 // text.
 //
+// Story 4.6: «Spill på nytt» sets the page session's `playAgain`, so gateFor gives the
+// start gate over the completed life: its key turns `start`, and focus moves to the
+// life-goal screen's h1. Nothing is sent until that screen's confirm, whose start names the
+// completed life and replaces it. An `ended` life (ended early from the menu) shows the
+// start screens straight away.
+//
 // Story 2.8: while offline the offline bar shows above the gate, and a failed load shows
 // it, with «Prøv igjen», in place of «Laster …» while the load is retried. With no action
 // pending the bar offers «Prøv igjen»; a pending action offers it in the gate's chrome line
@@ -71,7 +77,13 @@ import { RecapScreen } from "@/features/year/RecapScreen";
 import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { arrivalSentence, LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
-import { closeRecap, closeResult, closeYearEnd, unreadMessages } from "@/shared/api/store";
+import {
+  closeRecap,
+  closeResult,
+  closeYearEnd,
+  playAgain,
+  unreadMessages,
+} from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import {
   FULL_SCREEN_GATES,
@@ -240,7 +252,7 @@ export function HjemStatus() {
         {recap ? (
           <RecapScreen view={view} recap={recap} onContinue={closeRecap} />
         ) : ending ? (
-          <EndingScreen view={view} ending={ending} />
+          <EndingScreen view={view} ending={ending} onPlayAgain={playAgain} />
         ) : gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (

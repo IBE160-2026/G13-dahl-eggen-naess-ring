@@ -291,7 +291,13 @@ describe("Hub, the wage and spending chips and the job sticker (Story 6.3)", () 
   });
 
   it("puts the job sticker after the phone's while a job runs; none without", () => {
-    const job = { current: null, offers: [], next_text: null, sticker: "Jobb 10 t i uka" };
+    const job = {
+      current: null,
+      offers: [],
+      next_text: null,
+      sticker: "Jobb 10 t i uka",
+      summer: null,
+    };
     showHub(HUB_VIEW.hub!, job);
     const links = within(screen.getByTestId("scene-stickers")).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mobil", "/jobb"]);
