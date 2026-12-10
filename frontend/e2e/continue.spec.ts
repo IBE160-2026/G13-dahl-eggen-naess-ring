@@ -110,7 +110,7 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByTestId("scene-stickers").getByRole("link")).toHaveText(["Mobil"]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
   // January after saving the whole gift: stress 18, free time 100, social 58 (ok: 50-59);
   // score 80.
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
