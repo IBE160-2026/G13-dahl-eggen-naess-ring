@@ -4,7 +4,7 @@ type: 'feature'
 created: '2026-12-10'
 baseline_commit: 'a97483594ad3f4ac601a4e95218f4f5302a56e6c'
 baseline_revision: 'a97483594ad3f4ac601a4e95218f4f5302a56e6c'
-status: 'in-progress'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -103,6 +103,42 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- Triage decisions: avgjort uten menneske 2026-12-10 (no frozen-block disagreement was found). No earlier triage logs existed for this story.
+- verdicts: 31 findings — high 0, medium 0, low 23, false 8, maybe-false 0
+- findings:
+  - `[low]` `[reject]` (intent a) The play-again path from «Spill på nytt» to the server is never run as one path (client tests mock `postAction`, server tests post the same body) — the two halves are tested against the same request shape (`HjemStatus.test.tsx` asserts the start names the completed id, `test_new_life.py` posts it); an e2e needs a completed life, which the stack can't reach without 60 months or seeded users (Story 10.5), as 4.4 found.
+  - `[low]` `[reject]` (intent b) «Completed» is prepared by SQL, without a stored ending or `goal_result` — the replace path reads only the row's status, id and state as `before`; the stored ending changes nothing there. A real month-60 completion is tested in `test_playtest_records.py` (4.4) and the record's `play_again` in this story's record test.
+  - `[low]` `[reject]` (intent c) The rollback test fails before the delete, so a delete that already ran is never shown rolled back — the delete and insert run in the request's one transaction (the session commits only on success, AD-4); proving a post-delete failure needs fault injection inside SQLAlchemy, more than a direct test.
+  - `[false]` `[reject]` (intent d) «Nothing carries over» is by construction, not by test — the new state comes from `new_state` with a new seed and id; the test asserts month 1, `setup_avatar`, the new goal, a new seed, and the old row and log gone. There are no slice tables with a foreign key to `playthroughs` yet.
+  - `[low]` `[reject]` (intent e) A second device's concurrent start isn't tested — the `users` row lock serializes it (AD-4); `test_two_concurrent_starts_make_one_life` covers the same lock for a first start; the second request then names the old id and is `game_changed`, which `test_a_start_not_naming_the_finished_life_is_game_changed` covers.
+  - `[low]` `[reject]` (intent f) A tab return in the same page after «Spill på nytt» keeps the start screens, not the ending — the player asked for them in that page; a reload or login clears the page session and shows the ending, as AC 5 asks.
+  - `[false]` `[reject]` (intent g) The gift step's hidden row is checked only in a unit test — `MenuActions.test.tsx` covers both setup steps, the e2e the look step, and the server refuses both (`test_end_early_during_setup_is_the_wrong_step`).
+  - `[low]` `[patch]` (blind) Spine AD-4 still said «starting, ending early and playing again are members» — ed28c3e: the sentence names the start and end-early members and play again as the start on a finished row.
+  - `[low]` `[patch]` (blind) The story's ACs and the spine's «Raise and close» still said «Nytt liv» — ed28c3e: `epics.md` 4.6 ACs and the spine say «Start et nytt liv», the mockup's label the build uses.
+  - `[low]` `[reject]` (blind) The spec's frontmatter has absolute worktree paths — the fix is an edit of this build's spec; Story 4.4's spec carries the same worktree paths in its working rules.
+  - `[low]` `[patch]` (blind) The menu row was locked offline on a finished life, where it only sets `playAgain` — ed28c3e: the offline lock and its status line apply only on an active life; a test covers the completed life offline.
+  - `[low]` `[patch]` (blind + edge 1 + edge 2, one root cause) The sheet stayed open when the held life stopped being active past setup, so a second «Start på nytt» (after `sent`, or after another device ended or replaced the life) sent `end_early` again — ed28c3e: the sheet is open only while the view is an active life past setup; a test turns the view `ended` with the sheet open.
+  - `[false]` `[reject]` (blind) `load_state` on every replacing start makes a bad old document block the way out — the same row is already loaded by `_view` for `current` before any start check, so a document that can't load fails the request either way.
+  - `[low]` `[patch]` (blind) The spine's serialization note named the playthrough lock — ed28c3e: it names the `users` row lock, taken first under AD-4.
+  - `[low]` `[reject]` (blind) No way back to the ending after «Spill på nytt» except a reload — a reload or another login shows the ending again; a back control is new UI beyond the story's ACs and the mockup.
+  - `[low]` `[patch]` (blind + verification gap, one root cause) The sheet's logged-out, still-trying and stale-chrome branches had no tests — ed28c3e: three tests added to `MenuActions.test.tsx`.
+  - `[low]` `[patch]` (blind) `test_end_early_on_a_finished_life…` left `rows` unused, didn't check the row unchanged after a refusal or the replayed status — ed28c3e: full rows and logs compared before/after, replayed status `ended` asserted. A retried end-early after the row is replaced is `game_changed` by design (the life changed).
+  - `[low]` `[patch]` (blind) `complete()` was duplicated in two test files — ed28c3e: moved to `tests/helpers.py`.
+  - `[low]` `[reject]` (blind) The menu row appears after the first GET instead of showing locked — the row's kind (sheet or play-again, shown or hidden) depends on the view; a placeholder row adds a branch for a moment's layout shift.
+  - `[false]` `[reject]` (blind) E2e misses the finished-life paths — same as intent a: no e2e can reach a completed life without seeded users (10.5); an ended life is reached and checked in `new-life.spec.ts`.
+  - `[low]` `[patch]` (blind) The edited header comment in `MenuActions.tsx` ran to ~117 characters — ed28c3e: reflowed to 100.
+  - `[false]` `[reject]` (blind) The fixed DOM id `menu-new-life-confirm` — it follows `BsuWithdrawSheet`'s fixed `WITHDRAW_BUTTON_ID`; one sheet of each kind is mounted per page.
+  - `[false]` `[reject]` (blind) The «game started» log line can't tell a replacement apart — decided in the Spec Change Log: the log formatter writes only its listed fields, so an extra field would be dropped.
+  - `[low]` `[patch]` (verification gap) The new-life sheet's logged-out, still-trying and stale-chrome states had no tests — grouped with the blind finding above; ed28c3e.
+  - `[false]` `[reject]` (verification gap, other) The client's setup check (`pending`) and the server's (`gift_done`) are two encodings — the view's `pending` is derived from the same `gift_done` fact (`PENDING_PRECEDENCE`), and the reviewer notes it is not a defect.
+  - `[low]` `[patch]` (edge 1) A second press after `sent` sends `end_early` on an ended life — grouped with the sheet fix (ed28c3e): the ended view closes the sheet.
+  - `[low]` `[patch]` (edge 2) `end_early` sent on a finished or setup life from an open sheet — grouped with the sheet fix (ed28c3e).
+  - `[low]` `[patch]` (edge 3) Outcomes `dropped`, `refetched`, `busy`, `offline`, `aborted` left the sheet open with no line — ed28c3e: only `refused` and `transport` keep it open with the line; the others close it; a `dropped` test.
+  - `[low]` `[reject]` (edge 4) With the nickname GET loading or failed, the locked row's description reads the nickname text, not offline — only while the menu's first GET hasn't answered, and then the row isn't shown at all (it needs the view); after a failed GET there is no view either, so the case can't arise for this row. Verdict kept low for the status-line order in general; no change.
+  - `[low]` `[reject]` (edge 5) After closing the sheet offline mid-save and leaving `/meny`, a later `sent` pulls the player to `/hjem` — the player confirmed ending the life, and the start screens are where an ended life goes; guarding it needs a mounted/open ref for a rare path.
+  - `[false]` `[reject]` (edge 6) The seed CLI's `start_override` could reuse the replaced row's id — the seed command's first request names no playthrough (`view(None, …)`), so with any row present the start is `game_changed` before an id is used.
+
 ## Design Notes
 
 Deleting before inserting keeps `uq_playthroughs_user_id` satisfied inside the one transaction; the playthrough lock already taken on the old row serializes a second device's start, which then sees the new row and is `game_changed` (it named the old id).
@@ -115,3 +151,27 @@ Deleting before inserting keeps `uq_playthroughs_user_id` satisfied inside the o
 - `cd frontend && npm run typecheck && npm run lint && npm run format:check && npx vitest run src/features/year src/features/account src/shared "src/app/(start)/hjem" && npm run api:check` -- expected: pass.
 
 **Working rules for this run:** work only in `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.claude\worktrees\story-4.6` (branch `story/4.6-nytt-liv`, from Story 4.4's branch). Commit messages start `Story 4.6: ` (Norwegian) and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. No Playwright locally, no full suite. `test_playtest_export` fails on Windows (#340). Decide open questions from PRD, spine and UX; record each in the Spec Change Log as «avgjort uten menneske 2026-12-10». Don't edit the `<intent-contract>` block.
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** A new kernel action `end_early` sets an active life `ended` (refused `wrong_step` during setup and `game_ended` on a finished life). The existing `start`, sent on a `completed` or `ended` row that it names, replaces that row in one transaction: the on-action hooks run with the old state as `before`, the old row is deleted (its `action_log` cascades), the new one is inserted. The playtest record counts a new life after `completed` as `play_again` and after `ended` as `start_over`. In the client the ending's «Spill på nytt» is live and sets the page session's `playAgain`, so the life-goal screen shows over the completed life and only its confirm sends the start; the menu's «Start et nytt liv» (mockup wording) opens a confirm sheet on an active life and sends `end_early`, or sets `playAgain` on a finished one, and is hidden during setup.
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{actions,kernel,pipeline}.py` — `end_early`.
+- `backend/app/shared/persistence/game.py`, `backend/app/shared/api/game.py` — replacing start; 409 description.
+- `backend/app/features/playtest/records.py` — start kinds.
+- Tests: `tests/test_new_life.py` (new), `tests/{helpers,test_game_api,test_isolation,test_playtest_records}.py`, `app/features/life/tests/test_month.py`, `app/features/playtest/tests/test_records.py`, `app/shared/tests/{test_engine,test_month_loop}.py`; `kernel_order.txt`, `openapi.json`, `schema.d.ts` regenerated.
+- `frontend/src/shared/api/store.ts`, `shared/gates/gateFor.ts`, `features/year/EndingScreen.tsx`, `features/account/MenuActions.{tsx,module.css}`, `shared/ui/Icon/Icon.tsx` (`past`), `app/(start)/hjem/HjemStatus.tsx`, their tests, and `frontend/e2e/new-life.spec.ts` (new).
+- Docs: `ARCHITECTURE-SPINE.md`, `EXPERIENCE.md`, `epics.md`, `sprint-status.yaml` (4.6 → review).
+
+**Review.** 31 findings: 13 rows patched in 10 entries (all low; ed28c3e), 0 deferred, 18 rejected (8 false, 10 low), each with its reason in the Review Triage Log. No frozen-block disagreement.
+
+**Follow-up review recommended:** false — only low entries were patched (patched entries by verdict: high 0, medium 0, low 10).
+
+**Merge.** `origin/main` (Stories 6.3, 6.5 and 4.4, #372–#374) was merged in (ed58794): conflicts in the 409 description, the spine's 409 row and action row were joined by hand (6.3's `job_held`/`no_job` kept beside 4.6's text); `openapi.json` and `schema.d.ts` were regenerated, and `kernel_order.txt`/`state_schema.json` were regenerated unchanged.
+
+**Verification (after the merge).** Backend: `pytest app/shared app/features tests/test_kernel.py` → 1592 passed; `ruff check`, `ruff format --check`, `lint-imports` pass. On a scratch database (`lifemode_s46` on `lifemode-db-1`, dropped after with its `_test*` databases): `test_new_life`, `test_game_api`, `test_isolation`, `test_playtest_records`, `test_openapi`, `test_ending`, `test_seed`, `test_content_loader` → 468 passed. Frontend: `typecheck`, `lint`, `format:check`, `api:check` pass; Vitest on `src/features`, `src/shared`, `src/app/(start)` → 751 passed. Not run: Playwright (CI), the full suite.
+
+**Residual risks.** `frontend/e2e/new-life.spec.ts` has not been run (CI runs it). The epic-4 context was used as cached although 4.4 changed planning docs after it was compiled (16 lines: 4.4's own Built notes), read alongside that diff instead of recompiled. T-380–T-389 (reserved on #294) and the M/E/U/A ids were not used: every new label is UI chrome.
