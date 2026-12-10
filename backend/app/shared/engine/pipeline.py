@@ -17,7 +17,7 @@ order. Continue (Story 2.6) closes month M and opens M + 1 in one step (AD-4): i
 first (`game_ended` on a life that isn't active, `plan_changed` on a stale
 `plan_version`, then `cannot_continue` with the first continue guard's reason), then runs
 the `continue` phase for M (the planned activities, then the wellbeing step, rule 12,
-then in December the BSU step, then rule 8's triggers at M's end, `triggers.record_month_end`
+then in December the BSU step, then rule 8's triggers at M's end, `triggers.record_triggers`
 with the step's facts and config, Story 4.4), closes M in the ledger and, from month 49,
 records rule 13's lowest available money (`goals.record_month_end`, Story 3.6). After
 month 60 it runs the `after_last` phase with month 60, rule 13's check first (`goals.check`,
@@ -108,7 +108,7 @@ def _kernel_step(
     if name == "close_month":
         return close_month(state, month)
     if name == "triggers":
-        return triggers.record_month_end(state, ctx.facts, ctx.config, month)
+        return triggers.record_triggers(state, ctx.facts, ctx.config, month)
     if name == "record_month_end":
         return record_month_end(state, month)
     if name == "goal_check":

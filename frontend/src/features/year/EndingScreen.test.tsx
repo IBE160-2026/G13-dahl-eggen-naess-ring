@@ -50,8 +50,8 @@ describe("EndingScreen (surface 25)", () => {
     const terms = screen.getAllByRole("term").map((term) => term.textContent);
     const values = screen.getAllByRole("definition").map((value) => value.textContent);
     expect(terms).toEqual([
-      `SpartLivsmålet var ${kr("100 000")}`,
-      "Trivsel i snittTrivselsmålet var 50",
+      `Spart Livsmålet var ${kr("100 000")}`,
+      "Trivsel i snitt Trivselsmålet var 50",
       "Gjeld",
     ]);
     expect(values).toEqual([kr("100 000"), "62 · Det gikk bra", kr("0")]);
@@ -72,6 +72,10 @@ describe("EndingScreen (surface 25)", () => {
     expect(screen.getByRole("heading", { level: 1, name: ending.heading })).toBeInTheDocument();
     expect(screen.getByText(ending.lead)).toBeInTheDocument();
     expect(screen.getByRole("img")).toHaveAccessibleName(`${ending.scene.alt} ${ROOM_ALT}`);
+    // The mirror wears the player's stored look (FR-10; ci-ferdig has look-4).
+    expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
+      "var(--sc-look-4-hoodie)",
+    );
     const values = screen.getAllByRole("definition").map((value) => value.textContent);
     expect(values).toEqual(ending.facts.map((fact) => fact.text));
   });

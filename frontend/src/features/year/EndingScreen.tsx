@@ -48,7 +48,12 @@ export function EndingScreen({ view, ending }: EndingScreenProps) {
           <div key={fact.id} className={styles.fact}>
             <dt>
               {fact.label}
-              {fact.sub && <small className={styles.sub}>{fact.sub}</small>}
+              {fact.sub && (
+                <>
+                  {" "}
+                  <small className={styles.sub}>{fact.sub}</small>
+                </>
+              )}
             </dt>
             <dd>
               {fact.band ? (

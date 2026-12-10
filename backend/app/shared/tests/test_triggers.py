@@ -27,7 +27,7 @@ from app.shared.engine.triggers import (
     at_month_end,
     loss_triggers,
     new_at_last,
-    record_month_end,
+    record_triggers,
     true_triggers,
 )
 from app.shared.tests.engine_fixtures import content_set
@@ -111,9 +111,9 @@ def test_the_step_runs_before_the_close_in_the_continue_phase() -> None:
 
 def test_the_step_keeps_the_last_two_month_ends() -> None:
     state = _started()
-    state = record_month_end(_current(state, -400), merged_facts(state, KERNEL), CONFIG, 58)
-    state = record_month_end(_current(state, 100), merged_facts(state, KERNEL), CONFIG, 59)
-    state = record_month_end(_current(state, -1), merged_facts(state, KERNEL), CONFIG, 60)
+    state = record_triggers(_current(state, -400), merged_facts(state, KERNEL), CONFIG, 58)
+    state = record_triggers(_current(state, 100), merged_facts(state, KERNEL), CONFIG, 59)
+    state = record_triggers(_current(state, -1), merged_facts(state, KERNEL), CONFIG, 60)
     own = section(state, TriggersSection)
     assert own.previous == MonthEndTriggers(month=59, true=())
     assert own.latest == MonthEndTriggers(month=60, true=("below_zero",))

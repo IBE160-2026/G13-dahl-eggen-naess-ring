@@ -106,7 +106,7 @@ _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 # they are AD-4's `apply_plan`). Story 3.6 adds `record_month_end` after the close
 # (`goals.record_month_end`, from month 49) and `goal_check` after month 60, before the
 # ending (`goals.check`, stored as `goal_result`, which the ending reads). Story 4.4 adds
-# the kernel step `triggers` before the close (rule 8, `triggers.record_month_end`: the
+# the kernel step `triggers` before the close (rule 8, `triggers.record_triggers`: the
 # triggers true at the month's end, which the loss check after month 60 reads); the
 # `ending` slot is `year`'s (Story 4.4).
 OPEN, CONTINUE, AFTER_LAST = "open", "continue", "after_last"

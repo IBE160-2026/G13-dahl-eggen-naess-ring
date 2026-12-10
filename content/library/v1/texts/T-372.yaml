@@ -5,4 +5,4 @@ version: 1
 kind: ending
 key: fact.bought
 placeholders: []
-text: "Opplevelsen er kjøpt"
+text: "Opplevelsen ble kjøpt"

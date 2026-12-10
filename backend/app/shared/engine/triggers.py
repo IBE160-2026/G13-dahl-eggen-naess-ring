@@ -18,8 +18,8 @@ months in the kernel section `triggers` (`TriggersSection`), written only here: 
 is the month just ended, `previous` the one before. That is all the loss rule after month
 60 needs (the ending, Story 4.4), and Epic 7's «next month is a crisis month» reads
 `latest`. The loss rule reads the records by month number, so a record from an earlier
-month never counts as month 59's: a document stored before Story 4.4 has no month-59
-record, so its life can't end in a loss (only development data can hit this).
+month never counts as month 59's: a document stored before Story 4.4 in month 60 has no
+month-59 record, so its life can't end in a loss (only development data can hit this).
 
 `ledger.py` never calls this module; it reads the ledger's balances (and, with Epic 7,
 facts and config).
@@ -71,7 +71,7 @@ def true_triggers(
     return tuple(true)
 
 
-def record_month_end[S: BaseModel](
+def record_triggers[S: BaseModel](
     state: S, facts: Mapping[str, object], config: ConfigVersion, month: int
 ) -> S:
     """The kernel step `triggers`: the triggers true at the end of `month` become `latest`,

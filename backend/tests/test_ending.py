@@ -22,6 +22,7 @@ from app.shared.engine.facts import merged_facts
 from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.pipeline import apply
 from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section, with_section
+from app.shared.engine.triggers import MonthEndTriggers, TriggersSection
 from app.shared.engine.view import view
 from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
 from tests.content_fixtures import EFFECTS
@@ -145,6 +146,8 @@ def test_below_zero_at_59_and_60_is_the_v1_loss(real: ContentSet) -> None:
 def test_below_zero_first_at_60_is_named_but_no_loss(real: ContentSet) -> None:
     state = _at(_money(_set_up(real, "save_big"), current=0, savings=10_000), LAST_MONTH)
     state = _money(state, current=-1, savings=10_000)
+    # Month 59 ended with no trigger true, so the no-loss follows from the rule itself.
+    state = with_section(state, TriggersSection(latest=MonthEndTriggers(month=59, true=())))
     shown = _ending(_continue(state, real), real)
     assert shown.kind == "not_reached"
     assert shown.note == "Brukskontoen var i minus da du fylte 20."
@@ -173,7 +176,7 @@ def test_goal_3_bought_through_take_option(real: ContentSet, average: int, kind:
     assert shown.kind == kind
     assert [(f.label, f.sub, f.text) for f in shown.facts][0] == (
         "Tilgjengelig",
-        "Opplevelsen er kjøpt",
+        "Opplevelsen ble kjøpt",
         f"1{NBSP}000{NBSP}kr",
     )
 
