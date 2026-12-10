@@ -357,7 +357,7 @@ export const GOAL_TEXTS = {
   debt: "Gjeld",
   bufferRule: (month: string) =>
     `Fra ${month} teller den laveste summen ved slutten av hver måned, og du må være uten gjeld når du fyller 20.`,
-  bought: "Opplevelsen er kjøpt. Nå må du unngå å gå i minus før du fyller 20.",
+  bought: "Opplevelsen er kjøpt. Målet er nådd hvis du ikke er i minus når du fyller 20.",
   afterPlan: "Etter planlagte aktiviteter",
   beforePlan: (percent: string) => `Før planen: ${percent}.`,
 };

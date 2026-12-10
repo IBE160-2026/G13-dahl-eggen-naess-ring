@@ -327,3 +327,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
+
+## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
+  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None.
+  evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.

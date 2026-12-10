@@ -4,4 +4,4 @@ version: 1
 kind: money
 key: goal.bought
 placeholders: []
-text: "Opplevelsen er kjøpt. Nå må du unngå å gå i minus før du fyller 20."
+text: "Opplevelsen er kjøpt. Målet er nådd hvis du ikke er i minus når du fyller 20."

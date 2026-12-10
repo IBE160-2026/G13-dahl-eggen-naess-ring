@@ -93,6 +93,13 @@ def test_goal_2_in_month_55_shows_the_lowest_from_january_and_no_debt(real: Cont
         ("Målet", f"30{NBSP}000{NBSP}kr"),
         ("Gjeld", f"0{NBSP}kr"),
     ]
+    # v1's T-236 with month 49 filled in (same year as month 55, so no year).
+    rule = real.libraries["v1"].text("money", "goal.buffer_rule").text
+    assert card.note == rule.replace("{month}", "januar")
+    assert card.note == (
+        "Fra januar teller den laveste summen ved slutten av hver måned, og du må være uten "
+        "gjeld når du fyller 20."
+    )
 
 
 @pytest.mark.parametrize("goal", ["save_big", "debt_free", "experience"])

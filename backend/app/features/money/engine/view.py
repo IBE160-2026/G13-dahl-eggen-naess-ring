@@ -780,8 +780,11 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         accounts.append(bsu)
     directions = [_direction(state, source, active, set_up) for source in TARGETS]
     directions.append(_bsu_direction(state, library, config, active, set_up))
-    # Every after-the-plan figure is worked out on one state (spine AD-4). Story 6.1 runs
-    # `apply_plan` on a copy here; until then nothing is planned, so it is the state.
+    # Every after-the-plan figure is worked out on one state (spine AD-4). Story 6.1 builds
+    # `after` here as the spine's copy: `apply_plan`, then in December the December step
+    # (month 60's BSU deduction comes before the rule 13 check), then rule 8; and it passes
+    # the copy's own `merged_facts` to `progress` for the after figure (`_life_goal` uses
+    # `vctx.facts` for both today). Until then nothing is planned, so it is the state.
     after = state
     return BankPart(
         accounts=accounts,
