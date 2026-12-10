@@ -12,6 +12,7 @@ fixtures are regenerated (README «Testspillere»).
 
 import asyncio
 import dataclasses
+import os
 import uuid
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -79,9 +80,11 @@ def _settings(database_url: str) -> Settings:
 
 @pytest.fixture(scope="module")
 def seed_settings() -> Settings:
-    """A migrated database `<db>_test_seed`, made for this module and empty."""
+    """A migrated database `<db>_test_seed`, made for this module and empty; under
+    pytest-xdist one per worker process (`<db>_test_seed_gw0`, ...)."""
     url = make_url(get_settings().database_url)
-    name = f"{url.database}_test_seed"
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    name = f"{url.database}_test_seed_{worker}" if worker else f"{url.database}_test_seed"
     admin = url.render_as_string(hide_password=False)
     asyncio.run(_recreate_database(admin, name))
     seed_url = url.set(database=name).render_as_string(hide_password=False)

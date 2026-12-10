@@ -333,4 +333,9 @@ class Tree:
 
 def dump(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    text = yaml.dump(data, Dumper=_DUMPER, allow_unicode=True, sort_keys=False)
+    path.write_text(text, encoding="utf-8")
+
+
+# libyaml's C emitter when PyYAML has it: a test tree is 164 files.
+_DUMPER = getattr(yaml, "CSafeDumper", yaml.SafeDumper)

@@ -2,7 +2,8 @@
 
 The database tests run against Postgres 17 with the migrated schema, in a
 dedicated database `<db>_test` next to the one `DATABASE_URL` names. It is
-dropped, created and migrated once per test session.
+dropped, created and migrated once per test session. Under pytest-xdist (`-n auto`)
+each worker process has its own, `<db>_test_gw0` and so on.
 
 The app gets its content from the `content` fixture: a small tree written once per
 session by `tests.content_fixtures.Tree`, so no test reads the play library (AD-7).
@@ -13,6 +14,7 @@ the month must be timed over the real library; it asserts timing only, never con
 """
 
 import asyncio
+import os
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
@@ -26,6 +28,7 @@ from sqlalchemy.engine import make_url
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.api import auth
 from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
@@ -68,8 +71,12 @@ SETTINGS_ENV = (
 
 
 def _test_database_url(database_url: str) -> str:
+    """`<db>_test`, or `<db>_test_gw0`, `<db>_test_gw1`, ... when pytest-xdist runs the
+    suite in several processes: each process gets its own database."""
     url = make_url(database_url)
-    return url.set(database=f"{url.database}_test").render_as_string(hide_password=False)
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    name = f"{url.database}_test_{worker}" if worker else f"{url.database}_test"
+    return url.set(database=name).render_as_string(hide_password=False)
 
 
 async def _recreate_database(admin_url: str, name: str) -> None:
@@ -92,6 +99,16 @@ def database_url() -> str:
     asyncio.run(_recreate_database(admin_url, database))
     command.upgrade(make_alembic_config(test_url), "head")
     return test_url
+
+
+# bcrypt's lowest cost for the hashes the tests make: a password check is then a few ms,
+# not a quarter of a second. The app's own cost is untouched, and DUMMY_HASH, made at
+# import, keeps it (test_login checks that).
+TEST_BCRYPT_ROUNDS = 4
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    auth.BCRYPT_ROUNDS = TEST_BCRYPT_ROUNDS
 
 
 # Every TestClient request comes from one network, so the sign-up and login limits are
