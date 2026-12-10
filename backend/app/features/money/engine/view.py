@@ -35,9 +35,15 @@ or «Bindingstiden varer ut <måned>.», the first month it may be stopped in. T
 the ticket are transactions of their own kinds (`cost_mobile`, `cost_transport`); any
 other cost is `out_costs`.
 
+Story 3.4 adds the automatic transfer from savings that covers a payment (FR-45): its
+entry is kind `savings_cover` («Flyttet fra sparekontoen»), a move apart from the
+player's own «Til brukskonto».
+
 The `hub_summary` rows are «Hva gikk pengene til?» (UX-DR29): the month's spending with
-the level's examples, the month's `out/costs` with their names, and, in the month the
-player turns `own_bills_age`, the bills line. A row with nothing to say is left out.
+the level's examples, the month's `out/costs` with their names, the month's automatic
+transfers from savings summed in one row (Story 3.4, key `move`, unsigned, with «Brukskontoen
+hadde ikke nok.»), and, in the month the player turns `own_bills_age`, the bills line. A
+row with nothing to say is left out.
 
 The `year_end.money` row is the expected BSU deduction, for an open BSU only, from the
 same `expected_deduction` the December step pays, with the sentence for no tax, no
@@ -106,7 +112,15 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
-from app.shared.engine.ledger import CHOICE, Account, LedgerEntry, LedgerSection, entry_id
+from app.shared.engine.ledger import (
+    CHOICE,
+    SAVINGS_COVER,
+    Account,
+    LedgerEntry,
+    LedgerSection,
+    entry_id,
+    system_cause,
+)
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import HubChipView, InterestSheetView, MonthSummaryRow, YearMoneyRow
 
@@ -141,6 +155,9 @@ SPENDING_LEVELS: tuple[SpendingLevel, ...] = ("low", "normal", "high")
 SPENDING_ROW_ID = "money.spending"
 COSTS_ROW_ID = "money.costs"
 BILLS_ROW_ID = "money.bills"
+# The automatic transfers from savings (Story 3.4).
+COVER_ROW_ID = "money.cover"
+COVER_CAUSE = system_cause(SAVINGS_COVER)
 # A cost entry's kind by its system cause; any other cost is `out_costs` (Story 3.3).
 COST_KINDS: dict[str, str] = {MOBILE_CAUSE: "cost_mobile", TRANSPORT_CAUSE: "cost_transport"}
 
@@ -315,11 +332,19 @@ MOVE_KINDS: dict[tuple[Account | None, Account | None], str] = {
 }
 
 
+def _is_cover(entry: LedgerEntry) -> bool:
+    """Whether the entry is an automatic transfer from savings (FR-45, Story 3.4)."""
+    return (entry.flow_class, entry.part, entry.cause) == ("internal", "transfer", COVER_CAUSE)
+
+
 def entry_kind(entry: LedgerEntry) -> str:
-    """The `entry.<kind>` text of a ledger entry: a move by its direction, BSU interest
-    by the account it lands on, the mobile and the ticket by their cause."""
+    """The `entry.<kind>` text of a ledger entry: the automatic transfer from savings by
+    its cause, any other move by its direction, BSU interest by the account it lands on,
+    the mobile and the ticket by their cause."""
     if (entry.flow_class, entry.part) == ("out", "costs") and entry.cause in COST_KINDS:
         return COST_KINDS[entry.cause]
+    if _is_cover(entry):
+        return "savings_cover"
     if entry.flow_class == "internal" and entry.part == "transfer":
         return MOVE_KINDS.get((entry.source, entry.target), "internal_transfer")
     if (entry.flow_class, entry.part, entry.target) == ("interest", "earned", "bsu"):
@@ -770,6 +795,26 @@ def build_costs_row(vctx: ViewContext) -> MonthSummaryRow | None:
         amount=-total,
         amount_text=format_kroner(-total),
         meta=", ".join(names),
+    )
+
+
+def build_cover_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The open month's automatic transfers from savings (FR-45, Story 3.4), summed in
+    one row like the costs: a move, so its amount is unsigned and its key `move`; none
+    when savings covered nothing."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    total = sum(entry.amount for entry in section(state, LedgerSection).entries if _is_cover(entry))
+    if total <= 0:
+        return None
+    return MonthSummaryRow(
+        id=COVER_ROW_ID,
+        title=_text(library, "entry.savings_cover"),
+        amount=total,
+        amount_text=format_kroner(total),
+        meta=_text(library, "summary.cover"),
+        key="move",
     )
 
 

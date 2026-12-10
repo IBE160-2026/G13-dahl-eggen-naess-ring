@@ -38,6 +38,7 @@ GIFT = system_cause("pengegave")
 MOBILE = system_cause("mobile")
 TRANSPORT = system_cause("transport")
 SPENDING = system_cause("spending")
+COVER = system_cause("savings_cover")
 NBSP = " "
 MINUS = "−"
 AT_18 = 37
@@ -205,7 +206,37 @@ def test_the_bills_go_below_0_and_the_balance_holds_no_parts() -> None:
     state = _at(_started(current=100), 36)
     after = _continue(state)
     assert _book(after).current == ledger.Balance(amount=-437, parts={})
-    # Savings cover comes with Story 3.4: savings are untouched for now.
+    # No savings to cover them (Story 3.4).
+    assert [entry for entry in _book(after).entries if entry.cause == COVER] == []
+    _parts_hold(after)
+
+
+def test_savings_cover_what_the_current_account_lacks_right_before_each_bill() -> None:
+    state = _at(_started(current=100, savings=5000), 36)
+    after = _continue(state)
+    book = _book(after)
+    assert book.current.amount == 0
+    moves = [
+        (entry.cause, entry.source, entry.target, entry.amount)
+        for entry in book.entries
+        if entry.flow_class in ("internal", "out")
+    ]
+    # 100 pays part of the mobile; savings cover its last 199 and the whole ticket.
+    assert moves == [
+        (COVER, "savings", "current", 199),
+        (MOBILE, "current", None, 299),
+        (COVER, "savings", "current", 238),
+        (TRANSPORT, "current", None, 238),
+    ]
+    _parts_hold(after)
+
+
+def test_the_bills_take_what_savings_hold_and_are_charged_anyway() -> None:
+    state = _at(_started(current=0, savings=200), 36)
+    after = _continue(state)
+    book = _book(after)
+    assert (book.current.amount, book.savings.amount) == (-337, 0)
+    assert [entry.amount for entry in book.entries if entry.cause == COVER] == [200]
     _parts_hold(after)
 
 
@@ -509,6 +540,21 @@ def test_the_bills_have_their_own_transaction_kinds() -> None:
     ]
 
 
+def test_an_automatic_transfer_from_savings_has_its_own_transaction_kind() -> None:
+    state = _continue(_at(_started(current=100, savings=5000), 36))
+    state = _act(state, TransferAction(type="transfer", source="savings", amount=10))
+    rows = [(entry.key, entry.kind, entry.text, entry.amount) for entry in _bank(state).entries]
+    # Newest first: the player's own move, then each bill under the cover in front of it.
+    assert rows[0] == ("move", "to_current", "Post to_current", 10)
+    assert [row for row in rows if row[1] == "savings_cover"] == [
+        ("move", "savings_cover", "Post savings_cover", 238),
+        ("move", "savings_cover", "Post savings_cover", 199),
+    ]
+    kinds = [row[1] for row in rows]
+    assert kinds[kinds.index("cost_transport") + 1] == "savings_cover"
+    assert kinds[kinds.index("cost_mobile") + 1] == "savings_cover"
+
+
 # --- «Hva gikk pengene til?» (UX-DR29) ----------------------------------------------------------
 
 
@@ -562,3 +608,34 @@ def test_a_current_account_below_0_offers_nothing_to_move() -> None:
     for direction in bank.directions[::2]:
         assert (direction.max, direction.max_text) == (0, f"0{NBSP}kr")
         assert direction.locked_reason is not None
+
+
+def test_the_months_automatic_transfers_are_one_move_row_between_the_costs_and_the_bills() -> None:
+    state = _at(_started(current=0, savings=5000), 40)
+    for amount in (437, 238):
+        state = ledger.pay(
+            state, amount, cause=MOBILE, flow_class="out", part="costs", row="always"
+        )
+    hub = _view(state).hub
+    assert hub is not None
+    rows = {row.id: row for row in hub.month_summary}
+    assert list(rows) == ["money.costs", "money.cover"]
+    cover = rows["money.cover"]
+    assert (cover.title, cover.amount, cover.amount_text, cover.meta, cover.key) == (
+        "Post savings_cover",
+        675,
+        f"675{NBSP}kr",
+        "Brukskontoen hadde ikke nok.",
+        "move",
+    )
+    assert rows["money.costs"].key == "out"
+
+
+def test_the_cover_row_sits_between_the_costs_and_the_bills_line() -> None:
+    state = _continue(_at(_started(current=100, savings=5000), 36))
+    assert [row[0] for row in _summary(state)] == ["money.costs", "money.cover", "money.bills"]
+
+
+def test_a_month_savings_covered_nothing_has_no_cover_row() -> None:
+    state = _continue(_at(_started(current=10_000, savings=5000), 36))
+    assert "money.cover" not in [row[0] for row in _summary(state)]

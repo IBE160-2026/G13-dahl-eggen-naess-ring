@@ -30,6 +30,7 @@ from app.features.money.engine.view import (
     build_bank,
     build_bills_row,
     build_costs_row,
+    build_cover_row,
     build_deduction_row,
     build_interest_chip,
     build_spending_row,
@@ -57,6 +58,8 @@ SPENDING_THIS_MONTH_FACT_ORDER = 54
 OWN_BILLS_FACT_ORDER = 55
 SPENDING_ROW_ORDER = 10
 COSTS_ROW_ORDER = 20
+# Story 3.4: the automatic transfers from savings, between the costs and the bills line.
+COVER_ROW_ORDER = 25
 BILLS_ROW_ORDER = 30
 
 
@@ -84,5 +87,6 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(HUB_MONTH, INTEREST_CHIP_ROW_ORDER, build_interest_chip)
     builder.add_row(HUB_SUMMARY, SPENDING_ROW_ORDER, build_spending_row)
     builder.add_row(HUB_SUMMARY, COSTS_ROW_ORDER, build_costs_row)
+    builder.add_row(HUB_SUMMARY, COVER_ROW_ORDER, build_cover_row)
     builder.add_row(HUB_SUMMARY, BILLS_ROW_ORDER, build_bills_row)
     builder.add_row(YEAR_END_MONEY, DEDUCTION_ROW_ORDER, build_deduction_row)
