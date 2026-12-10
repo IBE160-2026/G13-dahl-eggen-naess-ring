@@ -23,6 +23,7 @@ from app.shared.tests.engine_fixtures import (
     EXPLAIN_TEXTS,
     MONEY_TEXTS,
     PHONE_TEXTS,
+    WORK_TEXTS,
     flag_clear,
     flag_set,
     money,
@@ -72,8 +73,10 @@ def test_valid_tree_starts_the_app_with_every_version(
     assert content.configs["v1"].figures.start_year.value == 2026
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
     # teaser's 23 (Story 4.1), the recap's 7 (Stories 4.3 and 5.2), the phone's (Story 5.1)
-    # and «Hvorfor?»'s (Story 9.1).
-    texts = 55 + len(MONEY_TEXTS) + 37 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    # and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the hub's two quiet sentences for one
+    # and adds the job view's (`work`).
+    texts = 54 + len(MONEY_TEXTS) + 37 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
+    texts += len(WORK_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]

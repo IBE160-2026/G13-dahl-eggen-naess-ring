@@ -23,8 +23,11 @@ The inputs are school hours (rule 11), the month's choice effects, and (Story 3.
 spending row: the fact `spending_this_month` (the level of the open month's spending, or
 None with none) and whether the open month booked any `interest/charged`
 (`ledger.interest_charged_this_month`). Spending's social change is a rule 12 row, not a
-choice cause, so it never goes through `add()` (AD-9). Until the stories that bring them,
-work hours are 0, and a postponed instalment, a crisis and activities are off.
+choice cause, so it never goes through `add()` (AD-9). Story 6.3 adds the weekly work
+hours, the fact `weekly_work_hours` (`work`: the open month's paid hours, exact), and
+`evenings`, rule 12's free time as free evenings (Rule Set «Activity slots»), which the job
+view's previews and Story 6.1's plan read. Until the stories that bring them, a postponed
+instalment, a crisis and activities are off.
 """
 
 from collections.abc import Mapping, Sequence
@@ -36,6 +39,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import (
+    GRUNNSKOLE_LAST,
     ActivityLimits,
     ConfigVersion,
     LifeGoal,
@@ -58,7 +62,6 @@ FREE_TIME_FACTOR = 2
 # Rule 11: school counts 30 h a week in school months.
 SCHOOL_HOURS = 30
 JULY = 7
-GRUNNSKOLE_LAST = 18
 UPPER_SECONDARY = (20, 54)
 # The average shown on the hub counts the closed months from here (FR-33, AD-13).
 AVERAGE_FROM = 19
@@ -104,7 +107,8 @@ class MonthInputs:
     """Rule 12's inputs besides the parts, school and the choice effects. All off by
     default; later stories feed their own (work hours, spending, debt, crises, activities).
 
-    `weekly_hours` is the month's work hours × 12/52, kept exact, without one-off shifts.
+    `weekly_hours` is the month's paid work hours × 12/52, kept exact, without one-off
+    shifts (the fact `weekly_work_hours`, Story 6.3).
     `spending` is the month's spending level, or None in a month with no spending
     (rule 16). `activities` are this month's activity effects, (stress, social) each.
     """
@@ -244,11 +248,26 @@ def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
     return [(record.stress, record.social) for record in records if record.month == month]
 
 
+def evenings(free: int, config: ConfigVersion) -> int:
+    """The month's free evenings from its free time (Rule Set «Activity slots», worked
+    example 24): free time ÷ `evening_free_time_divisor`, rounded down, from 1 to
+    `evenings_max`."""
+    figures = config.figures
+    count = free // figures.evening_free_time_divisor.value
+    return _clamp(count, 1, figures.evenings_max.value)
+
+
 def month_inputs(state: BaseModel, facts: Mapping[str, object]) -> MonthInputs:
-    """Rule 12's inputs that are built so far (Story 3.3): the open month's spending
-    level and whether it booked debt interest."""
+    """Rule 12's inputs that are built so far: the open month's spending level and whether
+    it booked debt interest (Story 3.3), and its weekly work hours (Story 6.3)."""
     spending = facts.get("spending_this_month")
+    hours = facts.get("weekly_work_hours")
     return MonthInputs(
+        weekly_hours=(
+            Fraction(hours)
+            if isinstance(hours, (int, Fraction)) and not isinstance(hours, bool)
+            else Fraction(0)
+        ),
         spending=spending if spending in ("low", "normal", "high") else None,  # type: ignore[arg-type]
         debt_interest=interest_charged_this_month(state),
     )

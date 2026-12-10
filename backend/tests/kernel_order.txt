@@ -5,6 +5,7 @@ slice life
 slice money
 slice phone
 slice playtest
+slice work
 slice year
 section core order=0 owner=kernel
 section draws order=1 owner=kernel
@@ -17,15 +18,18 @@ section messages order=7 owner=kernel
 section goals order=8 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
+section work order=40 owner=work
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
+action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
+action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
 action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
@@ -41,12 +45,20 @@ fact bsu_deposited_this_year order=52 owner=money
 fact spending_level order=53 owner=money
 fact spending_this_month order=54 owner=money
 fact own_bills order=55 owner=money
+fact next_spending_level order=56 owner=money
 fact experience_bought order=60 owner=phone
+fact has_job order=65 owner=work
+fact has_full_time_job order=66 owner=work
+fact wage_after_tax order=67 owner=work
+fact weekly_work_hours order=68 owner=work
+fact average_wage_3m order=69 owner=work
+fact steady_monthly_wage order=70 owner=work
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
 view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
+view_part job owner=work JobPart
 view_part life owner=life LifePart
 view_part phone owner=phone PhonePart
 view_part room owner=belongings RoomPart
@@ -67,6 +79,7 @@ effect_handler flag_set owner=life FlagSetParams
 effect_handler money owner=life MoneyParams
 effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
+month_step income order=10 owner=work app.features.work.engine.income.apply_income
 month open slot tax
 month open slot fixed_costs
 month_step fixed_costs order=10 owner=money app.features.money.engine.costs.apply_fixed_costs
@@ -95,6 +108,8 @@ selection_proposer message order=10 owner=phone app.features.phone.engine.messag
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 row_slot hub_month HubChipView
+row hub_month order=10 owner=work app.features.work.engine.view.build_wage_chip
+row hub_month order=20 owner=money app.features.money.engine.view.build_spending_chip
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row

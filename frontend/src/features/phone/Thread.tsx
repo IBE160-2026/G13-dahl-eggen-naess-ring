@@ -14,8 +14,13 @@
 //
 // A key the view doesn't hold (`/mobil/ukjent`, or a message from another life) shows
 // the not-found text with a link back to the inbox, and sends no request.
+//
+// Story 6.3: a job's offer is taken with `take_job`, not `take_option`, so for a job the
+// route passes what answers it under the bubble (`answer`, the job view's offer with «Ta
+// jobben», or a line saying why not) in place of the option card, since the phone slice
+// never imports another slice (AD-21).
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import {
   BACK_TO_MESSAGES,
@@ -42,9 +47,11 @@ type ThreadProps = {
   view: PlayerView;
   saving: boolean;
   offline: boolean;
+  /** What answers a job's offer, in place of the option card (Story 6.3). */
+  answer?: ReactNode;
 };
 
-export function Thread({ row, view, saving, offline }: ThreadProps) {
+export function Thread({ row, view, saving, offline, answer }: ThreadProps) {
   const key = row?.key ?? null;
   const optionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -80,17 +87,21 @@ export function Thread({ row, view, saving, offline }: ThreadProps) {
       </div>
       <p className={styles.day}>{arrivedText(row)}</p>
       <p className={styles.bubble}>{row.text}</p>
-      {row.option && (
-        <div ref={optionRef} tabIndex={-1} className={styles.option}>
-          <OptionCard
-            view={view}
-            option={row.option}
-            variant="card"
-            saving={saving}
-            offline={offline}
-            onTaken={() => optionRef.current?.focus()}
-          />
-        </div>
+      {answer ? (
+        <div className={styles.answer}>{answer}</div>
+      ) : (
+        row.option && (
+          <div ref={optionRef} tabIndex={-1} className={styles.option}>
+            <OptionCard
+              view={view}
+              option={row.option}
+              variant="card"
+              saving={saving}
+              offline={offline}
+              onTaken={() => optionRef.current?.focus()}
+            />
+          </div>
+        )
       )}
     </div>
   );

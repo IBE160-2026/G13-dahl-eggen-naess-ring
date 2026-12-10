@@ -227,7 +227,31 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "Det skjedde noe denne måneden, og du tok et valg."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": null,
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i mai",
+          "left": 1478,
+          "left_text": "1 478 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i mai",
+        "terms": "10 t i uka · 136,41 kr i timen · 5 911 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      }
+    ],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {

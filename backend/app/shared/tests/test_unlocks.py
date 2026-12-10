@@ -11,6 +11,7 @@ from app.shared.engine.unlocks import (
     has_opened,
     is_open,
     last_month,
+    next_opening,
     next_unlock,
     offers_due,
     opens_at,
@@ -199,6 +200,27 @@ def test_offers_due_are_the_rows_offered_this_month(
 ) -> None:
     due = offers_due(config(), month, goal)  # type: ignore[arg-type]
     assert [row.option for row in due] == options
+
+
+# --- Story 6.3: when the next job opens ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("month", "options", "expected"),
+    [
+        (2, ("part_time_job", "part_time_job_after_school", "full_time_job"), "part_time_job"),
+        (3, ("part_time_job_after_school", "full_time_job"), "part_time_job_after_school"),
+        (19, ("part_time_job_after_school", "full_time_job"), "full_time_job"),
+        (53, ("full_time_job",), "full_time_job"),
+        (54, ("full_time_job",), None),
+        (10, (), None),
+    ],
+)
+def test_next_opening_is_the_first_of_the_options_after_the_month(
+    month: int, options: tuple[str, ...], expected: str | None
+) -> None:
+    row = next_opening(config(), month, "save_big", options)  # type: ignore[arg-type]
+    assert (row.option if row is not None else None) == expected
 
 
 # --- Story 5.4: the row an open option reads ------------------------------------------------

@@ -272,6 +272,21 @@ def test_an_offer_message_is_an_offer_row_before_the_months_other_messages() -> 
     assert phone.rows[0].text == "Tilbud: credit_card."
 
 
+def test_a_taken_jobs_choice_has_no_event_copy() -> None:
+    """Story 6.3: a job taken is an `option` record, no event, so no copy."""
+    state, _ = record_choice(
+        _state(4),
+        month=3,
+        event_id="part_time_job",
+        event_version=0,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    assert _phone(state).rows == []
+
+
 def test_a_document_with_story_5_1s_phone_key_loads_with_empty_messages() -> None:
     """Old state: Story 5.1's `phone` section (only tests wrote it) is ignored, the kernel's
     `messages` section is empty, and there is no upgrade step (no schema bump)."""

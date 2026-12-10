@@ -429,6 +429,8 @@ def test_the_interest_chip_opens_the_sheet_with_the_ledgers_figure() -> None:
     )
     assert chip.sheet.bsu == f"BSU gir 5,61{NBSP}% rente."
     assert (chip.sheet.title, chip.sheet.pointer) == ("Rente", "Spar mer.")
+    # Story 6.3 review: a month with only interest still says it paid no wage.
+    assert _view(state).hub.summary is not None
 
 
 def test_an_exact_interest_reads_equals() -> None:

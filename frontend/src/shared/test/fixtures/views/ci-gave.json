@@ -224,6 +224,12 @@
     },
     "summary": "Du fikk pengegaven og tok ditt første valg."
   },
+  "job": {
+    "current": null,
+    "next_text": "Deltidsjobb kan du ta fra mars.",
+    "offers": [],
+    "sticker": null
+  },
   "last_action_at": null,
   "life": {
     "goal": {

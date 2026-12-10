@@ -128,7 +128,7 @@ describe("Hub, «Denne måneden»'s chips (Story 3.1)", () => {
     const month = screen.getByRole("region", { name: "Denne måneden" });
     const chip = within(month).getByRole("button", { name: INTEREST_CHIP.text });
     expect(chip).toHaveAttribute("aria-haspopup", "dialog");
-    expect(month.textContent?.indexOf(HUB_VIEW.hub!.summary)).toBeLessThan(
+    expect(month.textContent?.indexOf(HUB_VIEW.hub!.summary!)).toBeLessThan(
       month.textContent!.indexOf(INTEREST_CHIP.text),
     );
     await userEvent.setup().click(chip);
@@ -254,5 +254,53 @@ describe("Hub, the phone (Story 5.1)", () => {
       />,
     );
     expect(screen.getByTestId("message-toast")).toHaveTextContent(NEW_COPY.text);
+  });
+});
+
+describe("Hub, the wage and spending chips and the job sticker (Story 6.3)", () => {
+  const WAGE = { kind: "wage", amount: 5911, text: "+5 911 kr lønn", sheet: null } as const;
+  const SPENT = { kind: "spending", amount: -4433, text: "−4 433 kr brukt", sheet: null } as const;
+
+  function showHub(hub: NonNullable<typeof HUB_VIEW.hub>, job: typeof HUB_VIEW.job = null) {
+    render(
+      <Hub
+        view={{ ...HUB_VIEW, job }}
+        hub={hub}
+        pendingAction={null}
+        offline={false}
+        chrome={null}
+      />,
+    );
+    return screen.getByRole("region", { name: "Denne måneden" });
+  }
+
+  it("shows the wage, spending and interest chips in the engine's order, with no sentence", () => {
+    const month = showHub({ ...HUB_VIEW.hub!, summary: null, chips: [WAGE, SPENT, INTEREST_CHIP] });
+    expect(month.querySelector("h2 + p")).toBeNull();
+    const text = month.textContent!;
+    expect(text.indexOf(WAGE.text)).toBeLessThan(text.indexOf(SPENT.text));
+    expect(text.indexOf(SPENT.text)).toBeLessThan(text.indexOf(INTEREST_CHIP.text));
+    // Only the interest chip opens a sheet.
+    expect(within(month).queryByRole("button", { name: WAGE.text })).toBeNull();
+    expect(within(month).getByRole("button", { name: INTEREST_CHIP.text })).toBeInTheDocument();
+  });
+
+  it("shows the engine's sentence in a month with no chip", () => {
+    const month = showHub({ ...HUB_VIEW.hub!, summary: "Ingen lønn denne måneden.", chips: [] });
+    expect(month).toHaveTextContent("Ingen lønn denne måneden.");
+  });
+
+  it("puts the job sticker after the phone's while a job runs; none without", () => {
+    const job = { current: null, offers: [], next_text: null, sticker: "Jobb 10 t i uka" };
+    showHub(HUB_VIEW.hub!, job);
+    const links = within(screen.getByTestId("scene-stickers")).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mobil", "/jobb"]);
+    expect(links[1]).toHaveAccessibleName("Jobb 10 t i uka");
+  });
+
+  it("has no job sticker with no job", () => {
+    showHub(HUB_VIEW.hub!);
+    const links = within(screen.getByTestId("scene-stickers")).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mobil"]);
   });
 });

@@ -446,6 +446,59 @@
         "title": "InterestRecord",
         "type": "object"
       },
+      "Job": {
+        "description": "A job the player took (FR-47): its FR-18 option, its weekly hours (config's, a\nquoted decimal), the first month it runs (the month after it was taken) and its last\n(the month it was quit or replaced in; None while it is held), and the choice record\ntaking it made (`choice:<seq>`, FR-48).",
+        "properties": {
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "end_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Month"
+          },
+          "option": {
+            "enum": [
+              "part_time_job",
+              "part_time_job_after_school",
+              "full_time_job"
+            ],
+            "title": "Option",
+            "type": "string"
+          },
+          "start_month": {
+            "title": "Start Month",
+            "type": "integer"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weekly Hours"
+          }
+        },
+        "required": [
+          "option",
+          "weekly_hours",
+          "start_month",
+          "choice_seq"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
       "LastDeposit": {
         "description": "The latest BSU deposit (Story 3.2): its month, the amount the player asked for and\nthe amount that fit under the year's cap (worked example 14).",
         "properties": {
@@ -1215,6 +1268,37 @@
         "title": "UnexpectedRecord",
         "type": "object"
       },
+      "WageRecord": {
+        "description": "What the income step paid when `month` opened (rule 10): the wage in whole kroner,\nand the hours it paid for in twelfths of an hour (weekly hours × 52, at most 12 × the\nmonthly cap), exact, which rule 12's weekly work hours read.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "paid_twelfths": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Paid Twelfths"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "WageRecord",
+        "type": "object"
+      },
       "WellbeingSection": {
         "description": "The kernel section `wellbeing`, written only through this module.",
         "properties": {
@@ -1261,6 +1345,29 @@
         },
         "title": "WellbeingSection",
         "type": "object"
+      },
+      "WorkSection": {
+        "description": "The jobs taken, oldest first, and every wage paid, oldest first. Every field has a\ndefault, so a document from before Story 6.3 loads with no upgrade step (AD-21).",
+        "properties": {
+          "jobs": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/Job"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "wages": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/WageRecord"
+            },
+            "title": "Wages",
+            "type": "array"
+          }
+        },
+        "title": "WorkSection",
+        "type": "object"
       }
     },
     "properties": {
@@ -1296,6 +1403,9 @@
       },
       "wellbeing": {
         "$ref": "#/$defs/WellbeingSection"
+      },
+      "work": {
+        "$ref": "#/$defs/WorkSection"
       }
     },
     "required": [

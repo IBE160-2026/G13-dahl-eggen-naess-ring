@@ -1,0 +1,8 @@
+# Surface 08: the word after the wage chip's signed amount («+8 452 kr lønn», UX-DR10).
+# (Story 6.3.) A draft the group may polish.
+id: T-266
+version: 1
+kind: work
+key: chip.wage
+placeholders: []
+text: "lønn"

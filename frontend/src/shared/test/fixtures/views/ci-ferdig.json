@@ -316,7 +316,65 @@
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
     },
-    "summary": "En rolig måned. Ingenting nytt skjedde."
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      },
+      {
+        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "option": "part_time_job_after_school",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Kafémedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Mer deltidsjobb",
+        "workplace": "Kafeen"
+      },
+      {
+        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "option": "full_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 7923,
+          "left_text": "7 923 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Lagermedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "37,5 t i uka · 195,04 kr i timen · 31 694 kr i måneden",
+        "title": "Fulltidsjobb",
+        "workplace": "Lageret"
+      }
+    ],
+    "sticker": null
   },
   "last_action_at": null,
   "life": {

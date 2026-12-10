@@ -231,6 +231,32 @@ def stop_cost_body(
     return body
 
 
+def take_job_body(
+    playthrough_id: str, option: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `take_job` request (Story 6.3): the open job `option`, from next month."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "take_job", "option": option},
+    }
+    body.update(overrides)
+    return body
+
+
+def quit_job_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
+    """A `quit_job` request (Story 6.3): the job held ends this month."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "quit_job"},
+    }
+    body.update(overrides)
+    return body
+
+
 def take_option_body(
     playthrough_id: str, option: Any, month: Any = 1, **overrides: Any
 ) -> dict[str, Any]:

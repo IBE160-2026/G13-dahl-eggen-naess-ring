@@ -390,3 +390,27 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
   summary: The bank names an option purchase only by the generic «Kjøp» entry text, and Hjem's «Hva gikk pengene til?» has no purchases row; only «Hvorfor?» names the option.
   evidence: Event purchases show the same way today. Naming the row by the option would need the money view to read choice records. Found in the 5.4 review (BH5).
+
+## Deferred from: spec-6-3-get-a-job-and-earn-a-wage.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For a later job story (6.4 summer job, or a clean-up): after merging Story 5.4 (#371) the part-time and full-time jobs have `options/` items (texts for the offer's thread, `has_job` as held flag), but are still taken with `work`'s `take_job`, since a job starts next month with config terms and can replace another; `take_option` refuses them. Whether the jobs' terms move onto their items, and `take_job` becomes an effect kind of `take_option` (5.4's «each option story leads to its held flag through its own effect kind»), is open. The after-school part-time job has no item (it isn't in FR-48's rule table) and is named by its teaser name.
+  evidence: Merge of main into 6.3 (2026-12-10). The coordinator asked to keep 5.4 stable and adapt 6.3 with the smallest change.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For Stories 6.6 and 6.7: quitting, and the full-time job replacing the part-time one, must also end extra shifts, cancel a pending hours request and lapse an open hours offer (epics 6.3's last criterion). 6.3 has none of these, so `quit_job` only sets `end_month`.
+  evidence: Story 6.3's acceptance criteria name 6.6 and 6.7 as the stories that add those tests.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For the group (#368): the examiner users' rule plays events only, so they never take a job and their balances show no wage. Whether the examiner lives should work is a seed decision.
+  evidence: Spec 6.3 «Never» forbids changing examiner rules in this story.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: UX follow-ups for /jobb: the Jobb tab has no «noe nytt» dot for an unanswered offer (EXPERIENCE «Something new in an area»), the job view doesn't open in the right pane from 1100px (the pane still shows Meldinger, as for the bank), and «Si opp jobben» sends at once with the preview beside it, with no confirm sheet. Each needs a UX decision or its own story.
+  evidence: Story 6.3 built the route, the tab and the offer card only; the pane deferral is the one Story 3.1 recorded for the bank.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For Story 5.4 (offers): the job offer card has no «Nei takk» and no expiry, and the M-020/M-021 thread keeps «Ta jobben» for as long as the option is open (FR-56's no and the offer's expiry come with 5.4's offer handling). The job preview shows the wage left after spending only, not after the running costs and bills.
+  evidence: Review of Story 6.3, 2026-12-10 (intent alignment). 6.3's AC names the take, not the no; the preview's figure follows EXPERIENCE «Offer card» («kroner left after spending»).
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: Taking the full-time job ends the part-time job at the month it is taken in; quitting the full-time job in that same month (before it starts) removes it and leaves no job, since the part-time job was already ended. Whether that quit should give the part-time job back is a UX decision (an undo of the swap, or a confirm step on «Ta jobben» for the full-time job).
+  evidence: Review of Story 6.3, 2026-12-10 (edge case hunter). The engine is consistent (two acts, the take and the quit) and the view says the part-time job ends; the swap is offered from month 55 only.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: Copy and styling clean-up for the group: /jobb's chrome strings (engine constants in `work/engine/view.py`, among them a copy of money's `LOCKED_LAST_MONTH`) could move to `work` texts, the frontend's `JOB_OPTIONS` set in `PhoneStatus.tsx` is hand-written beside the API type, and `Job.module.css` repeats a few values the bank's CSS also has.
+  evidence: Review of Story 6.3, 2026-12-10 (blind hunter). Each follows a pattern an earlier story set (money's chrome constants, the bank's CSS module); a shared move is its own change.

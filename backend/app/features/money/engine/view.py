@@ -65,7 +65,8 @@ The `year_end.money` row is the expected BSU deduction, for an open BSU only, fr
 same `expected_deduction` the December step pays, with the sentence for no tax, no
 deposits this year, or the amount that comes when the player continues.
 
-The `hub_month` row builds the interest chip under «Denne måneden»: only when the interest
+The `hub_month` rows are the spending chip (Story 6.3), «−6 339 kr brukt» in a month the
+spending step spent above 0, and the interest chip under «Denne måneden»: only when the interest
 step ran for the open month on savings above 0, even when it came to 0 kr («shown as it
 is», FR-22); with savings at 0 there is no chip. Its sheet carries the engine's four
 lines, whose last equals the savings interest credited this month (`interest/earned`
@@ -887,6 +888,24 @@ def build_interest_chip(vctx: ViewContext) -> HubChipView | None:
         amount=record.amount,
         text=f"{format_signed_kroner(record.amount)} {word}",
         sheet=sheet,
+    )
+
+
+def build_spending_chip(vctx: ViewContext) -> HubChipView | None:
+    """«−6 339 kr brukt» in a month the spending step spent above 0 (Story 6.3); else
+    None."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    spent = spent_this_month(state)
+    if spent is None:
+        return None
+    word = _text(library, "chip.spending")
+    return HubChipView(
+        kind="spending",
+        amount=-spent.amount,
+        text=f"{format_signed_kroner(-spent.amount)} {word}",
+        sheet=None,
     )
 
 
