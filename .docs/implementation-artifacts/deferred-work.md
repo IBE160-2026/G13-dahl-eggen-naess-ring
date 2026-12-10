@@ -335,3 +335,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
   evidence: Story 5.3 adds the gate beside the size gates (`offer_gate` in `backend/app/shared/content/check_runner.py`), blocking only when the manifest says `frozen: true`. The waiver list (`waived_gates`) isn't built yet; when it is, it must refuse this gate.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For Story 5.4: after the experience closes (month 56), its `/aaret` post-it still shows as open (white) in months 57-60, while `require_open` refuses it. The post-it needs a closed or expired state.
+  evidence: Code review of Story 5.3, 2026-12-10 (edge case hunter, blind hunter). `year/engine/view.py` sets `open=opens_at(row) <= month`. The yellow post-it means «not yet» (UX-DR31), so showing it as locked would mislead too. Expired offers are 5.4's (FR-48 «Dated offers»).
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For Stories 6.6 and 8.4: `Message` requires that kind `offer` and arrival `offer` (an FR-18 row) go together, so drawn offers (extra shifts, the gift moped) and the employer's answer about hours can't be kind `offer` yet. Those stories widen the rule with their own arrival.
+  evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). PRD FR-54 lists offers that aren't FR-18 rows; 5.3 built only the table's offers.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For the car licence story (8.x, FR-30): the month-37 car licence message carries the result of the gift draw, so it depends on the outcome. The offer gate counts `car_licence` as a row that needs a plain offer message. That story decides whether its message is an `offer` arrival with outcome variants or its own arrival, and updates the gate.
+  evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). An offer message has no parameters and at most one message per option.

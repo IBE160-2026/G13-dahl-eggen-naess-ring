@@ -653,7 +653,7 @@ A session ends after one in-game year with a teaser about what comes next, such 
 
 **Consequences (testable):**
 - Nothing locks the player out in real time. The player can carry straight on into the next year.
-- A teaser names the next age unlock (FR-18) or, if there's none, hints at an open boomerang pair (FR-46). From month 55, when nothing is left to unlock, it points to the ending at 20.
+- A teaser names the next age unlock (FR-18) or, if there's none, hints at an open boomerang pair (FR-46). From month 55, when nothing is left to unlock, it points to the ending at 20. (2026-12-10, Story 5.3) The full-time job opens with its offer in month 54 (FR-18), so in month 54 nothing is left to unlock and there is no unlock teaser.
 
 #### FR-16: Recap on return
 
@@ -750,7 +750,7 @@ New options open in set in-game months (rule 11). Realizes UJ-1 and UJ-4.
 | Full-time job | After upper secondary school | 55 | Month 54 | FR-20 |
 
 **Consequences (testable):**
-- **Offer message:** the column says when the option's offer message arrives (FR-55). The option opens in its in-game month, and where a row has no offer message, it opens in the money view or the job view. The full-time job is offered in month 54 and starts in month 55. The credit card and the consumer loan open in month 37, before their messages, so a player can take them from the money view.
+- **Offer message:** the column says when the option's offer message arrives (FR-55). The option opens in its in-game month, and where a row has no offer message, it opens in the money view or the job view. The full-time job is offered in month 54 and starts in month 55. (2026-12-10, Story 5.3) Its offer can be taken in month 54, so an option opens at the earlier of its in-game month and its first offer month; the teaser, the recap and `/aaret` use the same month, and month 54 has no unlock teaser (FR-15). The credit card and the consumer loan open in month 37, before their messages, so a player can take them from the money view.
 - No offer message arrives before its offer month, and the engine rejects a choice for an option that hasn't opened (NFR-7).
 - Teasers and recaps use the same table.
 - In the MVP, only age unlocks options, not progress towards the goal.
