@@ -548,8 +548,10 @@ def test_with_tax_but_no_deposits_this_year_the_row_says_so() -> None:
 
 def test_month_60_pays_the_deduction_before_the_ending() -> None:
     """27 500 deposited in year 5, tax 9 000: the December step pays 2 750 before
-    `after_last` (rule 9: before the rule 13 check)."""
-    state = _deposited(deposited=27_500, current=0, month=49, tax=9000)
+    `after_last` (rule 9: before the rule 13 check). From month 37 the mobile and the
+    ticket are charged (Story 3.3), so the current account holds them for months 37-49."""
+    bills = 13 * (299 + 238)
+    state = _deposited(deposited=27_500, current=bills, month=49, tax=9000)
     state = _continue_to(state, 60)
     before = _bsu(state).deductions_received
     (row,) = _money_rows(state)
