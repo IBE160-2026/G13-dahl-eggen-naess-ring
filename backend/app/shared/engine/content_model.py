@@ -512,12 +512,14 @@ class ConfigFigures(ContentModel):
             raise ValueError(
                 "the weekly hour limits must be 1-168, the school limit not above the other"
             )
-        # A job taken in its opening month starts the month after, its earliest start, and
-        # the limit only grows: its hours must fit the limit of that month (rule 10), so
-        # `take_job` never refuses a job its unlock row has opened.
+        # A job taken in the first month its row is open (`unlocks.opens_at`: its month, or
+        # its first offer month when that comes earlier) starts the month after, its
+        # earliest start, and the limit only grows: its hours must fit the limit of that
+        # month (rule 10), so `take_job` never refuses a job its unlock row has opened.
         for row in self.unlock_table.value:
             if row.option in hours:
-                start_limit = school if row.month + 1 <= GRUNNSKOLE_LAST else limit
+                opens = min(row.month, *row.offers) if row.offers else row.month
+                start_limit = school if opens + 1 <= GRUNNSKOLE_LAST else limit
                 if hours[cast("JobOption", row.option)] > start_limit:
                     raise ValueError(
                         f"job_weekly_hours: {row.option} is over the weekly limit of the "

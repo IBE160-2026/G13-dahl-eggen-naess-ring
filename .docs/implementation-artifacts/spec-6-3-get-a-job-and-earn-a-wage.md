@@ -13,7 +13,6 @@ context:
 warnings: [oversized]
 deferred:
   - 'Story 5.4: «Nei takk» and expiry on the job offer card and thread; the preview after costs and bills'
-  - 'UX: quitting the full-time job in the month it replaced the part-time one leaves no job'
   - 'Group: /jobb chrome copy to work texts, the hand-written JOB_OPTIONS set, shared CSS values'
   - 'Group (#368): examiner users take no job'
   - 'UX: the Jobb tab dot and the job view in the pane' 
@@ -107,6 +106,8 @@ deferred:
 - 2026-12-10, implementation. **Thread action:** the phone slice can't import `work` (AD-21), so `Thread` takes an `answer` slot and `/mobil`'s route composes the job offer card (`src/features/work/JobOffer.tsx`, shared by `/jobb` and the thread). A held job's offer reads «Du har tatt denne jobben.». An offer row for a non-job option (credit card and others) shows no answer until its story.
 - 2026-12-10, merge of main (Story 5.4, #371). **One choice-record model:** 5.4 added `ChoiceRecord.kind` (`event` or `option`, the option's id in `event_id`) for open options taken; 6.3's `ChoiceRecord.open_option` is dropped and `take_job` writes a `kind="option"` record with `event_id` the job's option and `event_version` its item's version (0 with no item). One field is enough: both say «an open option was taken, which one», and 5.4's is on main. The Intent's `open_option` wording is superseded by this entry. **Jobs as 5.4 items:** main's content check needs an item for every offer message's option, so v1 gets `options/part_time_job.yaml` and `full_time_job.yaml` (texts for the thread, `one_at_a_time`). They are still taken with `take_job` (a job starts next month with config terms and can replace one), so `take_option` refuses the jobs and the bank's list leaves them out; the thread shows the job view's offer in place of the option card. 5.4's two deferrals to 6.3: an item gets an optional `held` line («Du har en jobb.») shown for `taken` instead of «Kjøpt.», and the held flags are `has_job` (part-time) and a new derived flag `has_full_time_job` (full-time; `has_job` would hide the full-time offer from a part-time worker), tested whole-kernel: taking a job marks its item taken, it isn't offered or takeable again, and the full-time offer stays open beside a part-time job. The after-school part-time job has no item (not in FR-48's rule table); «Hvorfor?» names it by its teaser name. Main's tests that took the part-time job with `take_option` take the moped now. Work's fact orders moved to 65-70, after `experience_bought` (60).
 
+- 2026-12-10, review after merge (/code-review, `fiks/review-etter-merge`). **Undoing a job that hasn't started:** `quit_job` (and the swap) removing a job before it starts also removes its choice record, and quitting the full-time job in its swap month holds the replaced part-time job again (`Job.replaces`). Why: the job never ran, so the take is undone; the Intent's «a job that hadn't started is removed» holds, and «records a choice» now holds for a job that runs. **Config check:** a job's first start is the month after `unlocks.opens_at`. Triage rows 21-24.
+
 ## Review Triage Log
 
 Review 2026-12-10, four layers over the diff from `2a1164a` (blind hunter 12, edge case hunter 10, verification gap 0 gaps and 3 other findings, intent alignment 8 divergences). Findings with one root cause are grouped; each row gives the verdict and the route.
@@ -134,6 +135,15 @@ Review 2026-12-10, four layers over the diff from `2a1164a` (blind hunter 12, ed
 | 19 | FR-25 and FR-26 (the credit rules that read the wage facts) are not in the Intent list (intent) | low | intent_gap (recorded) | The Intent is frozen; the IDs are listed here and in the hand-off, and the facts follow the story's rule 8 criterion |
 | 20 | Cause link only at the choice-record level; pane and dot deferred (intent) | false | reject | The wage is `system:wage` by the PRD addendum, and the pane and dot were already deferred at implementation |
 
+Etter merge (/code-review, 2026-12-10): a review of #372 after it was merged. Each finding was checked against the code on `main` and fixed on `fiks/review-etter-merge`.
+
+| # | Finding | Verdict | Route | What was done |
+|---|---|---|---|---|
+| 21 | Etter merge (/code-review, 2026-12-10): taking the full-time job and quitting it in the same month leaves no job: the part-time job's `end_month` is M and nothing gives it back (row 15, deferred) | high | patch | `Job.replaces` (default None, so no `STATE_SCHEMA` step; `state_schema.json` rewritten) keeps the `choice_seq` of the running part-time job the full-time job replaced; quitting a job before it starts holds that job again. A part-time job the player quit by hand is not given back (`replaces` is only set by the swap). Choice: a part-time job that hadn't started is still removed by the swap and not given back either, since it never ran and the player replaced it in the same month. Two tests |
+| 22 | Etter merge (/code-review, 2026-12-10): take, quit and take again in one month leave two `kind="option"` records, and each 0/0 record becomes a cause in FR-42's ranking totals (`wellbeing.add` writes an entry for a 0 delta) (rows 12 and 18, rejected) | medium | patch | A job removed before it starts (quit, or replaced by the full-time job) takes its choice record with it (`choices.withdraw_choice`); the sequence number is not given out again, and nothing (ledger, results, causes) refers to a job that never ran. Choice: remove, not mark, so no reader needs a filter. Spine AD-9 «Choice ids» and the `choices.py` docstring say records are appended except for this undo. Two tests (`cause_link_errors` stays empty) |
+| 23 | Etter merge (/code-review, 2026-12-10): `_work_ok` finds a job's first start from `row.month + 1`, but the job can be taken from `unlocks.opens_at(row)` (an earlier offer month, as the full-time job's 54 before its month 55) | medium | patch | The check uses `min(row.month, *row.offers) + 1` (`unlocks` imports `content_model`, so the expression is repeated, not imported) and the school limit when that month is 18 or earlier. Test: the full-time row offered in month 17 is refused |
+| 24 | Etter merge (/code-review, 2026-12-10): «As built» in epics.md and the PRD addendum's open-option paragraph describe the jobs from before the 5.4 merge (no `options/` items, offer gate 2 of 8) | low | patch (doc) | Both rewritten to the code: the items, the held flags, `take_job` not `take_option`, the gate 3 of 8 at merge (4 of 8 after 6.4), `replaces` and the undo |
+
 ## Verification
 
 **Commands:**
@@ -160,6 +170,6 @@ Review 2026-12-10, four layers over the diff from `2a1164a` (blind hunter 12, ed
 
 **#368:** the examiner users' rule plays events only, so they take no job and their balances show no wage; wages don't change their picture. Examiner rules are unchanged (spec «Never»), in `deferred-work.md`.
 
-**Residual risks:** the chrome copy on /jobb and «Du har allerede en jobb.» are drafts for the group; the swap-then-quit case leaves no job (deferred); the scratch database `lifemode_s63` is still on the local Postgres.
+**Residual risks:** the chrome copy on /jobb and «Du har allerede en jobb.» are drafts for the group; the swap-then-quit case leaves no job (deferred; fixed after merge, row 21); the scratch database `lifemode_s63` is still on the local Postgres.
 
 **Merge of main (#371, Story 5.4), 2026-12-10:** 18 files conflicted; resolved as in the Spec Change Log (one choice-record model, the jobs' items, `has_full_time_job`, the `held` line). Verified after the merge: backend `ruff`, `lint-imports` (4 kept), `content check` (0 errors; offer gate 3 of 8), `pytest app` (1 503 passed) and, against `lifemode_s63`, `test_seed`, `test_content_check`, `test_content_loader`, `test_openapi`, `test_game_api`, `test_kernel`, `test_explain`, `test_messages`, `test_refusals`, `test_replay`, `test_schema` (445 passed); `openapi.json`, `schema.d.ts`, `kernel_order.txt`, `state_schema.json` and the view fixtures regenerated; frontend `typecheck`, `lint`, `format:check`, `api:check`, `tokens:check` and `vitest` (61 files, 762 tests) pass.

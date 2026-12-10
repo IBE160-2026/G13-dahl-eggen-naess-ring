@@ -10,6 +10,10 @@ event, `option` its index) and `option` for an open option taken (FR-48): then
 `event_id` and `event_version` hold the open option's id and version, `option` is 0 and
 the wellbeing effects are 0. An `option` record is never the month's real choice. The
 default keeps every document stored before it an `event` record, so no schema bump.
+
+Records are only appended, with one exception: `withdraw_choice` removes the record of a
+choice undone in the month it was made with nothing hanging on it (a job quit or replaced
+before it started, Story 6.3, after the review of 2026-12-10).
 """
 
 from typing import Literal
@@ -69,6 +73,15 @@ def record_choice[S: BaseModel](
     )
     updated = ChoicesSection(next_seq=choices.next_seq + 1, records=[*choices.records, record])
     return with_section(state, updated), record.seq
+
+
+def withdraw_choice[S: BaseModel](state: S, seq: int) -> S:
+    """The state without choice record `seq`, for a choice undone in the month it was made
+    with nothing hanging on it (a job removed before it started, Story 6.3). The sequence
+    number is never given out again."""
+    choices = section(state, ChoicesSection)
+    records = [record for record in choices.records if record.seq != seq]
+    return with_section(state, choices.model_copy(update={"records": records}))
 
 
 def event_records(state: BaseModel) -> list[ChoiceRecord]:

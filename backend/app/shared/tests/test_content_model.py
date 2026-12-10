@@ -382,6 +382,25 @@ def test_unlock_table_refusals(rows: list[dict[str, Any]], message: str) -> None
         ConfigFigures.model_validate(_figures(unlock_table=rows))
 
 
+@pytest.mark.parametrize(
+    ("values", "message"),
+    [
+        # Review after merge (2026-12-10): a job's first start is the month after its row
+        # opens (`unlocks.opens_at`, an earlier offer month included), not after its month.
+        # Row 10, the full-time job (month 55), offered in month 17, starts in grunnskole.
+        (
+            {"unlock_table": _unlock_rows((10, {"offers": [17]}))},
+            "full_time_job is over the weekly limit",
+        ),
+    ],
+)
+def test_work_figures_fit_the_first_month_a_job_can_start(
+    values: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        ConfigFigures.model_validate(_figures(**values))
+
+
 def test_unlock_table_prices_read_the_figure_each_row_names() -> None:
     figures = ConfigFigures.model_validate(
         _figures(price_moped_licence=12000, experience_price=60000)

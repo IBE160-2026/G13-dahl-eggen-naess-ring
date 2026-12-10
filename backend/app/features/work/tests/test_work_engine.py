@@ -307,6 +307,45 @@ def test_quit_removes_a_job_that_hasnt_started() -> None:
     assert _work(_quit(_take(_started(3)))).jobs == ()
 
 
+def test_full_time_removes_the_record_of_a_part_time_job_that_hasnt_started() -> None:
+    state = _take(_take(_started(54)), "full_time_job")
+    records = section(state, ChoicesSection).records
+    assert [(r.event_id, r.kind) for r in records] == [("full_time_job", "option")]
+
+
+def test_take_quit_and_take_again_in_one_month_leave_one_record() -> None:
+    # Review after merge (2026-12-10): a job removed before it starts takes its record
+    # with it, so FR-42's ranking sees no 0/0 cause for it and the month has one take.
+    assert section(_quit(_take(_started(3))), ChoicesSection).records == []
+    state = _take(_quit(_take(_started(3))))
+    records = section(state, ChoicesSection).records
+    assert [(r.event_id, r.kind) for r in records] == [("part_time_job", "option")]
+    assert _work(state).jobs[0].choice_seq == records[0].seq
+    assert cause_link_errors(_continue(state)) == []
+
+
+def test_quitting_the_full_time_job_in_its_swap_month_keeps_the_part_time_job() -> None:
+    # Review after merge (2026-12-10): the swap is undone, not the part-time job lost.
+    part = _at(_continue(_take(_started(52))), 54)  # part-time from 53
+    state = _quit(_take(part, "full_time_job"))
+    assert [(j.option, j.start_month, j.end_month) for j in _work(state).jobs] == [
+        ("part_time_job", 53, None),
+    ]
+    assert [r.event_id for r in section(state, ChoicesSection).records] == ["part_time_job"]
+    assert has_job(state)
+    # Month 55 pays the part-time job: 10 h at 19.
+    assert [e.amount for e in _wages(_continue(state))] == [
+        e.amount for e in _wages(_continue(part))
+    ]
+
+
+def test_a_job_quit_by_hand_is_not_given_back_by_quitting_the_next() -> None:
+    part = _at(_continue(_take(_started(52))), 54)
+    state = _quit(_take(_quit(part), "full_time_job"))
+    assert [(j.option, j.end_month) for j in _work(state).jobs] == [("part_time_job", 54)]
+    assert not has_job(state)
+
+
 def test_quit_with_no_job_or_twice_refuses_no_job() -> None:
     assert _refused(_started(3), QuitJobAction(type="quit_job")) == "no_job"
     quit = _quit(_continue(_take(_started(3))))
