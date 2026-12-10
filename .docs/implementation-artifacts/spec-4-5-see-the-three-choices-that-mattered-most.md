@@ -77,19 +77,31 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `shared/engine/{ledger,choices,wellbeing,content_model}.py` + tests -- interest per choice, activity records, rule totals, the text keys and `activity_kinds`.
-- [ ] `content/library/*/texts/T-410..T-449.yaml`, both fixture files, `test_content_loader` -- the texts.
-- [ ] `year/engine/choices.py`, `year/engine/view.py` + `year/tests/test_choices.py` -- ranking, hollow place, lines, tips, the view; every matrix row.
-- [ ] `backend/tests/test_ending.py` -- real kernel: a played life's ending lists its choices with v1's words.
-- [ ] Golden files, `openapi.json`, `schema.d.ts`, view fixtures.
-- [ ] `frontend/src/features/year/EndingScreen.*` -- the choice list; e2e expectations checked.
-- [ ] Docs: spine (choice_interest, rule_totals, activity records, `year.ending.choices`), EXPERIENCE row 25, `epics.md` Built note, `sprint-status.yaml` 4.5 → review.
+- [x] `shared/engine/{ledger,choices,wellbeing,content_model}.py` + tests -- interest per choice, activity records, rule totals, the text keys and `activity_kinds`.
+- [x] `content/library/*/texts/T-410..T-449.yaml`, both fixture files, `test_content_loader` -- the texts.
+- [x] `year/engine/choices.py`, `year/engine/view.py` + `year/tests/test_choices.py` -- ranking, hollow place, lines, tips, the view; every matrix row.
+- [x] `backend/tests/test_ending.py` -- real kernel: a played life's ending lists its choices with v1's words.
+- [x] Golden files, `openapi.json`, `schema.d.ts`, view fixtures.
+- [x] `frontend/src/features/year/EndingScreen.*` -- the choice list; e2e expectations checked.
+- [x] Docs: spine (choice_interest, rule_totals, activity records, `year.ending.choices`), EXPERIENCE row 25, `epics.md` Built note, `sprint-status.yaml` 4.5 → review.
 
 **Acceptance Criteria:**
 - Given a completed life with ranked choices, when `/hjem` shows the ending, then «Valgene som betydde mest» lists up to three rows with title and signed amount, and opening one shows its line and tip.
 - Given a completed life with no choice with a kroner effect and no hollow win, when the ending shows, then no choice section is rendered.
 
 ## Spec Change Log
+
+- 2026-12-10, the tips by mechanism: `REQUIRED_TEXT_KEYS` is static, so `content_model.MECHANISMS` holds the ten mechanisms `lists.yaml` lists (PRD glossary) and the 20 `tip.<mechanism>_{cost,gain}` keys are required from it; the content check fails `lists.yaml` when it lists a mechanism outside them, so every listed mechanism has its two tips. avgjort uten menneske 2026-12-10
+- 2026-12-10, `line.none`'s words: a monthly cost is 0 at the pick (the intent), so in ci-ferdig the canteen and the gym (−29 939 kr and −13 262 kr over the life) reach step (3). A line saying another choice wouldn't have changed the money would be false there, so T-416 says only what is true: «Valgene kostet det samme der og da.», followed by the wellbeing difference. A line for monthly costs is a follow-up for the group. avgjort uten menneske 2026-12-10
+- 2026-12-10, the wellbeing difference's sign: `points` is the chosen option's weighted effect minus the compared option's, so «Mot «X» ga valget ditt +2 i trivsel.» reads from the player's choice; rounded half up only for display. avgjort uten menneske 2026-12-10
+- 2026-12-10, an open option: `line.skipped` («Hadde du latt være å ta «…», ville du hatt … mer …») when not taking it would have kept more (`diff > 0`). With `diff ≤ 0` (a job, which has no money of its own, or an option that pays) there is no money-kept text for it among the 40, so it takes step (3), `line.none` with no wellbeing line, since an open option records no wellbeing effect. No v1 option pays. avgjort uten menneske 2026-12-10
+- 2026-12-10, a group: ranked only with a total other than 0, as any choice (FR-42: no kroner effect, no rank). Its line names it by its kind's name with the first letter in lower case («Hadde du droppet konserter og arrangementer, …», as worked example 28 reads), and `line.group_wellbeing` always follows, «0» included, since FR-39 names the summed wellbeing for every group. avgjort uten menneske 2026-12-10
+- 2026-12-10, the hollow place is only for an ending of kind `hollow_win`; a gift with no stored amount (only development data) gives `line.none`; a choice with no kroner effect gets `tip.wellbeing` unless its option has an `ending_text`; a group's or a rule's tie with an earlier one keeps the earlier (rows in `ENDING_RULE_ROWS` order). avgjort uten menneske 2026-12-10
+- 2026-12-10, the cause-link check (`causes.py`) also checks `ledger.choice_interest`'s keys, as it checks `choice_money`'s. avgjort uten menneske 2026-12-10
+- 2026-12-10, the texts: `line.debt` is the mockup's («Valget sto for {amount} av rentene dine.»), the gift's `saving_and_bsu` cost tip and `tip.activities` the mockup's; the rest are drafts in the same tone (NFR-8: no scolding, free time never wasted money). Placeholders per key: `line.more/less/skipped/group` `option` and `amount`, `line.debt` `amount`, `line.wellbeing` `option` and `points`, `line.group_wellbeing` and `amount.wellbeing` `points`. avgjort uten menneske 2026-12-10
+- 2026-12-10, out of scope and left as is: `explain`'s choice naming and `wellbeing.month_effects` read every record, so an `activity` record would be named as an event and count as a choice effect; Story 6.2, which writes them, owns both. avgjort uten menneske 2026-12-10
+- 2026-12-10, a gift choice's kroner effect includes the interest its saved part earned (AD-9, `carry_parts`), so ci-ferdig ranks the gift at −9 072 kr while its line compares direct effects only (10 938 kr more with all saved). Both follow the intent. avgjort uten menneske 2026-12-10
+- 2026-12-10, e2e: `frontend/e2e/*.spec.ts` was searched for the ending, month 60, `completed` and «Valgene»; no spec reaches the ending (`new-life.spec.ts` ends a life early, which has no ending), so no e2e expectation changes. avgjort uten menneske 2026-12-10
 
 ## Review Triage Log
 
