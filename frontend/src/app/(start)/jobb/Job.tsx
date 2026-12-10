@@ -1,0 +1,177 @@
+"use client";
+
+// Surface 16, «Jobb» (FR-47, FR-48, FR-56, UX-DR3; DESIGN «Phone, bank and job»; mockup
+// V.jobb `job()`; EXPERIENCE «No job»; Story 6.3). From the top: a round back link to Hjem
+// below 768px and the h1. With a job, a card names the workplace (h2) with the role and the
+// rate, then «Faste timer», the hours this month, «Mest du kan jobbe» and the expected pay
+// («Lønn i april»), and the engine's start or end line. Under it «Si opp jobben» (danger,
+// DESIGN «danger») with what the player would have without the job; with the engine's
+// `quit_locked_reason` (already quit, the setup, the last month, a finished life) it is a
+// locked button with that reason. Then the open offers under «Ledige jobber» (`JobOffer`),
+// or, with none, when the next job opens. Every figure and game text comes from the view
+// (AD-13); the labels here are UI chrome.
+//
+// Taking or quitting is an action with the Saving state, locked offline. On success it is
+// announced, and focus goes to the job card's heading. A refusal is the chrome line. One-off
+// shifts, hours requests and the employer's other offers come with Stories 6.6 and 6.7.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { JobOffer, PreviewLines } from "@/features/work/JobOffer";
+import type { PlayerView } from "@/shared/api/client";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import {
+  JOB_QUIT_MESSAGE,
+  JOB_TITLE,
+  LOGGED_OUT_HREF,
+  SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
+import { Button } from "@/shared/ui/Button/Button";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { Icon } from "@/shared/ui/Icon/Icon";
+import { announce } from "@/shared/ui/LiveRegion/announce";
+import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
+import styles from "./Job.module.css";
+
+export const BACK_LABEL = "Tilbake til Hjem";
+export const HOURS_LABEL = "Faste timer";
+export const MONTH_HOURS_LABEL = "Timer";
+export const LIMIT_LABEL = "Mest du kan jobbe";
+export const QUIT_LABEL = "Si opp jobben";
+export const QUIT_PREVIEW_LEAD = "Uten jobben:";
+export const OFFERS_HEADING = "Ledige jobber";
+export const NO_JOB = "Du har ingen jobb.";
+
+type JobPart = NonNullable<PlayerView["job"]>;
+
+type JobProps = {
+  view: PlayerView;
+  job: JobPart;
+  pendingAction: PendingAction | null;
+  offline: boolean;
+  chrome: string | null;
+};
+
+export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
+  const router = useRouter();
+  const currentHeading = useRef<HTMLHeadingElement>(null);
+  const noJobLine = useRef<HTMLParagraphElement>(null);
+  const saving = pendingAction !== null;
+  const stillTrying = pendingAction?.stillTrying ?? false;
+  const quitting = pendingAction?.action.type === "quit_job";
+  const current = job.current;
+
+  /** The job card's heading, or «Du har ingen jobb.» when a job quit before it started is gone. */
+  function focusCurrent() {
+    (currentHeading.current ?? noJobLine.current)?.focus();
+  }
+
+  async function quit() {
+    if (saving || offline || !current || current.quit_locked_reason) return;
+    const outcome = await sendAction({ type: "quit_job" }, view);
+    if (outcome === "logged-out") {
+      router.replace(LOGGED_OUT_HREF);
+      return;
+    }
+    if (outcome !== "sent") return;
+    announce(JOB_QUIT_MESSAGE);
+    requestAnimationFrame(focusCurrent);
+  }
+
+  return (
+    <div className={styles.job}>
+      <div className={styles.head}>
+        <Link href="/hjem" className={styles.back} aria-label={BACK_LABEL}>
+          <Icon name="back" />
+        </Link>
+        <h1 tabIndex={-1}>{JOB_TITLE}</h1>
+      </div>
+
+      {(chrome || stillTrying) && (
+        <ChromeLine onRetry={stillTrying ? retryNow : undefined}>{chrome}</ChromeLine>
+      )}
+
+      {current ? (
+        <section className={styles.card} aria-labelledby="job-current">
+          <h2 id="job-current" ref={currentHeading} tabIndex={-1} className={styles.heading}>
+            {current.workplace}
+          </h2>
+          <p className={styles.meta}>
+            {current.role} · {current.rate_text}
+          </p>
+          <dl className={styles.kv}>
+            <div>
+              <dt>{HOURS_LABEL}</dt>
+              <dd>{current.weekly_text}</dd>
+            </div>
+            <div>
+              <dt>{MONTH_HOURS_LABEL}</dt>
+              <dd>{current.month_hours_text}</dd>
+            </div>
+            <div>
+              <dt>{LIMIT_LABEL}</dt>
+              <dd>{current.limit_text}</dd>
+            </div>
+            <div>
+              <dt>{current.pay_label}</dt>
+              <dd>{current.pay_text}</dd>
+            </div>
+          </dl>
+          {current.starts_text && <p className={styles.meta}>{current.starts_text}</p>}
+          {current.ends_text && <p className={styles.meta}>{current.ends_text}</p>}
+          <div className={styles.quit}>
+            {current.quit_locked_reason ? (
+              <LockedButton variant="danger" reason={current.quit_locked_reason}>
+                {QUIT_LABEL}
+              </LockedButton>
+            ) : (
+              <Button
+                variant="danger"
+                saving={quitting}
+                locked={offline || (saving && !quitting)}
+                aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+                onClick={() => void quit()}
+              >
+                {quitting ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : QUIT_LABEL}
+              </Button>
+            )}
+            {current.quit_preview && (
+              <div className={styles.quitPreview}>
+                <p className={styles.meta}>{QUIT_PREVIEW_LEAD}</p>
+                <PreviewLines preview={current.quit_preview} />
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <p ref={noJobLine} tabIndex={-1} className={styles.none}>
+          {NO_JOB}
+        </p>
+      )}
+
+      {job.offers.length > 0 ? (
+        <section className={styles.offers} aria-labelledby="job-offers">
+          <h2 id="job-offers" className={styles.heading}>
+            {OFFERS_HEADING}
+          </h2>
+          {job.offers.map((offer) => (
+            <JobOffer
+              key={offer.option}
+              view={view}
+              offer={offer}
+              pendingAction={pendingAction}
+              offline={offline}
+              headingId={`job-offer-${offer.option}`}
+              level={3}
+              onTaken={focusCurrent}
+            />
+          ))}
+        </section>
+      ) : (
+        job.next_text && <p className={styles.next}>{job.next_text}</p>
+      )}
+    </div>
+  );
+}

@@ -60,21 +60,26 @@ describe("YearEndScreen (surface 23)", () => {
     expect(screen.queryByRole("region", { name: "Neste" })).toBeNull();
   });
 
-  it("shows the engine's money lines under the chips, and none without a BSU (Story 3.2)", () => {
-    // ci-aarsslutt has no BSU, so no line.
-    expect(YEAR_END.money_rows).toEqual([]);
+  it("shows the engine's money lines under the chips: the tax line, then the BSU line (Stories 6.5, 3.2)", () => {
+    // ci-aarsslutt has no wage and no BSU, so only the tax line, which says there is no tax.
+    const [tax] = YEAR_END.money_rows;
+    expect(YEAR_END.money_rows).toEqual([
+      { id: "work.tax", text: "Ingen skatt i år: du har ikke hatt lønn." },
+    ]);
     const line =
       "Forventet BSU-fradrag: 0\u00a0kr. Du har ingen skatt å redusere, men BSU-en lønner seg likevel med høyere rente: 5,61\u00a0% mot 2,87\u00a0% på sparekontoen.";
     const { container } = render(
       <YearEndScreen
         view={YEAR_END_VIEW}
-        end={{ ...YEAR_END, money_rows: [{ id: "money.bsu_deduction", text: line }] }}
+        end={{ ...YEAR_END, money_rows: [tax, { id: "money.bsu_deduction", text: line }] }}
         onContinue={vi.fn()}
         onDone={vi.fn()}
       />,
     );
     const paragraphs = [...container.querySelectorAll("p")].map((p) => p.textContent);
+    expect(paragraphs).toContain(tax.text);
     expect(paragraphs).toContain(line);
+    expect(paragraphs.indexOf(tax.text)).toBeLessThan(paragraphs.indexOf(line));
     // Under the chips, before «Hva endret seg i år».
     const text = container.textContent ?? "";
     expect(text.indexOf(line)).toBeGreaterThan(text.indexOf(YEAR_END.chips.at(-1)!.text));

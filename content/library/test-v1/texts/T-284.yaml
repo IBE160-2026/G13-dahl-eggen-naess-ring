@@ -1,0 +1,8 @@
+# Surface 23: no tax this year, because there were no wages (rule 3). (Story 6.5.) A draft
+# the group may polish.
+id: T-284
+version: 1
+kind: work
+key: tax.no_wage
+placeholders: []
+text: "Ingen skatt i år: du har ikke hatt lønn."

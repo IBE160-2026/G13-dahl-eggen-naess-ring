@@ -1,8 +1,0 @@
-# Surface 08 (Story 2.6): the sentence under «Denne måneden» in a quiet month, while the hub
-# has no money chips (the chips come with Epics 3 and 6). A draft the group may polish.
-id: T-029
-version: 1
-kind: hub
-key: summary
-placeholders: []
-text: En rolig måned. Ingenting nytt skjedde.

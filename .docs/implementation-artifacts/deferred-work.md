@@ -225,7 +225,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 
 - source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
   summary: Money booked in December's continue phase (slots `planned_activities` and `december_bsu`) falls in no year end, since the year end shows before continue and the next one sums from month 13.
-  evidence: The slots have no handlers yet (`backend/tests/kernel_order.txt`). Stories 6.1 and 6.5 should decide whether the year end shows it as expected, as the spine does for the BSU deduction.
+  evidence: The slots have no handlers yet (`backend/tests/kernel_order.txt`). Stories 6.1 and 6.5 should decide whether the year end shows it as expected, as the spine does for the BSU deduction. Story 6.5 (2026-12-10): tax is charged in the open phase, so it is in the year end's figures; the December BSU deduction, now real with tax, is shown as expected by the BSU line («… kommer inn på brukskontoen når du fortsetter») and counts in December's closed totals (/aaret), so 6.5 adds nothing more. The activities part stays with 6.1.
 
 - source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
   summary: The config `unlock_table` holds only each FR-18 row's opening month and age, not its offer-message month, the summer job's repeat months (30, 42) or the experience's closing month (56).
@@ -362,7 +362,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
-  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None (done 2026-12-10 in Story 4.4: the ending runs `goals.check` on read when `goal_result` is None).
+  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 6.5 (2026-12-10) gives the deduction a value, so this is now reachable in month 60 with a BSU; the after-the-plan copy with the December step is 6.1's (AD-4's `apply_plan` copy). Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None (done 2026-12-10 in Story 4.4: the ending runs `goals.check` on read when `goal_result` is None).
   evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.
 
 ## Deferred from: code review of spec-3-5-meet-unexpected-expenses.md (2026-12-10)
@@ -391,3 +391,37 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-4-take-options-that-stay-open-including-the-big-experience.md`
   summary: The bank names an option purchase only by the generic «Kjøp» entry text, and Hjem's «Hva gikk pengene til?» has no purchases row; only «Hvorfor?» names the option.
   evidence: Event purchases show the same way today. Naming the row by the option would need the money view to read choice records. Found in the 5.4 review (BH5).
+
+## Deferred from: spec-6-3-get-a-job-and-earn-a-wage.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For a later job story (6.4 summer job, or a clean-up): after merging Story 5.4 (#371) the part-time and full-time jobs have `options/` items (texts for the offer's thread, `has_job` as held flag), but are still taken with `work`'s `take_job`, since a job starts next month with config terms and can replace another; `take_option` refuses them. Whether the jobs' terms move onto their items, and `take_job` becomes an effect kind of `take_option` (5.4's «each option story leads to its held flag through its own effect kind»), is open. The after-school part-time job has no item (it isn't in FR-48's rule table) and is named by its teaser name.
+  evidence: Merge of main into 6.3 (2026-12-10). The coordinator asked to keep 5.4 stable and adapt 6.3 with the smallest change.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For Stories 6.6 and 6.7: quitting, and the full-time job replacing the part-time one, must also end extra shifts, cancel a pending hours request and lapse an open hours offer (epics 6.3's last criterion). 6.3 has none of these, so `quit_job` only sets `end_month`.
+  evidence: Story 6.3's acceptance criteria name 6.6 and 6.7 as the stories that add those tests.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For the group (#368): the examiner users' rule plays events only, so they never take a job and their balances show no wage. Whether the examiner lives should work is a seed decision.
+  evidence: Spec 6.3 «Never» forbids changing examiner rules in this story.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: UX follow-ups for /jobb: the Jobb tab has no «noe nytt» dot for an unanswered offer (EXPERIENCE «Something new in an area»), the job view doesn't open in the right pane from 1100px (the pane still shows Meldinger, as for the bank), and «Si opp jobben» sends at once with the preview beside it, with no confirm sheet. Each needs a UX decision or its own story.
+  evidence: Story 6.3 built the route, the tab and the offer card only; the pane deferral is the one Story 3.1 recorded for the bank.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: For Story 5.4 (offers): the job offer card has no «Nei takk» and no expiry, and the M-020/M-021 thread keeps «Ta jobben» for as long as the option is open (FR-56's no and the offer's expiry come with 5.4's offer handling). The job preview shows the wage left after spending only, not after the running costs and bills.
+  evidence: Review of Story 6.3, 2026-12-10 (intent alignment). 6.3's AC names the take, not the no; the preview's figure follows EXPERIENCE «Offer card» («kroner left after spending»).
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: Taking the full-time job ends the part-time job at the month it is taken in; quitting the full-time job in that same month (before it starts) removes it and leaves no job, since the part-time job was already ended. Whether that quit should give the part-time job back is a UX decision (an undo of the swap, or a confirm step on «Ta jobben» for the full-time job).
+  evidence: Review of Story 6.3, 2026-12-10 (edge case hunter). The engine is consistent (two acts, the take and the quit) and the view says the part-time job ends; the swap is offered from month 55 only.
+- source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
+  summary: Copy and styling clean-up for the group: /jobb's chrome strings (engine constants in `work/engine/view.py`, among them a copy of money's `LOCKED_LAST_MONTH`) could move to `work` texts, the frontend's `JOB_OPTIONS` set in `PhoneStatus.tsx` is hand-written beside the API type, and `Job.module.css` repeats a few values the bank's CSS also has.
+  evidence: Review of Story 6.3, 2026-12-10 (blind hunter). Each follows a pattern an earlier story set (money's chrome constants, the bank's CSS module); a shared move is its own change.
+
+## Deferred from: spec-6-5-pay-tax-on-my-wages.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-5-pay-tax-on-my-wages.md`
+  summary: For Story 6.6 (the offer card): the job view's previews (`work/engine/view.py` `preview`, «… igjen etter forbruk hver måned») still use the gross wage, so with tax the kroner left after spending are too high for a job whose year's wages pass the trygdeavgift's lower limit. Tax in a preview needs the rest of the year's wages, which differ by the month the job starts; 6.6's offer card decides how to show it.
+  evidence: Spec 6.5 «Never» leaves tax in the job view's previews to 6.6's offer card.
+
+- source_spec: `.docs/implementation-artifacts/spec-6-5-pay-tax-on-my-wages.md`
+  summary: For FR-40's disclosure story: tax now shows (the month summary's «Skatt», the bank's «Skatt», the year end's line), but the D1 disclosure («Forenklet: Skatten regnes ut fra hele årsinntekten din …», Rule Set D1) is not shown yet, and the frikort's 50 % withholding is not modelled (rule 3).
+  evidence: Spec 6.5 «Never» leaves the D1 card to FR-40's story; review of Story 6.5, 2026-12-10 (blind hunter).

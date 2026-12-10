@@ -110,7 +110,7 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByTestId("scene-stickers").getByRole("link")).toHaveText(["Mobil"]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Penger"]);
+  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
   // January after saving the whole gift: stress 18, free time 100, social 58 (ok: 50-59);
   // score 80.
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
@@ -128,7 +128,8 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(february).toBeFocused();
   await expect(page.getByText("Februar · 15 år · 2026")).toBeAttached();
   await expectHubParts(page, /Fortsett til mars/);
-  await expect(page.getByText("En rolig måned. Ingenting nytt skjedde.")).toBeVisible();
+  // No wage or spending chip yet: the quiet line from Story 6.3 (T-268, #276).
+  await expect(page.getByText("Ingen lønn denne måneden.")).toBeVisible();
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
   // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it.
   const info = page.getByRole("button", { name: "Hva er trivselsmålet?" });
@@ -174,8 +175,8 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await page.getByRole("button", { name: "Fortsett" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeFocused();
   await expectHubParts(page, /Fortsett til mai/);
-  // April held an event: «Denne måneden» says something happened.
-  await expect(page.getByText("Det skjedde noe denne måneden, og du tok et valg.")).toBeVisible();
+  // April held an event, but there is still no wage or spending chip: the quiet line (T-268).
+  await expect(page.getByText("Ingen lønn denne måneden.")).toBeVisible();
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
   await checkEveryWidth(page);
   expect(requests.offOrigin).toEqual([]);

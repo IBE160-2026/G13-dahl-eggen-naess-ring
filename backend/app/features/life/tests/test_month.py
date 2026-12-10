@@ -276,26 +276,19 @@ def test_the_hub_names_the_month_and_the_next_one(kernel: Kernel) -> None:
     assert shown.no_effect_actions == []
 
 
-def test_a_month_that_held_an_event_says_something_happened(kernel: Kernel) -> None:
+def test_a_month_with_no_chip_says_there_was_no_wage(kernel: Kernel) -> None:
+    # Story 6.3 (#276): T-029 and T-032 are gone. A month with no chip says «Ingen lønn
+    # denne måneden.», whether it held an event or not; the life-only kernel has no chips.
     drawn = _continue(kernel, _to_month(kernel, 3))
     assert section(drawn, SelectionSection).event is not None
-    # #273: while the event waits, nothing has happened yet: the quiet sentence.
     assert _view(kernel, drawn).pending == "event"
-    assert _view(kernel, drawn).hub.summary == "Rolig måned."
+    assert _view(kernel, drawn).hub.summary == "Ingen lønn."
     option = EventChoiceAction(type="event_choice", option=_first_possible(kernel, drawn))
     chosen = apply(drawn, option, content_set(), SEED, kernel)
-    assert _view(kernel, chosen).hub.summary == "Noe skjedde."
-    # The next month is quiet again: the quiet sentence.
-    assert _view(kernel, _continue(kernel, chosen)).hub.summary == "Rolig måned."
-
-
-def test_a_quiet_month_says_it_was_quiet(kernel: Kernel) -> None:
+    assert _view(kernel, chosen).hub.summary == "Ingen lønn."
     quiet = _continue(kernel, _past_gift(kernel))
     assert section(quiet, SelectionSection) == SelectionSection(month=2, event=None)
-    assert _view(kernel, quiet).hub.summary == "Rolig måned."
-    # An event stored for another month doesn't count for this one.
-    stale = with_section(quiet, SelectionSection(month=1, event=StoredItem(id="E-004", version=1)))
-    assert _view(kernel, stale).hub.summary == "Rolig måned."
+    assert _view(kernel, quiet).hub.summary == "Ingen lønn."
 
 
 def test_month_1_says_the_gift_was_the_first_choice(kernel: Kernel) -> None:
@@ -303,13 +296,13 @@ def test_month_1_says_the_gift_was_the_first_choice(kernel: Kernel) -> None:
     january = _past_gift(kernel)
     assert section(january, SelectionSection).event is None
     assert _view(kernel, january).hub.summary == "Første valg."
-    assert _view(kernel, _continue(kernel, january)).hub.summary == "Rolig måned."
+    assert _view(kernel, _continue(kernel, january)).hub.summary == "Ingen lønn."
 
 
-def test_month_60_says_continuing_ends_this_life_and_month_59_is_quiet(kernel: Kernel) -> None:
+def test_month_60_says_continuing_ends_this_life_and_month_59_has_no_wage(kernel: Kernel) -> None:
     month_59 = _to_month(kernel, LAST_MONTH - 1)
     assert section(month_59, SelectionSection).event is None
-    assert _view(kernel, month_59).hub.summary == "Rolig måned."
+    assert _view(kernel, month_59).hub.summary == "Ingen lønn."
     month_60 = _continue(kernel, month_59)
     assert _view(kernel, month_60).hub.summary == "Siste måned."
     # A month-60 event (stored by hand) doesn't change it: the last sentence wins.
@@ -317,9 +310,9 @@ def test_month_60_says_continuing_ends_this_life_and_month_59_is_quiet(kernel: K
         month_60, SelectionSection(month=60, event=StoredItem(id="E-004", version=1))
     )
     assert _view(kernel, drawn).hub.summary == "Siste måned."
-    # A completed life keeps the quiet sentence beside the completed text.
+    # A completed life with no chip says there was no wage, beside the completed text.
     completed = _view(kernel, _continue(kernel, month_60)).hub
-    assert (completed.summary, completed.completed) == ("Rolig måned.", "Livet er ferdig.")
+    assert (completed.summary, completed.completed) == ("Ingen lønn.", "Livet er ferdig.")
 
 
 def test_the_hub_in_december_continues_to_january(kernel: Kernel) -> None:

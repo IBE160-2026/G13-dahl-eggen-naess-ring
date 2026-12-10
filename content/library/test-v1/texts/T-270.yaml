@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the short label of an interest share for the system cause
+# `wage`: the part of savings that came from wages. (Story 6.3.) A draft the group may
+# polish.
+id: T-270
+version: 1
+kind: explain
+key: share.wage
+placeholders: []
+text: "Lønn"

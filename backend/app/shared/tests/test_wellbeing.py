@@ -31,8 +31,10 @@ from app.shared.engine.wellbeing import (
     apply_month,
     average_from_19,
     band,
+    evenings,
     free_time,
     month_figures,
+    month_inputs,
     rule12,
     school_hours,
     usual,
@@ -514,3 +516,25 @@ def test_the_year_average_counts_this_calendar_years_stored_months_rounded_half_
     assert year_average(state, 24) == 61
     assert year_average(state, 12) == 0
     assert year_average(state, 36) is None
+
+
+# --- Story 6.3: work hours and evenings ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("free", "count"), [(0, 1), (19, 1), (39, 1), (40, 2), (60, 3), (80, 4), (100, 4)]
+)
+def test_evenings_are_free_time_over_20_from_1_to_4(free: int, count: int) -> None:
+    # Worked example 24: free time ÷ 20, rounded down, at least 1 and at most 4.
+    assert evenings(free, config()) == count
+
+
+def test_the_weekly_work_hours_fact_feeds_rule_12() -> None:
+    state = _state(_goal_kernel())
+    facts = {"weekly_work_hours": Fraction(10), "spending_this_month": None}
+    inputs = month_inputs(state, facts)
+    assert inputs.weekly_hours == 10
+    assert free_time(school_hours(4), inputs.weekly_hours) == 80
+    # No fact, or a value of another type, is 0 hours.
+    assert month_inputs(state, {}).weekly_hours == 0
+    assert month_inputs(state, {"weekly_work_hours": True}).weekly_hours == 0

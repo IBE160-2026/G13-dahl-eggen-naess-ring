@@ -318,6 +318,64 @@
     },
     "summary": "Siste måned. Når du fortsetter, er livet ferdig."
   },
+  "job": {
+    "current": null,
+    "next_text": null,
+    "offers": [
+      {
+        "locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      },
+      {
+        "locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
+        "option": "part_time_job_after_school",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Kafémedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Mer deltidsjobb",
+        "workplace": "Kafeen"
+      },
+      {
+        "locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
+        "option": "full_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i januar 2031",
+          "left": 7923,
+          "left_text": "7 923 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Lagermedarbeider",
+        "starts_text": "Starter i januar 2031",
+        "terms": "37,5 t i uka · 195,04 kr i timen · 31 694 kr i måneden",
+        "title": "Fulltidsjobb",
+        "workplace": "Lageret"
+      }
+    ],
+    "sticker": null
+  },
   "last_action_at": null,
   "life": {
     "goal": {
@@ -328,8 +386,10 @@
   },
   "nickname": "Mak",
   "no_effect_actions": [
+    "quit_job",
     "set_spending_level",
-    "stop_cost"
+    "stop_cost",
+    "take_job"
   ],
   "pending": "none",
   "phone": {
@@ -582,7 +642,12 @@
         }
       ],
       "heading": "2030 er over",
-      "money_rows": [],
+      "money_rows": [
+        {
+          "id": "work.tax",
+          "text": "Ingen skatt i år: du har ikke hatt lønn."
+        }
+      ],
       "scene": {
         "alt": "Speilet: Mak smiler til speilbildet sitt.",
         "marker": "Godt nytt år"

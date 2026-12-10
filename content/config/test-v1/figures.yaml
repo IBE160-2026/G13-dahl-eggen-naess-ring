@@ -230,6 +230,126 @@ spending_shares:
   seen: 2026-12-10
   status: tuning
 
+# --- jobs and wages (rule 10, FR-20, FR-47, Story 6.3) -----------------------------
+
+job_weekly_hours:
+  value:
+    part_time_job: "10"
+    part_time_job_after_school: "10"
+    full_time_job: "37.5"
+  rule_set_row: Job hours
+  source: "Game design (PRD FR-18, FR-47); 37.5 h is a common full-time week in Norwegian collective agreements, and 40 h is the legal maximum (arbeidsmiljøloven § 10-4)"
+  seen: 2026-12-10
+  status: tuning
+
+hourly_wage_rates:
+  value:
+    - {from_age: 15, rate: "136.41"}
+    - {from_age: 16, rate: "139.40"}
+    - {from_age: 18, rate: "195.04"}
+  rule_set_row: "Hourly wage, under 16 / under 18 / 18+"
+  source: "Virke/HK Landsoverenskomsten minimum rates from 1 April 2026 (18+ = wage step 1)"
+  seen: 2026-12-10
+  status: sourced
+
+weekly_hours_limit_school:
+  value: 12
+  rule_set_row: Working-hour limits
+  source: "Arbeidsmiljøloven § 11-2: in compulsory schooling (grunnskole) at most 12 h per school week (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+weekly_hours_limit:
+  value: 40
+  rule_set_row: Working-hour limits
+  source: "Arbeidsmiljøloven §§ 10-4 and 11-2: 40 h per week after compulsory schooling (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+evening_free_time_divisor:
+  value: 20
+  rule_set_row: Activity slots
+  source: "Game design, tuning (PRD FR-52, OQ-8): free time ÷ 20, rounded down"
+  seen: 2026-12-10
+  status: tuning
+
+evenings_max:
+  value: 4
+  rule_set_row: Activity slots
+  source: "Game design, tuning (PRD FR-52, OQ-8): at least 1 and at most 4 free evenings"
+  seen: 2026-12-10
+  status: tuning
+
+# --- tax (rule 3, FR-21, Story 6.5) ------------------------------------------------
+# The year's tax on the wages paid in a game year: trygdeavgift above the lower limit,
+# never more than the cap rate of the income over it; income tax on the income less the
+# minstefradrag above the personfradrag; and trinnskatt step 1. Rounded once on the sum.
+
+trygdeavgift_rates:
+  value:
+    - {from_age: 15, rate: "0.051"}
+    - {from_age: 17, rate: "0.076"}
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trygdeavgift 7.6 %, 5.1 % under 17 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trygdeavgift_lower_limit:
+  value: 99650
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: the lower limit for trygdeavgift (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trygdeavgift_cap_rate:
+  value: "0.25"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trygdeavgift is never more than 25 % of the income above the lower limit (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+minstefradrag_rate:
+  value: "0.46"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: minstefradrag 46 % of wage income (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+minstefradrag_max:
+  value: 95700
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: minstefradrag at most NOK 95,700 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+personfradrag:
+  value: 114540
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: personfradrag NOK 114,540 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+income_tax_rate:
+  value: "0.22"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: tax on ordinary income 22 % (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trinnskatt_threshold:
+  value: 226100
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trinnskatt step 1 from NOK 226,100 (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
+trinnskatt_rate:
+  value: "0.017"
+  rule_set_row: Tax 2026
+  source: "Skatteetaten, satser 2026: trinnskatt step 1 is 1.7 % (research domain-norwegian-youth-finance-rules-2026-10-27)"
+  seen: 2026-12-10
+  status: sourced
+
 # --- prices the starter events cite ------------------------------------------------
 
 price_music_streaming:

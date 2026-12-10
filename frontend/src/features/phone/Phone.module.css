@@ -412,3 +412,8 @@
     display: none;
   }
 }
+
+/* What answers an offer under the bubble (Story 6.3): the job's offer card, or a line. */
+.answer {
+  margin-top: var(--space-4);
+}

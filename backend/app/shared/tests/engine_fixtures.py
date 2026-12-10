@@ -35,6 +35,7 @@ from pydantic import BaseModel, TypeAdapter
 from app.shared.engine.content_model import (
     EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
+    JOB_OPTIONS,
     MONEY_ENTRY_KINDS,
     UNLOCK_OPTIONS,
     AnyEvent,
@@ -203,8 +204,7 @@ EVENT_TEXTS: list[tuple[str, str, str]] = [
 # (kind, key, text) of the hub's texts (surface 08, Story 2.6), test wording.
 HUB_TEXTS: list[tuple[str, str, str]] = [
     ("hub", "scene_alt", "Selfie: {nickname}"),
-    ("hub", "summary", "Rolig måned."),
-    ("hub", "summary_event", "Noe skjedde."),
+    ("hub", "summary_none", "Ingen lønn."),
     ("hub", "summary_first", "Første valg."),
     ("hub", "summary_last", "Siste måned."),
     ("hub", "completed", "Livet er ferdig."),
@@ -265,6 +265,9 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "deduction.no_tax", "Fradrag {amount}. Ingen skatt. {bsu_rate} mot {savings_rate}."),
     ("money", "deduction.no_deposits", "Fradrag {amount}. Ingen innskudd i år."),
     ("money", "deduction.amount", "Fradrag {amount}. Kommer når du fortsetter."),
+    # The deduction rounded to 0 kr and cut to the year's tax (Story 6.5, #306).
+    ("money", "deduction.rounded", "Fradrag {amount}. For lite satt inn."),
+    ("money", "deduction.limited", "Fradrag {amount}. Ikke over skatten, {tax}."),
     # The spending level and the bills line (Story 3.3).
     ("money", "spending.low", "Lite"),
     ("money", "spending.normal", "Vanlig"),
@@ -290,6 +293,21 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "goal.bought", "Opplevelsen er kjøpt."),
     ("money", "goal.after_plan", "Etter planlagte aktiviteter"),
     ("money", "goal.before_plan", "Før planen: {percent}."),
+    # The spending chip's word (Story 6.3).
+    ("money", "chip.spending", "brukt"),
+]
+
+# (kind, key, text) of the job view and the wage chip (Story 6.3), test wording.
+WORK_TEXTS: list[tuple[str, str, str]] = [
+    *(("work", f"workplace.{option}", f"Sted {option}") for option in JOB_OPTIONS),
+    *(("work", f"role.{option}", f"Rolle {option}") for option in JOB_OPTIONS),
+    ("work", "chip.wage", "lønn"),
+    # Tax (Story 6.5): the year end's line and the month summary's row.
+    ("work", "tax.year", "Skatt {amount} av {wage}."),
+    ("work", "tax.none", "Ingen skatt: {wage} under {limit}."),
+    ("work", "tax.no_wage", "Ingen skatt: ingen lønn."),
+    ("work", "summary.tax", "Skatt"),
+    ("work", "summary.tax_meta", "Årets økning."),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -773,6 +791,37 @@ WELLBEING_CHANGES: dict[str, int] = {
     "social_low": 20,
 }
 
+# Rule 10's jobs, rates and limits and the evenings, as in config v1 (Story 6.3), and rule
+# 3's tax figures (Story 6.5).
+WORK_VALUES: dict[str, Any] = {
+    "job_weekly_hours": {
+        "part_time_job": "10",
+        "part_time_job_after_school": "10",
+        "full_time_job": "37.5",
+    },
+    "hourly_wage_rates": [
+        {"from_age": 15, "rate": "136.41"},
+        {"from_age": 16, "rate": "139.40"},
+        {"from_age": 18, "rate": "195.04"},
+    ],
+    "weekly_hours_limit_school": 12,
+    "weekly_hours_limit": 40,
+    "evening_free_time_divisor": 20,
+    "evenings_max": 4,
+    "trygdeavgift_rates": [
+        {"from_age": 15, "rate": "0.051"},
+        {"from_age": 17, "rate": "0.076"},
+    ],
+    "trygdeavgift_lower_limit": 99650,
+    "trygdeavgift_cap_rate": "0.25",
+    "minstefradrag_rate": "0.46",
+    "minstefradrag_max": 95700,
+    "personfradrag": 114540,
+    "income_tax_rate": "0.22",
+    "trinnskatt_threshold": 226100,
+    "trinnskatt_rate": "0.017",
+}
+
 _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
@@ -808,6 +857,7 @@ _VALUES: dict[str, Any] = {
     "info_messages_per_month": 1,
     "interest_message_threshold": 50,
     "unexpected_expenses_per_year": 1,
+    **WORK_VALUES,
 }
 
 
@@ -850,7 +900,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + ENDING_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -894,6 +944,9 @@ def library(
                 "savings_rate",
                 "goal",
                 "percent",
+                "wage",
+                "limit",
+                "tax",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

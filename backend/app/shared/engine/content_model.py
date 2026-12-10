@@ -36,7 +36,7 @@ import types
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Any, Literal, Self, Union, get_args, get_origin
+from typing import Annotated, Any, Literal, Self, Union, cast, get_args, get_origin
 
 from pydantic import (
     BaseModel,
@@ -227,6 +227,16 @@ UnlockOption = Literal[
 ]
 UNLOCK_OPTIONS: tuple[str, ...] = get_args(UnlockOption)
 FIRST_MONTH, LAST_GAME_MONTH = 1, 60
+# The FR-18 rows that give a job (Story 6.3): both part-time rows give the same part-time
+# job, and the full-time job replaces it. The summer job is Story 6.4's.
+JobOption = Literal["part_time_job", "part_time_job_after_school", "full_time_job"]
+JOB_OPTIONS: tuple[JobOption, ...] = get_args(JobOption)
+FULL_TIME_JOB: JobOption = "full_time_job"
+assert set(JOB_OPTIONS) <= set(UNLOCK_OPTIONS)
+# The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
+FIRST_AGE, LAST_AGE = 15, 19
+# Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
+GRUNNSKOLE_LAST = 18
 
 
 class UnlockRow(ContentModel):
@@ -266,6 +276,43 @@ class UnlockRow(ContentModel):
                 raise ValueError("an unlock row's closes must be from its month to 60")
             if any(month > self.closes for month in self.offers):
                 raise ValueError("an unlock row's offer month can't be after its closes")
+        return self
+
+
+class HourlyWageRate(ContentModel):
+    """One row of rule 10's hourly wage table (Story 6.3): the rate from `from_age` (the
+    player's age in whole years) until the next row's age, in kroner as a quoted decimal
+    with at most two decimals."""
+
+    from_age: int
+    rate: Rate
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not FIRST_AGE <= self.from_age <= LAST_AGE:
+            raise ValueError("an hourly rate's from_age must be an age the game covers, 15-19")
+        if self.rate <= 0:
+            raise ValueError("an hourly rate must be above 0")
+        # Whole øre: the job view shows the rate with two decimals and never rounds it.
+        if self.rate != self.rate.quantize(Decimal("0.01")):
+            raise ValueError("an hourly rate must be in whole øre, at most two decimals")
+        return self
+
+
+class AgeRate(ContentModel):
+    """One row of an age table of shares (Story 6.5): the share from `from_age` (the
+    player's age in whole years) until the next row's age, a quoted decimal from 0 up to 1.
+    Rule 3's trygdeavgift is 5.1 % at 15-16 and 7.6 % from 17."""
+
+    from_age: int
+    rate: Rate
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not FIRST_AGE <= self.from_age <= LAST_AGE:
+            raise ValueError("an age rate's from_age must be an age the game covers, 15-19")
+        if not 0 <= self.rate < 1:
+            raise ValueError("an age rate must be a share from 0 up to 1")
         return self
 
 
@@ -341,6 +388,29 @@ class ConfigFigures(ContentModel):
     # «Unexpected expenses»), and the moped expenses' prices (Rule Set «Moped service»,
     # «Moped repairs»); the phone screen's is `price_phone_screen` above.
     unexpected_expenses_per_year: Figure[int]
+    # Jobs and wages (rule 10, FR-20, FR-47, Story 6.3): each job's weekly hours (Rule Set
+    # «Job hours»), the hourly rate by age, and the weekly hour limits in grunnskole (months
+    # 1-18) and after it. Evenings (Rule Set «Activity slots», FR-52): the free time per
+    # evening and the most evenings a month; at least 1.
+    job_weekly_hours: Figure[dict[JobOption, Rate]]
+    hourly_wage_rates: Figure[list[HourlyWageRate]]
+    weekly_hours_limit_school: Figure[int]
+    weekly_hours_limit: Figure[int]
+    evening_free_time_divisor: Figure[int]
+    evenings_max: Figure[int]
+    # Tax (rule 3, FR-21, Story 6.5; Rule Set «Tax 2026», Skatteetaten satser 2026):
+    # trygdeavgift's rate by age and its lower limit, above which it is never more than
+    # `trygdeavgift_cap_rate` of the income over the limit; the minstefradrag's share and
+    # most; the personfradrag; the income tax rate; trinnskatt step 1's threshold and rate.
+    trygdeavgift_rates: Figure[list[AgeRate]]
+    trygdeavgift_lower_limit: Figure[int]
+    trygdeavgift_cap_rate: Figure[Rate]
+    minstefradrag_rate: Figure[Rate]
+    minstefradrag_max: Figure[int]
+    personfradrag: Figure[int]
+    income_tax_rate: Figure[Rate]
+    trinnskatt_threshold: Figure[int]
+    trinnskatt_rate: Figure[Rate]
     price_moped_service: Figure[int]
     price_moped_tyre: Figure[int]
     price_moped_brake_pads: Figure[int]
@@ -403,6 +473,8 @@ class ConfigFigures(ContentModel):
         # At most one in each month of a year but January of the first (FR-24).
         if not 0 <= self.unexpected_expenses_per_year.value <= 11:
             raise ValueError("unexpected_expenses_per_year must be 0-11")
+        self._work_ok()
+        self._tax_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -412,6 +484,62 @@ class ConfigFigures(ContentModel):
             if name.startswith("check_min_") and figure.value < 1:
                 raise ValueError(f"{name} must be 1 or more")
         return self
+
+    def _work_ok(self) -> None:
+        """Story 6.3: every job has hours above 0, within the weekly limit of the first
+        month it can start in; the wage table starts at 15 with its ages in order; the
+        limits are hours a week (the school limit not above the other); the evening
+        figures are 1 or more."""
+        hours = self.job_weekly_hours.value
+        if set(hours) != set(JOB_OPTIONS):
+            raise ValueError("job_weekly_hours needs the hours of every job option")
+        if not all(0 < value <= 168 for value in hours.values()):
+            raise ValueError("a job's weekly hours must be above 0 and at most 168")
+        ages = [row.from_age for row in self.hourly_wage_rates.value]
+        if not ages or ages[0] != FIRST_AGE or ages != sorted(set(ages)):
+            raise ValueError("hourly_wage_rates must start at age 15, with distinct ages in order")
+        school, limit = self.weekly_hours_limit_school.value, self.weekly_hours_limit.value
+        if not 1 <= school <= limit <= 168:
+            raise ValueError(
+                "the weekly hour limits must be 1-168, the school limit not above the other"
+            )
+        # A job taken in its opening month starts the month after, its earliest start, and
+        # the limit only grows: its hours must fit the limit of that month (rule 10), so
+        # `take_job` never refuses a job its unlock row has opened.
+        for row in self.unlock_table.value:
+            if row.option in hours:
+                start_limit = school if row.month + 1 <= GRUNNSKOLE_LAST else limit
+                if hours[cast("JobOption", row.option)] > start_limit:
+                    raise ValueError(
+                        f"job_weekly_hours: {row.option} is over the weekly limit of the "
+                        "month it can start in"
+                    )
+        for name in ("evening_free_time_divisor", "evenings_max"):
+            if getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be 1 or more")
+
+    def _tax_ok(self) -> None:
+        """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
+        the trygdeavgift table starts at 15 with its ages in order."""
+        ages = [row.from_age for row in self.trygdeavgift_rates.value]
+        if not ages or ages[0] != FIRST_AGE or ages != sorted(set(ages)):
+            raise ValueError("trygdeavgift_rates must start at age 15, with distinct ages in order")
+        for name in (
+            "trygdeavgift_cap_rate",
+            "minstefradrag_rate",
+            "income_tax_rate",
+            "trinnskatt_rate",
+        ):
+            if not 0 <= getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be a share from 0 up to 1")
+        for name in (
+            "trygdeavgift_lower_limit",
+            "minstefradrag_max",
+            "personfradrag",
+            "trinnskatt_threshold",
+        ):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1111,6 +1239,9 @@ class OpenOption(ContentModel):
     it isn't set. The texts are shown as written: the name, a short description, the
     button's label and a one-sentence tip. `effects` are typed by their handlers, as an
     event option's, and apply under the choice's cause when it is taken.
+
+    Story 6.3: `held` is the status line of a one-at-a-time option while it is held, in
+    place of the shared «Kjøpt.» (a job reads «Du har jobben.»); None keeps «Kjøpt.».
     """
 
     id: UnlockOption
@@ -1122,6 +1253,7 @@ class OpenOption(ContentModel):
     description: Text
     action: Text
     tip: Text | None = None
+    held: Text | None = None
     effects: list[EffectRef] = []
 
     @model_validator(mode="after")
@@ -1178,6 +1310,7 @@ TextKind = Literal[
     "recap",
     "phone",
     "explain",
+    "work",
     "ending",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -1214,6 +1347,8 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
 # left) and locked reasons, the note after a cut deposit, the withdrawal's sentence, and
 # the year end's expected deduction (no tax; tax but no deposits this year; otherwise).
+# Story 6.5 adds two more for the year end (#306): a deduction rounded to 0 kr (1-4 kr
+# deposited), and one cut to the year's tax, which the line names.
 MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "account.bsu": frozenset(),
     "account.bsu_sub": frozenset({"rate"}),
@@ -1227,6 +1362,8 @@ MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "deduction.no_tax": frozenset({"amount", "bsu_rate", "savings_rate"}),
     "deduction.no_deposits": frozenset({"amount"}),
     "deduction.amount": frozenset({"amount"}),
+    "deduction.rounded": frozenset({"amount"}),
+    "deduction.limited": frozenset({"amount", "tax"}),
 }
 
 # The spending level's texts in the bank and the month summary (Story 3.3), none with a
@@ -1256,6 +1393,28 @@ MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "goal.bought": frozenset(),
     "goal.after_plan": frozenset(),
     "goal.before_plan": frozenset({"percent"}),
+}
+
+# The hub's spending chip (Story 6.3): its word after the amount, «−6 339 kr brukt».
+MONEY_CHIP_KEYS: tuple[str, ...] = ("chip.spending",)
+# The job view (Story 6.3): each job option's workplace and role (a key has at most two
+# parts, so `workplace.<option>` and `role.<option>`), and the hub's wage chip's word.
+WORK_TEXT_KEYS: tuple[str, ...] = (
+    *(f"workplace.{option}" for option in JOB_OPTIONS),
+    *(f"role.{option}" for option in JOB_OPTIONS),
+    "chip.wage",
+)
+# Tax (Story 6.5, rule 3), each with the placeholders its view fills: the year end's line
+# (the year's tax and wages; wages at or under the trygdeavgift's lower limit, which it
+# names; no wages), and the month summary's row title and meta line. The year end's figures
+# are live, filled by `format_kroner` as the BSU's year-end line is (AD-13's dated
+# exception).
+WORK_TAX_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "tax.year": frozenset({"amount", "wage"}),
+    "tax.none": frozenset({"wage", "limit"}),
+    "tax.no_wage": frozenset(),
+    "summary.tax": frozenset(),
+    "summary.tax_meta": frozenset(),
 }
 
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
@@ -1330,14 +1489,13 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "scene_alt",
     ),
     # Surface 08 (Story 2.6): the mirror's text alternative, «Denne måneden»'s sentence
-    # while it has no chips (`summary` for a quiet month, `summary_event` once the
-    # month's event is answered, `summary_first` in month 1 after the pengegave,
-    # `summary_last` in month 60, FR-49), and the text that stands in for the CTA once
-    # the life is completed (until Story 4.4).
+    # (`summary_first` in month 1 after the pengegave, `summary_last` in month 60, FR-49,
+    # and, Story 6.3, `summary_none` in any other month with no wage or spending chip;
+    # with one there is none, #276), and the text that stands in for the CTA once the life
+    # is completed (until Story 4.4).
     "hub": (
         "scene_alt",
-        "summary",
-        "summary_event",
+        "summary_none",
         "summary_first",
         "summary_last",
         "completed",
@@ -1389,6 +1547,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_COVER_KEYS,
         *MONEY_UNEXPECTED_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
+        *MONEY_CHIP_KEYS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1432,6 +1591,10 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # (F10: a story that adds a name to `SYSTEM_CAUSES` adds both). Every amount is a view
     # field beside the text, never a placeholder (AD-13).
     "explain": EXPLAIN_TEXT_KEYS,
+    # The job view (surface 16, Story 6.3): each job's workplace and role, and the hub's
+    # wage chip's word. Every figure (rate, hours, pay) is a view field (AD-13). Story 6.5
+    # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`).
+    "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS),
     # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
@@ -1465,6 +1628,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # A choice's month and option, and config's yearly rates; every amount and share is a
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
+    # The job view's figures are view fields beside the texts, never placeholders (AD-13);
+    # the year end's tax line fills its live figures (Story 6.5, each key's own set below).
+    "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values()),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13).
     "ending": frozenset({"amount", "threshold"}),
@@ -1494,8 +1660,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("result", "outcome.room_same"): frozenset(),
     ("result", "scene_alt"): frozenset({"marker"}),
     ("hub", "scene_alt"): frozenset({"nickname"}),
-    ("hub", "summary"): frozenset(),
-    ("hub", "summary_event"): frozenset(),
+    ("hub", "summary_none"): frozenset(),
     ("hub", "summary_first"): frozenset(),
     ("hub", "summary_last"): frozenset(),
     ("hub", "completed"): frozenset(),
@@ -1524,6 +1689,8 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{("phone", key): allowed for key, allowed in PHONE_OPTION_PLACEHOLDERS.items()},
+    **{("work", key): frozenset() for key in WORK_TEXT_KEYS},
+    **{("work", key): allowed for key, allowed in WORK_TAX_PLACEHOLDERS.items()},
     **{
         ("money", key): frozenset()
         for key in (
@@ -1539,6 +1706,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *MONEY_SPENDING_KEYS,
             *MONEY_COVER_KEYS,
             *MONEY_UNEXPECTED_KEYS,
+            *MONEY_CHIP_KEYS,
         )
     },
     ("year_end", "heading"): frozenset({"year"}),

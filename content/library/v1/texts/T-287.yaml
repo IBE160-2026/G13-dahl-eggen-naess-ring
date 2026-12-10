@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14): the rule behind the month's tax (system cause `tax`, rule 3).
+# No amount: the entry shows it. (Story 6.5.) A draft the group may polish.
+id: T-287
+version: 1
+kind: explain
+key: system.tax
+placeholders: []
+text: "Skatt regnes av lønna du får i løpet av året. Over en grense betaler du trygdeavgift, og blir lønna høy nok, også inntektsskatt. Hver måned trekkes det årets skatt har økt med."

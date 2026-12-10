@@ -22,6 +22,7 @@ from app.features.phone.engine.options import (
     OptionView,
     TakeOptionAction,
     option_state,
+    option_view,
     provide_experience_bought,
 )
 from app.features.phone.engine.view import PhonePart
@@ -359,6 +360,30 @@ def test_a_held_options_offer_isnt_proposed() -> None:
     assert [c.id for c in propose_offer_messages(free, _ctx(free, content), 3)] == ["M-041"]
     held = _state(3, goal="save_big", flags=("has_job",), offer_in=None)
     assert propose_offer_messages(held, _ctx(held, content), 3) == []
+
+
+def test_a_job_is_never_taken_or_listed_here_and_reads_held_with_its_own_line() -> None:
+    """Story 6.3: a job is taken with `work`'s `take_job`, so `take_option` refuses it and
+    the bank leaves it out; its offer's thread still shows its item, and a held job reads
+    the item's `held` line, not «Kjøpt.»."""
+    held_line = PART_TIME | {"held": "Du har en jobb."}
+    offer = offer_message("M-041", "part_time_job")
+    content = _content(offer, part_time_job=held_line)
+    free = _state(3, goal="save_big", offer_in=None)
+    assert _refused(free, "part_time_job", content) == "invalid_option"
+    assert _listed(_phone(free, content), "part_time_job") is None
+    item = content.libraries["v1"].option("part_time_job")
+    shown = option_view(free, content.libraries["v1"], config(), _ctx(free).facts, item, 3)
+    assert shown is not None and shown.status == "available"
+    working = _state(3, goal="save_big", flags=("has_job",), offer_in=None)
+    facts = _ctx(working, content).facts
+    held = option_view(working, content.libraries["v1"], config(), facts, item, 3)
+    assert held is not None
+    assert (held.status, held.status_text, held.locked) == ("taken", "Du har en jobb.", True)
+    # An item with no `held` line keeps the shared text.
+    plain = _content(offer, part_time_job=PART_TIME).libraries["v1"].option("part_time_job")
+    kept = option_view(working, content.libraries["v1"], config(), facts, plain, 3)
+    assert kept is not None and kept.status_text == "Kjøpt."
 
 
 def test_the_experiences_offer_isnt_proposed_once_it_is_bought() -> None:

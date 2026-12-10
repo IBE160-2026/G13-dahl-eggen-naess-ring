@@ -315,6 +315,26 @@ def test_a_level_change_applies_from_next_month() -> None:
     assert _money(after).spending == SpendingRecord(level="high")
 
 
+def test_the_next_spending_level_is_the_pick_else_the_level_in_use() -> None:
+    """Story 6.3: the job view's previews read the level next month spends at."""
+    state = _started(current=100)
+    assert merged_facts(state, KERNEL)["next_spending_level"] == "normal"
+    assert merged_facts(_level(state, "high"), KERNEL)["next_spending_level"] == "high"
+
+
+def test_the_spending_chip_shows_the_months_spending() -> None:
+    """Story 6.3: «−7 500 kr brukt» under «Denne måneden», before the interest chip; no
+    chip in a month that spent nothing."""
+    assert _view(_started(current=20_000)).hub.chips == []
+    after = _continue(_started(current=20_000, wage=10_000))
+    chips = _view(after).hub.chips
+    assert [(c.kind, c.amount, c.text, c.sheet) for c in chips] == [
+        ("spending", -7500, f"{MINUS}7{NBSP}500{NBSP}kr brukt", None)
+    ]
+    assert _view(after).hub.summary is None
+    assert _view(_continue(_started(current=20_000))).hub.summary == "Ingen lønn."
+
+
 def test_choosing_the_level_in_use_again_clears_the_change() -> None:
     state = _level(_level(_started(current=100), "high"), "normal")
     assert _money(state).spending == SpendingRecord(level="normal", chosen=None)

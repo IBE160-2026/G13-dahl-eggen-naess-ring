@@ -11,6 +11,8 @@ flags:
   - {name: has_car_licence, derived: true}
   - {name: borrows_car, derived: true}
   - {name: has_job, derived: true}
+  # Story 6.3 (merge of 5.4): the held flag of the full-time job's item.
+  - {name: has_full_time_job, derived: true}
   - {name: has_bsu, derived: true}
   - {name: has_card, derived: true}
   - {name: has_consumer_loan, derived: true}
@@ -90,6 +92,9 @@ placeholders:
   - option
   - goal
   - percent
+  - wage
+  - limit
+  - tax
 
 # The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
 # `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.

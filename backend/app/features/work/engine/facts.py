@@ -1,0 +1,96 @@
+"""The `work` slice's facts (AD-16, rules 8, 12 and 16; Story 6.3). Pure.
+
+Apart from `has_job`, the facts read the wage records, never the jobs, so they say what
+the income steps paid:
+
+- `has_job`: a job is held (taken and not quit), a derived flag content reads (the
+  part-time offer message blocks on it, and it is the part-time job item's held flag).
+- `has_full_time_job`: the job held is the full-time job, the derived flag that holds the
+  full-time job's item (merge of Story 5.4): `has_job` would mark the full-time offer
+  taken while a part-time job is held, which the full-time job replaces.
+- `wage_after_tax`: the open month's wage less the month's tax (Story 6.5), never below
+  0, 0 with no wage; spending is a share of it (rule 16).
+- `tax_this_year`: the tax charged in the open month's game year so far (rule 3, Story
+  6.5); the tax step has run when December's BSU step and the year end read it, so it is
+  the year's tax then. `money`'s BSU deduction is limited to it (rule 9).
+- `weekly_work_hours`: the open month's paid hours as weekly hours, exact (paid twelfths /
+  52), 0 with none; rule 12's free time reads it.
+- `average_wage_3m`: the wages of the open month and the two before / 3, exact; months with
+  none, and months before the game, count 0 (rule 8).
+- `steady_monthly_wage`: the open month's wage when all three months paid one above 0, else
+  None (rule 8's steady wage).
+
+Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
+"""
+
+from fractions import Fraction
+
+from pydantic import BaseModel
+
+from app.features.work.engine.hours import weekly_paid_hours
+from app.features.work.engine.income import wage_in
+from app.features.work.engine.jobs import held_job, work_section
+from app.features.work.engine.tax import tax_in, year_taxes
+from app.shared.engine.content_model import FULL_TIME_JOB
+from app.shared.engine.state import GameCore, section
+
+# Rule 8 reads the open month and the two before.
+WAGE_MONTHS = 3
+
+
+def _open_month(state: BaseModel) -> int:
+    return section(state, GameCore).current_month
+
+
+def has_job(state: BaseModel) -> bool:
+    """`has_job`: a job is held."""
+    return held_job(work_section(state)) is not None
+
+
+def has_full_time_job(state: BaseModel) -> bool:
+    """`has_full_time_job`: the job held is the full-time job."""
+    held = held_job(work_section(state))
+    return held is not None and held.option == FULL_TIME_JOB
+
+
+def wage_after_tax(state: BaseModel) -> int:
+    """`wage_after_tax`: the open month's wage less its tax, never below 0; 0 with none."""
+    month = _open_month(state)
+    record = wage_in(state, month)
+    if record is None:
+        return 0
+    tax = tax_in(state, month)
+    return max(record.amount - (tax.amount if tax is not None else 0), 0)
+
+
+def tax_this_year(state: BaseModel) -> int:
+    """`tax_this_year`: the tax charged in the open month's game year so far."""
+    return year_taxes(state, _open_month(state))
+
+
+def weekly_work_hours(state: BaseModel) -> Fraction:
+    """`weekly_work_hours`: the open month's paid hours as weekly hours, 0 with none."""
+    record = wage_in(state, _open_month(state))
+    return weekly_paid_hours(record.paid_twelfths) if record is not None else Fraction(0)
+
+
+def last_wages(state: BaseModel) -> list[int]:
+    """The wages of the open month and the two before, oldest first, 0 for a month with
+    none."""
+    month = _open_month(state)
+    wages = []
+    for m in range(month - WAGE_MONTHS + 1, month + 1):
+        record = wage_in(state, m)
+        wages.append(record.amount if record is not None else 0)
+    return wages
+
+
+def average_wage_3m(state: BaseModel) -> Fraction:
+    """`average_wage_3m`: the wages of the open month and the two before / 3, exact."""
+    return Fraction(sum(last_wages(state)), WAGE_MONTHS)
+
+
+def steady_monthly_wage(state: BaseModel) -> int | None:
+    """`steady_monthly_wage`: the open month's wage when all three months paid above 0."""
+    wages = last_wages(state)
+    return wages[-1] if all(amount > 0 for amount in wages) else None

@@ -10,9 +10,10 @@
   the current account holds at that point: FR-45's row `current`, which never takes it
   below 0 and never draws on savings. With no wage (`wage_after_tax` 0 until Epic 6) it
   spends nothing. It records `money.spent` every month, 0 kr included.
-- The facts: `spending_level` is the level in use; `spending_this_month` is the level of
-  the open month's spending when it spent above 0, else None, rule 12's spending row (the
-  social change is the kernel's wellbeing step, not a choice cause).
+- The facts: `spending_level` is the level in use; `next_spending_level` (Story 6.3) the
+  level next month spends at, for the job view's previews; `spending_this_month` is the
+  level of the open month's spending when it spent above 0, else None, rule 12's spending
+  row (the social change is the kernel's wellbeing step, not a choice cause).
 """
 
 from collections.abc import Mapping
@@ -97,6 +98,13 @@ def spent_this_month(state: BaseModel) -> SpentRecord | None:
 def provide_spending_level(state: BaseModel) -> SpendingLevel:
     """`spending_level`: the level in use."""
     return spending_record(state).level
+
+
+def provide_next_spending_level(state: BaseModel) -> SpendingLevel:
+    """`next_spending_level` (Story 6.3): the level next month spends at, the one picked
+    this month or else the one in use."""
+    record = spending_record(state)
+    return record.chosen if record.chosen is not None else record.level
 
 
 def provide_spending_this_month(state: BaseModel) -> SpendingLevel | None:

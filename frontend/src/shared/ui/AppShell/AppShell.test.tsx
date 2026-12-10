@@ -24,11 +24,19 @@ describe("AppShell", () => {
     expect(navs).toHaveLength(2);
     for (const nav of navs) {
       const links = within(nav).getAllByRole("link");
-      expect(links.map((link) => link.textContent?.trim())).toEqual(["Hjem", "Mobil", "Penger"]);
-      // Never a link to an area that isn't built (Story 3.1); Mobil came with Story 5.1.
-      for (const href of ["/plan", "/jobb"]) {
-        expect(links.some((link) => link.getAttribute("href") === href)).toBe(false);
-      }
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        "Hjem",
+        "Mobil",
+        "Jobb",
+        "Penger",
+      ]);
+      // Never a link to an area that isn't built (Story 3.1); Mobil came with Story 5.1
+      // and Jobb with Story 6.3.
+      expect(links.some((link) => link.getAttribute("href") === "/plan")).toBe(false);
+      expect(links.find((link) => link.textContent?.trim() === "Jobb")).toHaveAttribute(
+        "href",
+        "/jobb",
+      );
       const current = links.filter((link) => link.getAttribute("aria-current") === "page");
       expect(current).toHaveLength(1);
       expect(current[0]).toHaveTextContent("Penger");

@@ -44,8 +44,9 @@
   box-shadow: var(--elevation-cta);
 }
 
-/* The white pill with danger-red text (mockup .btn.danger), only for «Slett bruker». Locked,
-   it takes the locked colours (mockup .btn[aria-disabled]). */
+/* The white pill with danger-red text (mockup .btn.danger), only for «Slett bruker» and
+   «Si opp jobben» (DESIGN «danger»). Locked, it takes the locked colours
+   (mockup .btn[aria-disabled]). */
 .danger {
   background: var(--color-surface);
   color: var(--color-danger);

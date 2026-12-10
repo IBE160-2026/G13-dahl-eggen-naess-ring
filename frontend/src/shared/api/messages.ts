@@ -26,6 +26,14 @@ export const MOVED_MESSAGE = "Pengene er flyttet.";
 /** Before the server's message, when an amount refusal lands after the player left the
  *  screen with the field: the notice says what didn't happen. */
 export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";
+/** The job view's title and tab (EXPERIENCE word table; Story 6.3). */
+export const JOB_TITLE = "Jobb";
+/** Announced after a job is taken (Story 6.3): the job's start, from the view. */
+export function jobTakenMessage(startsText: string): string {
+  return `Du tok jobben. ${startsText}.`;
+}
+/** Announced after the player quits (Story 6.3). */
+export const JOB_QUIT_MESSAGE = "Du har sagt opp jobben.";
 /** Announced after an everyday cost is stopped from the bank (Story 3.3). */
 export function costStoppedMessage(title: string): string {
   return `${title} er stoppet.`;
