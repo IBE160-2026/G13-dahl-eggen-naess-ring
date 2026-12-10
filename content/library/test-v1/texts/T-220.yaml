@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the rule behind the year's unexpected expense (system cause
+# `unexpected_expense`, FR-24). No amount: the entry shows it. (Story 3.5.) A draft the
+# group may polish.
+id: T-220
+version: 1
+kind: explain
+key: system.unexpected_expense
+placeholders: []
+text: "Av og til kommer en uforutsett utgift. Den trekkes uansett, og sparepengene dekker det brukskontoen mangler, så langt de rekker."

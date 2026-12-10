@@ -65,6 +65,27 @@ def message_slot_key(slot: int) -> str:
     return f"selection:message:{slot}"
 
 
+def unexpected_month_key(slot: int) -> str:
+    """The `money` slice's draw of the month of the year's unexpected expense in `slot` (0
+    first), stored at the year's first month, among the year's months no earlier slot took
+    (never game month 1); the draw stores the month itself (Story 3.5, FR-24)."""
+    return f"unexpected:month:{slot}"
+
+
+def unexpected_kind_key(slot: int) -> str:
+    """The `money` slice's draw of the expense in `slot` among the expenses eligible in its
+    drawn month, sorted by content id, stored at the year's first month; the draw stores
+    the index (Story 3.5)."""
+    return f"unexpected:kind:{slot}"
+
+
+def unexpected_general_key(slot: int) -> str:
+    """The `money` slice's draw of the expense that replaces `slot`'s when it no longer
+    fits in its month (a moped sold since the draw), among the eligible expenses that
+    require no flag, sorted by content id, stored at that month (Story 3.5)."""
+    return f"unexpected:general:{slot}"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

@@ -29,6 +29,13 @@ FR-18 row of the library's config that has offer months, and its blocking flags 
 listed. `message_errors` is the library-level rule: exactly one message per goal 1
 threshold, one savings-interest message, and at most one offer message per option.
 
+An unexpected expense (Story 3.5) names a kind from `lists.yaml`'s `expense_kinds`, flags
+from `lists.yaml`, an `int` figure of the library's config as its amount, and a system
+cause from `EXPENSE_CAUSES`; its name is shown as written, so it holds no
+placeholder. `expense_errors` is the library-level rule (PRD addendum «Unexpected expense
+schema»): a library with expenses has at least one general one (no flags, every age), so
+the yearly draw and the fallback always find one. A library with none loads.
+
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
 right for every nickname the rules allow; texts say «du» or «din» instead.
@@ -44,6 +51,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
+    EXPENSE_CAUSES,
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
     GOAL_THRESHOLDS,
@@ -55,6 +63,7 @@ from app.shared.engine.content_model import (
     DrawnArrival,
     EffectRef,
     Event,
+    Expense,
     GiftEvent,
     GoalThresholdArrival,
     LibraryManifest,
@@ -75,7 +84,15 @@ EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
 
 Kind = Literal[
-    "config_manifest", "figures", "library_manifest", "lists", "event", "text", "room", "message"
+    "config_manifest",
+    "figures",
+    "library_manifest",
+    "lists",
+    "event",
+    "text",
+    "room",
+    "message",
+    "expense",
 ]
 
 MODELS: dict[Kind, type[BaseModel]] = {
@@ -86,6 +103,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "text": TextItem,
     "room": RoomState,
     "message": Message,
+    "expense": Expense,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -718,6 +736,54 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     return errors
 
 
+def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
+    """The kind and the flags are in `lists.yaml`, the amount is an `int` figure of the
+    config above 0 kr, the cause is an expense cause, and the name is shown as written."""
+    errors = []
+    lists = ctx.lists
+    if lists is not None:
+        if item.kind not in lists.expense_kinds:
+            errors.append(f"kind: {item.kind!r} isn't an expense kind in lists.yaml")
+        for where, names in (
+            ("requires_flags", item.requires_flags),
+            ("blocks_flags", item.blocks_flags),
+        ):
+            errors += [
+                f"{where}: {name!r} isn't a flag in lists.yaml"
+                for name in names
+                if name not in lists.flag_names
+            ]
+    if item.amount not in ConfigFigures.model_fields:
+        errors.append(f"amount: {item.amount!r} isn't a figure in the config")
+    elif ctx.figures is not None:
+        value = getattr(ctx.figures, item.amount).value
+        if isinstance(value, bool) or not isinstance(value, int):
+            errors.append(f"amount: {item.amount!r} isn't a figure of whole kroner")
+        elif value <= 0:
+            errors.append(f"amount: {item.amount!r} must be above 0 kr")
+    if item.cause not in EXPENSE_CAUSES:
+        allowed = ", ".join(sorted(EXPENSE_CAUSES))
+        errors.append(f"cause: {item.cause!r} isn't an expense cause ({allowed})")
+    for token in PLACEHOLDER.findall(item.text):
+        errors.append(
+            f"text: an expense's name is shown as written, "
+            f"so it can't use {{{_placeholder_name(token)}}}"
+        )
+    return errors
+
+
+def expense_errors(expenses: Mapping[str, Expense]) -> list[str]:
+    """The library-level expense rule (Story 3.5): a library with expenses has at least one
+    with no flags whose age range is the whole game, so the yearly draw and the fallback
+    for an expense that no longer fits always find one."""
+    if not expenses or any(expense.is_general for expense in expenses.values()):
+        return []
+    return [
+        "the library has no general expense (no requires_flags or blocks_flags, age "
+        "15y0m-19y11m); a library with expenses needs one"
+    ]
+
+
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound
 # keeps a content slip from making the check explode.
 ROOM_MAX_LAYER_FLAGS = 10
@@ -798,5 +864,8 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Message):
         errors += _message_errors(item, ctx.lists, ctx.figures)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, Expense):
+        errors += _expense_errors(item, ctx)
         errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

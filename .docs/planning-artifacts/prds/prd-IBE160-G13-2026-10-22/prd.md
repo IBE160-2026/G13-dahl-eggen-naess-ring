@@ -1011,6 +1011,7 @@ Unexpected expenses come up at random, such as a broken phone screen, a moped se
 - **How often:** one unexpected expense per in-game year by default, in a drawn month, of a kind that fits the player then. The number, amounts, and conditions are configuration. Month 1 is never drawn, so the pengegave always comes before any expense (FR-11).
 - An expense tied to something the player owns, such as a moped service or repair, is drawn only while they own it.
 - An unexpected expense is a deduction, not an event, so it doesn't use an active month. If it pushes the current account below NOK 0, rule 8 starts a crisis month where the player can respond.
+- (2026-12-10, Story 3.5) A year's month and kind are planned the first time a month of that year opens. A game saved before Story 3.5 and opened mid-year plans that year late, so it may miss that year's expense when the drawn month has already passed; missed months are never charged back, as for costs (#338).
 
 #### FR-25: Consumer loans
 

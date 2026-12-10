@@ -363,3 +363,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
   summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None.
   evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.
+
+## Deferred from: code review of spec-3-5-meet-unexpected-expenses.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-5-meet-unexpected-expenses.md`
+  summary: For Story 9.4 (FR-57 upcoming costs): a planned unexpected expense is drawn ahead of its month but is meant to be unexpected, so 9.4 must decide whether it is listed among next month's known costs.
+  evidence: Review of Story 3.5, 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an `out/unexpected` charge not listed breaks it, and listing it removes the surprise FR-24 teaches. Settled by 9.4 leaving `out/unexpected` out of that test, or by a UX decision to list it.

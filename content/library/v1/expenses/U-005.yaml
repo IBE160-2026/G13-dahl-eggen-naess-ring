@@ -1,0 +1,11 @@
+# Unexpected expense (FR-24, Story 3.5). A moped repair, drawn only while the player
+# owns a moped (Rule Set «Moped repairs»).
+# Charged once in its drawn month at rule 1's step, under system:unexpected_expense.
+id: U-005
+version: 1
+kind: moped_repair
+amount: price_moped_drive_belt
+age: {from: 16y0m, to: 19y11m}
+requires_flags: [owns_moped]
+cause: unexpected_expense
+text: "Ny drivreim"

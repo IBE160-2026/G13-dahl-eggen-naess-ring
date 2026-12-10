@@ -242,3 +242,27 @@ def test_repo_room_has_v1s_three_layers_with_their_states() -> None:
         "phone": ["whole", "cracked", "used"],
     }
     assert {"phone_cracked", "phone_used"} <= library.lists.flag_names - library.lists.derived_flags
+
+
+def test_repo_expenses_are_v1s_five_with_a_general_one_and_none_in_test_v1() -> None:
+    """Spec 3.5: v1 has the phone screen for every age and the moped's four from 16 while
+    the player owns one, each priced by a config figure; test-v1 has none, so the CI users
+    replay the worked examples' figures."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    library = content.libraries["v1"]
+    figures = content.configs[library.manifest.config].figures
+    named = {
+        id: (e.kind, getattr(figures, e.amount).value, e.requires_flags, e.text)
+        for id, e in library.expenses.items()
+    }
+    assert named == {
+        "U-001": ("phone_screen", 2500, [], "Mobilskjermen knuste"),
+        "U-002": ("moped_service", 2900, ["owns_moped"], "Mopedservice"),
+        "U-003": ("moped_repair", 1700, ["owns_moped"], "Nytt dekk på mopeden"),
+        "U-004": ("moped_repair", 800, ["owns_moped"], "Nye bremseklosser"),
+        "U-005": ("moped_repair", 800, ["owns_moped"], "Ny drivreim"),
+    }
+    assert [id for id, e in library.expenses.items() if e.is_general] == ["U-001"]
+    assert {e.cause for e in library.expenses.values()} == {"unexpected_expense"}
+    assert figures.unexpected_expenses_per_year.value == 1
+    assert content.libraries["test-v1"].expenses == {}

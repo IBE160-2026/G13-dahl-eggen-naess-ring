@@ -9,12 +9,15 @@ check and `cli content fingerprint` use it. `effects` is the kernel's effect tab
 name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
-`events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1) and
-`messages/<id>.yaml` (Story 5.1), one file per item with the file stem equal to the item
-id. `room/` may be left out by a library with no room layers. A library holds exactly one
-gift event (`type: gift`), each room layer exactly one state for every combination of its
-flags, and `messages/` exactly one message per goal 1 threshold and one savings-interest
-message (Story 5.2); all are checked here so startup fails, never a request.
+`events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1),
+`messages/<id>.yaml` (Story 5.1) and `expenses/<id>.yaml` (Story 3.5), one file per item
+with the file stem equal to the item id. `room/` may be left out by a library with no room
+layers, and `expenses/` by a library with no unexpected expenses (the engine then charges
+none). A library holds exactly one gift event (`type: gift`), each room layer exactly one
+state for every combination of its flags, `messages/` exactly one message per goal 1
+threshold and one savings-interest message (Story 5.2), and `expenses/`, when it has any,
+at least one general expense (no flags, every age); all are checked here so startup fails,
+never a request.
 """
 
 from collections.abc import Iterable
@@ -29,6 +32,7 @@ from app.shared.content.check import (
     EffectHandlers,
     Kind,
     check_item,
+    expense_errors,
     gift_count_errors,
     message_errors,
     missing_text_keys,
@@ -43,6 +47,7 @@ from app.shared.engine.content_model import (
     ConfigVersion,
     ContentSet,
     Event,
+    Expense,
     GiftEvent,
     LibraryManifest,
     LibraryVersion,
@@ -54,7 +59,15 @@ from app.shared.engine.content_model import (
 )
 
 CONFIG_FILES = {"manifest.yaml", "figures.yaml"}
-LIBRARY_ENTRIES = {"manifest.yaml", "lists.yaml", "events", "texts", "room", "messages"}
+LIBRARY_ENTRIES = {
+    "manifest.yaml",
+    "lists.yaml",
+    "events",
+    "texts",
+    "room",
+    "messages",
+    "expenses",
+}
 # Files the OS or an editor leaves behind; never content.
 OS_FILES = {"thumbs.db", "desktop.ini"}
 
@@ -278,6 +291,12 @@ def _load_library(
         _item_files(collector, message_folder, "a message") if message_folder.is_dir() else []
     )
     message_raws = {path: collector.read(path) for path in message_files}
+    # Optional (Story 3.5): a library with no `expenses/` charges no unexpected expense.
+    expense_folder = folder / "expenses"
+    expense_files = (
+        _item_files(collector, expense_folder, "an expense") if expense_folder.is_dir() else []
+    )
+    expense_raws = {path: collector.read(path) for path in expense_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
     ctx = CheckContext(
@@ -292,6 +311,7 @@ def _load_library(
     texts: list[TextItem] = _checked_items(collector, "text", text_raws, ctx)
     room: list[RoomState] = _checked_items(collector, "room", room_raws, ctx)
     messages: list[Message] = _checked_items(collector, "message", message_raws, ctx)
+    expenses: list[Expense] = _checked_items(collector, "expense", expense_raws, ctx)
     # Counted only when every event parsed, so a broken gift file isn't also "no gift".
     if (folder / "events").is_dir() and len(ctx.events) == len(event_raws):
         collector.add(folder / "events", gift_count_errors(ctx.events))
@@ -305,6 +325,10 @@ def _load_library(
     message_parsed = _parsed("message", message_raws, Message, effects)
     if len(message_parsed) == len(message_raws):
         collector.add(message_folder, message_errors(message_parsed))
+    # Checked only when every expense parsed, so a broken file isn't also a missing one.
+    expense_parsed = _parsed("expense", expense_raws, Expense, effects)
+    if len(expense_parsed) == len(expense_raws):
+        collector.add(expense_folder, expense_errors(expense_parsed))
 
     if not isinstance(manifest, LibraryManifest) or lists is None:
         return None
@@ -312,11 +336,13 @@ def _load_library(
     texts.sort(key=lambda text: text.id)
     room.sort(key=lambda state: state.id)
     messages.sort(key=lambda message: message.id)
+    expenses.sort(key=lambda expense: expense.id)
     items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
     items += [("event", event.id, event) for event in events]
     items += [("text", text.id, text) for text in texts]
     items += [("room", state.id, state) for state in room]
     items += [("message", message.id, message) for message in messages]
+    items += [("expense", expense.id, expense) for expense in expenses]
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
@@ -330,6 +356,7 @@ def _load_library(
         texts={text.id: text for text in texts},
         room={state.id: state for state in room},
         messages={message.id: message for message in messages},
+        expenses={expense.id: expense for expense in expenses},
         fingerprint=computed,
     )
 

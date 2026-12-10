@@ -1,0 +1,10 @@
+# «Hvorfor?» (surface 14): the short label of an interest share for the system cause
+# `unexpected_expense`. The key exists because every system cause needs a `share.<name>`
+# text (F10, `EXPLAIN_SHARE_KEYS`); this cause never holds a share, since an expense only
+# takes money out. (Story 3.5.) A draft the group may polish.
+id: T-221
+version: 1
+kind: explain
+key: share.unexpected_expense
+placeholders: []
+text: "Uforutsett utgift"

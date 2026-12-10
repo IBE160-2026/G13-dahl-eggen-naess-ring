@@ -28,7 +28,7 @@ from app.shared.tests.engine_fixtures import (
     money,
     monthly_cost,
 )
-from tests.content_fixtures import EFFECTS, Tree, message, option, room_state, text
+from tests.content_fixtures import EFFECTS, Tree, expenses, message, option, room_state, text
 
 DB = "postgresql://u:p@localhost:5432/lifemode"
 
@@ -1403,3 +1403,124 @@ def test_an_events_sender_text_uses_only_the_nickname_and_the_month(tree: Tree) 
         "library/v1/events/E-002.yaml: sender.text: the phone's copy can't use {amount} "
         "(allowed: month, nickname)"
     ]
+
+
+# --- unexpected expenses (Story 3.5; PRD addendum «Unexpected expense schema») ------------
+
+
+def test_expenses_load_in_id_order_with_their_lookup(tree: Tree) -> None:
+    tree.library["expenses"] = expenses()
+    items = tree.library["expenses"]
+    tree.library["expenses"] = {"U-009": items["U-005"] | {"id": "U-009"}, **items}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert list(library.expenses) == ["U-001", "U-002", "U-003", "U-004", "U-005", "U-009"]
+    assert library.expense("U-002").text == "Mopedservice"
+    assert library.expense("U-001").is_general
+    assert not library.expense("U-002").is_general
+    with pytest.raises(ContentIdMissing, match="expense U-404"):
+        library.expense("U-404")
+
+
+def test_a_library_with_no_expenses_loads_with_none(tree: Tree) -> None:
+    """test-v1 and the test fixtures have no `expenses/`: the engine then charges none."""
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.expenses == {}
+
+
+def test_an_expense_change_changes_the_fingerprint_and_a_name_change_doesnt(tree: Tree) -> None:
+    tree.library["expenses"] = expenses()
+    before = load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+    tree.library["expenses"]["U-001"]["text"] = "Skjermen knuste"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
+    tree.library["expenses"]["U-001"]["amount"] = "price_cinema"
+    assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_an_expense_names_a_listed_kind_and_flag_a_figure_and_a_system_cause(tree: Tree) -> None:
+    tree.library["expenses"] = expenses()
+    items = tree.library["expenses"]
+    items["U-002"] |= {"kind": "car_repair", "requires_flags": ["owns_car"]}
+    items["U-003"] |= {"amount": "price_nothing", "cause": "bad_luck"}
+    items["U-004"] |= {"amount": "savings_interest_rate"}
+    items["U-005"] |= {"text": "Ny drivreim til {nickname}"}
+    assert errors_of(tree) == [
+        "library/v1/expenses/U-002.yaml: kind: 'car_repair' isn't an expense kind in lists.yaml",
+        "library/v1/expenses/U-002.yaml: requires_flags: 'owns_car' isn't a flag in lists.yaml",
+        "library/v1/expenses/U-003.yaml: amount: 'price_nothing' isn't a figure in the config",
+        "library/v1/expenses/U-003.yaml: cause: 'bad_luck' isn't an expense cause "
+        "(unexpected_expense)",
+        "library/v1/expenses/U-004.yaml: amount: 'savings_interest_rate' isn't a figure of "
+        "whole kroner",
+        "library/v1/expenses/U-005.yaml: text: an expense's name is shown as written, so it "
+        "can't use {nickname}",
+    ]
+
+
+def test_an_expenses_schema_and_id_are_checked(tree: Tree) -> None:
+    tree.library["expenses"] = expenses()
+    items = tree.library["expenses"]
+    items["U-002"]["id"] = "U-02"
+    items["U-003"]["blocks_flags"] = ["owns_moped"]
+    items["U-004"]["text"] = "Bremser til 800 kr"
+    items["U-005"]["id"] = "U-006"
+    errors = errors_of(tree)
+    assert errors[0].startswith("library/v1/expenses/U-002.yaml: id: ")
+    assert errors[1] == (
+        "library/v1/expenses/U-003.yaml: (top): a flag can't be both required and blocking"
+    )
+    assert errors[2].startswith(
+        "library/v1/expenses/U-004.yaml: text: game text can't write an amount ('800 kr')"
+    )
+    assert errors[3] == (
+        "library/v1/expenses/U-005.yaml: id: 'U-006' doesn't match the file name 'U-005'"
+    )
+    assert len(errors) == 4
+
+
+def test_a_library_with_expenses_needs_a_general_one(tree: Tree) -> None:
+    """PRD addendum: at least one expense needs no flags and fits every age, so the draw
+    and the fallback always find one."""
+    tree.library["expenses"] = expenses()
+    tree.library["expenses"]["U-001"]["age"] = {"from": "16y0m", "to": "19y11m"}
+    assert errors_of(tree) == [
+        "library/v1/expenses: the library has no general expense (no requires_flags or "
+        "blocks_flags, age 15y0m-19y11m); a library with expenses needs one"
+    ]
+    tree.library["expenses"]["U-001"]["age"] = {"from": "15y0m", "to": "19y11m"}
+    tree.library["expenses"]["U-001"]["blocks_flags"] = ["owns_moped"]
+    assert len(errors_of(tree)) == 1
+
+
+@pytest.mark.parametrize("per_year", [-1, 12])
+def test_unexpected_expenses_per_year_is_0_to_11(tree: Tree, per_year: int) -> None:
+    tree.configs["v1"]["figures"]["unexpected_expenses_per_year"]["value"] = per_year
+    errors = errors_of(tree)
+    assert errors[0] == "config/v1/figures.yaml: (top): unexpected_expenses_per_year must be 0-11"
+
+
+def test_an_expenses_amount_is_above_0_kr(tree: Tree) -> None:
+    """A price of 0 kr is a valid figure (a negative one fails the config itself), but an
+    expense of 0 kr would charge nothing."""
+    tree.library["expenses"] = expenses()
+    tree.configs["v1"]["figures"]["price_moped_tyre"]["value"] = 0
+    assert errors_of(tree)[-1] == (
+        "library/v1/expenses/U-003.yaml: amount: 'price_moped_tyre' must be above 0 kr"
+    )
+
+
+@pytest.mark.parametrize("cause", ["pengegave", "savings_cover"])
+def test_an_expense_books_only_under_an_expense_cause(tree: Tree, cause: str) -> None:
+    """Another rule's system cause would book the expense as that rule."""
+    tree.library["expenses"] = expenses()
+    tree.library["expenses"]["U-002"]["cause"] = cause
+    assert errors_of(tree) == [
+        f"library/v1/expenses/U-002.yaml: cause: {cause!r} isn't an expense cause "
+        "(unexpected_expense)"
+    ]
+
+
+def test_an_expense_kind_listed_twice_fails(tree: Tree) -> None:
+    tree.library["lists"]["expense_kinds"].append("phone_screen")
+    assert errors_of(tree)[0] == (
+        "library/v1/lists.yaml: (top): expense kind 'phone_screen' is listed twice"
+    )

@@ -15,6 +15,10 @@ The phone (Story 5.1) has v1's senders, the inbox's two headings and messages in
 wording (`MESSAGES`): two drawn ones, the bank's savings-interest and four goal 1
 threshold messages with an amount parameter, which the message stores when it arrives,
 and one drawn from 18 (Story 5.2).
+
+The unexpected expenses (Story 3.5) mirror v1's `expenses/` (`EXPENSES`, with v1's prices in
+`EXPENSE_PRICES`), but `library()` has none unless a test passes them, as test-v1 has none:
+the engine then plans and charges no expense.
 """
 
 import re
@@ -34,6 +38,7 @@ from app.shared.engine.content_model import (
     ConfigManifest,
     ConfigVersion,
     ContentSet,
+    Expense,
     LibraryManifest,
     LibraryVersion,
     Lists,
@@ -66,6 +71,15 @@ PRICES: dict[str, int] = {
 
 # The licence prices the FR-18 table cites, as in config v1 (Story 4.1).
 LICENCE_PRICES: dict[str, int] = {"price_moped_licence": 12000, "price_car_licence": 32500}
+
+# The unexpected expenses' prices, as in config v1 (Story 3.5).
+EXPENSE_PRICES: dict[str, int] = {
+    "price_phone_screen": 2500,
+    "price_moped_service": 2900,
+    "price_moped_tyre": 1700,
+    "price_moped_brake_pads": 800,
+    "price_moped_drive_belt": 800,
+}
 
 
 def _gift_option(text: str, stress: int, social: int, result: str, marker: str, **kind: Any):
@@ -258,6 +272,8 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "summary.bills", "Nå betaler du regningene selv."),
     # The automatic transfer's summary line (Story 3.4).
     ("money", "summary.cover", "Brukskontoen hadde ikke nok."),
+    # The unexpected expense's summary line (Story 3.5).
+    ("money", "summary.unexpected", "Slikt skjer."),
     # The life-goal card (Story 3.6).
     ("money", "goal.heading", "Livsmål: {goal}"),
     ("money", "goal.saved", "Spart"),
@@ -415,6 +431,37 @@ MESSAGES: dict[str, dict[str, Any]] = {
         "Gratulerer med 18!",
         drawn(once=True, age={"from": "18y0m", "to": "19y11m"}),
     ),
+}
+
+
+def expense(
+    id: str, kind: str, amount: str, text: str, *, age_from: str = "15y0m", **flags: list[str]
+) -> dict[str, Any]:
+    """An unexpected expense (Story 3.5) under `system:unexpected_expense`."""
+    return {
+        "id": id,
+        "version": 1,
+        "kind": kind,
+        "amount": amount,
+        "age": {"from": age_from, "to": "19y11m"},
+        **flags,
+        "cause": "unexpected_expense",
+        "text": text,
+    }
+
+
+# v1's unexpected expenses (Story 3.5): the phone screen for every age with no flags, and the
+# moped's service and three repairs from 16 while the player owns one.
+EXPENSE_KINDS: list[str] = ["phone_screen", "moped_service", "moped_repair"]
+_MOPED: dict[str, Any] = {"age_from": "16y0m", "requires_flags": ["owns_moped"]}
+EXPENSES: dict[str, dict[str, Any]] = {
+    "U-001": expense("U-001", "phone_screen", "price_phone_screen", "Mobilskjermen knuste"),
+    "U-002": expense("U-002", "moped_service", "price_moped_service", "Mopedservice", **_MOPED),
+    "U-003": expense("U-003", "moped_repair", "price_moped_tyre", "Nytt dekk på mopeden", **_MOPED),
+    "U-004": expense(
+        "U-004", "moped_repair", "price_moped_brake_pads", "Nye bremseklosser", **_MOPED
+    ),
+    "U-005": expense("U-005", "moped_repair", "price_moped_drive_belt", "Ny drivreim", **_MOPED),
 }
 
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
@@ -677,6 +724,7 @@ WELLBEING_CHANGES: dict[str, int] = {
 _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
+    **EXPENSE_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -707,6 +755,7 @@ _VALUES: dict[str, Any] = {
     "messages_per_month": 3,
     "info_messages_per_month": 1,
     "interest_message_threshold": 50,
+    "unexpected_expenses_per_year": 1,
 }
 
 
@@ -744,6 +793,7 @@ def library(
     *,
     frozen: bool = False,
     gift: dict[str, Any] | None = None,
+    expenses: dict[str, dict[str, Any]] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
@@ -795,11 +845,15 @@ def library(
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),
             room_layers=list(ROOM_LAYERS),
+            expense_kinds=list(EXPENSE_KINDS),
         ),
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,
         room=room_states(),
         messages={id: Message.model_validate(raw) for id, raw in MESSAGES.items()},
+        expenses={
+            id: Expense.model_validate(deepcopy(raw)) for id, raw in (expenses or {}).items()
+        },
         fingerprint="0" * 64,
     )
 

@@ -1,6 +1,6 @@
 # The fixed lists (PRD addendum «Fixed lists»). The content check fails on any name
-# that isn't here. Later stories add activity kinds, expense kinds, crisis actions, open
-# option kinds and conditions.
+# that isn't here. Later stories add activity kinds, crisis actions, open option kinds
+# and conditions.
 
 # Derived flags mirror a typed fact (belongings, licences, job, BSU, card, loans):
 # content may require or block them, never set or clear them (AD-16).
@@ -115,3 +115,9 @@ effect_kinds:
 # the room's text alternative names them. Each layer's states are in `room/`, and the
 # content check wants exactly one state for every combination of the flags they name.
 room_layers: [moped, licence, phone]
+
+# The unexpected expenses' kinds (FR-24, Story 3.5). Each expense in `expenses/` names
+# one, and the content check fails on any other.
+# test-v1 has no `expenses/` (the CI users replay the worked examples, which charge no
+# unexpected expense unless stated); the list is here for the schema only.
+expense_kinds: [phone_screen, moped_service, moped_repair]

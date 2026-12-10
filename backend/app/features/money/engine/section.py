@@ -1,4 +1,4 @@
-"""The `money` slice's section of the state (AD-21, Stories 3.1, 3.2 and 3.3). Pure."""
+"""The `money` slice's section of the state (AD-21, Stories 3.1, 3.2, 3.3 and 3.5). Pure."""
 
 from decimal import Decimal
 
@@ -83,10 +83,30 @@ class BillsRecord(BaseModel):
     amount: int
 
 
+class UnexpectedRecord(BaseModel):
+    """One planned unexpected expense (FR-24, Story 3.5): the game year it belongs to
+    (`ledger.year_of`, from 0: year 0 is the first game year, months 1-12, which the
+    spec and docs call «year 1»), its slot in that year (0 first), the month drawn for it and the
+    expense drawn for it when the year was planned. Once its month opens, `charged` is the
+    id of the expense charged (the planned one, or a general one when the planned one no
+    longer fits) and `amount` its kroner; a record whose month passed before it was
+    planned stays uncharged."""
+
+    model_config = ConfigDict(frozen=True)
+
+    year: int
+    slot: int
+    month: int
+    expense: str
+    charged: str | None = None
+    amount: int = 0
+
+
 class MoneySection(BaseModel):
-    """The interest step's last record, the BSU's record, the spending level, and what the
-    spending and fixed-cost steps did last. Every field has a default, so a document from
-    before Story 3.1, 3.2 or 3.3 loads with no upgrade step (AD-21)."""
+    """The interest step's last record, the BSU's record, the spending level, what the
+    spending and fixed-cost steps did last, and the unexpected expenses planned (Story
+    3.5) with the game years planned. Every field has a default, so a document from before
+    Story 3.1, 3.2, 3.3 or 3.5 loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -95,3 +115,7 @@ class MoneySection(BaseModel):
     spending: SpendingRecord = SpendingRecord()
     spent: SpentRecord | None = None
     bills: BillsRecord | None = None
+    # Every year's planned expenses, oldest first, and the game years already planned
+    # (a year whose draw found no eligible expense has no record but is still planned).
+    unexpected: tuple[UnexpectedRecord, ...] = ()
+    unexpected_years: tuple[int, ...] = ()

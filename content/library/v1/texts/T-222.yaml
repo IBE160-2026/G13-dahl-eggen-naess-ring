@@ -1,0 +1,8 @@
+# Hjem's month summary «Hva gikk pengene til?»: the line under the month's unexpected
+# expense (FR-24, UX-DR29). (Story 3.5.) A draft the group may polish.
+id: T-222
+version: 1
+kind: money
+key: summary.unexpected
+placeholders: []
+text: "En uforutsett utgift. Slikt skjer, og en buffer på sparekontoen tar støyten."

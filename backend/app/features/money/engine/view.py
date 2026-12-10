@@ -1,4 +1,4 @@
-"""The `money` slice's view (AD-13, Stories 3.1-3.3 and 3.6): the `bank` part, the hub's
+"""The `money` slice's view (AD-13, Stories 3.1-3.6): the `bank` part, the hub's
 interest chip, the month summary's rows and the year end's expected BSU deduction. Pure.
 
 `bank` is surface 17: the current account and savings with engine-formatted amounts, the
@@ -50,8 +50,13 @@ Story 3.4 adds the automatic transfer from savings that covers a payment (FR-45)
 entry is kind `savings_cover` («Flyttet fra sparekontoen»), a move apart from the
 player's own «Til brukskonto».
 
+Story 3.5 adds the year's unexpected expense (FR-24): its `out/unexpected` entry is named
+by the expense charged in the open month («Mobilskjermen knuste»), or by
+`entry.out_unexpected` when the library lacks it.
+
 The `hub_summary` rows are «Hva gikk pengene til?» (UX-DR29): the month's spending with
-the level's examples, the month's `out/costs` with their names, the month's automatic
+the level's examples, the month's `out/costs` with their names, the month's unexpected
+expense by its name (Story 3.5, with «summary.unexpected»), the month's automatic
 transfers from savings summed in one row (Story 3.4, key `move`, unsigned, with «Brukskontoen
 hadde ikke nok.»), and, in the month the player turns `own_bills_age`, the bills line. A
 row with nothing to say is left out.
@@ -107,6 +112,7 @@ from app.features.money.engine.transfer import (
     TransferSource,
     transfer_max,
 )
+from app.features.money.engine.unexpected import charged_this_month
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import (
     ConfigVersion,
@@ -179,6 +185,8 @@ COSTS_ROW_ID = "money.costs"
 BILLS_ROW_ID = "money.bills"
 # The automatic transfers from savings (Story 3.4).
 COVER_ROW_ID = "money.cover"
+# The year's unexpected expense (Story 3.5).
+UNEXPECTED_ROW_ID = "money.unexpected"
 COVER_CAUSE = system_cause(SAVINGS_COVER)
 # A cost entry's kind by its system cause; any other cost is `out_costs` (Story 3.3).
 COST_KINDS: dict[str, str] = {MOBILE_CAUSE: "cost_mobile", TRANSPORT_CAUSE: "cost_transport"}
@@ -414,7 +422,23 @@ def _entry_text(library: LibraryVersion, entry: LedgerEntry, key: EntryKey) -> s
         return ENTRY_FALLBACK[key]
 
 
-def _entry_view(library: LibraryVersion, entry: LedgerEntry, id: str) -> EntryView:
+def _unexpected_name(state: BaseModel, library: LibraryVersion) -> str | None:
+    """The name of the expense charged in the open month; None with none, or when the
+    library lacks it."""
+    record = charged_this_month(state)
+    if record is None or record.charged is None:
+        return None
+    try:
+        return library.expense(record.charged).text
+    except ContentIdMissing:
+        return None
+
+
+def _entry_view(
+    library: LibraryVersion, entry: LedgerEntry, id: str, unexpected: str | None = None
+) -> EntryView:
+    """The entry's row; an `out/unexpected` entry is named `unexpected`, the open month's
+    expense, when given (Story 3.5)."""
     if entry.flow_class == "internal":
         return EntryView(
             id=id,
@@ -431,11 +455,14 @@ def _entry_view(library: LibraryVersion, entry: LedgerEntry, id: str) -> EntryVi
         signed, key = entry.amount, "in"
     else:
         signed, key = -entry.amount, "out"
+    text = _entry_text(library, entry, key)
+    if (entry.flow_class, entry.part) == ("out", "unexpected") and unexpected is not None:
+        text = unexpected
     return EntryView(
         id=id,
         key=key,
         kind=entry_kind(entry),
-        text=_entry_text(library, entry, key),
+        text=text,
         amount=signed,
         amount_text=format_signed_kroner(signed),
     )
@@ -811,11 +838,12 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
     # the copy's own `merged_facts` to `progress` for the after figure (`_life_goal` uses
     # `vctx.facts` for both today). Until then nothing is planned, so it is the state.
     after = state
+    unexpected = _unexpected_name(state, library)
     return BankPart(
         accounts=accounts,
         life_goal=_life_goal(vctx, state, after, library, config),
         entries=[
-            _entry_view(library, entry, entry_id(book.month, index))
+            _entry_view(library, entry, entry_id(book.month, index), unexpected)
             for index, entry in reversed(list(enumerate(book.entries)))
         ],
         entries_empty=_text(library, "entries_empty"),
@@ -933,6 +961,25 @@ def build_costs_row(vctx: ViewContext) -> MonthSummaryRow | None:
         amount=-total,
         amount_text=format_kroner(-total),
         meta=", ".join(names),
+    )
+
+
+def build_unexpected_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The open month's unexpected expense (FR-24, Story 3.5): its name and amount, with
+    the summary's line; none in a month with no expense charged."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    record = charged_this_month(state)
+    if record is None:
+        return None
+    name = _unexpected_name(state, library) or _text(library, "entry.out_unexpected")
+    return MonthSummaryRow(
+        id=UNEXPECTED_ROW_ID,
+        title=name,
+        amount=-record.amount,
+        amount_text=format_kroner(-record.amount),
+        meta=_text(library, "summary.unexpected"),
     )
 
 

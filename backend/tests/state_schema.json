@@ -766,7 +766,7 @@
         "type": "object"
       },
       "MoneySection": {
-        "description": "The interest step's last record, the BSU's record, the spending level, and what the\nspending and fixed-cost steps did last. Every field has a default, so a document from\nbefore Story 3.1, 3.2 or 3.3 loads with no upgrade step (AD-21).",
+        "description": "The interest step's last record, the BSU's record, the spending level, what the\nspending and fixed-cost steps did last, and the unexpected expenses planned (Story\n3.5) with the game years planned. Every field has a default, so a document from before\nStory 3.1, 3.2, 3.3 or 3.5 loads with no upgrade step (AD-21).",
         "properties": {
           "bills": {
             "anyOf": [
@@ -818,6 +818,22 @@
               }
             ],
             "default": null
+          },
+          "unexpected": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/UnexpectedRecord"
+            },
+            "title": "Unexpected",
+            "type": "array"
+          },
+          "unexpected_years": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unexpected Years",
+            "type": "array"
           }
         },
         "title": "MoneySection",
@@ -1142,6 +1158,52 @@
           "version"
         ],
         "title": "StoredItem",
+        "type": "object"
+      },
+      "UnexpectedRecord": {
+        "description": "One planned unexpected expense (FR-24, Story 3.5): the game year it belongs to\n(`ledger.year_of`, from 0: year 0 is the first game year, months 1-12, which the\nspec and docs call «year 1»), its slot in that year (0 first), the month drawn for it and the\nexpense drawn for it when the year was planned. Once its month opens, `charged` is the\nid of the expense charged (the planned one, or a general one when the planned one no\nlonger fits) and `amount` its kroner; a record whose month passed before it was\nplanned stays uncharged.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "charged": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Charged"
+          },
+          "expense": {
+            "title": "Expense",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "slot",
+          "month",
+          "expense"
+        ],
+        "title": "UnexpectedRecord",
         "type": "object"
       },
       "WellbeingSection": {
