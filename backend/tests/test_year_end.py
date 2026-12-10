@@ -107,7 +107,8 @@ def test_a_quiet_december_shows_the_year_end_with_the_moped_licence_teaser(
     # The money is the ledger's year sum: January-November closed, December open.
     totals = year_totals(state, 12)
     money_in = sum(totals.get("in", {}).values())
-    money_out = sum(totals.get("out", {}).values())
+    # Out is `out` and `tax` (review after merge, 2026-12-10).
+    money_out = sum(totals.get("out", {}).values()) + sum(totals.get("tax", {}).values())
     # The saved gift earns interest on savings (Story 3.1), so the interest chip shows.
     earned = totals["interest"]["earned"]
     assert earned > 0
@@ -224,7 +225,10 @@ def test_the_chips_sum_this_years_months_and_show_interest_only_above_0(kernel: 
     closed = [
         # Last year's December doesn't count.
         ClosedMonth(month=12, totals={"in": {"wage": 999}, "interest": {"earned": 99}}),
-        ClosedMonth(month=13, totals={"in": {"wage": 1000}, "out": {"spending": 400}}),
+        ClosedMonth(
+            month=13,
+            totals={"in": {"wage": 1000}, "out": {"spending": 400}, "tax": {"tax": 25}},
+        ),
         ClosedMonth(
             month=14, totals={"in": {"other": 500}, "interest": {"earned": 57, "charged": 9}}
         ),
@@ -236,7 +240,8 @@ def test_the_chips_sum_this_years_months_and_show_interest_only_above_0(kernel: 
     assert end is not None
     assert [(c.kind, c.amount, c.text) for c in end.chips] == [
         ("in", 1500, "+1 500 kr inn"),
-        ("out", -493, "−493 kr ut"),
+        # The tax on the wage is money out too (review after merge, 2026-12-10).
+        ("out", -518, "−518 kr ut"),
         ("interest", 57, "+57 kr i rente"),
     ]
 

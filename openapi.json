@@ -4474,7 +4474,7 @@
           "interest_charged"
         ],
         "title": "YearFigures",
-        "description": "A month's money, or the year's so far: the flow classes' sums (AD-9)."
+        "description": "A month's money, or the year's so far: the flow classes' sums (AD-9). `money_out`\nis `out` and `tax` together (`money_out()`); `tax` is the part that is tax."
       },
       "YearMoneyRow": {
         "properties": {

@@ -27,6 +27,8 @@ the month it opens has come (`opens_at`, Story 5.3: the earlier of its month and
 first offer month, as the teaser reads it); a row past its last month (`has_closed`, Story
 5.4: the experience after 56) leaves the list. A month's figures are in, out, tax, interest
 earned and interest charged, each raw and as a signed text from `format_signed_kroner`.
+Out (the chart's «Ut» and the year end's «kr ut») is the flow classes `out` and `tax`,
+since in is the gross wage; `tax` is also given on its own.
 After month 60 the life is completed and month 60 is closed, so everything is game year 5.
 
 The recap (surface 24, Story 4.3): `recap` is non-null for an active life whose `pending`
@@ -148,7 +150,8 @@ class YearFigure(BaseModel):
 
 
 class YearFigures(BaseModel):
-    """A month's money, or the year's so far: the flow classes' sums (AD-9)."""
+    """A month's money, or the year's so far: the flow classes' sums (AD-9). `money_out`
+    is `out` and `tax` together (`money_out()`); `tax` is the part that is tax."""
 
     money_in: YearFigure
     money_out: YearFigure
@@ -314,11 +317,18 @@ def _figure(amount: int) -> YearFigure:
     return YearFigure(amount=amount, text=format_signed_kroner(amount))
 
 
+def money_out(totals: dict[str, dict[str, int]]) -> int:
+    """What went out: the flow classes `out` and `tax`, as kroner (0 or more). «Inn» is the
+    gross wage, so the tax on it is money out too, as the month summary's «Skatt» is (AD-9:
+    no surface counts in and out its own way; review after merge, 2026-12-10)."""
+    return flow_total(totals, "out") + flow_total(totals, "tax")
+
+
 def _figures(totals: dict[str, dict[str, int]]) -> YearFigures:
     interest = totals.get("interest", {})
     return YearFigures(
         money_in=_figure(flow_total(totals, "in")),
-        money_out=_figure(-flow_total(totals, "out")),
+        money_out=_figure(-money_out(totals)),
         tax=_figure(-flow_total(totals, "tax")),
         interest_earned=_figure(interest.get("earned", 0)),
         interest_charged=_figure(-interest.get("charged", 0)),
@@ -431,7 +441,7 @@ def _year_end(
     earned = totals.get("interest", {}).get("earned", 0)
     chips = [
         _chip(library, "in", flow_total(totals, "in")),
-        _chip(library, "out", -flow_total(totals, "out")),
+        _chip(library, "out", -money_out(totals)),
     ]
     if earned > 0:
         chips.append(_chip(library, "interest", earned))

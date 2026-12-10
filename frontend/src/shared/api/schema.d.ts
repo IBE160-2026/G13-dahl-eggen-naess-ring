@@ -1658,7 +1658,8 @@ export interface components {
         };
         /**
          * YearFigures
-         * @description A month's money, or the year's so far: the flow classes' sums (AD-9).
+         * @description A month's money, or the year's so far: the flow classes' sums (AD-9). `money_out`
+         *     is `out` and `tax` together (`money_out()`); `tax` is the part that is tax.
          */
         YearFigures: {
             money_in: components["schemas"]["YearFigure"];
