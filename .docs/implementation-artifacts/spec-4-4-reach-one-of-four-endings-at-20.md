@@ -78,14 +78,14 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/app/shared/engine/{triggers,kernel,pipeline,facts}.py` + `shared/tests/test_triggers.py` -- rule 8 for below zero, the section, the step, the loss helpers; tests incl. a month-loop run on a test kernel and a pre-4.4 document.
-- [ ] `content_model.py`, both fixture files, `content/library/*/texts/T-360..T-379.yaml` -- the `ending` texts.
-- [ ] `backend/app/features/year/{engine/ending.py,engine/view.py,contrib.py}` + `year/tests/test_ending.py` -- decide, store, view, fact; every matrix row.
-- [ ] `backend/tests/test_ending.py` -- real kernel and v1 words: month 60's continue stores the ending; goal 3 via 5.4's taken option.
-- [ ] `backend/app/features/playtest/records.py` + tests -- `ending` on completion.
-- [ ] golden files, `openapi.json`, `schema.d.ts`, view fixtures.
-- [ ] `frontend/src/features/year/{EndingScreen.tsx,EndingScreen.module.css,EndingScreen.test.tsx}`, `gateFor.ts(+test)`, `HjemStatus.tsx(+test)` -- the gate.
-- [ ] Docs: `ARCHITECTURE-SPINE.md` (triggers section/step, `year` section, `ending` fact, read-time fallback), `EXPERIENCE.md` (the completed-hub row superseded; the locked «Spill på nytt» until 4.6), `epics.md` (4.4's #299 AC and a Built note), `deferred-work.md` (3.6's 4.4 item done), `sprint-status.yaml` (4.4 → review).
+- [x] `backend/app/shared/engine/{triggers,kernel,pipeline,facts}.py` + `shared/tests/test_triggers.py` -- rule 8 for below zero, the section, the step, the loss helpers; tests incl. a month-loop run on a test kernel and a pre-4.4 document.
+- [x] `content_model.py`, both fixture files, `content/library/*/texts/T-360..T-379.yaml` -- the `ending` texts.
+- [x] `backend/app/features/year/{engine/ending.py,engine/view.py,contrib.py}` + `year/tests/test_ending.py` -- decide, store, view, fact; every matrix row.
+- [x] `backend/tests/test_ending.py` -- real kernel and v1 words: month 60's continue stores the ending; goal 3 via 5.4's taken option.
+- [x] `backend/app/features/playtest/records.py` + tests -- `ending` on completion.
+- [x] golden files, `openapi.json`, `schema.d.ts`, view fixtures.
+- [x] `frontend/src/features/year/{EndingScreen.tsx,EndingScreen.module.css,EndingScreen.test.tsx}`, `gateFor.ts(+test)`, `HjemStatus.tsx(+test)` -- the gate.
+- [x] Docs: `ARCHITECTURE-SPINE.md` (triggers section/step, `year` section, `ending` fact, read-time fallback), `EXPERIENCE.md` (the completed-hub row superseded; the locked «Spill på nytt» until 4.6), `epics.md` (4.4's #299 AC and a Built note), `deferred-work.md` (3.6's 4.4 item done), `sprint-status.yaml` (4.4 → review).
 
 **Acceptance Criteria:**
 - Given a goal-1 life at month 60 with net savings 100 000 and wellbeing averaging 62, when the player continues, then the life is `completed`, `year.ending.kind` is `real_win`, and `/hjem` shows the full-screen ending: the mirror with the player's look, the heading «Du klarte målet» and its lead, the facts «Spart 100 000 kr / Livsmålet var 100 000 kr», «Trivsel i snitt 62 · Det gikk bra», «Gjeld 0 kr», «Meny» and a locked «Spill på nytt».
@@ -93,6 +93,15 @@ deferred: []
 - Given a playtest record, when the completing continue is applied, then the entry's `ending` holds the ending's kind.
 
 ## Spec Change Log
+
+- 2026-12-10, orders: `year`'s section `year` takes order 60 (after `life` 20 and `money` 30, leaving room for Epic 6's slices), the `ending` slot handler 10, and the fact `ending` 70 (after `phone`'s 60). avgjort uten menneske 2026-12-10
+- 2026-12-10, `goals.debt` and the debt fact: the debt row reads `state.goal_result.debt` (epics' AC: «saved and debt from `state.goal_result`»), falling back to `goals.debt(state)` with no goal; both are 0 until Epic 7. avgjort uten menneske 2026-12-10
+- 2026-12-10, the wellbeing fact's text «62 · Det gikk bra» is joined in the engine from the figure and the `status.<band>` text (the mockup's pill); the join is layout, not a word, so it is no text. With no month from 19 stored (only development data), the wellbeing fact is left out rather than shown with no figure, and the ending counts it as below the threshold, as the intent says. avgjort uten menneske 2026-12-10
+- 2026-12-10, goal 2's label: `format_month(49, open_month=61, start_year=config.start_year)`, so the ending always names the year («Lavest fra januar 2030»); the intent's call left out `start_year`, without which the year would be missing. avgjort uten menneske 2026-12-10
+- 2026-12-10, layout: the mirror comes before the h1, as in the mockup's `ending()` (the recap has it after). The facts card's sub line sits under its label as a `<small>`, the wellbeing value is DESIGN's status pill with its dot hidden from screen readers. avgjort uten menneske 2026-12-10
+- 2026-12-10, the ending is in `FULL_SCREEN_GATES`, as the spine (AD-17 «Two kinds of gate») and the epic context say: only `/meny`, `/om-tallene` and `/personvern` stay reachable, so `/penger`, `/aaret` and `/mobil` now send a completed life to `/hjem`. Three tests that showed a completed life's bank or year now check that redirect; the bank's locked rendering for a finished life is tested with ci-ferdig's bank part on an active view. A completed view without `year.ending` falls back to the hub and its `completed` text. avgjort uten menneske 2026-12-10
+- 2026-12-10, texts: the leads are written per ending, not per goal (the mockup's are goal 1's), and the goal-not-reached lead gives general advice («Litt fast sparing hver måned gjør store mål lettere å nå.»); a real-kernel test checks no failure word in its heading or lead (NFR-8). avgjort uten menneske 2026-12-10
+- 2026-12-10, worked example 18a on the real kernel: with NOK 120,400 in savings, Story 3.4's automatic transfer covers month 60's costs, so the current account is no longer below 0 at month 60's end. The real-kernel loss test starts from a current account at −400 with no savings; 18a as written (and 18b, the skipped crisis, the other trigger) is tested on prepared trigger records in `year/tests/test_ending.py`, as the intent's matrix asks. avgjort uten menneske 2026-12-10
 
 ## Review Triage Log
 

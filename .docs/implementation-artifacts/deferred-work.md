@@ -242,6 +242,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
   note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
   note: 2026-12-10, Story 3.6 does its part (#299): `PlaythroughEntry.net_savings_at_20` (already defaulted to null) is set to `goals.net_savings` by the action that completes the playthrough and kept after; epics.md's 3.6 has the AC. Rows written before stay valid with null. Left: 4.4 (ending), 6.1 and 6.2.
+  note: 2026-12-10, Story 4.4 does its part (#299): `PlaythroughEntry.ending` (already defaulted to null) is set from the fact `ending` by the action that completes the playthrough and kept after; epics.md's 4.4 has the AC. Left: 6.1 and 6.2.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
@@ -361,7 +362,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
-  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None.
+  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None (done 2026-12-10 in Story 4.4: the ending runs `goals.check` on read when `goal_result` is None).
   evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.
 
 ## Deferred from: code review of spec-3-5-meet-unexpected-expenses.md (2026-12-10)

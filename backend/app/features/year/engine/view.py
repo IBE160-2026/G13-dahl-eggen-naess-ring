@@ -73,6 +73,7 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
+from app.shared.engine.goals import GoalResult
 from app.shared.engine.ledger import LedgerSection, flow_total, year_months, year_totals
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import has_closed, opens_at, unlock_rows
@@ -557,10 +558,9 @@ def _lead(library: LibraryVersion, record: EndingRecord) -> str:
 
 
 def _goal_fact(
-    vctx: ViewContext, state: BaseModel, library: LibraryVersion, config: ConfigVersion
+    result: GoalResult | None, library: LibraryVersion, config: ConfigVersion
 ) -> EndingFact | None:
     """The goal's measure against its target, labelled as the bank's life-goal card."""
-    result = goal_result_of(state, vctx.facts, config)
     if result is None:
         return None
     if result.goal == goals.SAVE_BIG:
@@ -609,17 +609,19 @@ def _ending(
     if record is None:
         return None
     art = SCENE_ARTS[record.kind]
+    # Saved and debt from `state.goal_result` (rule 13's check after month 60).
+    result = goal_result_of(state, vctx.facts, config)
     debt = EndingFact(
         id="debt",
         label=render(library.text(MONEY_TEXTS, "goal.debt").text, {}),
         sub=None,
-        text=format_kroner(goals.debt(state)),
+        text=format_kroner(result.debt if result is not None else goals.debt(state)),
         band=None,
     )
     facts = [
         fact
         for fact in (
-            _goal_fact(vctx, state, library, config),
+            _goal_fact(result, library, config),
             _wellbeing_fact(library, config, record),
             debt,
         )
