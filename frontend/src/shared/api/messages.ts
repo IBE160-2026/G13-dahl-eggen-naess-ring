@@ -26,6 +26,10 @@ export const MOVED_MESSAGE = "Pengene er flyttet.";
 /** Before the server's message, when an amount refusal lands after the player left the
  *  screen with the field: the notice says what didn't happen. */
 export const NOT_MOVED_MESSAGE = "Pengene ble ikke flyttet.";
+/** Announced after an everyday cost is stopped from the bank (Story 3.3). */
+export function costStoppedMessage(title: string): string {
+  return `${title} er stoppet.`;
+}
 /** The hub's line after «Ferdig for nå» on the year end (Story 4.1, AD-17). A draft. */
 export const SAVED_LINE = "Alt er lagret. Du kan fortsette når du vil.";
 

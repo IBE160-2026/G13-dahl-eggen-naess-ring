@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_TOO_LARGE_MESSAGE,
+  costStoppedMessage,
   MOVED_MESSAGE,
   NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
@@ -27,11 +28,15 @@ import {
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   BSU_TEXTS,
+  LATE_COSTS,
+  SPENDING_TEXTS,
   bank,
   envelope,
   kr,
   withBsu,
+  withCosts,
   withNewRows,
+  withSpending,
 } from "@/shared/test/fixtures/envelopes";
 
 const NBSP = " ";
@@ -1078,5 +1083,171 @@ describe("/penger, the BSU", () => {
     await showBank(envelope(ended));
     expect(withdrawButton()).toHaveAttribute("aria-disabled", "true");
     expect(withdrawButton()).toHaveAccessibleDescription(reason);
+  });
+});
+
+// Story 3.3: «Hvor mye bruker du i måneden?» and the running everyday costs with «Stopp».
+const AMOUNTS = { low: 4365, normal: 9216, high: 14066 } as const;
+const WAGE_VIEW: PlayerView = { ...HUB_VIEW, bank: withSpending(BANK, AMOUNTS) };
+const radio = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) });
+
+/** A pick answered: the level chosen for next month. */
+function picked(level: "low" | "normal" | "high"): PlayerView {
+  return {
+    ...WAGE_VIEW,
+    state_version: WAGE_VIEW.state_version + 1,
+    bank: withSpending(BANK, AMOUNTS, { chosen: level }),
+  };
+}
+
+describe("/penger, spending (Story 3.3)", () => {
+  it("shows three cards with the engine's kroner and examples, the level in use marked", async () => {
+    await showBank(envelope(WAGE_VIEW));
+    const section = within(screen.getByRole("region", { name: "Hvor mye bruker du i måneden?" }));
+    const radios = section.getAllByRole("radio");
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["low", "normal", "high"]);
+    const levels = WAGE_VIEW.bank!.spending.levels;
+    for (const [index, level] of levels.entries()) {
+      const card = radios[index].closest("label")!;
+      expect(card.textContent).toContain(level.name);
+      expect(card.textContent).toContain(kr(AMOUNTS[level.level]));
+      expect(card.textContent).toContain(level.examples);
+    }
+    expect(radio("Vanlig")).toBeChecked();
+    expect(radios[1].closest("label")).toHaveTextContent("Dette bruker du nå");
+    expect(section.queryByText("Dette bruker du nå", { exact: false })).toBeInTheDocument();
+    expect(section.getAllByText("Dette bruker du nå")).toHaveLength(1);
+  });
+
+  it("with no wage, shows the engine's note", async () => {
+    await showBank();
+    expect(screen.getByText(BANK.spending.note!)).toBeInTheDocument();
+  });
+
+  it("a pick sends set_spending_level, shows «Gjelder fra …», announces it and keeps the radio", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(picked("high"), { result: { result_id: null, replayed: false } }),
+    });
+    await showBank(envelope(WAGE_VIEW));
+    const high = radio("Mye");
+    await user.click(high);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: { type: "set_spending_level", level: "high" },
+    });
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(`Mye. ${SPENDING_TEXTS.appliesFrom("februar")}.`),
+    );
+    // The same node, checked and focused: the group was not re-rendered.
+    expect(radio("Mye")).toBe(high);
+    expect(high).toBeChecked();
+    expect(high).toHaveFocus();
+    expect(high.closest("label")).toHaveTextContent(SPENDING_TEXTS.appliesFrom("februar"));
+    // «Dette bruker du nå» stays on the level in use until next month.
+    expect(radio("Vanlig").closest("label")).toHaveTextContent("Dette bruker du nå");
+  });
+
+  it("offline: the radios are locked, described by the bar, and send nothing", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(WAGE_VIEW));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      expect(radio("Lite")).toHaveAttribute("aria-disabled", "true");
+      expect(radio("Lite")).toHaveAccessibleDescription(OFFLINE_MESSAGE);
+      await user.click(radio("Lite"));
+      expect(postAction).not.toHaveBeenCalled();
+      expect(radio("Vanlig")).toBeChecked();
+    } finally {
+      onLine.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+    }
+  });
+
+  it("a finished life: the radios are locked with the engine's reason", async () => {
+    const user = userEvent.setup();
+    const reason = COMPLETED_VIEW.bank!.spending.locked_reason!;
+    await showBank(envelope(COMPLETED_VIEW));
+    expect(radio("Mye")).toHaveAttribute("aria-disabled", "true");
+    expect(radio("Mye")).toHaveAccessibleDescription(reason);
+    await user.click(radio("Mye"));
+    expect(postAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("/penger, everyday costs (Story 3.3)", () => {
+  const COSTS_VIEW: PlayerView = { ...HUB_VIEW, bank: withCosts(BANK, LATE_COSTS) };
+  const costs = () => within(screen.getByRole("region", { name: "Utgifter hver måned" }));
+
+  it("lists each running cost by its event, with its kroner a month and «Stopp»", async () => {
+    await showBank(envelope(COSTS_VIEW));
+    const rows = costs().getAllByRole("listitem");
+    expect(rows).toHaveLength(LATE_COSTS.length);
+    for (const [index, cost] of LATE_COSTS.entries()) {
+      expect(rows[index].textContent).toContain(cost.title);
+      expect(rows[index].textContent).toContain(`${cost.amount_text} i måneden`);
+      expect(
+        within(rows[index]).getByRole("button", { name: `Stopp ${cost.title}` }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("is hidden with no running cost", async () => {
+    await showBank();
+    expect(screen.queryByRole("region", { name: "Utgifter hver måned" })).toBeNull();
+  });
+
+  it("a bound cost's «Stopp» is locked with the engine's reason and sends nothing", async () => {
+    const user = userEvent.setup();
+    const reason = SPENDING_TEXTS.bindingReason("mars");
+    const bound = LATE_COSTS.map((c, i) => (i === 2 ? { ...c, stop_locked_reason: reason } : c));
+    await showBank(envelope({ ...HUB_VIEW, bank: withCosts(BANK, bound) }));
+    const stop = costs().getByRole("button", { name: `Stopp ${bound[2].title}` });
+    expect(stop).toHaveAttribute("aria-disabled", "true");
+    expect(stop).toHaveAccessibleDescription(reason);
+    expect(screen.getByText(reason)).toBeVisible();
+    await user.click(stop);
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("«Stopp» sends stop_cost, the cost leaves the list and it is announced", async () => {
+    const user = userEvent.setup();
+    const [first, ...rest] = LATE_COSTS;
+    const stopped: PlayerView = {
+      ...COSTS_VIEW,
+      state_version: COSTS_VIEW.state_version + 1,
+      bank: withCosts(BANK, rest),
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(stopped, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank(envelope(COSTS_VIEW));
+    await user.click(costs().getByRole("button", { name: `Stopp ${first.title}` }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: { type: "stop_cost", cost: first.id },
+    });
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(costStoppedMessage(first.title)));
+    expect(costs().getAllByRole("listitem")).toHaveLength(rest.length);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Utgifter hver måned" })).toHaveFocus(),
+    );
+  });
+
+  it("a refused stop shows the server's message in the chrome line and keeps the cost", async () => {
+    const user = userEvent.setup();
+    const message = "Denne utgiften er allerede stoppet.";
+    postAction.mockResolvedValue(refused("cost_not_running", COSTS_VIEW, message));
+    await showBank(envelope(COSTS_VIEW));
+    await user.click(costs().getByRole("button", { name: `Stopp ${LATE_COSTS[0].title}` }));
+    await waitFor(() => expect(screen.getByText(message, { selector: "p" })).toBeInTheDocument());
+    expect(costs().getAllByRole("listitem")).toHaveLength(LATE_COSTS.length);
+    expect(announce).not.toHaveBeenCalledWith(costStoppedMessage(LATE_COSTS[0].title));
   });
 });

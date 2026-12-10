@@ -256,6 +256,49 @@ export function withBsu(
   };
 }
 
+type Spending = BankPart["spending"];
+type Level = Spending["levels"][number]["level"];
+
+/** The running everyday costs at month 60 (ci-siste, Story 3.3): four event options, none
+ *  bound any more. */
+export const LATE_COSTS: BankPart["everyday_costs"] = LAST_MONTH_VIEW.bank!.everyday_costs;
+
+/** The engine's spending texts for a month with a wage (library v1, Story 3.3); no seed
+ *  user has a wage before Epic 6. */
+export const SPENDING_TEXTS = {
+  appliesFrom: (month: string) => `Gjelder fra ${month}`,
+  bindingReason: (month: string) => `Bindingstiden varer ut ${month}.`,
+};
+
+/** `base` with a wage's spending: each level's kroner, the level in use, and one picked for
+ *  next month (`chosen`, with «Gjelder fra <next>»). With a wage the no-wage note is gone. */
+export function withSpending(
+  base: BankPart,
+  amounts: Record<Level, number>,
+  { current = "normal" as Level, chosen = null as Level | null, next = "februar" } = {},
+): BankPart {
+  return {
+    ...base,
+    spending: {
+      ...base.spending,
+      note: null,
+      applies_from: chosen ? SPENDING_TEXTS.appliesFrom(next) : null,
+      levels: base.spending.levels.map((level) => ({
+        ...level,
+        amount: amounts[level.level],
+        amount_text: kr(amounts[level.level]),
+        current: level.level === current,
+        chosen: level.level === chosen,
+      })),
+    },
+  };
+}
+
+/** `base` with these running everyday costs. */
+export function withCosts(base: BankPart, costs: BankPart["everyday_costs"]): BankPart {
+  return { ...base, everyday_costs: costs };
+}
+
 export function envelope(state: PlayerView, extra: Partial<GameEnvelope> = {}): GameEnvelope {
   return {
     result: null,

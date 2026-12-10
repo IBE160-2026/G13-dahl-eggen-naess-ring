@@ -129,6 +129,8 @@ const CTA = { name: /Fortsett til februar/ };
 const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" });
 /** Month 60's interest chip: the CI life keeps its savings to the end (ci-ferdig). */
 const CHIP = () => screen.getByRole("button", { name: COMPLETED_VIEW.hub!.chips[0].text });
+/** Month 60's «Hva gikk pengene til?» (Story 3.3): ci-ferdig pays the bills from 18. */
+const SUMMARY = () => screen.getByRole("button", { name: "Hva gikk pengene til?" });
 
 /** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other
  *  link, or `others`: the hub's timeline adds «Året» (Story 4.2). */
@@ -814,7 +816,7 @@ describe("/hjem, the game root", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
     );
-    expect(screen.getAllByRole("button")).toEqual([CHIP(), INFO()]);
+    expect(screen.getAllByRole("button")).toEqual([CHIP(), SUMMARY(), INFO()]);
     // The completed hub is a new gate: focus goes back to its h1, and it is announced with
     // the completed text, which has no heading of its own.
     expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
@@ -965,8 +967,9 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    // No CTA: month 60's interest chip and the wellbeing tile's (i) are the only buttons.
-    expect(screen.getAllByRole("button")).toEqual([CHIP(), INFO()]);
+    // No CTA: month 60's interest chip, its month summary and the wellbeing tile's (i) are
+    // the only buttons.
+    expect(screen.getAllByRole("button")).toEqual([CHIP(), SUMMARY(), INFO()]);
     // Month 60's footer leads with the average (ci-ferdig).
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);

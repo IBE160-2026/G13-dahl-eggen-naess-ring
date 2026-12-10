@@ -109,7 +109,7 @@ deferred: []
 - [x] `backend/app/features/money/**` -- the section, steps, action, facts, bank view and summary rows. Tests in `money/tests/` cover every matrix row, using a stub `wage_after_tax` and stub `owns_moped` on a test kernel.
 - [x] `backend/tests/` -- golden files, `openapi.json`, HTTP tests for both actions and each refusal (null and omitted apart), isolation, a load test of a document from before 3.3 with a stored cost (#338), and a run of WE 15 from month 1 to 37 on the real kernel.
 - [x] `backend/app/features/life/seeds.py`, `frontend/src/shared/test/fixtures/views/` -- update the targets and ranges, and regenerate the fixtures.
-- [ ] `frontend/src/shared/api/*`, `hjem/*`, `penger/*` -- the summary, the spending cards and the stop list, with Vitest tests.
+- [x] `frontend/src/shared/api/*`, `hjem/*`, `penger/*` -- the summary, the spending cards and the stop list, with Vitest tests.
 - [ ] `ARCHITECTURE-SPINE.md` (AD-9 the row `always`, negative-balance parts and the 3 causes; AD-13 error rows; AD-16 the 5 facts; AD-21 `hub_summary`, the 2 actions and the steps; the kernel row on spending through rule 12), `EXPERIENCE.md` (the month summary's costs row and bills line, the hidden empty summary, the stop list in the bank), `prd.md` FR-23 (dated note: option change/stop deferred), `epics.md` (3.3 «Built» note: the deviations and the `wellbeing.add` line), `deferred-work.md` (option change/stop, spending-changing effects) -- record the decisions above.
 - [ ] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-3-pay-my-costs-and-choose-how-much-i-spend: review`.
 
@@ -120,6 +120,8 @@ deferred: []
 - Given any month of the WE 15 run and the seeded runs, when each month closes, then AD-9's totals invariant still holds with negative balances.
 
 ## Spec Change Log
+
+- 2026-12-10, frontend: the `impeccable` skill named under Boundaries is not installed in this repo or for the user (only the BMad skills and `sesjonslogg`), so the frontend was built from DESIGN.md and EXPERIENCE.md directly. The month summary is its own component (`hjem/MonthSummary.tsx`), styled as the bank's expandable row; the spending cards and the cost list are `penger/Spending.tsx` and `penger/EverydayCosts.tsx`, placed after the transfer. The cost list's heading «Utgifter hver måned» and the stop announcement «<tittel> er stoppet.» are frontend chrome (AD-13). Refusals of `stop_cost` show the server's message in the chrome line, as other non-amount refusals do, so `messages.ts` needs no per-code text.
 
 ## Review Triage Log
 
