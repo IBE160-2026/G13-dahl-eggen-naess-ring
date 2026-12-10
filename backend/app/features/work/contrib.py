@@ -3,7 +3,12 @@
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them. The
 income step is first in the `income` slot (Story 6.4's summer job and 6.7's one-off shifts
 join it); the wage chip comes first under «Denne måneden», before money's spending (20) and
-interest (30). The facts take 60-64.
+interest (30). The facts take 65-71.
+
+Story 6.5 adds the tax step, first in the `tax` slot (rule 1: right after the income
+step), the fact `tax_this_year`, which `money`'s December BSU step reads, the month
+summary's tax row (5, before money's spending at 10) and the year end's tax line (5,
+before money's BSU line at 10).
 """
 
 from app.features.work.engine.facts import (
@@ -11,6 +16,7 @@ from app.features.work.engine.facts import (
     has_full_time_job,
     has_job,
     steady_monthly_wage,
+    tax_this_year,
     wage_after_tax,
     weekly_work_hours,
 )
@@ -22,9 +28,16 @@ from app.features.work.engine.jobs import (
     apply_take_job,
 )
 from app.features.work.engine.section import WorkSection
-from app.features.work.engine.view import JobPart, build_job, build_wage_chip
+from app.features.work.engine.tax import apply_tax
+from app.features.work.engine.view import (
+    JobPart,
+    build_job,
+    build_tax_row,
+    build_tax_year_row,
+    build_wage_chip,
+)
 from app.shared.engine.kernel import KernelBuilder
-from app.shared.engine.view import HUB_MONTH
+from app.shared.engine.view import HUB_MONTH, HUB_SUMMARY, YEAR_END_MONEY
 
 SECTION_ORDER = 40
 INCOME_ORDER = 10
@@ -36,6 +49,11 @@ WEEKLY_WORK_HOURS_FACT_ORDER = 68
 AVERAGE_WAGE_FACT_ORDER = 69
 STEADY_WAGE_FACT_ORDER = 70
 WAGE_CHIP_ROW_ORDER = 10
+# Story 6.5: tax.
+TAX_ORDER = 10
+TAX_THIS_YEAR_FACT_ORDER = 71
+TAX_ROW_ORDER = 5
+TAX_YEAR_ROW_ORDER = 5
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -43,11 +61,15 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(TakeJobAction, apply_take_job, starts_next_month=True)
     builder.add_action(QuitJobAction, apply_quit_job, starts_next_month=True)
     builder.add_month_step("income", INCOME_ORDER, apply_income)
+    builder.add_month_step("tax", TAX_ORDER, apply_tax)
     builder.add_fact("has_job", HAS_JOB_FACT_ORDER, has_job)
     builder.add_fact("has_full_time_job", HAS_FULL_TIME_JOB_FACT_ORDER, has_full_time_job)
     builder.add_fact("wage_after_tax", WAGE_AFTER_TAX_FACT_ORDER, wage_after_tax)
     builder.add_fact("weekly_work_hours", WEEKLY_WORK_HOURS_FACT_ORDER, weekly_work_hours)
     builder.add_fact("average_wage_3m", AVERAGE_WAGE_FACT_ORDER, average_wage_3m)
     builder.add_fact("steady_monthly_wage", STEADY_WAGE_FACT_ORDER, steady_monthly_wage)
+    builder.add_fact("tax_this_year", TAX_THIS_YEAR_FACT_ORDER, tax_this_year)
     builder.add_view_part("job", JobPart, build_job)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)
+    builder.add_row(HUB_SUMMARY, TAX_ROW_ORDER, build_tax_row)
+    builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)

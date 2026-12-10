@@ -13,6 +13,7 @@
 import dataclasses
 import json
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ from pydantic import BaseModel
 
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
+from app.features.work.engine.section import Job, WageRecord, WorkSection
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
@@ -343,6 +345,46 @@ def test_spending_at_18_is_a_share_of_the_wage_in_the_whole_kernel() -> None:
     spent = section(month37, MoneySection).spent
     assert spent is not None and (spent.month, spent.level, spent.amount) == (37, "normal", 6339)
     assert merged_facts(month37, kernel)["wage_after_tax"] == 8452
+
+
+def test_uj_4_spending_is_a_share_of_the_wage_after_tax_in_the_whole_kernel() -> None:
+    """Story 6.5's I/O matrix, UJ-4 W+6, through every slice: year 4's wages to month 46
+    are 92 970 kr, and month 47 pays 16 903 kr (20 h a week at 18). The tax step charges
+    2 556 kr under `system:tax` (flow class `tax`), so the wage after tax is 14 347 kr and
+    low spending takes round(0.60 × 14 347) = 8 608 kr of it (rule 16), not a share of the
+    gross wage."""
+    kernel = build_kernel()
+    content = content_set()
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 46}))
+    book = section(state, LedgerSection)
+    state = with_section(state, book.model_copy(update={"month": 46}))
+    paid = tuple(
+        WageRecord(month=m, amount=9297, paid_twelfths=Decimal(520)) for m in range(37, 47)
+    )
+    job = Job(option="part_time_job", weekly_hours=Decimal(20), start_month=47, choice_seq=0)
+    work = section(state, WorkSection).model_copy(update={"wages": paid, "jobs": (job,)})
+    state = with_section(state, work)
+    money = section(state, MoneySection)
+    low = money.spending.model_copy(update={"level": "low"})
+    state = with_section(state, money.model_copy(update={"spending": low}))
+    if open_event(state) is not None:
+        event_choice = next(a.model for a in kernel.actions if a.type == "event_choice")
+        state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+    plan = section(state, GameCore).plan_version
+    month47 = apply(state, ContinueAction(type="continue", plan_version=plan), content, 7, kernel)
+    entries = section(month47, LedgerSection).entries
+    assert [e.amount for e in entries if e.cause == "system:wage"] == [16_903]
+    taxes = [(e.flow_class, e.part, e.amount) for e in entries if e.cause == "system:tax"]
+    assert taxes == [("tax", "tax", 2556)]
+    facts = merged_facts(month47, kernel)
+    assert (facts["wage_after_tax"], facts["tax_this_year"]) == (14_347, 2556)
+    spent = section(month47, MoneySection).spent
+    assert spent is not None and (spent.month, spent.level, spent.amount) == (47, "low", 8608)
 
 
 def test_a_held_job_marks_its_item_taken_and_the_full_time_offer_stays_open() -> None:

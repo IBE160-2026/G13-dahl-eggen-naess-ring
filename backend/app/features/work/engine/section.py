@@ -43,11 +43,23 @@ class WageRecord(BaseModel):
     paid_twelfths: Decimal = Decimal(0)
 
 
+class TaxRecord(BaseModel):
+    """What the tax step charged when `month` opened (rule 3, Story 6.5): the increase in
+    the year's tax, in whole kroner, above 0 (a month with none has no record)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    amount: int
+
+
 class WorkSection(BaseModel):
-    """The jobs taken, oldest first, and every wage paid, oldest first. Every field has a
-    default, so a document from before Story 6.3 loads with no upgrade step (AD-21)."""
+    """The jobs taken, oldest first, every wage paid and every tax charged, oldest first.
+    Every field has a default, so a document from before Story 6.3 (or 6.5) loads with no
+    upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
     jobs: tuple[Job, ...] = ()
     wages: tuple[WageRecord, ...] = ()
+    taxes: tuple[TaxRecord, ...] = ()

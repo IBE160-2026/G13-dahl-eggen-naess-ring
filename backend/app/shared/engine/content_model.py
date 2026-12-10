@@ -299,6 +299,23 @@ class HourlyWageRate(ContentModel):
         return self
 
 
+class AgeRate(ContentModel):
+    """One row of an age table of shares (Story 6.5): the share from `from_age` (the
+    player's age in whole years) until the next row's age, a quoted decimal from 0 up to 1.
+    Rule 3's trygdeavgift is 5.1 % at 15-16 and 7.6 % from 17."""
+
+    from_age: int
+    rate: Rate
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not FIRST_AGE <= self.from_age <= LAST_AGE:
+            raise ValueError("an age rate's from_age must be an age the game covers, 15-19")
+        if not 0 <= self.rate < 1:
+            raise ValueError("an age rate must be a share from 0 up to 1")
+        return self
+
+
 class ConfigFigures(ContentModel):
     """`content/config/vN/figures.yaml`. Every field is required: no figure has a default."""
 
@@ -381,6 +398,19 @@ class ConfigFigures(ContentModel):
     weekly_hours_limit: Figure[int]
     evening_free_time_divisor: Figure[int]
     evenings_max: Figure[int]
+    # Tax (rule 3, FR-21, Story 6.5; Rule Set «Tax 2026», Skatteetaten satser 2026):
+    # trygdeavgift's rate by age and its lower limit, above which it is never more than
+    # `trygdeavgift_cap_rate` of the income over the limit; the minstefradrag's share and
+    # most; the personfradrag; the income tax rate; trinnskatt step 1's threshold and rate.
+    trygdeavgift_rates: Figure[list[AgeRate]]
+    trygdeavgift_lower_limit: Figure[int]
+    trygdeavgift_cap_rate: Figure[Rate]
+    minstefradrag_rate: Figure[Rate]
+    minstefradrag_max: Figure[int]
+    personfradrag: Figure[int]
+    income_tax_rate: Figure[Rate]
+    trinnskatt_threshold: Figure[int]
+    trinnskatt_rate: Figure[Rate]
     price_moped_service: Figure[int]
     price_moped_tyre: Figure[int]
     price_moped_brake_pads: Figure[int]
@@ -444,6 +474,7 @@ class ConfigFigures(ContentModel):
         if not 0 <= self.unexpected_expenses_per_year.value <= 11:
             raise ValueError("unexpected_expenses_per_year must be 0-11")
         self._work_ok()
+        self._tax_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -486,6 +517,29 @@ class ConfigFigures(ContentModel):
         for name in ("evening_free_time_divisor", "evenings_max"):
             if getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be 1 or more")
+
+    def _tax_ok(self) -> None:
+        """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
+        the trygdeavgift table starts at 15 with its ages in order."""
+        ages = [row.from_age for row in self.trygdeavgift_rates.value]
+        if not ages or ages[0] != FIRST_AGE or ages != sorted(set(ages)):
+            raise ValueError("trygdeavgift_rates must start at age 15, with distinct ages in order")
+        for name in (
+            "trygdeavgift_cap_rate",
+            "minstefradrag_rate",
+            "income_tax_rate",
+            "trinnskatt_rate",
+        ):
+            if not 0 <= getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be a share from 0 up to 1")
+        for name in (
+            "trygdeavgift_lower_limit",
+            "minstefradrag_max",
+            "personfradrag",
+            "trinnskatt_threshold",
+        ):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1265,6 +1319,8 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
 # left) and locked reasons, the note after a cut deposit, the withdrawal's sentence, and
 # the year end's expected deduction (no tax; tax but no deposits this year; otherwise).
+# Story 6.5 adds two more for the year end (#306): a deduction rounded to 0 kr (1-4 kr
+# deposited), and one cut to the year's tax, which the line names.
 MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "account.bsu": frozenset(),
     "account.bsu_sub": frozenset({"rate"}),
@@ -1278,6 +1334,8 @@ MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "deduction.no_tax": frozenset({"amount", "bsu_rate", "savings_rate"}),
     "deduction.no_deposits": frozenset({"amount"}),
     "deduction.amount": frozenset({"amount"}),
+    "deduction.rounded": frozenset({"amount"}),
+    "deduction.limited": frozenset({"amount", "tax"}),
 }
 
 # The spending level's texts in the bank and the month summary (Story 3.3), none with a
@@ -1318,6 +1376,18 @@ WORK_TEXT_KEYS: tuple[str, ...] = (
     *(f"role.{option}" for option in JOB_OPTIONS),
     "chip.wage",
 )
+# Tax (Story 6.5, rule 3), each with the placeholders its view fills: the year end's line
+# (the year's tax and wages; wages at or under the trygdeavgift's lower limit, which it
+# names; no wages), and the month summary's row title and meta line. The year end's figures
+# are live, filled by `format_kroner` as the BSU's year-end line is (AD-13's dated
+# exception).
+WORK_TAX_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "tax.year": frozenset({"amount", "wage"}),
+    "tax.none": frozenset({"wage", "limit"}),
+    "tax.no_wage": frozenset(),
+    "summary.tax": frozenset(),
+    "summary.tax_meta": frozenset(),
+}
 
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
@@ -1494,8 +1564,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # field beside the text, never a placeholder (AD-13).
     "explain": EXPLAIN_TEXT_KEYS,
     # The job view (surface 16, Story 6.3): each job's workplace and role, and the hub's
-    # wage chip's word. Every figure (rate, hours, pay) is a view field (AD-13).
-    "work": WORK_TEXT_KEYS,
+    # wage chip's word. Every figure (rate, hours, pay) is a view field (AD-13). Story 6.5
+    # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`).
+    "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1523,8 +1594,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # A choice's month and option, and config's yearly rates; every amount and share is a
     # view field beside the text, never a placeholder (AD-13).
     "explain": frozenset({"month", "option", "rate"}),
-    # The job view's figures are view fields beside the texts, never placeholders (AD-13).
-    "work": frozenset(),
+    # The job view's figures are view fields beside the texts, never placeholders (AD-13);
+    # the year end's tax line fills its live figures (Story 6.5, each key's own set below).
+    "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values()),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -1580,6 +1652,8 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{("phone", key): allowed for key, allowed in PHONE_OPTION_PLACEHOLDERS.items()},
+    **{("work", key): frozenset() for key in WORK_TEXT_KEYS},
+    **{("work", key): allowed for key, allowed in WORK_TAX_PLACEHOLDERS.items()},
     **{
         ("money", key): frozenset()
         for key in (

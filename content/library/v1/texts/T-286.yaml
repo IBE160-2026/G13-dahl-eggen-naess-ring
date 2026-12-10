@@ -1,0 +1,9 @@
+# Hjem's month summary «Hva gikk pengene til?»: the line under the month's tax (rule 3:
+# each month pays the increase in the year's tax). (Story 6.5.) A draft the group may
+# polish.
+id: T-286
+version: 1
+kind: work
+key: summary.tax_meta
+placeholders: []
+text: "Trygdeavgift og skatt av lønna i år. Denne måneden trekkes det årets skatt har økt med."

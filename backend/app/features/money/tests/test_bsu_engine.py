@@ -4,7 +4,8 @@ test kernel.
 
 The slice reads the start's setup through `gift_done` and the year's tax through
 `tax_this_year` (AD-16); the test kernel's stub slice provides both from its own section
-(`tax_this_year` has no real provider until Story 6.5). Its `ending` step records what
+(`work` provides the real one since Story 6.5; a slice's tests can't import another
+slice, so `tests/test_bsu.py` runs the BSU with real tax). Its `ending` step records what
 the BSU had received when the life ended, so the order of the December step and
 `after_last` in month 60 can be seen.
 """
@@ -20,6 +21,7 @@ from app.features.money.engine.bsu import (
     BsuDepositAction,
     BsuWithdrawAction,
     expected_deduction,
+    full_deduction,
 )
 from app.features.money.engine.section import BsuRecord, LastDeposit, MoneySection
 from app.features.money.engine.transfer import TransferAction
@@ -544,6 +546,47 @@ def test_with_tax_but_no_deposits_this_year_the_row_says_so() -> None:
     state = _deposited(deposited=1000, current=0, month=12, tax=5000)
     state = _continue_to(state, 24)
     (row,) = _money_rows(state)
+    assert row.text == f"Fradrag 0{NBSP}kr. Ingen innskudd i år."
+
+
+def test_a_deduction_cut_to_the_years_tax_says_so_and_names_the_tax() -> None:
+    """#306: 27 500 deposited gives 2 750 kr, the tax is 1 000 kr: the line says 1 000 kr
+    and that the deduction can't be larger than the year's tax, and December pays it."""
+    state = _deposited(deposited=27_500, current=0, month=12, tax=1000)
+    assert (
+        full_deduction(state, config()),
+        expected_deduction(state, _facts(state), config()),
+    ) == (
+        2750,
+        1000,
+    )
+    (row,) = _money_rows(state)
+    assert row.text == f"Fradrag 1{NBSP}000{NBSP}kr. Ikke over skatten, 1{NBSP}000{NBSP}kr."
+    assert _book(_continue(state)).closed[-1].totals["in"]["bsu_deduction"] == 1000
+
+
+def test_a_deduction_rounded_to_0_kr_says_so() -> None:
+    """#306: 4 kr deposited gives 10 % × 4 = 0.4, rounded to 0 kr, with tax above 0."""
+    state = _deposited(deposited=4, current=0, month=12, tax=5000)
+    assert full_deduction(state, config()) == 0
+    (row,) = _money_rows(state)
+    assert row.text == f"Fradrag 0{NBSP}kr. For lite satt inn."
+    after = _continue(state)
+    assert "in" not in _book(after).closed[-1].totals
+    # 5 kr is the first deposit that gives a deduction: 0.5 rounds half up to 1 kr.
+    five = _deposited(deposited=5, current=0, month=12, tax=5000)
+    (row,) = _money_rows(five)
+    assert row.text == f"Fradrag 1{NBSP}kr. Kommer når du fortsetter."
+
+
+def test_the_deduction_line_picks_no_tax_first_then_no_deposits() -> None:
+    """The order of the lines: no tax wins over a rounded or cut deduction, and no deposits
+    over a rounded one."""
+    rounded_no_tax = _deposited(deposited=4, current=0, month=12, tax=0)
+    (row,) = _money_rows(rounded_no_tax)
+    assert row.text.endswith(f"Ingen skatt. 5,61{NBSP}% mot 2,87{NBSP}%.")
+    no_deposits = _continue_to(_deposited(deposited=4, current=0, month=12, tax=5000), 24)
+    (row,) = _money_rows(no_deposits)
     assert row.text == f"Fradrag 0{NBSP}kr. Ingen innskudd i år."
 
 

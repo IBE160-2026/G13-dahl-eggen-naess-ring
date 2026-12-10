@@ -414,3 +414,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
   summary: Copy and styling clean-up for the group: /jobb's chrome strings (engine constants in `work/engine/view.py`, among them a copy of money's `LOCKED_LAST_MONTH`) could move to `work` texts, the frontend's `JOB_OPTIONS` set in `PhoneStatus.tsx` is hand-written beside the API type, and `Job.module.css` repeats a few values the bank's CSS also has.
   evidence: Review of Story 6.3, 2026-12-10 (blind hunter). Each follows a pattern an earlier story set (money's chrome constants, the bank's CSS module); a shared move is its own change.
+
+## Deferred from: spec-6-5-pay-tax-on-my-wages.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-5-pay-tax-on-my-wages.md`
+  summary: For Story 6.6 (the offer card): the job view's previews (`work/engine/view.py` `preview`, «… igjen etter forbruk hver måned») still use the gross wage, so with tax the kroner left after spending are too high for a job whose year's wages pass the trygdeavgift's lower limit. Tax in a preview needs the rest of the year's wages, which differ by the month the job starts; 6.6's offer card decides how to show it.
+  evidence: Spec 6.5 «Never» leaves tax in the job view's previews to 6.6's offer card.
