@@ -111,8 +111,8 @@ EventId = Annotated[str, StringConstraints(pattern=r"^E-[0-9]{3,}$")]
 TextId = Annotated[str, StringConstraints(pattern=r"^T-[0-9]{3,}$")]
 RoomStateId = Annotated[str, StringConstraints(pattern=r"^R-[0-9]{3,}$")]
 MessageId = Annotated[str, StringConstraints(pattern=r"^M-[0-9]{3,}$")]
-# An unexpected expense (Story 3.5): `U-` and three digits.
-ExpenseId = Annotated[str, StringConstraints(pattern=r"^U-[0-9]{3}$")]
+# An unexpected expense (Story 3.5): `U-` and three or more digits.
+ExpenseId = Annotated[str, StringConstraints(pattern=r"^U-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 # An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
@@ -971,6 +971,12 @@ class Message(ContentModel):
         return MESSAGE_VIEW_PLACEHOLDERS | ARRIVAL_PLACEHOLDERS[self.arrival.type]
 
 
+# The system causes an expense may book under (Story 3.5): another rule's cause would book
+# the expense as that rule.
+EXPENSE_CAUSES: frozenset[str] = frozenset({"unexpected_expense"})
+assert EXPENSE_CAUSES <= SYSTEM_CAUSES
+
+
 class Expense(ContentModel):
     """An unexpected expense (PRD addendum «Unexpected expense schema», FR-24, Story 3.5).
 
@@ -979,8 +985,9 @@ class Expense(ContentModel):
     all set and whose blocking flags aren't, and charges it at its rule 1 step. `kind` is
     one of `lists.yaml`'s `expense_kinds`. `amount` names an `int` figure in the library's
     config, so every amount is config (AD-7). `cause` names the system cause it is charged
-    under, a name in `ledger.SYSTEM_CAUSES`, whose `system.<cause>` text «Hvorfor?» shows.
-    `text` is its Norwegian name, shown as written in the bank and the month summary.
+    under, one of `EXPENSE_CAUSES` (in `ledger.SYSTEM_CAUSES`), whose `system.<cause>`
+    text «Hvorfor?» shows. `text` is its Norwegian name, shown as written in the bank and
+    the month summary.
     """
 
     id: ExpenseId

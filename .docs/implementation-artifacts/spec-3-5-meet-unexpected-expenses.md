@@ -4,7 +4,7 @@ type: 'feature'
 created: '2026-12-10'
 baseline_commit: '861cc5c42ea8fd1e62db68f27f2232b029eb4a61'
 baseline_revision: '861cc5c42ea8fd1e62db68f27f2232b029eb4a61'
-status: 'in-progress'
+status: 'in-review'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -104,6 +104,8 @@ deferred: []
 ## Design Notes
 
 Why plan the kind at the year's start: the story wants the kind drawn once, before the month, and checked again when it comes (a moped sold in between). The month is drawn from `(seed, f, key)` alone, so a plan made late lands on the same month a fresh life would get; only the kind depends on when it was planned. Records live in `money`, since the draw store holds integers and the expense id must survive flags changing.
+
+Two deviations from the story: (1) library `test-v1` has no expenses, so the CI users keep the worked examples' figures, while the examiner users, who play v1, meet one a year; (2) a plan made after its month (a document from before 3.5, opened mid-year) is never charged, as missed months are never charged back (#338). The kind is drawn with the flags set when the year is planned, so a moped bought during a year can give a moped expense from the next year on; only a moped lost before the planned month is checked again in that month, as the story asks.
 
 ```python
 store_month = 12 * year + 1

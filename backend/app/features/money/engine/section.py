@@ -85,7 +85,8 @@ class BillsRecord(BaseModel):
 
 class UnexpectedRecord(BaseModel):
     """One planned unexpected expense (FR-24, Story 3.5): the game year it belongs to
-    (`ledger.year_of`), its slot in that year (0 first), the month drawn for it and the
+    (`ledger.year_of`, from 0: year 0 is the first game year, months 1-12, which the
+    spec and docs call «year 1»), its slot in that year (0 first), the month drawn for it and the
     expense drawn for it when the year was planned. Once its month opens, `charged` is the
     id of the expense charged (the planned one, or a general one when the planned one no
     longer fits) and `amount` its kroner; a record whose month passed before it was

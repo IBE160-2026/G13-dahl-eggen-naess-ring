@@ -29,7 +29,7 @@ rule: exactly one message per goal 1 threshold and one savings-interest message.
 
 An unexpected expense (Story 3.5) names a kind from `lists.yaml`'s `expense_kinds`, flags
 from `lists.yaml`, an `int` figure of the library's config as its amount, and a system
-cause from `ledger.SYSTEM_CAUSES`; its name is shown as written, so it holds no
+cause from `EXPENSE_CAUSES`; its name is shown as written, so it holds no
 placeholder. `expense_errors` is the library-level rule (PRD addendum «Unexpected expense
 schema»): a library with expenses has at least one general one (no flags, every age), so
 the yearly draw and the fallback always find one. A library with none loads.
@@ -49,6 +49,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
+    EXPENSE_CAUSES,
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
     GOAL_THRESHOLDS,
@@ -74,7 +75,6 @@ from app.shared.engine.content_model import (
     text_marker,
 )
 from app.shared.engine.kernel import EffectHandler
-from app.shared.engine.ledger import SYSTEM_CAUSES
 
 EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
@@ -698,7 +698,7 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
 
 def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
     """The kind and the flags are in `lists.yaml`, the amount is an `int` figure of the
-    config, the cause is a system cause, and the name is shown as written."""
+    config above 0 kr, the cause is an expense cause, and the name is shown as written."""
     errors = []
     lists = ctx.lists
     if lists is not None:
@@ -719,8 +719,11 @@ def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
         value = getattr(ctx.figures, item.amount).value
         if isinstance(value, bool) or not isinstance(value, int):
             errors.append(f"amount: {item.amount!r} isn't a figure of whole kroner")
-    if item.cause not in SYSTEM_CAUSES:
-        errors.append(f"cause: {item.cause!r} isn't a system cause")
+        elif value <= 0:
+            errors.append(f"amount: {item.amount!r} must be above 0 kr")
+    if item.cause not in EXPENSE_CAUSES:
+        allowed = ", ".join(sorted(EXPENSE_CAUSES))
+        errors.append(f"cause: {item.cause!r} isn't an expense cause ({allowed})")
     for token in PLACEHOLDER.findall(item.text):
         errors.append(
             f"text: an expense's name is shown as written, "

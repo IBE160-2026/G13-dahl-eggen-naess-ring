@@ -6,8 +6,9 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`
 and `phone`, a room with one layer, `moped`, in two states (Story 8.1), and one info
-message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2), and
-v1's five unexpected expenses (Story 3.5). Edit the dicts before `write()` to plant a problem.
+message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2). Like
+test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
+3.5). Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -331,7 +332,6 @@ class Tree:
                 "texts": texts(),
                 "room": room(),
                 "messages": messages(),
-                "expenses": expenses(),
             }
         }
 

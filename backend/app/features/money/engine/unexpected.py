@@ -34,7 +34,7 @@ from pydantic import BaseModel
 
 from app.features.money.engine.section import MoneySection, UnexpectedRecord
 from app.shared.engine import ledger
-from app.shared.engine.content_model import Expense
+from app.shared.engine.content_model import Expense, LibraryVersion
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import (
     unexpected_general_key,
@@ -50,6 +50,11 @@ MONTHS_PER_YEAR = 12
 FIRST_GAME_MONTH = 1
 
 
+def _by_id(content: LibraryVersion) -> list[Expense]:
+    """The library's expenses sorted by content id, as every draw indexes them (AD-6)."""
+    return sorted(content.expenses.values(), key=lambda expense: expense.id)
+
+
 def expense_eligible(expense: Expense, month: int, flags: frozenset[str]) -> bool:
     """The player's age in `month` is in the expense's range, every flag it requires is
     set and none it blocks is."""
@@ -61,7 +66,7 @@ def plan_year[S: BaseModel](state: S, ctx: KernelContext, year: int) -> S:
     found an eligible expense) and marks the year planned."""
     first = MONTHS_PER_YEAR * year + 1
     flags = event_flags_set(ctx.facts)
-    expenses = list(ctx.content.expenses.values())
+    expenses = _by_id(ctx.content)
     taken: set[int] = set()
     records: list[UnexpectedRecord] = []
     for slot in range(ctx.config.figures.unexpected_expenses_per_year.value):
@@ -107,7 +112,7 @@ def _charged_expense[S: BaseModel](
         return state, planned
     general = [
         expense
-        for expense in ctx.content.expenses.values()
+        for expense in _by_id(ctx.content)
         if not expense.requires_flags and expense_eligible(expense, month, flags)
     ]
     if not general:

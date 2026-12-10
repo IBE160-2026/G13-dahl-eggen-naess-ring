@@ -38,7 +38,7 @@ from app.shared.engine.selection import SelectionSection
 from app.shared.engine.state import GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.engine.wellbeing import WellbeingSection
-from app.shared.tests.engine_fixtures import EXPENSES, config, library
+from app.shared.tests.engine_fixtures import EXPENSES, config, expense, library
 
 SEED = 99
 GIFT = system_cause("pengegave")
@@ -286,6 +286,43 @@ def test_the_moped_kinds_may_be_drawn_with_a_moped() -> None:
     assert drawn == {"U-001", "U-002", "U-003", "U-004", "U-005"}
 
 
+def test_an_expense_a_flag_blocks_is_never_drawn_while_it_is_set() -> None:
+    blocked = expense(
+        "U-006", "phone_screen", "price_phone_screen", "Uten moped", blocks_flags=["owns_moped"]
+    )
+    content = ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": library(expenses={"U-001": EXPENSES["U-001"], "U-006": blocked})},
+    )
+
+    def drawn(owns_moped: bool) -> set[str]:
+        return {
+            _money(
+                plan_year(
+                    _at(_started(), 2), _ctx(seed=s, content=content, owns_moped=owns_moped), 0
+                )
+            )
+            .unexpected[0]
+            .expense
+            for s in range(100)
+        }
+
+    assert drawn(True) == {"U-001"}
+    assert drawn(False) == {"U-001", "U-006"}
+
+
+def test_a_year_with_no_eligible_expense_is_planned_with_no_record_and_charges_nothing() -> None:
+    """Only the moped's service, from 16: nothing fits the first year (age 15)."""
+    content = ContentSet(
+        configs={"v1": config()}, libraries={"v1": library(expenses={"U-002": EXPENSES["U-002"]})}
+    )
+    state = _started(content=content)
+    for month in range(2, 13):
+        state = apply_unexpected_expense(_at(state, month), _ctx(content=content), month)
+        assert _unexpected_entries(state) == [], month
+    assert (_money(state).unexpected, _money(state).unexpected_years) == ((), (0,))
+
+
 def test_a_moped_expense_forced_by_the_store_is_charged_with_its_price() -> None:
     state = _prefilled(_started(), {"13:unexpected:month:0": 15, "13:unexpected:kind:0": 1})
     state = _step(_step(state, 13, owns_moped=True), 15, owns_moped=True)
@@ -383,6 +420,18 @@ def test_the_bank_names_the_transaction_by_the_expense() -> None:
     assert bank is not None
     rows = [(e.key, e.kind, e.text, e.amount) for e in bank.entries if e.kind == "out_unexpected"]
     assert rows == [("out", "out_unexpected", "Mobilskjermen knuste", -2500)]
+
+
+def test_only_the_expenses_transaction_carries_its_name() -> None:
+    """With savings, the month books a cover and savings interest too: each keeps its own
+    text, newest first."""
+    bank = _view(_charged_in_month_2(current=1000, savings=5000)).bank
+    assert bank is not None
+    assert [(e.kind, e.text) for e in bank.entries] == [
+        ("interest_earned", "Post interest_earned"),
+        ("out_unexpected", "Mobilskjermen knuste"),
+        ("savings_cover", "Post savings_cover"),
+    ]
 
 
 def test_a_month_with_no_expense_has_no_unexpected_row() -> None:

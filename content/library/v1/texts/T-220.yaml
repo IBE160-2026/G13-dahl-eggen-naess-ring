@@ -6,4 +6,4 @@ version: 1
 kind: explain
 key: system.unexpected_expense
 placeholders: []
-text: "Én gang i året kommer en uforutsett utgift. Den trekkes uansett, og sparepengene dekker det brukskontoen mangler, så langt de rekker."
+text: "Av og til kommer en uforutsett utgift. Den trekkes uansett, og sparepengene dekker det brukskontoen mangler, så langt de rekker."

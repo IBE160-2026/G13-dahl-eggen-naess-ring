@@ -34,7 +34,7 @@ Make everyday money real. The player gets a bank (`/penger`, surface 17) with a 
     - «Nye bremseklosser» 800 kr (needs a moped)
     - «Ny drivreim» 800 kr (needs a moped)
 
-    The moped amounts are not in config yet. Every amount must trace to a config row with its source, or to a cited amount.
+    The moped amounts are in config (`price_moped_service`, `price_moped_tyre`, `price_moped_brake_pads`, `price_moped_drive_belt`), and every amount traces to a config row with its source.
 
 ## Technical Decisions
 
@@ -61,9 +61,9 @@ Make everyday money real. The player gets a bank (`/penger`, surface 17) with a 
 - **Content (AD-7):** expenses go in `content/library/vN/expenses/`, one YAML file per item, in both `v1` and `test-v1`. Each item has these fields:
   - `id`, `version`
   - `kind`, from `lists.yaml` expense kinds
-  - `amount`, a parameter key or a cited amount
+  - `amount`, the name of an `int` figure in the library's config (a cited amount isn't supported)
   - age range, requires and blocks flags
-  - system cause, a text key in `texts/`
+  - `cause`, one of the expense causes (today `unexpected_expense`), a system cause whose `system.<cause>` text is in `texts/`
   - text, the Norwegian name
 
   The content check fails on a broken schema or an unknown name. At least one expense needs no flags and fits every age. New system causes go in `SYSTEM_CAUSES` and each ships an explain text `system.<name>` (no amounts) in both `v1` and `test-v1`. Editing `test-v1` means regenerating the seeds and the view fixtures.
