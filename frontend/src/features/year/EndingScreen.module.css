@@ -112,6 +112,77 @@
   font-size: 15px;
 }
 
+/* «Valgene som betydde mest» (Story 4.5; mockup `.sec`, `.stack`, `.choice-d`): white
+   cards that open in place; the chevron turns a quarter when a card is open. */
+.choices {
+  margin-top: var(--space-6);
+}
+
+.choicesHeading {
+  margin-bottom: var(--space-3);
+  font-size: 17px;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.choice {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.choice summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-4);
+  cursor: pointer;
+  font-weight: 800;
+  list-style: none;
+}
+
+.choice summary::-webkit-details-marker {
+  display: none;
+}
+
+.chev {
+  flex: none;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.choice[open] .chev {
+  transform: rotate(90deg);
+}
+
+.amount {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.choiceBody {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.tip {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+
 .actions {
   display: grid;
   margin-top: var(--space-6);
