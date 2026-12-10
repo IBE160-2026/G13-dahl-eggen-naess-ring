@@ -1,0 +1,9 @@
+# An open option's status beside its price, in the bank and the offer's thread (FR-45,
+# FR-48, Story 5.4): the money it lacks. The engine writes the amount. A draft the group
+# may polish.
+id: T-340
+version: 1
+kind: phone
+key: option.missing
+placeholders: [amount]
+text: "Mangler {amount}"

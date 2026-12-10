@@ -10,14 +10,16 @@ name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1),
-`messages/<id>.yaml` (Story 5.1) and `expenses/<id>.yaml` (Story 3.5), one file per item
+`messages/<id>.yaml` (Story 5.1), `expenses/<id>.yaml` (Story 3.5) and
+`options/<option>.yaml` (Story 5.4, keyed by the FR-18 option name), one file per item
 with the file stem equal to the item id. `room/` may be left out by a library with no room
-layers, and `expenses/` by a library with no unexpected expenses (the engine then charges
-none). A library holds exactly one gift event (`type: gift`), each room layer exactly one
-state for every combination of its flags, `messages/` exactly one message per goal 1
-threshold and one savings-interest message (Story 5.2), and `expenses/`, when it has any,
-at least one general expense (no flags, every age); all are checked here so startup fails,
-never a request.
+layers, `expenses/` by a library with no unexpected expenses (the engine then charges
+none), and `options/` by a library with no open option (none can be taken). Every offer
+message's option has an item in `options/`. A library holds exactly one gift event
+(`type: gift`), each room layer exactly one state for every combination of its flags,
+`messages/` exactly one message per goal 1 threshold and one savings-interest message
+(Story 5.2), and `expenses/`, when it has any, at least one general expense (no flags,
+every age); all are checked here so startup fails, never a request.
 """
 
 from collections.abc import Iterable
@@ -36,6 +38,7 @@ from app.shared.content.check import (
     gift_count_errors,
     message_errors,
     missing_text_keys,
+    option_errors,
     parse_item,
     room_errors,
 )
@@ -53,6 +56,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     Lists,
     Message,
+    OpenOption,
     RoomState,
     TextItem,
     version_key,
@@ -67,6 +71,7 @@ LIBRARY_ENTRIES = {
     "room",
     "messages",
     "expenses",
+    "options",
 }
 # Files the OS or an editor leaves behind; never content.
 OS_FILES = {"thumbs.db", "desktop.ini"}
@@ -297,6 +302,12 @@ def _load_library(
         _item_files(collector, expense_folder, "an expense") if expense_folder.is_dir() else []
     )
     expense_raws = {path: collector.read(path) for path in expense_files}
+    # Optional (Story 5.4): a library with no `options/` has no open option to take.
+    option_folder = folder / "options"
+    option_files = (
+        _item_files(collector, option_folder, "an open option") if option_folder.is_dir() else []
+    )
+    option_raws = {path: collector.read(path) for path in option_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
     ctx = CheckContext(
@@ -312,6 +323,7 @@ def _load_library(
     room: list[RoomState] = _checked_items(collector, "room", room_raws, ctx)
     messages: list[Message] = _checked_items(collector, "message", message_raws, ctx)
     expenses: list[Expense] = _checked_items(collector, "expense", expense_raws, ctx)
+    options: list[OpenOption] = _checked_items(collector, "option", option_raws, ctx)
     # Counted only when every event parsed, so a broken gift file isn't also "no gift".
     if (folder / "events").is_dir() and len(ctx.events) == len(event_raws):
         collector.add(folder / "events", gift_count_errors(ctx.events))
@@ -325,6 +337,12 @@ def _load_library(
     message_parsed = _parsed("message", message_raws, Message, effects)
     if len(message_parsed) == len(message_raws):
         collector.add(message_folder, message_errors(message_parsed))
+    # Checked only when every open option parsed, so a broken file isn't also a missing one.
+    option_parsed = _parsed("option", option_raws, OpenOption, effects)
+    if len(option_parsed) == len(option_raws):
+        message_paths = {path.stem: path for path in message_files}
+        for message_id, found in option_errors(option_parsed, message_parsed).items():
+            collector.add(message_paths.get(message_id, message_folder), found)
     # Checked only when every expense parsed, so a broken file isn't also a missing one.
     expense_parsed = _parsed("expense", expense_raws, Expense, effects)
     if len(expense_parsed) == len(expense_raws):
@@ -337,12 +355,14 @@ def _load_library(
     room.sort(key=lambda state: state.id)
     messages.sort(key=lambda message: message.id)
     expenses.sort(key=lambda expense: expense.id)
+    options.sort(key=lambda option: option.id)
     items: list[tuple[str, str, BaseModel]] = [("lists", "lists", lists)]
     items += [("event", event.id, event) for event in events]
     items += [("text", text.id, text) for text in texts]
     items += [("room", state.id, state) for state in room]
     items += [("message", message.id, message) for message in messages]
     items += [("expense", expense.id, expense) for expense in expenses]
+    items += [("option", option.id, option) for option in options]
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
@@ -357,6 +377,7 @@ def _load_library(
         room={state.id: state for state in room},
         messages={message.id: message for message in messages},
         expenses={expense.id: expense for expense in expenses},
+        options={option.id: option for option in options},
         fingerprint=computed,
     )
 

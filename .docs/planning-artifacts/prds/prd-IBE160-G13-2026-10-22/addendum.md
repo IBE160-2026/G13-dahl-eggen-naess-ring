@@ -234,6 +234,13 @@ One item per open option in `options/`, referenced by id from its offer message 
 | disclosure, mechanism, teaching point | The D-number shown with the first offer, if any; the mechanism; one sentence | Exist |
 | texts | Name and a short description in Norwegian. "Can't pay yet" and blocked reasons are system texts | Not empty; no alcohol or tobacco (NFR-8) |
 
+**As built (Story 5.4, 2026-12-10).** An item in `options/` is `<option>.yaml`, named by its FR-18 option (`experience.yaml`), with `id` (the option), `version`, `rule` (`once`, `one_at_a_time` or `one_card`, checked against FR-48's table), `held_flag` (the derived flag that marks one as held; required for `one_at_a_time`), `requires` (a list of `{flag, missing}`: a derived flag that must be set and the Norwegian line shown while it isn't), `name`, `description`, `action` (the button label), an optional `tip`, and `effects` (typed by their handlers, as an event option's). It differs from the table above in three ways, each so that one fact has one source:
+- **No `opens`, `expires`, price or offer keys.** The FR-18 table in the config (`unlock_table`) already holds each row's month, offer months, last month (`closes`) and price figure, and `unlocks.py` is the one reader of the months; the offer message names its option, not the other way round. The check fails an item whose option has no row in the config's table, and an offer message whose option has no item.
+- **Blocked reasons are inline content, not system texts.** Each condition carries its own `missing` line, so no text key depends on which flags content uses. "Can't pay yet", "taken" and "expired" are system texts of kind `phone` (`option.missing` with `{amount}`, `option.taken`, `option.expired` with `{month}`; T-340 to T-342).
+- **Conditions and held flags are derived flags only** (AD-16): a content flag is refused, as is an effect that sets a derived flag. An effect can't pay or cost money either: the price is the row's alone. The item's texts are shown as written, with no placeholders.
+
+Disclosure, mechanism and teaching point come with the stories that need them (Epics 7 and 8); v1 has the experience's item only, and the other options' items come with their stories.
+
 ### Room state schema (FR-34)
 
 | Field | Content | Checked |

@@ -27,10 +27,11 @@ A choice is named through the `month` and `option` placeholders and a rule throu
 the yearly interest, `system.bsu_deduction` the deduction's share, Story 3.2); nothing
 else is a placeholder. `month` is the choice's month name from `format_month`
 («januar»), with its calendar year when that differs from the open month's («januar
-2026»), so a share from an earlier year never reads as this year's. Every choice today
-is an event's (the gift or a regular event); a story that records another kind of
-choice gives it a label here. The part is null with no playthrough. The BSU comparison
-line is not built (it is on the cut list). `explain` imports only `app.shared`.
+2026»), so a share from an earlier year never reads as this year's. A choice is an
+event's (the gift or a regular event: its option's text) or an open option taken (Story
+5.4: the item's name, from the pinned library at the stored version). The part is null
+with no playthrough. The BSU comparison line is not built (it is on the cut list).
+`explain` imports only `app.shared`.
 """
 
 from collections.abc import Mapping
@@ -142,9 +143,13 @@ class _Texts:
         return format_month(month, open_month=self.month, start_year=start_year)
 
     def choice(self, record: ChoiceRecord) -> str:
-        """«I januar valgte du «…».»: the choice's month and its option's text."""
-        option = self.library.event(record.event_id).options[record.option]
-        text = render(option.text, _Kept(nickname=self.nickname))
+        """«I januar valgte du «…».»: the choice's month and its option's text, or for an
+        open option taken (Story 5.4) the item's name."""
+        if record.kind == "option":
+            text = self.library.option(record.event_id).name
+        else:
+            option = self.library.event(record.event_id).options[record.option]
+            text = render(option.text, _Kept(nickname=self.nickname))
         return self.text("choice", {"month": self.month_name(record.month), "option": text})
 
     def rule(self, name: str) -> str:

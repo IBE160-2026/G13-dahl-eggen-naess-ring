@@ -45,6 +45,7 @@ from tests.helpers import (
     spending_level_body,
     start_body,
     stop_cost_body,
+    take_option_body,
     transfer_body,
 )
 
@@ -1662,6 +1663,13 @@ def _valid_stop_cost(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return stop_cost_body(gifted["playthrough_id"], "choice:1")
 
 
+def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """The part-time job (the API content's one open option, Story 5.4) in month 3."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    state = _play_to(client, gifted, 3)
+    return take_option_body(state["playthrough_id"], "part_time_job", month=3)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1673,6 +1681,7 @@ VALID_ACTIONS = {
     "bsu_withdraw": _valid_bsu_withdraw,
     "set_spending_level": _valid_set_spending_level,
     "stop_cost": _valid_stop_cost,
+    "take_option": _valid_take_option,
 }
 
 

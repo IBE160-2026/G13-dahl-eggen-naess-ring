@@ -1,16 +1,21 @@
 """The FR-18 age unlock table and the teaser's precedence (FR-15, FR-18; Story 4.1), and
-when an option is open and its offer is due (FR-18, NFR-7; Story 5.3)."""
+when an option is open and its offer is due (FR-18, NFR-7; Story 5.3), and the row an open
+option reads and its last month (Story 5.4)."""
 
 import pytest
 
 from app.shared.engine.content_model import UnlockRow
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.unlocks import (
+    has_closed,
+    has_opened,
     is_open,
+    last_month,
     next_unlock,
     offers_due,
     opens_at,
     require_open,
+    row_for,
     unlock_rows,
 )
 from app.shared.engine.view import TEASER_PRECEDENCE, teaser_for
@@ -194,3 +199,35 @@ def test_offers_due_are_the_rows_offered_this_month(
 ) -> None:
     due = offers_due(config(), month, goal)  # type: ignore[arg-type]
     assert [row.option for row in due] == options
+
+
+# --- Story 5.4: the row an open option reads ------------------------------------------------
+
+
+def test_row_for_is_the_options_row_for_the_goal() -> None:
+    row = row_for(config(), "experience", "experience")
+    assert row is not None and (row.option, row.age) == ("experience", 18)
+    assert row_for(config(), "experience", "save_big") is None
+    assert row_for(config(), "experience", None) is None
+    card = row_for(config(), "credit_card", "debt_free")
+    assert card is not None and card.option == "credit_card"
+
+
+@pytest.mark.parametrize(
+    ("month", "opened", "closed"),
+    [(43, False, False), (44, True, False), (56, True, False), (57, True, True)],
+)
+def test_the_experience_opens_in_44_and_closes_after_56(
+    month: int, opened: bool, closed: bool
+) -> None:
+    row = row_for(config(), "experience", "experience")
+    assert row is not None
+    assert (has_opened(row, month), has_closed(row, month)) == (opened, closed)
+    assert last_month(row) == 56
+
+
+def test_a_row_with_no_last_month_never_closes() -> None:
+    row = row_for(config(), "credit_card", "save_big")
+    assert row is not None
+    assert last_month(row) is None
+    assert not has_closed(row, 60)

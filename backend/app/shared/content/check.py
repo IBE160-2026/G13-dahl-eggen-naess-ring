@@ -29,6 +29,12 @@ FR-18 row of the library's config that has offer months, and its blocking flags 
 listed. `message_errors` is the library-level rule: exactly one message per goal 1
 threshold, one savings-interest message, and at most one offer message per option.
 
+An open option (Story 5.4) is keyed by its FR-18 option name, has FR-48's rule (the
+model's), reads only derived flags (its held flag and its conditions), types its effects
+through the kernel's handlers as an event's option does, has a row in the config's FR-18
+table, and shows its texts as written. `option_errors` is the library-level rule: every
+offer message's option has an item.
+
 An unexpected expense (Story 3.5) names a kind from `lists.yaml`'s `expense_kinds`, flags
 from `lists.yaml`, an `int` figure of the library's config as its amount, and a system
 cause from `EXPENSE_CAUSES`; its name is shown as written, so it holds no
@@ -70,6 +76,7 @@ from app.shared.engine.content_model import (
     Lists,
     Message,
     OfferArrival,
+    OpenOption,
     Option,
     RoomState,
     SavingsInterestArrival,
@@ -93,6 +100,7 @@ Kind = Literal[
     "room",
     "message",
     "expense",
+    "option",
 ]
 
 MODELS: dict[Kind, type[BaseModel]] = {
@@ -104,6 +112,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "room": RoomState,
     "message": Message,
     "expense": Expense,
+    "option": OpenOption,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -196,9 +205,41 @@ def parse_item(
                 typed, errors = typed_effects(item, effects)
                 return (None, errors) if errors else (typed, [])
             return item, []
-        return MODELS[kind].model_validate(raw), []
+        model = MODELS[kind].model_validate(raw)
+        if effects is not None and isinstance(model, OpenOption):
+            typed_option, errors = typed_option_effects(model, effects)
+            return (None, errors) if errors else (typed_option, [])
+        return model, []
     except ValidationError as exc:
         return None, _schema_errors(exc, union_tags=EVENT_TYPES if kind == "event" else ())
+
+
+def typed_refs(
+    refs: Sequence[EffectRef], effects: EffectHandlers, path: str
+) -> tuple[list[EffectRef], list[str]]:
+    """Every effect's params as its kind's `ParamModel`, or the errors (each under
+    `<path>[j]`): a kind with no handler, or params that don't fit the model. An event's
+    options and an open option (Story 5.4) type their effects through it."""
+    errors: list[str] = []
+    typed = []
+    for j, ref in enumerate(refs):
+        where = f"{path}[{j}]"
+        handler = effects.get(ref.kind)
+        if handler is None:
+            errors.append(f"{where}.kind: {ref.kind!r} has no effect handler in the kernel")
+            continue
+        if isinstance(ref.params, handler.param_model):
+            typed.append(ref)
+            continue
+        try:
+            params = handler.param_model.model_validate(ref.params)
+        except ValidationError as exc:
+            for error in _schema_errors(exc):
+                field, _, message = error.partition(": ")
+                errors.append(f"{where}: {message}" if field == "(top)" else f"{where}.{error}")
+            continue
+        typed.append(ref.model_copy(update={"params": params}))
+    return typed, errors
 
 
 def typed_effects(event: Event, effects: EffectHandlers) -> tuple[Event, list[str]]:
@@ -207,28 +248,20 @@ def typed_effects(event: Event, effects: EffectHandlers) -> tuple[Event, list[st
     errors: list[str] = []
     options = []
     for i, option in enumerate(event.options):
-        refs = []
-        for j, ref in enumerate(option.effects):
-            where = f"options[{i}].effects[{j}]"
-            handler = effects.get(ref.kind)
-            if handler is None:
-                errors.append(f"{where}.kind: {ref.kind!r} has no effect handler in the kernel")
-                continue
-            if isinstance(ref.params, handler.param_model):
-                refs.append(ref)
-                continue
-            try:
-                params = handler.param_model.model_validate(ref.params)
-            except ValidationError as exc:
-                for error in _schema_errors(exc):
-                    field, _, message = error.partition(": ")
-                    errors.append(f"{where}: {message}" if field == "(top)" else f"{where}.{error}")
-                continue
-            refs.append(ref.model_copy(update={"params": params}))
+        refs, found = typed_refs(option.effects, effects, f"options[{i}].effects")
+        errors += found
         options.append(option.model_copy(update={"effects": refs}))
     if errors:
         return event, errors
     return event.model_copy(update={"options": options}), []
+
+
+def typed_option_effects(item: OpenOption, effects: EffectHandlers) -> tuple[OpenOption, list[str]]:
+    """The open option with its effects typed, or the errors (Story 5.4)."""
+    refs, errors = typed_refs(item.effects, effects, "effects")
+    if errors:
+        return item, errors
+    return item.model_copy(update={"effects": refs}), []
 
 
 def _effect_kind_errors(event: Event, lists: Lists) -> list[str]:
@@ -736,6 +769,86 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     return errors
 
 
+def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
+    """An open option (Story 5.4): its held flag and its conditions' flags are derived
+    flags in `lists.yaml` (facts only, AD-16), its effects' kinds are listed and the flags
+    they change are listed content flags, no effect pays or costs money (the price is the
+    row's), one effect per exclusive key, it has a row in the
+    config's FR-18 table, and its texts are shown as written, so they hold no placeholder.
+    FR-48's rule and the held flag of a one-at-a-time option are the model's."""
+    errors = []
+    lists = ctx.lists
+    if lists is not None:
+        flags, derived = lists.flag_names, lists.derived_flags
+        named = [("held_flag", item.held_flag)] if item.held_flag is not None else []
+        named += [(f"requires[{i}].flag", c.flag) for i, c in enumerate(item.requires)]
+        for where, flag in named:
+            if flag not in flags:
+                errors.append(f"{where}: {flag!r} isn't a flag in lists.yaml")
+            elif flag not in derived:
+                errors.append(
+                    f"{where}: {flag!r} isn't a derived flag; an open option reads facts only "
+                    "(AD-16)"
+                )
+        listed = {k.kind for k in lists.effect_kinds}
+        for j, ref in enumerate(item.effects):
+            if ref.kind not in listed:
+                errors.append(f"effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml")
+            changed = ref.typed.changed_flag() if ref.typed is not None else None
+            if changed is None:
+                continue
+            if changed not in flags:
+                errors.append(f"effects[{j}].flag: {changed!r} isn't a flag in lists.yaml")
+            elif changed in derived:
+                errors.append(
+                    f"effects[{j}].flag: {changed!r} is a derived flag; "
+                    "content may require or block it, never set or clear it (AD-16)"
+                )
+    seen: dict[str, int] = {}
+    for j, ref in enumerate(item.effects):
+        if ref.typed is not None and ref.typed.money() != 0:
+            errors.append(
+                f"effects[{j}]: an open option's effect can't pay or cost money; "
+                "its price is the FR-18 row's"
+            )
+        key = ref.typed.exclusive_key() if ref.typed is not None else None
+        if key is None:
+            continue
+        if key in seen:
+            errors.append(
+                f"effects[{j}]: a second effect on {key} (effects[{seen[key]}] has it); "
+                "an option has one"
+            )
+        else:
+            seen[key] = j
+    if ctx.figures is not None and item.id not in {
+        row.option for row in ctx.figures.unlock_table.value
+    }:
+        errors.append(f"id: {item.id!r} has no row in the config's unlock_table")
+    for where, text in game_texts(item):
+        for token in PLACEHOLDER.findall(text):
+            errors.append(
+                f"{where}: an open option's texts are shown as written, "
+                f"so it can't use {{{_placeholder_name(token)}}}"
+            )
+    return errors
+
+
+def option_errors(
+    options: Mapping[str, OpenOption], messages: Mapping[str, Message]
+) -> dict[str, list[str]]:
+    """The library-level open-option rule (Story 5.4), by message id: an offer message
+    points to an open option, so its option has an item in `options/`."""
+    errors: dict[str, list[str]] = {}
+    for message in messages.values():
+        arrival = message.arrival
+        if isinstance(arrival, OfferArrival) and arrival.option not in options:
+            errors[message.id] = [
+                f"arrival.option: {arrival.option!r} has no open option in options/"
+            ]
+    return errors
+
+
 def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
     """The kind and the flags are in `lists.yaml`, the amount is an `int` figure of the
     config above 0 kr, the cause is an expense cause, and the name is shown as written."""
@@ -867,5 +980,11 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Expense):
         errors += _expense_errors(item, ctx)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, OpenOption):
+        item, errors = typed_option_effects(item, ctx.effects)
+        if errors:
+            return None, errors
+        errors += _open_option_errors(item, ctx)
         errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

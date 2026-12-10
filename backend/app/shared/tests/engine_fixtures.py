@@ -16,6 +16,10 @@ wording (`MESSAGES`): two drawn ones, the bank's savings-interest and four goal 
 threshold messages with an amount parameter, which the message stores when it arrives,
 and one drawn from 18 (Story 5.2).
 
+The open options (Story 5.4) mirror v1's `options/`: the experience (`OPEN_OPTIONS`), with
+no offer message, as the offer messages above (a test adds M-040 or another it needs);
+`open_option` builds a prepared one, and the phone's option statuses are test wording.
+
 The unexpected expenses (Story 3.5) mirror v1's `expenses/` (`EXPENSES`, with v1's prices in
 `EXPENSE_PRICES`), but `library()` has none unless a test passes them, as test-v1 has none:
 the engine then plans and charges no expense.
@@ -43,6 +47,7 @@ from app.shared.engine.content_model import (
     LibraryVersion,
     Lists,
     Message,
+    OpenOption,
     RoomState,
     TextItem,
 )
@@ -359,10 +364,14 @@ UNLOCK_TABLE: list[dict[str, Any]] = [
     {"option": "full_time_job", "month": 55, "age": 19, "offers": [54]},
 ]
 
-# (kind, key, text) of the inbox's headings (Story 5.1), test wording.
+# (kind, key, text) of the inbox's headings (Story 5.1) and an open option's statuses
+# (Story 5.4), test wording.
 PHONE_TEXTS: list[tuple[str, str, str]] = [
     ("phone", "inbox.new", "Nye i {month}"),
     ("phone", "inbox.earlier", "Tidligere"),
+    ("phone", "option.missing", "Mangler {amount}"),
+    ("phone", "option.taken", "Kjøpt."),
+    ("phone", "option.expired", "Tilbudet varte ut {month}."),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.
@@ -431,6 +440,25 @@ MESSAGES: dict[str, dict[str, Any]] = {
         "Gratulerer med 18!",
         drawn(once=True, age={"from": "18y0m", "to": "19y11m"}),
     ),
+}
+
+
+def open_option(option: str, rule: str = "once", **extra: Any) -> dict[str, Any]:
+    """An open option (Story 5.4), test wording: no conditions or effects unless given."""
+    return {
+        "id": option,
+        "version": 1,
+        "rule": rule,
+        "name": f"Valg {option}",
+        "description": "Et valg som står åpent.",
+        "action": "Kjøp",
+        "tip": "Tenk deg om.",
+    } | extra
+
+
+# v1's open options (Story 5.4): goal 3's experience, once, with no condition or effect.
+OPEN_OPTIONS: dict[str, dict[str, Any]] = {
+    "experience": open_option("experience", name="Den store opplevelsen"),
 }
 
 
@@ -794,6 +822,7 @@ def library(
     frozen: bool = False,
     gift: dict[str, Any] | None = None,
     expenses: dict[str, dict[str, Any]] | None = None,
+    options: dict[str, dict[str, Any]] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
@@ -853,6 +882,10 @@ def library(
         messages={id: Message.model_validate(raw) for id, raw in MESSAGES.items()},
         expenses={
             id: Expense.model_validate(deepcopy(raw)) for id, raw in (expenses or {}).items()
+        },
+        options={
+            id: OpenOption.model_validate(deepcopy(raw))
+            for id, raw in sorted((OPEN_OPTIONS if options is None else options).items())
         },
         fingerprint="0" * 64,
     )

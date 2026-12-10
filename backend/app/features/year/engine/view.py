@@ -24,7 +24,8 @@ the ledger's `year_totals` with the month it counts from when an earlier month i
 `unknown`; `life`, the months played at each age 15-19, counting the open month; and
 `unlocks`, the FR-18 table's rows for the player's goal (`unlock_rows`), each `open` once
 the month it opens has come (`opens_at`, Story 5.3: the earlier of its month and its
-first offer month, as the teaser reads it). A month's figures are in, out, tax, interest
+first offer month, as the teaser reads it); a row past its last month (`has_closed`, Story
+5.4: the experience after 56) leaves the list. A month's figures are in, out, tax, interest
 earned and interest charged, each raw and as a signed text from `format_signed_kroner`.
 After month 60 the life is completed and month 60 is closed, so everything is game year 5.
 
@@ -60,7 +61,7 @@ from app.shared.engine.format import (
 )
 from app.shared.engine.ledger import LedgerSection, flow_total, year_months, year_totals
 from app.shared.engine.state import LAST_MONTH, GameCore, section
-from app.shared.engine.unlocks import opens_at, unlock_rows
+from app.shared.engine.unlocks import has_closed, opens_at, unlock_rows
 from app.shared.engine.view import (
     MONTHS_PER_YEAR,
     RECAP_FACTS,
@@ -318,6 +319,10 @@ def _unlocks(
 ) -> list[YearUnlock]:
     shown = []
     for row in unlock_rows(config, goal):
+        # A row past its last month (the experience after 56, Story 5.4) leaves the list:
+        # a yellow post-it means «not yet» (UX-DR31), and an open one would mislead.
+        if has_closed(row, month):
+            continue
         price = config.figures.unlock_price(row)
         shown.append(
             YearUnlock(

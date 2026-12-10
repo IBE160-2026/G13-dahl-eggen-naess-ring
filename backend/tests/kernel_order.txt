@@ -26,6 +26,7 @@ action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
+action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
 fact life_goal order=20 owner=life
@@ -40,6 +41,7 @@ fact bsu_deposited_this_year order=52 owner=money
 fact spending_level order=53 owner=money
 fact spending_this_month order=54 owner=money
 fact own_bills order=55 owner=money
+fact experience_bought order=60 owner=phone
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart

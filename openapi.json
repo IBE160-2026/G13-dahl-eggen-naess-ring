@@ -1742,6 +1742,7 @@
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
+                "take_option": "#/components/schemas/TakeOptionAction",
                 "transfer": "#/components/schemas/TransferAction"
               },
               "propertyName": "type"
@@ -1773,6 +1774,9 @@
               },
               {
                 "$ref": "#/components/schemas/StopCostAction"
+              },
+              {
+                "$ref": "#/components/schemas/TakeOptionAction"
               },
               {
                 "$ref": "#/components/schemas/TransferAction"
@@ -2328,6 +2332,16 @@
           "new": {
             "type": "boolean",
             "title": "New"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2424,6 +2438,114 @@
         "title": "NicknameRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "OptionView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "savings_bsu",
+              "part_time_job",
+              "moped_licence",
+              "moped",
+              "summer_job",
+              "part_time_job_after_school",
+              "car_licence",
+              "credit_card",
+              "consumer_loan",
+              "experience",
+              "full_time_job"
+            ],
+            "title": "Option"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "available",
+              "missing_money",
+              "blocked",
+              "taken",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "name",
+          "description",
+          "tip",
+          "price",
+          "price_text",
+          "status",
+          "status_text",
+          "action_label",
+          "locked"
+        ],
+        "title": "OptionView",
+        "description": "An open option as the bank, the offer's thread and the job view show it."
+      },
       "OutcomeView": {
         "properties": {
           "direction": {
@@ -2463,6 +2585,14 @@
             },
             "type": "array",
             "title": "Rows"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionView"
+            },
+            "type": "array",
+            "title": "Options",
+            "default": []
           }
         },
         "type": "object",
@@ -3251,6 +3381,39 @@
           "cost"
         ],
         "title": "StopCostAction",
+        "type": "object"
+      },
+      "TakeOptionAction": {
+        "description": "Take the open option `option` (its FR-18 option name) now.",
+        "properties": {
+          "type": {
+            "const": "take_option",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "enum": [
+              "savings_bsu",
+              "part_time_job",
+              "moped_licence",
+              "moped",
+              "summer_job",
+              "part_time_job_after_school",
+              "car_licence",
+              "credit_card",
+              "consumer_loan",
+              "experience",
+              "full_time_job"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "TakeOptionAction",
         "type": "object"
       },
       "TeaserView": {

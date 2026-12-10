@@ -8,7 +8,8 @@ boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `g
 and `phone`, a room with one layer, `moped`, in two states (Story 8.1), and one info
 message from Emma (Story 5.1) with the bank messages every library needs (Story 5.2). Like
 test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
-3.5). Edit the dicts before `write()` to plant a problem.
+3.5), and no open options; a test that needs one adds `open_options(...)` (Story 5.4). Edit
+the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -22,7 +23,7 @@ from typing import Any
 import yaml
 
 from app.registry import build_kernel
-from app.shared.engine.content_model import ConfigFigures
+from app.shared.engine.content_model import OPTION_RULES, ConfigFigures
 from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
     EFFECT_KINDS,
@@ -45,6 +46,7 @@ from app.shared.tests.engine_fixtures import (
     flag_set,
     gift_event,
     money,
+    open_option,
     placeholders_in,
 )
 
@@ -305,6 +307,17 @@ def room_state(
     return base | extra
 
 
+def open_options(*names: str) -> dict[str, dict[str, Any]]:
+    """An open option (Story 5.4) for each FR-18 option name, test wording, with FR-48's
+    rule; a one-at-a-time option is held by the fixture lists' one derived flag."""
+    out = {}
+    for name in names:
+        rule = OPTION_RULES[name]  # type: ignore[index]
+        held = {"held_flag": "owns_moped"} if rule == "one_at_a_time" else {}
+        out[name] = open_option(name, rule, **held)
+    return out
+
+
 def expenses() -> dict[str, dict[str, Any]]:
     """v1's unexpected expenses (Story 3.5): the general phone screen and the moped's four."""
     return deepcopy(EXPENSES)
@@ -362,6 +375,8 @@ class Tree:
                 dump(folder / "messages" / f"{stem}.yaml", item)
             for stem, item in library.get("expenses", {}).items():
                 dump(folder / "expenses" / f"{stem}.yaml", item)
+            for stem, item in library.get("options", {}).items():
+                dump(folder / "options" / f"{stem}.yaml", item)
         return self.root
 
 
