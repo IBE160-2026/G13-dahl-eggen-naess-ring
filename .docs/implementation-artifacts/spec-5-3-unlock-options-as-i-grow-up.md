@@ -75,7 +75,7 @@ deferred: []
 **Execution:**
 - [x] `content_model.py`, `figures.yaml` ×2, `engine_fixtures.py` -- `offers`/`closes`, `OfferArrival`, kind `offer`, with failing-config and failing-message tests
 - [x] `unlocks.py`, `selection.py`, `year/engine/view.py` -- `opens_at`, `is_open`, `require_open`, `offers_due`, `next_unlock` on `opens_at`; the offer category in the step; `/aaret`'s `open` on `opens_at`; unit tests for every matrix row
-- [ ] `features/phone/` -- `propose_offer_messages`, `RowKind`, registration; proposer tests and a pipeline test that a fixture offer arrives in its month
+- [x] `features/phone/` -- `propose_offer_messages`, `RowKind`, registration; proposer tests and a pipeline test that a fixture offer arrives in its month
 - [ ] `check.py`, `check_runner.py`, `loader.py` -- the offer rules and the offer gate, with tests
 - [ ] `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts` -- goldens
 - [ ] `ARCHITECTURE-SPINE.md` (the unlock table row's columns), `epics.md` (5.3 «As built»), `deferred-work.md` (summer job closing, offer gate turns blocking with the freeze), `sprint-status.yaml` (`review`)

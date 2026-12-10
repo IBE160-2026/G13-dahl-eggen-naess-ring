@@ -1,7 +1,7 @@
 """The phone's message proposers (FR-55, Story 5.2), row by row of the spec's I/O matrix:
 goal 1's thresholds on exact amounts, the one savings-interest message, and the drawn
-messages. Proposers never draw or decide; the kernel's step is tested in
-`shared/tests/test_messages.py`.
+messages. Story 5.3 adds the offer messages due by the FR-18 table. Proposers never draw
+or decide; the kernel's step is tested in `shared/tests/test_messages.py`.
 
 Each test builds a `KernelContext` by hand, with `life_goal` as a fact, and sets the
 ledger's balances and interest totals directly, as the ledger would hold them.
@@ -17,7 +17,9 @@ from app.features.phone.engine.messages import (
     passed_threshold,
     propose_bank_messages,
     propose_drawn_messages,
+    propose_offer_messages,
 )
+from app.shared.engine.content_model import Message
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import default_facts
@@ -25,17 +27,21 @@ from app.shared.engine.kernel import KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.selection import ArrivedMessage, MessageCandidate, MessagesSection
 from app.shared.engine.state import new_state, with_section
-from app.shared.tests.engine_fixtures import config, library
+from app.shared.tests.engine_fixtures import config, library, offer_message
 
 NBSP = "\u00a0"
 KERNEL = KernelBuilder().build()
 TARGET = 100_000
 
 
-def _ctx(goal: str | None = "save_big", **figures: Any) -> KernelContext:
+def _ctx(
+    goal: str | None = "save_big", *, offers: tuple[Message, ...] = (), **figures: Any
+) -> KernelContext:
     facts = dict(default_facts()) | {"life_goal": goal}
+    lib = library()
+    added = {message.id: message for message in offers}
     return KernelContext(
-        content=library(),
+        content=lib.model_copy(update={"messages": {**lib.messages, **added}}),
         config=config(**figures),
         facts=MappingProxyType(facts),
         draws=Draws(1),
@@ -188,3 +194,47 @@ def test_every_drawn_message_is_proposed_as_drawn_info_in_id_order() -> None:
     assert _ids(candidates) == ["M-001", "M-002", "M-008"]
     assert {(c.category, c.drawn, c.version) for c in candidates} == {("info", True, 1)}
     assert all(c.params == {} for c in candidates)
+
+
+# --- the offers (Story 5.3) ---------------------------------------------------------------------
+
+CARD = offer_message("M-040", "credit_card", "has_card")
+SUMMER = offer_message("M-041", "summer_job")
+EXPERIENCE = offer_message("M-042", "experience")
+OFFERS = (CARD, SUMMER, EXPERIENCE)
+
+
+@pytest.mark.parametrize(("month", "ids"), [(38, []), (39, ["M-040"]), (40, [])])
+def test_an_offer_is_proposed_in_its_offer_month_only(month: int, ids: list[str]) -> None:
+    candidates = propose_offer_messages(_state(), _ctx(offers=OFFERS), month)
+    assert _ids(candidates) == ids
+    assert all((c.category, c.drawn, c.params) == ("offer", False, {}) for c in candidates)
+
+
+def test_the_summer_job_offer_comes_each_year() -> None:
+    proposed = [m for m in range(1, 61) if propose_offer_messages(_state(), _ctx(offers=OFFERS), m)]
+    assert [m for m in proposed if m not in (39, 44)] == [18, 30, 42]
+
+
+@pytest.mark.parametrize(("goal", "ids"), [("experience", ["M-042"]), ("save_big", [])])
+def test_the_experience_offer_is_for_goal_3_only(goal: str, ids: list[str]) -> None:
+    assert _ids(propose_offer_messages(_state(), _ctx(goal, offers=OFFERS), 44)) == ids
+
+
+def test_a_row_with_no_offer_message_proposes_nothing() -> None:
+    """As in v1: the part-time job is offered in month 3, but no message names it."""
+    assert propose_offer_messages(_state(), _ctx(offers=OFFERS), 3) == []
+    assert propose_offer_messages(_state(), _ctx(), 39) == []
+
+
+def test_two_rows_due_in_one_month_are_proposed_in_table_order() -> None:
+    """Moped licence and moped both offered in 13 (a test table): table order."""
+    rows = [
+        {"option": "moped_licence", "month": 13, "age": 16, "offers": [13]},
+        {"option": "moped", "month": 13, "age": 16, "offers": [13]},
+    ]
+    offers = (offer_message("M-051", "moped"), offer_message("M-050", "moped_licence"))
+    assert _ids(propose_offer_messages(_state(), _ctx(offers=offers, unlock_table=rows), 13)) == [
+        "M-050",
+        "M-051",
+    ]
