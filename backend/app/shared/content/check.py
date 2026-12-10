@@ -24,8 +24,10 @@ a layer's states name, exactly one of its states matches.
 
 A message (Story 5.1) names a sender from `lists.yaml`. Its text uses `{nickname}`,
 `{month}` and only what its arrival stores (Story 5.2: `{amount}` for the two bank
-arrivals), and a drawn message's flags are listed. `message_errors` is the library-level
-rule: exactly one message per goal 1 threshold and one savings-interest message.
+arrivals), and a drawn message's flags are listed. An offer message (Story 5.3) names an
+FR-18 row of the library's config that has offer months, and its blocking flags are
+listed. `message_errors` is the library-level rule: exactly one message per goal 1
+threshold, one savings-interest message, and at most one offer message per option.
 
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
@@ -58,6 +60,7 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     Lists,
     Message,
+    OfferArrival,
     Option,
     RoomState,
     SavingsInterestArrival,
@@ -66,6 +69,7 @@ from app.shared.engine.content_model import (
     text_marker,
 )
 from app.shared.engine.kernel import EffectHandler
+from app.shared.engine.unlocks import offered_options
 
 EffectHandlers = Mapping[str, EffectHandler]
 NO_HANDLERS: EffectHandlers = MappingProxyType({})
@@ -618,31 +622,56 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
     return errors
 
 
-def _message_errors(item: Message, lists: Lists | None) -> list[str]:
-    """The sender and a drawn message's flags are in `lists.yaml`, and the text uses only
-    `{nickname}`, `{month}` and what its arrival stores (`{amount}` for a bank message)."""
+def _arrival_flags(item: Message) -> list[tuple[str, list[str]]]:
+    """The flags a message's arrival reads, by field: a drawn one's and an offer's."""
+    arrival = item.arrival
+    if isinstance(arrival, DrawnArrival):
+        return [
+            ("arrival.requires_flags", arrival.requires_flags),
+            ("arrival.blocks_flags", arrival.blocks_flags),
+        ]
+    if isinstance(arrival, OfferArrival):
+        return [("arrival.blocks_flags", arrival.blocks_flags)]
+    return []
+
+
+def _offer_row_errors(item: Message, figures: ConfigFigures) -> list[str]:
+    """An offer message names an FR-18 row with offer months (Story 5.3)."""
+    if not isinstance(item.arrival, OfferArrival):
+        return []
+    option = item.arrival.option
+    if option in offered_options(figures.unlock_table.value):
+        return []
+    return [f"arrival.option: {option!r} has no offer months in the config's unlock_table"]
+
+
+def _message_errors(
+    item: Message, lists: Lists | None, figures: ConfigFigures | None = None
+) -> list[str]:
+    """The sender and the flags a drawn message or an offer reads are in `lists.yaml`, an
+    offer names an FR-18 row with offer months, and the text uses only `{nickname}`,
+    `{month}` and what its arrival stores (`{amount}` for a bank message)."""
     errors = []
     if lists is not None:
         if item.sender not in {sender.id for sender in lists.senders}:
             errors.append(f"sender: {item.sender!r} isn't a sender in lists.yaml")
-        if isinstance(item.arrival, DrawnArrival):
-            for where, names in (
-                ("arrival.requires_flags", item.arrival.requires_flags),
-                ("arrival.blocks_flags", item.arrival.blocks_flags),
-            ):
-                errors += [
-                    f"{where}: {name!r} isn't a flag in lists.yaml"
-                    for name in names
-                    if name not in lists.flag_names
-                ]
+        for where, names in _arrival_flags(item):
+            errors += [
+                f"{where}: {name!r} isn't a flag in lists.yaml"
+                for name in names
+                if name not in lists.flag_names
+            ]
+    if figures is not None:
+        errors += _offer_row_errors(item, figures)
     allowed = item.allowed_placeholders
     listed = set(lists.placeholders) if lists is not None else None
     for token in PLACEHOLDER.findall(item.text):
         name = _placeholder_name(token)
         # An unlisted one is already `_text_errors`' error.
         if name not in allowed and (listed is None or name in listed):
+            article = "an" if item.arrival.type[0] in "aeiou" else "a"
             errors.append(
-                f"text: a {item.arrival.type} message can't use {{{name}}} "
+                f"text: {article} {item.arrival.type} message can't use {{{name}}} "
                 f"(allowed: {', '.join(sorted(allowed))})"
             )
     return errors
@@ -651,7 +680,8 @@ def _message_errors(item: Message, lists: Lists | None) -> list[str]:
 def message_errors(messages: Mapping[str, Message]) -> list[str]:
     """The library-level message rule (Story 5.2): exactly one bank message per goal 1
     threshold and exactly one savings-interest message, so the triggers always have a
-    text."""
+    text. Story 5.3: at most one offer message per option, so an offer month never sends
+    two. That every offer row has its message is the content check's offer gate."""
     errors = []
     for threshold in GOAL_THRESHOLDS:
         ids = sorted(
@@ -675,6 +705,16 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
         errors.append(
             f"savings_interest: needs exactly one message, found {len(interest)} ({found})"
         )
+    by_option: dict[str, list[str]] = {}
+    for message in messages.values():
+        if isinstance(message.arrival, OfferArrival):
+            by_option.setdefault(message.arrival.option, []).append(message.id)
+    for option, ids in sorted(by_option.items()):
+        if len(ids) > 1:
+            errors.append(
+                f"offer {option}: needs at most one message, found {len(ids)} "
+                f"({', '.join(sorted(ids))})"
+            )
     return errors
 
 
@@ -757,6 +797,6 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _room_state_errors(item, ctx.lists)
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Message):
-        errors += _message_errors(item, ctx.lists)
+        errors += _message_errors(item, ctx.lists, ctx.figures)
         errors += _text_errors(item, ctx.lists)
     return (None, errors) if errors else (item, [])

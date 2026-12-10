@@ -1,7 +1,8 @@
 """The selection step's message half (FR-55, AD-6, AD-8, Story 5.2) on stub proposers,
 row by row of the spec's I/O matrix: eligibility, the cap and fill order, the draws, the
-carry and the append-only store. The phone's proposers are tested in its slice; the 60-month
-playthrough on the real kernel in `backend/tests/test_messages.py`.
+carry and the append-only store. Story 5.3 adds offers, outside the cap. The phone's
+proposers are tested in its slice; the 60-month playthrough on the real kernel in
+`backend/tests/test_messages.py`.
 """
 
 import uuid
@@ -25,7 +26,7 @@ from app.shared.engine.selection import (
     select_month,
 )
 from app.shared.engine.state import new_state, section, with_section
-from app.shared.tests.engine_fixtures import config, drawn, library
+from app.shared.tests.engine_fixtures import config, drawn, library, offer
 
 SEED = 7
 KERNEL = KernelBuilder().build()
@@ -34,12 +35,13 @@ MONTH = 5
 
 
 def _library(**extra: dict[str, Any]) -> LibraryVersion:
-    """The engine fixtures' library with drawn messages added (id → arrival)."""
+    """The engine fixtures' library with messages added (id → arrival): drawn ones, and
+    offers (kind `offer`, Story 5.3)."""
     base = library()
     added = {
         id: Message.model_validate(
-            {"id": id, "version": 1, "kind": "info", "sender": "emma", "text": "Hei."}
-            | {"arrival": arrival}
+            {"id": id, "version": 1, "sender": "emma", "text": "Hei."}
+            | {"kind": "offer" if arrival["type"] == "offer" else "info", "arrival": arrival}
         )
         for id, arrival in extra.items()
     }
@@ -72,6 +74,10 @@ def _bank(id: str, *, group: str | None = None, rank: int = 0, **params: str) ->
 
 def _info(id: str, version: int = 1) -> MessageCandidate:
     return MessageCandidate(id=id, version=version, category="info", drawn=True)
+
+
+def _offer(id: str) -> MessageCandidate:
+    return MessageCandidate(id=id, version=1, category="offer", drawn=False)
 
 
 def _proposer(*candidates: MessageCandidate) -> Any:
@@ -269,3 +275,73 @@ def test_select_month_stores_messages_in_quiet_months_too() -> None:
     """Month 5 is quiet (active months 1, 4, 7, 10): no event, and the messages arrive."""
     state = select_month(_state(), _ctx(), MONTH, [], [_proposer(_bank("M-003"))])
     assert _arrived_ids(state) == ["M-003"]
+
+
+# --- offers (Story 5.3) ---------------------------------------------------------------------
+
+OFFERS = {
+    "M-040": offer("credit_card", "has_card"),
+    "M-041": offer("summer_job"),
+}
+
+
+def test_an_offer_arrives_first_and_the_cap_still_has_3_slots() -> None:
+    """An offer, 2 bank and 3 eligible info, cap 3, info 1: the offer first, then 2 bank
+    and 1 info; the info draw keeps slot 2, as without the offer."""
+    ctx = _ctx(_library(**EXTRA, **OFFERS))
+    state = _select(
+        _state(),
+        ctx,
+        _info("M-001"),
+        _info("M-020"),
+        _info("M-021"),
+        _bank("M-005"),
+        _bank("M-003"),
+        _offer("M-040"),
+    )
+    ids = _arrived_ids(state)
+    assert ids[:3] == ["M-040", "M-005", "M-003"]
+    assert len(ids) == 4 and ids[3] in {"M-001", "M-020", "M-021"}
+    values = section(state, DrawStore).values
+    assert store_key(MONTH, message_slot_key(2)) in values
+    assert store_key(MONTH, message_slot_key(3)) not in values
+
+
+def test_offers_are_never_capped_or_carried() -> None:
+    ctx = _ctx(_library(**OFFERS), messages_per_month=1, info_messages_per_month=0)
+    state = _select(_state(), ctx, _bank("M-003"), _offer("M-040"), _offer("M-041"))
+    assert _arrived_ids(state) == ["M-040", "M-041", "M-003"]
+    assert section(state, MessagesSection).carried == []
+
+
+def test_an_offer_repeats_in_every_month_it_is_proposed() -> None:
+    ctx = _ctx(_library(**OFFERS))
+    state = _state()
+    for month in (18, 30, 42):
+        state = _select(state, ctx, _offer("M-041"), month=month)
+    assert [(m.id, m.month) for m in section(state, MessagesSection).arrived] == [
+        ("M-041", 18),
+        ("M-041", 30),
+        ("M-041", 42),
+    ]
+
+
+def test_a_blocking_flag_stops_an_offer() -> None:
+    """«Taken» or the one-at-a-time rule: a blocking flag from facts stops the offer."""
+    lib = _library(**OFFERS)
+    assert _arrived_ids(_select(_state(), _ctx(lib), _offer("M-040"))) == ["M-040"]
+    blocked = _ctx(lib, frozenset({"has_card"}))
+    assert _arrived_ids(_select(_state(), blocked, _offer("M-040"))) == []
+
+
+def test_an_offer_needs_an_offer_arrival_and_the_offer_category() -> None:
+    lib = _library(**OFFERS)
+    candidates = [
+        _offer("M-003"),  # a bank message proposed as an offer
+        MessageCandidate(id="M-040", version=1, category="bank", drawn=False),  # offer as bank
+        MessageCandidate(id="M-041", version=1, category="offer", drawn=True),  # drawn offer
+    ]
+    assert eligible_messages(_state(), _ctx(lib), MONTH, candidates) == []
+    assert [c.id for c in eligible_messages(_state(), _ctx(lib), MONTH, [_offer("M-041")])] == [
+        "M-041"
+    ]

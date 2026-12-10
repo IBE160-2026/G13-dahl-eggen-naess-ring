@@ -60,7 +60,7 @@ MESSAGES_ROW_ID = "phone.messages"
 EMMA = "emma"
 
 SenderColour = Literal["emma", "friend", "family", "job", "bank"]
-RowKind = Literal["info", "event"]
+RowKind = Literal["info", "offer", "event"]
 
 _KIND_COLOURS: dict[str, SenderColour] = {
     "friend": "friend",
@@ -75,7 +75,8 @@ class MessageRowView(BaseModel):
 
     # `m<month>-<index>` for a stored message, `e<month>-<event id>` for an event copy.
     key: str
-    # `info` for an info message, `event` for the copy of the month's event.
+    # `info` for an info message, `offer` for an offer message (Story 5.3), `event` for
+    # the copy of the month's event.
     kind: RowKind
     # The fictional name from `lists.yaml`, «Emma».
     sender_name: str

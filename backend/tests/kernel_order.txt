@@ -90,6 +90,7 @@ continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
+selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow

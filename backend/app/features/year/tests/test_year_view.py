@@ -6,14 +6,17 @@ never import another slice (AD-21)."""
 import uuid
 from typing import Any
 
+import pytest
+
 from app.features.year import contrib
 from app.features.year.engine.view import YearPart
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.state import GameCore, new_state, section, with_section
+from app.shared.engine.unlocks import is_open
 from app.shared.engine.view import YEAR_END_MONEY, YearMoneyRow, view
 from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.tests.engine_fixtures import config, content_set
 
 
 def _money_row(vctx: Any) -> YearMoneyRow | None:
@@ -193,6 +196,30 @@ def test_the_unlocks_follow_the_table_and_leave_out_another_goals_row() -> None:
     kernel = _kernel("experience")
     rows = _year(kernel, _state(kernel, 13)).unlocks  # type: ignore[union-attr]
     assert [row.option for row in rows].index("experience") == 9
+
+
+def test_the_full_time_jobs_post_it_opens_with_its_offer_in_54() -> None:
+    """Story 5.3: offered in 54, starts in 55, so the post-it is open from 54."""
+    kernel = _kernel()
+    for month, expected in ((53, False), (54, True)):
+        rows = _year(kernel, _state(kernel, month)).unlocks  # type: ignore[union-attr]
+        job = next(row for row in rows if row.option == "full_time_job")
+        assert job.open is expected, month
+
+
+@pytest.mark.parametrize("goal", ["save_big", "debt_free", "experience"])
+def test_an_open_option_has_an_open_post_it_and_no_teaser(goal: str) -> None:
+    """Story 5.3's acceptance: in every month 1-60, an option `is_open` says is open (for
+    the goal, before its last month) has an open post-it, and the teaser doesn't name it."""
+    kernel = _kernel(goal)
+    for month in range(1, 61):
+        part = _year(kernel, _state(kernel, month))
+        assert part is not None and part.recap is not None
+        teaser = part.recap.teaser
+        for row in part.unlocks:
+            if is_open(config(), row.option, month, goal):  # type: ignore[arg-type]
+                assert row.open, (month, row.option)
+                assert teaser is None or teaser.option != row.option, (month, row.option)
 
 
 # --- the recap (Story 4.3) -------------------------------------------------------------------

@@ -19,12 +19,13 @@ from app.shared.engine.content_model import (
     LibraryManifest,
     LibraryVersion,
     Lists,
+    Message,
     Option,
     RoomState,
     TextItem,
     WellbeingWeights,
 )
-from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS, UNLOCK_TABLE
+from app.shared.tests.engine_fixtures import EFFECT_KINDS, LOOKS, UNLOCK_TABLE, drawn, offer
 
 
 def option(**extra: Any) -> dict[str, Any]:
@@ -293,6 +294,16 @@ def _unlock_rows(*changes: tuple[int, dict[str, Any]]) -> list[dict[str, Any]]:
         (_unlock_rows((2, {"price": "unlock_table"})), "isn't a figure"),
         (_unlock_rows((2, {"option": "hoverboard"})), "option"),
         (_unlock_rows((2, {"goal": "rich"})), "goal"),
+        # Story 5.3: the offer months and the last month (rows 2 moped licence, month 13;
+        # 9 experience, month 44).
+        (_unlock_rows((2, {"offers": [61]})), "offer months must be 2-60"),
+        (_unlock_rows((2, {"offers": [0]})), "offer months must be 2-60"),
+        (_unlock_rows((0, {"offers": [1]})), "month 1 has no selection step"),
+        (_unlock_rows((4, {"offers": [30, 18]})), "distinct and in order"),
+        (_unlock_rows((4, {"offers": [18, 18]})), "distinct and in order"),
+        (_unlock_rows((9, {"offers": [44, 57]})), "offer month can't be after its closes"),
+        (_unlock_rows((9, {"closes": 43})), "closes must be from its month to 60"),
+        (_unlock_rows((9, {"closes": 61})), "closes must be from its month to 60"),
     ],
 )
 def test_unlock_table_refusals(rows: list[dict[str, Any]], message: str) -> None:
@@ -310,6 +321,42 @@ def test_unlock_table_prices_read_the_figure_each_row_names() -> None:
     assert figures.unlock_price(rows["experience"]) == 60000
     assert figures.unlock_price(rows["full_time_job"]) is None
     assert rows["experience"].goal == "experience"
+
+
+def test_unlock_table_rows_carry_offer_months_and_the_last_month() -> None:
+    figures = ConfigFigures.model_validate(_figures())
+    rows = {row.option: row for row in figures.unlock_table.value}
+    assert rows["summer_job"].offers == [18, 30, 42]
+    assert (rows["full_time_job"].month, rows["full_time_job"].offers) == (55, [54])
+    assert (rows["experience"].offers, rows["experience"].closes) == ([44], 56)
+    assert (rows["savings_bsu"].offers, rows["savings_bsu"].closes) == ([], None)
+
+
+def _message(kind: str, arrival: dict[str, Any]) -> dict[str, Any]:
+    return {"id": "M-001", "version": 1, "kind": kind, "sender": "bank", "text": "Hei."} | {
+        "arrival": arrival
+    }
+
+
+def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
+    message = Message.model_validate(_message("offer", offer("credit_card", "has_card")))
+    assert message.kind == "offer"
+    assert message.allowed_placeholders == {"nickname", "month"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "arrival", "error"),
+    [
+        ("info", offer("credit_card"), "kind offer and arrival offer go together"),
+        ("offer", drawn(once=True), "kind offer and arrival offer go together"),
+        ("offer", offer("hoverboard"), "option"),
+        ("offer", offer("credit_card", "has_card", "has_card"), "listed twice"),
+        ("offer", offer("credit_card") | {"requires_flags": ["x"]}, "requires_flags"),
+    ],
+)
+def test_an_offer_message_is_refused(kind: str, arrival: dict[str, Any], error: str) -> None:
+    with pytest.raises(ValidationError, match=error):
+        Message.model_validate(_message(kind, arrival))
 
 
 def test_active_months_may_leave_two_quiet_months_over_new_year() -> None:

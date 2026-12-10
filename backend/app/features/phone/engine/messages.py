@@ -17,9 +17,15 @@ section. The phone reads only facts and kernel sections.
   - The savings-interest message, once: the first month the interest earned so far is
     above config's `interest_message_threshold` («over 50 kr», so exactly 50 doesn't
     send it). `{amount}` is the interest earned so far.
+- `propose_offer_messages` (Story 5.3): the offer messages due this month, from the FR-18
+  table (`offers_due`, for the player's `life_goal` fact), in table order, then id order
+  within a row. Each is an `offer` candidate: the step lets it through outside the cap
+  unless a blocking flag is set. A row with no offer message proposes nothing; the content
+  check's offer gate reports it.
 """
 
 from collections.abc import Iterable
+from typing import cast
 
 from pydantic import BaseModel
 
@@ -28,7 +34,9 @@ from app.shared.engine.content_model import (
     DrawnArrival,
     GoalThresholdArrival,
     LibraryVersion,
+    LifeGoal,
     Message,
+    OfferArrival,
     SavingsInterestArrival,
 )
 from app.shared.engine.context import KernelContext
@@ -37,6 +45,7 @@ from app.shared.engine.goals import net_savings
 from app.shared.engine.ledger import interest_earned_so_far
 from app.shared.engine.selection import MessageCandidate, MessagesSection
 from app.shared.engine.state import section
+from app.shared.engine.unlocks import offers_due
 
 GOAL_1 = "save_big"
 GOAL_1_GROUP = "goal_1"
@@ -119,4 +128,19 @@ def propose_bank_messages(
                 interest, category="bank", drawn=False, params={"amount": format_kroner(earned)}
             )
         )
+    return candidates
+
+
+def propose_offer_messages(
+    state: BaseModel, ctx: KernelContext, month: int
+) -> list[MessageCandidate]:
+    """The offer messages due in `month` for the player's life goal, as offer candidates."""
+    goal = cast("LifeGoal | None", ctx.facts.get("life_goal"))
+    candidates: list[MessageCandidate] = []
+    for row in offers_due(ctx.config, month, goal):
+        candidates += [
+            _candidate(message, category="offer", drawn=False)
+            for message in sorted(ctx.content.messages.values(), key=lambda m: m.id)
+            if isinstance(message.arrival, OfferArrival) and message.arrival.option == row.option
+        ]
     return candidates

@@ -30,7 +30,7 @@ from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.selection import ArrivedMessage, MessagesSection
 from app.shared.engine.state import CORE, GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import config, library, with_event
+from app.shared.tests.engine_fixtures import config, library, offer_message, with_event
 
 IDA_TEXT = "Har du sett siste episode, {nickname}?"
 NBSP = " "
@@ -261,6 +261,15 @@ def test_a_bank_message_renders_its_stored_amount() -> None:
     """M-006 (goal 1's 75 %) with the target captured when it arrived."""
     phone = _phone(_state(4, _arrived("M-006", 4, amount=f"100{NBSP}000{NBSP}kr")))
     assert phone.rows[0].text == f"75 % av 100{NBSP}000{NBSP}kr."
+
+
+def test_an_offer_message_is_an_offer_row_before_the_months_other_messages() -> None:
+    """Story 5.3: kind `offer`, stored first in its month, so it leads the inbox."""
+    lib = _library(**{"M-040": offer_message("M-040", "credit_card")})
+    state = _state(39, _arrived("M-040", 39), _arrived("M-001", 39))
+    phone = _phone(state, _content(lib))
+    assert [(row.key, row.kind) for row in phone.rows] == [("m39-0", "offer"), ("m39-1", "info")]
+    assert phone.rows[0].text == "Tilbud: credit_card."
 
 
 def test_a_document_with_story_5_1s_phone_key_loads_with_empty_messages() -> None:

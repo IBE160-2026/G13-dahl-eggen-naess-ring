@@ -373,23 +373,33 @@ price_car_licence:
 
 # Each row: the option, the game month it opens (rule 11), the age it opens at, the
 # figure that holds its price (none: no price) and the life goal it is for (none: every
-# goal). In order of month; on a tie the teaser names the row listed first.
+# goal). In order of month; on a tie the teaser names the row listed first. Story 5.3
+# adds the months its offer message arrives (`offers`, FR-18 «Offer message»; none: no
+# offer message) and the last month it can be taken (`closes`; none: to the end). An
+# option opens at the earlier of its month and its first offer month, so the full-time
+# job, offered in 54, can be taken from 54 and starts in 55.
 unlock_table:
   value:
     - {option: savings_bsu, month: 1, age: 15}
-    - {option: part_time_job, month: 3, age: 15}
-    - {option: moped_licence, month: 13, age: 16, price: price_moped_licence}
+    - {option: part_time_job, month: 3, age: 15, offers: [3]}
+    - {option: moped_licence, month: 13, age: 16, price: price_moped_licence, offers: [13]}
     - {option: moped, month: 13, age: 16}
-    - {option: summer_job, month: 18, age: 16}
+    - {option: summer_job, month: 18, age: 16, offers: [18, 30, 42]}
     - {option: part_time_job_after_school, month: 19, age: 16}
-    - {option: car_licence, month: 37, age: 18, price: price_car_licence}
-    - {option: credit_card, month: 37, age: 18}
-    - {option: consumer_loan, month: 37, age: 18}
-    - {option: experience, month: 44, age: 18, price: experience_price, goal: experience}
-    - {option: full_time_job, month: 55, age: 19}
+    - {option: car_licence, month: 37, age: 18, price: price_car_licence, offers: [37]}
+    - {option: credit_card, month: 37, age: 18, offers: [39]}
+    - {option: consumer_loan, month: 37, age: 18, offers: [49]}
+    - option: experience
+      month: 44
+      age: 18
+      price: experience_price
+      goal: experience
+      offers: [44]
+      closes: 56
+    - {option: full_time_job, month: 55, age: 19, offers: [54]}
   rule_set_row: "None: PRD FR-18, the age unlock table"
-  source: "PRD FR-18 (rule 11): opening months and ages; the summer job's first month is 18 (June)"
-  seen: 2026-12-08
+  source: "PRD FR-18 (rule 11): opening months, ages and offer months; the summer job's first month is 18 (June); the experience is «44, open until the end of month 56»"
+  seen: 2026-12-10
   status: settled
 
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------

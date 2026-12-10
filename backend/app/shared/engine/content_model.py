@@ -227,13 +227,21 @@ FIRST_MONTH, LAST_GAME_MONTH = 1, 60
 class UnlockRow(ContentModel):
     """One row of the FR-18 age unlock table: the option, the game month it opens (rule
     11), the age it opens at, the config figure that holds its price (none for a row with
-    no price), and the life goal it is for (none: every goal)."""
+    no price), and the life goal it is for (none: every goal).
+
+    Story 5.3 adds the months its offer message arrives (`offers`, FR-18 «Offer message»,
+    in order; empty for a row with none) and the last month it can be taken (`closes`;
+    none: to the end of the life). An offer month may come before `month`: the full-time
+    job is offered in 54 and starts in 55. Only `unlocks.py` reads the months.
+    """
 
     option: UnlockOption
     month: int
     age: int
     price: Name | None = None
     goal: LifeGoal | None = None
+    offers: list[int] = []
+    closes: int | None = None
 
     @model_validator(mode="after")
     def _in_range(self) -> Self:
@@ -241,6 +249,18 @@ class UnlockRow(ContentModel):
             raise ValueError("an unlock row's month must be 1-60")
         if not 15 <= self.age <= 20:
             raise ValueError("an unlock row's age must be 15-20")
+        # Month 1 opens with the start, never the selection step, so no offer arrives then.
+        if not all(FIRST_MONTH < month <= LAST_GAME_MONTH for month in self.offers):
+            raise ValueError(
+                "an unlock row's offer months must be 2-60 (month 1 has no selection step)"
+            )
+        if self.offers != sorted(set(self.offers)):
+            raise ValueError("an unlock row's offer months must be distinct and in order")
+        if self.closes is not None:
+            if not self.month <= self.closes <= LAST_GAME_MONTH:
+                raise ValueError("an unlock row's closes must be from its month to 60")
+            if any(month > self.closes for month in self.offers):
+                raise ValueError("an unlock row's offer month can't be after its closes")
         return self
 
 
@@ -917,16 +937,34 @@ class SavingsInterestArrival(ContentModel):
     type: Literal["savings_interest"]
 
 
+class OfferArrival(ContentModel):
+    """An offer message (FR-18, FR-48, Story 5.3), triggered in each offer month of its
+    `option`'s FR-18 row. A blocking flag (from facts) stands for «taken» or the option's
+    one-at-a-time rule, which the option's story sets. It has no required flags: a player
+    who doesn't qualify still gets the offer (FR-55)."""
+
+    type: Literal["offer"]
+    option: UnlockOption
+    blocks_flags: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.blocks_flags, "blocking flag")
+        return self
+
+
 Arrival = Annotated[
-    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival, Field(discriminator="type")
+    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival,
+    Field(discriminator="type"),
 ]
 # The placeholders a message's text may use: the two the view fills in, and the ones its
-# arrival stores with it (AD-13). Both bank arrivals store `{amount}`.
+# arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none.
 MESSAGE_VIEW_PLACEHOLDERS = frozenset({"nickname", "month"})
 ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "drawn": frozenset(),
     "goal_threshold": frozenset({"amount"}),
     "savings_interest": frozenset({"amount"}),
+    "offer": frozenset(),
 }
 
 
@@ -938,15 +976,22 @@ class Message(ContentModel):
     message comes: drawn by age, flags and the one-off rule, or triggered by goal 1's
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
-    in. Invitations and offers come with their stories (5.3, 6.2).
+    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
+    Invitations come with Story 6.2.
     """
 
     id: MessageId
     version: int = Field(ge=1)
-    kind: Literal["info"]
+    kind: Literal["info", "offer"]
     sender: Name
     text: Text
     arrival: Arrival
+
+    @model_validator(mode="after")
+    def _kind_matches_arrival(self) -> Self:
+        if (self.kind == "offer") != isinstance(self.arrival, OfferArrival):
+            raise ValueError("kind offer and arrival offer go together")
+        return self
 
     @property
     def allowed_placeholders(self) -> frozenset[str]:

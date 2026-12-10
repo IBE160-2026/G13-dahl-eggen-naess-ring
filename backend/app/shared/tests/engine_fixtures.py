@@ -313,25 +313,34 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     *(("explain", key, f"Andel {key}.") for key in EXPLAIN_SHARE_KEYS),
 ]
 
-# The FR-18 table as in config v1 (Story 4.1).
+# The FR-18 table as in config v1 (Story 4.1), with Story 5.3's offer months and the
+# experience's last month.
 UNLOCK_TABLE: list[dict[str, Any]] = [
     {"option": "savings_bsu", "month": 1, "age": 15},
-    {"option": "part_time_job", "month": 3, "age": 15},
-    {"option": "moped_licence", "month": 13, "age": 16, "price": "price_moped_licence"},
+    {"option": "part_time_job", "month": 3, "age": 15, "offers": [3]},
+    {
+        "option": "moped_licence",
+        "month": 13,
+        "age": 16,
+        "price": "price_moped_licence",
+        "offers": [13],
+    },
     {"option": "moped", "month": 13, "age": 16},
-    {"option": "summer_job", "month": 18, "age": 16},
+    {"option": "summer_job", "month": 18, "age": 16, "offers": [18, 30, 42]},
     {"option": "part_time_job_after_school", "month": 19, "age": 16},
-    {"option": "car_licence", "month": 37, "age": 18, "price": "price_car_licence"},
-    {"option": "credit_card", "month": 37, "age": 18},
-    {"option": "consumer_loan", "month": 37, "age": 18},
+    {"option": "car_licence", "month": 37, "age": 18, "price": "price_car_licence", "offers": [37]},
+    {"option": "credit_card", "month": 37, "age": 18, "offers": [39]},
+    {"option": "consumer_loan", "month": 37, "age": 18, "offers": [49]},
     {
         "option": "experience",
         "month": 44,
         "age": 18,
         "price": "experience_price",
         "goal": "experience",
+        "offers": [44],
+        "closes": 56,
     },
-    {"option": "full_time_job", "month": 55, "age": 19},
+    {"option": "full_time_job", "month": 55, "age": 19, "offers": [54]},
 ]
 
 # (kind, key, text) of the inbox's headings (Story 5.1), test wording.
@@ -360,10 +369,24 @@ def drawn(*, once: bool, age: dict[str, str] | None = None, **flags: list[str]) 
     return {"type": "drawn", "age": dict(age or ALL_AGES), **flags, "once": once}
 
 
+def offer(option: str, *blocks_flags: str) -> dict[str, Any]:
+    """An offer arrival (Story 5.3): the FR-18 row's option and the flags that block it."""
+    return {"type": "offer", "option": option, "blocks_flags": list(blocks_flags)}
+
+
 def _message(id: str, sender: str, text: str, arrival: dict[str, Any]) -> dict[str, Any]:
-    return {"id": id, "version": 1, "kind": "info", "sender": sender, "text": text} | {
+    kind = "offer" if arrival["type"] == "offer" else "info"
+    return {"id": id, "version": 1, "kind": kind, "sender": sender, "text": text} | {
         "arrival": arrival
     }
+
+
+def offer_message(id: str, option: str, *blocks_flags: str, sender: str = "bank") -> Message:
+    """An offer message for `option` (Story 5.3), test wording. The fixture library has
+    none, as v1 has none: a test adds the one it needs."""
+    return Message.model_validate(
+        _message(id, sender, f"Tilbud: {option}.", offer(option, *blocks_flags))
+    )
 
 
 # The phone's messages, test wording. Story 5.1's three, with Story 5.2's arrivals: M-001
