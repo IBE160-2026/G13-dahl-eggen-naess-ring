@@ -85,6 +85,13 @@ const PATHS = {
       <path d="M15 10.5v.1" />
     </>
   ),
+  // The menu's «Start et nytt liv» row (mockup `i-past`, Story 4.6).
+  past: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 8v4l3 2" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

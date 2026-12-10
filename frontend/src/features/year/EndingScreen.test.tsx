@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { COMPLETED_VIEW, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
-import { EndingScreen, PLAY_AGAIN_LOCKED, type Ending } from "./EndingScreen";
+import { EndingScreen, type Ending } from "./EndingScreen";
 
 const NBSP = "\u00a0";
 const kr = (amount: string) => `${amount.replace(" ", NBSP)}${NBSP}kr`;
@@ -35,8 +35,9 @@ const REAL_WIN: Ending = {
   note: null,
 };
 
-function show(ending: Ending = COMPLETED_VIEW.year!.ending!) {
-  render(<EndingScreen view={COMPLETED_VIEW} ending={ending} />);
+function show(ending: Ending = COMPLETED_VIEW.year!.ending!, onPlayAgain = vi.fn()) {
+  render(<EndingScreen view={COMPLETED_VIEW} ending={ending} onPlayAgain={onPlayAgain} />);
+  return onPlayAgain;
 }
 
 describe("EndingScreen (surface 25)", () => {
@@ -85,18 +86,16 @@ describe("EndingScreen (surface 25)", () => {
     expect(screen.getByText("Brukskontoen var i minus da du fylte 20.")).toBeInTheDocument();
   });
 
-  it("has «Meny», no tabs, and one locked «Spill på nytt» that does nothing", async () => {
+  it("has «Meny», no tabs, and one live «Spill på nytt» that asks for play again (Story 4.6)", async () => {
     const user = userEvent.setup();
-    show(REAL_WIN);
+    const onPlayAgain = show(REAL_WIN);
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(screen.queryByRole("navigation")).toBeNull();
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(1);
     const again = screen.getByRole("button", { name: "Spill på nytt" });
-    expect(again).toHaveAttribute("aria-disabled", "true");
-    expect(again).toHaveAccessibleDescription(PLAY_AGAIN_LOCKED);
+    expect(again).not.toHaveAttribute("aria-disabled");
     await user.click(again);
-    expect(again).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(onPlayAgain).toHaveBeenCalledOnce();
   });
 });

@@ -114,3 +114,8 @@
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
+
+/* The client's line in the new-life sheet (Story 4.6): a refusal, or «Prøv igjen». */
+.sheetChrome {
+  margin-top: var(--space-3);
+}

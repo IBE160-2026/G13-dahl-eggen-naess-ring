@@ -849,16 +849,45 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(ending.heading);
     expect(screen.getByText(ending.lead)).toBeInTheDocument();
     expect(screen.queryByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeNull();
-    // No tabs, «Meny», and the one locked «Spill på nytt» (Story 4.6 unlocks it).
+    // No tabs, «Meny», and the one live «Spill på nytt» (Story 4.6).
     expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(screen.getAllByRole("button")).toEqual([
       screen.getByRole("button", { name: "Spill på nytt" }),
     ]);
-    expect(screen.getByRole("button", { name: "Spill på nytt" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Spill på nytt" })).not.toHaveAttribute(
       "aria-disabled",
-      "true",
     );
+  });
+
+  it("«Spill på nytt» shows the life-goal screen with focus and sends nothing; its start names the completed life (Story 4.6)", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
+    render(<HjemStatus />);
+    const ending = COMPLETED_VIEW.year!.ending!;
+    await screen.findByRole("heading", { level: 1, name: ending.heading });
+
+    await user.click(screen.getByRole("button", { name: "Spill på nytt" }));
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Hei, Mak" });
+    expect(h1).toHaveFocus();
+    expect(document.title).toBe("Livsmål · LifeMode");
+    expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
+    expect(postAction).not.toHaveBeenCalled();
+
+    // The new life has its own id (the fixtures share one).
+    const newLife = { ...AVATAR_VIEW, playthrough_id: crypto.randomUUID() };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(newLife, { result: { result_id: null, replayed: false } }),
+    });
+    await confirmGoal();
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      playthrough_id: COMPLETED_VIEW.playthrough_id,
+      month: 1,
+      action: { type: "start", life_goal: "save_big" },
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: AVATAR_HEADING })).toHaveFocus();
   });
 
   it("month 60's completing continue doesn't announce its new messages a second time", async () => {

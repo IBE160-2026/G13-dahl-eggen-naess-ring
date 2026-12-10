@@ -1,8 +1,17 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiResult, GameApiResult } from "@/shared/api/client";
-import { NONE_VIEW, envelope } from "@/shared/test/fixtures/envelopes";
+import type { ApiResult, GameApiResult, GameAction, PlayerView } from "@/shared/api/client";
+import type { GameStoreState, SendOutcome } from "@/shared/api/game";
+import { EMPTY_STORE } from "@/shared/api/store";
+import {
+  AVATAR_VIEW,
+  COMPLETED_VIEW,
+  HUB_VIEW,
+  NONE_VIEW,
+  SETUP_VIEW,
+  envelope,
+} from "@/shared/test/fixtures/envelopes";
 import { MenuActions } from "./MenuActions";
 
 const replace = vi.fn();
@@ -26,6 +35,35 @@ vi.mock("@/shared/api/client", () => ({
 
 const reset = vi.fn();
 vi.mock("@/shared/api/reset", () => ({ reset: () => reset() }));
+
+// The game store as the menu reads it (Story 4.6): `setGame` changes it and re-renders.
+const gameStore = {
+  state: EMPTY_STORE as GameStoreState,
+  listeners: new Set<() => void>(),
+};
+function setGame(patch: Partial<GameStoreState>) {
+  gameStore.state = { ...gameStore.state, ...patch };
+  for (const listener of gameStore.listeners) listener();
+}
+const sendAction = vi.fn<(action: GameAction, shown: PlayerView) => Promise<SendOutcome>>();
+const retryNow = vi.fn();
+vi.mock("@/shared/api/game", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const subscribe = (listener: () => void) => {
+    gameStore.listeners.add(listener);
+    return () => gameStore.listeners.delete(listener);
+  };
+  return {
+    useGame: () => useSyncExternalStore(subscribe, () => gameStore.state),
+    sendAction: (action: GameAction, shown: PlayerView) => sendAction(action, shown),
+    retryNow: () => retryNow(),
+  };
+});
+const playAgain = vi.fn();
+vi.mock("@/shared/api/store", async (original) => ({
+  ...(await original<typeof import("@/shared/api/store")>()),
+  playAgain: () => playAgain(),
+}));
 
 const announce = vi.fn();
 vi.mock("@/shared/ui/LiveRegion/announce", () => ({
@@ -59,10 +97,14 @@ beforeEach(() => {
     changePassword,
     reset,
     announce,
+    sendAction,
+    retryNow,
+    playAgain,
   ]) {
     mock.mockReset();
   }
   getGame.mockResolvedValue(OK_GAME);
+  gameStore.state = EMPTY_STORE;
 });
 
 async function renderMenu() {
@@ -1328,5 +1370,152 @@ describe("/meny: the «Endre passord» sheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await act(async () => resolveLogout(OK));
     expect(changePassword).toHaveBeenCalledOnce();
+  });
+});
+
+describe("/meny: «Start et nytt liv» (Story 4.6)", () => {
+  const newLifeRow = () => screen.getByRole("button", { name: "Start et nytt liv" });
+
+  function holding(view: PlayerView) {
+    gameStore.state = { ...EMPTY_STORE, envelope: envelope(view) };
+  }
+
+  async function openSheet(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(newLifeRow());
+    return screen.getByRole("dialog", { name: "Starte et nytt liv?" });
+  }
+
+  it("is hidden with no life and during the setup steps", async () => {
+    for (const view of [null, NONE_VIEW, AVATAR_VIEW, SETUP_VIEW]) {
+      gameStore.state = view ? { ...EMPTY_STORE, envelope: envelope(view) } : EMPTY_STORE;
+      const { unmount } = render(<MenuActions />);
+      await act(async () => {});
+      expect(screen.queryByRole("button", { name: "Start et nytt liv" })).toBeNull();
+      unmount();
+    }
+  });
+
+  it("comes after «Dette lagrer vi» on an active life, with the past icon, and opens a dialog", async () => {
+    holding(HUB_VIEW);
+    await renderMenu();
+    const [first] = screen.getAllByRole("list");
+    expect(
+      within(first)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Kallenavn Mak", "Endre passord", "Dette lagrer vi", "Start et nytt liv"]);
+    expect(newLifeRow()).toHaveAttribute("aria-haspopup", "dialog");
+    expect(newLifeRow().querySelector("[data-icon='past']")).not.toBeNull();
+    expect(newLifeRow()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("asks first: the mockup's sheet, «Start på nytt» before «Avbryt», and «Avbryt» sends nothing", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    await renderMenu();
+    const sheet = await openSheet(user);
+    expect(sheet).toHaveAccessibleDescription(
+      "Livet du har nå, slettes og kan ikke hentes tilbake.",
+    );
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((text) => text !== ""),
+    ).toEqual(["Start på nytt", "Avbryt"]);
+    await user.click(within(sheet).getByRole("button", { name: "Avbryt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("«Start på nytt» ends the life early, reads «Lagrer …» while it saves, and goes to /hjem", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    let resolve: (outcome: SendOutcome) => void = () => {};
+    sendAction.mockImplementation((action) => {
+      setGame({ pendingAction: { action, request: {} as never, stillTrying: false } });
+      return new Promise((r) => (resolve = r));
+    });
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    expect(sendAction).toHaveBeenCalledExactlyOnceWith({ type: "end_early" }, HUB_VIEW);
+    const saving = within(sheet).getByRole("button", { name: "Lagrer …" });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    await user.click(saving);
+    expect(sendAction).toHaveBeenCalledOnce();
+    // The sheet can't be closed while it saves.
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Starte et nytt liv?" })).toBeInTheDocument();
+
+    await act(async () => {
+      setGame({ pendingAction: null });
+      resolve("sent");
+    });
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
+    expect(playAgain).not.toHaveBeenCalled();
+  });
+
+  it("a refusal keeps the sheet open with the client's line", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    sendAction.mockImplementation(async () => {
+      setGame({ chrome: "Spillet er over." });
+      return "refused";
+    });
+    await renderMenu();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: "Start på nytt" }));
+    expect(within(sheet).getByText("Spillet er over.")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["completed", COMPLETED_VIEW],
+    ["ended", { ...HUB_VIEW, status: "ended" as const }],
+  ])("on a %s life only sets play again and goes to /hjem, with no sheet", async (_, view) => {
+    const user = userEvent.setup();
+    holding(view);
+    await renderMenu();
+    expect(newLifeRow()).not.toHaveAttribute("aria-haspopup");
+    await user.click(newLifeRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(playAgain).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/hjem");
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("is locked while offline, and the status line says why", async () => {
+    const user = userEvent.setup();
+    holding(HUB_VIEW);
+    gameStore.state = { ...gameStore.state, offline: true };
+    await renderMenu();
+    expect(newLifeRow()).toHaveAttribute("aria-disabled", "true");
+    expect(newLifeRow()).toHaveAccessibleDescription(
+      "Ingen nett. Du kan se, men ikke velge, før du er på nett igjen.",
+    );
+    await user.click(newLifeRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is locked while a game action or a logout is out", async () => {
+    const user = userEvent.setup();
+    holding(COMPLETED_VIEW);
+    gameStore.state = {
+      ...gameStore.state,
+      pendingAction: { action: { type: "end_early" }, request: {} as never, stillTrying: false },
+    };
+    await renderMenu();
+    expect(newLifeRow()).toHaveAttribute("aria-disabled", "true");
+    expect(newLifeRow()).toHaveAccessibleDescription(WAITING);
+    await user.click(newLifeRow());
+    expect(playAgain).not.toHaveBeenCalled();
+
+    act(() => setGame({ pendingAction: null }));
+    logOut.mockReturnValue(new Promise(() => {}));
+    await user.click(screen.getByRole("button", { name: "Logg ut" }));
+    expect(newLifeRow()).toHaveAttribute("aria-disabled", "true");
+    await user.click(newLifeRow());
+    expect(playAgain).not.toHaveBeenCalled();
   });
 });
