@@ -322,7 +322,7 @@ def test_both_actions_refuse_during_the_setup() -> None:
     assert _refused(state, QuitJobAction(type="quit_job")) == "wrong_step"
 
 
-@pytest.mark.parametrize("option", [None, "summer_job", "hoverboard", 1])
+@pytest.mark.parametrize("option", [None, "moped", "hoverboard", 1])
 def test_a_bad_option_is_refused_by_the_model(option: Any) -> None:
     with pytest.raises(ValidationError):
         TakeJobAction.model_validate({"type": "take_job", "option": option})

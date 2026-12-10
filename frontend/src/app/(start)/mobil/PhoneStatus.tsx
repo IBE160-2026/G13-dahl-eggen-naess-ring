@@ -21,6 +21,13 @@
 // tatt denne jobben.», another job held «Du har allerede en jobb.», and an offer that isn't
 // open now «Tilbudet er ikke åpent nå.».
 // After a take the card gives way to that line, so focus moves to it (the button is gone).
+//
+// Story 6.4: the summer job's offer (M-022) is answered the same way, but only by the offer
+// for the July after the month it arrived in: a message from an earlier year reads «Tilbudet
+// er ikke åpent nå.», even when this year's offer is open. A summer job taken for that July
+// reads «Du har tatt sommerjobben.» followed by the summer card's status (its start, its
+// payment, or the cut or cancel note), and a job held doesn't block it. With the cap full the
+// card shows locked with the engine's reason.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Inbox } from "@/features/phone/Inbox";
@@ -44,16 +51,21 @@ export const OFFER_CLOSED = "Tilbudet er ikke åpent nå.";
 export const OFFER_TAKEN = "Du har tatt denne jobben.";
 /** Under an offer the player can't take beside the other job they hold (Story 6.3). */
 export const OFFER_HELD = "Du har allerede en jobb.";
+/** Under the summer job's offer once it is taken for that July (Story 6.4). */
+export const OFFER_SUMMER_TAKEN = "Du har tatt sommerjobben.";
 
 type Row = NonNullable<PlayerView["phone"]>["rows"][number];
 type JobOption = NonNullable<PlayerView["job"]>["offers"][number]["option"];
 
-/** The offers this route answers: the jobs (Story 6.3). Other offers come with their epics. */
+/** The offers this route answers: the jobs (Story 6.3) and the summer job (Story 6.4).
+ * Other offers come with their epics. */
 const JOB_OPTIONS: ReadonlySet<string> = new Set<JobOption>([
   "part_time_job",
   "part_time_job_after_school",
   "full_time_job",
+  "summer_job",
 ]);
+const SUMMER_JOB: JobOption = "summer_job";
 
 type PhoneStatusProps = {
   /** The row key of /mobil/[id]; left out on /mobil. */
@@ -68,8 +80,11 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
   /** What answers a job offer's thread: its offer card, or a line saying why not. */
   function answerFor(view: PlayerView, row: Row | null) {
     const option = row?.option?.option;
-    if (!option || !JOB_OPTIONS.has(option) || !view.job) return undefined;
-    const offer = view.job.offers.find((o) => o.option === option);
+    if (!row || !option || !JOB_OPTIONS.has(option) || !view.job) return undefined;
+    const summer = option === SUMMER_JOB;
+    // A summer offer answers only in the month it arrived: it is for the July after.
+    const current = !summer || row.month === view.calendar?.month;
+    const offer = current ? view.job.offers.find((o) => o.option === option) : undefined;
     if (offer) {
       return (
         <JobOffer
@@ -82,9 +97,28 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
         />
       );
     }
-    const current = view.job.current;
-    const held = current && !current.ends_text ? current.option : null;
-    const line = held === option ? OFFER_TAKEN : held ? OFFER_HELD : OFFER_CLOSED;
+    const taken = summer && view.job.summer?.month === row.month + 1 ? view.job.summer : null;
+    if (taken) {
+      // The summer card's status follows: «Starter i juli», «Betalt i juli.», or why July cut
+      // or cancelled it, as /jobb and Hjem say.
+      return (
+        <>
+          <p ref={answerLine} tabIndex={-1}>
+            {OFFER_SUMMER_TAKEN}
+          </p>
+          <p>{taken.status_text}</p>
+        </>
+      );
+    }
+    const job = view.job.current;
+    const held = job && !job.ends_text ? job.option : null;
+    const line = summer
+      ? OFFER_CLOSED
+      : held === option
+        ? OFFER_TAKEN
+        : held
+          ? OFFER_HELD
+          : OFFER_CLOSED;
     return (
       <p ref={answerLine} tabIndex={-1}>
         {line}

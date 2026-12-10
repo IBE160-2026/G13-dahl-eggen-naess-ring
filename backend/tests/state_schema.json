@@ -1222,6 +1222,64 @@
         "title": "StoredItem",
         "type": "object"
       },
+      "SummerJob": {
+        "description": "A summer job the player took (FR-47, FR-48, Story 6.4): the July it is paid in (the\nmonth after its offer month), its hours (config's `summer_job_hours`) and the choice\nrecord taking it made. July's income step sets what it paid for: the hours it got in\ntwelfths of an hour (the hours cut to the monthly cap the job's hours leave, not\nrounded; 0 when it was cancelled) and its pay in whole kroner. Both are None until\nthen.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Amount"
+          },
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "paid_twelfths": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Paid Twelfths"
+          }
+        },
+        "required": [
+          "month",
+          "hours",
+          "choice_seq"
+        ],
+        "title": "SummerJob",
+        "type": "object"
+      },
       "TaxRecord": {
         "description": "What the tax step charged when `month` opened (rule 3, Story 6.5): the increase in\nthe year's tax, in whole kroner, above 0 (a month with none has no record).",
         "properties": {
@@ -1288,7 +1346,7 @@
         "type": "object"
       },
       "WageRecord": {
-        "description": "What the income step paid when `month` opened (rule 10): the wage in whole kroner,\nand the hours it paid for in twelfths of an hour (weekly hours × 52, at most 12 × the\nmonthly cap), exact, which rule 12's weekly work hours read.",
+        "description": "What the income step paid when `month` opened (rule 10): the wage in whole kroner,\nand the hours it paid for in twelfths of an hour (weekly hours × 52, at most 12 × the\nmonthly cap), exact, which rule 12's weekly work hours read. In a July with a summer\njob (Story 6.4) both are the two jobs' sums, so every reader of wages sees both.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -1366,7 +1424,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first.\nEvery field has a default, so a document from before Story 6.3 (or 6.5) loads with no\nupgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nand the summer jobs taken (Story 6.4), oldest first. Every field has a default, so a\ndocument from before Story 6.3 (or 6.5, 6.4) loads with no upgrade step (AD-21).",
         "properties": {
           "jobs": {
             "default": [],
@@ -1374,6 +1432,14 @@
               "$ref": "#/$defs/Job"
             },
             "title": "Jobs",
+            "type": "array"
+          },
+          "summer_jobs": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/SummerJob"
+            },
+            "title": "Summer Jobs",
             "type": "array"
           },
           "taxes": {

@@ -1,0 +1,9 @@
+# The job view and the summer offer's thread: the summer job can't be taken, because the
+# job's hours in July fill the monthly cap (rule 10, FR-47, FR-55). The engine writes the
+# cap («173 t»). (Story 6.4.) A draft the group may polish.
+id: T-292
+version: 1
+kind: work
+key: summer.cap_full
+placeholders: [limit]
+text: "Sommerjobben får ingen timer: den faste jobben din fyller alle {limit} du kan jobbe i måneden."

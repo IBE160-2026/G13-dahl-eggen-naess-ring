@@ -39,11 +39,12 @@ month.
 (`MessageRowView.option`) and, from Story 6.3, the job view. Its figures come from
 `format_kroner`; the texts hold none.
 
-Story 6.3: the jobs (`JOB_OPTIONS`) are taken with `work`'s `take_job`, which starts the
-job next month with its terms, so `take_option` refuses them (`invalid_option`) and the
-bank's list leaves them out: they are on /jobb. Their items give the offer's thread the
-name, description and tip, and their `held_flag` is `has_job`, so a job held reads as
-`taken` with the item's own `held` line («Du har jobben.») instead of «Kjøpt.».
+Story 6.3: the jobs (`WORK_OPTIONS`, with Story 6.4's summer job) are taken with `work`'s
+`take_job`, which starts the job next month with its terms, so `take_option` refuses them
+(`invalid_option`) and the bank's list leaves them out: they are on /jobb. Their items give
+the offer's thread the name, description and tip, and their `held_flag` (`has_job`,
+`has_full_time_job`, `has_summer_job`) makes one held read as `taken` with the item's own
+`held` line («Du har en jobb.») instead of «Kjøpt.».
 """
 
 from collections.abc import Mapping
@@ -56,7 +57,7 @@ from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
-    JOB_OPTIONS,
+    WORK_OPTIONS,
     ConfigVersion,
     LibraryVersion,
     LifeGoal,
@@ -253,7 +254,7 @@ def listed_options(
     shown = []
     for row in unlock_rows(config, _goal(facts)):
         item = library.options.get(row.option)
-        if item is None or item.id in JOB_OPTIONS:
+        if item is None or item.id in WORK_OPTIONS:
             continue
         view = option_view(state, library, config, facts, item, month)
         if view is not None and view.status not in ("taken", "expired"):
@@ -265,8 +266,8 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     item = ctx.content.options.get(action.option)
-    # A job is taken with `take_job` (Story 6.3), never here.
-    if item is None or item.id in JOB_OPTIONS:
+    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), never here.
+    if item is None or item.id in WORK_OPTIONS:
         raise ActionRefused("invalid_option")
     month = section(state, GameCore).current_month
     require_open(ctx.config, item.id, month, _goal(ctx.facts))

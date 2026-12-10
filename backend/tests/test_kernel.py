@@ -47,6 +47,7 @@ from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
     config,
     content_set,
+    offer_message,
     open_option,
     with_event,
 )
@@ -432,6 +433,62 @@ def test_a_held_job_marks_its_item_taken_and_the_full_time_offer_stays_open() ->
     full = {"type": "take_job", "option": "full_time_job"}
     state = apply(state, take.model_validate(full), content, 7, kernel)
     assert status(state, "full_time_job", 54) == "taken"
+
+
+def test_the_summer_offer_arrives_with_a_full_cap_and_keeps_its_text_after_a_quit() -> None:
+    """Story 6.4 through every slice (FR-55, rule 10, #123): with a 40 h job filling July's
+    173 h cap, M-022 still arrives in month 18 (it has no blocking flag); the job view's
+    summer offer is locked with why and taking it is refused. Quitting the job in June makes
+    room: the same offer opens and can be taken, and the message keeps the text it arrived
+    with."""
+    kernel = build_kernel()
+    summer_item = open_option(
+        "summer_job", "one_at_a_time", held_flag="has_summer_job", held="Du har tatt den."
+    )
+    lib = fixture_library(options={"summer_job": summer_item})
+    offer = offer_message("M-022", "summer_job", sender="boss")
+    lib = lib.model_copy(update={"messages": {**lib.messages, offer.id: offer}})
+    content = ContentSet(configs={"v1": config()}, libraries={"v1": lib})
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 17}))
+    book = section(state, LedgerSection)
+    state = with_section(state, book.model_copy(update={"month": 17}))
+    # A 40 h week (Story 6.6's raised hours, prepared) runs through July: 173 h, the cap.
+    job = Job(option="part_time_job", weekly_hours=Decimal(40), start_month=10, choice_seq=0)
+    state = with_section(state, section(state, WorkSection).model_copy(update={"jobs": (job,)}))
+    if open_event(state) is not None:
+        event_choice = next(a.model for a in kernel.actions if a.type == "event_choice")
+        state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+    plan = section(state, GameCore).plan_version
+    june = apply(state, ContinueAction(type="continue", plan_version=plan), content, 7, kernel)
+    assert section(june, GameCore).current_month == 18
+
+    def shown(state: BaseModel) -> tuple[str, str | None]:
+        seen = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+        assert seen.phone is not None and seen.job is not None
+        (row,) = [r for r in seen.phone.rows if r.kind == "offer"]
+        assert row.option is not None and row.option.option == "summer_job"
+        (summer,) = [o for o in seen.job.offers if o.option == "summer_job"]
+        return row.text, summer.locked_reason
+
+    text, locked = shown(june)
+    assert text == "Tilbud: summer_job."
+    assert locked == "Fullt: 173 t."
+    take = next(a.model for a in kernel.actions if a.type == "take_job")
+    summer = take.model_validate({"type": "take_job", "option": "summer_job"})
+    with pytest.raises(ActionRefused) as refused:
+        apply(june, summer, content, 7, kernel)
+    assert refused.value.code == "invalid_option"
+    quit_model = next(a.model for a in kernel.actions if a.type == "quit_job")
+    quit = apply(june, quit_model.model_validate({"type": "quit_job"}), content, 7, kernel)
+    assert shown(quit) == (text, None)
+    taken = apply(quit, summer, content, 7, kernel)
+    assert [s.month for s in section(taken, WorkSection).summer_jobs] == [19]
+    assert merged_facts(taken, kernel)["has_summer_job"] is True
 
 
 if __name__ == "__main__":

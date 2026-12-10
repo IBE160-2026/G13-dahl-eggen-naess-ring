@@ -8,6 +8,9 @@ the income steps paid:
 - `has_full_time_job`: the job held is the full-time job, the derived flag that holds the
   full-time job's item (merge of Story 5.4): `has_job` would mark the full-time offer
   taken while a part-time job is held, which the full-time job replaces.
+- `has_summer_job` (Story 6.4): a summer job is taken and its July not yet paid, the
+  summer job item's held flag: it isn't offered or takeable twice, and next year's offer
+  comes again.
 - `wage_after_tax`: the open month's wage less the month's tax (Story 6.5), never below
   0, 0 with no wage; spending is a share of it (rule 16).
 - `tax_this_year`: the tax charged in the open month's game year so far (rule 3, Story
@@ -30,6 +33,7 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
+from app.features.work.engine.summer import pending_summer
 from app.features.work.engine.tax import tax_in, year_taxes
 from app.shared.engine.content_model import FULL_TIME_JOB
 from app.shared.engine.state import GameCore, section
@@ -51,6 +55,11 @@ def has_full_time_job(state: BaseModel) -> bool:
     """`has_full_time_job`: the job held is the full-time job."""
     held = held_job(work_section(state))
     return held is not None and held.option == FULL_TIME_JOB
+
+
+def has_summer_job(state: BaseModel) -> bool:
+    """`has_summer_job`: a summer job is taken and not yet paid."""
+    return pending_summer(work_section(state)) is not None
 
 
 def wage_after_tax(state: BaseModel) -> int:

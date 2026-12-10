@@ -14,7 +14,7 @@ from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.engine.content_model import ContentIdMissing
+from app.shared.engine.content_model import ContentIdMissing, OfferArrival
 from app.shared.tests.engine_fixtures import UNLOCK_TABLE, WORK_VALUES, expected_gift_options
 from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
 
@@ -181,10 +181,10 @@ def test_repo_content_passes_the_content_check() -> None:
     assert report.gate("v1", "boomerang pairs").actual >= 1
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
     # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
-    # and full-time jobs' (M-020, M-021, with their items): 3 of 8 rows have one. test-v1
-    # has none (its seeds stay).
+    # and full-time jobs' (M-020, M-021, with their items), Story 6.4 the summer job's
+    # (M-022): 4 of 8 rows have one. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (3, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (4, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
 
     content = load_content(CONTENT_ROOT, EFFECTS)
@@ -429,10 +429,21 @@ def test_an_offer_message_needs_its_open_option(tree: Tree) -> None:
 def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     """Story 5.4: v1 has the experience and M-040; test-v1, which the CI users play, has
     neither, only the option statuses' texts. Story 6.3 adds the part-time and full-time
-    jobs' items, held by `has_job` and `has_full_time_job` with their own held line."""
+    jobs' items, held by `has_job` and `has_full_time_job` with their own held line. Story
+    6.4 adds the summer job's, held by `has_summer_job` until its July is paid, and its offer
+    M-022 with no blocking flag, so it arrives even when the cap is full (FR-55)."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
-    assert sorted(v1.options) == ["experience", "full_time_job", "part_time_job"]
+    assert sorted(v1.options) == ["experience", "full_time_job", "part_time_job", "summer_job"]
+    summer = v1.option("summer_job")
+    assert (summer.rule, summer.held_flag, summer.held) == (
+        "one_at_a_time",
+        "has_summer_job",
+        "Du har tatt sommerjobben.",
+    )
+    summer_offer = v1.message("M-022")
+    assert (summer_offer.kind, summer_offer.sender) == ("offer", "boss")
+    assert summer_offer.arrival == OfferArrival(type="offer", option="summer_job")
     for job, flag in (("part_time_job", "has_job"), ("full_time_job", "has_full_time_job")):
         item = v1.option(job)
         assert (item.rule, item.held_flag, item.held) == (

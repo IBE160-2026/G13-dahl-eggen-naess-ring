@@ -271,6 +271,7 @@
     "next_text": null,
     "offers": [
       {
+        "cut_text": null,
         "locked_reason": null,
         "option": "part_time_job",
         "preview": {
@@ -288,7 +289,8 @@
         "workplace": "Butikken"
       }
     ],
-    "sticker": null
+    "sticker": null,
+    "summer": null
   },
   "last_action_at": null,
   "life": {

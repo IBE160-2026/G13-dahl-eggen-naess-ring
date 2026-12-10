@@ -1,0 +1,8 @@
+# The job view (surface 16, UX-DR19): the summer job's role. The hours, the rate and the
+# pay are the engine's, beside it. (Story 6.4.) A draft the group may polish.
+id: T-291
+version: 1
+kind: work
+key: role.summer_job
+placeholders: []
+text: "Sommervikar"

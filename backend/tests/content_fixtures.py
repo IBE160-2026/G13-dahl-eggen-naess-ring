@@ -159,6 +159,7 @@ def lists() -> dict[str, Any]:
             "wage",
             "limit",
             "tax",
+            "hours",
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),

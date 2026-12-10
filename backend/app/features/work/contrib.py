@@ -3,18 +3,23 @@
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them. The
 income step is first in the `income` slot (Story 6.4's summer job and 6.7's one-off shifts
 join it); the wage chip comes first under «Denne måneden», before money's spending (20) and
-interest (30). The facts take 65-71.
+interest (30). The facts take 65-72.
 
 Story 6.5 adds the tax step, first in the `tax` slot (rule 1: right after the income
 step), the fact `tax_this_year`, which `money`'s December BSU step reads, the month
 summary's tax row (5, before money's spending at 10) and the year end's tax line (5,
 before money's BSU line at 10).
+
+Story 6.4 adds the summer job: `take_job` takes it, the income step pays it, the derived
+flag `has_summer_job` (72) holds its item, and July's note when it was cut or cancelled is
+a line in the month summary (6, after the tax row).
 """
 
 from app.features.work.engine.facts import (
     average_wage_3m,
     has_full_time_job,
     has_job,
+    has_summer_job,
     steady_monthly_wage,
     tax_this_year,
     wage_after_tax,
@@ -32,6 +37,7 @@ from app.features.work.engine.tax import apply_tax
 from app.features.work.engine.view import (
     JobPart,
     build_job,
+    build_summer_row,
     build_tax_row,
     build_tax_year_row,
     build_wage_chip,
@@ -54,6 +60,9 @@ TAX_ORDER = 10
 TAX_THIS_YEAR_FACT_ORDER = 71
 TAX_ROW_ORDER = 5
 TAX_YEAR_ROW_ORDER = 5
+# Story 6.4: the summer job.
+HAS_SUMMER_JOB_FACT_ORDER = 72
+SUMMER_ROW_ORDER = 6
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -69,7 +78,9 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("average_wage_3m", AVERAGE_WAGE_FACT_ORDER, average_wage_3m)
     builder.add_fact("steady_monthly_wage", STEADY_WAGE_FACT_ORDER, steady_monthly_wage)
     builder.add_fact("tax_this_year", TAX_THIS_YEAR_FACT_ORDER, tax_this_year)
+    builder.add_fact("has_summer_job", HAS_SUMMER_JOB_FACT_ORDER, has_summer_job)
     builder.add_view_part("job", JobPart, build_job)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)
     builder.add_row(HUB_SUMMARY, TAX_ROW_ORDER, build_tax_row)
+    builder.add_row(HUB_SUMMARY, SUMMER_ROW_ORDER, build_summer_row)
     builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)

@@ -334,7 +334,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: spec-5-3-unlock-options-as-i-grow-up.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
-  summary: For Story 6.4: the summer job is offered in 18, 30 and 42 (`offers` in `unlock_table`), but its per-July closing (19/31/43) and its pay months are not in the table. `is_open` keeps it open from 18 to the end of the life.
+  summary: (Resolved 2026-12-10 by Story 6.4: a rule of its own, `unlocks.offered_now`: the summer job can be taken only in an offer month of its row, for the July after, so no per-July `closes` is needed; it is paid in that July by `work`'s income step.) For Story 6.4: the summer job is offered in 18, 30 and 42 (`offers` in `unlock_table`), but its per-July closing (19/31/43) and its pay months are not in the table. `is_open` keeps it open from 18 to the end of the life.
   evidence: Story 5.3's decision: the summer job's closing and pay months belong to the job story. The table has one `closes` per row, so 6.4 needs either a closing per offer (a dated offer, «expires» in the option item, epic 5 context) or its own rule in the option.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
@@ -394,7 +394,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: spec-6-3-get-a-job-and-earn-a-wage.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
-  summary: For a later job story (6.4 summer job, or a clean-up): after merging Story 5.4 (#371) the part-time and full-time jobs have `options/` items (texts for the offer's thread, `has_job` as held flag), but are still taken with `work`'s `take_job`, since a job starts next month with config terms and can replace another; `take_option` refuses them. Whether the jobs' terms move onto their items, and `take_job` becomes an effect kind of `take_option` (5.4's «each option story leads to its held flag through its own effect kind»), is open. The after-school part-time job has no item (it isn't in FR-48's rule table) and is named by its teaser name.
+  summary: (Story 6.4, 2026-12-10: the summer job follows the jobs, taken with `take_job{option: "summer_job"}`, its item held by the `work` fact `has_summer_job`, tested twice-taken; the question below stays open for a clean-up.) For a later job story (6.4 summer job, or a clean-up): after merging Story 5.4 (#371) the part-time and full-time jobs have `options/` items (texts for the offer's thread, `has_job` as held flag), but are still taken with `work`'s `take_job`, since a job starts next month with config terms and can replace another; `take_option` refuses them. Whether the jobs' terms move onto their items, and `take_job` becomes an effect kind of `take_option` (5.4's «each option story leads to its held flag through its own effect kind»), is open. The after-school part-time job has no item (it isn't in FR-48's rule table) and is named by its teaser name.
   evidence: Merge of main into 6.3 (2026-12-10). The coordinator asked to keep 5.4 stable and adapt 6.3 with the smallest change.
 - source_spec: `.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md`
   summary: For Stories 6.6 and 6.7: quitting, and the full-time job replacing the part-time one, must also end extra shifts, cancel a pending hours request and lapse an open hours offer (epics 6.3's last criterion). 6.3 has none of these, so `quit_job` only sets `end_month`.
@@ -424,3 +424,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-5-pay-tax-on-my-wages.md`
   summary: For FR-40's disclosure story: tax now shows (the month summary's «Skatt», the bank's «Skatt», the year end's line), but the D1 disclosure («Forenklet: Skatten regnes ut fra hele årsinntekten din …», Rule Set D1) is not shown yet, and the frikort's 50 % withholding is not modelled (rule 3).
   evidence: Spec 6.5 «Never» leaves the D1 card to FR-40's story; review of Story 6.5, 2026-12-10 (blind hunter).
+
+## Deferred from: spec-6-4-work-a-summer-job.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-4-work-a-summer-job.md`
+  summary: For Story 6.6: warn before an hours change or extra shifts would cut a summer job the player has taken (FR-47), and count extra shifts in July's cut. Until then the cut reads the running job's paid twelfths only, and raised hours are prepared states in the tests.
+  evidence: Spec 6.4 «Never»; epic 6 context «Until 6.6 exists, raised hours and extra shifts are tested with prepared states».
+- source_spec: `.docs/implementation-artifacts/spec-6-4-work-a-summer-job.md`
+  summary: For Story 6.6: the summer offer's July preview (the summer pay left after spending) uses the gross pay, like the other previews; 6.6's offer card decides how tax shows there.
+  evidence: Story 6.5's deferral of tax in the previews covers the job offers; the summer offer reuses the same preview.

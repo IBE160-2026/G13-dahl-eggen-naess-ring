@@ -2562,6 +2562,9 @@ def test_a_job_before_it_opens_is_an_invalid_option(
     assert_game_refusal(_take(client, state), 422, ErrorCode.invalid_option, state)
     full = _take(client, state, "full_time_job")
     assert_game_refusal(full, 422, ErrorCode.invalid_option, state)
+    # Story 6.4: the summer job outside its offer months.
+    summer = _take(client, state, "summer_job")
+    assert_game_refusal(summer, 422, ErrorCode.invalid_option, state)
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
@@ -2575,8 +2578,8 @@ def test_a_job_action_before_the_gift_is_the_wrong_step(
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
-@pytest.mark.parametrize("option", [None, "summer_job", "hoverboard", 1])
-def test_a_job_option_outside_the_three_is_invalid_input(
+@pytest.mark.parametrize("option", [None, "moped", "hoverboard", 1])
+def test_a_job_option_outside_the_work_options_is_invalid_input(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner, option: Any
 ) -> None:
     state = _past_gift(client, gifting, spend=False)

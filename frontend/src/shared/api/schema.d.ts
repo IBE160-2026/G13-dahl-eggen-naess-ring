@@ -809,14 +809,14 @@ export interface components {
         };
         /**
          * JobOfferView
-         * @description A job the player can take now (FR-47, FR-48).
+         * @description A job the player can take now (FR-47, FR-48), or the summer job (Story 6.4).
          */
         JobOfferView: {
             /**
              * Option
              * @enum {string}
              */
-            option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
+            option: "part_time_job" | "part_time_job_after_school" | "full_time_job" | "summer_job";
             /** Title */
             title: string;
             /** Workplace */
@@ -825,6 +825,8 @@ export interface components {
             role: string;
             /** Terms */
             terms: string;
+            /** Cut Text */
+            cut_text: string | null;
             /** Starts Text */
             starts_text: string;
             /** Replaces Text */
@@ -845,6 +847,7 @@ export interface components {
             next_text: string | null;
             /** Sticker */
             sticker: string | null;
+            summer: components["schemas"]["SummerJobView"] | null;
         };
         /**
          * JobPreviewView
@@ -1364,8 +1367,27 @@ export interface components {
             cost: string;
         };
         /**
+         * SummerJobView
+         * @description The summer job taken (Story 6.4), from the take through its July.
+         */
+        SummerJobView: {
+            /** Month */
+            month: number;
+            /** Title */
+            title: string;
+            /** Workplace */
+            workplace: string;
+            /** Role */
+            role: string;
+            /** Terms */
+            terms: string;
+            /** Status Text */
+            status_text: string;
+        };
+        /**
          * TakeJobAction
-         * @description Take the job of FR-18 row `option`, from next month.
+         * @description Take the job of FR-18 row `option`, from next month; the summer job for the July
+         *     after its offer month (Story 6.4).
          */
         TakeJobAction: {
             /**
@@ -1377,7 +1399,7 @@ export interface components {
              * Option
              * @enum {string}
              */
-            option: "part_time_job" | "part_time_job_after_school" | "full_time_job";
+            option: "part_time_job" | "part_time_job_after_school" | "full_time_job" | "summer_job";
         };
         /**
          * TakeOptionAction

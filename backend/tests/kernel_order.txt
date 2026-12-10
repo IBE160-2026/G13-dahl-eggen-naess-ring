@@ -54,6 +54,7 @@ fact weekly_work_hours order=68 owner=work
 fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
+fact has_summer_job order=72 owner=work
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
@@ -115,6 +116,7 @@ row hub_month order=20 owner=money app.features.money.engine.view.build_spending
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=5 owner=work app.features.work.engine.view.build_tax_row
+row hub_summary order=6 owner=work app.features.work.engine.view.build_summer_row
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
 row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpected_row
