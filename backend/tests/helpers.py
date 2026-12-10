@@ -203,6 +203,34 @@ def bsu_deposit_body(
     return body
 
 
+def spending_level_body(
+    playthrough_id: str, level: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `set_spending_level` request (Story 3.3): the level for next month."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "set_spending_level", "level": level},
+    }
+    body.update(overrides)
+    return body
+
+
+def stop_cost_body(
+    playthrough_id: str, cost: Any, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `stop_cost` request (Story 3.3): stop the running everyday cost `cost`."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "stop_cost", "cost": cost},
+    }
+    body.update(overrides)
+    return body
+
+
 def bsu_withdraw_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
     """A `bsu_withdraw` request (Story 3.2): the whole BSU out."""
     body: dict[str, Any] = {

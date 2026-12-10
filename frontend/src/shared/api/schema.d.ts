@@ -262,8 +262,9 @@ export interface components {
         };
         /**
          * BankPart
-         * @description Surface 17 (Stories 3.1, 3.2): the accounts, the month's transactions, the transfer
-         *     with the BSU deposit, and the BSU withdrawal.
+         * @description Surface 17 (Stories 3.1, 3.2, 3.3): the accounts, the month's transactions, the
+         *     transfer with the BSU deposit, the BSU withdrawal, the spending level and the running
+         *     everyday costs.
          */
         BankPart: {
             /** Accounts */
@@ -277,6 +278,9 @@ export interface components {
             bsu_withdraw: components["schemas"]["BsuWithdrawView"] | null;
             /** Bsu Note */
             bsu_note: string | null;
+            spending: components["schemas"]["SpendingView"];
+            /** Everyday Costs */
+            everyday_costs: components["schemas"]["EverydayCostView"][];
         };
         /**
          * BsuDepositAction
@@ -442,7 +446,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -518,6 +522,22 @@ export interface components {
             facts: components["schemas"]["EventFactView"][];
             /** Options */
             options: components["schemas"]["EventOptionView"][];
+        };
+        /**
+         * EverydayCostView
+         * @description A running everyday cost an option started, with «Stopp» (Story 3.3).
+         */
+        EverydayCostView: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Stop Locked Reason */
+            stop_locked_reason: string | null;
         };
         /**
          * ExplainEntry
@@ -625,7 +645,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -713,6 +733,8 @@ export interface components {
             summary: string;
             /** Chips */
             chips: components["schemas"]["HubChipView"][];
+            /** Month Summary */
+            month_summary: components["schemas"]["MonthSummaryRow"][];
             /** Continue Label */
             continue_label: string | null;
             /** Completed */
@@ -818,6 +840,24 @@ export interface components {
             month_name: string;
             /** New */
             new: boolean;
+        };
+        /**
+         * MonthSummaryRow
+         * @description One row of «Hva gikk pengene til?» (UX-DR29, Story 3.3): a slice's row in the
+         *     `hub_summary` slot, in its order. A row with no amount is a line of text (the bills
+         *     line at 18).
+         */
+        MonthSummaryRow: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: number | null;
+            /** Amount Text */
+            amount_text: string | null;
+            /** Meta */
+            meta: string | null;
         };
         /**
          * NicknameRequest
@@ -1009,6 +1049,22 @@ export interface components {
             marker: string;
         };
         /**
+         * SetSpendingLevelAction
+         * @description Spend at `level` from next month.
+         */
+        SetSpendingLevelAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_spending_level";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "normal" | "high";
+        };
+        /**
          * SignUpRequest
          * @description All four are required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -1021,6 +1077,43 @@ export interface components {
             nickname: string;
             /** Stay Logged In */
             stay_logged_in: boolean;
+        };
+        /**
+         * SpendingLevelView
+         * @description One radio card of «Hvor mye bruker du i måneden?» (Story 3.3).
+         */
+        SpendingLevelView: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "normal" | "high";
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Examples */
+            examples: string;
+            /** Current */
+            current: boolean;
+            /** Chosen */
+            chosen: boolean;
+        };
+        /**
+         * SpendingView
+         * @description The spending level (rule 16, Story 3.3).
+         */
+        SpendingView: {
+            /** Levels */
+            levels: components["schemas"]["SpendingLevelView"][];
+            /** Applies From */
+            applies_from: string | null;
+            /** Note */
+            note: string | null;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * StartAction
@@ -1069,6 +1162,19 @@ export interface components {
             goals: components["schemas"]["StartGoal"][];
             /** Library Version */
             library_version: string;
+        };
+        /**
+         * StopCostAction
+         * @description Stop the running everyday cost `cost` (its id, `choice:<seq>`) from next month.
+         */
+        StopCostAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stop_cost";
+            /** Cost */
+            cost: string;
         };
         /**
          * TeaserView
@@ -1853,7 +1959,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1913,7 +2019,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over. */
             409: {
                 headers: {
                     [name: string]: unknown;

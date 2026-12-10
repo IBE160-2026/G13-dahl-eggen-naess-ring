@@ -5,8 +5,8 @@ Every error leaves the API as the envelope `{code, message, state, fields?, rese
 the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_step`,
 `cannot_continue`, `plan_changed` and `game_ended`, `422 request_id_reused`,
 `422 invalid_option`, the money actions' `422 amount_not_whole`, `amount_not_positive`,
-`amount_out_of_range` and `bsu_cap_used`, and the BSU's `409 bsu_closed` and `no_bsu`) and
-is null otherwise;
+`amount_out_of_range` and `bsu_cap_used`, the BSU's `409 bsu_closed` and `no_bsu`, and the
+everyday cost stop's `409 cost_not_running` and `cost_bound`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -52,6 +52,8 @@ class ErrorCode(StrEnum):
     bsu_cap_used = "bsu_cap_used"
     bsu_closed = "bsu_closed"
     no_bsu = "no_bsu"
+    cost_not_running = "cost_not_running"
+    cost_bound = "cost_bound"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -104,6 +106,9 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.bsu_cap_used: "Årets BSU-tak er brukt opp.",
     ErrorCode.bsu_closed: "BSU-en er avsluttet.",
     ErrorCode.no_bsu: "Du har ingen BSU å ta ut.",
+    # Story 3.3 (rule 14): stopping an everyday cost, shown as a chrome line.
+    ErrorCode.cost_not_running: "Denne utgiften er allerede stoppet.",
+    ErrorCode.cost_bound: "Bindingstiden er ikke over ennå, så du kan ikke stoppe utgiften.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.
