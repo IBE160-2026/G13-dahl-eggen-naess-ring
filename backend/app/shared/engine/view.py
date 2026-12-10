@@ -101,6 +101,10 @@ MONTHS_PER_YEAR = 12
 # The year end's «Hva endret seg i år», a view-row slot (AD-21, Story 4.1): the kernel's
 # `ROW_SLOTS` gives it the row model `ChangedRow`.
 YEAR_END_CHANGED = "year_end.changed"
+# The year end's money rows under its chips, a view-row slot (AD-21, Story 3.2): the
+# kernel's `ROW_SLOTS` gives it the row model `YearMoneyRow`. First the expected BSU
+# deduction; Story 6.5's tax line joins it.
+YEAR_END_MONEY = "year_end.money"
 # The recap's facts (surface 24, Story 4.3), a view-row slot with the row model `FactRow`.
 RECAP_FACTS = "recap.facts"
 
@@ -206,6 +210,15 @@ class ChangedRow(BaseModel):
     # The band of a wellbeing figure the row states, from the engine's one band function;
     # null for any other row.
     band: Band | None
+
+
+class YearMoneyRow(BaseModel):
+    """One line under the year end's money chips (AD-21, Story 3.2): a slice's row in the
+    `year_end.money` slot, in its order."""
+
+    # Stable within the slot, for the frontend's keys: `<slice>.<name>`.
+    id: str
+    text: str
 
 
 class FactRow(BaseModel):

@@ -12,19 +12,22 @@ import asyncio
 import json
 import logging
 import stat
+import sys
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import cli
 from app.features.playtest import cli as playtest_cli
 from app.features.playtest.export import WORKING_FIELDS, Snapshot, build, read_snapshot
 from app.features.playtest.records import PlaythroughEntry, Record
+from app.shared.api.logging import JsonFormatter
 from app.shared.persistence.db import create_null_pool_engine
 from tests.conftest import SqlRunner
 from tests.helpers import add_user, unique_email
@@ -160,6 +163,21 @@ def test_no_records_gives_an_empty_list() -> None:
     assert (export_.exported, export_.skipped_test, export_.skipped_no_code) == (0, 0, 0)
 
 
+def test_testers_left_is_read_from_the_counter(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
+) -> None:
+    # The counter is shared by the session: raised by two here, and put back afterwards.
+    sql("UPDATE playtest_counters SET testers_left = testers_left + 2 WHERE id = 1")
+    try:
+        left = counter(sql)
+        assert left >= 2
+        target = tmp_path / "export.json"
+        assert export(target) == 0
+        assert read(target)["testers_left"] == left
+    finally:
+        sql("UPDATE playtest_counters SET testers_left = testers_left - 2 WHERE id = 1")
+
+
 def test_no_coded_tester_exports_an_empty_list(
     cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
 ) -> None:
@@ -231,6 +249,86 @@ def test_dash_writes_only_the_document_to_stdout(
     assert "Exported 1 tester(s)" in captured.err
     assert '"msg": "playtest records exported: 1 exported' in captured.err
     assert "S01" not in captured.err
+    assert json_log_streams() == [sys.stdout]
+
+
+def json_log_streams() -> list[object]:
+    """Where the app's JSON log handlers write (`cli.main` sets one up on stdout)."""
+    return [
+        handler.stream
+        for handler in logging.getLogger().handlers
+        if isinstance(handler, logging.StreamHandler)
+        and isinstance(handler.formatter, JsonFormatter)
+    ]
+
+
+class _BrokenPipe:
+    def write(self, data: bytes) -> int:
+        raise OSError(32, "Broken pipe", "/hemmelig/sti")
+
+    def flush(self) -> None:
+        pass
+
+
+class _StdoutWithBrokenBytes:
+    """stdout whose text side works but whose bytes can't be written (a closed pipe)."""
+
+    def __init__(self, real: TextIO) -> None:
+        self.real = real
+        self.buffer = _BrokenPipe()
+
+    def write(self, content: str) -> int:
+        return self.real.write(content)
+
+    def flush(self) -> None:
+        self.real.flush()
+
+
+def test_dash_with_a_stdout_that_fails_prints_the_write_error(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_tester(sql, "P01")
+    stdout = _StdoutWithBrokenBytes(sys.stdout)
+    cli_env.setattr(sys, "stdout", stdout)
+    assert export("-") == 1
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [playtest_cli.WRITE_ERROR]
+    assert captured.out == ""
+    assert "hemmelig" not in captured.err
+    # The log handler is back on stdout.
+    assert json_log_streams() == [stdout]
+
+
+def test_dash_with_the_switch_off_leaves_stdout_empty(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli_env.setenv("PLAYTEST_RECORDS", "false")
+    add_tester(sql, "P02")
+    assert export("-") == 1
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [playtest_cli.SWITCH_OFF]
+    assert captured.out == ""
+    # The switch refuses in `run()`, before any handler moves.
+    assert json_log_streams() == [sys.stdout]
+
+
+def test_dash_with_a_failed_read_leaves_stdout_empty(
+    cli_env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    during: list[list[object]] = []
+
+    async def failing(database_url: str) -> Snapshot:
+        during.append(json_log_streams())
+        raise InvalidRequestError("hemmelig@eks.no")
+
+    cli_env.setattr(playtest_cli, "_read_snapshot", failing)
+    assert export("-") == 1
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [playtest_cli.READ_ERROR]
+    assert captured.out == ""
+    # On stderr while the command ran, and back on stdout afterwards.
+    assert during == [[sys.stderr]]
+    assert json_log_streams() == [sys.stdout]
 
 
 # --- refusals and failures -------------------------------------------------------------
@@ -300,6 +398,32 @@ def test_an_unreachable_database_prints_one_fixed_line(
     assert export(target) == 1
     assert not target.exists()
     assert capsys.readouterr().err.splitlines() == [playtest_cli.READ_ERROR]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [InvalidRequestError("hemmelig@eks.no"), KeyError("hemmelig")],
+    ids=["sqlalchemy-error", "key-error"],
+)
+def test_a_read_that_fails_before_postgres_answers_prints_one_fixed_line(
+    cli_env: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+) -> None:
+    # Not a DBAPIError: SQLAlchemy's own errors, and a row missing a column the read expects.
+    assert not isinstance(error, DBAPIError)
+
+    async def failing(database_url: str) -> Snapshot:
+        raise error
+
+    cli_env.setattr(playtest_cli, "_read_snapshot", failing)
+    target = tmp_path / "export.json"
+    assert export(target) == 1
+    assert not target.exists()
+    captured = capsys.readouterr()
+    assert captured.err.splitlines() == [playtest_cli.READ_ERROR]
+    assert "hemmelig" not in captured.out + captured.err
 
 
 @pytest.fixture

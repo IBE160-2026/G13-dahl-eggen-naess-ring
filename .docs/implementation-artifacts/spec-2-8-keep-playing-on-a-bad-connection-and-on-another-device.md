@@ -122,12 +122,14 @@ Code review of PR #255 (2026-12-06; blind-hunter, edge-case-hunter, verification
 
 - **`internal_error` in `client.ts`** comes back as `{kind: "transport", internalError: true}`, not as a refusal. The account forms keep treating it as a transport failure, and `game.ts` counts it per action.
 - **Coming back online** with nothing to retry runs one `GET /api/game` (AD-18 lists `online` as a fetch trigger). With a retry waiting, that retry goes out at once instead.
-- **Any server answer clears `offline`**, not only a 200. A second `internal_error` clears it quietly, so the controls unlock.
+- **Any server answer clears `offline`**, not only a 200. A second `internal_error` clears it quietly, so the controls unlock. (Since herding 6 the first `internal_error` clears it too and never sets it; see the Spec Change Log.)
 - **A failed refetch after a `state: null` refusal** shows the offline bar and is retried on the schedule, instead of the transport chrome line.
 - **Fixtures:** in `HjemStatus.test.tsx`, `already_chosen` and `wrong_step` now expect the other-device line. The `wrong_step` view's `state_version` is raised to 4, because the store now rejects a lower one.
 - **Local e2e:** the stack ran with `SIGN_UP_LIMIT_PER_HOUR=1000`, and the `sign_up` rows in `auth_attempts` were cleared, as the README says to do for a full run.
 
 ## Spec Change Log
+
+- 2026-12-09 (herding 6, #337, retro B5 accepted in PR #333): the Error classes decision no longer holds for `internal_error`. It is a server answer, so it never sets `offline`, and it clears an offline state a transport failure set. It is retried once on the same schedule with the same `request_id`, and a second one ends the action, the check before an input, or a `GET` with the transport chrome line. The check before an input keeps «Lagrer …» through its one retry. A load that ends this way shows the `h1` and the transport line with «Prøv igjen» in place of «Laster …», and a later `ok` fetch clears the line. An input while a `GET` waits to retry after an `internal_error` cancels that retry and goes out. This changes the Error classes decision (l.23) and the note on `offline` (l.125). The frozen block stays as it was approved; the spine's AD-18 says the same (spec-gh-337-herding-sesjonslogg-issues-6.md).
 
 ## Review Triage Log
 

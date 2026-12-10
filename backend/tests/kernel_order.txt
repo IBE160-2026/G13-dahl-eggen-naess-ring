@@ -17,6 +17,8 @@ section messages order=7 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
+action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
+action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
@@ -28,6 +30,9 @@ fact avatar_done order=25 owner=life
 fact gift_done order=30 owner=life
 fact fixed_costs order=35 owner=life
 fact content_flags order=40 owner=life
+fact has_bsu order=50 owner=money
+fact bsu_closed order=51 owner=money
+fact bsu_deposited_this_year order=52 owner=money
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
@@ -60,11 +65,13 @@ month open slot unexpected_expense
 month open slot debt
 month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
+month_step savings_interest order=20 owner=money app.features.money.engine.bsu.apply_bsu_interest
 month open slot crisis_recheck
 month open kernel_step selection
 month continue slot planned_activities
 month continue kernel_step wellbeing
 month continue slot december_bsu
+month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
 month continue kernel_step close_month
 month after_last slot ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
@@ -75,6 +82,8 @@ row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
+row_slot year_end.money YearMoneyRow
+row year_end.money order=10 owner=money app.features.money.engine.view.build_deduction_row
 row_slot recap.facts FactRow
 row recap.facts order=10 owner=year app.features.year.engine.view.build_where_row
 row recap.facts order=20 owner=year app.features.year.engine.view.build_current_row

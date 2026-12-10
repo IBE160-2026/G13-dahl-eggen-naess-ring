@@ -58,6 +58,14 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "experience_bought": FactDeclaration("experience_bought", "bool", False),
         # A steady job's monthly wage in whole kroner, None without one; no provider yet.
         "steady_monthly_wage": FactDeclaration("steady_monthly_wage", "int | None", None),
+        # The BSU (rule 9, Story 3.2), provided by `money`: it was withdrawn and closed for
+        # the rest of the playthrough, and the kroner deposited in it this calendar year.
+        # `has_bsu` (opened and not closed) is a derived flag below.
+        "bsu_closed": FactDeclaration("bsu_closed", "bool", False),
+        "bsu_deposited_this_year": FactDeclaration("bsu_deposited_this_year", "int", 0),
+        # The tax calculated for this calendar year under rule 3, in whole kroner; the BSU
+        # deduction is limited to it. No provider until Story 6.5, so 0.
+        "tax_this_year": FactDeclaration("tax_this_year", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

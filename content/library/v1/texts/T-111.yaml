@@ -1,0 +1,7 @@
+# Surface 17: a transaction, the BSU deductions received, taken back when the BSU is
+# withdrawn (rule 9). (Story 3.2.) A draft the group may polish.
+id: T-111
+version: 1
+kind: money
+key: entry.out_bsu_deduction
+text: "BSU-fradrag betalt tilbake"

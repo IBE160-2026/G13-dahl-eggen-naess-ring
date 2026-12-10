@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForAnimations,
   waitForHydration,
   watchRequests,
   WIDTHS,
@@ -163,9 +164,7 @@ test("/logg-inn and /meny fit, pass axe and stay on this origin at every width",
   await page.getByRole("button", { name: "Logg ut på alle enheter" }).click();
   await expect(page.getByRole("dialog", { name: "Logge ut på alle enheter?" })).toBeVisible();
   // Measure contrast once the sheet has slid in, not halfway through its fade.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== "running"),
-  );
+  await waitForAnimations(page);
   await expectNoSeriousAxeFindings(page);
   expect(requests.offOrigin).toEqual([]);
 });

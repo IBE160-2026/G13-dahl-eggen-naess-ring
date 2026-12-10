@@ -211,6 +211,8 @@ def _figures(**values: Any) -> dict[str, Any]:
         "wellbeing_activity_limits": {"each": 10, "total": 15},
         "savings_interest_rate": "0.0287",
         "bsu_interest_rate": "0.0561",
+        "bsu_yearly_cap": 27500,
+        "bsu_deduction_rate": "0.10",
         "unlock_table": deepcopy(UNLOCK_TABLE),
     } | values
     return {
@@ -249,6 +251,9 @@ def test_valid_figures_load() -> None:
         ({"active_months": [7, 1]}, "in order"),
         ({"savings_interest_rate": "1"}, "savings_interest_rate must be a yearly rate"),
         ({"bsu_interest_rate": "-0.01"}, "bsu_interest_rate must be a yearly rate"),
+        ({"bsu_yearly_cap": 0}, "bsu_yearly_cap must be 1 or more"),
+        ({"bsu_deduction_rate": "1"}, "bsu_deduction_rate must be a share"),
+        ({"bsu_deduction_rate": "-0.1"}, "bsu_deduction_rate must be a share"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

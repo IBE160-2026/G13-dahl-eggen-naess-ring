@@ -23,7 +23,8 @@ config, and builds every line from the cause links stored there, never re-derivi
   the shares were kept has none, so it shows the rule line alone.
 
 A choice is named through the `month` and `option` placeholders and a rule through
-`rate` (the rule's yearly rate from config, `system.savings_interest` only); nothing
+`rate` (the rule's rate from config: `system.savings_interest` and `system.bsu_interest`
+the yearly interest, `system.bsu_deduction` the deduction's share, Story 3.2); nothing
 else is a placeholder. `month` is the choice's month name from `format_month`
 («januar»), with its calendar year when that differs from the open month's («januar
 2026»), so a share from an earlier year never reads as this year's. Every choice today
@@ -148,7 +149,12 @@ class _Texts:
 
     def rule(self, name: str) -> str:
         """The rule's sentence; `{rate}` is filled only for a rule with a rate."""
-        rates = {"savings_interest": self.config.figures.savings_interest_rate.value}
+        figures = self.config.figures
+        rates = {
+            "savings_interest": figures.savings_interest_rate.value,
+            "bsu_interest": figures.bsu_interest_rate.value,
+            "bsu_deduction": figures.bsu_deduction_rate.value,
+        }
         params = {"rate": format_percent(rates[name])} if name in rates else {}
         return self.text(f"system.{name}", params)
 

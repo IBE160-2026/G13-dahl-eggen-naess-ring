@@ -550,6 +550,108 @@ def test_year_totals_sum_the_calendar_years_closed_months_and_the_open_one() -> 
     assert year_totals(with_section(_fresh(_kernel()), LedgerSection(month=30)), 30) == {}
 
 
+# --- the BSU (Story 3.2) --------------------------------------------------------------------
+
+
+def _in_bsu(state: Any, amount: int) -> Any:
+    return ledger.transfer(
+        state,
+        amount,
+        source="current",
+        target="bsu",
+        cause=system_cause("bsu_deposit"),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+
+
+WITHDRAWAL = system_cause("bsu_withdrawal")
+
+
+def test_withdraw_all_claws_back_then_moves_the_rest_with_its_parts() -> None:
+    state = ledger.receive(_with_money(), 750, cause=choice_cause(1), flow_class="in", part="other")
+    state = ledger.receive(state, 250, cause=GIFT, flow_class="in", part="other")
+    state = _in_bsu(state, 1000)
+    after = ledger.withdraw_all(state, source="bsu", cause=WITHDRAWAL, clawback=101)
+    book = section(after, LedgerSection)
+    assert book.bsu == ledger.Balance()
+    # 101 out of 250 (gift) and 750 (choice): 25.25 and 75.75, so 25 and 76.
+    assert book.current == ledger.Balance(amount=899, parts={GIFT: 225, "choice:1": 674})
+    clawback, payout = book.entries[-2:]
+    assert (clawback.flow_class, clawback.part, clawback.amount) == ("out", "bsu_deduction", 101)
+    assert (clawback.source, clawback.target, clawback.cause) == ("bsu", None, WITHDRAWAL)
+    assert (payout.flow_class, payout.part, payout.amount) == ("internal", "transfer", 899)
+    assert (payout.source, payout.target) == ("bsu", "current")
+    assert book.totals["out"] == {"bsu_deduction": 101}
+    # The clawback is booked under a system cause: no choice's money total changes.
+    assert book.choice_money == {"choice:1": 750}
+
+
+def test_withdraw_all_skips_a_zero_clawback() -> None:
+    state = _in_bsu(_with_money(500), 500)
+    after = ledger.withdraw_all(state, source="bsu", cause=WITHDRAWAL, clawback=0)
+    book = section(after, LedgerSection)
+    assert [e.part for e in book.entries[-2:]] == ["transfer", "transfer"]
+    assert (book.current.amount, book.bsu.amount) == (500, 0)
+
+
+def test_withdraw_all_skips_the_payout_when_the_clawback_takes_everything() -> None:
+    state = _in_bsu(_with_money(100), 100)
+    after = ledger.withdraw_all(state, source="bsu", cause=WITHDRAWAL, clawback=100)
+    book = section(after, LedgerSection)
+    assert book.entries[-1].part == "bsu_deduction"
+    assert (book.current.amount, book.bsu.amount) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("source", "clawback", "message"),
+    [
+        ("bsu", 501, "can't claw back"),
+        ("bsu", -1, "0 or more"),
+    ],
+)
+def test_a_withdraw_all_that_cant_happen_is_a_ledger_error(
+    source: str, clawback: int, message: str
+) -> None:
+    state = _in_bsu(_with_money(500), 500)
+    with pytest.raises(LedgerError, match=message):
+        ledger.withdraw_all(state, source=source, cause=WITHDRAWAL, clawback=clawback)  # type: ignore[arg-type]
+
+
+def test_the_bsu_deduction_part_counts_as_out_and_the_bsu_causes_are_system_causes() -> None:
+    assert ledger._CHOICE_SIGN[("out", "bsu_deduction")] == -1
+    assert {"bsu_deposit", "bsu_withdrawal", "bsu_interest", "bsu_deduction"} <= (
+        ledger.SYSTEM_CAUSES
+    )
+
+
+def test_a_bsu_part_with_an_unknown_cause_is_a_cause_link_error() -> None:
+    state = _with_money()
+    book = section(state, LedgerSection)
+    stray = book.model_copy(update={"bsu": ledger.Balance(amount=5, parts={"choice:9": 5})})
+    assert cause_link_errors(with_section(state, stray)) == [
+        "ledger.bsu.parts: 'choice:9' points to no choice and no rule"
+    ]
+
+
+def test_year_of_counts_calendar_years_from_month_1() -> None:
+    assert [ledger.year_of(m) for m in (1, 2, 12, 13, 24, 25, 48, 49, 60)] == [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+    ]
+    # The same years as `_first_of_year`'s Januaries.
+    for month in range(1, 61):
+        assert ledger._first_of_year(month) == 12 * ledger.year_of(month) + 1
+
+
 # --- year months (Story 4.2) ---------------------------------------------------------------
 
 

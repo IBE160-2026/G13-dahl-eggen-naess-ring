@@ -168,10 +168,10 @@ const NBSP = "\u00a0";
 export const kr = (amount: number) =>
   `${String(amount).replace(/\B(?=(\d{3})+$)/g, NBSP)}${NBSP}kr`;
 
-/** `text` with its last `from` replaced: a range text's upper bound. */
-function lastReplaced(text: string, from: string, to: string): string {
-  const at = text.lastIndexOf(from);
-  return at < 0 ? text : text.slice(0, at) + to + text.slice(at + from.length);
+/** `text` with its upper bound «til <from>» replaced: a range text's `max` (a BSU hint
+ *  names the cap left after it, Story 3.2). */
+function maxReplaced(text: string, from: string, to: string): string {
+  return text.replace(`til ${from}`, `til ${to}`);
 }
 
 /** A dumped direction with another `max`: no seed user holds every balance, so a test
@@ -182,15 +182,17 @@ function withMax(direction: Direction, max: number): Direction {
     ...direction,
     max,
     max_text: kr(max),
-    range_hint: lastReplaced(direction.range_hint, direction.max_text, kr(max)),
-    range_error: lastReplaced(direction.range_error, direction.max_text, kr(max)),
-    locked_reason: max < direction.min ? EMPTY_SOURCE_REASON : null,
+    range_hint: maxReplaced(direction.range_hint, direction.max_text, kr(max)),
+    range_error: maxReplaced(direction.range_error, direction.max_text, kr(max)),
+    // The dumped reason of an empty source is the direction's own («Til BSU» has its own).
+    locked_reason: max < direction.min ? (direction.locked_reason ?? EMPTY_SOURCE_REASON) : null,
   };
 }
 
-/** The dumped bank with other balances and entries: a state no seed user reaches. */
+/** The dumped bank with other balances and entries: a state no seed user reaches. The
+ *  BSU's row and withdrawal are `withBsu`'s. */
 export function bank(current: number, savings: number, entries = BANK.entries): BankPart {
-  const amounts = { current, savings };
+  const amounts = { current, savings, bsu: 0 };
   return {
     ...BANK,
     accounts: BANK.accounts.map((account) => ({
@@ -200,6 +202,57 @@ export function bank(current: number, savings: number, entries = BANK.entries): 
     })),
     entries,
     directions: BANK.directions.map((d) => withMax(d, amounts[d.source])),
+  };
+}
+
+/** The engine's BSU texts (library v1, Story 3.2); no seed user has a BSU. */
+export const BSU_TEXTS = {
+  title: "BSU",
+  sub: "Gir 5,61\u00a0% rente i året",
+  closedSub: "Avsluttet",
+  closedReason: "BSU-en er avsluttet.",
+  capReason: "Årets BSU-tak er brukt opp.",
+  sentence: "BSU-en avsluttes for resten av spillet.",
+};
+
+/** `base` with an open BSU holding `amount`, `clawback` of it deductions received; or a
+ *  closed one (`closed`), whose row reads «Avsluttet» and whose deposit is locked. */
+export function withBsu(
+  base: BankPart,
+  amount: number,
+  { clawback = 0, closed = false, capLeft = 27500 } = {},
+): BankPart {
+  const payout = amount - clawback;
+  const row = {
+    key: "bsu" as const,
+    title: BSU_TEXTS.title,
+    sub: closed ? BSU_TEXTS.closedSub : BSU_TEXTS.sub,
+    amount: closed ? 0 : amount,
+    amount_text: kr(closed ? 0 : amount),
+  };
+  return {
+    ...base,
+    accounts: [...base.accounts.filter((a) => a.key !== "bsu"), row],
+    directions: base.directions.map((d) => {
+      if (d.kind !== "bsu_deposit") return d;
+      const hint = d.range_hint.replace(/BSU-tak: .*$/, `BSU-tak: ${kr(capLeft)}.`);
+      const reason = closed
+        ? BSU_TEXTS.closedReason
+        : capLeft < 1
+          ? BSU_TEXTS.capReason
+          : d.locked_reason;
+      return { ...d, cap_left: capLeft, range_hint: hint, locked_reason: reason };
+    }),
+    bsu_withdraw: closed
+      ? null
+      : {
+          payout,
+          clawback,
+          payout_text: kr(payout),
+          clawback_text: kr(clawback),
+          sentence: BSU_TEXTS.sentence,
+          locked_reason: null,
+        },
   };
 }
 

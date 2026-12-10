@@ -119,6 +119,16 @@ function runPsql(sql: string, variables: Record<string, string>): void {
   expect(out).toBe("UPDATE 1");
 }
 
+/** Sets this calendar year's BSU deposits to `deposited` in the playthrough of the user
+ *  with `email` (Story 3.2): how an e2e test reaches the year's cap without a 27 500 kr
+ *  gift. psql in the compose stack's `db` container, as `prepareEvent`. */
+export function setBsuDeposited(email: string, deposited: number): void {
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{money,bsu,deposited}',
+      to_jsonb(:'deposited'::int))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+  runPsql(sql, { email, deposited: String(deposited) });
+}
+
 /** Replaces the arrived messages (the kernel section `messages`, Story 5.2) in the
  *  playthrough of the user with `email`, and empties the carried ones: how an e2e test
  *  fixes which messages a month holds, whatever the selection step drew. psql in the

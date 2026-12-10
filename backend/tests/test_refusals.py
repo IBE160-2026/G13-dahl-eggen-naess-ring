@@ -21,3 +21,17 @@ def test_the_amount_refusals_are_input_refusals_with_the_fields_texts() -> None:
         assert REFUSAL_STATUS["input"] == 422
     assert MESSAGES[ErrorCode.amount_not_whole] == "Skriv beløpet i hele kroner, uten øre."
     assert MESSAGES[ErrorCode.amount_not_positive] == "Skriv et beløp over 0 kr."
+
+
+def test_the_bsu_refusals_have_their_tags_and_texts() -> None:
+    """Story 3.2: a used-up cap is an amount refusal at the field (422); a closed BSU and
+    no BSU are turn refusals (409) shown as a chrome line."""
+    assert (REFUSALS["bsu_cap_used"], REFUSALS["bsu_closed"], REFUSALS["no_bsu"]) == (
+        "input",
+        "turn",
+        "turn",
+    )
+    assert REFUSAL_STATUS["turn"] == 409
+    assert MESSAGES[ErrorCode.bsu_cap_used] == "Årets BSU-tak er brukt opp."
+    assert MESSAGES[ErrorCode.bsu_closed] == "BSU-en er avsluttet."
+    assert MESSAGES[ErrorCode.no_bsu] == "Du har ingen BSU å ta ut."

@@ -1,13 +1,15 @@
 // Surface 23, the year end (FR-15, UX-DR35; mockup V.aarsslutt; Story 4.1). A Hjem gate
 // after December's result, event or crisis step: the timeline, the glad mirror with its
-// marker, the h1 («2026 er over»), the year's money chips, «Hva endret seg i år» and the
-// teaser, then «Fortsett» and «Ferdig for nå». Every text, figure and band comes from the
-// engine's `year.end`; the frontend only lays them out (AD-13). The teaser is `Teaser`,
-// shared with the recap (Story 4.3). Both buttons close the gate in the page session
-// (AD-17): «Fortsett» to the hub, where December goes on; «Ferdig for nå» to the hub with
-// the line that everything is saved. Nothing here sends a request, so nothing locks the
-// player out. The chips get no `role="status"`: the gate change announces the heading in
-// the one live region. The timeline's «Året ›» and its month bar lead to /aaret (Story 4.2).
+// marker, the h1 («2026 er over»), the year's money chips with the engine's money lines
+// under them (the expected BSU deduction, Story 3.2; the tax line with Story 6.5), «Hva
+// endret seg i år» and the teaser, then «Fortsett» and «Ferdig for nå». Every text, figure
+// and band comes from the engine's `year.end`; the frontend only lays them out (AD-13). The
+// teaser is `Teaser`, shared with the recap (Story 4.3). Both buttons close the gate in the
+// page session (AD-17): «Fortsett» to the hub, where December goes on; «Ferdig for nå» to
+// the hub with the line that everything is saved. Nothing here sends a request, so nothing
+// locks the player out. The chips get no `role="status"`: the gate change announces the
+// heading in the one live region. The timeline's «Året ›» and its month bar lead to /aaret
+// (Story 4.2).
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
@@ -50,6 +52,13 @@ export function YearEndScreen({ view, end, onContinue, onDone }: YearEndScreenPr
           </span>
         ))}
       </div>
+      {end.money_rows.length > 0 && (
+        <div className={styles.moneyRows}>
+          {end.money_rows.map((row) => (
+            <p key={row.id}>{row.text}</p>
+          ))}
+        </div>
+      )}
       {end.changed.length > 0 && (
         <ul className={styles.rows} aria-label={CHANGED_LABEL}>
           {end.changed.map((row) => (

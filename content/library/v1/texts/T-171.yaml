@@ -1,0 +1,8 @@
+# «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the rule behind a deposit on
+# the BSU (system cause `bsu_deposit`). A draft the group may polish.
+id: T-171
+version: 1
+kind: explain
+key: system.bsu_deposit
+placeholders: []
+text: "Du satte inn pengene på BSU-en selv, fra brukskontoen."

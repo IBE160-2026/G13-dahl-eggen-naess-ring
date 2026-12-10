@@ -224,7 +224,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "current" | "savings";
+            key: "current" | "savings" | "bsu";
             /** Title */
             title: string;
             /** Sub */
@@ -262,7 +262,8 @@ export interface components {
         };
         /**
          * BankPart
-         * @description Surface 17 (Story 3.1): the accounts, the month's transactions and the transfer.
+         * @description Surface 17 (Stories 3.1, 3.2): the accounts, the month's transactions, the transfer
+         *     with the BSU deposit, and the BSU withdrawal.
          */
         BankPart: {
             /** Accounts */
@@ -273,6 +274,52 @@ export interface components {
             entries_empty: string;
             /** Directions */
             directions: components["schemas"]["TransferDirectionView"][];
+            bsu_withdraw: components["schemas"]["BsuWithdrawView"] | null;
+            /** Bsu Note */
+            bsu_note: string | null;
+        };
+        /**
+         * BsuDepositAction
+         * @description Put `amount` kroner from the current account into the BSU.
+         */
+        BsuDepositAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bsu_deposit";
+            /** Amount */
+            amount: number;
+        };
+        /**
+         * BsuWithdrawAction
+         * @description Take the whole BSU out and close it.
+         */
+        BsuWithdrawAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "bsu_withdraw";
+        };
+        /**
+         * BsuWithdrawView
+         * @description The BSU withdrawal's confirm sheet (Story 3.2): what comes to the current account,
+         *     the deductions taken back, and what it means.
+         */
+        BsuWithdrawView: {
+            /** Payout */
+            payout: number;
+            /** Clawback */
+            clawback: number;
+            /** Payout Text */
+            payout_text: string;
+            /** Clawback Text */
+            clawback_text: string;
+            /** Sentence */
+            sentence: string;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * Calendar
@@ -382,6 +429,8 @@ export interface components {
              * @enum {string}
              */
             key: "in" | "out" | "rate" | "move";
+            /** Kind */
+            kind: string;
             /** Text */
             text: string;
             /** Amount */
@@ -393,7 +442,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -576,7 +625,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["StartAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1066,9 +1115,20 @@ export interface components {
         };
         /**
          * TransferDirectionView
-         * @description One direction of the transfer (UX-DR44): from `source` to `target`.
+         * @description One direction of the transfer (UX-DR44): from `source` to `target`, sent as an
+         *     action of type `kind` (a transfer, or a BSU deposit).
          */
         TransferDirectionView: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "to_savings" | "to_current" | "to_bsu";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transfer" | "bsu_deposit";
             /**
              * Source
              * @enum {string}
@@ -1078,7 +1138,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "current" | "savings";
+            target: "current" | "savings" | "bsu";
             /** Min */
             min: number;
             /** Max */
@@ -1097,6 +1157,8 @@ export interface components {
             range_error: string;
             /** Locked Reason */
             locked_reason: string | null;
+            /** Cap Left */
+            cap_left: number | null;
         };
         /**
          * WellbeingFigure
@@ -1174,6 +1236,8 @@ export interface components {
             scene: components["schemas"]["SceneView"];
             /** Chips */
             chips: components["schemas"]["YearChip"][];
+            /** Money Rows */
+            money_rows: components["schemas"]["YearMoneyRow"][];
             /** Changed */
             changed: components["schemas"]["ChangedRow"][];
             teaser: components["schemas"]["TeaserView"] | null;
@@ -1198,6 +1262,17 @@ export interface components {
             tax: components["schemas"]["YearFigure"];
             interest_earned: components["schemas"]["YearFigure"];
             interest_charged: components["schemas"]["YearFigure"];
+        };
+        /**
+         * YearMoneyRow
+         * @description One line under the year end's money chips (AD-21, Story 3.2): a slice's row in the
+         *     `year_end.money` slot, in its order.
+         */
+        YearMoneyRow: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
         };
         /**
          * YearMonth
@@ -1778,7 +1853,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1787,7 +1862,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1838,7 +1913,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on; `wrong_step`: an earlier setup step comes first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1847,7 +1922,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`. */
             422: {
                 headers: {
                     [name: string]: unknown;

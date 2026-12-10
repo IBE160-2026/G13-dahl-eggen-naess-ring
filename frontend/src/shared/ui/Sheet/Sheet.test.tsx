@@ -140,6 +140,101 @@ describe("Sheet", () => {
     expect(dialog().open).toBe(false);
   });
 
+  it("closes itself at once, and a late close event after a reopen leaves it open (issue 314)", async () => {
+    // Browsers fire `close` in a later task; the test polyfill fires it at once, so this
+    // test holds the event back.
+    const late: HTMLDialogElement[] = [];
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      if (!this.hasAttribute("open")) return;
+      this.removeAttribute("open");
+      late.push(this);
+    });
+    const fireLate = () =>
+      act(() => {
+        for (const held of late.splice(0)) held.dispatchEvent(new Event("close"));
+      });
+    try {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<Harness onClose={onClose} />);
+      const opener = await openSheet(user);
+      await user.click(screen.getByRole("button", { name: "Lukk" }));
+      // Closed before the event: focus is back on the opener and onClose ran.
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(opener).toHaveFocus();
+      // Enter on the opener before the event comes opens it again.
+      await user.keyboard("{Enter}");
+      expect(dialog().open).toBe(true);
+      fireLate();
+      expect(dialog().open).toBe(true);
+      expect(onClose).toHaveBeenCalledOnce();
+
+      // With no reopen, the late event does nothing more either.
+      fireEvent.pointerDown(dialog());
+      fireEvent.click(dialog());
+      expect(onClose).toHaveBeenCalledTimes(2);
+      fireLate();
+      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(opener).toHaveFocus();
+    } finally {
+      close.mockRestore();
+    }
+  });
+
+  it("closes when the parent sets open to false, and calls onClose once", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Sheet open title="Rente" onClose={onClose}>
+        <p>En</p>
+      </Sheet>,
+    );
+    expect(dialog().open).toBe(true);
+    rerender(
+      <Sheet open={false} title="Rente" onClose={onClose}>
+        <p>En</p>
+      </Sheet>,
+    );
+    expect(dialog().open).toBe(false);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("with lockedBy, × is locked with the reason and neither ×, Esc nor the scrim closes it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const sheet = (open: boolean, lockedBy?: string) => (
+      <Sheet open={open} title="Rente" onClose={onClose} lockedBy={lockedBy}>
+        <button type="button" id="saving">
+          Lagrer …
+        </button>
+      </Sheet>
+    );
+    const { rerender } = render(sheet(true, "saving"));
+    const close = screen.getByRole("button", { name: "Lukk" });
+    expect(close).toHaveAttribute("aria-disabled", "true");
+    expect(close).toHaveAccessibleDescription("Lagrer …");
+    await user.click(close);
+    // The key is stopped too: a browser honours a prevented `cancel` only the first times.
+    expect(fireEvent.keyDown(close, { key: "Escape" })).toBe(false);
+    fireEvent.pointerDown(dialog());
+    fireEvent.click(dialog());
+    expect(dialog().open).toBe(true);
+    // Closed by the browser anyway: it opens again.
+    act(() => dialog().close());
+    expect(dialog().open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // The parent still closes it, and without the lock so does the player.
+    rerender(sheet(false, "saving"));
+    expect(dialog().open).toBe(false);
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(sheet(true));
+    expect(close).not.toHaveAttribute("aria-disabled");
+    await user.click(close);
+    expect(dialog().open).toBe(false);
+  });
+
   it("returns focus to the heading when the opener is gone", async () => {
     const user = userEvent.setup();
     render(<Harness />);

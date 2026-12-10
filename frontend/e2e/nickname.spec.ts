@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -53,9 +54,7 @@ async function openMenu(page: Page) {
 async function waitForSheet(page: Page) {
   await expect(sheet(page)).toBeVisible();
   // Measure once the sheet has slid in, not halfway through its fade.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== "running"),
-  );
+  await waitForAnimations(page);
 }
 
 test("a new nickname shows in the row, after a reload and on another device", async ({

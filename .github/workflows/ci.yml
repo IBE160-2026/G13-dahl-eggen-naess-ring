@@ -283,6 +283,34 @@ jobs:
       - name: "Caddy playtest mode: the entrypoint guard refuses a bad setup"
         run: sh infra/check-playtest-mode.sh guard
 
+      # The guard's macOS path (#330): with neither `timeout` nor `gtimeout` it stops with one
+      # line, and with only coreutils' `gtimeout` it runs. The runner has GNU `timeout`, so a
+      # shim directory, the whole PATH, holds `gtimeout` (calling `timeout` by its full path)
+      # and the guard group's other tools, and no `timeout`. Actions runs `bash -e`, so the
+      # failing run's exit code is caught by hand.
+      - name: "Caddy playtest mode: the guard says so when it has no timeout"
+        run: |
+          set +e
+          out="$(env PATH=/nonexistent /bin/sh infra/check-playtest-mode.sh guard 2>&1)"
+          code=$?
+          set -e
+          printf '%s\n' "$out"
+          test "$code" = 1 || { echo "exit $code, expected 1"; exit 1; }
+          test "$(printf '%s\n' "$out" | wc -l)" -eq 1 || { echo "expected one line"; exit 1; }
+          printf '%s\n' "$out" | grep -q "guard needs timeout"
+
+      - name: "Caddy playtest mode: the guard runs with gtimeout alone"
+        run: |
+          set -eu
+          shim="$(mktemp -d)"
+          printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v timeout)" > "$shim/gtimeout"
+          chmod +x "$shim/gtimeout"
+          for tool in sh docker grep sed curl sleep; do
+            ln -s "$(command -v "$tool")" "$shim/$tool"
+          done
+          test ! -e "$shim/timeout"
+          env PATH="$shim" "$shim/sh" infra/check-playtest-mode.sh guard
+
       - name: "Caddy playtest mode: start it"
         run: sh infra/check-playtest-mode.sh start
 

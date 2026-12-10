@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
+  waitForAnimations,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -59,9 +60,7 @@ async function openSheet(page: Page) {
   await row(page).click();
   await expect(sheet(page)).toBeVisible();
   // Measure once the sheet has slid in, not halfway through its fade.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== "running"),
-  );
+  await waitForAnimations(page);
 }
 
 /** A login from a fresh browser context: its status. */

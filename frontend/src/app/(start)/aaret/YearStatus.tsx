@@ -7,6 +7,9 @@
 // Hjem in the tabs (EXPERIENCE «Navigation»). While loading there are no tabs. The one focus
 // manager gives the screen its title, «Året», and focus on the h1; a chrome line is read
 // after it. A 401 resets the client and goes to /logg-inn?utlogget=1. Offline, the offline
+// bar shows above the page; Året sends nothing, so it stays usable.
+// A load the server keeps answering with `internal_error` shows the h1 and the transport
+// line with «Prøv igjen» in place of «Laster …» (herding 6), as /hjem does.
 // bar shows above the page; Året sends nothing, so it stays usable. The Mobil tab carries
 // its count of new messages here too (Story 5.1).
 import { useRouter } from "next/navigation";
@@ -18,6 +21,7 @@ import { unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import styles from "./YearStatus.module.css";
 
@@ -62,6 +66,11 @@ export function YearStatus() {
             </>
           ) : offline && !view ? (
             <h1>{YEAR_TITLE}</h1>
+          ) : chrome && !view ? (
+            <>
+              <h1>{YEAR_TITLE}</h1>
+              <ChromeLine onRetry={retryNow}>{chrome}</ChromeLine>
+            </>
           ) : (
             <p>Laster …</p>
           )}

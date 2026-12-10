@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the short label of an interest
+# share held by earlier BSU interest (system cause `bsu_interest`). A draft the group may
+# polish.
+id: T-177
+version: 1
+kind: explain
+key: share.bsu_interest
+placeholders: []
+text: "BSU-renter fra før"

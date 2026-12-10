@@ -8,6 +8,8 @@
 // are no tabs. The one focus manager gives the screen its title and focus on «Banken»; a
 // chrome line (a refusal that isn't an amount refusal) is read after it. A 401 resets the
 // client and goes to /logg-inn?utlogget=1. Offline, the offline bar shows above the bank.
+// A load the server keeps answering with `internal_error` shows the h1 and the transport
+// line with «Prøv igjen» in place of «Laster …» (herding 6), as /hjem does.
 // Story 5.1: the Mobil tab carries its count, and from 1100px the right pane shows the
 // inbox.
 import { useRouter } from "next/navigation";
@@ -19,6 +21,7 @@ import { unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { OfflineBar } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Bank, BANK_TITLE } from "./Bank";
 import styles from "./Bank.module.css";
@@ -64,6 +67,11 @@ export function BankStatus() {
             </>
           ) : offline && !view ? (
             <h1>{BANK_TITLE}</h1>
+          ) : chrome && !view ? (
+            <>
+              <h1>{BANK_TITLE}</h1>
+              <ChromeLine onRetry={retryNow}>{chrome}</ChromeLine>
+            </>
           ) : (
             <p>Laster …</p>
           )}

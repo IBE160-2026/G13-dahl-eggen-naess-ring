@@ -84,6 +84,7 @@ const {
   getSnapshot,
   newPageSession,
   nextSeq,
+  setChrome,
   subscribe,
 } = await import("./store");
 
@@ -212,7 +213,7 @@ describe("sendAction", () => {
     },
   );
 
-  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range"])(
+  it.each(["amount_not_whole", "amount_not_positive", "amount_out_of_range", "bsu_cap_used"])(
     "the amount refusal %s takes its view and is kept for the field, with no chrome line",
     async (code) => {
       const release = holdAmountField();
@@ -300,6 +301,36 @@ describe("sendAction", () => {
     }
   });
 
+  it("a BSU deposit refused after the cap was used on another device says so in chrome", async () => {
+    const release = holdAmountField();
+    try {
+      accept(RESULT_ENVELOPE);
+      // Same `max`, but the year's cap is used up meanwhile (Story 3.2).
+      const bank = HUB_VIEW.bank!;
+      const used = {
+        ...HUB_VIEW,
+        bank: {
+          ...bank,
+          directions: bank.directions.map((d) =>
+            d.kind === "bsu_deposit" ? { ...d, cap_left: 0 } : d,
+          ),
+        },
+      };
+      postAction.mockResolvedValue(refusal(422, "bsu_cap_used", used));
+      const deposit = { type: "bsu_deposit", amount: 10 } as const;
+      expect(await sendAction(deposit, HUB_VIEW)).toBe("refused");
+      expect(getSnapshot().refusal).toEqual({ code: "bsu_cap_used", message: "x" });
+      expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+      // The same view again: nothing changed, so no chrome line.
+      setChrome(null);
+      postAction.mockResolvedValue(refusal(422, "bsu_cap_used", used));
+      expect(await sendAction(deposit, used)).toBe("refused");
+      expect(getSnapshot().chrome).toBeNull();
+    } finally {
+      release();
+    }
+  });
+
   it("another refusal is chrome only: no refusal for the field", async () => {
     accept(EVENT_ENVELOPE);
     postAction.mockResolvedValue(refusal(409, "wrong_month", HUB_VIEW));
@@ -347,6 +378,20 @@ describe("sendAction", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(getGame).toHaveBeenCalledOnce();
     expect(getSnapshot().offline).toBe(false);
+  });
+
+  it("an internal_error on that refetch is retried once, never offline, then the transport line", async () => {
+    vi.useFakeTimers();
+    postAction.mockResolvedValue(refusal(422, "invalid_input", null));
+    fetchGame.mockResolvedValue(INTERNAL);
+    getGame.mockResolvedValue(INTERNAL);
+    expect(await sendAction(START, NONE_VIEW)).toBe("transport");
+    expect(getSnapshot()).toMatchObject({ pendingAction: null, offline: false });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: TRANSPORT_MESSAGE });
+    expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("a 401 resets the client, reports the logout and tells the listeners", async () => {
@@ -452,11 +497,8 @@ describe("retries (FR-6, AD-18)", () => {
     expect(postAction).toHaveBeenCalledTimes(5);
   });
 
-  it.each<[string, GameApiResult]>([
-    ["no answer, a timeout or no JSON code", TRANSPORT],
-    ["the first internal_error", INTERNAL],
-  ])("%s is a transport failure: retried, offline set", async (_, failure) => {
-    postAction.mockResolvedValueOnce(failure);
+  it("no answer, a timeout or no JSON code is a transport failure: retried, offline set", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
     postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
     const sent = sendAction(CHOICE, SETUP_VIEW);
     await vi.advanceTimersByTimeAsync(0);
@@ -468,6 +510,46 @@ describe("retries (FR-6, AD-18)", () => {
     expect(getSnapshot().offline).toBe(false);
     expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
     expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+  });
+
+  it("the first internal_error is retried at 2 s, and offline is never set (retro B5)", async () => {
+    postAction.mockResolvedValueOnce(INTERNAL);
+    postAction.mockResolvedValueOnce({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getSnapshot().offline).toBe(false);
+    expect(getSnapshot().pendingAction).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(postAction).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await sent).toBe("sent");
+    expect(bodies()[1]).toEqual(bodies()[0]);
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    expect(announce).not.toHaveBeenCalledWith(ONLINE_AGAIN_MESSAGE);
+  });
+
+  it("an internal_error after a transport failure ends the offline state; one more retry", async () => {
+    postAction.mockResolvedValueOnce(TRANSPORT);
+    postAction.mockResolvedValueOnce(INTERNAL);
+    postAction.mockResolvedValueOnce(INTERNAL);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getSnapshot().offline).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    // The server answered: the bar goes, and coming back is announced once.
+    expect(getSnapshot().offline).toBe(false);
+    expect(getSnapshot().pendingAction).not.toBeNull();
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await sent).toBe("transport");
+    expect(postAction).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({
+      pendingAction: null,
+      offline: false,
+      chrome: TRANSPORT_MESSAGE,
+    });
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
   });
 
   it("a second internal_error ends it: no more retries, unlocked, the transport line", async () => {
@@ -706,6 +788,63 @@ describe("the check before an input (FR-8)", () => {
     expect(postAction).not.toHaveBeenCalled();
     expect(getSnapshot()).toMatchObject({ envelope: null, pendingAction: null, offline: false });
   });
+
+  it("an internal_error on the check keeps «Lagrer …», checks again at 2 s, then sends", async () => {
+    vi.useFakeTimers();
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValueOnce(INTERNAL);
+    fetchGame.mockResolvedValueOnce({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchGame).toHaveBeenCalledOnce();
+    expect(getSnapshot().pendingAction).not.toBeNull();
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: null });
+    expect(postAction).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetchGame).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await sent).toBe("sent");
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+  });
+
+  it("two internal_errors on the check drop the input with the transport line", async () => {
+    vi.useFakeTimers();
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValue(INTERNAL);
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await sent).toBe("dropped");
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot()).toMatchObject({
+      pendingAction: null,
+      offline: false,
+      chrome: TRANSPORT_MESSAGE,
+    });
+    expect(announce).toHaveBeenLastCalledWith(TRANSPORT_MESSAGE);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(getGame).not.toHaveBeenCalled();
+  });
+
+  it("«Prøv igjen» while the check waits after an internal_error checks again at once", async () => {
+    vi.useFakeTimers();
+    setVisibility("hidden");
+    setVisibility("visible");
+    fetchGame.mockResolvedValueOnce(INTERNAL);
+    fetchGame.mockResolvedValueOnce({ kind: "ok", data: envelope(HUB_VIEW) });
+    const sent = sendAction(CHOICE, SETUP_VIEW);
+    await vi.advanceTimersByTimeAsync(0);
+    retryNow();
+    expect(await sent).toBe("dropped");
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(postAction).not.toHaveBeenCalled();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+  });
 });
 
 describe("loading the game", () => {
@@ -749,6 +888,127 @@ describe("loading the game", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(getGame).toHaveBeenCalledTimes(2);
     expect(getSnapshot()).toMatchObject({ envelope: NONE_ENVELOPE, offline: false });
+  });
+
+  it("a server that always answers internal_error: two attempts, no offline, the transport line", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValue(INTERNAL);
+    expect((await loadGame()).kind).toBe("transport");
+    expect(getSnapshot()).toMatchObject({ envelope: null, offline: false, chrome: null });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: TRANSPORT_MESSAGE });
+    expect(announce).toHaveBeenLastCalledWith(TRANSPORT_MESSAGE);
+    expect(announce).not.toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    // «Prøv igjen» fetches again, and its game clears the line.
+    getGame.mockResolvedValueOnce({ kind: "ok", data: NONE_ENVELOPE });
+    retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getGame).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({ envelope: NONE_ENVELOPE, chrome: null });
+  });
+
+  it("after a load that ended on internal_error, an input goes out", async () => {
+    vi.useFakeTimers();
+    getGame.mockResolvedValue(INTERNAL);
+    await loadGame();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getSnapshot().chrome).toBe(TRANSPORT_MESSAGE);
+    postAction.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    expect(await sendAction(START, NONE_VIEW)).toBe("sent");
+    expect(getSnapshot()).toMatchObject({ envelope: SETUP_ENVELOPE, chrome: null });
+  });
+
+  it("an ok fetch clears the transport line even when its game is older, and no other line", async () => {
+    const newer = envelope({ ...HUB_VIEW, state_version: HUB_VIEW.state_version + 5 });
+    accept(newer);
+    getGame.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    setChrome(OTHER_DEVICE_MESSAGE);
+    retryNow();
+    await vi.waitFor(() => expect(getGame).toHaveBeenCalledOnce());
+    await Promise.resolve();
+    expect(getSnapshot().chrome).toBe(OTHER_DEVICE_MESSAGE);
+    setChrome(TRANSPORT_MESSAGE);
+    retryNow();
+    await vi.waitFor(() => expect(getSnapshot().chrome).toBeNull());
+    expect(getSnapshot().envelope).toEqual(newer);
+  });
+
+  it("an input while a GET waits to retry after an internal_error cancels it and goes out", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    await loadGame();
+    expect(getSnapshot().offline).toBe(false);
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    expect(getSnapshot().envelope).toEqual(RESULT_ENVELOPE);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(getGame).toHaveBeenCalledOnce();
+    expect(postAction).toHaveBeenCalledOnce();
+  });
+
+  it("an input while a GET retry after an internal_error is out aborts it and goes out", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    const retry = held();
+    getGame.mockResolvedValueOnce(INTERNAL);
+    getGame.mockReturnValueOnce(retry.promise);
+    await loadGame();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getGame).toHaveBeenCalledTimes(2);
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    expect(postAction).toHaveBeenCalledOnce();
+    // The aborted GET's late answer changes nothing.
+    retry.answer({ kind: "ok", data: SETUP_ENVELOPE });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getSnapshot()).toMatchObject({ envelope: RESULT_ENVELOPE, chrome: null });
+    expect(getGame).toHaveBeenCalledTimes(2);
+  });
+
+  it("a GET that fails in transport, then gets internal_error twice, ends with the transport line", async () => {
+    vi.useFakeTimers();
+    reset();
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    await loadGame();
+    expect(getSnapshot().offline).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getSnapshot().offline).toBe(false);
+    expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+    expect(announce.mock.calls.filter(([m]) => m === ONLINE_AGAIN_MESSAGE)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(getGame).toHaveBeenCalledTimes(3);
+    expect(getSnapshot()).toMatchObject({ offline: false, chrome: TRANSPORT_MESSAGE });
+    expect(announce.mock.calls.filter(([m]) => m === OFFLINE_MESSAGE)).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("an input while a GET waits to retry after a transport failure answers offline", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    getGame.mockResolvedValueOnce(TRANSPORT);
+    await loadGame();
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("offline");
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("an input cancelling a raising GET retry checks the game first", async () => {
+    vi.useFakeTimers();
+    accept(SETUP_ENVELOPE);
+    getGame.mockResolvedValueOnce(INTERNAL);
+    await loadGame({ raise: true });
+    fetchGame.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
+    postAction.mockResolvedValue({ kind: "ok", data: RESULT_ENVELOPE });
+    expect(await sendAction(CHOICE, SETUP_VIEW)).toBe("sent");
+    expect(fetchGame).toHaveBeenCalledOnce();
+    expect(postAction).toHaveBeenCalledOnce();
   });
 
   it("a 401 on a retried load resets and tells the listeners", async () => {

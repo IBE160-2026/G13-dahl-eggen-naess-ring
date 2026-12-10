@@ -32,6 +32,13 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "amount_not_whole": "input",
         "amount_not_positive": "input",
         "amount_out_of_range": "input",
+        # A BSU deposit when this calendar year's cap is used up (Story 3.2, rule 9): an
+        # amount refusal, shown at the field (422). A larger deposit is cut, not refused.
+        "bsu_cap_used": "input",
+        # A BSU deposit or withdrawal once the BSU is closed (409).
+        "bsu_closed": "turn",
+        # A BSU withdrawal with no BSU opened (409).
+        "no_bsu": "turn",
     }
 )
 
