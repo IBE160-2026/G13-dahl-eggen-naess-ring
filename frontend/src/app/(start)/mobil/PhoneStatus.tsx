@@ -36,7 +36,7 @@ import { JobOffer } from "@/features/work/JobOffer";
 import type { PlayerView } from "@/shared/api/client";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, MESSAGE_NOT_FOUND_TITLE, MESSAGES_TITLE } from "@/shared/api/messages";
-import { unreadMessages } from "@/shared/api/store";
+import { tabDots, unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
@@ -183,6 +183,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
       tabs={GAME_TABS}
       current="Mobil"
       badges={{ Mobil: unreadMessages(view, session).length }}
+      dots={tabDots(view)}
     >
       {bar}
       <FocusManager gateKey={`phone:${month}:${messageKey ?? ""}`} title={title} message={chrome}>

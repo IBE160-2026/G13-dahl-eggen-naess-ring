@@ -9,8 +9,9 @@ boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `g
 and one info message from Emma (Story 5.1) with the bank messages every library needs
 (Story 5.2). Like
 test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
-3.5), and no open options; a test that needs one adds `open_options(...)` (Story 5.4). Edit
-the dicts before `write()` to plant a problem.
+3.5), and no open options; a test that needs one adds `open_options(...)` (Story 5.4). Like
+v1 and test-v1 it has the seven basic activities with their kinds and prices (Story 6.1).
+Edit the dicts before `write()` to plant a problem.
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -26,6 +27,9 @@ import yaml
 from app.registry import build_kernel
 from app.shared.engine.content_model import OPTION_RULES, ConfigFigures
 from app.shared.tests.engine_fixtures import (
+    ACTIVITIES,
+    ACTIVITY_KINDS,
+    ACTIVITY_PRICES,
     AVATAR_TEXTS,
     EFFECT_KINDS,
     ENDING_TEXTS,
@@ -62,6 +66,7 @@ SEEN = date(2026, 11, 29)
 _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
+    **ACTIVITY_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -112,7 +117,8 @@ _VALUES: dict[str, Any] = {
 
 
 def figures() -> dict[str, Any]:
-    """One entry per config field; prices are 100 except the pengegave's and the licences'."""
+    """One entry per config field; prices are 100 except the pengegave's, the licences' and
+    the activities'."""
     out: dict[str, Any] = {}
     for name in ConfigFigures.model_fields:
         out[name] = {
@@ -166,6 +172,7 @@ def lists() -> dict[str, Any]:
         "effect_kinds": deepcopy(EFFECT_KINDS),
         "room_layers": ["moped"],
         "expense_kinds": deepcopy(EXPENSE_KINDS),
+        "activity_kinds": deepcopy(ACTIVITY_KINDS),
     }
 
 
@@ -332,6 +339,11 @@ def expenses() -> dict[str, dict[str, Any]]:
     return deepcopy(EXPENSES)
 
 
+def activities() -> dict[str, dict[str, Any]]:
+    """v1's seven basic activities (Story 6.1), test descriptions."""
+    return deepcopy(ACTIVITIES)
+
+
 def room() -> dict[str, dict[str, Any]]:
     return {
         "R-001": room_state("R-001", "moped", "none", blocks=["owns_moped"]),
@@ -356,6 +368,7 @@ class Tree:
                 "texts": texts(),
                 "room": room(),
                 "messages": messages(),
+                "activities": activities(),
             }
         }
 
@@ -386,6 +399,8 @@ class Tree:
                 dump(folder / "expenses" / f"{stem}.yaml", item)
             for stem, item in library.get("options", {}).items():
                 dump(folder / "options" / f"{stem}.yaml", item)
+            for stem, item in library.get("activities", {}).items():
+                dump(folder / "activities" / f"{stem}.yaml", item)
         return self.root
 
 

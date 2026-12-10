@@ -445,6 +445,29 @@ price_shopping_trip:
   seen: 2026-11-12
   status: sourced
 
+# The basic activities' prices (Story 6.1, activity catalogue v1, #57). The gym's
+# «Treningssenter, én måned» is price_gym_month above.
+price_swimming_pool:
+  value: 40
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-svommehall: Oslo kommune, «Billettpriser for badene», barn og ungdom 3-17 år, enkeltbillett NOK 40"
+  seen: 2026-11-29
+  status: sourced
+
+price_cafe:
+  value: 129
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-kafe: Espresso House Linderud on foodora, large caffè latte NOK 76 and a kanelbolle NOK 53, 76 + 53 = 129"
+  seen: 2026-11-29
+  status: sourced
+
+price_football_training:
+  value: 142
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-fotballtrening: Sunde IL, «Økonomisk modell 2025», seniors NOK 1,700 a year, 1,700 / 12 = 142"
+  seen: 2026-11-12
+  status: sourced
+
 # --- prices the pengegave's purchases cite (FR-11, Story 2.3) ------------------------
 # The game text names no brands (#104); only these sources do. The content lead checked
 # them on 2026-12-03 (#208): the clothes budget and the trip price stay as they are.

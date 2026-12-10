@@ -104,13 +104,13 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(page.getByRole("img")).toHaveCount(1);
   await expect(page.getByTestId("scene-marker")).toHaveText("Mak");
   // «Meny», the phone sticker (Story 5.1), the timeline's «Året ›» (Story 4.2) and the
-  // tabs, Hjem, Mobil and Penger (Story 3.1).
+  // tabs, Hjem, Plan, Mobil, Jobb and Penger (Story 3.1; Plan since 6.1).
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(3);
   await expect(page.getByRole("main").getByRole("link", { name: /^Året/ })).toHaveCount(1);
   await expect(page.getByTestId("scene-stickers").getByRole("link")).toHaveText(["Mobil"]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
+  ).toHaveText(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   // January after saving the whole gift: stress 18, free time 100, social 58 (ok: 50-59);
   // score 80.
   await expectWellbeingTile(page, "Trivselsmålet er 50.");

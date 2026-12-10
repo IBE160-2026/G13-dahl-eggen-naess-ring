@@ -437,6 +437,27 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: For Story 6.6: the summer offer's July preview (the summer pay left after spending) uses the gross pay, like the other previews; 6.6's offer card decides how tax shows there.
   evidence: Story 6.5's deferral of tax in the previews covers the job offers; the summer offer reuses the same preview.
 
+## Deferred from: spec-6-1-plan-my-free-evenings.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: For Story 6.2: the plan is not applied at continue yet (payment, drops with notes, the wellbeing effect, «Vanligvis n», invitations). Until then `money`'s goal card builds the after-the-plan copy itself from the fact `planned_costs` (`ledger.pay(row="choice")` on a copy, each cost only if it fits, cause `choice:0`); 6.2's `apply_plan` on the copy replaces it.
+  evidence: Spec 6.1 «Never» and «Fact `planned_costs`».
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: Deferred from 6.1: the hub sticker «Planlegg n kvelder», D26's first-plan disclosure, the playtest's CM-4 counts, one-off shifts in the Jobb filter (6.7) and card-paid activities (Epic 7). The activity names and descriptions (A-001–A-007) and the plan's chrome lines are drafts for the group.
+  evidence: Spec 6.1 «Never».
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: no browser test of `/plan` (axe and the keyboard on the Plan tab's dot, the 1100 px switch between the sheet and the side list, focus from 1100 px); proposed `frontend/e2e/plan.spec.ts`.
+  evidence: The story's AC says the dot is "checked with axe and the keyboard"; the component tests run in jsdom, which applies no CSS.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: PRD FR-53 «at most once a month (configuration)» is a fixed rule in `plan.py`, not a config figure; the group decides whether to add one.
+  evidence: `apply_place_activity` refuses a second placement of the same activity with a fixed check.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: For Story 6.2: a placed activity that later spending no longer covers still counts in «Aktivitetene koster», while the goal card's copy skips it; 6.2's month-end drop can mark it.
+  evidence: `missing_for` and `after_plan` skip one that no longer fits; `PlanPart.total` sums every placed cost.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: A-006 says «med binding» but is paid once for one evening, and A-007 says «del av årsavgiften» with its price from a senior fee; the group checks the wording and the price sources (#57).
+  evidence: `content/library/v1/activities/A-006.yaml`, `A-007.yaml` and `content/config/v1/figures.yaml`.
+
 ## Deferred from: spec-5-5-meet-follow-ups-to-my-earlier-choices.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-5-5-meet-follow-ups-to-my-earlier-choices.md`

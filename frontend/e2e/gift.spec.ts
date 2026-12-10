@@ -103,7 +103,7 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Meny", /^Året/]);
   await expect(
     page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true").getByRole("link"),
-  ).toHaveText(["Hjem", "Mobil", "Jobb", "Penger"]);
+  ).toHaveText(["Hjem", "Plan", "Mobil", "Jobb", "Penger"]);
   await expect(page.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
   await checkEveryWidth(page);
 

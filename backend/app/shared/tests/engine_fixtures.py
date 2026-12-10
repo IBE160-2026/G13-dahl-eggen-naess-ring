@@ -20,6 +20,10 @@ The open options (Story 5.4) mirror v1's `options/`: the experience (`OPEN_OPTIO
 no offer message, as the offer messages above (a test adds M-040 or another it needs);
 `open_option` builds a prepared one, and the phone's option statuses are test wording.
 
+The activities (Story 6.1) mirror v1's `activities/` (`ACTIVITIES`, A-001-A-007 with v1's
+prices in `ACTIVITY_PRICES` and kinds in `ACTIVITY_KINDS`); `library()` has them unless a
+test passes others.
+
 The unexpected expenses (Story 3.5) mirror v1's `expenses/` (`EXPENSES`, with v1's prices in
 `EXPENSE_PRICES`), but `library()` has none unless a test passes them, as test-v1 has none:
 the engine then plans and charges no expense.
@@ -38,6 +42,7 @@ from app.shared.engine.content_model import (
     MONEY_ENTRY_KINDS,
     UNLOCK_OPTIONS,
     WORK_OPTIONS,
+    Activity,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -77,6 +82,14 @@ PRICES: dict[str, int] = {
 
 # The licence prices the FR-18 table cites, as in config v1 (Story 4.1).
 LICENCE_PRICES: dict[str, int] = {"price_moped_licence": 12000, "price_car_licence": 32500}
+
+# The basic activities' prices, as in config v1 (Story 6.1).
+ACTIVITY_PRICES: dict[str, int] = {
+    "price_swimming_pool": 40,
+    "price_cafe": 129,
+    "price_gym_month": 349,
+    "price_football_training": 142,
+}
 
 # The unexpected expenses' prices, as in config v1 (Story 3.5).
 EXPENSE_PRICES: dict[str, int] = {
@@ -341,6 +354,7 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
     ("recap", "fact.where", "Her"),
     ("recap", "fact.current", "Bruk"),
     ("recap", "fact.messages", "Nye"),
+    ("recap", "fact.planned", "Planlagt"),
     ("recap", "continue", "Videre i {month}"),
 ]
 
@@ -538,6 +552,53 @@ EXPENSES: dict[str, dict[str, Any]] = {
         "U-004", "moped_repair", "price_moped_brake_pads", "Nye bremseklosser", **_MOPED
     ),
     "U-005": expense("U-005", "moped_repair", "price_moped_drive_belt", "Ny drivreim", **_MOPED),
+}
+
+
+def activity(
+    id: str,
+    name: str,
+    kind: str,
+    price: str | None,
+    stress: int,
+    social: int,
+    *,
+    age_to: str = "19y11m",
+    **extra: Any,
+) -> dict[str, Any]:
+    """A basic activity (Story 6.1); free when `price` is None."""
+    raw: dict[str, Any] = {
+        "id": id,
+        "version": 1,
+        "availability": "basic",
+        "kind": kind,
+        "mechanism": "everyday_spending",
+        "age": {"from": "15y0m", "to": age_to},
+        "card_payable": price is not None,
+        "stress": stress,
+        "social": social,
+        "name": name,
+        "description": f"{name}, beskrevet.",
+    }
+    if price is not None:
+        raw["price"] = price
+    return raw | extra
+
+
+# v1's activity kinds and basic activities (Story 6.1, activity catalogue v1, #57).
+ACTIVITY_KINDS: list[str] = ["friends", "sport", "rest", "culture", "concerts", "trips", "shopping"]
+ACTIVITIES: dict[str, dict[str, Any]] = {
+    "A-001": activity("A-001", "Kveld med venner hjemme", "friends", None, 0, 4),
+    "A-002": activity("A-002", "Tur eller trening ute", "sport", None, -3, 1),
+    "A-003": activity("A-003", "Slappe av hjemme", "rest", None, -5, 0),
+    "A-004": activity(
+        "A-004", "Svømmehallen", "sport", "price_swimming_pool", -3, 2, age_to="17y11m"
+    ),
+    "A-005": activity("A-005", "Kafé med en venn", "friends", "price_cafe", -1, 4),
+    "A-006": activity("A-006", "Treningssenter, én måned", "sport", "price_gym_month", -4, 1),
+    "A-007": activity(
+        "A-007", "Fotballtrening i idrettslaget", "sport", "price_football_training", -3, 3
+    ),
 }
 
 # The option effect kinds of `lists.yaml`, each owned by the `life` slice (Story 2.5).
@@ -856,6 +917,7 @@ _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
     **EXPENSE_PRICES,
+    **ACTIVITY_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -927,6 +989,7 @@ def library(
     gift: dict[str, Any] | None = None,
     expenses: dict[str, dict[str, Any]] | None = None,
     options: dict[str, dict[str, Any]] | None = None,
+    activities: dict[str, dict[str, Any]] | None = None,
     extra_events: dict[str, dict[str, Any]] | None = None,
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
@@ -985,6 +1048,7 @@ def library(
             effect_kinds=deepcopy(EFFECT_KINDS),
             room_layers=list(ROOM_LAYERS),
             expense_kinds=list(EXPENSE_KINDS),
+            activity_kinds=list(ACTIVITY_KINDS),
         ),
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,
@@ -996,6 +1060,10 @@ def library(
         options={
             id: OpenOption.model_validate(deepcopy(raw))
             for id, raw in sorted((OPEN_OPTIONS if options is None else options).items())
+        },
+        activities={
+            id: Activity.model_validate(deepcopy(raw))
+            for id, raw in sorted((ACTIVITIES if activities is None else activities).items())
         },
         fingerprint="0" * 64,
     )

@@ -111,6 +111,27 @@
   margin-left: auto;
 }
 
+/* Something new in an area (UX-DR40, Story 6.1; mockup `.dot`): a bare coral dot with an
+   ink ring, hidden from screen readers (the tab's name says «noe nytt»). */
+.tabDot,
+.railDot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-coral);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+
+.tabDot {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 10px);
+}
+
+.railDot {
+  margin-left: auto;
+}
+
 /* On an ink-filled control the outline sits outside the halo (DESIGN: Focus ring). */
 .tab[aria-current="page"]:focus-visible,
 .railLink[aria-current="page"]:focus-visible {

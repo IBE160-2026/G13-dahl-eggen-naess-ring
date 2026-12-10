@@ -20,8 +20,10 @@ since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `ending` sinc
 schema», «Unexpected expense schema», «Fixed lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). The open options
 (`options/`, Story 5.4, PRD addendum «Open option schema») are items keyed by their FR-18
-option name. Crisis events, the card warning, activities, the other message kinds and the
-other text kinds come with the stories that use them.
+option name. The basic activities (`activities/`, Story 6.1, PRD addendum «Activity
+schema») are keyed by id, with their kinds in `lists.yaml`. Crisis events, the card
+warning, invitation activities, the other message kinds and the other text kinds come with
+the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -114,6 +116,8 @@ RoomStateId = Annotated[str, StringConstraints(pattern=r"^R-[0-9]{3,}$")]
 MessageId = Annotated[str, StringConstraints(pattern=r"^M-[0-9]{3,}$")]
 # An unexpected expense (Story 3.5): `U-` and three or more digits.
 ExpenseId = Annotated[str, StringConstraints(pattern=r"^U-[0-9]{3,}$")]
+# An activity (Story 6.1): `A-` and three or more digits.
+ActivityId = Annotated[str, StringConstraints(pattern=r"^A-[0-9]{3,}$")]
 # A text's key: a name, or a name and a sub-name (`goal_name.save_big`).
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
 # An avatar look: `look-1`..`look-6`, in the order of DESIGN's `scene-look-N-*` tokens.
@@ -353,6 +357,11 @@ class ConfigFigures(ContentModel):
     price_cinema: Figure[int]
     price_bowling: Figure[int]
     price_shopping_trip: Figure[int]
+    # The basic activities' prices (Story 6.1, activity catalogue v1, #57); the gym's is
+    # `price_gym_month` above.
+    price_swimming_pool: Figure[int]
+    price_cafe: Figure[int]
+    price_football_training: Figure[int]
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
@@ -640,6 +649,8 @@ class Lists(ContentModel):
     room_layers: list[Name] = Field(default=[], max_length=ROOM_MAX_LAYERS)
     # The unexpected expenses' kinds (FR-24, Story 3.5); each expense names one.
     expense_kinds: list[Name] = []
+    # The activities' kinds (FR-42, FR-53, Story 6.1); each activity names one.
+    activity_kinds: list[Name] = []
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -651,6 +662,7 @@ class Lists(ContentModel):
         _unique(self.placeholders, "placeholder")
         _unique(self.room_layers, "room layer")
         _unique(self.expense_kinds, "expense kind")
+        _unique(self.activity_kinds, "activity kind")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -1213,6 +1225,74 @@ class Expense(ContentModel):
         )
 
 
+# An activity's stress and social effects are each within ±10 (PRD addendum «Activity
+# schema»); rule 12 caps a month's activities together (`ActivityLimits`).
+ACTIVITY_EFFECT_LIMIT = 10
+ActivityEffect = Annotated[int, Field(ge=-ACTIVITY_EFFECT_LIMIT, le=ACTIVITY_EFFECT_LIMIT)]
+# Story 6.1 builds the basic activities; invitation activities come with their messages.
+ActivityAvailability = Literal["basic"]
+
+
+class Activity(ContentModel):
+    """An activity for the month plan (PRD addendum «Activity schema», FR-53, Story 6.1).
+
+    A basic activity is always available to place on a free evening while the player's age
+    in the open month is in `age`, every required flag is set and no blocking one. `kind`
+    is one of `lists.yaml`'s `activity_kinds` (FR-42 groups by it) and `mechanism` one of
+    its mechanisms. `price` names an `int` figure of the library's config above 0 kr, so
+    every price is config and cited there (AD-7, OQ-17); None is a free activity, which
+    has nothing to put on the card. `stress` and `social` are its effects, each within
+    ±10, applied by Story 6.2. `name` and `description` are shown as written.
+    """
+
+    id: ActivityId
+    version: int = Field(ge=1)
+    availability: ActivityAvailability
+    kind: Name
+    mechanism: Name
+    age: AgeRange
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+    price: Name | None = None
+    card_payable: bool
+    stress: ActivityEffect
+    social: ActivityEffect
+    name: Text
+    description: Text
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        if self.price is None and self.card_payable:
+            raise ValueError("a free activity has nothing to pay, so it isn't card_payable")
+        return self
+
+    @property
+    def is_free(self) -> bool:
+        return self.price is None
+
+    @property
+    def is_general(self) -> bool:
+        """No flags and every age of the game (FR-53: a free one a player can always plan)."""
+        return (
+            not self.requires_flags
+            and not self.blocks_flags
+            and self.age.from_months == MIN_AGE_MONTHS
+            and self.age.to_months == MAX_AGE_MONTHS
+        )
+
+    def fits(self, age: int, flags: set[str] | frozenset[str]) -> bool:
+        """The age (in months) is in range, every required flag is set, no blocking one."""
+        return (
+            self.age.from_months <= age <= self.age.to_months
+            and set(self.requires_flags) <= flags
+            and not set(self.blocks_flags) & flags
+        )
+
+
 # FR-48's one-at-a-time rules (Story 5.4): `once` per playthrough, `one_at_a_time` (held
 # while its `held_flag` is set) and `one_card` per playthrough.
 OptionRule = Literal["once", "one_at_a_time", "one_card"]
@@ -1595,7 +1675,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
     # the mirror's text alternative, the labels of `year`'s two facts (where the player is,
     # the current account), the label of `phone`'s fact (the messages that arrived this
-    # month, Story 5.2) and the button («Fortsett i <month>»).
+    # month, Story 5.2), the label of `work`'s fact (what is planned, Story 6.1) and the
+    # button («Fortsett i <month>»).
     "recap": (
         "heading",
         "lead",
@@ -1603,6 +1684,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "fact.where",
         "fact.current",
         "fact.messages",
+        "fact.planned",
         "continue",
     ),
     # The inbox (surface 10, Story 5.1): its two headings, «Nye i <måned>» and
@@ -1749,6 +1831,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("recap", "fact.where"): frozenset(),
     ("recap", "fact.current"): frozenset(),
     ("recap", "fact.messages"): frozenset(),
+    ("recap", "fact.planned"): frozenset(),
     ("recap", "continue"): frozenset({"month"}),
     ("explain", "choice"): frozenset({"month", "option"}),
     **{
@@ -1851,6 +1934,9 @@ class LibraryVersion(_Loaded):
     # The open options (Story 5.4), keyed and ordered by their FR-18 option name; an
     # option with no item can't be taken.
     options: dict[str, OpenOption] = {}
+    # The activities (Story 6.1), keyed and ordered by id; a library with none has
+    # nothing to plan.
+    activities: dict[str, Activity] = {}
 
     @model_validator(mode="after")
     def _sorted_by_id(self) -> Self:
@@ -1861,6 +1947,7 @@ class LibraryVersion(_Loaded):
             ("messages", self.messages),
             ("expenses", self.expenses),
             ("options", self.options),
+            ("activities", self.activities),
         )
         for kind, items in items_by_kind:
             if list(items) != sorted(items):
@@ -1910,6 +1997,16 @@ class LibraryVersion(_Loaded):
         if version is not None and item.version != version:
             raise ContentIdMissing("option", f"{id} version {version}", self.name)
         return item
+
+    def activity(self, id: str, version: int | None = None) -> Activity:
+        """The one lookup for an activity a state names (Story 6.1); a missing id, or a
+        stored `version` that isn't the library's, is `ContentIdMissing`."""
+        activity = self.activities.get(id)
+        if activity is None:
+            raise ContentIdMissing("activity", id, self.name)
+        if version is not None and activity.version != version:
+            raise ContentIdMissing("activity", f"{id} version {version}", self.name)
+        return activity
 
     def boomerang_pair(self, pair: str) -> tuple[Event, Event] | None:
         """The pair's opener and follow-up (Story 5.5), or None unless the library has

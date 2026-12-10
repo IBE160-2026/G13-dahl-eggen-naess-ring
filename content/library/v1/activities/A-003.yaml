@@ -1,0 +1,14 @@
+# Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-slappe-av` (#57).
+# Free, with no flags and every age: a player with 0 kr can always plan it. A draft
+# text the group may polish.
+id: A-003
+version: 1
+availability: basic
+kind: rest
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -5
+social: 0
+name: "Slappe av hjemme"
+description: "En rolig kveld hjemme uten planer."

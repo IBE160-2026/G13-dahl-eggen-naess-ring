@@ -1,0 +1,14 @@
+# Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-treningssenter` (#57).
+# The price is config's `price_gym_month`, cited there. A draft text the group may polish.
+id: A-006
+version: 1
+availability: basic
+kind: sport
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+price: price_gym_month
+card_payable: true
+stress: -4
+social: 1
+name: "Treningssenter, én måned"
+description: "Et månedskort på treningssenteret, med binding."
