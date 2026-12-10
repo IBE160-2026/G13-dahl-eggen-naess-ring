@@ -105,6 +105,8 @@ deferred:
 
 - 2026-12-10, after review. **Fixes:** before July the summer card's status is `summer.cut` or `summer.cap_full` when July's job hours as they stand cut it (the terms already showed the cut hours), else «Starter i juli»; M-022's thread adds the summer card's status under «Du har tatt sommerjobben.», so a cut or cancel note shows there as on /jobb and Hjem; focus after a summer take falls back to the job card or «Du har ingen jobb.»; T-292 no longer says «plass» (UX word list): «Sommerjobben får ingen timer: …»; M-022 reads «Hagesenteret trenger sommervikarer i sommerferien. Vil du jobbe der?», since its sender «Sjefen» is also the shop job's boss. Tests: the pending card's cut and cap-full status, July's wage chip alone and beside a 10 h job (AC 1), a cancelled card in the thread, and an earlier year's M-022 beside this year's summer card. `epic-6-context.md` now says what 6.4 built.
 
+- 2026-12-10, review after merge (/code-review, `fiks/review-etter-merge`). **Previews count the summer job:** in June the quit and job previews add the summer job taken for July (pay and hours, cut as July's income step cuts them). **Config check:** `summer_job_hours` fits the monthly cap of each July it can be taken for. Why: the preview is «what next month would be like» (FR-47), and July with a summer job taken is not July without it. See the Review Triage Log's «Etter merge» section.
+
 ## Review Triage Log
 
 ### 2026-12-10 — Review pass
@@ -142,6 +144,12 @@ deferred:
   - `[false]` `[reject]` (intent F) Behaviour beyond the ACs (card, note row, previews, next_text) — each is in the Intent's Decisions or the Change Log and documented in EXPERIENCE/spine; no defect named.
   - `[false]` `[reject]` (intent G) `is_open` and `offered_now` differ — on purpose (Intent: no change to `is_open`); every surface that offers or takes the summer job uses `offered_now`, and `/aaret` shows it unlocked, which it is.
   - `[false]` `[reject]` (intent H) The WE1 test also asserts no tax — adds to the AC, contradicts nothing.
+
+### 2026-12-10 — Etter merge (/code-review)
+- A review of #376 after it was merged; each finding checked against the code on `main` and fixed on `fiks/review-etter-merge`.
+- findings:
+  - `[medium]` `[patch]` Etter merge (/code-review, 2026-12-10): in June the quit and job-offer previews on /jobb show July as if the summer job taken didn't exist (quitting reads «0 kr igjen» though July pays 16 728 kr). `preview()` takes the summer job taken for next month (`summer_for(work, month + 1)`) and adds its pay and twelfths, cut to the room the job's hours under the change leave (`summer.room_beside`, the cut `room_twelfths` and July's income step make), as `_summer_offer` already counts the job's hours. The earlier reject («unreachable in v1») was about the offer cutting the summer job; the quit preview is reachable with the 10 h job. Test: the quit preview (4 182 kr left), the 10 h offer (5 692 kr), and the cut at 30 h and 40 h.
+  - `[low]` `[patch]` Etter merge (/code-review, 2026-12-10): `_work_ok` lets `summer_job_hours` exceed the monthly cap of a July it can be taken for (the earlier reject: «extra config checks guard nothing a config has»). The check now refuses hours over the cap of each July after an offer month (weekly limit × 52 // 12, the school limit when July is month 18 or earlier), so with no other job the summer job is never cut. Tests: 174 h, and an offer in month 17 (July 18, 52 h).
 
 ## Verification
 

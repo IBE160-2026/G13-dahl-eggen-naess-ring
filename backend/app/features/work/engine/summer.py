@@ -50,10 +50,16 @@ def job_twelfths(work: WorkSection, month: int, config: ConfigVersion) -> Decima
     return paid_twelfths(job.weekly_hours, month, config) if job is not None else Decimal(0)
 
 
+def room_beside(job: Decimal, month: int, config: ConfigVersion) -> Decimal:
+    """The twelfths the monthly cap leaves beside `job` twelfths of a job in `month`, at
+    least 0."""
+    cap = Decimal(MONTHS_PER_YEAR * monthly_cap(month, config))
+    return max(cap - job, Decimal(0))
+
+
 def room_twelfths(work: WorkSection, month: int, config: ConfigVersion) -> Decimal:
     """The twelfths the monthly cap leaves beside the job's hours in `month`, at least 0."""
-    cap = Decimal(MONTHS_PER_YEAR * monthly_cap(month, config))
-    return max(cap - job_twelfths(work, month, config), Decimal(0))
+    return room_beside(job_twelfths(work, month, config), month, config)
 
 
 def summer_twelfths(hours: Decimal, room: Decimal) -> Decimal:

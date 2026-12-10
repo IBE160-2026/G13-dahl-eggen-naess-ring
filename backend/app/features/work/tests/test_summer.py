@@ -21,6 +21,7 @@ from app.features.work.engine.facts import has_summer_job, wage_after_tax
 from app.features.work.engine.jobs import QuitJobAction, TakeJobAction
 from app.features.work.engine.section import Job, SummerJob, WorkSection
 from app.features.work.engine.summer import room_twelfths, summer_twelfths
+from app.features.work.engine.view import preview
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection
@@ -32,7 +33,7 @@ from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import HUB_MONTH, HUB_SUMMARY, view
-from app.shared.engine.wellbeing import free_time, school_hours
+from app.shared.engine.wellbeing import evenings, free_time, school_hours
 from app.shared.tests.engine_fixtures import config, content_set, library
 
 SEED = 13
@@ -360,6 +361,30 @@ def test_the_offer_shows_its_terms_july_and_the_july_preview() -> None:
     # 16 728 − round(0.75 × 16 728) = 4 182 left after normal spending.
     assert offer.preview.left == 4_182
     assert offer.preview.evenings_text == "4 frie kvelder i juli"
+
+
+def test_in_june_the_quit_and_job_previews_count_the_summer_job_taken() -> None:
+    """Review after merge (2026-12-10): July's previews count the summer job taken, cut as
+    July's income step cuts it, not July as if it didn't exist."""
+    taken = _take(_with_work(_started(18), jobs=(_job("10"),)))
+    quit = _view(taken).job.current.quit_preview
+    # No job in July: the summer job's 120 h, 16 728 − round(0,75 × 16 728) = 4 182 left.
+    assert quit.left == 4_182
+    assert quit.evenings == evenings(free_time(school_hours(19), Fraction(1440, 52)), CONFIG)
+    offer = next(o for o in _view(_take(_started(18))).job.offers if o.option != SUMMER)
+    # The 10 h job and the summer job: 6 041 + 16 728 = 22 769, 22 769 − 17 077 = 5 692.
+    assert offer.preview.left == 5_692
+    assert offer.preview.evenings == evenings(
+        free_time(school_hours(19), Fraction(1960, 52)), CONFIG
+    )
+    summer = _work(taken).summer_jobs[0]
+    # A 30 h week leaves 516 twelfths (43 h): 18 122 + 5 994; a 40 h week leaves none.
+    assert preview(Decimal(30), 18, CONFIG, "normal", summer).left == (18_122 + 5_994) - round(
+        Decimal("0.75") * (18_122 + 5_994)
+    )
+    assert preview(Decimal(40), 18, CONFIG, "normal", summer) == preview(
+        Decimal(40), 18, CONFIG, "normal"
+    )
 
 
 def test_the_offer_sits_beside_the_open_job_offer() -> None:

@@ -33,7 +33,10 @@ A preview (FR-47, EXPERIENCE «Offer card») is what next month would be like: t
 left after spending each month (the wage − round(share × wage) at the level next month
 spends at, the fact `next_spending_level`, config's shares; `work` never reads `money`),
 next month's free evenings (`wellbeing.evenings`), and a warning when next month's free
-time is under config's `free_time_low`. Every figure is formatted here (AD-13).
+time is under config's `free_time_low`. Every figure is formatted here (AD-13). In June
+with a summer job taken for July, the quit and offer previews count it too: its pay and
+hours, cut to the room the job's hours under the change leave, as July's income step
+cuts them (review after merge, 2026-12-10).
 
 The `hub_month` row is the wage chip, «+8 452 kr lønn», in a month the income step paid a
 wage.
@@ -68,6 +71,7 @@ from app.features.work.engine.section import Job, SummerJob, WorkSection
 from app.features.work.engine.summer import (
     full_twelfths,
     job_twelfths,
+    room_beside,
     room_twelfths,
     summer_for,
     summer_pay,
@@ -248,12 +252,22 @@ def _evenings_text(count: int) -> str:
 
 
 def preview(
-    weekly: Decimal, month: int, config: ConfigVersion, level: SpendingLevel
+    weekly: Decimal,
+    month: int,
+    config: ConfigVersion,
+    level: SpendingLevel,
+    summer: SummerJob | None = None,
 ) -> JobPreviewView:
-    """Next month (`month` + 1) with `weekly` hours a week (0: no job) at spending `level`."""
+    """Next month (`month` + 1) with `weekly` hours a week (0: no job) at spending `level`.
+    With `summer`, the summer job taken for that July, its pay and hours count too, cut to
+    the room `weekly` leaves under the cap as July's income step cuts them (Story 6.4)."""
     nxt = month + 1
     paid = paid_twelfths(weekly, nxt, config)
     wage = monthly_pay(weekly, nxt, config) if weekly > 0 else 0
+    if summer is not None:
+        got = summer_twelfths(summer.hours, room_beside(paid, nxt, config))
+        wage += summer_pay(got, nxt, config)
+        paid += got
     return _preview(wage, paid, month, config, level)
 
 
@@ -298,6 +312,7 @@ def _current(
     config: ConfigVersion,
     level: SpendingLevel,
     turn: str | None,
+    summer: SummerJob | None,
 ) -> CurrentJobView:
     shown = month if job.runs_in(month) else job.start_month
     paid = paid_twelfths(job.weekly_hours, shown, config)
@@ -329,7 +344,7 @@ def _current(
             if job.end_month is not None
             else None
         ),
-        quit_preview=preview(Decimal(0), month, config, level) if job.held else None,
+        quit_preview=preview(Decimal(0), month, config, level, summer) if job.held else None,
         quit_locked_reason=turn if turn is not None else (None if job.held else LOCKED_QUIT),
     )
 
@@ -342,6 +357,7 @@ def _offer(
     config: ConfigVersion,
     level: SpendingLevel,
     turn: str | None,
+    summer: SummerJob | None,
 ) -> JobOfferView:
     weekly = config.figures.job_weekly_hours.value[option]
     start = month + 1
@@ -360,7 +376,7 @@ def _offer(
         starts_text=STARTS_TEXT.format(month=_month(start, month, config)),
         cut_text=None,
         replaces_text=REPLACES_TEXT if held is not None else None,
-        preview=preview(weekly, month, config, level),
+        preview=preview(weekly, month, config, level, summer),
         locked_reason=turn,
     )
 
@@ -491,8 +507,10 @@ def build_job(vctx: ViewContext) -> JobPart | None:
     turn = _turn_lock(state, vctx)
     shown = held if held is not None else running
     takeable = [option for option in JOB_OPTIONS if can_take(work, option)]
+    # The summer job taken for next month's July counts in the jobs' previews (Story 6.4).
+    pending = summer_for(work, month + 1)
     offers = [
-        _offer(option, month, held, library, config, level, turn)
+        _offer(option, month, held, library, config, level, turn, pending)
         for option in takeable
         if is_open(config, option, month, goal)
     ]
@@ -503,11 +521,13 @@ def build_job(vctx: ViewContext) -> JobPart | None:
         if row is not None:
             name = _text(library, TEASER_TEXTS, f"name.{row.option}")
             next_text = NEXT_TEXT.format(name=name, month=_month(opens_at(row), month, config))
-    if offered_now(config, SUMMER_JOB, month, goal) and summer_for(work, month + 1) is None:
+    if offered_now(config, SUMMER_JOB, month, goal) and pending is None:
         offers.append(_summer_offer(work, month, library, config, level, turn))
     return JobPart(
         current=(
-            _current(shown, month, library, config, level, turn) if shown is not None else None
+            _current(shown, month, library, config, level, turn, pending)
+            if shown is not None
+            else None
         ),
         offers=offers,
         next_text=next_text,

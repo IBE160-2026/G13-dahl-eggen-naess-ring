@@ -498,7 +498,8 @@ class ConfigFigures(ContentModel):
         """Story 6.3: every job has hours above 0, within the weekly limit of the first
         month it can start in; the wage table starts at 15 with its ages in order; the
         limits are hours a week (the school limit not above the other); the evening
-        figures are 1 or more. Story 6.4: the summer job's hours are above 0."""
+        figures are 1 or more. Story 6.4: the summer job's hours are above 0 and within the
+        monthly cap of each July it can be taken for."""
         hours = self.job_weekly_hours.value
         if set(hours) != set(JOB_OPTIONS):
             raise ValueError("job_weekly_hours needs the hours of every job option")
@@ -528,9 +529,20 @@ class ConfigFigures(ContentModel):
         for name in ("evening_free_time_divisor", "evenings_max"):
             if getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be 1 or more")
-        # Story 6.4.
-        if self.summer_job_hours.value <= 0:
+        # Story 6.4: the summer job's hours fit the monthly cap of each July it can be
+        # taken for (the month after each offer month; rule 10's cap is the weekly limit
+        # × 52 / 12, rounded down), so with no other job it is never cut.
+        summer = self.summer_job_hours.value
+        if summer <= 0:
             raise ValueError("summer_job_hours must be above 0")
+        for row in self.unlock_table.value:
+            if row.option == SUMMER_JOB:
+                for offer in row.offers:
+                    weekly = school if offer + 1 <= GRUNNSKOLE_LAST else limit
+                    if summer > weekly * 52 // 12:
+                        raise ValueError(
+                            "summer_job_hours is over the monthly cap of a July it can be taken for"
+                        )
 
     def _tax_ok(self) -> None:
         """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
