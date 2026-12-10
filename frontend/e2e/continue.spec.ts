@@ -175,8 +175,8 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await page.getByRole("button", { name: "Fortsett" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeFocused();
   await expectHubParts(page, /Fortsett til mai/);
-  // April held an event: «Denne måneden» says something happened.
-  await expect(page.getByText("Det skjedde noe denne måneden, og du tok et valg.")).toBeVisible();
+  // April held an event, but there is still no wage or spending chip: the quiet line (T-268).
+  await expect(page.getByText("Ingen lønn denne måneden.")).toBeVisible();
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
   await checkEveryWidth(page);
   expect(requests.offOrigin).toEqual([]);
