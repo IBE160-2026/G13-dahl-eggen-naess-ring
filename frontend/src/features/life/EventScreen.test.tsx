@@ -25,6 +25,20 @@ afterEach(() => {
 
 const NBSP = " ";
 const EVENT = EVENT_VIEW.event!;
+// ci-hendelse pays the repair from savings (Story 3.4), so its options are all pickable. A
+// locked option is the engine's when the current account and savings can't cover it; this
+// view locks the repair with the engine's «Mangler» as it would.
+const LOCKED_VIEW: PlayerView = {
+  ...EVENT_VIEW,
+  event: {
+    ...EVENT,
+    options: EVENT.options.map((option) =>
+      option.option === 0
+        ? { ...option, locked: true, missing_text: `Mangler 2${NBSP}500${NBSP}kr` }
+        : option,
+    ),
+  },
+};
 
 function show(
   props: {
@@ -83,8 +97,16 @@ describe("the event screen", () => {
     expect(buttons[1]).toHaveAccessibleName(`Leve med sprekkene 0${NBSP}kr`);
   });
 
-  it("a locked option is aria-disabled with a lock and reads what it lacks, and sends nothing", async () => {
+  it("an option savings can pay is pickable with no lock and nothing missing (ci-hendelse)", () => {
     show();
+    const repair = screen.getByRole("button", { name: /Reparere skjermen nå/ });
+    expect(repair).not.toHaveAttribute("aria-disabled");
+    expect(repair).not.toHaveAttribute("aria-describedby");
+    expect(repair.querySelector('[data-icon="lock"]')).toBeNull();
+  });
+
+  it("a locked option is aria-disabled with a lock and reads what it lacks, and sends nothing", async () => {
+    show({ view: LOCKED_VIEW });
     const repair = screen.getByRole("button", { name: /Reparere skjermen nå/ });
     expect(repair).toHaveAttribute("aria-disabled", "true");
     expect(repair).not.toBeDisabled();
@@ -144,7 +166,7 @@ describe("the event screen", () => {
   });
 
   it("offline: every option is locked, described by the bar, and a tap sends nothing", async () => {
-    show({ offline: true });
+    show({ view: LOCKED_VIEW, offline: true });
     const live = screen.getByRole("button", { name: /Leve med sprekkene/ });
     expect(live).toHaveAttribute("aria-disabled", "true");
     expect(live).toHaveAccessibleDescription("Ingen nett.");

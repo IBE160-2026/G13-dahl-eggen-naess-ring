@@ -4,9 +4,11 @@
 
 - `money`: a one-off amount at the pick, signed whole kroner (never 0). Negative is paid
   from the current account through `ledger.pay` (flow `out`, part `purchases`), positive
-  is received through `ledger.receive` (flow `in`, part `other`). It is possible only if
-  its cost fits the current account; savings cover (Story 3.4) and the card (Epic 7)
-  widen that later, and `card_payable` is stored for them.
+  is received through `ledger.receive` (flow `in`, part `other`). A cost is paid by
+  FR-45's row `choice` (Story 3.4): savings cover what the current account lacks. It is
+  possible only if the money a choice can use covers it (`ledger.missing_for_choice`,
+  the current account plus savings, #123); the card (Epic 7) widens that later, and
+  `card_payable` is stored for it.
 - `monthly_cost`: a cost a month (> 0). It isn't paid at the pick: it is stored in the
   `life` section with the choice's cause, and `money`'s everyday-cost step charges it from
   the next month on. Always possible.
@@ -25,7 +27,6 @@ from pydantic import BaseModel, Field, model_validator
 from app.features.life.engine.section import LifeSection, RecurringCost
 from app.shared.engine import ledger
 from app.shared.engine.content_model import EffectParams, Name, Text
-from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.state import GameCore, section, with_section
 
 MONEY = "money"
@@ -118,9 +119,10 @@ class FlagClearParams(FlagParams):
 
 
 def money_possible(state: BaseModel, params: MoneyParams, ctx: Any) -> bool:
-    """Money in always fits; a cost only if the current account covers it."""
+    """Money in always fits; a cost only if the current account and savings together
+    cover it (FR-45, Story 3.4): the one ledger function the view's «Mangler» reads."""
     cost = params.cost()
-    return cost == 0 or cost <= section(state, LedgerSection).current.amount
+    return cost == 0 or ledger.missing_for_choice(state, cost) == 0
 
 
 def always_possible(state: BaseModel, params: EffectParams, ctx: Any) -> bool:
@@ -132,7 +134,9 @@ def always_possible(state: BaseModel, params: EffectParams, ctx: Any) -> bool:
 
 def apply_money[S: BaseModel](state: S, params: MoneyParams, cause: str, ctx: Any) -> S:
     if params.amount < 0:
-        return ledger.pay(state, -params.amount, cause=cause, flow_class="out", part="purchases")
+        return ledger.pay(
+            state, -params.amount, cause=cause, flow_class="out", part="purchases", row="choice"
+        )
     return ledger.receive(state, params.amount, cause=cause, flow_class="in", part="other")
 
 

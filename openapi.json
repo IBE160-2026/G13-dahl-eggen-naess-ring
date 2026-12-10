@@ -2387,6 +2387,15 @@
               }
             ],
             "title": "Meta"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "out",
+              "move"
+            ],
+            "title": "Key",
+            "default": "out"
           }
         },
         "type": "object",

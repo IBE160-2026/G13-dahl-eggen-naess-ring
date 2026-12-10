@@ -20,6 +20,7 @@ const MONTH_37: Row[] = [
     amount: -537,
     amount_text: "−537 kr",
     meta: "Mobilabonnement, Månedskort",
+    key: "out",
   },
   {
     id: "money.bills",
@@ -27,6 +28,7 @@ const MONTH_37: Row[] = [
     amount: null,
     amount_text: null,
     meta: null,
+    key: "out",
   },
 ];
 
@@ -36,6 +38,17 @@ const SPENDING: Row = {
   amount: -9500,
   amount_text: "−9 500 kr",
   meta: "Takeaway, nye klær ofte og mye snacks og brus.",
+  key: "out",
+};
+
+// Story 3.4: the month's automatic transfers from savings, summed, a move.
+const COVER: Row = {
+  id: "money.cover",
+  title: "Flyttet fra sparekontoen",
+  amount: 675,
+  amount_text: "675 kr",
+  meta: "Brukskontoen hadde ikke nok.",
+  key: "move",
 };
 
 describe("MonthSummary", () => {
@@ -65,6 +78,20 @@ describe("MonthSummary", () => {
     expect(row).toHaveTextContent("Hverdagsforbruk");
     expect(within(row).getByText(SPENDING.meta!)).toBeVisible();
     expect(row.textContent!.match(/kr/g)).toHaveLength(1);
+  });
+
+  it("shows the automatic transfer from savings as a move, after the costs", async () => {
+    const [costs, bills] = MONTH_37;
+    render(<MonthSummary rows={[costs, COVER, bills]} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: SUMMARY_LABEL }));
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Flyttet fra sparekontoen");
+    expect(rows[1].textContent).toContain(COVER.amount_text);
+    expect(within(rows[1]).getByText("Brukskontoen hadde ikke nok.")).toBeVisible();
+    // The mark says what kind of money it is: a move, not money out.
+    expect(rows[1].querySelector("[data-key]")).toHaveAttribute("data-key", "move");
+    expect(rows[0].querySelector("[data-key]")).toHaveAttribute("data-key", "out");
   });
 
   it("is hidden with no row", () => {

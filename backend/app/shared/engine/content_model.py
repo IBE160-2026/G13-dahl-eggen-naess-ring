@@ -973,13 +973,15 @@ TextKind = Literal[
 # and savings is named by its direction, so a later story's ledger calls show in the bank.
 # Story 3.2: a BSU deposit and withdrawal by their direction, the clawback, and BSU
 # interest by the account it lands on. Story 3.3: the mobile and the transport ticket,
-# each a cost by its own system cause.
+# each a cost by its own system cause. Story 3.4: the automatic transfer from savings that
+# covers a payment, apart from the player's own «Til brukskonto».
 MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "to_savings",
     "to_current",
     "to_bsu",
     "from_bsu",
     "internal_transfer",
+    "savings_cover",
     "in_wage",
     "in_bsu_deduction",
     "in_other",
@@ -1043,6 +1045,9 @@ MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "goal.after_plan": frozenset(),
     "goal.before_plan": frozenset({"percent"}),
 }
+
+# The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
+MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
 # sentence, on the entry it books) and `share.<name>` (its short label, on a share it holds
@@ -1142,8 +1147,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # month with no transactions, each transaction kind, the interest chip's word and the
     # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
     # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
-    # bills line (`MONEY_SPENDING_KEYS`), Story 3.6 the life-goal card's
-    # (`MONEY_GOAL_PLACEHOLDERS`).
+    # bills line (`MONEY_SPENDING_KEYS`), Story 3.4 the automatic transfer's summary line
+    # (`MONEY_COVER_KEYS`) and Story 3.6 the life-goal card's (`MONEY_GOAL_PLACEHOLDERS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -1158,6 +1163,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "sheet.bsu",
         *MONEY_BSU_PLACEHOLDERS,
         *MONEY_SPENDING_KEYS,
+        *MONEY_COVER_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
@@ -1295,6 +1301,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             "sheet.intro",
             "sheet.pointer",
             *MONEY_SPENDING_KEYS,
+            *MONEY_COVER_KEYS,
         )
     },
     ("year_end", "heading"): frozenset({"year"}),

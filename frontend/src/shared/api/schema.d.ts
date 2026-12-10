@@ -897,6 +897,12 @@ export interface components {
             amount_text: string | null;
             /** Meta */
             meta: string | null;
+            /**
+             * Key
+             * @default out
+             * @enum {string}
+             */
+            key: "out" | "move";
         };
         /**
          * NicknameRequest

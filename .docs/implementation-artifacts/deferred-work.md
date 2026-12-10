@@ -318,15 +318,27 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: Until Story 3.4's savings cover, an `always` charge (fixed and everyday costs) can leave the current account below 0 while savings hold money. The seed targets (`ci-siste`, `ci-ferdig`) and the examiner ranges in `life/seeds.py` were opened for it.
   evidence: Story 3.3's interim; 3.4 tightens the ranges again once savings cover the costs.
+  resolved: 2026-12-10 by Story 3.4. Savings now cover the costs, so the current account goes below 0 only once savings are 0. `CI_LAST_BALANCE` is −55 668 kr (savings 0 at month 60) and `hendelse-venter` keeps `balance ≥ 0`. `midt-i-livet` and `siste-maned` keep an open balance range with `savings ≥ 0`: their rule now pays options from savings too and empties them, which the comment in `life/seeds.py` says. `backend/tests/test_savings_cover.py` replays every scenario and checks the invariant after every action.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: the explain texts T-202 (`system.mobile`) and T-203 (`system.transport`) say the bill is taken «også når brukskontoen ikke har nok», which describes the interim with no savings cover. Reword them when savings cover the bill first.
   evidence: PR review of Story 3.3, 2026-12-10. True only until 3.4 puts savings cover in front of the `always` row.
+  resolved: 2026-12-10 by Story 3.4. T-202 and T-203 (both libraries) now say «Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten.»
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: `money_possible` checks the current account only, so from month 37 a negative current account (the bills) locks every event option that costs money, even while savings hold enough.
   evidence: PR review of Story 3.3, 2026-12-10. Settled when 3.4 lets savings cover a choice (FR-45), and `money_possible` counts the cover.
+  resolved: 2026-12-10 by Story 3.4. `money_possible` is `ledger.missing_for_choice(state, cost) == 0`, the current account plus savings counted ≥ 0, and the event view's «Mangler» reads the same function; options pay through the row `choice`, covered from savings.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
+
+## Deferred from: code review of spec-3-4-let-savings-cover-what-the-current-account-can-t.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
+  summary: The examiner rule `first_free_option` picks the first option that isn't locked. With savings cover every paid option is unlocked, so the examiner users `midt-i-livet` (−1 131 kr at month 30) and `siste-maned` (−51 339 kr at month 60) spend their savings on options and end with savings 0 and the current account below 0. Their balance ranges stay open.
+  evidence: Review of Story 3.4, 2026-12-10 (blind hunter, intent alignment). These are the users sensor sees. Settled by the group deciding how the examiner users play, for example the first unlocked option with no cost (FR-17 guarantees one), and then tightening the ranges to `balance ≥ 0` where the run allows it.
+- source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
+  summary: Hjem's «Hva gikk pengene til?» shows «Flyttet fra sparekontoen» when savings paid for an event option, but has no row for the purchase itself, since UX's month summary lists spending, fixed costs, automatic transfers, evenings and the bills line only.
+  evidence: Review of Story 3.4, 2026-12-10 (blind hunter), rejected for 3.4 as a new UX surface. Settled by a UX decision on whether the summary lists the month's purchases (a `money.purchases` row from the open month's `out/purchases` entries, named by their events), which would also show the gift's purchase in month 1.
 
 ## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
 

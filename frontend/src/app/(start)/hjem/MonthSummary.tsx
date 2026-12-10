@@ -3,8 +3,11 @@
 // place, as the bank's «Hvorfor?» does: the button says whether it is open
 // (`aria-expanded`) and names its panel (`aria-controls`), and focus stays on it. Open, it
 // lists the engine's rows: the month's spending with the level's example purchases as a
-// meta line, the fixed costs with their names, and, in the month the player turns 18, one
-// line about the bills. Every text and amount is the engine's (AD-13). With no row there is
+// meta line, the fixed costs with their names, the month's automatic transfers from savings
+// («Flyttet fra sparekontoen», Story 3.4), and, in the month the player turns 18, one line
+// about the bills. Each row's mark follows the engine's `key`, as the bank's transaction
+// rows do: money out is red, a move between the player's own accounts (the automatic
+// transfer) is muted. Every text and amount is the engine's (AD-13). With no row there is
 // nothing to say, so nothing shows.
 import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
@@ -43,7 +46,7 @@ export function MonthSummary({ rows }: { rows: readonly Row[] }) {
             ) : (
               <li key={row.id} className={styles.summaryRow}>
                 <div className={styles.summaryRowLine}>
-                  <span className={styles.summaryKey} aria-hidden="true" />
+                  <span className={styles.summaryKey} data-key={row.key} aria-hidden="true" />
                   <span className={styles.summaryTitle}>{row.title}</span>
                   <span className={styles.summaryAmount}>{row.amount_text}</span>
                 </div>

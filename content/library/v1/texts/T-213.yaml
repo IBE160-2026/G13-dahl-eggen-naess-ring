@@ -1,0 +1,8 @@
+# Hjem's month summary «Hva gikk pengene til?»: the line under the month's automatic
+# transfers from savings (FR-45, UX-DR29). (Story 3.4.) A draft the group may polish.
+id: T-213
+version: 1
+kind: money
+key: summary.cover
+placeholders: []
+text: "Brukskontoen hadde ikke nok."

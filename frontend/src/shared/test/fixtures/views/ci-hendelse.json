@@ -194,8 +194,8 @@
       {
         "amount": -2500,
         "amount_text": "−2 500 kr",
-        "locked": true,
-        "missing_text": "Mangler 2 500 kr",
+        "locked": false,
+        "missing_text": null,
         "option": 0,
         "text": "Reparere skjermen nå"
       },
