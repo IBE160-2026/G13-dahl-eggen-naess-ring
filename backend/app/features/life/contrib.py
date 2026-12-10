@@ -4,6 +4,11 @@ Orders are unique within each point; `backend/tests/kernel_order.txt` lists them
 """
 
 from app.features.life.engine.avatar import AvatarChoiceAction, apply_avatar_choice
+from app.features.life.engine.costs import (
+    StopCostAction,
+    apply_stop_cost,
+    provide_everyday_costs,
+)
 from app.features.life.engine.effects import (
     FLAG_CLEAR,
     FLAG_SET,
@@ -57,6 +62,7 @@ AVATAR_DONE_FACT_ORDER = 25
 GIFT_DONE_FACT_ORDER = 30
 FIXED_COSTS_FACT_ORDER = 35
 CONTENT_FLAGS_FACT_ORDER = 40
+EVERYDAY_COSTS_FACT_ORDER = 45
 CHOICE_GUARD_ORDER = 20
 DRAWN_EVENT_PROPOSER_ORDER = 20
 
@@ -67,6 +73,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(AvatarChoiceAction, apply_avatar_choice, starts_next_month=False)
     builder.add_action(GiftChoiceAction, apply_gift_choice, starts_next_month=False)
     builder.add_action(EventChoiceAction, apply_event_choice, starts_next_month=False)
+    builder.add_action(StopCostAction, apply_stop_cost, starts_next_month=True)
     builder.add_continue_guard(CHOICE_GUARD_ORDER, choice_guard)
     builder.add_selection_proposer(EVENT, DRAWN_EVENT_PROPOSER_ORDER, propose_drawn_events)
     builder.add_effect_handler(MONEY, MoneyParams, money_possible, apply_money)
@@ -78,6 +85,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("gift_done", GIFT_DONE_FACT_ORDER, provide_gift_done)
     builder.add_fact("fixed_costs", FIXED_COSTS_FACT_ORDER, provide_fixed_costs)
     builder.add_fact("content_flags", CONTENT_FLAGS_FACT_ORDER, provide_content_flags)
+    builder.add_fact("everyday_costs", EVERYDAY_COSTS_FACT_ORDER, provide_everyday_costs)
     builder.add_view_part("avatar", AvatarPart, build_avatar)
     builder.add_view_part("event", EventPart, build_event)
     builder.add_view_part("gift", GiftPart, build_gift)

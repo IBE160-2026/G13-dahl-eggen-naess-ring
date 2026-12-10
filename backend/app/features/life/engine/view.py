@@ -310,7 +310,9 @@ def build_event(vctx: ViewContext) -> EventPart | None:
     if event is None:
         return None
     book = section(vctx.state, LedgerSection)
-    fixed = int(vctx.facts["fixed_costs"])  # type: ignore[call-overload]
+    # The running costs choices started, and the mobile and ticket charged from 18 (Story
+    # 3.3).
+    fixed = int(vctx.facts["fixed_costs"]) + int(vctx.facts["own_bills"])  # type: ignore[call-overload]
     per_month = _event_text(library, "per_month", {"amount": format_kroner(-fixed)})
     # Debt is 0 until Epic 7 brings the card and loans.
     facts = [

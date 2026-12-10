@@ -8,7 +8,7 @@
   its cost fits the current account; savings cover (Story 3.4) and the card (Epic 7)
   widen that later, and `card_payable` is stored for them.
 - `monthly_cost`: a cost a month (> 0). It isn't paid at the pick: it is stored in the
-  `life` section with the choice's cause, and Story 3.3's fixed-cost step charges it from
+  `life` section with the choice's cause, and `money`'s everyday-cost step charges it from
   the next month on. Always possible.
 - `flag_set`, `flag_clear`: a content flag and the text that tells the player (FR-35).
   The content check allows only listed, non-derived flags (AD-16). Always possible.
@@ -139,7 +139,8 @@ def apply_money[S: BaseModel](state: S, params: MoneyParams, cause: str, ctx: An
 def apply_monthly_cost[S: BaseModel](
     state: S, params: MonthlyCostParams, cause: str, ctx: Any
 ) -> S:
-    """Stored, not paid: the fixed-cost step charges it from the next month (Story 3.3)."""
+    """Stored, not paid: `money`'s everyday-cost step charges it from the next month
+    (Story 3.3)."""
     life = section(state, LifeSection)
     cost = RecurringCost(
         amount=params.amount,

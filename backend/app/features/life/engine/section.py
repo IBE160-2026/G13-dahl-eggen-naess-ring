@@ -7,7 +7,9 @@ from app.shared.engine.content_model import LifeGoal
 
 class RecurringCost(BaseModel):
     """A monthly cost an option started (Story 2.5): stored at the pick, charged by
-    Story 3.3's fixed-cost step from `from_month` on, under the choice's cause."""
+    `money`'s everyday-cost step from `from_month` on, under the choice's cause (Story
+    3.3). `stopped_month` is the month the player stopped it in from the bank: that
+    month's charge stays, and none follows. A document from before 3.3 has none."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -16,6 +18,7 @@ class RecurringCost(BaseModel):
     binding_months: int
     cause: str
     from_month: int
+    stopped_month: int | None = None
 
 
 class LifeSection(BaseModel):
