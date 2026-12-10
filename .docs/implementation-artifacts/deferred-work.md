@@ -338,3 +338,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
   summary: Hjem's «Hva gikk pengene til?» shows «Flyttet fra sparekontoen» when savings paid for an event option, but has no row for the purchase itself, since UX's month summary lists spending, fixed costs, automatic transfers, evenings and the bills line only.
   evidence: Review of Story 3.4, 2026-12-10 (blind hunter), rejected for 3.4 as a new UX surface. Settled by a UX decision on whether the summary lists the month's purchases (a `money.purchases` row from the open month's `out/purchases` entries, named by their events), which would also show the gift's purchase in month 1.
+
+## Deferred from: code review of spec-3-5-meet-unexpected-expenses.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-5-meet-unexpected-expenses.md`
+  summary: For Story 9.4 (FR-57 upcoming costs): a planned unexpected expense is drawn ahead of its month but is meant to be unexpected, so 9.4 must decide whether it is listed among next month's known costs.
+  evidence: Review of Story 3.5, 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an `out/unexpected` charge not listed breaks it, and listing it removes the surprise FR-24 teaches. Settled by 9.4 leaving `out/unexpected` out of that test, or by a UX decision to list it.

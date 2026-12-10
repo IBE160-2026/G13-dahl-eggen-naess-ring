@@ -4,14 +4,21 @@ type: 'feature'
 created: '2026-12-10'
 baseline_commit: '861cc5c42ea8fd1e62db68f27f2232b029eb4a61'
 baseline_revision: '861cc5c42ea8fd1e62db68f27f2232b029eb4a61'
-status: 'in-review'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-3-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      Story 9.4 (FR-57 upcoming costs) must decide whether a planned unexpected expense is listed among next month's known costs; it is planned ahead but meant to be unexpected.
+    evidence: |-
+      Review 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an expense charged in M+1 but not listed breaks that, and listing it removes the surprise FR-24 teaches. Settled by 9.4 excluding `out/unexpected` from that test, or by a UX decision to list it.
+    location: >-
+      backend/app/features/money/engine/unexpected.py
+    severity: low
 ---
 
 <intent-contract>
@@ -98,8 +105,44 @@ deferred: []
 - 2026-12-10, model: the eligibility rule lives on the content model as `Expense.fits(age, flags)` (beside `is_general`, which the library rule reads); `unexpected.expense_eligible` calls it with `age_in_months(month)`.
 - 2026-12-10, sources: the PRD addendum's «Unexpected expense schema» allows «a parameter key or a cited amount»; the build supports the parameter key only (Decisions), so the addendum gets a dated note saying so, beside the spine's AD-7 note (CLAUDE.md: a deviation updates its source in the same PR).
 - 2026-12-10, tests outside the Code Map: `test_savings_cover.py` gets two tests (one expense a year on `siste-maned`'s v1 life, none on the test-v1 lives); `tests/content_fixtures.py` writes v1's five expenses in every test tree.
+- 2026-12-10, after review (3c39f8a): `Tree` no longer writes expenses by default (the entry above), since every API test that continues months would then be charged one and the Decisions say the test fixtures have none; the loader tests that need them add `expenses()`. The content check now also wants an expense's amount figure above 0 kr and its cause in `EXPENSE_CAUSES` (`{"unexpected_expense"}`), a narrower rule than «a name in `SYSTEM_CAUSES`» in the Decisions, so an expense can't book under another rule's cause. `ExpenseId` takes three or more digits, like the other ids. The engine sorts the expenses by id before each draw (AD-6). T-220 no longer names the count, which is tuning config. Avgjort uten menneske 2026-12-10.
 
 ## Review Triage Log
+
+### 2026-12-10 — Review pass
+- verdicts: 31 findings — high 0, medium 1, low 30, false 0, maybe-false 0
+- findings:
+  - `[low]` `[reject]` (intent-alignment) The month summary and bank are verified only on the backend view model, not in a Vitest fixture or the browser — the frontend renders `month_summary` rows and bank entries generically and no schema changed; this run adds no Playwright tests, and the Vitest fixtures come from test-v1 (Decisions).
+  - `[low]` `[reject]` (intent-alignment) The CI lives never meet an expense, and one-a-year on the real kernel is checked on one scenario — deliberate (Decisions: test-v1 keeps the worked examples' figures); `siste-maned` runs all 60 months, i.e. five years, on v1.
+  - `[low]` `[reject]` (intent-alignment) «Uses no active month» is tested on the stub kernel only — the step only plans, draws under its own keys and pays; the stub test compares the selection, wellbeing and core sections month by month, and the real-kernel replay keeps every seed target.
+  - `[low]` `[reject]` (intent-alignment) No test opens «Hvorfor?» on the expense entry — the required-key rule makes `system.unexpected_expense` exist in every library, and «Hvorfor?» reads any system cause generically (Story 9.1's tests).
+  - `[low]` `[patch]` (intent-alignment) A moped bought mid-year can't give a moped expense that year, undocumented — `epics.md` «Built» note and Design Notes now say so (3c39f8a).
+  - `[low]` `[patch]` (intent-alignment) The late plan departs from «one per in-game year» — documented in spine, epics and spec; a dated note added under FR-24 in the PRD (3c39f8a).
+  - `[low]` `[patch]` (intent-alignment) `epic-3-context.md` still says «or a cited amount» — corrected with the other stale lines (3c39f8a).
+  - `[low]` `[patch]` (intent-alignment) «Year 1» in docs is `year == 0` in code — `UnexpectedRecord`'s docstring states the offset (3c39f8a).
+  - `[low]` `[reject]` (blind) The engine raises `ContentIdMissing` for a planned expense the library lacks while the view falls back — by design (#123): a state naming an id its pinned library lacks is a logged 500 with the clear-game-data command, as for events and messages; views never fail. Same as the edge-case finding below.
+  - `[low]` `[patch]` (blind) Any system cause is accepted on an expense — the check now allows only `EXPENSE_CAUSES`, with a test (3c39f8a).
+  - `[low]` `[patch]` (blind) An amount figure of 0 is accepted and silently uses up the year — the check wants the figure above 0 kr, with a test; a negative `price_` figure already fails the config (3c39f8a).
+  - `[low]` `[reject]` (blind) «General» means two things (library rule vs fallback pool) — both docstrings already say the fallback is «among the fitting expenses that require no flag», and the library rule's fully general one is always in that pool; naming only.
+  - `[low]` `[patch]` (blind) The eligible lists aren't sorted in code — `_by_id` sorts them before each draw (3c39f8a).
+  - `[low]` `[patch]` (blind) T-220 names a count that is tuning config — reworded to «Av og til …» in both libraries (3c39f8a). The T-222 half (the buffer line shown with no buffer) is rejected: it states why a buffer matters, which is the story's point, and the texts are drafts for the group.
+  - `[low]` `[patch]` (blind) `epic-3-context.md` stale lines (cited amount, «moped amounts not in config», cause as a text key) — corrected (3c39f8a).
+  - `[low]` `[reject]` (blind) The recompiled epic context dropped material Story 3.6 needs — the context is a per-run snapshot; 3.6 runs in its own worktree and compiles its own when planning docs are newer.
+  - `[low]` `[patch]` (blind) The late-plan deviation isn't in the PRD — same as the intent-alignment row; dated note under FR-24 (3c39f8a).
+  - `[low]` `[defer]` (blind) FR-57's upcoming costs (Story 9.4) must decide whether the planned expense is listed, or its «listed in M = charged in M+1» test breaks — a future story's design call; deferred in frontmatter and `deferred-work.md`. Avgjort uten menneske 2026-12-10.
+  - `[low]` `[patch]` (blind) Engine test gaps (`blocks_flags`, a year with no eligible expense, amount 0) — tests added for `blocks_flags` and the unplannable year; amount 0 is now a content error with a loader test (3c39f8a). The «no general fits» path is unreachable with valid content (library rule) and the «Hvorfor?» part is rejected above.
+  - `[medium]` `[patch]` (blind) `Tree` writes five expenses into every test tree, so tests outside the run's list (API tests that continue months) could change unseen — `Tree` has none by default again (3c39f8a); CI runs the full suite.
+  - `[low]` `[patch]` (blind) Year numbering — same as the intent-alignment row (3c39f8a).
+  - `[low]` `[patch]` (blind) `ExpenseId` allows exactly three digits — now `{3,}` (3c39f8a). The half about `UnexpectedRecord` holding plain `str` is rejected: the record is only written by the step from library ids.
+  - `[low]` `[patch]` (blind) A moped bought mid-year lags a year, undocumented — same as the intent-alignment row (3c39f8a).
+  - `[low]` `[patch]` (blind) The «Built» note's deviations sentence is garbled — enumerated (1) and (2) (3c39f8a).
+  - `[low]` `[patch]` (verification-gap) The bank's renaming isn't tested beside other entries — `test_only_the_expenses_transaction_carries_its_name` asserts the whole `(kind, text)` list with a cover and an interest entry (3c39f8a).
+  - `[low]` `[patch]` (verification-gap) No test for a duplicate expense kind — added («expense kind 'phone_screen' is listed twice», 3c39f8a).
+  - `[low]` `[reject]` (edge-case) A stored kind index outside the eligible list — the draw store is written only by `Draws.draw`, which stores an index in range; tests pre-fill it by AD-6's convention, and no other draw guards its stored value.
+  - `[low]` `[reject]` (edge-case) A stored general-fallback index out of range — same as above.
+  - `[low]` `[reject]` (edge-case) A stored month outside the slot's candidates — same as above; the month is stored by the draw's own `value=`.
+  - `[low]` `[reject]` (edge-case) A planned id the unfrozen library no longer has — same as the blind hunter's `ContentIdMissing` row: designed (#123).
+  - `[low]` `[patch]` (edge-case) An amount figure of 0 or below — same as the blind hunter's row (3c39f8a).
 
 ## Design Notes
 
@@ -119,3 +162,28 @@ state, month = ctx.draws.draw(state, store_month, unexpected_month_key(slot), le
 **Commands:**
 - `cd backend && uv run pytest -q app/shared app/features/money app/features/life tests/test_kernel.py tests/test_costs.py tests/test_savings_cover.py tests/test_content_check.py tests/test_content_loader.py tests/test_explain.py && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- expected: all pass.
 - `cd frontend && npm run api:check` -- expected: pass (no API change).
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** Unexpected expenses (FR-24) are a content kind, `content/library/vN/expenses/U-NNN.yaml`, with `expense_kinds` in `lists.yaml`, an amount that names a config figure above 0 kr and the cause `unexpected_expense`. Library v1 has U-001 «Mobilskjermen knuste» (general) and four moped expenses that need `owns_moped`; test-v1 has none. The `money` step in the `unexpected_expense` slot plans each game year the first time it runs in it: the month (never game month 1, so year 1 is 2–12) and the expense, each drawn once through `ctx.draws` and stored, the plan in `money.unexpected`. In the planned month it checks the expense again (a general one replaces it if the player no longer owns what it needs) and charges it by `pay(row="always")` under `system:unexpected_expense`, savings first, then even below 0. Hjem's «Hva gikk pengene til?» gets the row `money.unexpected` (name, amount, «summary.unexpected»), and the bank names the transaction by the expense.
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{content_model,ledger,draws}.py`, `backend/app/shared/content/{check,loader}.py` — the content kind, the rules, the figures, the system cause, the draw keys.
+- `backend/app/features/money/engine/{unexpected,section,view}.py`, `contrib.py` — the step, the plan records, the summary row and the bank name.
+- `content/config/{v1,test-v1}/figures.yaml`, `content/library/v1/{lists.yaml,expenses/U-001..U-005}`, `content/library/{v1,test-v1}/texts/T-220..T-222`, `content/library/test-v1/lists.yaml`.
+- Tests: new `money/tests/test_unexpected_engine.py`; `tests/test_content_loader.py`, `tests/test_content_check.py`, `tests/test_savings_cover.py`; fixtures; `kernel_order.txt`, `state_schema.json`.
+- Docs: spine (AD-7, AD-9, AD-21), PRD FR-24 and addendum notes, `epics.md` «Built», `EXPERIENCE.md`, `epic-3-context.md`, `deferred-work.md`, `sprint-status.yaml` (3.5 → review).
+
+**Review findings.** 31 findings from four layers: 0 high, 1 medium, 30 low. Patched: 1 medium (the test content tree wrote expenses into every test) and 18 low (cause and amount rules, id pattern, sorted draws, T-220 wording, tests for the bank list, `blocks_flags`, an unplannable year and a duplicate kind, docs: PRD late-plan note, the moped lag, year numbering, the «Built» note, stale context lines). Deferred: 1 low (FR-57 upcoming costs and the planned expense, for Story 9.4). Rejected: 11 low, each with its reason in the Review Triage Log (the designed `ContentIdMissing`, stored draw values, generic frontend rendering, «Hvorfor?» coverage, the epic context snapshot, the «general» naming).
+
+**Follow-up review: not recommended (false).** Patched: 0 high, 1 medium, 18 low; one medium is below the threshold, and its fix (removing the expenses from the default test tree) restores the spec's own decision.
+
+**Verification.** On 2026-12-10, after the patches: `pytest` on `app/shared`, `app/features/money`, `app/features/life`, `tests/test_kernel.py`, `test_costs.py`, `test_savings_cover.py`, `test_content_check.py`, `test_content_loader.py`, `test_explain.py` → 1325 passed (after regenerating `state_schema.json` for the new docstring), 1 deselected (`test_missing_id_in_a_request_is_internal_error_with_one_log_line` needs Postgres and fails on the baseline too). `ruff check`, `ruff format --check`, `lint-imports` pass. `api:check` passed before the review (no API change since). Not run locally: Postgres tests (`test_seed`, `test_game_api`, …), Playwright, docker compose, the full suite; CI runs them.
+
+**Residual risks.**
+- The examiner users (v1) now meet one expense a year: `midt-i-livet` ends at −3 819 kr, `siste-maned` at −61 527 kr, inside their open ranges (adds to 3.4's deferred examiner-rule question).
+- `owns_moped` has no provider until Story 8.3, so only U-001 is drawn in real play; the moped paths are engine-tested with stub facts.
+- A document from before 3.5, opened mid-year, can miss that year's expense (recorded deviation).
+- T-220–T-222 are drafts for the group. T-223–T-229 are unused.
