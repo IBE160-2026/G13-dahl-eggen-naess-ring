@@ -332,7 +332,10 @@ def test_a_completed_life_is_recorded_with_its_goal(
 
     (entry,) = record(sql, user_id).playthroughs
     assert (entry["completed"], entry["highest_month"], entry["goal"]) == (True, 60, "save_big")
-    assert (entry["ending"], entry["net_savings_at_20"]) == (None, None)
+    # Net savings at 20 (#299, Story 3.6): rule 13's current + savings + BSU, with no debt
+    # until Epic 7. The ending comes with Story 4.4.
+    net = sum(account["amount"] for account in state["bank"]["accounts"])
+    assert (entry["ending"], entry["net_savings_at_20"]) == (None, net)
 
 
 def test_a_test_account_is_never_recorded(
