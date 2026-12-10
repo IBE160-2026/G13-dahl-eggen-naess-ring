@@ -159,6 +159,22 @@ describe("/penger, the bank", () => {
     expect(screen.getByRole("link", { name: "Tilbake til Hjem" })).toHaveAttribute("href", "/hjem");
   });
 
+  it("shows the life goal right after the accounts, and no card with no goal (Story 3.6)", async () => {
+    const { unmount } = await showBankRendered();
+    const goal = BANK.life_goal!;
+    const card = screen.getByRole("region", { name: goal.heading });
+    const accounts = screen.getByRole("region", { name: "Kontoene dine" });
+    expect(accounts.nextElementSibling).toBe(card);
+    expect(within(card).getByRole("progressbar", { name: goal.heading })).toHaveAttribute(
+      "aria-valuenow",
+      String(goal.percent),
+    );
+    unmount();
+    reset();
+    await showBank(envelope({ ...HUB_VIEW, bank: { ...BANK, life_goal: null } }));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
   it("gives each transaction its «Hvorfor?», with the engine's lines for that row", async () => {
     const user = userEvent.setup();
     await showBank();

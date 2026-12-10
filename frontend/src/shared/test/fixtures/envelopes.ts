@@ -343,3 +343,36 @@ export const EVENT_RESULT_ENVELOPE = envelope(EVENT_DONE_VIEW, {
 export const QUIET_ENVELOPE = envelope(QUIET_VIEW, {
   result: { result_id: null, replayed: false },
 });
+
+type LifeGoalCard = NonNullable<BankPart["life_goal"]>;
+
+/** The engine's life-goal texts (library v1, Story 3.6); the seed users all have goal 1,
+ *  so goals 2 and 3 and the marking after the plan are built here from them. */
+export const GOAL_TEXTS = {
+  heading: (goal: string) => `Livsmål: ${goal}`,
+  saved: "Spart",
+  available: "Tilgjengelig",
+  lowest: (month: string) => `Lavest fra ${month}`,
+  target: "Målet",
+  debt: "Gjeld",
+  bufferRule: (month: string) =>
+    `Fra ${month} teller den laveste summen ved slutten av hver måned, og du må være uten gjeld når du fyller 20.`,
+  bought: "Opplevelsen er kjøpt. Nå må du unngå å gå i minus før du fyller 20.",
+  afterPlan: "Etter planlagte aktiviteter",
+  beforePlan: (percent: string) => `Før planen: ${percent}.`,
+};
+
+/** The engine's percent format: «42 %». */
+export const pct = (percent: number) => `${percent}${NBSP}%`;
+
+/** A goal row as the engine gives it, for an amount ≥ 0. */
+export const goalRow = (label: string, amount: number) => ({
+  label,
+  amount,
+  amount_text: kr(amount),
+});
+
+/** `base` with another life-goal card (the dumped one is goal 1's, ci-resultat). */
+export function withGoal(base: BankPart, card: Partial<LifeGoalCard>): BankPart {
+  return { ...base, life_goal: { ...base.life_goal!, ...card } };
+}
