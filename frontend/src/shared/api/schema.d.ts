@@ -1476,14 +1476,15 @@ export interface components {
         };
         /**
          * TeaserView
-         * @description What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23).
+         * @description What comes next (FR-15): the next age unlock, a hint that an earlier choice comes
+         *     back (Story 5.5), or the ending at 20 (surface 23).
          */
         TeaserView: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "unlock" | "ending";
+            kind: "unlock" | "boomerang" | "ending";
             /** Option */
             option: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | null;
             /** Name */

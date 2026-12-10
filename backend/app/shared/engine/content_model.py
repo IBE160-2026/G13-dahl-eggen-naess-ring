@@ -1584,10 +1584,12 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         "wellbeing",
     ),
     # The teaser (FR-15, Story 4.1): a name and a sentence per FR-18 row, and the pointer
-    # to the ending at 20. Its age and price are view fields beside the text.
+    # to the ending at 20. Its age and price are view fields beside the text. Story 5.5:
+    # the generic hint that an earlier choice comes back (no name, age or price).
     "teaser": (
         *(f"name.{option}" for option in UNLOCK_OPTIONS),
         *(f"sentence.{option}" for option in UNLOCK_OPTIONS),
+        "boomerang",
         "ending",
     ),
     # Surface 24, the recap (Story 4.3): the heading («Hei igjen, <nickname>»), the lead,
@@ -1908,6 +1910,20 @@ class LibraryVersion(_Loaded):
         if version is not None and item.version != version:
             raise ContentIdMissing("option", f"{id} version {version}", self.name)
         return item
+
+    def boomerang_pair(self, pair: str) -> tuple[Event, Event] | None:
+        """The pair's opener and follow-up (Story 5.5), or None unless the library has
+        exactly one of each; the content check fails any other count."""
+        members = [
+            event
+            for event in self.regular_events
+            if event.boomerang is not None and event.boomerang.pair == pair
+        ]
+        openers = [e for e in members if e.boomerang is not None and e.boomerang.role == "opener"]
+        follow_ups = [e for e in members if e.is_follow_up]
+        if len(openers) != 1 or len(follow_ups) != 1:
+            return None
+        return openers[0], follow_ups[0]
 
     def look_ids(self) -> list[str]:
         """The preset looks' ids, `look-1`..`look-6` (FR-10)."""

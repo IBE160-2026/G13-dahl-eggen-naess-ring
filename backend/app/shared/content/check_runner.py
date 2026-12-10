@@ -10,20 +10,28 @@ warn; once its manifest says `frozen: true` they fail.
 Story 5.3 adds the offer gate beside them: every FR-18 row of the named config with offer
 months has its offer message. It warns and fails the same way (the spine's playtest
 minimum): v1 has no offer message yet, and each option's story adds its own.
+
+Story 5.5 (#179) adds notes that never fail: for each follow-up, the months it would be
+dropped in by its age range if pushed out past its regular month (`follow_up_notes`), and
+which of `lists.yaml`'s LK20 aims the library's events cover (`lk20_note`). The follow-up
+reachability rule itself is `check_item`'s and fails.
 """
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.shared.content.check import EffectHandlers
+from app.shared.content.check import EffectHandlers, regular_take_months
 from app.shared.content.loader import collect_content
 from app.shared.engine.content_model import (
     MAX_AGE_MONTHS,
     MIN_AGE_MONTHS,
+    NO_LK20,
     ConfigFigures,
     LibraryVersion,
     OfferArrival,
 )
+from app.shared.engine.follow_ups import may_take
+from app.shared.engine.state import LAST_MONTH, age_in_months
 from app.shared.engine.unlocks import offered_options
 
 # The in-game years by the player's age (rule 11: game year k is age 14 + k).
@@ -48,6 +56,8 @@ class GateResult:
 class CheckReport:
     errors: list[str] = field(default_factory=list)
     gates: list[GateResult] = field(default_factory=list)
+    # What the check reports without failing (Story 5.5): pushed-out follow-ups, LK20.
+    notes: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -63,6 +73,7 @@ class CheckReport:
             out.append(
                 f"{status:<5} library/{g.library}: {g.gate}: {g.actual} (minimum {g.minimum})"
             )
+        out += [f"NOTE  {note}" for note in self.notes]
         failed = sum(1 for g in self.gates if not g.passed and g.blocking)
         warned = sum(1 for g in self.gates if not g.passed and not g.blocking)
         verdict = "passed" if self.ok else "failed"
@@ -139,6 +150,49 @@ def offer_gate(library: LibraryVersion, figures: ConfigFigures) -> GateResult:
     )
 
 
+def follow_up_notes(library: LibraryVersion, figures: ConfigFigures) -> list[str]:
+    """For each follow-up with one opener: the months after its latest regular month
+    that it may take if pushed out, where its age range would drop it (Story 5.5). A
+    follow-up that fits every such month gets no note."""
+    notes = []
+    for event in library.regular_events:
+        if not event.is_follow_up or event.boomerang is None:
+            continue
+        pair = library.boomerang_pair(event.boomerang.pair)
+        if pair is None:
+            continue
+        regular = regular_take_months(pair[0], figures)
+        if not regular:
+            continue
+        dropped = [
+            month
+            for month in range(regular[-1] + 1, LAST_MONTH + 1)
+            if may_take(figures, month)
+            and not event.age.from_months <= age_in_months(month) <= event.age.to_months
+        ]
+        if not dropped:
+            continue
+        where = ", ".join(str(month) for month in dropped)
+        notes.append(
+            f"library/{library.name}: follow-up {event.id}: if pushed out, its age range "
+            f"drops it in {where}"
+        )
+    return notes
+
+
+def lk20_note(library: LibraryVersion) -> str:
+    """Which of `lists.yaml`'s LK20 aims the library's regular events cover (Story 5.5)."""
+    aims = library.lists.lk20_codes
+    used = {code for event in library.regular_events for code in event.lk20 if code != NO_LK20}
+    covered = [code for code in aims if code in used]
+    missing = [code for code in aims if code not in used]
+    note = (
+        f"library/{library.name}: LK20 aims covered: {len(covered)} of {len(aims)} "
+        f"({', '.join(covered) or 'none'})"
+    )
+    return f"{note}; not covered: {', '.join(missing)}" if missing else note
+
+
 def run_content_check(root: Path, effects: EffectHandlers) -> CheckReport:
     """The content check over `root`, with the kernel's effect table (AD-21)."""
     result = collect_content(root, effects)
@@ -147,4 +201,6 @@ def run_content_check(root: Path, effects: EffectHandlers) -> CheckReport:
         config = result.content.configs[library.manifest.config]
         report.gates += size_gates(library, config.figures)
         report.gates.append(offer_gate(library, config.figures))
+        report.notes += follow_up_notes(library, config.figures)
+        report.notes.append(lk20_note(library))
     return report
