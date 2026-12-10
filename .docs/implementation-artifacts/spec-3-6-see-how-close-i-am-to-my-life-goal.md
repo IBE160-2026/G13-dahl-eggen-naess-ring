@@ -3,14 +3,21 @@ title: 'Story 3.6: See how close I am to my life goal'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: 'e4a4ffc507d092dcfeb0fce99f377c885a1cae61'
-status: 'in-progress'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-3-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      A life completed before Story 3.6 loads with goals.goal_result None, which Story 4.4's ending will read.
+    evidence: |-
+      The goals section defaults on load and goal_check only runs in month 60's continue; no ending reads goal_result until 4.4, so 4.4 must run check on read or handle None.
+    location: >-
+      backend/app/shared/engine/goals.py (goal_result)
+    severity: low
 ---
 
 <intent-contract>
@@ -108,6 +115,40 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- Triage decisions: avgjort uten menneske 2026-12-10 (no frozen-block disagreement was found).
+- verdicts: 29 findings — high 0, medium 0, low 18, false 11, maybe-false 0
+- findings:
+  - `[low]` `[patch]` (a499f83) (blind) Goal 3's month-56 purchase deadline isn't enforced in `check`/`progress`, and an unbought goal 3 after month 56 still fills toward the price — the purchase and its window are Story 5.4's (no purchase exists yet, so `experience_bought` can only become true inside 5.4's window); recorded in `deferred-work.md` for 5.4 with the card's "too late" state.
+  - `[low]` `[patch]` (a499f83) (blind) Month 60 is a December: the BSU deduction books before `goal_check`, so the month-60 card and `goal_result` diverge once tax exists (6.5) — the comment at `after = state` in `money/engine/view.py` now says 6.1 builds `after` as the spine's copy (apply_plan, the December step, rule 8); `deferred-work.md` notes it for 6.1/6.5.
+  - `[false]` `[reject]` (blind) The after-plan mark compares money, not the shown percent — the story's AC ties the mark to having planned payments («Given I have planned payments … shown after those payments and marked … with the figure before them beside it»), not to the percent changing; a plan can't move the BSU.
+  - `[low]` `[reject]` (blind) A partial window is stored but the card still says «Lavest fra januar» — only development data stored before 3.6 can reach it (spine), and a new label branch is more than a direct correction.
+  - `[low]` `[patch]` (a499f83) (blind) The spine's engine row kept the old `check(state, facts, content) → GoalResult(…)` sentence beside the new paragraph, and named neither `store_check` nor `goal_result` — the original sentence is edited in place.
+  - `[low]` `[reject]` (blind) `epic-3-context.md` calls 3.3 done while `sprint-status.yaml` still has 3.3 at review — 3.3 is merged on main (e4a4ffc); this run must not change another story's status, and the context file is the epic's recompiled context, committed with the spec.
+  - `[low]` `[patch]` (a499f83) (blind) T-237 «Nå må du unngå å gå i minus før du fyller 20.» states rule 13 wrongly (it only needs ≥ 0 at 20) — reworded in both libraries and the fixtures.
+  - `[low]` `[reject]` (blind) `GoalResult` for goal 3 has target 0 and loses the price — an explicit decision in this spec (the check's own target); Story 4.4 reads the price from config.
+  - `[low]` `[reject]` (blind) An unknown or missing goal gives `goal_result = None` silently — every start requires `life_goal`, so it can't be reached in play; a raise adds a guard for an unshown state.
+  - `[low]` `[reject]` (blind) Goals 2, 3 and the plan mark have no real-engine frontend fixture — new seed scenarios are more than a direct correction; the engine side is tested on the real library and the component on hand-built cards.
+  - `[low]` `[patch]` (a499f83) (blind) The real-library test skipped goal 2's note — `backend/tests/test_goals.py` now asserts the v1 T-236 sentence with «januar».
+  - `[low]` `[patch]` (a499f83) (edge) Month-60 December BSU deduction before the check — same root cause as the blind month-60 finding; patched there.
+  - `[low]` `[reject]` (edge) Goal 3 unbought shows 100 % while `check` says not reached — this is the story's AC («available money against the experience price until it is bought»); 5.4 adds the buy action and the "can afford" state (noted in `deferred-work.md`).
+  - `[false]` `[reject]` (edge) Goal 2 at 100 % with debt > 0 — `debt()` is the constant 0 until Epic 7, so the trigger can't occur; noted for Epic 7 in `deferred-work.md`.
+  - `[false]` `[reject]` (edge) «Lavest fra januar» shows today's figure when it is below the recorded lowest — that figure *is* the lowest since January (FR-9c: the lowest so far, with this month's after-plan figure, spine AD-4).
+  - `[low]` `[defer]` (edge) A life completed before 3.6 loads with `goal_result` None, which Story 4.4's ending will read — 4.4 isn't built and no ending reads it yet; deferred to 4.4 (frontmatter `deferred`, `deferred-work.md`).
+  - `[low]` `[patch]` (a499f83) (edge) The after-plan progress uses the before-state's facts — today `after = state`; the comment now tells 6.1 to pass the copy's `merged_facts`.
+  - `[false]` `[reject]` (verification-gap, other) The plan mark can show the same percent before and after — same claim as the blind after-plan finding; refuted there.
+  - `[low]` `[reject]` (intent) No real-app test at `/penger`; goals 2, 3 and the plan mark in Vitest use hand-built cards — Playwright is out of scope for this run; same as the blind fixture finding.
+  - `[low]` `[reject]` (intent) Recording over real continues 49-60 is tested only on a test kernel — that kernel runs the real pipeline and `goals.py`; a 60-month real-kernel run adds time for no new path.
+  - `[false]` `[reject]` (intent) «The same function the check after month 60 runs» is two functions — the spine names `progress` and `check` as two functions; they share each goal's measure function, and the month-60 tests show equal measures.
+  - `[false]` `[reject]` (intent) The after-plan mark can't trigger in production — the AC is about Story 6.1's planned payments; the branch is built and tested with a lower after-state, as the intent asks.
+  - `[false]` `[reject]` (intent) Debt is a constant 0 — debt balances don't exist until Epic 7, which the story's Never list excludes.
+  - `[low]` `[patch]` (a499f83) (intent) Goal 3's month-56 deadline isn't checked — same root cause as the blind deadline finding; patched there.
+  - `[false]` `[reject]` (intent) «Upgraded to this schema» has no `STATE_SCHEMA` bump — the section's defaults load an older document, the partial window is inferred, and the spine and epics say so; a bump is in this spec's Never list.
+  - `[false]` `[reject]` (intent) The percent is floored, not just clamped — floor keeps 100 % for a reached target (rule 13: equal counts) and agrees with 5.2's threshold rule; recorded in the spine.
+  - `[false]` `[reject]` (intent) The card sits after the accounts, not below the savings target — the savings target (9.5) doesn't exist; EXPERIENCE's new row records the placement.
+  - `[false]` `[reject]` (intent) The playtest record's net savings at 20 isn't in 3.6's original AC — #299 asks 3.6 to fill it, and the AC is added to 3.6 in `epics.md` in this branch.
+  - `[low]` `[reject]` (intent) `epic-3-context.md` vs `sprint-status.yaml` on 3.3 — same as the blind finding; rejected for the same reason.
+
 ## Design Notes
 
 Detecting the partial window from `lowest is None` at a close after 49 needs no upgrade step: every close from 49 records, so a missing value there can only mean the section was absent when month 49 closed.
@@ -129,3 +170,27 @@ Detecting the partial window from `lowest is None` at a close after 49 needs no 
 - Run only the tests this story touches (the commands above). No docker compose, Playwright or full suite. `test_playtest_export` fails on Windows (#340): ignore it. A missing `.env` is fine.
 - Postgres tests and the view fixtures: a scratch database on the running `lifemode-db-1` container (127.0.0.1:55432; read its credentials from `docker inspect lifemode-db-1`), created for this run and dropped after, never the dev database `lifemode`. If that takes more than a few minutes, leave those tests to CI and say so.
 - Decide open questions yourself from the PRD, spine, UX and ruleset, and record each choice and why in the Spec Change Log (dated 2026-12-10, «avgjort uten menneske 2026-12-10»). Don't stop for questions.
+
+## Auto Run Result
+
+Status: done
+
+**Summary.** Rule 13 is built in the kernel's `goals.py`: `debt` (0 until Epic 7), `available_money`, `net_savings`, the buffer measure, a floored 0-100 `percent`, `record_month_end` (kernel step after each close from month 49, with the partial window inferred from a missing value), `check`/`store_check` (kernel step `goal_check` after month 60, before the ending) and `progress`, in a new kernel section `goals` with defaults (no `STATE_SCHEMA` bump). The bank shows a life-goal card after the accounts: «Livsmål: <mål>» with the percentage, a `role="progressbar"` bar, rows per goal («Spart», «Tilgjengelig» / «Lavest fra januar», «Målet», «Gjeld»), the buffer rule or the bought sentence, and the «Etter planlagte aktiviteter» / «Før planen: N %.» mark from one `after = state` spot Story 6.1 fills. The playtest record stores `net_savings_at_20` when the life completes (#299).
+
+**Files changed (main ones).**
+- `backend/app/shared/engine/{goals,kernel,pipeline,content_model}.py` — rule 13, the section, two kernel steps, the goal text keys and placeholders.
+- `backend/app/features/money/engine/view.py` — `LifeGoalCardView`, `GoalRowView`, `bank.life_goal`.
+- `backend/app/features/playtest/records.py` — net savings at 20.
+- `content/library/{v1,test-v1}/texts/T-230..T-239.yaml`, both `lists.yaml` (placeholders `goal`, `percent`), both fixture files.
+- Tests: `shared/tests/test_goals.py`, `money/tests/test_goals_view.py`, `backend/tests/test_goals.py`, `playtest/tests/test_records.py`, `tests/test_playtest_records.py`; golden `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, the 9 view fixtures.
+- `frontend/src/app/(start)/penger/{LifeGoal.tsx,LifeGoal.test.tsx,Bank.tsx,Bank.module.css,BankStatus.test.tsx}`, `shared/test/fixtures/envelopes.ts`.
+- Docs: `ARCHITECTURE-SPINE.md`, `EXPERIENCE.md`, `epics.md` (the #299 AC and a Built note), `deferred-work.md`, `epic-3-context.md`, `sprint-status.yaml` (3.6 → review).
+
+**Review.** 29 findings: 7 patched (all low; a499f83: T-237 wording, the spine's engine row, the after-plan comment, `deferred-work.md` notes for 5.4/Epic 7/6.1/6.5/4.4, the v1 note assertion), 1 deferred (4.4: a life completed before 3.6 has no `goal_result`), 21 rejected with reasons in the Review Triage Log (11 false, 10 low).
+
+**Follow-up review recommended:** false — only low entries were patched, all documentation or test assertions.
+
+**Verification.** Backend: `pytest` on `app/shared`, `money`, `life`, `phone`, `playtest`, `test_kernel`, `test_content_check`, `test_content_loader`, `tests/test_goals.py` → 1041 passed (one `test_content_loader` case needs DB settings); against a scratch database (`lifemode_s36v`, created and dropped): `test_openapi`, `test_goals`, `test_playtest_records`, `test_seed`, `test_game_api`, `test_isolation`, `test_costs` → 250 passed; `content check` passes; `ruff check`, `ruff format --check`, `lint-imports` pass. Frontend: `typecheck`, `lint`, Vitest on `penger` and `shared` (376 passed), `api:check` in sync. The implementer's full scratch-DB run gave 1884 passed before the fixtures were regenerated; `test_month_p90` failed once on timing and passed on rerun. Not run locally: docker compose, Playwright, the full suite (CI).
+
+**Residual risks.** The seeded lives end with a negative current account until Story 3.4, so their dumped cards show 0 %. The T-230–T-239 texts are drafts. Goal 3 can't be bought until 5.4, so a goal-3 player's bar can reach 100 % without the goal being reached (deferred to 5.4).
+
