@@ -33,6 +33,8 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    ENDING_RULE_ROWS,
+    ENDING_TIP_KEYS,
     EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
     MONEY_ENTRY_KINDS,
@@ -364,6 +366,24 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "status.warn", "Ok"),
     ("ending", "status.bad", "Tungt"),
     ("ending", "note.below_zero", "Minus ved 20."),
+    # The three choices that mattered most (Story 4.5).
+    ("ending", "choices.heading", "Valgene"),
+    ("ending", "line.more", "Med «{option}»: {amount} mer."),
+    ("ending", "line.less", "Med «{option}»: {amount} mindre."),
+    ("ending", "line.skipped", "Uten «{option}»: {amount} mer."),
+    ("ending", "line.group", "Uten {option}: {amount} mer."),
+    ("ending", "line.debt", "Renter {amount}."),
+    ("ending", "line.none", "Ingen pengeforskjell."),
+    ("ending", "line.wellbeing", "Med «{option}»: trivsel {points}."),
+    ("ending", "line.group_wellbeing", "Trivsel {points}."),
+    ("ending", "amount.wellbeing", "Trivsel {points}"),
+    ("ending", "tip.wellbeing", "Tips trivsel."),
+    ("ending", "tip.activities", "Tips aktiviteter."),
+    ("ending", "tip.cost", "Tips kostnad."),
+    ("ending", "tip.gain", "Tips gevinst."),
+    *(("ending", f"rule_name.{row}", f"Regel {row}") for row in ENDING_RULE_ROWS),
+    *(("ending", f"rule.{row}", f"Linje {row}.") for row in ENDING_RULE_ROWS),
+    *(("ending", key, f"Tips {key}.") for key in ENDING_TIP_KEYS),
 ]
 
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.

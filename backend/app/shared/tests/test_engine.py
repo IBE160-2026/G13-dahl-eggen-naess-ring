@@ -14,7 +14,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.actions import ActionModel, StartAction
-from app.shared.engine.choices import ChoiceRecord, record_choice
+from app.shared.engine.choices import ChoiceRecord, ChoicesSection, record_choice
 from app.shared.engine.content_model import EffectParams, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -709,3 +709,22 @@ def test_the_hubs_sentence_stands_only_without_chips(
 ) -> None:
     chips = [HubChipView(kind="wage", amount=8452, text="+8 452 kr lønn", sheet=None)]
     assert _hub(month, chips if with_chips else [], status).summary == summary
+
+
+def test_an_activity_record_keeps_its_kind_and_isnt_the_months_choice() -> None:
+    """Story 4.5 prepares the `activity` record (Story 6.2 records them): it names its
+    activity kind, which FR-42 groups by, and never closes the month's event."""
+    state = _state(_kernel())
+    core = section(state, GameCore).model_copy(update={"status": "active", "current_month": 4})
+    state = with_section(state, core)
+    state = with_section(state, SelectionSection(month=4, event=StoredItem(id="E-004", version=1)))
+    choice = {"month": 4, "event_id": "concert", "event_version": 1, "option": 0}
+    state, seq = record_choice(
+        state, **choice, stress=0, social=8, kind="activity", activity_kind="concerts"
+    )
+    record = section(state, ChoicesSection).records[-1]
+    assert (record.seq, record.kind, record.activity_kind) == (seq, "activity", "concerts")
+    assert open_event(state) is not None
+    # A record stored before Story 4.5 has no activity kind.
+    stored = {"seq": 1, "month": 1, "event_id": "E-000", "event_version": 1, "option": 0}
+    assert ChoiceRecord.model_validate(stored | {"stress": 0, "social": 0}).activity_kind is None

@@ -15,7 +15,8 @@ Story 2.5): the kind is in `lists.yaml`, the kernel has its handler, and the par
 validate against the handler's `ParamModel`. The checked event holds the typed params.
 `lists.yaml` itself fails when a listed kind has no handler, or its handler belongs to
 another slice than the one listed. With an empty table every effect fails, so a caller
-that forgets the kernel can't let an effect through.
+that forgets the kernel can't let an effect through. Story 4.5: every mechanism `lists.yaml`
+lists is one of the ten the ending's tips are written for (`MECHANISMS`).
 
 A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.yaml`, and
 its texts are shown as written, so they hold no placeholder. `room_errors` is the
@@ -61,6 +62,7 @@ from app.shared.engine.content_model import (
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
     GOAL_THRESHOLDS,
+    MECHANISMS,
     NO_LK20,
     REQUIRED_TEXT_KEYS,
     AnyEvent,
@@ -296,6 +298,16 @@ def _effect_rule_errors(event: Event) -> list[str]:
             else:
                 seen[key] = j
     return errors
+
+
+def _mechanism_list_errors(lists: Lists) -> list[str]:
+    """Each listed mechanism is one of the ten the ending's tips are written for (FR-42)."""
+    return [
+        f"mechanisms[{index}]: {mechanism!r} isn't one of the ten mechanisms the ending's "
+        f"tips are written for"
+        for index, mechanism in enumerate(lists.mechanisms)
+        if mechanism not in MECHANISMS
+    ]
 
 
 def _effect_kinds_list_errors(lists: Lists, effects: EffectHandlers) -> list[str]:
@@ -969,6 +981,7 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
     elif isinstance(item, Lists):
         errors += _text_errors(item, item)
         errors += _effect_kinds_list_errors(item, ctx.effects)
+        errors += _mechanism_list_errors(item)
     elif isinstance(item, TextItem):
         errors += _text_item_errors(item, ctx.texts)
         errors += _text_errors(item, ctx.lists)
