@@ -92,6 +92,7 @@ row hub_month order=30 owner=money app.features.money.engine.view.build_interest
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
+row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_row
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
