@@ -98,7 +98,7 @@ from app.shared.engine.content_model import (
     SpendingLevel,
 )
 from app.shared.engine.context import ViewContext
-from app.shared.engine.costs import EverydayCost, first_stop_month, stoppable_in
+from app.shared.engine.costs import EverydayCost, first_stop_month, running_in, stoppable_in
 from app.shared.engine.format import (
     format_kroner,
     format_month,
@@ -107,7 +107,7 @@ from app.shared.engine.format import (
     render,
 )
 from app.shared.engine.ledger import CHOICE, Account, LedgerEntry, LedgerSection, entry_id
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import HubChipView, InterestSheetView, MonthSummaryRow, YearMoneyRow
 
 MONEY_TEXTS = "money"
@@ -133,6 +133,9 @@ NO_WAGE_NOTE = "Du har ingen lønn ennå, så du bruker ingenting."
 # Why an everyday cost's «Stopp» is locked while binding is left: the month it may be
 # stopped in (Story 3.3).
 BINDING_REASON = "Bindingstiden varer ut {month}."
+# Month 60 (FR-49): a spending level or a cost stop lands next month, which never comes, so
+# both are locked with this reason (the turn lock still wins).
+LOCKED_LAST_MONTH = "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."
 SPENDING_LEVELS: tuple[SpendingLevel, ...] = ("low", "normal", "high")
 # The month summary's row ids (`hub_summary`, Story 3.3).
 SPENDING_ROW_ID = "money.spending"
@@ -368,6 +371,17 @@ def _turn_lock(active: bool, set_up: bool) -> str | None:
     return None
 
 
+def _next_month_lock(state: BaseModel, active: bool, set_up: bool) -> str | None:
+    """Why an action that lands next month can't be sent: the turn lock, else month 60's
+    (FR-49: it would have no effect)."""
+    turn = _turn_lock(active, set_up)
+    if turn is not None:
+        return turn
+    if section(state, GameCore).current_month >= LAST_MONTH:
+        return LOCKED_LAST_MONTH
+    return None
+
+
 def _locked_reason(active: bool, set_up: bool, most: int) -> str | None:
     """Why no amount can be sent from a source holding `most`, or None."""
     turn = _turn_lock(active, set_up)
@@ -558,7 +572,7 @@ def _spending(
             )
         )
     applies_from = None
-    if record.chosen is not None:
+    if record.chosen is not None and turn is None:
         start_year = config.figures.start_year.value
         name = format_month(month + 1, open_month=month, start_year=start_year)
         applies_from = APPLIES_FROM.format(month=name)
@@ -600,7 +614,7 @@ def _everyday_costs(
             stop_locked_reason=_stop_locked_reason(cost, month, start_year, turn),
         )
         for cost in everyday_costs(vctx.facts)
-        if cost.stopped_month is None
+        if running_in(cost, month)
     ]
 
 
@@ -645,8 +659,10 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         directions=directions,
         bsu_withdraw=_bsu_withdraw(state, library, active, set_up),
         bsu_note=_bsu_note(state, library),
-        spending=_spending(vctx, state, library, config, _turn_lock(active, set_up)),
-        everyday_costs=_everyday_costs(vctx, state, library, config, _turn_lock(active, set_up)),
+        spending=_spending(vctx, state, library, config, _next_month_lock(state, active, set_up)),
+        everyday_costs=_everyday_costs(
+            vctx, state, library, config, _next_month_lock(state, active, set_up)
+        ),
     )
 
 

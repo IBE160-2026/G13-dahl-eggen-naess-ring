@@ -28,6 +28,8 @@ import {
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   BSU_TEXTS,
+  LAST_MONTH_LOCK,
+  LAST_MONTH_VIEW,
   LATE_COSTS,
   SPENDING_TEXTS,
   bank,
@@ -1149,6 +1151,27 @@ describe("/penger, spending (Story 3.3)", () => {
     expect(radio("Vanlig").closest("label")).toHaveTextContent("Dette bruker du nå");
   });
 
+  it("while a pick saves, «Flytt» keeps its label and is locked, not «Lagrer …»", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(WAGE_VIEW));
+    await user.type(field(), "100");
+    await user.click(radio("Mye"));
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Lagrer …" })).toBeNull();
+    await user.click(flytt());
+    expect(postAction).toHaveBeenCalledOnce();
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(picked("high"), { result: { result_id: null, replayed: false } }),
+      }),
+    );
+    expect(flytt()).not.toHaveAttribute("aria-disabled");
+  });
+
   it("offline: the radios are locked, described by the bar, and send nothing", async () => {
     const user = userEvent.setup();
     await showBank(envelope(WAGE_VIEW));
@@ -1168,6 +1191,21 @@ describe("/penger, spending (Story 3.3)", () => {
         window.dispatchEvent(new Event("online"));
       });
     }
+  });
+
+  it("month 60: the radios and every «Stopp» are locked, since a change would have no effect", async () => {
+    const user = userEvent.setup();
+    expect(LAST_MONTH_LOCK).toMatch(/^Siste måned\./);
+    await showBank(envelope(LAST_MONTH_VIEW));
+    expect(radio("Mye")).toHaveAttribute("aria-disabled", "true");
+    expect(radio("Mye")).toHaveAccessibleDescription(LAST_MONTH_LOCK);
+    const region = within(screen.getByRole("region", { name: "Utgifter hver måned" }));
+    for (const stop of region.getAllByRole("button")) {
+      expect(stop).toHaveAttribute("aria-disabled", "true");
+      expect(stop).toHaveAccessibleDescription(LAST_MONTH_LOCK);
+    }
+    await user.click(radio("Mye"));
+    expect(postAction).not.toHaveBeenCalled();
   });
 
   it("a finished life: the radios are locked with the engine's reason", async () => {
@@ -1240,9 +1278,33 @@ describe("/penger, everyday costs (Story 3.3)", () => {
     );
   });
 
+  it("stopping the last cost removes the section and moves focus to the month's heading", async () => {
+    const user = userEvent.setup();
+    const [only] = LATE_COSTS;
+    const one: PlayerView = { ...HUB_VIEW, bank: withCosts(BANK, [only]) };
+    const none: PlayerView = {
+      ...one,
+      state_version: one.state_version + 1,
+      bank: withCosts(BANK, []),
+    };
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(none, { result: { result_id: null, replayed: false } }),
+    });
+    await showBank(envelope(one));
+    await user.click(costs().getByRole("button", { name: `Stopp ${only.title}` }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Utgifter hver måned" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 2, name: "Januar" })).toHaveFocus(),
+    );
+    expect(announce).toHaveBeenCalledWith(costStoppedMessage(only.title));
+  });
+
   it("a refused stop shows the server's message in the chrome line and keeps the cost", async () => {
     const user = userEvent.setup();
-    const message = "Denne utgiften er allerede stoppet.";
+    const message = "Denne utgiften er stoppet eller finnes ikke.";
     postAction.mockResolvedValue(refused("cost_not_running", COSTS_VIEW, message));
     await showBank(envelope(COSTS_VIEW));
     await user.click(costs().getByRole("button", { name: `Stopp ${LATE_COSTS[0].title}` }));

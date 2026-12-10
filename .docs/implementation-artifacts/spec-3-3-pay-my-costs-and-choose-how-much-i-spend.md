@@ -3,7 +3,7 @@ title: 'Story 3.3: Pay my costs and choose how much I spend'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '50191364f4cd9c1be11c02daa26b83fe3de467bc'
-status: 'in-progress'
+status: 'in-review'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -120,6 +120,9 @@ deferred: []
 - Given any month of the WE 15 run and the seeded runs, when each month closes, then AD-9's totals invariant still holds with negative balances.
 
 ## Spec Change Log
+
+- 2026-12-10, month 60 (FR-49): a spending level and a cost stop land next month, which never comes after month 60, so in the last month the bank locks the spending cards and every «Stopp» with one engine constant, «Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.», and shows no «Gjelder fra …». A finished life or the setup still wins with its own reason. avgjort uten menneske 2026-12-10
+- 2026-12-10, a cost isn't running before its `from_month`: `stoppable_in` also requires `from_month ≤ month`, so `stop_cost` in the pick month is `cost_not_running`, and the bank lists only costs with `from_month ≤` the open month that aren't stopped. A cost with no binding is thus charged at least once, the month after the choice, as the epics say. The `cost_not_running` message is now «Denne utgiften er stoppet eller finnes ikke.», since it also answers an id that never existed. avgjort uten menneske 2026-12-10
 
 - 2026-12-10, text keys: the content model allows at most two key segments (`TextItem.key`), so the spending keys are `spending.{low,normal,high}` (T-192–T-194) and `examples.{level}_{young|adult}` (T-195–T-200), not `spending.level.*` and `spending.examples.*.*`. Same texts, same IDs.
 - 2026-12-10, transfer and BSU range: with costs the current account can be below 0, and the transfer's and the BSU deposit's `max` would turn negative in the range hint. Both are clamped at 0 (`transfer_max`, `deposit_max`), so the direction is locked with the empty-source reason, as at 0.

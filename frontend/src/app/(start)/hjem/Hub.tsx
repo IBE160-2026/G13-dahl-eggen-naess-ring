@@ -160,7 +160,8 @@ export function Hub({
             })}
           </div>
         )}
-        <MonthSummary rows={hub.month_summary} />
+        {/* Keyed by the open month: a new month's summary starts closed. */}
+        <MonthSummary key={view.calendar?.month} rows={hub.month_summary} />
       </section>
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}

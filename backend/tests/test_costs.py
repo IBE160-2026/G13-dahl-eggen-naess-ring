@@ -9,18 +9,23 @@ nothing is spent here.
 """
 
 import uuid
+from collections.abc import Mapping
 from typing import Any
+
+import pytest
 
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.costs import StopCostAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
+from app.features.life.engine.section import LifeSection
 from app.registry import build_kernel
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.draws import DrawStore, pengegave_key
-from app.shared.engine.ledger import LedgerSection, system_cause
+from app.shared.engine.ledger import LedgerSection, flow_total, system_cause
 from app.shared.engine.pipeline import apply
+from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import content_set, with_event
@@ -51,13 +56,32 @@ def _saved_gift(gift: int = 10_000) -> Any:
     return _apply(state, GiftChoiceAction(type="gift_choice", option=0))
 
 
+def _net(totals: Mapping[str, Mapping[str, int]]) -> int:
+    """A month's totals as money in minus money out: in − tax − out + interest earned −
+    interest charged. `internal` moves stay between the player's own accounts."""
+    interest = totals.get("interest", {})
+    return (
+        flow_total(totals, "in")
+        - flow_total(totals, "tax")
+        - flow_total(totals, "out")
+        + interest.get("earned", 0)
+        - interest.get("charged", 0)
+    )
+
+
 def _invariant(state: Any) -> None:
-    """AD-9 with negative balances: each balance's parts sum to max(amount, 0), the
-    month's in minus out is the change in the accounts, and every cause links."""
+    """AD-9 with negative balances: each balance's parts sum to max(amount, 0), every
+    cause links, and the totals hold. Every balance starts at 0, so current + savings +
+    BSU is the sum of every month's net flow: the closed months' totals plus the open
+    month's running ones (once the open month is closed, its totals are in `closed`)."""
     book = section(state, LedgerSection)
     for balance in (book.current, book.savings, book.bsu):
         assert sum(balance.parts.values()) == max(balance.amount, 0)
     assert cause_link_errors(state) == []
+    net = sum(_net(closed.totals) for closed in book.closed)
+    if not book.closed or book.closed[-1].month != book.month:
+        net += _net(book.totals)
+    assert book.current.amount + book.savings.amount + book.bsu.amount == net
 
 
 def _step(state: Any) -> Any:
@@ -115,11 +139,19 @@ def test_an_option_cost_is_charged_from_next_month_and_stops_from_the_bank() -> 
     state = _play_to(_saved_gift(), 5)
     state = with_event(state, "E-001")
     state = _apply(state, EventChoiceAction(type="event_choice", option=0))
-    (cost,) = _view(state).bank.everyday_costs
-    assert (cost.title, cost.amount, cost.stop_locked_reason) == ("Hendelse E-001", 139, None)
+    _invariant(state)
+    # Not running before its first charge: not in the bank, and a stop is refused.
+    assert _view(state).bank.everyday_costs == []
+    (stored,) = section(state, LifeSection).costs
+    with pytest.raises(ActionRefused) as refused:
+        _apply(state, StopCostAction(type="stop_cost", cost=stored.cause))
+    assert refused.value.code == "cost_not_running"
     assert _costs(state) == []
     state = _apply(state, ContinueAction(type="continue", plan_version=0))
+    _invariant(state)
     assert section(state, GameCore).current_month == 6
+    (cost,) = _view(state).bank.everyday_costs
+    assert (cost.title, cost.amount, cost.stop_locked_reason) == ("Hendelse E-001", 139, None)
     assert _costs(state) == [(cost.id, 139)]
     assert section(state, LedgerSection).choice_money[cost.id] == -139
     summary = _view(state).hub.month_summary

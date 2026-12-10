@@ -259,9 +259,15 @@ export function withBsu(
 type Spending = BankPart["spending"];
 type Level = Spending["levels"][number]["level"];
 
+/** The engine's lock in month 60 (FR-49): a change there would land in a month that never
+ *  comes (ci-siste, Story 3.3). */
+export const LAST_MONTH_LOCK = LAST_MONTH_VIEW.bank!.spending.locked_reason!;
+
 /** The running everyday costs at month 60 (ci-siste, Story 3.3): four event options, none
- *  bound any more. */
-export const LATE_COSTS: BankPart["everyday_costs"] = LAST_MONTH_VIEW.bank!.everyday_costs;
+ *  bound any more, here open to stop as in an earlier month (month 60 locks them). */
+export const LATE_COSTS: BankPart["everyday_costs"] = LAST_MONTH_VIEW.bank!.everyday_costs.map(
+  (cost) => ({ ...cost, stop_locked_reason: null }),
+);
 
 /** The engine's spending texts for a month with a wage (library v1, Story 3.3); no seed
  *  user has a wage before Epic 6. */

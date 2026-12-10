@@ -107,7 +107,7 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.bsu_closed: "BSU-en er avsluttet.",
     ErrorCode.no_bsu: "Du har ingen BSU å ta ut.",
     # Story 3.3 (rule 14): stopping an everyday cost, shown as a chrome line.
-    ErrorCode.cost_not_running: "Denne utgiften er allerede stoppet.",
+    ErrorCode.cost_not_running: "Denne utgiften er stoppet eller finnes ikke.",
     ErrorCode.cost_bound: "Bindingstiden er ikke over ennå, så du kan ikke stoppe utgiften.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",

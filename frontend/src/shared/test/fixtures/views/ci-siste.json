@@ -133,28 +133,28 @@
         "amount": 637,
         "amount_text": "637 kr",
         "id": "choice:5",
-        "stop_locked_reason": null,
+        "stop_locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
         "title": "Kantina eller matpakke"
       },
       {
         "amount": 139,
         "amount_text": "139 kr",
         "id": "choice:7",
-        "stop_locked_reason": null,
+        "stop_locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
         "title": "Musikk uten reklame"
       },
       {
         "amount": 349,
         "amount_text": "349 kr",
         "id": "choice:8",
-        "stop_locked_reason": null,
+        "stop_locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
         "title": "Treningssenter med binding"
       },
       {
         "amount": 119,
         "amount_text": "119 kr",
         "id": "choice:10",
-        "stop_locked_reason": null,
+        "stop_locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
         "title": "Seriekveld"
       }
     ],
@@ -189,7 +189,7 @@
           "name": "Mye"
         }
       ],
-      "locked_reason": null,
+      "locked_reason": "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
       "note": "Du har ingen lønn ennå, så du bruker ingenting."
     }
   },

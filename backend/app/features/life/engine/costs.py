@@ -7,11 +7,12 @@ and the `everyday_costs` fact. Pure.
 the starting choice's cause key (`choice:<seq>`).
 
 `stop_cost{cost}` stops a running cost from the bank. It refuses, in this order (NFR-7):
-`wrong_step` while the start's setup is open, `cost_not_running` when no cost has that id
-or it is already stopped, and `cost_bound` while binding is left (the cost may be stopped
-from `from_month + binding_months − 1`). It sets `stopped_month` to the open month, so the
-month's charge stays and none follows; the action's effect starts next month. A stop is no
-choice: it records nothing in `choices` and changes no wellbeing.
+`wrong_step` while the start's setup is open, `cost_not_running` when no cost has that id,
+it is already stopped, or it isn't charged yet (before its `from_month`, so a cost is
+always charged once after the choice), and `cost_bound` while binding is left (the cost
+may be stopped from `from_month + binding_months − 1`). It sets `stopped_month` to the
+open month, so the month's charge stays and none follows; the action's effect starts next
+month. A stop is no choice: it records nothing in `choices` and changes no wellbeing.
 """
 
 from typing import Literal
@@ -21,7 +22,7 @@ from pydantic import BaseModel
 from app.features.life.engine.section import LifeSection, RecurringCost
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.context import KernelContext
-from app.shared.engine.costs import EverydayCost, stoppable_in
+from app.shared.engine.costs import EverydayCost, running_in, stoppable_in
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, section, with_section
 
@@ -54,17 +55,17 @@ def apply_stop_cost[S: BaseModel](state: S, action: StopCostAction, ctx: KernelC
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     life = section(state, LifeSection)
+    month = section(state, GameCore).current_month
     index = next(
         (
             i
             for i, cost in enumerate(life.costs)
-            if cost.cause == action.cost and cost.stopped_month is None
+            if cost.cause == action.cost and running_in(everyday_cost(cost), month)
         ),
         None,
     )
     if index is None:
         raise ActionRefused("cost_not_running")
-    month = section(state, GameCore).current_month
     if not stoppable_in(everyday_cost(life.costs[index]), month):
         raise ActionRefused("cost_bound")
     costs = list(life.costs)

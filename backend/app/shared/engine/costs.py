@@ -40,6 +40,13 @@ def first_stop_month(cost: EverydayCost) -> int:
     return cost.from_month + cost.binding_months - 1
 
 
+def running_in(cost: EverydayCost, month: int) -> bool:
+    """Whether the cost is running in `month`: charged from its `from_month` on (the month
+    after the choice) and not stopped. Before `from_month` it isn't running yet."""
+    return cost.stopped_month is None and cost.from_month <= month
+
+
 def stoppable_in(cost: EverydayCost, month: int) -> bool:
-    """Whether the cost is running (not stopped) and no binding is left in `month`."""
-    return cost.stopped_month is None and month >= first_stop_month(cost)
+    """Whether the cost is running in `month` and no binding is left. A cost is never
+    stoppable before its first charge, so the choice's cost is charged at least once."""
+    return running_in(cost, month) and month >= first_stop_month(cost)

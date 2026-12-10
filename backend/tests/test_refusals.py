@@ -41,7 +41,7 @@ def test_the_cost_stop_refusals_are_turn_refusals_with_their_texts() -> None:
     """Story 3.3: a cost that isn't running and a cost still bound are turn refusals (409)
     shown as a chrome line."""
     assert (REFUSALS["cost_not_running"], REFUSALS["cost_bound"]) == ("turn", "turn")
-    assert MESSAGES[ErrorCode.cost_not_running] == "Denne utgiften er allerede stoppet."
+    assert MESSAGES[ErrorCode.cost_not_running] == "Denne utgiften er stoppet eller finnes ikke."
     assert MESSAGES[ErrorCode.cost_bound] == (
         "Bindingstiden er ikke over ennå, så du kan ikke stoppe utgiften."
     )

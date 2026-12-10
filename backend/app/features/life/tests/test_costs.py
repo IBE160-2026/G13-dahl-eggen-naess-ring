@@ -112,6 +112,16 @@ def test_a_cost_that_isnt_running_is_refused(cost: str) -> None:
     assert _refusal(kernel, state, cost) == "cost_not_running"
 
 
+def test_a_cost_cant_be_stopped_in_the_month_it_was_picked() -> None:
+    # Picked in month 8, so charged from 9; with no binding its first stop month is 8, but
+    # it isn't running yet, so it can't be stopped before it is charged once.
+    kernel = _kernel()
+    state = _with_costs(_started(kernel), 8, _cost(from_month=9))
+    assert _refusal(kernel, state) == "cost_not_running"
+    next_month = _with_costs(state, 9, _cost(from_month=9))
+    assert section(_stop(kernel, next_month), LifeSection).costs[0].stopped_month == 9
+
+
 def test_a_cost_stopped_once_cant_be_stopped_again() -> None:
     kernel = _kernel()
     state = _stop(kernel, _with_costs(_started(kernel), 8, _cost()))

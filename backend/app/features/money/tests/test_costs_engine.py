@@ -459,11 +459,44 @@ def test_a_cost_whose_binding_ends_this_year_names_the_month_only() -> None:
 
 
 def test_the_cost_list_is_locked_on_a_finished_life() -> None:
-    state = _with_choice(_started(current=100, costs=(_cost(),)))
+    state = _at(_with_choice(_started(current=100, costs=(_cost(),))), 6)
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     (cost,) = _bank(state).everyday_costs
     assert cost.stop_locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+
+
+def test_a_cost_picked_this_month_is_not_listed_until_it_is_charged() -> None:
+    # Picked in month 5 with no binding: charged from 6, so it isn't running in 5 and
+    # has no «Stopp» before it is charged once.
+    state = _with_choice(_started(current=100, costs=(_cost(from_month=6),)))
+    assert _bank(_at(state, 5)).everyday_costs == []
+    assert [c.id for c in _bank(_at(state, 6)).everyday_costs] == ["choice:1"]
+
+
+def test_in_the_last_month_spending_and_stop_are_locked_since_they_would_have_no_effect() -> None:
+    # FR-49: both land next month, which never comes after month 60.
+    reason = "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."
+    state = _with_choice(_started(current=100, wage=10_000, costs=(_cost(),)))
+    state = _level(_at(state, 60), "high")
+    bank = _bank(state)
+    assert bank.spending.locked_reason == reason
+    assert bank.spending.applies_from is None
+    assert [c.stop_locked_reason for c in bank.everyday_costs] == [reason]
+    # Month 59 is still open for both.
+    earlier = _bank(_level(_at(_with_choice(_started(current=100, costs=(_cost(),))), 59), "high"))
+    assert earlier.spending.locked_reason is None
+    assert earlier.spending.applies_from == "Gjelder fra desember"
+    assert [c.stop_locked_reason for c in earlier.everyday_costs] == [None]
+
+
+def test_a_finished_life_wins_over_the_last_month_lock() -> None:
+    state = _at(_with_choice(_started(current=100, costs=(_cost(),))), 60)
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"status": "completed"}))
+    bank = _bank(state)
+    assert bank.spending.locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+    assert [c.stop_locked_reason for c in bank.everyday_costs] == [bank.spending.locked_reason]
 
 
 def test_the_bills_have_their_own_transaction_kinds() -> None:

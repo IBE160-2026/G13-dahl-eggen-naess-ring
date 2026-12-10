@@ -90,4 +90,23 @@ describe("MonthSummary", () => {
     );
     expect(screen.queryByRole("button", { name: SUMMARY_LABEL })).toBeNull();
   });
+
+  it("starts closed again when the month changes without Hjem remounting", async () => {
+    const hub = { ...HUB_VIEW.hub!, month_summary: MONTH_37 };
+    const { rerender } = render(
+      <Hub view={HUB_VIEW} hub={hub} pendingAction={null} offline={false} chrome={null} />,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: SUMMARY_LABEL }));
+    expect(screen.getByRole("button", { name: SUMMARY_LABEL })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const calendar = HUB_VIEW.calendar!;
+    const next: PlayerView = { ...HUB_VIEW, calendar: { ...calendar, month: calendar.month + 1 } };
+    rerender(<Hub view={next} hub={hub} pendingAction={null} offline={false} chrome={null} />);
+    expect(screen.getByRole("button", { name: SUMMARY_LABEL })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
 });
