@@ -1,10 +1,10 @@
 # Epic 4 Context: Året, slutten og et nytt liv
 
-<!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
+<!-- Generated from planning artifacts. Regenerate with compile-epic-context if planning docs change. -->
 
 ## Goal
 
-A player gets a year end each December that sums up the year and teases what comes next, gets a short recap when returning after a break, reaches exactly one of four endings at 20 (loss, real win, hollow win, goal not reached) with the three choices that mattered most and what another choice would have given, and can start a new life from 15, after the ending or before it. This epic closes the game loop: month-by-month play becomes sessions with a natural stopping point and a finished life the player can learn from and replay. Later epics add rows to these surfaces (messages, boomerang hints, planned activities, tax) without `year` importing them.
+Close the game loop. Each December the player gets a year end that sums up the year and teases what comes next. After a break they get a short recap. At 20, after month 60, they reach exactly one of four endings (loss, real win, hollow win, goal not reached), see the three choices that mattered most and what another choice would have given, and can start a new life from 15, either after the ending or before it. This turns month-by-month play into sessions with natural stopping points and a finished life the player can learn from and replay. Later epics add rows to these surfaces (messages, follow-up hints, planned activities, tax) without `year` importing their slices.
 
 ## Stories
 
@@ -17,38 +17,103 @@ A player gets a year end each December that sums up the year and teases what com
 
 ## Requirements & Constraints
 
-- **Year end (Core):** shows in December once its event or crisis is done; the year's money, tax (or «0 kr» with why), expected BSU deduction when there is a BSU, what changed, the year's average wellbeing against the trivselsmål. Nothing locks the player out; «Fortsett» or «Ferdig for nå» (back to hub with a "everything is saved" line).
-- **Teaser (one rule, used by year end and recap):** names the next age unlock with its price; if none, hints at an open boomerang pair; from month 55, with nothing left to unlock, points to the ending at 20. Ages and prices come from the age unlock table, which becomes config in this epic.
-- **Recap (Extension):** after login, completed reset, or opening the game ≥ `recap_threshold` (1 h, settings) after the last action; same content however long the break; game exactly as left (no interest, events or messages ran, planned activities stay). Never during setup (would reveal the pengegave). After the ending, the ending shows instead of a recap.
-- **Endings, checked in order after month 60:** (1) loss: a rule 8 trigger true at the end of month 59 is still true at the end of month 60; (2) real win: goal reached and ending wellbeing ≥ threshold; (3) hollow win: goal reached, below threshold; (4) goal not reached, never framed as failure, with general advice. Every end state gives exactly one ending; exactly at threshold/target counts as reached. A trigger first true at month 60's end is not a loss but is named in the summary; month 60's opening check only decides whether it's a crisis month. Minimum missed in 58 and 59 and paid in 60 is not a loss.
-- **Goals (rule 13), checked once after month 60:** save ≥ NOK 100,000 net savings (current + savings + BSU − debt); debt-free with buffer (available money = current + savings − debt ≥ NOK 30,000 at the end of each of months 49-60, and zero debt at 20 incl. family loans and payment plans; BSU not counted); experience bought by end of month 56 and available money ≥ 0 at 20. Targets are config. Belongings don't count. Ending wellbeing = average of months 19-60, rounded half-up.
-- **Ending summary:** up to three choices ranked by absolute kroner effect (sum of linked money effects; own-account transfers, taking a loan and paying debt count zero, their interest counts); ties by month then confirmation order; choices with no kroner effect aren't ranked. Same-kind applied activities rank as one group from the first one; a single activity is never ranked (grouping can be cut). Hollow win: the choice that lowered wellbeing most takes third place if not already shown, else the largest system cause. Wages/system causes are never ranked.
-- **"If you had chosen differently" line:** debt cost (interest linked to a card/loan choice); else money kept: difference to the option in the same event with the most different direct kroner effect, grown with savings interest from the month after the choice to the 20th birthday, worded «… kr mer …» or «… kr mindre …» by sign with a positive amount (NOK 15,000 of the pengegave → 17 270 kr); else pre-written text plus the stored wellbeing difference; a difference of 0 uses the text. Activity groups: cost grown with interest plus linked card interest, plus summed wellbeing effect. No line re-runs months; only shown choices open; the game never shows a figure the engine didn't compute.
-- **Play again / end early:** a new life starts at 15 with a new goal and new pengegave; nothing carries over except the account's seen disclosures. One playthrough in progress per account; a start while one is active is refused. End early (menu «Nytt liv», confirmed) sets `ended`, can't be resumed, has no ending, and is refused during setup steps. A `completed` life stays read-only until a new start or account deletion.
-- **Tone:** endings state consequences without scolding; free time is never framed as wasted money.
+- **Year end and recap (built in 4.1-4.3):** nothing locks the player out. The teaser follows one rule: name the next age unlock with its price. If there is none, hint at an open follow-up pair. From month 55, with nothing left to unlock, point to the ending at 20. The recap never shows during setup (it would reveal the pengegave). After the ending, the ending shows instead of a recap.
+- **Endings, checked in this order after month 60:**
+  1. Loss: a rule 8 trigger that was true at the end of month 59 is still true at the end of month 60.
+  2. Real win: the goal is reached and ending wellbeing is at or above the threshold.
+  3. Hollow win: the goal is reached but ending wellbeing is below the threshold.
+  4. Goal not reached: never framed as failure, with general advice.
+
+  Every end state gives exactly one ending. A value exactly at the threshold, or a goal measure exactly at its target, counts as reached. Only the two month-ends count: the check when month 60 opens decides only whether it is a crisis month. A trigger first true at the end of month 60 is not a loss, but the summary names it. A trigger true at month 60's end that wasn't true at month 59's end gives no loss, even if another trigger was true at month 59's end. A minimum missed in months 58 and 59 and paid in month 60 is not a loss.
+- **Rule 8 triggers:**
+  - the current account is below 0
+  - the card minimum has been missed two months in a row and the overdue amount is unpaid
+  - debt is above the larger of 3 × the average wage of the last three months and NOK 5,000
+
+  Card and debt data arrive with Epic 7, so loss tests use prepared states until then.
+- **Goals (rule 13), checked once after month 60:**
+  - Net savings ≥ NOK 100,000, where net savings = current + savings + BSU − debt.
+  - Debt-free with a buffer: available money (current + savings − debt) ≥ NOK 30,000 at the end of each of months 49-60, and zero debt at 20, family loans and payment plans included. BSU doesn't count.
+  - The experience bought by the end of month 56, with available money ≥ 0 at 20.
+
+  Targets are config, and belongings don't count. Ending wellbeing is the average of months 19-60, rounded half up (49.5 shows as 50) before it is banded.
+- **Ending summary:**
+  - Up to three choices, ranked by the absolute size of their kroner effect (the sum of the money effects linked to them). Own-account transfers, taking a loan and paying down debt count as zero, but their interest counts.
+  - Ties go to the earliest choice by month, then confirmation order. Choices with no kroner effect aren't ranked. Wages and other system causes are never ranked.
+  - Applied activities of the same kind rank as one group, counted from the first one. A single activity is never ranked. Grouping can be cut.
+  - Hollow win: the choice that lowered wellbeing most takes third place if it isn't already shown, or the largest system cause if no choice lowered wellbeing.
+  - Only the shown choices can be opened.
+- **"If you had chosen differently" line, first match:**
+  1. Debt cost: the interest linked to a card or loan choice.
+  2. Money kept: the difference to the option in the same event whose direct kroner effect differs most from the chosen one (ties go to the option listed first), grown with savings interest from the month after the choice to the 20th birthday. «… kr mer …» or «… kr mindre …» by the sign, always with a positive amount. Example: NOK 15,000 of the pengegave → 17 270 kr.
+  3. Otherwise, or when the difference is 0: a pre-written text plus the stored wellbeing difference.
+
+  For an activity group, the line shows the group's cost grown with interest, plus linked card interest, plus its summed wellbeing effect. No line re-runs months, and the game never shows a figure the engine didn't compute.
+- **New life and ending early:**
+  - A new life starts at 15 with a new goal and a new pengegave. Nothing carries over except the account's seen disclosures.
+  - An account has at most one life in progress, and a start while one is active is refused.
+  - Ending early (menu «Nytt liv», confirmed) sets `ended`. It can't be resumed, has no ending, and is refused during the setup steps.
+  - A `completed` life stays read-only until a new start or account deletion.
+- **Tone:** endings state consequences without scolding, and free time is never framed as wasted money.
 
 ## Technical Decisions
 
-- **Slices:** `year` holds year end, recap, ending, summary and play-again screen. Kernel (`shared/engine`): `unlocks.py` (age unlock table), `triggers.py` (rule 8, keeps triggers true at each month end for the loss check), `goals.py` (`goals.check` stores `state.goal_result`; `record_month_end` from month 49), the end-early and play-again actions. `year` never imports `phone`, `work` or other slices.
-- **After month 60:** continue runs the plan, rule 8, `close_month(60)`, then the kernel's `goals.check`, then the `ending` month-step slot (`year`'s handler, receives month = 60) which stores the ending in `year`'s section; the kernel's continue sets `completed`. The view's `hub.continue_label` reads «Se hvordan det gikk» in month 60.
-- **Extension points:** the year end, recap and ending are assembled from view-part rows `(row_slot, order, build)`; `phone` and `work` add their rows later. The teaser is a single-winner field in the kernel's precedence table. New registrations update `backend/tests/kernel_order.txt`. New state fields need a state upgrade step.
-- **View (engine computes everything):** `year_end` is true in December once `pending` is `none` until continue. Money per month: twelve entries for the current calendar year (closed months from the ledger's month totals, the open month `open: true`, later months null; months closed before the totals schema are `unknown`), the year so far summed by the engine, plus the expected BSU deduction on the year end. After month 60 these refer to game year 5; the ending carries age 20 and year `start_year + 5`, and names months as «<month> <year>». Wellbeing averages (year, ending) are `{value, band}` banded by one engine function. Teaser figures are view statuses beside text, never template placeholders. The view may show unlock ages/prices and teaser text, never future draws.
-- **As built in 4.2:** `months` and `so_far` carry in, out, tax, interest earned and interest charged as raw ints and signed texts; per-part breakdowns are left out until a screen needs them. A month closed before the month totals schema is `unknown` with no figures, and `so_far` names the month it counts from. The «Året ›» link is named «Året, » plus the engine's timeline heading (the frontend writes no game text).
-- **Playtest hook (Story 10.1):** while `PLAYTEST_RECORDS` is on, the pipeline runs `records.on_action(session, user, before, after, action, now, kernel)` after the engine step; a new life (4.6) must pass the old state as `before` so `play_again`/`start_over` get set.
-- **Ranking data:** read the ledger's per-choice running money/wellbeing totals and cause links (choice sequence numbers for tie-break); `internal` and `tax` flows never count. Ending and tip texts are content (`texts/`), versioned YAML.
-- **Life requests:** end early sets `status = ended` and keeps the row; only a start deletes the previous row, in the same transaction (on-action hooks with the old state, delete, create; failure rolls back all). The `request_id` is logged on the playthrough it ends or creates. Slice tables FK to `playthroughs` with `ON DELETE CASCADE`; data that survives a new life keys on `users`. Actions on a completed life refuse with `409 game_ended`.
-- **Frontend gates:** `gateFor` order: start screens (`none`/`ended`/`playAgain`) → ending (`completed`) → setup step → recap (`recapDue`) → result → event → crisis step → year end. Recap and ending are full-screen gates (menu, `/om-tallene`, `/personvern` stay reachable); the year end is a Hjem gate. Year end closes into the page-session record keyed by (`playthrough_id`, month), so a reload may show it once more. `recapDue` is set by login, completed reset, the first envelope after a page load (incl. bfcache `pageshow`) or a tab-return fetch with `server_time − last_action_at ≥ recap_threshold` (never device clock; idle/`online` fetches never set it); cleared by the recap's button, a setup-step `pending` or a life no longer active; a break already closed (same `last_action_at`) never raises it again; an input dropped for the recap is not sent. «Spill på nytt» only sets `playAgain`; only the life-goal screen sends the start. The year chart's detail announces through `announce()`, not its own `role="status"`.
+- **Slices:** `year` owns the year end, recap, ending, ending summary and play-again screen. The kernel (`shared/engine`) owns:
+  - `unlocks.py`, the config `unlock_table`; the open/close months are read only there
+  - `triggers.py` (rule 8), which Story 4.4 builds for the triggers that exist; it keeps the triggers true at each month-end for the loss check
+  - `goals.py`
+  - the start, continue, end-early and play-again actions
+
+  `year` never imports `phone`, `work` or any other slice.
+- **Rule 13 is already in the kernel (Story 3.6):** `goals.check` → `GoalResult(goal, reached, measure, target, debt, lowest_available_from_49, partial_window, bought)`. The kernel step `goal_check` stores it in the `goals` section, and `goal_result(state)` reads it back. `record_month_end` runs after `close_month` from month 49. `debt` is 0 until Epic 7. `experience_bought` is a fact provided by `phone`.
+- **Continue after month 60:** planned activities → wellbeing → rule 8 → `close_month(60)` → `record_month_end` → `goal_check` → the `ending` month-step slot. The `ending` slot is `year`'s handler; it gets month = 60, reads `goal_result` and stores the ending in `year`'s section. The kernel's continue then sets `completed`. The hub's `continue_label` reads «Se hvordan det gikk» in month 60. `hub.completed` is the placeholder text that stands in for the CTA until the ending exists. After-action hooks never run on a completed life, and actions on it refuse with `409 game_ended`.
+- **Extension points:**
+  - The year end, recap and ending are built from view-part rows `(row_slot, order, build)`. Existing slots are `year_end.changed`, `year_end.money` and `recap.facts`.
+  - The teaser is a single-winner field in the kernel's precedence table.
+  - New registrations update `backend/tests/kernel_order.txt`.
+  - New state fields default or get a state upgrade step.
+- **View:** the engine computes every figure, and the frontend writes no game text.
+  - Wellbeing averages are `{value, band}`, banded by one engine function.
+  - The ending carries age 20 and year `start_year + 5`, and names months as «<month> <year>».
+  - Live figures (teaser price, statuses) sit beside the text, never as template placeholders.
+  - The view never exposes future draws.
+- **Ranking data:** use the ledger's per-choice money and wellbeing totals and its cause links, with choice sequence numbers for tie-breaks. `internal` and `tax` flows never count. Ending and tip texts are versioned YAML content (`texts/`), written per mechanism and sign (about 18), plus system-cause texts. An option may override them with its own text.
+- **Life requests:**
+  - Ending early sets `status = ended` and keeps the row.
+  - Only a start deletes the previous row, in one transaction: on-action hooks run with the old state as `before` (the playtest record's `play_again`/`start_over`), then the old row is deleted and the new one created. A failure rolls back all three.
+  - The `request_id` is logged on the playthrough it ends or creates.
+  - Slice tables use an FK to `playthroughs` with `ON DELETE CASCADE`. Data that survives a new life is keyed on `users`.
+- **Frontend gates:**
+  - `gateFor` order: start screens (`none`/`ended`/`playAgain`) → ending (`completed`) → setup step → recap → result → event → crisis step → year end.
+  - Ending and recap are full-screen gates; `/meny`, `/om-tallene` and `/personvern` stay reachable. The year end is a Hjem gate.
+  - «Spill på nytt» only sets `playAgain`, and only the life-goal screen sends the start.
+  - «Nytt liv» sends end-early on an active life and only sets `playAgain` on a `completed` or `ended` one.
+  - A `completed` view also carries the start texts and versions for play-again.
+  - Announcements go through `announce()`.
 
 ## UX & Interaction Patterns
 
-- **Year end (23):** Hjem gate; facts with the year's money, tax, BSU deduction, what changed, average wellbeing vs trivselsmål, notes for dropped activities, teaser with price; two buttons, «Fortsett» and «Ferdig for nå».
-- **Recap (24):** «Hei igjen, <nickname>. Alt er som da du gikk.», where I am, current account, new messages this month (Epic 5), what is planned (Epic 6), teaser with price against what the player has; one button.
-- **Year (19, `/aaret`, Extension):** life bar; diverging bar per month (income up, spending down), interest as its own small strip on its own scale; each month a button, 44 px ‹ › arrows as the equivalent control (locked look at first and current month), three-figure detail, table view; future months inert, `unknown` months «Ingen tall»; what unlocks at which age with price. Reached from «Året ›» and the timeline only if built. Money colours are marks, never text colours; every amount has sign and word.
-- **Ending (25, `#slutt`, `#slutt-hul`, `#slutt-ikke`, `#slutt-tap`):** avatar in the mirror with its chosen look; outcome heading, one sentence, facts card (saved vs livsmål, average wellbeing vs trivselsmål with past-tense status «Det gikk bra» / «Helt ok» / «Tungt», debt); up to three choice rows (chevron, title, signed amount) opening to one sentence and a meta line; one «Spill på nytt». Menu stays reachable; after the ending, login lands here.
-- **«Nytt liv»** in the menu asks for confirmation on an active life; hidden during setup.
+- **Ending (surface 25, mockup `#slutt`, `#slutt-hul`, `#slutt-ikke`, `#slutt-tap`):**
+  - The avatar in the mirror with its chosen look (Extension).
+  - The outcome heading and one sentence.
+  - A facts card: saved against the livsmål; average wellbeing against the trivselsmål, with a past-tense status «Det gikk bra» / «Helt ok» / «Tungt»; debt.
+  - Up to three choice rows (chevron, title, signed amount), each opening to one sentence and a meta line.
+  - One «Spill på nytt».
+  - The menu stays reachable. After the ending, login lands here.
+- **Month 60 warning:** «Spillet slutter med gjeld hvis du fortsetter nå», and «Fortsett likevel» leads to the loss ending.
+- **«Nytt liv»** in the menu asks for confirmation on an active life and is hidden during setup.
+- Every amount has a sign and a word. Money colours are marks, never text colours.
 
 ## Cross-Story Dependencies
 
-- Builds on Epic 2 (pipeline, envelope, `gateFor`, game store, focus manager, month loop and slots, ledger with cause links and month totals, wellbeing, scene/mirror, start screens) and Epic 3 (`GoalResult` and `goals.check` from Story 3.6, savings interest, BSU).
-- 4.1 adds the unlock table to config and the teaser; 4.2 and 5.3 read the same table. 4.4 needs the kernel rule 13 check and builds the ending handler; 4.5 builds on 4.4's ending; 4.6's «Spill på nytt» is the ending's button.
-- Later epics fill in: boomerang-pair teaser hint (5.5), recap message count (5.2), recap planned activities (6.1), year's tax and BSU deduction on the year end (6.5), activity groups (6.2; prepared states until then), the experience purchase (5.4; prepared state until then), loss-rule and card/loan interest lines with real crises (Epic 7; prepared states until then), playtest record hook on new life (10.1), seen disclosures surviving a new life (9.3), seeded users near each ending (10.5). Every new endpoint joins the two-player isolation tests.
+- **4.1-4.3 are built.** 4.4 adds `triggers.py` and the `ending` handler on top of 3.6's `goal_check`. 4.5 builds on 4.4's stored ending. 4.6's «Spill på nytt» is the ending's button.
+- **From Epic 2:** the pipeline, envelope, `gateFor`, game store, month loop and slots, the ledger with cause links and month totals, wellbeing, the scene/mirror and the start screens.
+- **From Epic 3:** savings interest, BSU and `GoalResult`.
+- **Added by later epics:**
+  - the follow-up teaser hint (5.5), the recap message count (5.2) and the recap's planned activities (6.1)
+  - tax and the expected BSU deduction on the year end (6.5)
+  - activity groups (6.2; prepared states until then)
+  - real crises, card and loan interest for the loss rule, and debt lines (Epic 7; prepared states until then)
+  - seen disclosures surviving a new life (9.3)
+  - seeded users near each ending (10.5)
+- Every new endpoint joins the two-player isolation tests.

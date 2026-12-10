@@ -15,6 +15,7 @@ section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section messages order=7 owner=kernel
 section goals order=8 owner=kernel
+section triggers order=9 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
@@ -85,6 +86,7 @@ month continue slot planned_activities
 month continue kernel_step wellbeing
 month continue slot december_bsu
 month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
+month continue kernel_step triggers
 month continue kernel_step close_month
 month continue kernel_step record_month_end
 month after_last kernel_step goal_check

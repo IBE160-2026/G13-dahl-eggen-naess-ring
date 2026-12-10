@@ -72,6 +72,9 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "wage_after_tax": FactDeclaration("wage_after_tax", "int", 0),
         # The experience goal's purchase is made (rule 13); no provider until its story.
         "experience_bought": FactDeclaration("experience_bought", "bool", False),
+        # The ending stored after month 60 (FR-41, Story 4.4), provided by `year`: `loss`,
+        # `real_win`, `hollow_win` or `not_reached`; None before it is stored.
+        "ending": FactDeclaration("ending", "EndingKind | None", None),
         # A steady job's monthly wage in whole kroner, None without one; no provider yet.
         "steady_monthly_wage": FactDeclaration("steady_monthly_wage", "int | None", None),
         # The BSU (rule 9, Story 3.2), provided by `money`: it was withdrawn and closed for
