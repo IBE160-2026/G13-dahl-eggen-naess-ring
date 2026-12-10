@@ -1402,6 +1402,12 @@ So that I know whether my choices are taking me there (FR-9c).
 **When** I look at the progress before continuing
 **Then** it is shown after those payments and marked «Etter planlagte aktiviteter», with the figure before them beside it
 
+**Given** month 60 is continued and the life completes (#299, added 2026-12-10)
+**When** the playtest record is updated
+**Then** the playthrough's entry gets `net_savings_at_20` from `goals.net_savings`, set by the action that completes it and kept after, and entries stored before stay valid with it null
+
+**Built (2026-12-10, spec 3.6):** rule 13 lives in `shared/engine/goals.py` with a new kernel section `goals` (`lowest_available_from_49`, `partial_window`, `goal_result`; every field defaulted, so no schema bump) and two kernel steps: `record_month_end` after `close_month` and `goal_check` after month 60, before the `ending` slot. A document stored before 3.6 is detected as a partial window when a close after month 49 finds no recorded value, so no upgrade function is needed. `debt` is 0 until Epic 7. Progress is floored (100 % only at the target), and `progress` and `check` share one measure per goal. The bank shows the life-goal card after the accounts, with a progress bar (`role="progressbar"`). Planning (6.1) is not built, so the after-the-plan figure is worked out on one named after-state in `build_bank` that is the state itself until 6.1 runs `apply_plan` on a copy there; the marking «Etter planlagte aktiviteter» with «Før planen: N %.» is built and tested with a lower after-state. Goal 3 after a purchase is tested with a stub `experience_bought` until 5.4. The playtest record now keeps net savings at 20.
+
 ## Epic 4: Året, slutten og et nytt liv
 
 A player gets the year end each December and a recap on return, reaches one of four endings at 20 with the three choices that mattered and what would have happened otherwise, and can start a new life.

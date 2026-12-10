@@ -1029,6 +1029,23 @@ MONEY_SPENDING_KEYS: tuple[str, ...] = (
     "summary.bills",
 )
 
+# The life-goal card in the bank (Story 3.6, rule 13), each with the placeholders its view
+# fills: the heading with the goal's name, the rows' labels («Lavest fra januar» names
+# month 49), goal 2's buffer rule (naming month 49), the sentence once the experience is
+# bought, and the marking after the plan with the percent before it (Story 6.1).
+MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "goal.heading": frozenset({"goal"}),
+    "goal.saved": frozenset(),
+    "goal.available": frozenset(),
+    "goal.lowest": frozenset({"month"}),
+    "goal.target": frozenset(),
+    "goal.debt": frozenset(),
+    "goal.buffer_rule": frozenset({"month"}),
+    "goal.bought": frozenset(),
+    "goal.after_plan": frozenset(),
+    "goal.before_plan": frozenset({"percent"}),
+}
+
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 
@@ -1131,7 +1148,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
     # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
     # bills line (`MONEY_SPENDING_KEYS`), Story 3.4 the automatic transfer's summary line
-    # (`MONEY_COVER_KEYS`).
+    # (`MONEY_COVER_KEYS`) and Story 3.6 the life-goal card's (`MONEY_GOAL_PLACEHOLDERS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -1147,6 +1164,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_BSU_PLACEHOLDERS,
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
+        *MONEY_GOAL_PLACEHOLDERS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1201,8 +1219,11 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "wellbeing": frozenset({"threshold", "average"}),
     # Config's yearly rates; the bank's live figures (balances, interest) are statuses
     # beside the text (AD-13), except in the BSU's sentences (Story 3.2), whose figures
-    # the engine fills with `format_kroner` (each key's own set below).
-    "money": frozenset({"rate"}).union(*MONEY_BSU_PLACEHOLDERS.values()),
+    # the engine fills with `format_kroner` (each key's own set below), and the life-goal
+    # card's goal name, month and percent (Story 3.6).
+    "money": frozenset({"rate"}).union(
+        *MONEY_BSU_PLACEHOLDERS.values(), *MONEY_GOAL_PLACEHOLDERS.values()
+    ),
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
@@ -1264,6 +1285,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("money", "account.savings_sub"): frozenset({"rate"}),
     ("money", "sheet.bsu"): frozenset({"rate"}),
     **{("money", key): allowed for key, allowed in MONEY_BSU_PLACEHOLDERS.items()},
+    **{("money", key): allowed for key, allowed in MONEY_GOAL_PLACEHOLDERS.items()},
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{

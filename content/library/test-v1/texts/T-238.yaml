@@ -1,0 +1,8 @@
+# Surface 17: marks the progress as worked out after this month's planned payments
+# (Story 6.1). (Story 3.6.) A draft the group may polish.
+id: T-238
+version: 1
+kind: money
+key: goal.after_plan
+placeholders: []
+text: "Etter planlagte aktiviteter"

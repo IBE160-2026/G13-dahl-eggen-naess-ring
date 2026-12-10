@@ -1,0 +1,7 @@
+# Surface 17: goal 3's note once the experience is bought (rule 13). (Story 3.6.) A draft the group may polish.
+id: T-237
+version: 1
+kind: money
+key: goal.bought
+placeholders: []
+text: "Opplevelsen er kjøpt. Målet er nådd hvis du ikke er i minus når du fyller 20."

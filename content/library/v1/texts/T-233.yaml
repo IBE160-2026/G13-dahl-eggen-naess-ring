@@ -1,0 +1,8 @@
+# Surface 17: goal 2's row once a month from month 49 has closed: the lowest available
+# money at a month's end since then. The engine writes the month («januar»). (Story 3.6.) A draft the group may polish.
+id: T-233
+version: 1
+kind: money
+key: goal.lowest
+placeholders: [month]
+text: "Lavest fra {month}"

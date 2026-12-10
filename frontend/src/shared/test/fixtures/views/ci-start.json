@@ -114,6 +114,27 @@
     ],
     "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
     "everyday_costs": [],
+    "life_goal": {
+      "after_plan": null,
+      "before_plan": null,
+      "goal": "save_big",
+      "heading": "Livsmål: Spare til noe stort",
+      "note": null,
+      "percent": 19,
+      "percent_text": "19 %",
+      "rows": [
+        {
+          "amount": 19000,
+          "amount_text": "19 000 kr",
+          "label": "Spart"
+        },
+        {
+          "amount": 100000,
+          "amount_text": "100 000 kr",
+          "label": "Målet"
+        }
+      ]
+    },
     "spending": {
       "applies_from": null,
       "levels": [

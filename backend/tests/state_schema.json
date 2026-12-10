@@ -295,6 +295,109 @@
         "title": "GameCore",
         "type": "object"
       },
+      "GoalResult": {
+        "description": "Rule 13's check after month 60 (Story 3.6), read by the ending (Story 4.4).",
+        "properties": {
+          "bought": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought"
+          },
+          "debt": {
+            "title": "Debt",
+            "type": "integer"
+          },
+          "goal": {
+            "enum": [
+              "save_big",
+              "debt_free",
+              "experience"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "lowest_available_from_49": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Available From 49"
+          },
+          "measure": {
+            "title": "Measure",
+            "type": "integer"
+          },
+          "partial_window": {
+            "title": "Partial Window",
+            "type": "boolean"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goal",
+          "reached",
+          "measure",
+          "target",
+          "debt",
+          "lowest_available_from_49",
+          "partial_window",
+          "bought"
+        ],
+        "title": "GoalResult",
+        "type": "object"
+      },
+      "GoalsSection": {
+        "description": "The kernel section `goals` (Story 3.6). Every field has a default, so a document\nstored before it loads with an empty section.",
+        "properties": {
+          "goal_result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/GoalResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "lowest_available_from_49": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lowest Available From 49"
+          },
+          "partial_window": {
+            "default": false,
+            "title": "Partial Window",
+            "type": "boolean"
+          }
+        },
+        "title": "GoalsSection",
+        "type": "object"
+      },
       "InterestRecord": {
         "description": "What the savings interest step did when `month` opened: the savings balance it\nran on (`basis`), the yearly rate it used (`rate`) and the interest it credited\n(rule 2), 0 kr included. The interest sheet reads the rate from here, so a config\nrate changed mid-month can't make its lines disagree; a record written before the\nrate was kept has none, and the sheet falls back to the config's.",
         "properties": {
@@ -1097,6 +1200,9 @@
       },
       "draws": {
         "$ref": "#/$defs/DrawStore"
+      },
+      "goals": {
+        "$ref": "#/$defs/GoalsSection"
       },
       "ledger": {
         "$ref": "#/$defs/LedgerSection"

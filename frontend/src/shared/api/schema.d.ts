@@ -262,13 +262,14 @@ export interface components {
         };
         /**
          * BankPart
-         * @description Surface 17 (Stories 3.1, 3.2, 3.3): the accounts, the month's transactions, the
-         *     transfer with the BSU deposit, the BSU withdrawal, the spending level and the running
-         *     everyday costs.
+         * @description Surface 17 (Stories 3.1, 3.2, 3.3, 3.6): the accounts, the life goal's progress,
+         *     the month's transactions, the transfer with the BSU deposit, the BSU withdrawal, the
+         *     spending level and the running everyday costs.
          */
         BankPart: {
             /** Accounts */
             accounts: components["schemas"]["AccountView"][];
+            life_goal: components["schemas"]["LifeGoalCardView"] | null;
             /** Entries */
             entries: components["schemas"]["EntryView"][];
             /** Entries Empty */
@@ -696,6 +697,18 @@ export interface components {
             /** Options */
             options: components["schemas"]["GiftOptionView"][];
         };
+        /**
+         * GoalRowView
+         * @description A row of the life-goal card (Story 3.6): «Spart», «Målet», «Gjeld», ...
+         */
+        GoalRowView: {
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+        };
         /** HealthOk */
         HealthOk: {
             /**
@@ -757,6 +770,32 @@ export interface components {
             pointer: string;
             /** Bsu */
             bsu: string;
+        };
+        /**
+         * LifeGoalCardView
+         * @description The life-goal card with its progress bar (Story 3.6, rule 13, UX-DR23): the
+         *     figure from `goals.progress`, the same measure the check after month 60 uses.
+         */
+        LifeGoalCardView: {
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "save_big" | "debt_free" | "experience";
+            /** Heading */
+            heading: string;
+            /** Percent */
+            percent: number;
+            /** Percent Text */
+            percent_text: string;
+            /** Rows */
+            rows: components["schemas"]["GoalRowView"][];
+            /** Note */
+            note: string | null;
+            /** After Plan */
+            after_plan: string | null;
+            /** Before Plan */
+            before_plan: string | null;
         };
         /** LifeGoalView */
         LifeGoalView: {
