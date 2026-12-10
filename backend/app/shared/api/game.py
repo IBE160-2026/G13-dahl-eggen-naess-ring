@@ -95,11 +95,13 @@ def build_game_router(kernel: Kernel) -> APIRouter:
         409: {
             "model": error_type,
             "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: "
-            "the turn or the game has moved on; `wrong_step`: an earlier setup step comes "
-            "first; `cannot_continue`: the month's choice isn't made; `game_ended`: the life "
-            "is over; `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to "
-            "withdraw; `cost_not_running`: no running everyday cost has that id; "
-            "`cost_bound`: the cost's binding period isn't over.",
+            "the turn or the game has moved on (a start on an active life, or one that doesn't "
+            "name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier "
+            "setup step comes first, or the life is ended early during setup; "
+            "`cannot_continue`: the month's choice isn't made; `game_ended`: the life is over "
+            "(ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: "
+            "there is no BSU to withdraw; `cost_not_running`: no running everyday cost has "
+            "that id; `cost_bound`: the cost's binding period isn't over.",
         },
         422: {
             "model": error_type,

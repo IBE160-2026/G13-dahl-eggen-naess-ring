@@ -222,10 +222,11 @@ def test_the_same_order_in_two_slots_is_allowed_and_listed_per_slot() -> None:
     }
 
 
-def test_the_kernel_members_start_and_continue_have_no_next_month_effect() -> None:
+def test_the_kernel_members_start_continue_and_end_early_have_no_next_month_effect() -> None:
     kernel = _kernel()
     assert {(a.type, a.owner, a.starts_next_month) for a in kernel.actions} == {
         ("continue", "kernel", False),
+        ("end_early", "kernel", False),
         ("start", "kernel", False),
     }
 

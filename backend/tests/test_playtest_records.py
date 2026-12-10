@@ -35,6 +35,7 @@ from tests.helpers import (
     PASSWORD,
     avatar_body,
     continue_body,
+    end_early_body,
     event_body,
     gift_body,
     prepare_event,
@@ -339,6 +340,40 @@ def test_a_completed_life_is_recorded_with_its_goal(
     assert entry["ending"] in ("loss", "real_win", "hollow_win", "not_reached")
 
 
+def complete(sql: SqlRunner, playthrough_id: str) -> None:
+    """A prepared completed life (Story 4.6's tests): the row's and the state's status."""
+    sql(
+        "UPDATE playthroughs SET status = 'completed', "
+        "state = jsonb_set(state, '{core,status}', '\"completed\"') WHERE id = :id",
+        id=uuid.UUID(playthrough_id),
+    )
+
+
+def start_again(client: TestClient, old: str) -> dict[str, Any]:
+    """Play again or start over (Story 4.6): the start, naming the finished life."""
+    shown = client.get("/api/game").json()["state"]["start"]["library_version"]
+    return post(client, start_body(shown, playthrough_id=old))
+
+
+def test_a_new_life_is_play_again_after_an_ending_and_start_over_after_ending_early(
+    on_client: TestClient, sql: SqlRunner, clock: Clock
+) -> None:
+    _, user_id = join(on_client, sql)
+    first = to_hub(on_client)["playthrough_id"]
+    complete(sql, first)
+    second = start_again(on_client, first)
+    post(on_client, avatar_body(second["playthrough_id"]))
+    hub = post(on_client, gift_body(second["playthrough_id"], 0))
+    post(on_client, end_early_body(hub["playthrough_id"]))
+    start_again(on_client, hub["playthrough_id"])
+
+    row = record(sql, user_id)
+    assert [entry["started"] for entry in row.playthroughs] == ["first", "play_again", "start_over"]
+    # The replaced lives stay in the record; their rows are gone.
+    assert row.playthroughs[0]["highest_month"] == 1
+    assert len(sql("SELECT 1 FROM playthroughs WHERE user_id = :id", id=user_id)) == 1
+
+
 def test_a_test_account_is_never_recorded(
     on_client: TestClient, sql: SqlRunner, clock: Clock
 ) -> None:
@@ -414,6 +449,37 @@ def test_a_failing_hook_rolls_the_whole_action_back(
         ),
     )
     assert after == before
+
+
+def test_a_failing_hook_rolls_a_replacing_start_back(
+    playtest_settings: Settings, content: ContentSet, sql: SqlRunner, tester_codes: None
+) -> None:
+    """Story 4.6: the hooks run before the old row is deleted and the new one inserted, in
+    one transaction; a failing hook leaves the old row, its log and the record as they
+    were."""
+    fail_now = False
+
+    async def fail(*args: object) -> None:
+        if fail_now:
+            raise RuntimeError("hook failed")
+
+    builder = KernelBuilder()
+    for name, contribute in SLICES:
+        builder.add_slice(name)
+        contribute(builder)
+    builder.add_slice("test")
+    builder.add_on_action(99, fail)
+    with client_for(playtest_settings, content, builder.build()) as client:
+        _, user_id = join(client, sql)
+        old = to_hub(client)["playthrough_id"]
+        complete(sql, old)
+        before = snapshot(sql, user_id, old)
+        fail_now = True
+        shown = client.get("/api/game").json()["state"]["start"]["library_version"]
+        response = client.post(ACTIONS, json=start_body(shown, playthrough_id=old))
+        assert response.status_code == 500
+        assert response.json()["code"] == "internal_error"
+    assert snapshot(sql, user_id, old) == before
 
 
 def snapshot(sql: SqlRunner, user_id: uuid.UUID, playthrough_id: str) -> tuple[Any, ...]:

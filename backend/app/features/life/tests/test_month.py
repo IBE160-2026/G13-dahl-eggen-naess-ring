@@ -18,7 +18,7 @@ from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.life.engine.month import choice_guard, propose_drawn_events
 from app.features.life.engine.section import LifeSection
-from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine.actions import ContinueAction, EndEarlyAction, StartAction
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key, selection_key, store_key
@@ -221,6 +221,41 @@ def test_month_60_completes_the_life_and_keeps_month_60(kernel: Kernel) -> None:
     assert shown.calendar.month == LAST_MONTH
     assert shown.hub.continue_label is None
     assert shown.hub.completed == "Livet er ferdig."
+
+
+# --- end early (Story 4.6) --------------------------------------------------------------
+
+END_EARLY = EndEarlyAction(type="end_early")
+
+
+def test_end_early_past_setup_sets_the_life_ended_and_keeps_its_month(kernel: Kernel) -> None:
+    before = _to_month(kernel, 3)
+    state = apply(before, END_EARLY, content_set(), SEED, kernel)
+    core = section(state, GameCore)
+    assert (core.status, core.current_month) == ("ended", 3)
+    # Nothing but the status changes.
+    assert state.model_dump(exclude={"core"}) == before.model_dump(exclude={"core"})
+    shown = _view(kernel, state)
+    assert (shown.status, shown.hub, shown.pending) == ("ended", None, "none")
+    # An ended life shows the start texts again (FR-9).
+    assert shown.start is not None and shown.start.library_version == "v1"
+
+
+@pytest.mark.parametrize("steps", [0, 1])
+def test_end_early_during_setup_is_the_wrong_step(kernel: Kernel, steps: int) -> None:
+    state = _started(kernel)
+    if steps:
+        action = AvatarChoiceAction(type="avatar_choice", look="look-1")
+        state = apply(state, action, content_set(), SEED, kernel)
+    assert _refused(kernel, state, END_EARLY) == "wrong_step"
+
+
+def test_end_early_on_an_ended_or_completed_life_is_game_ended(kernel: Kernel) -> None:
+    ended = apply(_past_gift(kernel), END_EARLY, content_set(), SEED, kernel)
+    core = section(ended, GameCore)
+    completed = with_section(ended, core.model_copy(update={"status": "completed"}))
+    for state in (ended, completed):
+        assert _refused(kernel, state, END_EARLY) == "game_ended"
 
 
 # --- the hub's texts --------------------------------------------------------------------

@@ -23,6 +23,7 @@ action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_cho
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action continue owner=kernel
+action end_early owner=kernel
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level

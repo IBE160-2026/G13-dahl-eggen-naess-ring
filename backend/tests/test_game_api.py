@@ -37,6 +37,7 @@ from tests.helpers import (
     bsu_deposit_body,
     bsu_withdraw_body,
     continue_body,
+    end_early_body,
     event_body,
     gift_body,
     prepare_event,
@@ -1670,6 +1671,12 @@ def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return take_option_body(state["playthrough_id"], "part_time_job", month=3)
 
 
+def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """A life past the gift (Story 4.6: end early is refused during setup)."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    return end_early_body(gifted["playthrough_id"])
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1682,6 +1689,7 @@ VALID_ACTIONS = {
     "set_spending_level": _valid_set_spending_level,
     "stop_cost": _valid_stop_cost,
     "take_option": _valid_take_option,
+    "end_early": _valid_end_early,
 }
 
 

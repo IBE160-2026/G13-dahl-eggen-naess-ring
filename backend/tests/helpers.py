@@ -160,6 +160,18 @@ def continue_body(
     return body
 
 
+def end_early_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
+    """An `end_early` request for `month` on `playthrough_id` (Story 4.6)."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "end_early"},
+    }
+    body.update(overrides)
+    return body
+
+
 def prepare_event(sql: SqlRunner, playthrough_id: str, event_id: str, version: int = 1) -> None:
     """Stores `event_id` as the current month's event in AD-8's stored-item shape, as the
     selection step (Story 2.6) stores a drawn one; for tests that need a given event in
