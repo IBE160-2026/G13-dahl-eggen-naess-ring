@@ -26,7 +26,9 @@ What a record holds, and the metric each serves (PRD §7.1):
   in-game year (SM-11, CM-5): the gap since the previous action counts when it is at
   most `SESSION_GAP` and both actions are in the same playthrough and game year.
 
-The ending and net savings stay null until Stories 4.4 and 3.6 provide them. The month
+Net savings at 20 (rule 13's `goals.net_savings`, Story 3.6) is set by the action that
+completes the playthrough and kept after; earlier entries without it stay null. The
+ending stays null until Story 4.4 provides it. The month
 plan, activity and invitation counts (CM-4) come with Stories 5.2, 6.1 and 6.2. Nothing
 here stores a choice, game content, an email address, the nickname or a tester code
 (NFR-3).
@@ -43,6 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.playtest.models import PlaytestCounter, PlaytestRecord, TesterCode
 from app.shared.engine.facts import merged_facts
+from app.shared.engine.goals import net_savings
 from app.shared.engine.kernel import DeletedUser, GameUser, Kernel
 from app.shared.engine.results import result_ids
 from app.shared.engine.state import GameCore, section
@@ -72,7 +75,8 @@ class PlaythroughEntry(BaseModel):
     highest_month: int
     completed: bool = False
     goal: str | None = None
-    # Story 4.4's ending, and the net savings at 20 from Story 3.6.
+    # Story 4.4's ending, and the net savings at 20 (Story 3.6), set when the playthrough
+    # is completed.
     ending: str | None = None
     net_savings_at_20: int | None = None
     # Seconds played in each in-game year, year 1 first.
@@ -147,10 +151,12 @@ def updated(
         if timedelta(0) <= gap <= SESSION_GAP:
             year_seconds[game_year(month) - 1] += round(gap.total_seconds())
 
+    completes = not entry.completed and after_core.status == "completed"
     entries[-1] = entry.model_copy(
         update={
             "highest_month": max(entry.highest_month, after_core.current_month),
-            "completed": entry.completed or after_core.status == "completed",
+            "completed": entry.completed or completes,
+            "net_savings_at_20": net_savings(after) if completes else entry.net_savings_at_20,
             "goal": goal if goal is not None else entry.goal,
             "year_seconds": tuple(year_seconds),
         }

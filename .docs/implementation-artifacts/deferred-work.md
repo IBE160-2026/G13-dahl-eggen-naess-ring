@@ -241,6 +241,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
   note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
+  note: 2026-12-10, Story 3.6 does its part (#299): `PlaythroughEntry.net_savings_at_20` (already defaulted to null) is set to `goals.net_savings` by the action that completes the playthrough and kept after; epics.md's 3.6 has the AC. Rows written before stay valid with null. Left: 4.4 (ending), 6.1 and 6.2.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
@@ -330,6 +331,24 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
 
+## Deferred from: spec-5-3-unlock-options-as-i-grow-up.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For Story 6.4: the summer job is offered in 18, 30 and 42 (`offers` in `unlock_table`), but its per-July closing (19/31/43) and its pay months are not in the table. `is_open` keeps it open from 18 to the end of the life.
+  evidence: Story 5.3's decision: the summer job's closing and pay months belong to the job story. The table has one `closes` per row, so 6.4 needs either a closing per offer (a dated offer, «expires» in the option item, epic 5 context) or its own rule in the option.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
+  evidence: Story 5.3 adds the gate beside the size gates (`offer_gate` in `backend/app/shared/content/check_runner.py`), blocking only when the manifest says `frozen: true`. The waiver list (`waived_gates`) isn't built yet; when it is, it must refuse this gate.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For Story 5.4: after the experience closes (month 56), its `/aaret` post-it still shows as open (white) in months 57-60, while `require_open` refuses it. The post-it needs a closed or expired state.
+  evidence: Code review of Story 5.3, 2026-12-10 (edge case hunter, blind hunter). `year/engine/view.py` sets `open=opens_at(row) <= month`. The yellow post-it means «not yet» (UX-DR31), so showing it as locked would mislead too. Expired offers are 5.4's (FR-48 «Dated offers»).
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For Stories 6.6 and 8.4: `Message` requires that kind `offer` and arrival `offer` (an FR-18 row) go together, so drawn offers (extra shifts, the gift moped) and the employer's answer about hours can't be kind `offer` yet. Those stories widen the rule with their own arrival.
+  evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). PRD FR-54 lists offers that aren't FR-18 rows; 5.3 built only the table's offers.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
+  summary: For the car licence story (8.x, FR-30): the month-37 car licence message carries the result of the gift draw, so it depends on the outcome. The offer gate counts `car_licence` as a row that needs a plain offer message. That story decides whether its message is an `offer` arrival with outcome variants or its own arrival, and updates the gate.
+  evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). An offer message has no parameters and at most one message per option.
+
 ## Deferred from: code review of spec-3-4-let-savings-cover-what-the-current-account-can-t.md (2026-12-10)
 
 - source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
@@ -338,6 +357,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
   summary: Hjem's «Hva gikk pengene til?» shows «Flyttet fra sparekontoen» when savings paid for an event option, but has no row for the purchase itself, since UX's month summary lists spending, fixed costs, automatic transfers, evenings and the bills line only.
   evidence: Review of Story 3.4, 2026-12-10 (blind hunter), rejected for 3.4 as a new UX surface. Settled by a UX decision on whether the summary lists the month's purchases (a `money.purchases` row from the open month's `out/purchases` entries, named by their events), which would also show the gift's purchase in month 1.
+
+## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
+  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None.
+  evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.
 
 ## Deferred from: code review of spec-3-5-meet-unexpected-expenses.md (2026-12-10)
 

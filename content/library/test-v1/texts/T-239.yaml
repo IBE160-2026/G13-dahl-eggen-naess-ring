@@ -1,0 +1,8 @@
+# Surface 17: the progress before this month's planned payments, beside the marked
+# figure (Story 6.1). The engine writes the percentage («40 %»). (Story 3.6.) A draft the group may polish.
+id: T-239
+version: 1
+kind: money
+key: goal.before_plan
+placeholders: [percent]
+text: "Før planen: {percent}."

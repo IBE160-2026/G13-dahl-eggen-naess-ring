@@ -34,6 +34,12 @@ its text needs (AD-13), and an optional `group` and `rank`. The step:
   (`message_slot_key`), each among the category's remaining eligible ones sorted by id;
 - carries the bank messages that didn't fit to next month and drops the rest.
 
+Story 5.3 adds offers (FR-18, FR-48): category `offer`, triggered by the `phone` slice in
+each offer month of the FR-18 table. The step keeps an offer candidate only when its
+message's arrival is `offer` and no blocking flag is set; it is never counted toward the
+cap, never carried, and stored before the capped messages. The capped fill and its slot
+numbers are as before.
+
 What arrives is appended to the kernel section `messages`' `arrived`, which is never
 rewritten (the phone's row keys are its indexes), and `carried` is replaced. `phone` can't
 write a kernel section, so the arrivals live here and not in its own section (AD-8).
@@ -45,7 +51,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.engine.choices import ChoicesSection
-from app.shared.engine.content_model import DrawnArrival, Event, Message
+from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferArrival
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import message_slot_key, selection_key
 from app.shared.engine.facts import event_flags_set
@@ -79,9 +85,10 @@ Candidate = StoredItem
 Propose = Callable[[BaseModel, KernelContext, int], Sequence[Candidate]]
 
 
-MessageCategory = Literal["bank", "invitation", "info"]
-# FR-55's fill order.
+MessageCategory = Literal["offer", "bank", "invitation", "info"]
+# FR-55's fill order under the cap. An offer (Story 5.3) is outside it: it always arrives.
 FILL_ORDER: tuple[MessageCategory, ...] = ("bank", "invitation", "info")
+OFFER: MessageCategory = "offer"
 
 
 class MessageCandidate(StoredItem):
@@ -193,9 +200,12 @@ def message_eligible(
     message: Message, month: int, flags: frozenset[str], arrived: frozenset[str]
 ) -> bool:
     """FR-55: a drawn message's age in range, every required flag set, no blocking flag
-    set, and a one-off message not arrived before. A triggered message is always
-    eligible: its proposer decided it is due."""
+    set, and a one-off message not arrived before. An offer (Story 5.3) only when no
+    blocking flag is set. A bank message is always eligible: its proposer decided it is
+    due."""
     arrival = message.arrival
+    if isinstance(arrival, OfferArrival):
+        return not any(flag in flags for flag in arrival.blocks_flags)
     if not isinstance(arrival, DrawnArrival):
         return True
     age = age_in_months(month)
@@ -211,8 +221,9 @@ def eligible_messages(
     state: BaseModel, ctx: KernelContext, month: int, candidates: Sequence[MessageCandidate]
 ) -> list[MessageCandidate]:
     """The candidates that may arrive in `month`, the first of each id, in proposal order.
-    Only a message of the pinned library at the proposed version is a candidate, and a
-    drawn candidate only with a drawn arrival."""
+    Only a message of the pinned library at the proposed version is a candidate, a drawn
+    candidate only with a drawn arrival, and an offer candidate only with an offer arrival
+    (and the other way round)."""
     flags = event_flags_set(ctx.facts)
     arrived = frozenset(message.id for message in section(state, MessagesSection).arrived)
     kept: dict[str, MessageCandidate] = {}
@@ -221,6 +232,8 @@ def eligible_messages(
         if message is None or message.version != candidate.version or candidate.id in kept:
             continue
         if candidate.drawn != isinstance(message.arrival, DrawnArrival):
+            continue
+        if (candidate.category == OFFER) != isinstance(message.arrival, OfferArrival):
             continue
         if message_eligible(message, month, flags, arrived):
             kept[candidate.id] = candidate
@@ -262,7 +275,8 @@ def _draw_slot[S: BaseModel](
 def select_messages[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
-    """The message half of the selection step for `month` (FR-55, Story 5.2)."""
+    """The message half of the selection step for `month` (FR-55, Stories 5.2 and 5.3):
+    the offers, never capped or carried, then the capped fill."""
     stored = section(state, MessagesSection)
     proposed = [
         candidate
@@ -271,6 +285,7 @@ def select_messages[S: BaseModel](
         if isinstance(candidate, MessageCandidate)
     ]
     eligible = eligible_messages(state, ctx, month, proposed)
+    offers = [c for c in eligible if c.category == OFFER]
     by_category = {
         category: [c for c in eligible if c.category == category] for category in FILL_ORDER
     }
@@ -298,7 +313,8 @@ def select_messages[S: BaseModel](
         if category == "bank":
             carried = [*triggered[len(taken) :], *drawn]
     arrived = [
-        ArrivedMessage(id=c.id, version=c.version, month=month, params=c.params) for c in chosen
+        ArrivedMessage(id=c.id, version=c.version, month=month, params=c.params)
+        for c in [*offers, *chosen]
     ]
     section_after = MessagesSection(arrived=[*stored.arrived, *arrived], carried=carried)
     return with_section(state, section_after)

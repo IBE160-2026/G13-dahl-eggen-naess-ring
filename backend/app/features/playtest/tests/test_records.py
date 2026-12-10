@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.features.playtest.records import PlaythroughEntry, Record, game_year, updated
 from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.results import append_result
 from app.shared.engine.state import GameCore, new_state, section, with_section
 
@@ -136,3 +137,53 @@ def test_later_play_keeps_the_goal_and_the_highest_month() -> None:
     )
     (entry,) = later.playthroughs
     assert (entry.goal, entry.highest_month, later.last_month) == ("save_big", 15, 14)
+
+
+def _with_money(base: BaseModel, *, current: int, savings: int, bsu: int) -> BaseModel:
+    book = section(base, LedgerSection)
+    return with_section(
+        base,
+        book.model_copy(
+            update={
+                "current": Balance(amount=current),
+                "savings": Balance(amount=savings),
+                "bsu": Balance(amount=bsu),
+            }
+        ),
+    )
+
+
+def test_the_action_that_completes_the_life_records_net_savings_at_20() -> None:
+    """#299 (Story 3.6): rule 13's net savings, current + savings + BSU, set once by the
+    action that completes the playthrough and kept after."""
+    playthrough_id = uuid.uuid4()
+    last = _with_money(
+        state(60, playthrough_id=playthrough_id), current=1_000, savings=40_000, bsu=9_000
+    )
+    first = apply(None, None, last, T0)
+    assert first.playthroughs[0].net_savings_at_20 is None
+    done = _with_money(
+        state(60, "completed", playthrough_id=playthrough_id),
+        current=1_000,
+        savings=40_000,
+        bsu=9_000,
+    )
+    completed = apply(first, last, done, T0 + timedelta(minutes=1))
+    assert completed.playthroughs[0].net_savings_at_20 == 50_000
+    # A later action on the completed life keeps it, even if balances read differently.
+    other = _with_money(done, current=0, savings=0, bsu=0)
+    again = apply(completed, done, other, T0 + timedelta(minutes=2))
+    assert again.playthroughs[0].net_savings_at_20 == 50_000
+
+
+def test_an_entry_stored_before_3_6_validates_without_net_savings() -> None:
+    stored = {"started": "first", "highest_month": 12, "completed": False, "goal": "save_big"}
+    entry = PlaythroughEntry.model_validate(stored)
+    assert entry.net_savings_at_20 is None
+    # A completed entry stored before 3.6 keeps null: only the completing action sets it.
+    old = PlaythroughEntry.model_validate({**stored, "highest_month": 60, "completed": True})
+    record = Record(playthroughs=(old,), last_month=60, last_action_at=T0)
+    playthrough_id = uuid.uuid4()
+    after = state(60, "completed", playthrough_id=playthrough_id)
+    later = apply(record, after, after, T0 + timedelta(minutes=1))
+    assert later.playthroughs[0].net_savings_at_20 is None

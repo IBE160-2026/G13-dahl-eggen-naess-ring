@@ -14,6 +14,7 @@ section results order=4 owner=kernel
 section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section messages order=7 owner=kernel
+section goals order=8 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
@@ -83,11 +84,14 @@ month continue kernel_step wellbeing
 month continue slot december_bsu
 month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
 month continue kernel_step close_month
+month continue kernel_step record_month_end
+month after_last kernel_step goal_check
 month after_last slot ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
+selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 row_slot hub_month HubChipView
 row hub_month order=30 owner=money app.features.money.engine.view.build_interest_chip
 row_slot hub_summary MonthSummaryRow

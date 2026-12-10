@@ -231,13 +231,21 @@ FIRST_MONTH, LAST_GAME_MONTH = 1, 60
 class UnlockRow(ContentModel):
     """One row of the FR-18 age unlock table: the option, the game month it opens (rule
     11), the age it opens at, the config figure that holds its price (none for a row with
-    no price), and the life goal it is for (none: every goal)."""
+    no price), and the life goal it is for (none: every goal).
+
+    Story 5.3 adds the months its offer message arrives (`offers`, FR-18 «Offer message»,
+    in order; empty for a row with none) and the last month it can be taken (`closes`;
+    none: to the end of the life). An offer month may come before `month`: the full-time
+    job is offered in 54 and starts in 55. Only `unlocks.py` reads the months.
+    """
 
     option: UnlockOption
     month: int
     age: int
     price: Name | None = None
     goal: LifeGoal | None = None
+    offers: list[int] = []
+    closes: int | None = None
 
     @model_validator(mode="after")
     def _in_range(self) -> Self:
@@ -245,6 +253,18 @@ class UnlockRow(ContentModel):
             raise ValueError("an unlock row's month must be 1-60")
         if not 15 <= self.age <= 20:
             raise ValueError("an unlock row's age must be 15-20")
+        # Month 1 opens with the start, never the selection step, so no offer arrives then.
+        if not all(FIRST_MONTH < month <= LAST_GAME_MONTH for month in self.offers):
+            raise ValueError(
+                "an unlock row's offer months must be 2-60 (month 1 has no selection step)"
+            )
+        if self.offers != sorted(set(self.offers)):
+            raise ValueError("an unlock row's offer months must be distinct and in order")
+        if self.closes is not None:
+            if not self.month <= self.closes <= LAST_GAME_MONTH:
+                raise ValueError("an unlock row's closes must be from its month to 60")
+            if any(month > self.closes for month in self.offers):
+                raise ValueError("an unlock row's offer month can't be after its closes")
         return self
 
 
@@ -935,16 +955,34 @@ class SavingsInterestArrival(ContentModel):
     type: Literal["savings_interest"]
 
 
+class OfferArrival(ContentModel):
+    """An offer message (FR-18, FR-48, Story 5.3), triggered in each offer month of its
+    `option`'s FR-18 row. A blocking flag (from facts) stands for «taken» or the option's
+    one-at-a-time rule, which the option's story sets. It has no required flags: a player
+    who doesn't qualify still gets the offer (FR-55)."""
+
+    type: Literal["offer"]
+    option: UnlockOption
+    blocks_flags: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.blocks_flags, "blocking flag")
+        return self
+
+
 Arrival = Annotated[
-    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival, Field(discriminator="type")
+    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival,
+    Field(discriminator="type"),
 ]
 # The placeholders a message's text may use: the two the view fills in, and the ones its
-# arrival stores with it (AD-13). Both bank arrivals store `{amount}`.
+# arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none.
 MESSAGE_VIEW_PLACEHOLDERS = frozenset({"nickname", "month"})
 ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "drawn": frozenset(),
     "goal_threshold": frozenset({"amount"}),
     "savings_interest": frozenset({"amount"}),
+    "offer": frozenset(),
 }
 
 
@@ -956,15 +994,22 @@ class Message(ContentModel):
     message comes: drawn by age, flags and the one-off rule, or triggered by goal 1's
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
-    in. Invitations and offers come with their stories (5.3, 6.2).
+    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
+    Invitations come with Story 6.2.
     """
 
     id: MessageId
     version: int = Field(ge=1)
-    kind: Literal["info"]
+    kind: Literal["info", "offer"]
     sender: Name
     text: Text
     arrival: Arrival
+
+    @model_validator(mode="after")
+    def _kind_matches_arrival(self) -> Self:
+        if (self.kind == "offer") != isinstance(self.arrival, OfferArrival):
+            raise ValueError("kind offer and arrival offer go together")
+        return self
 
     @property
     def allowed_placeholders(self) -> frozenset[str]:
@@ -1103,6 +1148,23 @@ MONEY_SPENDING_KEYS: tuple[str, ...] = (
     "summary.bills",
 )
 
+# The life-goal card in the bank (Story 3.6, rule 13), each with the placeholders its view
+# fills: the heading with the goal's name, the rows' labels («Lavest fra januar» names
+# month 49), goal 2's buffer rule (naming month 49), the sentence once the experience is
+# bought, and the marking after the plan with the percent before it (Story 6.1).
+MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "goal.heading": frozenset({"goal"}),
+    "goal.saved": frozenset(),
+    "goal.available": frozenset(),
+    "goal.lowest": frozenset({"month"}),
+    "goal.target": frozenset(),
+    "goal.debt": frozenset(),
+    "goal.buffer_rule": frozenset({"month"}),
+    "goal.bought": frozenset(),
+    "goal.after_plan": frozenset(),
+    "goal.before_plan": frozenset({"percent"}),
+}
+
 # The month summary's automatic-transfer row (Story 3.4): its meta line, no placeholder.
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 # The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
@@ -1207,7 +1269,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # interest sheet's sentences (its four lines are the engine's). Story 3.2 adds the
     # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
     # bills line (`MONEY_SPENDING_KEYS`), Story 3.4 the automatic transfer's summary line
-    # (`MONEY_COVER_KEYS`), Story 3.5 the unexpected expense's (`MONEY_UNEXPECTED_KEYS`).
+    # (`MONEY_COVER_KEYS`), Story 3.5 the unexpected expense's (`MONEY_UNEXPECTED_KEYS`)
+    # and Story 3.6 the life-goal card's (`MONEY_GOAL_PLACEHOLDERS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -1224,6 +1287,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
         *MONEY_UNEXPECTED_KEYS,
+        *MONEY_GOAL_PLACEHOLDERS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -1278,8 +1342,11 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "wellbeing": frozenset({"threshold", "average"}),
     # Config's yearly rates; the bank's live figures (balances, interest) are statuses
     # beside the text (AD-13), except in the BSU's sentences (Story 3.2), whose figures
-    # the engine fills with `format_kroner` (each key's own set below).
-    "money": frozenset({"rate"}).union(*MONEY_BSU_PLACEHOLDERS.values()),
+    # the engine fills with `format_kroner` (each key's own set below), and the life-goal
+    # card's goal name, month and percent (Story 3.6).
+    "money": frozenset({"rate"}).union(
+        *MONEY_BSU_PLACEHOLDERS.values(), *MONEY_GOAL_PLACEHOLDERS.values()
+    ),
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
     "teaser": frozenset(),
@@ -1341,6 +1408,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("money", "account.savings_sub"): frozenset({"rate"}),
     ("money", "sheet.bsu"): frozenset({"rate"}),
     **{("money", key): allowed for key, allowed in MONEY_BSU_PLACEHOLDERS.items()},
+    **{("money", key): allowed for key, allowed in MONEY_GOAL_PLACEHOLDERS.items()},
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{

@@ -11,11 +11,11 @@ import pytest
 
 from app import cli
 from app.features.life.engine.gift import eligible_gift_options
-from app.shared.content.check_runner import GAME_AGES, run_content_check, year_gate
+from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.tests.engine_fixtures import expected_gift_options
-from tests.content_fixtures import EFFECTS, Tree, event
+from app.shared.tests.engine_fixtures import UNLOCK_TABLE, expected_gift_options
+from tests.content_fixtures import EFFECTS, Tree, event, message
 
 
 @pytest.fixture
@@ -33,7 +33,9 @@ def test_valid_tree_passes_and_size_gates_only_warn(
     out = capsys.readouterr().out
     assert "WARN  library/v1: regular events: 3 (minimum 50)" in out
     assert "WARN  library/v1: boomerang pairs: 1 (minimum 50)" in out
-    assert "content check passed: 0 schema errors, 0 failed gates, 2 warnings" in out
+    # Story 5.3: the fixture table has 8 rows with offer months and no offer message.
+    assert "WARN  library/v1: offer rows with a message: 0 (minimum 8)" in out
+    assert "content check passed: 0 schema errors, 0 failed gates, 3 warnings" in out
 
 
 def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
@@ -48,6 +50,47 @@ def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
     assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (3, 50, False, True)
     assert not report.ok
     assert cli.main(["content", "check", "--root", str(tree.root)]) == 1
+
+
+def _offer(id: str, option: str) -> dict[str, object]:
+    arrival = {"type": "offer", "option": option}
+    return message(id, "Tilbud til {nickname}.", arrival) | {"kind": "offer"}
+
+
+def test_the_offer_gate_counts_rows_with_an_offer_message(tree: Tree) -> None:
+    """Story 5.3: every FR-18 row with offer months needs its offer message; the gate
+    counts the rows that have one, and warns while the library is unfrozen."""
+    tree.library["messages"]["M-007"] = _offer("M-007", "credit_card")
+    tree.library["messages"]["M-008"] = _offer("M-008", "summer_job")
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    gate = report.gate("v1", OFFER_GATE)
+    assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (2, 8, False, False)
+    assert report.ok
+
+
+def test_the_offer_gate_fails_once_the_library_is_frozen(tree: Tree) -> None:
+    tree.library["manifest"]["frozen"] = True
+    tree.library["manifest"]["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints[
+        "library/v1"
+    ]
+    for figure in ("check_min_regular_events", "check_min_events_per_year"):
+        tree.configs["v1"]["figures"][figure]["value"] = 1
+    tree.configs["v1"]["figures"]["check_min_boomerang_pairs"]["value"] = 1
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    failed = [g.gate for g in report.gates if not g.passed]
+    assert failed == [OFFER_GATE]
+    assert not report.ok
+
+
+def test_the_offer_gate_passes_when_every_offer_row_has_its_message(tree: Tree) -> None:
+    table = tree.configs["v1"]["figures"]["unlock_table"]["value"]
+    offered = [row["option"] for row in table if row.get("offers")]
+    for index, option in enumerate(offered, start=10):
+        tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", OFFER_GATE)
+    assert (gate.actual, gate.minimum, gate.passed) == (8, 8, True)
 
 
 def test_schema_error_fails_the_check(tree: Tree, capsys: pytest.CaptureFixture[str]) -> None:
@@ -133,9 +176,17 @@ def test_repo_content_passes_the_content_check() -> None:
     for age in GAME_AGES:
         assert report.gate("v1", year_gate(age)).actual >= 2, age
     assert report.gate("v1", "boomerang pairs").actual >= 1
+    # Story 5.3: v1 has no offer message yet, so the offer gate warns (unfrozen).
+    offers = report.gate("v1", OFFER_GATE)
+    assert (offers.actual, offers.minimum, offers.blocking) == (0, 8, False)
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
+    # The shipped FR-18 table is the one every engine test reads (Story 5.3): months,
+    # offer months and the last month.
+    for name in ("v1", "test-v1"):
+        table = content.configs[name].figures.unlock_table.value
+        assert [row.model_dump(exclude_defaults=True) for row in table] == UNLOCK_TABLE, name
     assert all(event.options for event in content.libraries["v1"].events.values())
 
     # Config v1 carries every figure with its Rule Set row, source and date.

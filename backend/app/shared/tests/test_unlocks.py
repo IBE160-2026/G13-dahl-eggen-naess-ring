@@ -1,8 +1,18 @@
-"""The FR-18 age unlock table and the teaser's precedence (FR-15, FR-18; Story 4.1)."""
+"""The FR-18 age unlock table and the teaser's precedence (FR-15, FR-18; Story 4.1), and
+when an option is open and its offer is due (FR-18, NFR-7; Story 5.3)."""
 
 import pytest
 
-from app.shared.engine.unlocks import next_unlock, unlock_rows
+from app.shared.engine.content_model import UnlockRow
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.unlocks import (
+    is_open,
+    next_unlock,
+    offers_due,
+    opens_at,
+    require_open,
+    unlock_rows,
+)
 from app.shared.engine.view import TEASER_PRECEDENCE, teaser_for
 from app.shared.tests.engine_fixtures import config, library
 
@@ -20,7 +30,9 @@ from app.shared.tests.engine_fixtures import config, library
         (40, "experience", "experience"),
         (40, "save_big", "full_time_job"),
         (48, "experience", "full_time_job"),
-        (54, "debt_free", "full_time_job"),
+        # The full-time job is offered in 54, so it opens then (Story 5.3).
+        (53, "debt_free", "full_time_job"),
+        (54, "debt_free", None),
         (55, "save_big", None),
         (60, "experience", None),
     ],
@@ -44,13 +56,19 @@ def test_the_teaser_table_is_unlock_then_the_ending() -> None:
 
 @pytest.mark.parametrize(
     ("month", "kind"),
-    [(12, "unlock"), (48, "unlock"), (54, "unlock"), (55, "ending"), (60, "ending")],
+    [(12, "unlock"), (48, "unlock"), (53, "unlock"), (55, "ending"), (60, "ending")],
 )
 def test_the_teaser_points_to_the_ending_from_55_when_nothing_is_left(
     month: int, kind: str
 ) -> None:
     teaser = teaser_for(library(), config(), month, "save_big")
     assert teaser is not None and teaser.kind == kind
+
+
+def test_month_54_has_no_teaser_once_the_full_time_job_is_open() -> None:
+    """Story 5.3: the full-time job opens with its offer in 54, so nothing is left to
+    unlock, and the ending teaser starts in 55."""
+    assert teaser_for(library(), config(), 54, "save_big") is None
 
 
 def test_no_teaser_before_55_when_nothing_is_left_to_unlock() -> None:
@@ -72,3 +90,107 @@ def test_a_teaser_shows_the_price_of_the_figure_its_row_names() -> None:
     teaser = teaser_for(library(), config(experience_price=55000), 40, "experience")
     assert teaser is not None
     assert (teaser.price, teaser.price_text, teaser.age_text) == (55000, "55 000 kr", "fra 18 år")
+
+
+# --- open options and offers (Story 5.3) --------------------------------------------------
+
+
+def _rows() -> dict[str, UnlockRow]:
+    return {row.option: row for row in config().figures.unlock_table.value}
+
+
+@pytest.mark.parametrize(
+    ("option", "month"),
+    [
+        ("savings_bsu", 1),
+        ("part_time_job", 3),
+        ("summer_job", 18),
+        ("credit_card", 37),
+        ("experience", 44),
+        # Offered in 54, starts in 55: open from the offer.
+        ("full_time_job", 54),
+    ],
+)
+def test_an_option_opens_at_its_month_or_its_earlier_offer(option: str, month: int) -> None:
+    assert opens_at(_rows()[option]) == month
+
+
+@pytest.mark.parametrize(
+    ("option", "month", "goal", "expected"),
+    [
+        # Before its month: the credit card opens in 37, its offer comes in 39.
+        ("credit_card", 36, "save_big", False),
+        ("credit_card", 37, "save_big", True),
+        ("credit_card", 60, "save_big", True),
+        # The full-time job: open in 54 (its offer), not in 53.
+        ("full_time_job", 53, "debt_free", False),
+        ("full_time_job", 54, "debt_free", True),
+        # The experience: goal 3 only, 44 to the end of 56.
+        ("experience", 43, "experience", False),
+        ("experience", 44, "experience", True),
+        ("experience", 56, "experience", True),
+        ("experience", 57, "experience", False),
+        ("experience", 44, "save_big", False),
+        ("experience", 50, "debt_free", False),
+        ("experience", 50, None, False),
+        ("savings_bsu", 1, None, True),
+    ],
+)
+def test_is_open_by_month_goal_and_last_month(
+    option: str, month: int, goal: str | None, expected: bool
+) -> None:
+    assert is_open(config(), option, month, goal) is expected  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("option", "month", "goal"),
+    [
+        ("credit_card", 36, "save_big"),
+        ("full_time_job", 53, "save_big"),
+        ("experience", 57, "experience"),
+        ("experience", 44, "save_big"),
+    ],
+)
+def test_require_open_refuses_with_invalid_option(option: str, month: int, goal: str) -> None:
+    with pytest.raises(ActionRefused) as refused:
+        require_open(config(), option, month, goal)  # type: ignore[arg-type]
+    assert (refused.value.code, refused.value.tag) == ("invalid_option", "input")
+
+
+def test_require_open_lets_an_open_option_through() -> None:
+    require_open(config(), "experience", 56, "experience")
+    require_open(config(), "full_time_job", 54, "save_big")
+
+
+def test_an_option_with_no_row_is_never_open() -> None:
+    rows = [{"option": "savings_bsu", "month": 1, "age": 15}]
+    assert not is_open(config(unlock_table=rows), "credit_card", 50, "save_big")
+
+
+@pytest.mark.parametrize(
+    ("month", "goal", "options"),
+    [
+        (3, "save_big", ["part_time_job"]),
+        (13, "save_big", ["moped_licence"]),
+        # The summer job is offered again each year.
+        (18, "save_big", ["summer_job"]),
+        (30, "save_big", ["summer_job"]),
+        (42, "save_big", ["summer_job"]),
+        (37, "save_big", ["car_licence"]),
+        (38, "save_big", []),
+        (39, "save_big", ["credit_card"]),
+        (40, "save_big", []),
+        (49, "debt_free", ["consumer_loan"]),
+        (54, "debt_free", ["full_time_job"]),
+        (55, "debt_free", []),
+        # The experience's offer is for goal 3 only.
+        (44, "experience", ["experience"]),
+        (44, "save_big", []),
+        (1, "save_big", []),
+    ],
+)
+def test_offers_due_are_the_rows_offered_this_month(
+    month: int, goal: str, options: list[str]
+) -> None:
+    due = offers_due(config(), month, goal)  # type: ignore[arg-type]
+    assert [row.option for row in due] == options

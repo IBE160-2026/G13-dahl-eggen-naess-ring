@@ -1404,6 +1404,12 @@ So that I know whether my choices are taking me there (FR-9c).
 **When** I look at the progress before continuing
 **Then** it is shown after those payments and marked «Etter planlagte aktiviteter», with the figure before them beside it
 
+**Given** month 60 is continued and the life completes (#299, added 2026-12-10)
+**When** the playtest record is updated
+**Then** the playthrough's entry gets `net_savings_at_20` from `goals.net_savings`, set by the action that completes it and kept after, and entries stored before stay valid with it null
+
+**Built (2026-12-10, spec 3.6):** rule 13 lives in `shared/engine/goals.py` with a new kernel section `goals` (`lowest_available_from_49`, `partial_window`, `goal_result`; every field defaulted, so no schema bump) and two kernel steps: `record_month_end` after `close_month` and `goal_check` after month 60, before the `ending` slot. A document stored before 3.6 is detected as a partial window when a close after month 49 finds no recorded value, so no upgrade function is needed. `debt` is 0 until Epic 7. Progress is floored (100 % only at the target), and `progress` and `check` share one measure per goal. The bank shows the life-goal card after the accounts, with a progress bar (`role="progressbar"`). Planning (6.1) is not built, so the after-the-plan figure is worked out on one named after-state in `build_bank` that is the state itself until 6.1 runs `apply_plan` on a copy there; the marking «Etter planlagte aktiviteter» with «Før planen: N %.» is built and tested with a lower after-state. Goal 3 after a purchase is tested with a stub `experience_bought` until 5.4. The playtest record now keeps net savings at 20.
+
 ## Epic 4: Året, slutten og et nytt liv
 
 A player gets the year end each December and a recap on return, reaches one of four endings at 20 with the three choices that mattered and what would have happened otherwise, and can start a new life.
@@ -1683,6 +1689,8 @@ So that the game grows with me from 15 to 20 (FR-18).
 **When** the month opens
 **Then** its offer message always arrives in that month, unless it is already taken, closed or blocked by the one-at-a-time table (FR-55)
 **And** teasers and recaps (FR-15, FR-16) name the next unlock from the same table
+
+**As built (2026-12-10):** each row of config `unlock_table` gains its offer months (`offers`: part-time job 3, moped licence 13, summer job 18/30/42, car licence 37, credit card 39, consumer loan 49, experience 44, full-time job 54) and its last month (`closes`: only the experience, 56). The kernel's `unlocks.py` says when an option is open: from the earlier of its month and its first offer month to its `closes`, for its row's goal only, so the full-time job's offer can be taken in 54. `require_open` refuses an option that isn't open with the existing `invalid_option` (422); the take action that calls it comes in 5.4. A message may be kind `offer` with arrival `{type: offer, option, blocks_flags}`; `phone` proposes the offer messages due this month (message proposer order 30), and the selection step lets them through before the capped messages, never counted or carried, unless a blocking flag is set. The teaser, the recap and `/aaret`'s post-its read the same opening month, so in month 54 the full-time job's post-it is open and the recap has no unlock teaser (the ending teaser starts in 55). No option and no offer message is built: v1 has none, so none arrives, and the content check's offer gate («every offer row has its message») warns until each option's story adds its message, and fails once the library is frozen. The summer job's per-July closing and pay months are left to Story 6.4.
 
 ### Story 5.4: Take options that stay open, including the big experience
 

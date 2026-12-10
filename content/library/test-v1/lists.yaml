@@ -65,6 +65,8 @@ lk20_codes:
 # `max` the deposit's range, `cap_left` the year's cap left, `accepted` and `left` what a
 # cut deposit put in and left behind; and two config rates, `bsu_rate` and `savings_rate`.
 # `option` takes the text of an option the player picked («Hvorfor?», Story 9.1).
+# The life-goal card (Story 3.6): `goal` takes the goal's name, and `percent` a progress
+# percentage the engine formats («40 %»).
 placeholders:
   - nickname
   - month
@@ -85,6 +87,8 @@ placeholders:
   - bsu_rate
   - savings_rate
   - option
+  - goal
+  - percent
 
 # The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
 # `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.

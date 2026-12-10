@@ -1,0 +1,8 @@
+# Surface 17: goal 2's rule under the card (rule 13). The engine writes the month the
+# window starts («januar 2030»). (Story 3.6.) A draft the group may polish.
+id: T-236
+version: 1
+kind: money
+key: goal.buffer_rule
+placeholders: [month]
+text: "Fra {month} teller den laveste summen ved slutten av hver måned, og du må være uten gjeld når du fyller 20."
