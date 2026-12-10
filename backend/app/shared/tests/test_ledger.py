@@ -692,6 +692,15 @@ def test_year_months_reads_each_month_of_the_year_as_year_totals_counts_it() -> 
 MOBILE = system_cause("mobile")
 
 
+def _overdrawn(state: Any, amount: int) -> Any:
+    """The current account set to `amount` below 0 with no parts, as a document from the
+    interim before savings cover (Stories 3.3-3.4) may hold it."""
+    book = section(state, LedgerSection)
+    return with_section(
+        state, book.model_copy(update={"current": ledger.Balance(amount=amount, parts={})})
+    )
+
+
 def test_an_always_charge_takes_the_current_account_below_0_with_no_parts() -> None:
     state = _with_money(100)
     state = ledger.pay(state, 437, cause=MOBILE, flow_class="out", part="costs", row="always")
@@ -773,7 +782,9 @@ def test_carried_parts_into_a_negative_balance_fill_the_deficit_then_split() -> 
         part="transfer",
         carry_parts=True,
     )
-    state = ledger.pay(state, 437, cause=MOBILE, flow_class="out", part="costs", row="always")
+    # The current account at −437 while savings hold money: a document from 3.3's interim,
+    # before savings cover (Story 3.4) existed.
+    state = _overdrawn(state, -437)
     state = ledger.transfer(
         state,
         1000,
@@ -801,7 +812,7 @@ def test_a_relabelled_transfer_into_a_negative_balance_fills_the_deficit_first()
         flow_class="internal",
         part="transfer",
     )
-    state = ledger.pay(state, 100, cause=MOBILE, flow_class="out", part="costs", row="always")
+    state = _overdrawn(state, -100)
     state = ledger.transfer(
         state,
         300,
@@ -837,3 +848,156 @@ def test_interest_charged_this_month_reads_the_open_months_entries() -> None:
 
 def test_the_cost_and_spending_causes_are_system_causes() -> None:
     assert {"mobile", "transport", "spending"} <= ledger.SYSTEM_CAUSES
+
+
+# --- savings cover and what a choice can use (Story 3.4) --------------------------------
+
+COVER = system_cause("savings_cover")
+
+
+def _accounts(current: int = 0, savings: int = 0, bsu: int = 0) -> Any:
+    """A started state with `current`, `savings` and `bsu` on the accounts, each put there
+    by the gift and moved with the player's own transfer."""
+    state = _with_money(current + savings + bsu)
+    for amount, target in ((savings, "savings"), (bsu, "bsu")):
+        if amount:
+            state = ledger.transfer(
+                state,
+                amount,
+                source="current",
+                target=target,
+                cause=system_cause("transfer"),
+                flow_class="internal",
+                part="transfer",
+                carry_parts=True,
+            )
+    return state
+
+
+def _cost(state: Any, amount: int, row: Any = "always") -> Any:
+    return ledger.pay(state, amount, cause=MOBILE, flow_class="out", part="costs", row=row)
+
+
+def _covers(state: Any) -> list[ledger.LedgerEntry]:
+    return [entry for entry in section(state, LedgerSection).entries if entry.cause == COVER]
+
+
+def test_a_cost_the_current_account_covers_moves_nothing_from_savings() -> None:
+    state = _cost(_accounts(1000, 5000), 537)
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (463, 5000)
+    assert _covers(state) == []
+
+
+def test_savings_cover_the_rest_of_a_cost_right_before_it() -> None:
+    state = _cost(_accounts(100, 5000), 537)
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (0, 4563)
+    cover, payment = book.entries[-2:]
+    assert cover == ledger.LedgerEntry(
+        flow_class="internal",
+        part="transfer",
+        amount=437,
+        source="savings",
+        target="current",
+        cause=COVER,
+    )
+    assert (payment.cause, payment.amount, payment.part) == (MOBILE, 537, "costs")
+    assert book.totals["internal"] == {"transfer": 5000 + 437}
+    assert cause_link_errors(state) == []
+
+
+def test_a_cost_takes_what_savings_hold_and_is_charged_anyway() -> None:
+    state = _cost(_accounts(0, 200), 537)
+    book = section(state, LedgerSection)
+    assert book.current == ledger.Balance(amount=-337, parts={})
+    assert book.savings == ledger.Balance()
+    assert [entry.amount for entry in _covers(state)] == [200]
+
+
+def test_a_cost_with_no_money_anywhere_is_charged_with_no_cover() -> None:
+    state = _cost(_accounts(), 537)
+    assert section(state, LedgerSection).current.amount == -537
+    assert _covers(state) == []
+
+
+def test_the_cover_fills_an_interim_documents_deficit_too() -> None:
+    state = _overdrawn(_accounts(0, 10_000), -500)
+    state = _cost(state, 300)
+    book = section(state, LedgerSection)
+    assert [entry.amount for entry in _covers(state)] == [800]
+    assert (book.current.amount, book.savings.amount) == (0, 9200)
+
+
+def test_an_option_is_paid_from_savings_when_the_current_account_is_empty() -> None:
+    state = _accounts(0, 9569)
+    assert ledger.missing_for_choice(state, 2500) == 0
+    state = ledger.pay(
+        state, 2500, cause=choice_cause(1), flow_class="out", part="purchases", row="choice"
+    )
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (0, 7069)
+    assert [entry.amount for entry in _covers(state)] == [2500]
+    # The cover is internal: only the payment counts toward the choice's money.
+    assert book.choice_money["choice:1"] == -2500
+
+
+def test_an_option_above_the_current_account_and_savings_is_a_ledger_error() -> None:
+    state = _accounts(400, 600)
+    with pytest.raises(LedgerError, match="can't pay 2500 from 1000"):
+        ledger.pay(
+            state, 2500, cause=choice_cause(1), flow_class="out", part="purchases", row="choice"
+        )
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.savings.amount) == (400, 600)
+
+
+def test_spending_never_draws_on_savings() -> None:
+    state = _accounts(0, 5000)
+    with pytest.raises(LedgerError, match="can't take 1"):
+        ledger.pay(state, 1, cause=system_cause("spending"), flow_class="out", part="spending")
+    assert section(state, LedgerSection).savings.amount == 5000
+
+
+def test_the_bsu_never_covers_a_payment() -> None:
+    state = _cost(_accounts(bsu=5000), 537)
+    book = section(state, LedgerSection)
+    assert book.current.amount == -537
+    assert book.bsu.amount == 5000
+    assert _covers(state) == []
+
+
+def test_a_covered_payment_that_leaves_savings_and_a_negative_account_is_a_ledger_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ledger, "_covered", lambda state, amount: state)
+    with pytest.raises(LedgerError, match="below 0 with savings left"):
+        _cost(_accounts(0, 5000), 537)
+
+
+@pytest.mark.parametrize(
+    ("current", "savings", "cost", "money", "missing"),
+    [
+        (0, 9569, 2500, 9569, 0),
+        (0, 1000, 2500, 1000, 1500),
+        (-300, 0, 100, 0, 100),
+        (-300, 1000, 100, 700, 0),
+        (500, 0, 500, 500, 0),
+    ],
+)
+def test_what_a_choice_can_use_and_lacks(
+    current: int, savings: int, cost: int, money: int, missing: int
+) -> None:
+    state = _accounts(max(current, 0), savings)
+    if current < 0:
+        state = _overdrawn(state, current)
+    assert ledger.money_for_choices(state) == money
+    assert ledger.missing_for_choice(state, cost) == missing
+
+
+def test_the_bsu_doesnt_count_toward_what_a_choice_can_use() -> None:
+    assert ledger.money_for_choices(_accounts(100, 200, 5000)) == 300
+
+
+def test_savings_cover_is_a_system_cause() -> None:
+    assert "savings_cover" in ledger.SYSTEM_CAUSES
