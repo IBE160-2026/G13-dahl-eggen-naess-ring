@@ -268,6 +268,8 @@ One item per open option in `options/`, referenced by id from its offer message 
 
 At least one expense needs no flags and fits every age, so the yearly draw always finds one.
 
+(2026-12-10, Story 3.5) Built with `amount` as the name of a whole-kroner figure in the library's config only: a cited amount isn't supported, so every expense amount is a config row with its source (AD-7). The system cause is a name in the engine's list of system causes, whose «Hvorfor?» text is `system.<cause>`. `content/library/vN/expenses/` may be left out: a library with none loads, and the engine charges no expense (library `test-v1`, which the CI users play).
+
 ### Fixed lists (`lists.yaml`)
 
 The names every schema refers to: flags, mechanisms, activity kinds, senders, LK20 codes, the six avatar looks (FR-10; each an id `look-1`..`look-6` in the order of DESIGN's `scene-look-N-*` tokens and a spoken name such as «Blå genser», exactly six, added in Story 2.4), the option effect kinds (`effect_kinds`: each kind and the slice whose handler applies it, added in Story 2.5), expense kinds, room layers (`room_layers`: at most six, in the order the room's text alternative names them; added in Story 8.1 as `[moped, licence, phone]`), crisis actions, open option kinds, open option conditions, and text placeholders. The content check fails on any name that isn't in its list, and on an effect kind the engine has no handler for or whose handler belongs to another slice than the list names.
