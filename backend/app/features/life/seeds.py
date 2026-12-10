@@ -146,6 +146,11 @@ CI_SISTE = (
     *continues(32),
 )
 CI_FERDIG = (*CI_SISTE, *continues(1))
+# Story 3.3: from month 37 the mobile and the ticket are charged, and the monthly costs
+# the event options started are charged from the month after each pick, all by FR-45's
+# row `always`. Savings cover comes with Story 3.4, so until then the current account at
+# month 60 is below 0 while savings still hold money (the spec's «Interim until 3.4»).
+CI_LAST_BALANCE = -65_596
 
 CI_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
@@ -214,18 +219,36 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
         seed=CI_SEED,
         library_version=CI_LIBRARY,
         actions=CI_SISTE,
-        targets={"month": 60, "age": 19, "status": "active", "pending": "none", "balance": 0},
+        targets={
+            "month": 60,
+            "age": 19,
+            "status": "active",
+            "pending": "none",
+            "balance": CI_LAST_BALANCE,
+        },
     ),
     SeedScenario(
         name="ci-ferdig",
         seed=CI_SEED,
         library_version=CI_LIBRARY,
         actions=CI_FERDIG,
-        targets={"month": 60, "age": 19, "status": "completed", "pending": "none", "balance": 0},
+        targets={
+            "month": 60,
+            "age": 19,
+            "status": "completed",
+            "pending": "none",
+            "balance": CI_LAST_BALANCE,
+        },
     ),
 )
 
 # --- the examiner set: a rule on the newest library -----------------------------------------
+
+# Story 3.3: the rule picks the first option that isn't locked, and a monthly cost is never
+# locked, so these lives pay costs from the month after the pick, and from 18 the mobile
+# and the ticket. With no savings cover until Story 3.4 the current account goes below 0
+# while savings hold money, so the users past their first costs have an open balance
+# range, and savings must stay at 0 or more, until 3.4 brings back (0, None).
 
 EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
@@ -233,7 +256,7 @@ EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
         seed=EXAMINER_SEED,
         rule=first_free_option("save_big", 30),
         targets={"month": 30, "status": "active", "pending": "none"},
-        ranges={"age": (17, 17), "balance": (0, None)},
+        ranges={"age": (17, 17), "balance": (None, None), "savings": (0, None)},
         nickname="Ola",
     ),
     SeedScenario(
@@ -249,7 +272,7 @@ EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
         seed=EXAMINER_SEED,
         rule=first_free_option("experience", 60),
         targets={"month": 60, "status": "active", "pending": "none"},
-        ranges={"age": (19, 19), "balance": (0, None)},
+        ranges={"age": (19, 19), "balance": (None, None), "savings": (0, None)},
         nickname="Nora",
     ),
 )

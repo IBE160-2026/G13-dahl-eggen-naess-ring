@@ -3,8 +3,8 @@
   "bank": {
     "accounts": [
       {
-        "amount": 0,
-        "amount_text": "0 kr",
+        "amount": -65596,
+        "amount_text": "−65 596 kr",
         "key": "current",
         "sub": "Til hverdagen",
         "title": "Brukskonto"
@@ -73,13 +73,125 @@
       {
         "amount": 26,
         "amount_text": "+26 kr",
-        "id": "60-1",
+        "id": "60-7",
         "key": "rate",
         "kind": "interest_earned",
         "text": "Rente du har fått"
+      },
+      {
+        "amount": -119,
+        "amount_text": "−119 kr",
+        "id": "60-6",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -349,
+        "amount_text": "−349 kr",
+        "id": "60-5",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -139,
+        "amount_text": "−139 kr",
+        "id": "60-4",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -637,
+        "amount_text": "−637 kr",
+        "id": "60-3",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -238,
+        "amount_text": "−238 kr",
+        "id": "60-2",
+        "key": "out",
+        "kind": "cost_transport",
+        "text": "Månedskort"
+      },
+      {
+        "amount": -299,
+        "amount_text": "−299 kr",
+        "id": "60-1",
+        "key": "out",
+        "kind": "cost_mobile",
+        "text": "Mobilabonnement"
       }
     ],
-    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden."
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
+    "everyday_costs": [
+      {
+        "amount": 637,
+        "amount_text": "637 kr",
+        "id": "choice:5",
+        "stop_locked_reason": null,
+        "title": "Kantina eller matpakke"
+      },
+      {
+        "amount": 139,
+        "amount_text": "139 kr",
+        "id": "choice:7",
+        "stop_locked_reason": null,
+        "title": "Musikk uten reklame"
+      },
+      {
+        "amount": 349,
+        "amount_text": "349 kr",
+        "id": "choice:8",
+        "stop_locked_reason": null,
+        "title": "Treningssenter med binding"
+      },
+      {
+        "amount": 119,
+        "amount_text": "119 kr",
+        "id": "choice:10",
+        "stop_locked_reason": null,
+        "title": "Seriekveld"
+      }
+    ],
+    "spending": {
+      "applies_from": null,
+      "levels": [
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Mat du lager selv, handleliste i butikken og klær på salg.",
+          "level": "low",
+          "name": "Lite"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": true,
+          "examples": "Dagligvarer, en kaffe ute av og til og litt nye klær.",
+          "level": "normal",
+          "name": "Vanlig"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Takeaway flere ganger i uka, nye klær og ting til rommet.",
+          "level": "high",
+          "name": "Mye"
+        }
+      ],
+      "locked_reason": null,
+      "note": "Du har ingen lønn ennå, så du bruker ingenting."
+    }
   },
   "calendar": {
     "age": 19,
@@ -110,6 +222,66 @@
     "entries": [
       {
         "entry_id": "60-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du mobilabonnementet selv. Det trekkes hver måned, også når brukskontoen ikke har nok."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-2",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned, også når brukskontoen ikke har nok."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-3",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar 2027 valgte du «Kjøpe lunsj i kantina tre dager i uka»."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-4",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I juli 2027 valgte du «Ta Premium»."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-5",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I oktober 2027 valgte du «Binde deg for et år og betale mindre hver måned»."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-6",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I april 2028 valgte du «Skaffe deg et eget abonnement»."
+          }
+        ]
+      },
+      {
+        "entry_id": "60-7",
         "lines": [
           {
             "amount": null,
@@ -150,6 +322,15 @@
     "completed": null,
     "continue_label": "Se hvordan det gikk",
     "heading": "Hjem, desember",
+    "month_summary": [
+      {
+        "amount": -1781,
+        "amount_text": "−1 781 kr",
+        "id": "money.costs",
+        "meta": "Mobilabonnement, Månedskort, Kantina eller matpakke, Musikk uten reklame, Treningssenter med binding, Seriekveld",
+        "title": "Faste utgifter"
+      }
+    ],
     "scene": {
       "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
       "marker": "Mak"
@@ -165,7 +346,10 @@
     "look": "look-4"
   },
   "nickname": "Mak",
-  "no_effect_actions": [],
+  "no_effect_actions": [
+    "set_spending_level",
+    "stop_cost"
+  ],
   "pending": "none",
   "phone": {
     "earlier_heading": "Tidligere",
@@ -398,9 +582,9 @@
           "text": "+0 kr inn"
         },
         {
-          "amount": 0,
+          "amount": -21372,
           "kind": "out",
-          "text": "0 kr ut"
+          "text": "−21 372 kr ut"
         },
         {
           "amount": 310,
@@ -479,8 +663,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -508,8 +692,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -537,8 +721,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -566,8 +750,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -595,8 +779,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -624,8 +808,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -653,8 +837,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -682,8 +866,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -711,8 +895,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -740,8 +924,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -769,8 +953,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -798,8 +982,8 @@
             "text": "+0 kr"
           },
           "money_out": {
-            "amount": 0,
-            "text": "+0 kr"
+            "amount": -1781,
+            "text": "−1 781 kr"
           },
           "tax": {
             "amount": 0,
@@ -824,7 +1008,7 @@
         {
           "id": "year.current",
           "label": "Brukskonto",
-          "text": "0 kr"
+          "text": "−65 596 kr"
         },
         {
           "id": "phone.messages",
@@ -865,8 +1049,8 @@
           "text": "+0 kr"
         },
         "money_out": {
-          "amount": 0,
-          "text": "+0 kr"
+          "amount": -21372,
+          "text": "−21 372 kr"
         },
         "tax": {
           "amount": 0,

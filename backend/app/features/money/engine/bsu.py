@@ -93,8 +93,9 @@ def cap_left(state: BaseModel, config: ConfigVersion) -> int:
 
 
 def deposit_max(state: BaseModel) -> int:
-    """The most a deposit may ask for: the current account (the view's `max`)."""
-    return section(state, LedgerSection).current.amount
+    """The most a deposit may ask for: the current account (the view's `max`), never below
+    0 (Story 3.3)."""
+    return max(section(state, LedgerSection).current.amount, 0)
 
 
 def apply_bsu_deposit[S: BaseModel](state: S, action: BsuDepositAction, ctx: KernelContext) -> S:

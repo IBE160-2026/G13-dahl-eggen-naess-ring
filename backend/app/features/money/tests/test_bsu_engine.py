@@ -266,14 +266,15 @@ def test_more_than_the_current_account_is_out_of_range(current: int, amount: int
 
 
 def test_a_negative_current_account_is_out_of_range_and_locked() -> None:
-    """Story 3.4 lets the current account go below 0; a deposit from it is refused."""
+    """Story 3.3's costs take the current account below 0; a deposit from it is refused,
+    and the direction's `max` is 0, never the negative balance."""
     state = _started(current=0)
     book = _book(state)
     negative = book.model_copy(update={"current": ledger.Balance(amount=-50, parts={})})
     state = with_section(state, negative)
     assert _refused(lambda: _deposit(state, 1)) == "amount_out_of_range"
     direction = _to_bsu(state)
-    assert direction.max == -50
+    assert direction.max == 0
     assert direction.locked_reason == "Du har ingen penger å sette inn."
 
 

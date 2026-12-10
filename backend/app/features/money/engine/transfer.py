@@ -48,8 +48,9 @@ class TransferAction(ActionModel):
 
 
 def transfer_max(state: BaseModel, source: TransferSource) -> int:
-    """The most a transfer from `source` can move: what it holds (the view's `max`)."""
-    return getattr(section(state, LedgerSection), source).amount
+    """The most a transfer from `source` can move: what it holds (the view's `max`), never
+    below 0 (a current account below 0, Story 3.3, has nothing to move)."""
+    return max(getattr(section(state, LedgerSection), source).amount, 0)
 
 
 def apply_transfer[S: BaseModel](state: S, action: TransferAction, ctx: KernelContext) -> S:

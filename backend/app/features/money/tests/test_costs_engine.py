@@ -521,3 +521,11 @@ def test_the_summary_shows_the_spending_with_the_levels_examples() -> None:
 
 def test_a_month_with_no_spending_and_no_costs_has_an_empty_summary() -> None:
     assert _summary(_continue(_started(current=5000))) == []
+
+
+def test_a_current_account_below_0_offers_nothing_to_move() -> None:
+    """The directions' `max` never goes below 0, so the hint never names a negative sum."""
+    bank = _bank(_continue(_at(_started(current=100), 36)))
+    for direction in bank.directions[::2]:
+        assert (direction.max, direction.max_text) == (0, f"0{NBSP}kr")
+        assert direction.locked_reason is not None
