@@ -256,6 +256,17 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
         for age in ("young", "adult")
     ),
     ("money", "summary.bills", "Nå betaler du regningene selv."),
+    # The life-goal card (Story 3.6).
+    ("money", "goal.heading", "Livsmål: {goal}"),
+    ("money", "goal.saved", "Spart"),
+    ("money", "goal.available", "Tilgjengelig"),
+    ("money", "goal.lowest", "Lavest fra {month}"),
+    ("money", "goal.target", "Målet"),
+    ("money", "goal.debt", "Gjeld"),
+    ("money", "goal.buffer_rule", "Fra {month} teller den laveste summen."),
+    ("money", "goal.bought", "Opplevelsen er kjøpt."),
+    ("money", "goal.after_plan", "Etter planlagte aktiviteter"),
+    ("money", "goal.before_plan", "Før planen: {percent}."),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -753,6 +764,8 @@ def library(
                 "left",
                 "bsu_rate",
                 "savings_rate",
+                "goal",
+                "percent",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

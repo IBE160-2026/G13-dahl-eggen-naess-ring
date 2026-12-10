@@ -1,0 +1,8 @@
+# Surface 17: the life-goal card's row for available money (current account and
+# savings, less debt; the BSU doesn't count). (Story 3.6.) A draft the group may polish.
+id: T-232
+version: 1
+kind: money
+key: goal.available
+placeholders: []
+text: "Tilgjengelig"

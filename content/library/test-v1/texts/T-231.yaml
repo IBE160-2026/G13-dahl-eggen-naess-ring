@@ -1,0 +1,8 @@
+# Surface 17: the life-goal card's row for goal 1's net savings (current account,
+# savings and BSU, less debt). (Story 3.6.) A draft the group may polish.
+id: T-231
+version: 1
+kind: money
+key: goal.saved
+placeholders: []
+text: "Spart"
