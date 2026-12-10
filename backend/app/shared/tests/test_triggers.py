@@ -136,9 +136,7 @@ def test_a_trigger_first_true_at_60_is_no_loss_but_is_new() -> None:
 
 
 def test_example_11_minimum_missed_at_58_and_59_and_paid_at_60_is_no_loss() -> None:
-    state = _records(
-        _started(), (58, ("missed_minimum",)), (59, ("missed_minimum",)), (60, ())
-    )
+    state = _records(_started(), (58, ("missed_minimum",)), (59, ("missed_minimum",)), (60, ()))
     assert loss_triggers(state) == ()
     assert new_at_last(state) == ()
 

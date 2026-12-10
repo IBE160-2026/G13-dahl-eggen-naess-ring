@@ -320,6 +320,30 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
     ("recap", "continue", "Videre i {month}"),
 ]
 
+# (kind, key, text) of the ending (surface 25, Story 4.4), test wording.
+ENDING_TEXTS: list[tuple[str, str, str]] = [
+    ("ending", "heading.loss", "Tap"),
+    ("ending", "heading.real_win", "Ekte seier"),
+    ("ending", "heading.hollow_win", "Hul seier"),
+    ("ending", "heading.not_reached", "Ikke nådd"),
+    ("ending", "lead.real_win", "Bra."),
+    ("ending", "lead.hollow_win", "Kostet."),
+    ("ending", "lead.not_reached", "Råd."),
+    ("ending", "lead.loss_good", "Tap, men bra."),
+    ("ending", "lead.loss_bad", "Tap, og tungt."),
+    ("ending", "scene_alt.glad", "Glad"),
+    ("ending", "scene_alt.serious", "Alvorlig"),
+    ("ending", "fact.target", "Mål {amount}"),
+    ("ending", "fact.bought", "Kjøpt"),
+    ("ending", "fact.not_bought", "Ikke kjøpt"),
+    ("ending", "fact.wellbeing", "Trivsel"),
+    ("ending", "fact.threshold", "Mål {threshold}"),
+    ("ending", "status.good", "Bra"),
+    ("ending", "status.warn", "Ok"),
+    ("ending", "status.bad", "Tungt"),
+    ("ending", "note.below_zero", "Minus ved 20."),
+]
+
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.
 EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "choice", "I {month}: «{option}»."),
@@ -826,7 +850,7 @@ def library(
 ) -> LibraryVersion:
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
-    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS
+    rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + ENDING_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

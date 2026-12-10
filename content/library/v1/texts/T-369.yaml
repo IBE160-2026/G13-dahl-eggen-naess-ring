@@ -1,0 +1,8 @@
+# Surface 25, the ending: the glad mirror's text alternative (a real win, or the goal
+# not reached). (Story 4.4.) A draft the group may polish.
+id: T-369
+version: 1
+kind: ending
+key: scene_alt.glad
+placeholders: []
+text: "Speilbildet smiler."

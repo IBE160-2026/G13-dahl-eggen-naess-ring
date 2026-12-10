@@ -1,0 +1,8 @@
+# Surface 25, the ending: goal 3's sub line when the experience was bought. (Story 4.4.)
+# A draft the group may polish.
+id: T-372
+version: 1
+kind: ending
+key: fact.bought
+placeholders: []
+text: "Opplevelsen er kjøpt"

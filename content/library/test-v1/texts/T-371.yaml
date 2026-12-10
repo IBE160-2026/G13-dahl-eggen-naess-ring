@@ -1,0 +1,8 @@
+# Surface 25, the ending: the goal fact's sub line for goals 1 and 2. The engine writes
+# the target. (Story 4.4.) A draft the group may polish.
+id: T-371
+version: 1
+kind: ending
+key: fact.target
+placeholders: [amount]
+text: "Livsmålet var {amount}"
