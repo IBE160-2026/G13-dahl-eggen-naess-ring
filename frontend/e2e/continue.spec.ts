@@ -128,7 +128,8 @@ test("the hub continues month by month, and April opens on its drawn event", asy
   await expect(february).toBeFocused();
   await expect(page.getByText("Februar · 15 år · 2026")).toBeAttached();
   await expectHubParts(page, /Fortsett til mars/);
-  await expect(page.getByText("En rolig måned. Ingenting nytt skjedde.")).toBeVisible();
+  // No wage or spending chip yet: the quiet line from Story 6.3 (T-268, #276).
+  await expect(page.getByText("Ingen lønn denne måneden.")).toBeVisible();
   await expectWellbeingTile(page, "Trivselsmålet er 50.");
   // The (i) opens the sheet on the trivselsmål, and «Skjønner» returns focus to it.
   const info = page.getByRole("button", { name: "Hva er trivselsmålet?" });
