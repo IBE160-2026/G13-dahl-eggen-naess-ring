@@ -80,11 +80,11 @@ deferred: []
 **Working rules:** worktree `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.claude\worktrees\story-3.5`, branch `story/3.5-uforutsette-utgifter`, absolute paths. Commit after each task, message `Story 3.5: <kort norsk beskrivelse>`; the first commit includes this spec. Never push, open a PR or merge. Don't change other stories' lines in `sprint-status.yaml`. No docker compose, Playwright or full backend suite; `test_playtest_export` (#340) is ignored. Text IDs only T-220–T-229.
 
 **Execution:**
-- [ ] `content_model.py`, `check.py`, `loader.py`, `ledger.py`, `draws.py` + loader/check tests -- the content kind, figures, keys, system cause, draw keys.
-- [ ] `content/` -- figures in both configs, v1 lists and U-001–U-005, T-220–T-222 in both libraries; fixtures.
-- [ ] `money` -- section, `unexpected.py`, contrib, view rows; `test_unexpected_engine.py` for every matrix row; golden files.
-- [ ] `tests/test_savings_cover.py` replay, `seeds.py` only if needed.
-- [ ] Docs: spine AD-21 slot note (3.5 registration) and AD-7 note (`expenses/`, the library rule), `epics.md` 3.5 «Built» note, `EXPERIENCE.md` month summary note, `deferred-work.md` if anything, `sprint-status.yaml` (`3-5-meet-unexpected-expenses: review`).
+- [x] `content_model.py`, `check.py`, `loader.py`, `ledger.py`, `draws.py` + loader/check tests -- the content kind, figures, keys, system cause, draw keys.
+- [x] `content/` -- figures in both configs, v1 lists and U-001–U-005, T-220–T-222 in both libraries; fixtures.
+- [x] `money` -- section, `unexpected.py`, contrib, view rows; `test_unexpected_engine.py` for every matrix row; golden files.
+- [x] `tests/test_savings_cover.py` replay, `seeds.py` only if needed.
+- [x] Docs: spine AD-21 slot note (3.5 registration) and AD-7 note (`expenses/`, the library rule), `epics.md` 3.5 «Built» note, `EXPERIENCE.md` month summary note, `deferred-work.md` if anything, `sprint-status.yaml` (`3-5-meet-unexpected-expenses: review`).
 
 **Acceptance Criteria:**
 - Given a v1 playthrough, when each year's months are opened, then exactly one unexpected expense is charged per year in its drawn month (a plan made on time), with an `out/unexpected` entry under `system:unexpected_expense`, and reloading gives the same month and kind.
@@ -93,6 +93,11 @@ deferred: []
 - Given every seed scenario's pure replay, when expenses are charged, then the invariant (current < 0 only with savings 0) and every scenario's targets hold.
 
 ## Spec Change Log
+
+- 2026-12-10, seeds: the replay shows the examiner users meeting one expense a year (`midt-i-livet` U-001 in months 3 and 21, −3 819 kr at month 30; `hendelse-venter` U-001 in month 3, covered from savings, 0 kr; `siste-maned` five, −61 527 kr at month 60), all inside their open ranges, so `life/seeds.py` is unchanged. The CI users (test-v1) meet none, so `CI_LAST_BALANCE` and the view fixtures stay.
+- 2026-12-10, model: the eligibility rule lives on the content model as `Expense.fits(age, flags)` (beside `is_general`, which the library rule reads); `unexpected.expense_eligible` calls it with `age_in_months(month)`.
+- 2026-12-10, sources: the PRD addendum's «Unexpected expense schema» allows «a parameter key or a cited amount»; the build supports the parameter key only (Decisions), so the addendum gets a dated note saying so, beside the spine's AD-7 note (CLAUDE.md: a deviation updates its source in the same PR).
+- 2026-12-10, tests outside the Code Map: `test_savings_cover.py` gets two tests (one expense a year on `siste-maned`'s v1 life, none on the test-v1 lives); `tests/content_fixtures.py` writes v1's five expenses in every test tree.
 
 ## Review Triage Log
 
