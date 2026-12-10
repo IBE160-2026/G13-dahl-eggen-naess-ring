@@ -110,7 +110,7 @@ deferred: []
 - [x] `backend/tests/` -- golden files, `openapi.json`, HTTP tests for both actions and each refusal (null and omitted apart), isolation, a load test of a document from before 3.3 with a stored cost (#338), and a run of WE 15 from month 1 to 37 on the real kernel.
 - [x] `backend/app/features/life/seeds.py`, `frontend/src/shared/test/fixtures/views/` -- update the targets and ranges, and regenerate the fixtures.
 - [x] `frontend/src/shared/api/*`, `hjem/*`, `penger/*` -- the summary, the spending cards and the stop list, with Vitest tests.
-- [ ] `ARCHITECTURE-SPINE.md` (AD-9 the row `always`, negative-balance parts and the 3 causes; AD-13 error rows; AD-16 the 5 facts; AD-21 `hub_summary`, the 2 actions and the steps; the kernel row on spending through rule 12), `EXPERIENCE.md` (the month summary's costs row and bills line, the hidden empty summary, the stop list in the bank), `prd.md` FR-23 (dated note: option change/stop deferred), `epics.md` (3.3 «Built» note: the deviations and the `wellbeing.add` line), `deferred-work.md` (option change/stop, spending-changing effects) -- record the decisions above.
+- [x] `ARCHITECTURE-SPINE.md` (AD-9 the row `always`, negative-balance parts and the 3 causes; AD-13 error rows; AD-16 the 5 facts; AD-21 `hub_summary`, the 2 actions and the steps; the kernel row on spending through rule 12), `EXPERIENCE.md` (the month summary's costs row and bills line, the hidden empty summary, the stop list in the bank), `prd.md` FR-23 (dated note: option change/stop deferred), `epics.md` (3.3 «Built» note: the deviations and the `wellbeing.add` line), `deferred-work.md` (option change/stop, spending-changing effects) -- record the decisions above.
 - [ ] `.docs/implementation-artifacts/sprint-status.yaml` -- `3-3-pay-my-costs-and-choose-how-much-i-spend: review`.
 
 **Acceptance Criteria:**
@@ -120,6 +120,13 @@ deferred: []
 - Given any month of the WE 15 run and the seeded runs, when each month closes, then AD-9's totals invariant still holds with negative balances.
 
 ## Spec Change Log
+
+- 2026-12-10, text keys: the content model allows at most two key segments (`TextItem.key`), so the spending keys are `spending.{low,normal,high}` (T-192–T-194) and `examples.{level}_{young|adult}` (T-195–T-200), not `spending.level.*` and `spending.examples.*.*`. Same texts, same IDs.
+- 2026-12-10, transfer and BSU range: with costs the current account can be below 0, and the transfer's and the BSU deposit's `max` would turn negative in the range hint. Both are clamped at 0 (`transfer_max`, `deposit_max`), so the direction is locked with the empty-source reason, as at 0.
+- 2026-12-10, seeds (Interim until 3.4): `ci-siste` and `ci-ferdig` now end at −65 596 kr on the current account (bills from month 37, the event options' costs, no savings cover yet). The examiner users `midt-i-livet` and `siste-maned` get an open balance range and `savings ≥ 0` instead of a balance ≥ 0, with a comment that 3.4 tightens them.
+- 2026-12-10, `openapi.json` lives at the repo root, not in `backend/tests/` as the Code Map says; it was regenerated there and `schema.d.ts` with `npm run api:types`.
+- 2026-12-10, API tests: the test content has no option with a `monthly_cost`, so `test_game_api.py` stores a running cost in `life.costs` directly (`_store_cost`) to test `stop_cost` over HTTP; the real-kernel run in `tests/test_costs.py` starts one from E-001 in the v1 content.
+- 2026-12-10, finished-life lock: the spending cards and every «Stopp» reuse the bank's existing finished-life and setup reasons, as the spec says («locked like «Flytt»»). The finished-life text says «flytte penger»; the group may want a broader wording.
 
 - 2026-12-10, frontend: the `impeccable` skill named under Boundaries is not installed in this repo or for the user (only the BMad skills and `sesjonslogg`), so the frontend was built from DESIGN.md and EXPERIENCE.md directly. The month summary is its own component (`hjem/MonthSummary.tsx`), styled as the bank's expandable row; the spending cards and the cost list are `penger/Spending.tsx` and `penger/EverydayCosts.tsx`, placed after the transfer. The cost list's heading «Utgifter hver måned» and the stop announcement «<tittel> er stoppet.» are frontend chrome (AD-13). Refusals of `stop_cost` show the server's message in the chrome line, as other non-amount refusals do, so `messages.ts` needs no per-code text.
 
@@ -132,6 +139,8 @@ A negative balance with no parts keeps every existing helper valid. `_taken` ref
 The cost id is the choice's cause key. The bank, the stop action and «Hvorfor?» all name a cost the same way, and no new id counter is needed.
 
 ## Verification
+
+**Run 2026-12-10:** backend `uv run pytest -q -n 8 tests app --ignore=tests/test_playtest_export.py` against a scratch Postgres database (`lifemode_s33` on the local `lifemode-db-1` container, port 55432; created for this run and dropped after) → 1837 passed; `ruff check`, `ruff format --check` and `lint-imports` pass. The view fixtures were dumped from that scratch database. Frontend: `typecheck`, `lint`, `prettier --check`, `vitest` on `hjem`, `penger`, `shared` and `features` (all pass) and `api:check` (in sync).
 
 **Commands:**
 - `cd backend && uv run pytest -q app/shared app/features/money app/features/life tests/test_kernel.py tests/test_refusals.py tests/test_content_check.py tests/test_content_loader.py tests/test_openapi.py tests/test_explain.py && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- expected: all pass. Tests that need Postgres (`test_game_api`, `test_seed`, `test_isolation`, …) run in CI if no local database is reachable.

@@ -308,3 +308,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-2-get-the-right-messages-each-month.md`
   summary: Once Story 3.2 (BSU) merges, `ledger.interest_earned_so_far` will also count BSU interest, so the savings-interest message («Sparekontoen har gitt deg {amount} i rente») can come early and show a figure that isn't the savings account's alone.
   evidence: Code review of Story 5.2 (blind hunter), 2026-12-09; severity medium, unverified, since 3.2 isn't on main. `interest_earned_so_far` sums the month totals' `interest.earned`, and `ledger.add_interest`'s docstring says BSU books its interest with cause `system:bsu_interest`. Whether BSU interest lands in the same `interest.earned` part settles it. If it does, 3.2 (or whichever of 3.2 and 5.2 merges last) counts only the cause `system:savings_interest`, with a test. **Settled 2026-12-10 in the 5.2 PR:** 3.2 merged first, and BSU interest is booked as `interest.earned`. Closed months keep only totals, so the sum counts both, and M-008 now says «Sparingen din har gitt deg …» (see the 5.2 spec's Implementation Notes).
+
+## Deferred from: spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
+  summary: Event options that *change* or *stop* an everyday cost (FR-23 «some event options start, change, or stop a monthly everyday cost»), and options that change the spending level, are not built. Starting a cost from an option, and stopping it from the bank, are.
+  evidence: No v1 event uses either, and there is no design yet for how an option names the cost it changes or stops (a cost's id is its starting choice's cause, `choice:<seq>`, which content can't know). Settled by the first story whose content needs it, with an effect handler in `life` (cost) or `money` (spending) and a content-model field that names the cost, for example by the starting event and option.
+- source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
+  summary: Until Story 3.4's savings cover, an `always` charge (fixed and everyday costs) can leave the current account below 0 while savings hold money. The seed targets (`ci-siste`, `ci-ferdig`) and the examiner ranges in `life/seeds.py` were opened for it.
+  evidence: Story 3.3's interim; 3.4 tightens the ranges again once savings cover the costs.
