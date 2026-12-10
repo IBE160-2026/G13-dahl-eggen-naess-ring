@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest } from "@/shared/api/client";
 import { optionTakenMessage } from "@/shared/api/messages";
 import {
+  COMPLETED_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
   EXPERIENCE,
@@ -76,6 +77,8 @@ describe("/mobil, the inbox", () => {
     ["a setup step", SETUP_ENVELOPE],
     // A page load two hours after the last action (server_time 12:00): the recap (Story 4.3).
     ["the recap", envelope({ ...HUB_VIEW, last_action_at: "2026-12-02T10:00:00Z" })],
+    // A completed life's ending fills the screen; only the menu stays reachable (Story 4.4).
+    ["the ending", envelope(COMPLETED_VIEW)],
   ])("sends the player to /hjem under %s, with no tabs", async (_name, data) => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data });
     render(<PhoneStatus />);

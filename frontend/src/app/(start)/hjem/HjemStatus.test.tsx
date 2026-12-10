@@ -131,6 +131,11 @@ const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" }
 /** Month 60's «Hva gikk pengene til?» (Story 3.3): ci-ferdig pays the bills from 18. Its
  *  savings paid them until they ran out (Story 3.4), so month 60 has no interest chip. */
 const SUMMARY = () => screen.getByRole("button", { name: "Hva gikk pengene til?" });
+// A completed life whose view has no `year.ending`: the hub and its completed text show.
+const WITHOUT_ENDING: PlayerView = {
+  ...COMPLETED_VIEW,
+  year: { ...COMPLETED_VIEW.year!, ending: null },
+};
 
 /** The tabs (Hjem and Penger, in the rail and the tab bar) and «Meny» as the only other
  *  link, or `others`: the hub's timeline adds «Året» (Story 4.2). */
@@ -818,7 +823,7 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith("Hva gjør du?");
   });
 
-  it("month 60 reads «Se hvordan det gikk», and a completed life shows the text, no CTA", async () => {
+  it("month 60 reads «Se hvordan det gikk», and the completed life shows its ending (Story 4.4)", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(LAST_MONTH_VIEW) });
     postAction.mockResolvedValue({
@@ -836,24 +841,30 @@ describe("/hjem, the game root", () => {
 
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
     expect(postAction.mock.calls[0][0]).toMatchObject({ month: 60 });
-    await vi.waitFor(() =>
-      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
-    );
-    expect(COMPLETED_VIEW.hub!.chips).toEqual([]);
-    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), INFO()]);
-    // The completed hub is a new gate: focus goes back to its h1, and it is announced with
-    // the completed text, which has no heading of its own.
-    expect(screen.getByRole("heading", { level: 1, name: "Hjem, desember" })).toHaveFocus();
-    expect(announce).toHaveBeenLastCalledWith(
-      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
-    );
+    // The ending is a full-screen gate: focus on its h1, its title, its heading announced.
+    const ending = COMPLETED_VIEW.year!.ending!;
+    const h1 = await screen.findByRole("heading", { level: 1, name: ending.heading });
+    expect(h1).toHaveFocus();
+    expect(document.title).toBe(`${ending.heading} · LifeMode`);
+    expect(announce).toHaveBeenLastCalledWith(ending.heading);
+    expect(screen.getByText(ending.lead)).toBeInTheDocument();
+    expect(screen.queryByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeNull();
+    // No tabs, «Meny», and the one locked «Spill på nytt» (Story 4.6 unlocks it).
+    expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: "Spill på nytt" }),
+    ]);
+    expect(screen.getByRole("button", { name: "Spill på nytt" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("month 60's completing continue doesn't announce its new messages a second time", async () => {
     // Month 60 opens in this page on its year end; the hub after it (Story 4.1) says the
-    // messages once. The key then turns `hub:60:completed` with no month opening, and a
-    // completed life's rows aren't new: the completed text only.
+    // messages once. The key then turns `ending` with no month opening, and a completed
+    // life's rows aren't new: the ending's heading only.
     const user = userEvent.setup();
     const month59 = { ...QUIET_VIEW, calendar: { ...QUIET_VIEW.calendar!, month: 59 } };
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(month59) });
@@ -877,12 +888,9 @@ describe("/hjem, the game root", () => {
     const arrivals = () => announce.mock.calls.filter(([m]) => String(m).includes("Ny melding"));
     expect(arrivals()).toEqual([[`Hjem, desember. Ny melding fra ${NEW_COPY.sender_name}.`]]);
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
-    await vi.waitFor(() =>
-      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
-    );
-    expect(announce).toHaveBeenLastCalledWith(
-      "Hjem, desember. Livet ditt er ferdig. Slutten kommer snart.",
-    );
+    const heading = COMPLETED_VIEW.year!.ending!.heading;
+    await screen.findByRole("heading", { level: 1, name: heading });
+    expect(announce).toHaveBeenLastCalledWith(heading);
     expect(arrivals()).toHaveLength(1);
   });
 
@@ -923,7 +931,7 @@ describe("/hjem, the game root", () => {
     expect(postAction.mock.calls[0][0]).toMatchObject({ month: 12, action: { type: "continue" } });
   });
 
-  it("no saved line on the completed hub after «Ferdig for nå» in month 60", async () => {
+  it("no saved line on the ending after «Ferdig for nå» in month 60", async () => {
     const user = userEvent.setup();
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(LAST_MONTH_VIEW) });
     postAction.mockResolvedValue({
@@ -936,9 +944,7 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, desember");
     expect(screen.getByText(SAVED_LINE)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
-    await vi.waitFor(() =>
-      expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument(),
-    );
+    await screen.findByRole("heading", { level: 1, name: COMPLETED_VIEW.year!.ending!.heading });
     expect(screen.queryByText(SAVED_LINE)).toBeNull();
   });
 
@@ -986,8 +992,17 @@ describe("/hjem, the game root", () => {
     await screen.findByRole("heading", { level: 1, name: "2026 er over" });
   });
 
-  it("a completed life loads on the hub with its text and no CTA", async () => {
+  it("a login after the ending lands on it (FR-43, Story 4.4)", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
+    render(<HjemStatus />);
+    const ending = COMPLETED_VIEW.year!.ending!;
+    expect(await screen.findByRole("heading", { level: 1, name: ending.heading })).toHaveFocus();
+    expect(document.title).toBe(`${ending.heading} · LifeMode`);
+    expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
+  });
+
+  it("a completed life without the ending in its view falls back to the hub with its text and no CTA", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(WITHOUT_ENDING) });
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
@@ -1001,8 +1016,9 @@ describe("/hjem, the game root", () => {
   });
 
   it("a completed life with an interest chip shows it as a button before the summary and the (i)", async () => {
-    // ci-ferdig's savings are 0 at month 60 (Story 3.4), so the chip is put in by hand.
-    const view = { ...COMPLETED_VIEW, hub: { ...COMPLETED_VIEW.hub!, chips: [INTEREST_CHIP] } };
+    // ci-ferdig's savings are 0 at month 60 (Story 3.4), so the chip is put in by hand; the
+    // ending is left out so the hub shows.
+    const view = { ...WITHOUT_ENDING, hub: { ...WITHOUT_ENDING.hub!, chips: [INTEREST_CHIP] } };
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(view) });
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
