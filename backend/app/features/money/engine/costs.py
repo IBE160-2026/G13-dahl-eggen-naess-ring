@@ -14,8 +14,9 @@
   `from_month` has passed is charged from the first month that opens with this code;
   missed months are never charged back.
 
-Both book `out/costs` by FR-45's row `always`: charged even when the current account goes
-below 0 (savings cover in front of it comes with Story 3.4). `money` never reads `life`'s
+Both book `out/costs` by FR-45's row `always`: savings cover what the current account
+lacks as far as they reach (Story 3.4, an automatic transfer `ledger.pay` books in front),
+and the rest is charged even below 0. `money` never reads `life`'s
 section; it reads costs only through the fact. A month step never refuses.
 """
 
@@ -60,6 +61,7 @@ def own_bills_due(config: ConfigVersion, owns_moped: bool) -> list[tuple[str, in
 def _charge[S: BaseModel](state: S, amount: int, cause: str) -> S:
     if amount <= 0:
         return state
+    # Row `always`: covered from savings first (Story 3.4), then charged even below 0.
     return ledger.pay(state, amount, cause=cause, flow_class="out", part="costs", row="always")
 
 

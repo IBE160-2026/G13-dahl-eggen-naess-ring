@@ -14,6 +14,7 @@ section results order=4 owner=kernel
 section selection order=5 owner=kernel
 section wellbeing order=6 owner=kernel
 section messages order=7 owner=kernel
+section goals order=8 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
@@ -82,6 +83,8 @@ month continue kernel_step wellbeing
 month continue slot december_bsu
 month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
 month continue kernel_step close_month
+month continue kernel_step record_month_end
+month after_last kernel_step goal_check
 month after_last slot ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
@@ -93,6 +96,7 @@ row hub_month order=30 owner=money app.features.money.engine.view.build_interest
 row_slot hub_summary MonthSummaryRow
 row hub_summary order=10 owner=money app.features.money.engine.view.build_spending_row
 row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_row
+row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_row
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row

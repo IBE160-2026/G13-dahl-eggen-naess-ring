@@ -7,9 +7,16 @@ part) from `FLOW_PARTS`:
 
 - `receive` puts money into the current account under its cause.
 - `pay` takes money out of the current account by a row of AD-9's FR-45 table (`PayRow`):
-  `current` (options, spending) never takes it below 0 and raises above it; `always`
-  (costs, Story 3.3) is charged even below 0. Savings cover (Story 3.4) and the card
-  (Epic 7) come in front of these rows with their stories.
+  `current` (spending) never takes it below 0, never draws on savings and raises above
+  it; `choice` (event options, the gift's purchase; Story 3.4) is covered from savings
+  first and raises when the current account and savings together can't cover it;
+  `always` (costs, Story 3.3) is covered from savings as far as they reach and then
+  charged even below 0. The cover (Story 3.4) is one `transfer` from savings to the
+  current account with its parts carried, `internal/transfer` under
+  `system:savings_cover`, booked right before the payment's own entry; it fills a
+  negative current account's deficit too, so after a covered payment the current account
+  is below 0 only when savings are 0, which `pay` checks. The BSU never pays. The card
+  (Epic 7) comes in front of these rows with its story.
 - `transfer` moves money between the player's own accounts.
 - `add_interest` adds interest earned to an account (Story 3.1).
 - `withdraw_all` empties an account into the current account (Story 3.2's BSU): the
@@ -53,10 +60,14 @@ calendar year's totals from them, never adding or picking months their own way.
 `interest_earned_so_far` (Story 5.2) sums the interest earned over every month for the
 phone's savings-interest message. `interest_charged_this_month` (Story 3.3) says whether
 the open month booked any `interest/charged` (rule 12's debt-interest row).
+`money_for_choices` and `missing_for_choice` (Story 3.4, #123) are the one place that
+says what a choice can use (the current account plus savings, never counted below 0) and
+what it lacks: an option's lock and «Mangler … kr» and the refusal both read them.
 
 An amount of 0 makes no call (the caller skips it), so `largest_remainder` never
 divides by zero. Paying (row `current`) or moving more than the source holds is a bug,
-not a refusal: it raises `LedgerError`. Only `pay(row="always")` may go below 0.
+not a refusal: it raises `LedgerError`. Only `pay(row="always")` may go below 0, and
+only once savings are empty.
 """
 
 from collections.abc import Mapping
@@ -101,7 +112,8 @@ CHOICE = "choice"
 # pengegave. Story 3.1: the player's transfers between their accounts (a money action is
 # never a choice) and savings interest. Story 3.2: the BSU's deposit, withdrawal, interest
 # and December deduction (rule 9). Story 3.3: the mobile and the transport ticket from 18
-# (rule 14) and the month's spending (rule 16). Later stories add theirs (wages, tax, ...).
+# (rule 14) and the month's spending (rule 16). Story 3.4: the automatic transfer from
+# savings that covers a payment (FR-45). Later stories add theirs (wages, tax, ...).
 SYSTEM_CAUSES: frozenset[str] = frozenset(
     {
         "pengegave",
@@ -114,13 +126,19 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "mobile",
         "transport",
         "spending",
+        "savings_cover",
     }
 )
 
-# A row of AD-9's FR-45 payment order (Story 3.3): `current` takes money only from the
-# current account and never below 0 (options, spending); `always` is charged even when it
-# takes the current account below 0 (costs; Story 3.4 puts savings cover in front of it).
-PayRow = Literal["current", "always"]
+# A row of AD-9's FR-45 payment order. `current` (spending, Story 3.3) takes money only
+# from the current account and never below 0. `choice` (event options and the gift's
+# purchase, Story 3.4) is covered from savings, then paid, and raises when the current
+# account and savings together can't cover it. `always` (fixed and everyday costs, Story
+# 3.3) is covered from savings as far as they reach, then charged even below 0.
+PayRow = Literal["current", "choice", "always"]
+# The rows savings cover (Story 3.4).
+_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always"})
+SAVINGS_COVER = "savings_cover"
 
 
 class LedgerError(Exception):
@@ -399,20 +417,69 @@ def pay[S: BaseModel](
     part: str,
     row: PayRow = "current",
 ) -> S:
-    """Money out of the current account, paid by `cause`, by FR-45's `row`: `current`
-    raises above the current account; `always` takes it below 0 if it must (Story 3.3)."""
+    """Money out of the current account, paid by `cause`, by FR-45's `row`.
+
+    `current` raises above the current account and never touches savings. `choice` and
+    `always` are first covered from savings (Story 3.4): when `amount` is more than the
+    current account, `min(savings, amount − current)` moves to the current account as an
+    automatic transfer (`_covered`), which also fills a negative current account's
+    deficit. Then `choice` pays, raising (before anything moves) when the current account
+    and savings together can't cover it, and `always` is charged even below 0 (Story
+    3.3). A covered row that leaves the current account below 0 while savings hold money
+    is a bug, so every payment checks it."""
     _checked(amount, flow_class, part)
     cause_order(cause)
-    ledger = _ledger(state)
-    if row == "always":
-        current = _charged(ledger.current, amount)
-    elif row == "current":
-        current = _reduced(ledger.current, amount)
-    else:
+    if row not in ("current", "choice", "always"):
         raise LedgerError(f"{row!r} isn't a payment row")
+    if row == "choice" and missing_for_choice(state, amount):
+        raise LedgerError(
+            f"can't pay {amount} from {money_for_choices(state)} on the current account and savings"
+        )
+    if row in _COVERED_ROWS:
+        state = _covered(state, amount)
+    ledger = _ledger(state)
+    current = (
+        _charged(ledger.current, amount) if row == "always" else _reduced(ledger.current, amount)
+    )
     ledger = ledger.model_copy(update={"current": current})
     booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=None)
+    if row in _COVERED_ROWS and booked.current.amount < 0 < booked.savings.amount:
+        raise LedgerError("a covered payment left the current account below 0 with savings left")
     return with_section(state, booked)
+
+
+def _covered[S: BaseModel](state: S, amount: int) -> S:
+    """The automatic transfer from savings in front of a covered payment of `amount`
+    (FR-45, Story 3.4): what the current account lacks, as far as savings reach, moved
+    with its parts (FR-39). No call when the current account covers it or savings are 0."""
+    ledger = _ledger(state)
+    need = amount - ledger.current.amount
+    cover = min(need, ledger.savings.amount)
+    if cover <= 0:
+        return state
+    return transfer(
+        state,
+        cover,
+        source="savings",
+        target="current",
+        cause=system_cause(SAVINGS_COVER),
+        flow_class="internal",
+        part="transfer",
+        carry_parts=True,
+    )
+
+
+def money_for_choices(state: BaseModel) -> int:
+    """What a choice can use (FR-45, #123): the current account plus savings, never
+    counted below 0. The BSU never counts; the card joins in Epic 7."""
+    ledger = section(state, LedgerSection)
+    return max(ledger.current.amount + ledger.savings.amount, 0)
+
+
+def missing_for_choice(state: BaseModel, cost: int) -> int:
+    """What a choice costing `cost` lacks (FR-45, #123): 0 when it can be paid, else the
+    kroner for «Mangler … kr». The lock, the text and the refusal all read this."""
+    return max(cost - money_for_choices(state), 0)
 
 
 def transfer[S: BaseModel](

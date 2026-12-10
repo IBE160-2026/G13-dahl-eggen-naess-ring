@@ -1,0 +1,7 @@
+# Surface 17: goal 2's row for debt, shown at 0 kr too. (Story 3.6.) A draft the group may polish.
+id: T-235
+version: 1
+kind: money
+key: goal.debt
+placeholders: []
+text: "Gjeld"

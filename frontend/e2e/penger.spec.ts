@@ -5,7 +5,8 @@
 // an amount above the savings is refused at the field with the engine's range and keeps
 // what was typed, and 1 000 kr moves, clears the field and keeps its focus, with the newest
 // row first. E-004 «Skjermen sprakk» is then stored as the month's event: under the event
-// gate the bank stays reachable, and moving 1 500 kr more unlocks the 2 500 kr repair.
+// gate the bank stays reachable, 1 500 kr more is moved, and the 2 500 kr repair is
+// pickable.
 // After the event, «Fortsett til februar» credits the savings interest: «Denne måneden»
 // shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
 // amount. The bank and the hub with the chip and the sheet are checked at every width with
@@ -158,7 +159,8 @@ test("the bank moves money, refuses at the field, works under the event gate, an
     page.locator(`[id="${await moveWhy.getAttribute("aria-controls")}"]`).getByRole("listitem"),
   ).toHaveText(["Du flyttet pengene selv mellom kontoene dine."]);
 
-  // The month's event waits: the bank is still reachable, and the repair needs 1 500 kr more.
+  // The month's event waits: the bank is still reachable, 1 500 kr more is moved to the
+  // current account, and the repair is pickable.
   prepareEvent(email, "E-004");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();

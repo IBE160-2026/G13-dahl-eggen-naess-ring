@@ -135,13 +135,18 @@
   gap: var(--space-3);
 }
 
-/* Money out: the transaction row's square key. */
+/* The transaction row's square key: money out, or a move between the player's own
+   accounts (the automatic transfer from savings, Story 3.4), muted as the bank's moves. */
 .summaryKey {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 3px;
   background: var(--color-money-out);
+}
+
+.summaryKey[data-key="move"] {
+  background: var(--color-ink-muted);
 }
 
 .summaryTitle {

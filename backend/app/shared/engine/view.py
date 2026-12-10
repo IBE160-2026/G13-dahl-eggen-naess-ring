@@ -205,6 +205,10 @@ class MonthSummaryRow(BaseModel):
     amount_text: str | None
     # The line under the title: example purchases, or the costs' names; null for none.
     meta: str | None
+    # How Hjem marks the amount (Story 3.4): `out` for money spent, `move` for money moved
+    # between the player's own accounts (the automatic transfer from savings), muted like
+    # the bank's moves.
+    key: Literal["out", "move"] = "out"
 
 
 class OutcomeView(BaseModel):

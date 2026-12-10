@@ -1,0 +1,7 @@
+# Surface 17: the life-goal card's row for the goal's target. (Story 3.6.) A draft the group may polish.
+id: T-234
+version: 1
+kind: money
+key: goal.target
+placeholders: []
+text: "Målet"

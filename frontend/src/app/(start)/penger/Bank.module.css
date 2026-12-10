@@ -267,3 +267,63 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The life goal (Story 3.6, DESIGN «Progress»): the heading with the percentage at its
+   right, a 10px ink fill on a hairline-soft track, then the rows as label and amount. */
+.goalHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.goalPercent {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progress {
+  height: 10px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-soft);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+}
+
+/* «Etter planlagte aktiviteter» reads in ink inside the muted meta line (mockup). */
+.planMark {
+  color: var(--color-ink);
+}
+
+.goalRows {
+  margin: var(--space-3) 0 0;
+}
+
+.goalRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+  font-size: 15px;
+}
+
+.goalRow:last-child {
+  border-bottom: 0;
+}
+
+.goalRow dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

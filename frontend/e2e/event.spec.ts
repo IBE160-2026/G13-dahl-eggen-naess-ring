@@ -3,7 +3,9 @@
 // the current account), close its result, then store E-004 «Skjermen sprakk» as the
 // month's event with `prepareEvent` (month 1 is never drawn; continue.spec.ts reaches a
 // drawn event) and reload. The event shows the dimmed mirror, the four facts and the
-// options; the repair is locked and reads what it lacks. Choosing to live with the cracks
+// options; the repair is pickable with no «Mangler», since savings cover what the current
+// account can't (FR-45, Story 3.4; a locked option's «Mangler» is checked in Vitest's
+// HjemStatus.test.tsx and the backend's tests). Choosing to live with the cracks
 // shows its result, and «Fortsett» leads to the hub («Hjem, januar», Story 2.6). Each gate
 // is checked at every width with axe, for horizontal scroll and for the one live region.
 // The result's «Hvorfor?» (Story 9.1) names the choice and says it set the wellbeing; the
@@ -53,7 +55,7 @@ async function throughTheGift(page: Page): Promise<string> {
   return email;
 }
 
-test("a stored event is shown, a locked option says what it lacks, and a choice shows its result", async ({
+test("a stored event is shown, an option savings can pay is pickable, and a choice shows its result", async ({
   page,
   baseURL,
   browserName,
@@ -96,10 +98,12 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   ]);
   await expect(facts.getByRole("definition").first()).toHaveText(`0${NBSP}kr`);
   await expect(facts.getByRole("definition").last()).toHaveText(`0${NBSP}kr i mnd.`);
+  // 0 kr on the current account, but the gift is on savings: the 2 500 kr repair can be
+  // picked (Story 3.4), so it isn't locked and lacks nothing.
   const repair = page.getByRole("button", { name: /Reparere skjermen nå/ });
-  await expect(repair).toHaveAttribute("aria-disabled", "true");
-  await expect(repair).toHaveAccessibleDescription(`Mangler 2${NBSP}500${NBSP}kr`);
-  await expect(page.getByText(`Mangler 2${NBSP}500${NBSP}kr`)).toBeVisible();
+  await expect(repair).not.toHaveAttribute("aria-disabled");
+  await expect(repair).not.toHaveAccessibleDescription(/Mangler/);
+  await expect(page.getByText(/^Mangler /)).toHaveCount(0);
   // The timeline is inert: «Meny» is the only link.
   await expect(page.getByTestId("timeline")).toHaveAttribute("inert", "");
   // The tabs show over the event gate, so the bank is reachable (Story 3.1).
@@ -109,16 +113,7 @@ test("a stored event is shown, a locked option says what it lacks, and a choice 
   ).toHaveText(["Hjem", "Mobil", "Penger"]);
   await checkEveryWidth(page);
 
-  // A tap on the locked option sends nothing; the free option is chosen.
-  const actions: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/game/actions") {
-      actions.push(request.url());
-    }
-  });
-  await repair.click({ force: true });
-  await expect(heading).toBeVisible();
-  expect(actions).toEqual([]);
+  // The free option is chosen.
   await page.getByRole("button", { name: /Leve med sprekkene/ }).click();
   const result = page.getByRole("heading", { level: 1, name: "Du lever med sprekkene." });
   await expect(result).toBeFocused();

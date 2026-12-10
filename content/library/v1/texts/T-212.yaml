@@ -1,0 +1,9 @@
+# Surface 17: a transaction, the automatic transfer from savings that covers a payment the
+# current account can't (system cause `savings_cover`, FR-45). (Story 3.4.) A draft the
+# group may polish.
+id: T-212
+version: 1
+kind: money
+key: entry.savings_cover
+placeholders: []
+text: "Flyttet fra sparekontoen"

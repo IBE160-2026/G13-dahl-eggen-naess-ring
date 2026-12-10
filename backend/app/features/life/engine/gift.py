@@ -82,7 +82,10 @@ def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: Ker
             part="transfer",
         )
     if spent:
-        state = ledger.pay(state, spent, cause=cause, flow_class="out", part="purchases")
+        # FR-45's row `choice` (Story 3.4), as every choice pays.
+        state = ledger.pay(
+            state, spent, cause=cause, flow_class="out", part="purchases", row="choice"
+        )
     after = section(state, LedgerSection)
     shares = [("saved", saved), ("spent", -spent)]
     lines = [ResultLine(kind=kind, amount=amount, cause=cause) for kind, amount in shares if amount]

@@ -36,6 +36,9 @@
 //
 // Story 3.3: after the transfer, «Hvor mye bruker du i måneden?» (`SpendingLevels`) and the
 // running everyday costs with «Stopp» (`EverydayCosts`), both locked like «Flytt».
+//
+// Story 3.6: the life goal's progress (`LifeGoal`) right after the accounts card, when the
+// view has one.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -69,6 +72,7 @@ import { TransactionRow, transactionListClass } from "@/shared/ui/TransactionRow
 import styles from "./Bank.module.css";
 import { BsuWithdrawSheet, WITHDRAW_BUTTON_ID, WITHDRAW_LABEL } from "./BsuWithdrawSheet";
 import { EverydayCosts } from "./EverydayCosts";
+import { LifeGoal } from "./LifeGoal";
 import { SpendingLevels } from "./Spending";
 
 export const BANK_TITLE = "Banken";
@@ -369,6 +373,8 @@ export function Bank({
           />
         )}
       </section>
+
+      {bank.life_goal && <LifeGoal goal={bank.life_goal} />}
 
       <section className={`${styles.card} ${styles.moveCard}`} aria-labelledby="bank-move">
         <h2 id="bank-move" className={styles.heading}>

@@ -48,6 +48,7 @@ from app.shared.engine.content_model import EffectParams
 from app.shared.engine.context import EffectTable
 from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
+from app.shared.engine.goals import GoalsSection
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import (
@@ -85,6 +86,8 @@ KERNEL_SECTIONS: tuple[tuple[str, type[BaseModel], int], ...] = (
     ("wellbeing", WellbeingSection, CORE_SECTION_ORDER + 6),
     # Story 5.2: the messages that arrived, written only by the selection step (AD-8).
     ("messages", MessagesSection, CORE_SECTION_ORDER + 7),
+    # Story 3.6: rule 13's window and check, written only through `goals.py`.
+    ("goals", GoalsSection, CORE_SECTION_ORDER + 8),
 )
 _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -95,9 +98,10 @@ _KIND = re.compile(r"^[a-z][a-z0-9_]*$")
 # month = 60 and the life is completed; otherwise it opens M + 1 and runs the `open`
 # phase for M + 1, ending with the selection step. `december_bsu` runs in December only.
 # The kernel step `wellbeing` follows the planned activities (rule 12, Story 2.7; together
-# they are AD-4's `apply_plan`). The kernel's later steps join here with their stories:
-# rule 8 before the close (Epic 7), `goals.record_month_end` after it (Story 3.6) and the
-# rule 13 check after month 60 (Story 4.4).
+# they are AD-4's `apply_plan`). Story 3.6 adds `record_month_end` after the close
+# (`goals.record_month_end`, from month 49) and `goal_check` after month 60, before the
+# ending (`goals.check`, stored as `goal_result`, which Story 4.4's ending reads). Rule 8
+# joins before the close with Epic 7.
 OPEN, CONTINUE, AFTER_LAST = "open", "continue", "after_last"
 SLOT, KERNEL_STEP = "slot", "kernel_step"
 MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
@@ -114,6 +118,8 @@ MONTH_STEPS: tuple[tuple[str, str, str], ...] = (
     (CONTINUE, KERNEL_STEP, "wellbeing"),
     (CONTINUE, SLOT, "december_bsu"),
     (CONTINUE, KERNEL_STEP, "close_month"),
+    (CONTINUE, KERNEL_STEP, "record_month_end"),
+    (AFTER_LAST, KERNEL_STEP, "goal_check"),
     (AFTER_LAST, SLOT, "ending"),
 )
 MONTH_SLOTS: tuple[str, ...] = tuple(name for _, kind, name in MONTH_STEPS if kind == SLOT)

@@ -81,6 +81,27 @@
     ],
     "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
     "everyday_costs": [],
+    "life_goal": {
+      "after_plan": null,
+      "before_plan": null,
+      "goal": "save_big",
+      "heading": "Livsmål: Spare til noe stort",
+      "note": null,
+      "percent": 9,
+      "percent_text": "9 %",
+      "rows": [
+        {
+          "amount": 9569,
+          "amount_text": "9 569 kr",
+          "label": "Spart"
+        },
+        {
+          "amount": 100000,
+          "amount_text": "100 000 kr",
+          "label": "Målet"
+        }
+      ]
+    },
     "spending": {
       "applies_from": null,
       "levels": [
@@ -173,8 +194,8 @@
       {
         "amount": -2500,
         "amount_text": "−2 500 kr",
-        "locked": true,
-        "missing_text": "Mangler 2 500 kr",
+        "locked": false,
+        "missing_text": null,
         "option": 0,
         "text": "Reparere skjermen nå"
       },

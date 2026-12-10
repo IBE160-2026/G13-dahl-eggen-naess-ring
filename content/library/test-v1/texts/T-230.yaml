@@ -1,0 +1,8 @@
+# Surface 17: the heading of the life-goal card. The engine writes the goal's name
+# (the start's `goal_name.<goal>`); the percentage stands beside it. (Story 3.6.) A draft the group may polish.
+id: T-230
+version: 1
+kind: money
+key: goal.heading
+placeholders: [goal]
+text: "Livsmål: {goal}"

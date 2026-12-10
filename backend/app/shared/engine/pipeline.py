@@ -5,7 +5,7 @@ builds a `KernelContext` once per step, with `ctx.draws` bound to the seed (AD-6
 `ctx.effects` holding the effect handlers, and runs the handlers for the action. A
 handler writes its owner's section, and the kernel's sections other than `core` only
 through the kernel's functions (`ledger`, `draws`, `choices`, `results`, `selection`,
-`messages`);
+`messages`, `goals`);
 `apply` compares every other section before and after each handler and raises
 `KernelError` if one changed. An action handler may run an option's effects
 (`shared/engine/effects.py`), whose handlers may belong to other slices; each effect is
@@ -16,9 +16,11 @@ The start opens month 1 in the ledger (AD-9), then runs each slice's start hook 
 order. Continue (Story 2.6) closes month M and opens M + 1 in one step (AD-4): it refuses
 first (`game_ended` on a life that isn't active, `plan_changed` on a stale
 `plan_version`, then `cannot_continue` with the first continue guard's reason), then runs
-the `continue` phase for M (the planned activities, then the wellbeing step, rule 12)
-and closes M in the ledger. After month 60 it runs the
-`after_last` slots with month 60 and sets the life `completed`, keeping month 60;
+the `continue` phase for M (the planned activities, then the wellbeing step, rule 12),
+closes M in the ledger and, from month 49, records rule 13's lowest available money
+(`goals.record_month_end`, Story 3.6). After month 60 it runs the `after_last` phase with
+month 60, rule 13's check first (`goals.check`, stored as `goal_result`, with the step's
+facts and config) and then the `ending` slot, and sets the life `completed`, keeping month 60;
 otherwise it opens M + 1 with `plan_version` 0 and runs the `open` phase's slots, ending
 with the selection step (AD-8). Every slot handler is checked against its owner's
 section, and only the pipeline writes `core`. A slot handler must not refuse: it runs after
@@ -35,6 +37,7 @@ from app.shared.engine.content_model import ContentIdMissing, ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
+from app.shared.engine.goals import record_month_end, store_check
 from app.shared.engine.kernel import (
     AFTER_LAST,
     CONTINUE,
@@ -101,6 +104,10 @@ def _kernel_step(
 ) -> BaseModel:
     if name == "close_month":
         return close_month(state, month)
+    if name == "record_month_end":
+        return record_month_end(state, month)
+    if name == "goal_check":
+        return store_check(state, ctx.facts, ctx.config)
     if name == "selection":
         return select_month(state, ctx, month, kernel.proposers(EVENT), kernel.proposers(MESSAGE))
     if name == "wellbeing":

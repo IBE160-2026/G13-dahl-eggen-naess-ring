@@ -241,6 +241,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
   note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
+  note: 2026-12-10, Story 3.6 does its part (#299): `PlaythroughEntry.net_savings_at_20` (already defaulted to null) is set to `goals.net_savings` by the action that completes the playthrough and kept after; epics.md's 3.6 has the AC. Rows written before stay valid with null. Left: 4.4 (ending), 6.1 and 6.2.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
@@ -317,12 +318,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: Until Story 3.4's savings cover, an `always` charge (fixed and everyday costs) can leave the current account below 0 while savings hold money. The seed targets (`ci-siste`, `ci-ferdig`) and the examiner ranges in `life/seeds.py` were opened for it.
   evidence: Story 3.3's interim; 3.4 tightens the ranges again once savings cover the costs.
+  resolved: 2026-12-10 by Story 3.4. Savings now cover the costs, so the current account goes below 0 only once savings are 0. `CI_LAST_BALANCE` is −55 668 kr (savings 0 at month 60) and `hendelse-venter` keeps `balance ≥ 0`. `midt-i-livet` and `siste-maned` keep an open balance range with `savings ≥ 0`: their rule now pays options from savings too and empties them, which the comment in `life/seeds.py` says. `backend/tests/test_savings_cover.py` replays every scenario and checks the invariant after every action.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: the explain texts T-202 (`system.mobile`) and T-203 (`system.transport`) say the bill is taken «også når brukskontoen ikke har nok», which describes the interim with no savings cover. Reword them when savings cover the bill first.
   evidence: PR review of Story 3.3, 2026-12-10. True only until 3.4 puts savings cover in front of the `always` row.
+  resolved: 2026-12-10 by Story 3.4. T-202 and T-203 (both libraries) now say «Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten.»
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 3.4: `money_possible` checks the current account only, so from month 37 a negative current account (the bills) locks every event option that costs money, even while savings hold enough.
   evidence: PR review of Story 3.3, 2026-12-10. Settled when 3.4 lets savings cover a choice (FR-45), and `money_possible` counts the cover.
+  resolved: 2026-12-10 by Story 3.4. `money_possible` is `ledger.missing_for_choice(state, cost) == 0`, the current account plus savings counted ≥ 0, and the event view's «Mangler» reads the same function; options pay through the row `choice`, covered from savings.
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
@@ -344,3 +348,18 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: For the car licence story (8.x, FR-30): the month-37 car licence message carries the result of the gift draw, so it depends on the outcome. The offer gate counts `car_licence` as a row that needs a plain offer message. That story decides whether its message is an `offer` arrival with outcome variants or its own arrival, and updates the gate.
   evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). An offer message has no parameters and at most one message per option.
+
+## Deferred from: code review of spec-3-4-let-savings-cover-what-the-current-account-can-t.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
+  summary: The examiner rule `first_free_option` picks the first option that isn't locked. With savings cover every paid option is unlocked, so the examiner users `midt-i-livet` (−1 131 kr at month 30) and `siste-maned` (−51 339 kr at month 60) spend their savings on options and end with savings 0 and the current account below 0. Their balance ranges stay open.
+  evidence: Review of Story 3.4, 2026-12-10 (blind hunter, intent alignment). These are the users sensor sees. Settled by the group deciding how the examiner users play, for example the first unlocked option with no cost (FR-17 guarantees one), and then tightening the ranges to `balance ≥ 0` where the run allows it.
+- source_spec: `.docs/implementation-artifacts/spec-3-4-let-savings-cover-what-the-current-account-can-t.md`
+  summary: Hjem's «Hva gikk pengene til?» shows «Flyttet fra sparekontoen» when savings paid for an event option, but has no row for the purchase itself, since UX's month summary lists spending, fixed costs, automatic transfers, evenings and the bills line only.
+  evidence: Review of Story 3.4, 2026-12-10 (blind hunter), rejected for 3.4 as a new UX surface. Settled by a UX decision on whether the summary lists the month's purchases (a `money.purchases` row from the open month's `out/purchases` entries, named by their events), which would also show the gift's purchase in month 1.
+
+## Deferred from: spec-3-6-see-how-close-i-am-to-my-life-goal.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-3-6-see-how-close-i-am-to-my-life-goal.md`
+  summary: What later stories own around rule 13's life goal. Story 5.4 enforces the month-56 purchase window and gives goal 3's card its states for «can afford it, buy it» (before the purchase the bar can show 100 % while `check` is not reached) and «too late» (not bought after month 56). Epic 7 makes `goals.debt()` real; goal 2's card must then not read as reached at 100 % while debt is above 0. Stories 6.1 and 6.5 build the after-the-plan copy with the December step, so the month-60 card equals `goal_result` once tax (and with it the BSU deduction) exists. Story 4.4 must handle a life completed before 3.6, whose `goal_result` is None.
+  evidence: Review of Story 3.6, 2026-12-10. `debt()` returns 0, `experience_bought` has no provider, and `build_bank`'s `after` is the state itself, so none of these cases can happen in play today.

@@ -1084,7 +1084,9 @@ def test_the_gift_choice_updates_the_row_before_it_logs(app: FastAPI) -> None:
 #
 # The content fixtures' events: E-001 costs 100 or nothing, E-002's first option pays 100
 # and sets the flag `lent_money`. Saving the whole gift leaves 0 on the current account;
-# the gift's last shown option is a purchase that leaves at least 1 505.
+# the gift's last shown option is a purchase that leaves at least 1 505. Since Story 3.4
+# savings pay for an option too (FR-45), so a locked option needs savings set low by hand
+# (`_set_savings`).
 
 
 def _past_gift(client: TestClient, gifting: dict[str, Any], *, spend: bool) -> dict[str, Any]:
@@ -1105,20 +1107,33 @@ def _with_event(
     return shown
 
 
+def _set_savings(sql: SqlRunner, state: dict[str, Any], amount: int) -> None:
+    """Savings set to `amount`, all of it the gift's (`choice:1`): a state no action
+    reaches as quickly, for an option the current account and savings can't cover."""
+    balance = {"amount": amount, "parts": {"choice:1": amount} if amount else {}}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{ledger,savings}', "
+        "CAST(:balance AS jsonb)) WHERE id = :id",
+        balance=json.dumps(balance),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+
+
 def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    state = _with_event(client, sql, _past_gift(client, gifting, spend=False))
+    state = _past_gift(client, gifting, spend=False)
+    # 0 on the current account and 40 in savings: the option's 100 lacks 60 (Story 3.4).
+    _set_savings(sql, state, 40)
+    state = _with_event(client, sql, state)
     assert state["pending"] == "event"
     event_part = state["event"]
     assert (event_part["event_id"], event_part["title"]) == ("E-001", "En hendelse")
     assert (event_part["heading"], event_part["text"]) == ("Hva nå?", "Noe skjer.")
     assert event_part["scene"] == {"alt": "Speil i skygge: Mak", "marker": "Mak"}
-    # The gift was saved in full: all of it on the savings account.
-    saved = _row(sql, state["playthrough_id"]).state["ledger"]["savings"]["amount"]
     assert [(f["key"], f["label"], f["amount"]) for f in event_part["facts"]] == [
         ("current", "Bruk", 0),
-        ("savings", "Spar", saved),
+        ("savings", "Spar", 40),
         ("debt", "Gjeld", 0),
         ("fixed", "Faste", 0),
     ]
@@ -1130,7 +1145,7 @@ def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
             "amount": -100,
             "amount_text": f"\u2212100{NBSP}kr",
             "locked": True,
-            "missing_text": f"Mangler 100{NBSP}kr",
+            "missing_text": f"Mangler 60{NBSP}kr",
         },
         {
             "option": 1,
@@ -1216,7 +1231,9 @@ def test_several_effects_apply_in_content_order_over_http(
 def test_an_option_the_account_cant_cover_is_invalid_option_and_saves_nothing(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    state = _with_event(client, sql, _past_gift(client, gifting, spend=False))
+    state = _past_gift(client, gifting, spend=False)
+    _set_savings(sql, state, 99)
+    state = _with_event(client, sql, state)
     before = game_rows(sql, gifting["account"]["email"])
     response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 0))
 
@@ -1866,17 +1883,36 @@ def test_an_empty_source_is_locked_in_the_view(client: TestClient, gifting: dict
 def test_a_transfer_works_while_the_months_event_waits(
     client: TestClient, gifting: dict[str, Any], sql: SqlRunner
 ) -> None:
-    """Under the event gate the bank still works: an option is paid from the current
-    account, so the player may move savings there first (AD-17)."""
+    """Under the event gate the bank still works (AD-17). Since Story 3.4 an option counts
+    the current account and savings together, so moving money between them doesn't change
+    whether it can be picked."""
     state, _ = _saved(client, gifting)
     state = _with_event(client, sql, state, "E-001")
     assert state["pending"] == "event"
-    assert state["event"]["options"][0]["locked"] is True
+    assert state["event"]["options"][0]["locked"] is False
     moved = _transfer(client, state, "savings", 100)
     assert moved.status_code == 200, moved.text
     shown = moved.json()["state"]
     assert shown["pending"] == "event"
     assert shown["event"]["options"][0]["locked"] is False
+
+
+def test_an_option_is_paid_from_savings_and_hjem_and_the_bank_show_the_move(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """0 on the current account: savings cover the option's 100 (FR-45, Story 3.4)."""
+    state, savings = _saved(client, gifting)
+    state = _with_event(client, sql, state, "E-001")
+    response = client.post(ACTIONS, json=event_body(state["playthrough_id"], 0))
+    assert response.status_code == 200, response.text
+    shown = response.json()["state"]
+    assert [a["amount"] for a in shown["bank"]["accounts"][:2]] == [0, savings - 100]
+    entries = [(e["key"], e["kind"], e["amount"]) for e in shown["bank"]["entries"]]
+    assert entries[:2] == [("out", "out_purchases", -100), ("move", "savings_cover", 100)]
+    cover = [row for row in shown["hub"]["month_summary"] if row["id"] == "money.cover"]
+    assert [(r["amount"], r["amount_text"], r["key"]) for r in cover] == [
+        (100, f"100{NBSP}kr", "move")
+    ]
 
 
 def test_continue_credits_interest_and_the_hub_shows_the_chip(

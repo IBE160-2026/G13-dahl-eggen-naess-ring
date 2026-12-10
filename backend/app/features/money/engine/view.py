@@ -1,4 +1,4 @@
-"""The `money` slice's view (AD-13, Stories 3.1, 3.2 and 3.3): the `bank` part, the hub's
+"""The `money` slice's view (AD-13, Stories 3.1-3.3 and 3.6): the `bank` part, the hub's
 interest chip, the month summary's rows and the year end's expected BSU deduction. Pure.
 
 `bank` is surface 17: the current account and savings with engine-formatted amounts, the
@@ -35,9 +35,26 @@ or «Bindingstiden varer ut <måned>.», the first month it may be stopped in. T
 the ticket are transactions of their own kinds (`cost_mobile`, `cost_transport`); any
 other cost is `out_costs`.
 
+Story 3.6 adds the life-goal card after the accounts (`life_goal`, null with no goal): the
+heading «Livsmål: <goal>» with the percentage beside it, the progress bar's figure from
+`goals.progress` (the measure the check after month 60 uses), and rows per goal. Goal 1:
+«Spart» and «Målet». Goal 2: «Tilgjengelig», or «Lavest fra januar» once a month from 49
+is recorded, then «Målet» and «Gjeld» (0 kr too), with the buffer rule as its note. Goal
+3: «Tilgjengelig» and «Målet» (the price) until the experience is bought, then
+«Tilgjengelig» alone with the bought sentence. Progress is worked out on the state after
+the planned payments (`after`, the state itself until Story 6.1 runs `apply_plan` on a
+copy); when that changes available money or net savings, the card is marked «Etter
+planlagte aktiviteter» with «Før planen: <percent>.» beside it.
+
+Story 3.4 adds the automatic transfer from savings that covers a payment (FR-45): its
+entry is kind `savings_cover` («Flyttet fra sparekontoen»), a move apart from the
+player's own «Til brukskonto».
+
 The `hub_summary` rows are «Hva gikk pengene til?» (UX-DR29): the month's spending with
-the level's examples, the month's `out/costs` with their names, and, in the month the
-player turns `own_bills_age`, the bills line. A row with nothing to say is left out.
+the level's examples, the month's `out/costs` with their names, the month's automatic
+transfers from savings summed in one row (Story 3.4, key `move`, unsigned, with «Brukskontoen
+hadde ikke nok.»), and, in the month the player turns `own_bills_age`, the bills line. A
+row with nothing to say is left out.
 
 The `year_end.money` row is the expected BSU deduction, for an open BSU only, from the
 same `expected_deduction` the December step pays, with the sentence for no tax, no
@@ -95,6 +112,7 @@ from app.shared.engine.content_model import (
     ConfigVersion,
     ContentIdMissing,
     LibraryVersion,
+    LifeGoal,
     SpendingLevel,
 )
 from app.shared.engine.context import ViewContext
@@ -106,7 +124,25 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
-from app.shared.engine.ledger import CHOICE, Account, LedgerEntry, LedgerSection, entry_id
+from app.shared.engine.goals import (
+    BUFFER_FROM_MONTH,
+    DEBT_FREE,
+    SAVE_BIG,
+    GoalProgress,
+    available_money,
+    lowest_from_49,
+    net_savings,
+    progress,
+)
+from app.shared.engine.ledger import (
+    CHOICE,
+    SAVINGS_COVER,
+    Account,
+    LedgerEntry,
+    LedgerSection,
+    entry_id,
+    system_cause,
+)
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import HubChipView, InterestSheetView, MonthSummaryRow, YearMoneyRow
 
@@ -141,6 +177,9 @@ SPENDING_LEVELS: tuple[SpendingLevel, ...] = ("low", "normal", "high")
 SPENDING_ROW_ID = "money.spending"
 COSTS_ROW_ID = "money.costs"
 BILLS_ROW_ID = "money.bills"
+# The automatic transfers from savings (Story 3.4).
+COVER_ROW_ID = "money.cover"
+COVER_CAUSE = system_cause(SAVINGS_COVER)
 # A cost entry's kind by its system cause; any other cost is `out_costs` (Story 3.3).
 COST_KINDS: dict[str, str] = {MOBILE_CAUSE: "cost_mobile", TRANSPORT_CAUSE: "cost_transport"}
 
@@ -278,13 +317,45 @@ class EverydayCostView(BaseModel):
     stop_locked_reason: str | None
 
 
+class GoalRowView(BaseModel):
+    """A row of the life-goal card (Story 3.6): «Spart», «Målet», «Gjeld», ..."""
+
+    label: str
+    # Raw kroner, for comparisons only; the UI shows `amount_text`.
+    amount: int
+    amount_text: str
+
+
+class LifeGoalCardView(BaseModel):
+    """The life-goal card with its progress bar (Story 3.6, rule 13, UX-DR23): the
+    figure from `goals.progress`, the same measure the check after month 60 uses."""
+
+    goal: LifeGoal
+    # «Livsmål: Spare til noe stort»: the bar's label.
+    heading: str
+    # 0-100, floored: the bar's `aria-valuenow`.
+    percent: int
+    # «42 %», beside the heading.
+    percent_text: str
+    rows: list[GoalRowView]
+    # Goal 2's buffer rule, or goal 3's sentence once the experience is bought; else null.
+    note: str | None
+    # «Etter planlagte aktiviteter» when planned payments change the figure (Story 6.1);
+    # else null.
+    after_plan: str | None
+    # «Før planen: 40 %.» beside `after_plan`; else null.
+    before_plan: str | None
+
+
 class BankPart(BaseModel):
-    """Surface 17 (Stories 3.1, 3.2, 3.3): the accounts, the month's transactions, the
-    transfer with the BSU deposit, the BSU withdrawal, the spending level and the running
-    everyday costs."""
+    """Surface 17 (Stories 3.1, 3.2, 3.3, 3.6): the accounts, the life goal's progress,
+    the month's transactions, the transfer with the BSU deposit, the BSU withdrawal, the
+    spending level and the running everyday costs."""
 
     # Brukskonto, Sparekonto, then BSU once it is opened.
     accounts: list[AccountView]
+    # The life-goal card, shown after the accounts; null with no goal (Story 3.6).
+    life_goal: LifeGoalCardView | None
     # The open month's transactions, newest first.
     entries: list[EntryView]
     # Shown when `entries` is empty.
@@ -315,11 +386,19 @@ MOVE_KINDS: dict[tuple[Account | None, Account | None], str] = {
 }
 
 
+def _is_cover(entry: LedgerEntry) -> bool:
+    """Whether the entry is an automatic transfer from savings (FR-45, Story 3.4)."""
+    return (entry.flow_class, entry.part, entry.cause) == ("internal", "transfer", COVER_CAUSE)
+
+
 def entry_kind(entry: LedgerEntry) -> str:
-    """The `entry.<kind>` text of a ledger entry: a move by its direction, BSU interest
-    by the account it lands on, the mobile and the ticket by their cause."""
+    """The `entry.<kind>` text of a ledger entry: the automatic transfer from savings by
+    its cause, any other move by its direction, BSU interest by the account it lands on,
+    the mobile and the ticket by their cause."""
     if (entry.flow_class, entry.part) == ("out", "costs") and entry.cause in COST_KINDS:
         return COST_KINDS[entry.cause]
+    if _is_cover(entry):
+        return "savings_cover"
     if entry.flow_class == "internal" and entry.part == "transfer":
         return MOVE_KINDS.get((entry.source, entry.target), "internal_transfer")
     if (entry.flow_class, entry.part, entry.target) == ("interest", "earned", "bsu"):
@@ -618,6 +697,83 @@ def _everyday_costs(
     ]
 
 
+# --- the life goal (Story 3.6) -------------------------------------------------------------
+
+
+def _percent_text(share: int) -> str:
+    """«42 %», with the engine's percent format."""
+    return format_percent(Decimal(share) / 100)
+
+
+def _goal_rows(
+    shown: GoalProgress, state: BaseModel, library: LibraryVersion, month_49: str
+) -> list[GoalRowView]:
+    def row(key: str, amount: int, params: dict[str, str] | None = None) -> GoalRowView:
+        return GoalRowView(
+            label=_text(library, key, params), amount=amount, amount_text=format_kroner(amount)
+        )
+
+    if shown.goal == SAVE_BIG:
+        return [row("goal.saved", shown.measure), row("goal.target", shown.target)]
+    if shown.goal == DEBT_FREE:
+        measure = (
+            row("goal.available", shown.measure)
+            if lowest_from_49(state) is None
+            else row("goal.lowest", shown.measure, {"month": month_49})
+        )
+        return [measure, row("goal.target", shown.target), row("goal.debt", shown.debt)]
+    if shown.bought:
+        return [row("goal.available", shown.measure)]
+    return [row("goal.available", shown.measure), row("goal.target", shown.target)]
+
+
+def _life_goal(
+    vctx: ViewContext,
+    before: BaseModel,
+    after: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+) -> LifeGoalCardView | None:
+    """The card from `goals.progress` on the state after the planned payments, marked
+    with the figure before them when the plan changes available money or net savings
+    (Story 6.1 fills `after`); null with no goal."""
+    shown = progress(after, vctx.facts, config)
+    if shown is None:
+        return None
+    month = section(before, GameCore).current_month
+    month_49 = format_month(
+        BUFFER_FROM_MONTH, open_month=month, start_year=config.figures.start_year.value
+    )
+    name = render(
+        library.text("start", f"goal_name.{shown.goal}").text, {"nickname": vctx.nickname}
+    )
+    note = None
+    if shown.goal == DEBT_FREE:
+        note = _text(library, "goal.buffer_rule", {"month": month_49})
+    elif shown.bought:
+        note = _text(library, "goal.bought")
+    after_plan = before_plan = None
+    changed = available_money(after) != available_money(before) or net_savings(
+        after
+    ) != net_savings(before)
+    earlier = progress(before, vctx.facts, config)
+    if changed and earlier is not None:
+        after_plan = _text(library, "goal.after_plan")
+        before_plan = _text(
+            library, "goal.before_plan", {"percent": _percent_text(earlier.percent)}
+        )
+    return LifeGoalCardView(
+        goal=shown.goal,
+        heading=_text(library, "goal.heading", {"goal": name}),
+        percent=shown.percent,
+        percent_text=_percent_text(shown.percent),
+        rows=_goal_rows(shown, after, library, month_49),
+        note=note,
+        after_plan=after_plan,
+        before_plan=before_plan,
+    )
+
+
 def build_bank(vctx: ViewContext) -> BankPart | None:
     """Null with no playthrough; every direction locked during the setup steps and once
     the life isn't active."""
@@ -649,8 +805,15 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         accounts.append(bsu)
     directions = [_direction(state, source, active, set_up) for source in TARGETS]
     directions.append(_bsu_direction(state, library, config, active, set_up))
+    # Every after-the-plan figure is worked out on one state (spine AD-4). Story 6.1 builds
+    # `after` here as the spine's copy: `apply_plan`, then in December the December step
+    # (month 60's BSU deduction comes before the rule 13 check), then rule 8; and it passes
+    # the copy's own `merged_facts` to `progress` for the after figure (`_life_goal` uses
+    # `vctx.facts` for both today). Until then nothing is planned, so it is the state.
+    after = state
     return BankPart(
         accounts=accounts,
+        life_goal=_life_goal(vctx, state, after, library, config),
         entries=[
             _entry_view(library, entry, entry_id(book.month, index))
             for index, entry in reversed(list(enumerate(book.entries)))
@@ -770,6 +933,26 @@ def build_costs_row(vctx: ViewContext) -> MonthSummaryRow | None:
         amount=-total,
         amount_text=format_kroner(-total),
         meta=", ".join(names),
+    )
+
+
+def build_cover_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The open month's automatic transfers from savings (FR-45, Story 3.4), summed in
+    one row like the costs: a move, so its amount is unsigned and its key `move`; none
+    when savings covered nothing."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    total = sum(entry.amount for entry in section(state, LedgerSection).entries if _is_cover(entry))
+    if total <= 0:
+        return None
+    return MonthSummaryRow(
+        id=COVER_ROW_ID,
+        title=_text(library, "entry.savings_cover"),
+        amount=total,
+        amount_text=format_kroner(total),
+        meta=_text(library, "summary.cover"),
+        key="move",
     )
 
 
