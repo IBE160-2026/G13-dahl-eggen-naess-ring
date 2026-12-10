@@ -101,6 +101,8 @@ test("December opens on the year end; «Fortsett» and «Ferdig for nå» lead t
   await expect(page).toHaveTitle("2026 er over · LifeMode");
   await expect(page.getByText(/kr inn$/)).toBeVisible();
   await expect(page.getByText(/kr ut$/)).toBeVisible();
+  // Story 6.5: the year's tax line under the chips; this player has no job, so no wages.
+  await expect(page.getByText("Ingen skatt i år: du har ikke hatt lønn.")).toBeVisible();
   const next = page.getByRole("region", { name: "Neste" });
   await expect(next.getByRole("heading", { level: 2, name: "Mopedlappen" })).toBeVisible();
   await expect(next).toContainText("fra 16 år");

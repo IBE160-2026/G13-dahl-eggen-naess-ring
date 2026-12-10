@@ -26,6 +26,7 @@ from app.registry import build_kernel
 from app.shared.engine import ledger
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.draws import DrawStore, pengegave_key
+from app.shared.engine.format import format_kroner
 from app.shared.engine.ledger import LedgerSection, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.state import GameCore, new_state, section, with_section
@@ -143,9 +144,7 @@ def test_with_real_tax_december_pays_the_deduction_and_a_withdrawal_claws_it_bac
     assert end is not None
     line, row = end.money_rows
     assert line.id == "work.tax"
-    assert line.text == (
-        f"Skatt {tax // 1000}{NBSP}{tax % 1000:03d}{NBSP}kr av 380{NBSP}328{NBSP}kr."
-    )
+    assert line.text == f"Skatt {format_kroner(tax)} av {format_kroner(12 * 31_694)}."
     assert (row.id, row.text) == (
         "money.bsu_deduction",
         f"Fradrag 1{NBSP}000{NBSP}kr. Kommer når du fortsetter.",
@@ -154,11 +153,11 @@ def test_with_real_tax_december_pays_the_deduction_and_a_withdrawal_claws_it_bac
     december = section(january, LedgerSection).closed[-1]
     assert december.month == 48 and december.totals["in"]["bsu_deduction"] == 1000
     assert section(january, MoneySection).bsu.deductions_received == 1000
-    if _view(january).pending == "event":
-        january = _play_to(january, 49)
-    bsu = section(january, LedgerSection).bsu.amount
+    before = section(january, LedgerSection)
     after = _apply(january, BsuWithdrawAction(type="bsu_withdraw"))
     clawback = [e for e in section(after, LedgerSection).entries if e.part == "bsu_deduction"]
     assert [(e.flow_class, e.amount) for e in clawback] == [("out", 1000)]
-    assert section(after, LedgerSection).bsu.amount == 0
-    assert bsu > 1000
+    # The rest of the BSU reaches the current account.
+    book = section(after, LedgerSection)
+    assert book.bsu.amount == 0
+    assert book.current.amount - before.current.amount == before.bsu.amount - 1000 > 0

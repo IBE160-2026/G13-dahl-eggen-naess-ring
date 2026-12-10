@@ -579,6 +579,17 @@ def test_a_deduction_rounded_to_0_kr_says_so() -> None:
     assert row.text == f"Fradrag 1{NBSP}kr. Kommer når du fortsetter."
 
 
+def test_a_deduction_equal_to_the_tax_is_not_cut() -> None:
+    """#306's boundary: 10 000 kr deposited gives 1 000 kr, and with exactly 1 000 kr of
+    tax nothing is cut, so the line is the plain amount, not `deduction.limited`."""
+    state = _deposited(deposited=10_000, current=0, month=12, tax=1000)
+    (row,) = _money_rows(state)
+    assert row.text == f"Fradrag 1{NBSP}000{NBSP}kr. Kommer når du fortsetter."
+    cut = _deposited(deposited=10_000, current=0, month=12, tax=999)
+    (row,) = _money_rows(cut)
+    assert row.text == f"Fradrag 999{NBSP}kr. Ikke over skatten, 999{NBSP}kr."
+
+
 def test_the_deduction_line_picks_no_tax_first_then_no_deposits() -> None:
     """The order of the lines: no tax wins over a rounded or cut deduction, and no deposits
     over a rounded one."""

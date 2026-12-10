@@ -43,6 +43,7 @@ from app.shared.engine.state import (
     section,
     with_section,
 )
+from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
     config,
     content_set,
@@ -385,6 +386,11 @@ def test_uj_4_spending_is_a_share_of_the_wage_after_tax_in_the_whole_kernel() ->
     assert (facts["wage_after_tax"], facts["tax_this_year"]) == (14_347, 2556)
     spent = section(month47, MoneySection).spent
     assert spent is not None and (spent.month, spent.level, spent.amount) == (47, "low", 8608)
+    # «Hva gikk pengene til?» on Hjem shows the month's tax first, as money out.
+    shown = view(month47, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.hub is not None
+    tax_row = shown.hub.month_summary[0]
+    assert (tax_row.id, tax_row.amount, tax_row.key) == ("work.tax", -2556, "out")
 
 
 def test_a_held_job_marks_its_item_taken_and_the_full_time_offer_stays_open() -> None:

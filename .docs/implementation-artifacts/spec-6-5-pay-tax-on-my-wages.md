@@ -3,7 +3,7 @@ title: 'Story 6.5: Pay tax on my wages'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '27d902811448dff11c0df7dd3f352d66189bfedf'
-status: 'in-progress'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -11,7 +11,14 @@ context:
   - '{project-root}/.docs/implementation-artifacts/spec-6-3-get-a-job-and-earn-a-wage.md'
   - '{project-root}/.docs/implementation-artifacts/spec-3-2-save-in-a-bsu.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      The month-60 life-goal card can differ from `goal_result` now that the December BSU deduction is real.
+    evidence: |-
+      The card is built before continue; month 60's December step pays the deduction after it. The after-the-plan copy with the December step is Story 6.1's (AD-4 `apply_plan`), already in deferred-work.md (Story 3.6's item), now noted as reachable.
+    location: >-
+      backend/app/features/money/engine/bsu.py apply_december_bsu; goals.py
+    severity: medium
 ---
 
 <intent-contract>
@@ -94,6 +101,33 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-10 — Review pass
+- verdicts: 23 findings — high 0, medium 3, low 14, false 6, maybe-false 0
+- findings:
+  - `[low]` `[reject]` (edge) A save from before 6.5 resumed mid-year charges the year's whole tax at the first tax step — real but not met in use: `work` (6.3, #372) merged the same day and no deployed state holds wages; the catch-up is what rule 3's «increase in the year's tax» gives; a fix needs an upgrade step.
+  - `[low]` `[reject]` (edge) A save sitting in December when 6.5 deploys shows «0 kr» tax — same root as above, same reason.
+  - `[false]` `[reject]` (edge) At 99 651 kr the tax line («Skatt i år: 0 kr av 99 651 kr») contradicts the BSU line — both say the tax is 0 kr; the BSU's `no_tax` line («no tax to reduce») agrees with it.
+  - `[medium]` `[defer]` (blind) Two earlier deferred items name 6.5 (December continue-phase money on the year end; the month-60 card vs `goal_result`) — both updated in `deferred-work.md`: the deduction is shown as expected by the BSU line and counts in December's closed totals; the month-60 card is 6.1's after-plan copy, now noted as reachable; frontmatter `deferred`.
+  - `[low]` `[reject]` (blind) Pre-6.5 saves get a catch-up charge; the `wage_after_tax` clamp is untested — same as the first edge row; the clamp is unreachable (rule 3's top marginal rate is under 100 %).
+  - `[false]` `[reject]` (blind) The year-end line branches on wages, not tax — see the 99 651 kr row: the two lines agree.
+  - `[low]` `[reject]` (blind) `TaxRecord.amount` has no `gt=0` — only the tax step creates records, behind `amount <= 0: return`; a constraint changes `state_schema.json` for no reachable case.
+  - `[low]` `[patch]` (blind) The real-tax BSU test doesn't check the payout and has a dead `if pending == "event"` branch — removed the branch; asserts the current account gains the BSU less the 1 000 kr clawback.
+  - `[low]` `[patch]` (blind) The same test formats kroner by hand — uses `format_kroner`.
+  - `[low]` `[patch]` (blind) `full_deduction == tax` is untested — `test_a_deduction_equal_to_the_tax_is_not_cut` (1 000/1 000 gives the amount line, 1 000/999 the limited line).
+  - `[medium]` `[patch]` (blind) AC 1's month summary is only checked on the work test kernel's rows — the whole-kernel UJ-4 test now asserts `view().hub.month_summary[0]` is `work.tax`, −2 556 kr, key `out`; the bank's «Skatt» is asserted on the whole kernel in `test_bsu.py`; `MonthSummary.tsx` renders rows generically.
+  - `[false]` `[reject]` (blind) The review diff leaves out the spec, `state_schema.json` and the view fixtures — left out of the review file on purpose (generated/spec); all are in the branch.
+  - `[low]` `[patch]` (blind) Spine AD-16 edits Story 6.3's dated note and puts the 6.5 note out of order — 6.3's note restored; the 6.5 note follows it and says it supersedes 3.2's «no provider».
+  - `[low]` `[patch]` (blind) Epics «As built» says «under the limit» where the code is «at or under» — fixed.
+  - `[low]` `[patch]` (blind) D1 disclosure and frikort withholding are not in `deferred-work.md` — item added for FR-40's story.
+  - `[low]` `[reject]` (blind) Docstrings quote config figures (5.1 %, 99 650 kr) — the codebase's pattern (`hours.py` quotes 12 h, 40 h, 8 452 kr); the docstrings also name the config fields.
+  - `[low]` `[reject]` (intent) Worked examples 1 and 5 are checked on `year_tax`, not in gameplay — summer jobs are Story 6.4; the gameplay path runs on the whole kernel in UJ-4 (2 556 kr).
+  - `[low]` `[reject]` (intent) #306's two lines are tested only with a stubbed tax — `money` may read tax only as the fact (AD-16), so the stub is the boundary; the real-tax test covers the amount line end to end.
+  - `[medium]` `[patch]` (intent) «Shows in the month summary» stops at the engine row list — grouped with the AC 1 row above; same patch.
+  - `[false]` `[reject]` (intent) The story says «view parts», the diff uses row slots — the spine's View parts point includes `add_row`; same behaviour.
+  - `[false]` `[reject]` (intent) Every year end changes (a tax line even with no wages) — intended: EXPERIENCE «the year's tax (or 0 kr with why)»; fixtures and tests updated.
+  - `[low]` `[reject]` (intent) Real tax never limits a deduction in a whole-kernel test — same as the stub row.
+  - `[false]` `[reject]` (intent) The whole rise lands in the month wages cross the limit — rule 3 («each month deducts the increase»), and UJ-4's W+6 (2 556 kr in one month) is that case.
+
 ## Verification
 
 **Commands:**
@@ -101,3 +135,19 @@ deferred: []
 - `cd backend && uv run pytest app/features/work app/features/money app/shared -n auto` -- pass
 - `cd backend && uv run pytest tests/test_bsu.py tests/test_kernel.py tests/test_content_check.py tests/test_content_loader.py` -- pass (DB-backed ones against a scratch database, dropped after)
 - `cd backend && uv run python -m app.cli content check` -- 0 errors
+
+## Auto Run Result
+
+**Status:** done (2026-12-10): implemented, reviewed (four layers), review patches applied, committed on `story/6.5-skatt`.
+
+**Built:** rule 3 in `backend/app/features/work/engine/tax.py` (trygdeavgift by age, income tax after minstefradrag and personfradrag, trinnskatt step 1, rounded once on the year's sum); the `tax` step (order 10) charging the rise in the year's tax under `system:tax` by `pay(row="always")`, `tax/tax`, with `TaxRecord`s in `work.taxes`; the fact `tax_this_year` and `wage_after_tax` net of the month's tax; the month summary's «Skatt» row and the year end's tax line (`work.tax`, order 5 in both); `money`'s `full_deduction`, `tax_fact` and the BSU lines `deduction.limited` and `deduction.rounded` (Lukker #306); nine 2026 tax figures in both configs and fixtures; T-280–T-288 in both libraries (T-289 unused); placeholders `wage`, `limit`, `tax`.
+
+**Files:** `work/engine/{tax.py,section.py,facts.py,view.py}`, `work/contrib.py`, `work/tests/test_tax.py` (new); `money/engine/{bsu.py,view.py}`, `money/tests/test_bsu_engine.py`; `shared/engine/{content_model.py,ledger.py,facts.py}`; fixtures; `tests/{test_bsu.py,test_kernel.py,test_year_end.py,kernel_order.txt,state_schema.json}`; configs, `lists.yaml`, texts; `frontend/src/features/year/YearEndScreen.test.tsx`, the view fixtures `ci-aarsslutt.json`/`ci-siste.json`, `frontend/e2e/year-end.spec.ts` (the no-wage tax line); spine, EXPERIENCE, epics, `deferred-work.md`, `sprint-status.yaml`.
+
+**Review:** 23 findings: 7 patched (1 medium group, 6 low), 1 deferred (medium), 15 rejected (6 false, 9 low) with reasons in the triage log. Verification gap: none.
+
+**Follow-up review:** not recommended (one medium patched, a test; the rest are small test and doc edits).
+
+**Verified:** `ruff check`, `ruff format --check`, `lint-imports` (4 kept), `content check` (0 errors), `pytest app/features/work app/features/money app/shared` (1 121 passed) and after the patches `money/tests/test_bsu_engine.py` (47 passed), `tests/test_bsu.py` + `tests/test_kernel.py` (15 passed). The implementation also ran `pytest app` (1 524 passed) and, against a scratch database (dropped), `test_bsu`, `test_kernel`, `test_content_check`, `test_content_loader`, `test_year_end`, `test_seed`, `test_openapi`, `test_explain`, `test_game_api`, `test_costs`, `test_replay`, `test_schema` (455 passed); frontend vitest 762 passed. OpenAPI and `schema.d.ts` unchanged. Merged `origin/story/6.3-jobb-og-lonn` (its e2e fixes); `frontend/e2e/` checked for texts 6.5 changes: only the year end gains a line, asserted in `year-end.spec.ts`.
+
+**Residual risks:** the tax texts are drafts for the group; the job view's previews still use the gross wage (6.6); the month-60 card vs `goal_result` with a BSU (6.1).
