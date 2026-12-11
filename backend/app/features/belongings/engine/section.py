@@ -34,6 +34,10 @@ class OwnedMoped(BaseModel):
     choice_seq: int
     # Got as a gift (Story 8.4, `take_gift_moped`), not bought.
     gift: bool = False
+    # What a bought moped loses if it is sold in the month it was bought (#423): drawn and
+    # stored when it is bought; 0 for a gift (which can't be sold that month) and for a
+    # moped bought before #423.
+    same_month_loss: int = 0
 
 
 class CarBorrowing(BaseModel):

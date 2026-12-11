@@ -558,6 +558,10 @@ class ConfigFigures(ContentModel):
     moped_fuel_months: Figure[list[int]]
     moped_depreciation_rate: Figure[Rate]
     moped_value_floor: Figure[Rate]
+    # #423 (decided 2026-12-11): a bought moped sold in its buying month loses a share of its
+    # price drawn between these two when it is bought.
+    moped_same_month_loss_min: Figure[Rate]
+    moped_same_month_loss_max: Figure[Rate]
     moped_parents_insurance_chance: Figure[Rate]
     moped_parents_insurance_share: Figure[Rate]
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
@@ -843,6 +847,8 @@ class ConfigFigures(ContentModel):
         for name in (
             "moped_depreciation_rate",
             "moped_value_floor",
+            "moped_same_month_loss_min",
+            "moped_same_month_loss_max",
             "moped_parents_insurance_chance",
             "moped_parents_insurance_share",
             "gift_moped_chance",
@@ -850,6 +856,8 @@ class ConfigFigures(ContentModel):
         ):
             if not 0 <= getattr(self, name).value <= 1:
                 raise ValueError(f"{name} must be a share from 0 to 1")
+        if self.moped_same_month_loss_min.value > self.moped_same_month_loss_max.value:
+            raise ValueError("moped_same_month_loss_min can't be above moped_same_month_loss_max")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value

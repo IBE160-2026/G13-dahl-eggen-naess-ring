@@ -100,6 +100,10 @@ deferred:
 
 ## Spec Change Log
 
+### 2026-12-11 — Coordinator follow-up: #423 and the open test
+- **#423 (own commit).** A bought moped sold in its buying month returns its price less a random loss: a share from `moped_same_month_loss_min` 0.10 to `moped_same_month_loss_max` 0.20 (both `figures.yaml`, after `moped_value_floor`; `_moped_ok` checks shares and min <= max). It is drawn at the buy (`moped:same_month_loss`, 10 001 outcomes, the index stored, AD-6) and kept as `OwnedMoped.same_month_loss` (defaulted, no schema bump), so the bank's «Verdi nå» shows what the sale gets and a reload sells for the same amount; a second moped bought in the same month loses the same share of its own price. From the next month `resale_value` is unchanged; the gift moped's 8.4 rule (no sale in its month) is unchanged. Choice: the draw happens at the buy, not at the sale, so the view can show the exact value before the sell sheet is confirmed. PRD FR-29 note and `deferred-work.md` (spec 8.3's same-month entry) updated.
+- **Open test patched.** `BankStatus.test.tsx` asserts the bank's direction toggles are described by `car-borrow-button` while `borrow_car` saves.
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass
@@ -147,4 +151,4 @@ deferred:
 
 **Follow-up review recommended:** false (no high or medium patched). The Blind Hunter layer had not reported when the run had to hand back, so its findings are not triaged here.
 
-**Residual risks.** Generated files (`kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, `ci-*.json`) must be regenerated on merge with the parallel package. All texts are drafts. #423 is not built on this branch.
+**Residual risks.** Generated files (`kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, `ci-*.json`) must be regenerated on merge with the parallel package. All texts are drafts. #423 is built on this branch in its own commit (Spec Change Log).

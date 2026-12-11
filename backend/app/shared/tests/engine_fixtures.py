@@ -112,6 +112,9 @@ MOPED_VALUES: dict[str, Any] = {
     "moped_fuel_months": [4, 5, 6, 7, 8, 9, 10],
     "moped_depreciation_rate": "0.15",
     "moped_value_floor": "0.20",
+    # #423: the loss on a bought moped sold in its buying month.
+    "moped_same_month_loss_min": "0.10",
+    "moped_same_month_loss_max": "0.20",
     "moped_parents_insurance_chance": "0.50",
     "moped_parents_insurance_share": "0.50",
     # The gift moped's chance per year (Story 8.4).

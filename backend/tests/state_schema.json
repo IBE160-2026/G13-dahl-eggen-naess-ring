@@ -1877,6 +1877,11 @@
             "title": "Model",
             "type": "string"
           },
+          "same_month_loss": {
+            "default": 0,
+            "title": "Same Month Loss",
+            "type": "integer"
+          },
           "start_value": {
             "title": "Start Value",
             "type": "integer"

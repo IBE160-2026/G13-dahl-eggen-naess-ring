@@ -25,13 +25,20 @@ from app.features.belongings.engine.moped import (
     monthly_insurance,
     provide_owns_moped,
     resale_value,
+    same_month_loss,
 )
 from app.features.belongings.engine.moped_view import BelongingsPart, build_belongings
 from app.features.belongings.engine.section import BelongingsSection, OwnedMoped
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext, ViewContext
-from app.shared.engine.draws import Draws, DrawStore, moped_insurance_share_key, store_key
+from app.shared.engine.draws import (
+    Draws,
+    DrawStore,
+    moped_insurance_share_key,
+    moped_same_month_loss_key,
+    store_key,
+)
 from app.shared.engine.facts import default_facts, merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, LedgerSection
@@ -159,7 +166,8 @@ def _ctx(state: Any) -> KernelContext:
     [
         # Worked example 19: used, bought in 16, sold in 40: 11 645 × (1 − 0.15 × 2).
         ("used", 16, 40, 8_152),
-        # Sold the month it was got: the start value.
+        # Sold the month it was got with no stored loss (a moped from before #423): the start
+        # value.
         ("used", 16, 16, USED),
         # One month: 11 645 × (1 − 0.0125) = 11 499.4375.
         ("used", 16, 17, 11_499),
@@ -259,9 +267,13 @@ def test_buying_a_used_moped_pays_it_records_the_choice_and_stores_the_moped() -
         ("system:savings_cover", USED - 8_000, "internal"),
         (f"choice:{record.seq}", USED, "out"),
     ]
-    assert section(after, BelongingsSection).moped == OwnedMoped(
+    moped = section(after, BelongingsSection).moped
+    assert moped is not None
+    assert moped.model_copy(update={"same_month_loss": 0}) == OwnedMoped(
         model="used", start_value=USED, got_month=16, choice_seq=record.seq
     )
+    # #423: the loss if sold this month, 10-20 % of the price.
+    assert round(USED * 0.10) <= moped.same_month_loss <= round(USED * 0.20)
     assert provide_owns_moped(after) is True
     assert merged_facts(after, KERNEL)[OWNS_MOPED] is True
     # The draw said no (9 999 is not below 5 000).
@@ -291,7 +303,8 @@ def test_the_share_is_drawn_at_the_first_moped_and_reused_after() -> None:
         DrawStore(),
     )
     again = _buy(moved)
-    assert section(again, DrawStore).values == {}
+    # Only #423's same-month loss is drawn; the share isn't.
+    assert set(section(again, DrawStore).values) == {store_key(20, moped_same_month_loss_key())}
     assert section(again, BelongingsSection).parents_pay_insurance is True
 
 
@@ -362,6 +375,67 @@ def test_selling_receives_the_value_under_its_own_choice_and_drops_the_moped() -
     assert book.choice_money[cause] == 8_152
     assert section(after, BelongingsSection).moped is None
     assert merged_facts(after, KERNEL)[OWNS_MOPED] is False
+
+
+# --- #423: a bought moped sold in its buying month ---------------------------------------
+
+
+@pytest.mark.parametrize(("index", "loss"), [(0, 1_165), (5_000, 1_747), (10_000, 2_329)])
+def test_the_same_month_loss_runs_from_10_to_20_percent(index: int, loss: int) -> None:
+    """#423: index 0 is the minimum share (0.10 × 11 645 = 1 164.5, half up), the last index
+    the maximum (0.20 × 11 645 = 2 329), the middle 0.15 (1 746.75)."""
+    assert same_month_loss(config(), USED, index) == loss
+
+
+def test_a_bought_moped_sold_in_its_month_returns_the_price_less_the_stored_loss() -> None:
+    """#423: the draw is made and stored when the moped is bought (AD-6), the bank shows the
+    value the sale gets, and the sale receives it."""
+    state = with_section(
+        _state(16, current=20_000),
+        DrawStore(values={store_key(16, moped_same_month_loss_key()): 10_000}),
+    )
+    bought = _buy(state)
+    moped = section(bought, BelongingsSection).moped
+    assert moped is not None and moped.same_month_loss == 2_329
+    assert section(bought, DrawStore).values[store_key(16, moped_same_month_loss_key())] == 10_000
+    assert _part(bought).moped is not None and _part(bought).moped.value == USED - 2_329
+    sold = _sell(bought)
+    (_, sale) = section(sold, ChoicesSection).records
+    received = [
+        e.amount for e in section(sold, LedgerSection).entries if e.cause == f"choice:{sale.seq}"
+    ]
+    assert received == [USED - 2_329]
+
+
+def test_the_same_month_loss_is_the_seeded_draw_and_the_same_on_a_reload() -> None:
+    """#423: with nothing pre-filled the seeded draw is stored; the stored state (a reload)
+    sells for the same amount every time."""
+    bought = _buy(_state(16, current=20_000))
+    index = section(bought, DrawStore).values[store_key(16, moped_same_month_loss_key())]
+    loss = same_month_loss(config(), USED, index)
+    reloaded = type(bought).model_validate(bought.model_dump())
+    assert resale_value(config(), section(reloaded, BelongingsSection).moped, 16) == USED - loss  # type: ignore[arg-type]
+    assert (
+        section(_sell(reloaded), LedgerSection).current.amount
+        == section(_sell(bought), LedgerSection).current.amount
+    )
+
+
+def test_a_second_moped_in_the_same_month_loses_its_own_prices_share() -> None:
+    """#423: the store keeps the index, so a new moped bought after selling a used one in the
+    same month loses the same share of its own price."""
+    state = with_section(
+        _state(16, current=60_000),
+        DrawStore(values={store_key(16, moped_same_month_loss_key()): 0}),
+    )
+    again = _buy(_sell(_buy(state)), "new")
+    moped = section(again, BelongingsSection).moped
+    assert moped is not None and moped.same_month_loss == 2_900
+
+
+def test_from_the_next_month_the_loss_is_gone_and_the_value_falls_by_the_rate() -> None:
+    moped = _owned(16).model_copy(update={"same_month_loss": 2_000})
+    assert resale_value(config(), moped, 17) == 11_499
 
 
 def test_selling_with_no_moped_is_refused() -> None:

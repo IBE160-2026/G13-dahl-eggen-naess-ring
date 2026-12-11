@@ -917,6 +917,20 @@ moped_value_floor:
   seen: 2026-11-05
   status: tuning
 
+moped_same_month_loss_min:
+  value: "0.10"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): a bought moped sold in the month it was bought loses a random share of its price between this and moped_same_month_loss_max, drawn and stored when the moped is bought (AD-6)"
+  seen: 2026-12-11
+  status: tuning
+
+moped_same_month_loss_max:
+  value: "0.20"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): the upper bound of the share a bought moped loses when sold in the month it was bought"
+  seen: 2026-12-11
+  status: tuning
+
 moped_parents_insurance_chance:
   value: "0.50"
   rule_set_row: Parents' share of the moped insurance
