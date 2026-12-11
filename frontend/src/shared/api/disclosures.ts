@@ -12,7 +12,8 @@ import { getSnapshot, seeDisclosure } from "./store";
  * - `ok`: the server stored it; the page session has it.
  * - `offline`: no network, so nothing was sent.
  * - `transport`: no answer, after one `GET /api/game` that didn't show it as seen.
- * - `refused`: the server answered with a refusal other than `401`.
+ * - `refused`: the server answered with a refusal other than `401`, to the seen call or, after
+ *   a lost answer, to the one `GET /api/game`.
  * - `logged-out`: the session is gone; the screen's onLoggedOut listener goes to login.
  * - `aborted`: reset() ran while it was out, or the same id is already out; ignore it.
  */
@@ -59,6 +60,8 @@ export async function acknowledgeDisclosure(id: string): Promise<AcknowledgeOutc
       seeDisclosure(id);
       return "ok";
     }
+    // The check itself was refused (not a 401): say so, as for the seen call's own refusal.
+    if (game.kind === "refused") return "refused";
     return "transport";
   } finally {
     out.delete(id);

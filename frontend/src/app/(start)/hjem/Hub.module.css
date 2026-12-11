@@ -30,9 +30,9 @@
   margin-top: var(--space-5);
 }
 
-/* «Forenklet» under «Denne måneden» (Story 9.3): the section's gap already spaces it. */
-.month .disclosure {
-  margin-top: 0;
+/* The «Forenklet» note after the month's section (Story 9.3). */
+.disclosure {
+  margin-top: var(--space-4);
 }
 
 /* The month's chips under the sentence (Story 3.1). */

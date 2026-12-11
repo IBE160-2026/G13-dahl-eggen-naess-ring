@@ -332,6 +332,22 @@
         "title": "Minus på kontoen"
       },
       {
+        "id": "D10",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet betaler du for lappen, og så har du den. I virkeligheten må du gjennom kurs og bestå prøver, og det tar tid. Prisen er et anslag, og trafikkskolene tar ulike priser.",
+        "title": "Lappen"
+      },
+      {
+        "id": "D11",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Kortet ditt har én fast kredittgrense i spillet, og du betaler ingen gebyrer, verken for å gå over grensen eller for å betale for sent. I virkeligheten setter banken grensen ut fra inntekten og gjelden din, den kan endres senere, og det koster ofte gebyr.",
+        "title": "Kredittkortet"
+      },
+      {
         "id": "D12",
         "label": "Forenklet",
         "screen": "job",

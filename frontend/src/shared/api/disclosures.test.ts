@@ -112,6 +112,16 @@ describe("acknowledgeDisclosure («Skjønner»)", () => {
     expect(getSnapshot().session?.seenDisclosures).toEqual(["D17"]);
   });
 
+  it("after a lost answer, a refused GET /api/game other than 401 is `refused`", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("network"));
+    fetchMock.mockResolvedValueOnce(
+      json(422, { code: "invalid_input", message: "Noe mangler.", state: null }),
+    );
+    expect(await acknowledgeDisclosure("D17")).toBe("refused");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(getSnapshot().session?.seenDisclosures).toBeUndefined();
+  });
+
   it("a refusal is `refused` and is never retried", async () => {
     fetchMock.mockResolvedValue(
       json(422, { code: "invalid_input", message: "Noe mangler.", state: null }),

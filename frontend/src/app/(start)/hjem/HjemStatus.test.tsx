@@ -186,7 +186,7 @@ describe("/hjem, the game root", () => {
     // #257: January's sentence names the pengegave, the month's only choice.
     expect(month).toHaveTextContent(FIRST_SUMMARY);
     // One CTA; the wellbeing tile's (i) (Story 2.7) and the first «Forenklet» note's
-    // «Skjønner» under «Denne måneden» (Story 9.3) are the only other buttons.
+    // «Skjønner» after «Denne måneden» (Story 9.3) are the only other buttons.
     expect(screen.getAllByRole("button")).toEqual([
       UNDERSTOOD(),
       INFO(),
@@ -1091,10 +1091,10 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    // No CTA: the «Forenklet» note's «Skjønner» (Story 9.3), month 60's month summary and the
-    // wellbeing tile's (i) are the only buttons (savings ran out before month 60, so there
-    // is no interest chip, Story 3.4).
-    expect(screen.getAllByRole("button")).toEqual([UNDERSTOOD(), SUMMARY(), INFO()]);
+    // No CTA: month 60's month summary, the «Forenklet» note's «Skjønner» after the month's
+    // section (Story 9.3) and the wellbeing tile's (i) are the only buttons (savings ran out
+    // before month 60, so there is no interest chip, Story 3.4).
+    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), UNDERSTOOD(), INFO()]);
     // Month 60's footer leads with the average (ci-ferdig).
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
@@ -1111,7 +1111,7 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     const chip = screen.getByRole("button", { name: INTEREST_CHIP.text });
-    expect(screen.getAllByRole("button")).toEqual([UNDERSTOOD(), chip, SUMMARY(), INFO()]);
+    expect(screen.getAllByRole("button")).toEqual([chip, SUMMARY(), UNDERSTOOD(), INFO()]);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {
@@ -1423,12 +1423,16 @@ describe("the recap (surface 24, Story 4.3)", () => {
 });
 
 describe("/hjem, «Forenklet» (Story 9.3)", () => {
-  it("shows the hub's first disclosure under «Denne måneden», and the seen ones behind its (i)", async () => {
+  it("shows the hub's first disclosure after «Denne måneden», and the seen ones behind its (i)", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(APRIL_DONE_VIEW) });
     const { unmount } = render(<HjemStatus />);
     await expectHub("Hjem, april");
     const month = screen.getByRole("region", { name: "Denne måneden" });
-    expect(within(month).getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+    // The note sits after the month's section: the region keeps only the month's content, so
+    // its «Skjønner» isn't one of the region's buttons (e2e penger.spec.ts counts them).
+    expect(within(month).queryByRole("note")).toBeNull();
+    expect(within(month).queryByRole("button", { name: "Skjønner" })).toBeNull();
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
       "data-disclosure",
       "D17",
     );
@@ -1442,7 +1446,7 @@ describe("/hjem, «Forenklet» (Story 9.3)", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, april");
     const again = screen.getByRole("region", { name: "Denne måneden" });
-    expect(within(again).getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
       "data-disclosure",
       "D16",
     );

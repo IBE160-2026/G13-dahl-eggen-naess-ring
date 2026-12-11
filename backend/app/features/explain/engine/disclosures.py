@@ -13,9 +13,13 @@ its short title from `lists.yaml`'s `disclosure_groups`, its text (`texts/` kind
 the kernel's `seen_disclosures` table, FR-43). The frontend shows the first unseen one of a
 screen as the note and keeps the seen ones behind the (i) beside the heading.
 
-D4, D5, D7, D8, D9, D10, D11, D20 and D21 have no trigger yet: the card, loans, payment
-plans, family loans, the moped and the licences come with Epics 7 and 8, and the story that
-builds each mechanism adds its row. They are on «Om tallene» meanwhile. D2, D6 and D1 have
+D10 (the first licence offer: the moped licence's FR-18 row opens in month 13, Story 8.2)
+and D11 (the card opens in month 37, Story 7.1; the brief: when the card opens, not when its
+message arrives) sit on the bank, where the licence's open option and the card panel are.
+D4, D5, D7, D8, D9, D20 and D21 have no trigger yet: loans, payment plans, family loans and
+owning a moped come with later stories of Epics 7 and 8, and the story that builds each
+mechanism adds its row (Story 8.3 adds D8 and D9 on `owns_moped`). They are on «Om tallene»
+meanwhile. D2, D6 and D1 have
 no «shown first when» in the brief, so each sits on the screen that shows its figure; the
 crisis step has no screen yet, so D19 sits on the bank, and D17 sits on the hub, where the
 first session lands.
@@ -122,6 +126,10 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     # The first wage.
     ("D25", "bank", lambda now: now.ever("in", "wage")),
     ("D1", "bank", lambda now: now.ever("tax", "tax")),
+    # The first licence offer (Story 8.2).
+    ("D10", "bank", lambda now: now.opened("moped_licence")),
+    # The card opens in month 37 (Story 7.1), not when its message arrives.
+    ("D11", "bank", lambda now: now.opened("credit_card")),
     # The first job offer.
     ("D12", "job", lambda now: now.opened("part_time_job")),
     ("D2", "job", lambda now: now.opened("part_time_job")),

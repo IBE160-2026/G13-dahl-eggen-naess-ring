@@ -104,6 +104,8 @@ Decisions (2026-12-11, made by the unattended loop; reasons in Design Notes):
 - 2026-12-11 (implementation): after a lost answer, `acknowledgeDisclosure` still sends one `GET /api/game`, but it returns `ok` when that view shows the id as seen (the POST got through), and `transport` only when it doesn't. Why: the spec's I/O row says a lost response is decided by the one GET; marking the note as failed when the server already holds the id would show «Prøv igjen» for a stored disclosure. Nothing is ever marked as seen on the device alone.
 - 2026-12-11 (implementation): `POST /api/disclosures/seen` ignores fields beside `disclosure_id` (a `user_id` too), as the account routes do; the player is always the session's. `tests/test_isolation.py` covers both new routes.
 
+- 2026-12-11 (after PR #399, from the main session): (1) CI's e2e `penger.spec.ts:188` counts the buttons in the «Denne måneden» region and found the hub note's «Skjønner». The hub's note now sits right after the month's section, outside it: the region keeps only the month's own content (as `penger.spec.ts` expects), and UX-DR38's timeline, scene, heading and CTA stay in view at 320 px. The (i) stays beside «Denne måneden», the hub's only visible heading, as DESIGN puts the (i) beside the heading; a fresh e2e account never has a seen disclosure, so no e2e meets it there. The e2e locator is unchanged. No other e2e counts buttons or notes on the six screens (searched `frontend/e2e`). (2) D10 and D11 got triggers on the bank, since 8.2 (the licence offer) and 7.1 (the card) are on main; D8 and D9 wait for 8.3. (3) After a lost answer, a refused `GET /api/game` other than 401 is now `refused`, not `transport`. (4) `cli clear-game-data` also empties `seen_disclosures`, so the playtest's testers meet every note for the first time after the freeze's clear (spine Freeze rule and README updated).
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass
@@ -146,7 +148,7 @@ Layers: verification-gap (VG, 1 gap + 1 other), intent-alignment (IA, 7 divergen
 **Trigger table** (screen; when active). Order within a screen is the order of display:
 - `hub`: D17 (an active life past the gift: «the first session»), D23 (the `hub_summary` rows aren't empty: «the first month summary»), D16 (`WellbeingSection` has any choice or rule total: «the first wellbeing change»).
 - `plan`: D26 (an active life past the gift).
-- `bank`: D6 (any life: the bank shows the rates, which D6 has no trigger for), D24 (`has_bsu` or `bsu_closed`), D3 (`has_bsu`), D22 (`ledger.bsu.amount > 0` or `bsu_closed`), D18 (an open-month entry with cause `system:savings_cover`), D19 (`ledger.current.amount < 0`), D25 (an `in/wage` total above 0 in any month: «the first wage»), D1 (a `tax/tax` total above 0 in any month).
+- `bank`: D6 (any life: the bank shows the rates, which D6 has no trigger for), D24 (`has_bsu` or `bsu_closed`), D3 (`has_bsu`), D22 (`ledger.bsu.amount > 0` or `bsu_closed`), D18 (an open-month entry with cause `system:savings_cover`), D19 (`ledger.current.amount < 0`), D25 (an `in/wage` total above 0 in any month: «the first wage»), D1 (a `tax/tax` total above 0 in any month), D10 (the `moped_licence` row has opened, month 13: «the first licence offer», Story 8.2; added after PR #399), D11 (the `credit_card` row has opened, month 37: «when the card opens», Story 7.1; added after PR #399).
 - `job`: D12 and D2 (`part_time_job` has opened), D13 (`full_time_job` has opened).
 - `recap`: D14 (always: the note renders only on the recap). `ending`: D15 (life `completed`).
 
@@ -176,7 +178,7 @@ Status: done (2026-12-11). `sprint-status.yaml` 9-3 is `review`. Under the Pakke
 **Summary:** «Forenklet» (FR-40) is built end to end:
 - **Seen record:** the kernel table `seen_disclosures` (migration 0007) holds the record per account. It survives a new life and cascades with the account.
 - **Endpoints:** `POST /api/disclosures/seen` stores an id with an idempotent upsert. `GET /api/disclosures` serves «Om tallene» from the shown life's pinned library, or from the start versions when no life is shown.
-- **View:** the `explain` part lists the disclosures whose mechanism is on screen now. 17 of the 26 have a trigger.
+- **View:** the `explain` part lists the disclosures whose mechanism is on screen now. 19 of the 26 have a trigger (17 at first; D10 and D11 were added after PR #399, once 8.2 and 7.1 were on main).
 - **Frontend:** a shared note card and a 24px (i) show them on the hub, `/plan`, `/penger`, `/jobb`, the recap and the ending. «Om tallene» lists all 26 in six groups at `/om-tallene`, opened from the menu.
 
 **Files changed:**
@@ -229,6 +231,6 @@ Follow-up review recommended: false. No high or medium entry was patched (patche
 
 **Residual risks:**
 - e2e hasn't run. `continue.spec.ts` checks the hub at 320×800. The hub's note sits under «Denne måneden», and the CTA is fixed, so the checked parts should stay in view, but CI decides. The axe check of `role="note"` is also unrun.
-- The trigger placements (D1, D2, D6 and D19 on screens the brief doesn't name) and the 17-of-26 coverage should be confirmed by the group. Each Epic 7 and 8 story adds its row to `TRIGGERS`.
+- The trigger placements (D1, D2, D6 and D19 on screens the brief doesn't name) and the 19-of-26 coverage should be confirmed by the group. Open: D8 and D9 come with Story 8.3 (`owns_moped`, PR #400; the main session adds them), and D4, D5, D7, D20 and D21 with the stories that build loans, payment plans and family loans; each adds its row to `TRIGGERS`.
 - Nobody has looked at the notes and «Om tallene» in a browser.
 - **IDs used:** T-650-T-676. T-677-T-679 stay unused. No M, E, U or A ids.

@@ -15,8 +15,9 @@
 - `python -m app.cli content check [--root <path>]`: the content check (FR-58, AD-7).
 - `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
   for the manifest of a version being frozen (AD-7).
-- `python -m app.cli clear-game-data [--yes]`: delete every playthrough and action log
-  row; accounts are kept (AD-7, #123). Outside `local`/`ci` it needs `--yes`.
+- `python -m app.cli clear-game-data [--yes]`: delete every playthrough, action log row and
+  seen disclosure (Story 9.3); accounts are kept (AD-7, #123). Outside `local`/`ci` it
+  needs `--yes`.
 - `python -m app.cli seed [--if-empty]`: make the seed users, one per seed scenario in
   the kernel, by scripted play from month 1 through the one pipeline (Story 2.9, AD-4,
   AD-20). Only in `local`/`ci`. It makes the users that are missing, and plays the life
@@ -246,13 +247,16 @@ def content_fingerprint(root: Path) -> int:
     return 1 if result.errors else 0
 
 
-async def _clear_game_data(database_url: str) -> tuple[int, int]:
+async def _clear_game_data(database_url: str) -> tuple[int, int, int]:
     engine = create_null_pool_engine(database_url)
     try:
         async with engine.begin() as connection:
             logged = await connection.execute(text("DELETE FROM action_log"))
             played = await connection.execute(text("DELETE FROM playthroughs"))
-            return played.rowcount, logged.rowcount
+            # The seen «Forenklet» notes too (Story 9.3): after the freeze's clear, the
+            # testers meet every disclosure for the first time again.
+            seen = await connection.execute(text("DELETE FROM seen_disclosures"))
+            return played.rowcount, logged.rowcount, seen.rowcount
     finally:
         await engine.dispose()
 
@@ -267,9 +271,12 @@ def clear_game_data(yes: bool) -> int:
             file=sys.stderr,
         )
         return 1
-    played, logged = asyncio.run(_clear_game_data(settings.database_url))
-    logger.info("game data cleared", extra={"playthroughs": played, "action_log": logged})
-    print(f"deleted {played} playthroughs and {logged} action log rows")
+    played, logged, seen = asyncio.run(_clear_game_data(settings.database_url))
+    logger.info(
+        "game data cleared",
+        extra={"playthroughs": played, "action_log": logged, "seen_disclosures": seen},
+    )
+    print(f"deleted {played} playthroughs, {logged} action log rows and {seen} seen disclosures")
     return 0
 
 
@@ -608,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--root", type=Path, default=CONTENT_ROOT)
 
     clear = commands.add_parser(
-        "clear-game-data", help="delete every playthrough and action log row"
+        "clear-game-data", help="delete every playthrough, action log row and seen disclosure"
     )
     clear.add_argument("--yes", action="store_true", help="required outside local and ci")
 

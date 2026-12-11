@@ -826,6 +826,19 @@ def test_the_jobs_disclosures_follow_the_unlock_table() -> None:
     assert job == ["D12", "D2", "D13"]
 
 
+def test_the_licence_offer_and_the_card_follow_the_unlock_table() -> None:
+    state = _started()
+    assert not {"D10", "D11"} & set(_ids(_disclosures(state)))
+    # The moped licence is offered in month 13 (Story 8.2).
+    assert not {"D10", "D11"} & set(_ids(_disclosures(_at(state, 12))))
+    bank = [item.id for item in _disclosures(_at(state, 13)) if item.id in {"D10", "D11"}]
+    assert bank == ["D10"]
+    # The card opens in month 37 (Story 7.1), before its offer message in 39.
+    assert "D11" not in _ids(_disclosures(_at(state, 36)))
+    opened = [item for item in _disclosures(_at(state, 37)) if item.id in {"D10", "D11"}]
+    assert [(item.id, item.screen) for item in opened] == [("D10", "bank"), ("D11", "bank")]
+
+
 def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> None:
     state = _status(_started(), "completed")
     ids = _ids(_disclosures(state))
@@ -846,7 +859,7 @@ def test_the_trigger_table_lists_each_disclosure_once_on_one_of_six_screens() ->
         "recap",
         "ending",
     }
-    # Epics 7 and 8 add these with their mechanisms.
-    later = {"D4", "D5", "D7", "D8", "D9", "D10", "D11", "D20", "D21"}
+    # Later stories of Epics 7 and 8 add these with their mechanisms (8.3: D8 and D9).
+    later = {"D4", "D5", "D7", "D8", "D9", "D20", "D21"}
     assert not later & set(ids)
     assert len(ids) + len(later) == 26

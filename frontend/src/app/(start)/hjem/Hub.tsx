@@ -45,9 +45,10 @@
 // last month's end dropped (UX-DR15, the plan's `dropped`); the month summary lists the
 // evenings that happened («Kveldene i <måned>»).
 //
-// Story 9.3: the hub's «Forenklet» disclosures (the calendar, the month summary, wellbeing)
-// sit by «Denne måneden», since the h1 is hidden: one note at a time under it, then behind
-// the (i) beside it.
+// Story 9.3: the hub's «Forenklet» disclosures (the calendar, the month summary, wellbeing).
+// The h1 is hidden, so the (i) sits beside «Denne måneden». The note, one at a time, sits
+// right after the month's section, outside it: the region keeps only the month's own
+// content, and the timeline, scene, heading and CTA stay in view at 320 px (UX-DR38).
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { disclosuresFor } from "@/features/explain/disclosures";
@@ -173,7 +174,6 @@ export function Hub({
           </h2>
           <DisclosureInfo disclosures={disclosures} />
         </HeadingRow>
-        <DisclosureNote disclosures={disclosures} className={styles.disclosure} />
         {hub.summary && <p>{hub.summary}</p>}
         <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} />
         {hub.chips.length > 0 && (
@@ -193,6 +193,7 @@ export function Hub({
         {/* Keyed by the open month: a new month's summary starts closed. */}
         <MonthSummary key={view.calendar?.month} rows={hub.month_summary} />
       </section>
+      <DisclosureNote disclosures={disclosures} className={styles.disclosure} />
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
       {saved && <p className={styles.saved}>{saved}</p>}
