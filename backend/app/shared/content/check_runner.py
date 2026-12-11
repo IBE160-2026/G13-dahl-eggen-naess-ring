@@ -448,12 +448,14 @@ def _cleared_flags(library: LibraryVersion) -> frozenset[str]:
 
 
 def blocked_follow_up_notes(library: LibraryVersion) -> list[str]:
-    """A follow-up that blocks a flag set by the option of its opener that sets every flag
-    the follow-up requires, unless some item of the library clears that flag: the engine
-    would drop it as `no_fit` each time that option opens it (Story 8.11, #386). A note,
-    never a schema error: the engine opens a pair on any required flag, and later stories
-    add items that clear flags, so a static proof could wrongly fail valid content, and
-    every PR with it, before the freeze. The seeded runs report the drops it causes."""
+    """A follow-up that blocks a flag set by an option of its opener that opens it, unless
+    some item of the library clears that flag: the engine would drop it each time that
+    option opens it (Story 8.11, #386). The engine opens a pair when the option sets any
+    flag the follow-up requires (`phone`'s `propose_follow_ups`) and lets it arrive only
+    with all of them set and none it blocks (`follow_ups._drop_reason`), so the note fires
+    on that overlap. A note, never a schema error: later items can clear flags, and a
+    static rule that wrongly failed valid content would fail every PR before the freeze.
+    The seeded runs report the drops it causes."""
     cleared = _cleared_flags(library)
     notes = []
     for event in library.regular_events:
@@ -466,7 +468,7 @@ def blocked_follow_up_notes(library: LibraryVersion) -> list[str]:
         blocking = set(event.blocks_flags) - cleared
         for index, option in enumerate(opener.options):
             flags = option_flags(option)
-            blocked = sorted(flags & blocking) if required <= flags else []
+            blocked = sorted(flags & blocking) if required & flags else []
             if blocked:
                 notes.append(
                     f"library/{library.name}: follow-up {event.id}: option {index} of its "

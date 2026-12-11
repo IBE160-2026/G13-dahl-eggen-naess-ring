@@ -107,6 +107,18 @@ Six findings, all fixed; the rule behind them: the content check must not stop a
 5. **Goal reachability is stopped only by the runs it judges** (nit). `GOAL_KEYS` lists them; the second reference's goal 3 run no longer marks it stopped.
 6. **#386 is a note, not a schema error** (nit, but it touched the main rule). A static rule can't prove a follow-up is always dropped: the engine opens a pair on any required flag, and a later item can clear a blocking flag. So `check_runner.blocked_follow_up_notes` notes a follow-up only when an option of its opener sets every flag it requires and a flag it blocks that no item of the library clears. It never fails CI; the seeded runs' dropped follow-ups report shows the real drops. Chosen over a narrowed error because any false positive would block every PR before the freeze, which the story forbids.
 
+### 2026-12-11 — second /code-review on PR #407
+
+Seven small findings, all fixed; same rule as above.
+
+1. **The probe's side branch skips an open step.** After the licence on the side, the options in the next view are probed only if that view's `pending` is `none`; under an open step they wait for its answer, and taking them would give false FR-48 failures.
+2. **Only a refusal is an open-option failure.** `_try` catches only `ActionRefused`. Any other error (a `ValidationError` of an action the harness built, an engine error) stops the run: its gates warn, the check goes on, and `open_options` doesn't fail.
+3. **A failed reference seed search stops only the runs on that seed.** The random and same-seed pairs have their own seeds and still play.
+4. **`open_options` names what it saw.** Its detail gives the hubs probed and the runs that stopped before the end (their later hubs unprobed). It doesn't take `stopped`: the gate is kind `open_option`, which fails even unfrozen, so `stopped` would fail every PR for a run that met no refusal. v1 today: `ok … 0 (at most 0); 2066 hubs probed over 39 runs`.
+5. **The #386 note follows the engine.** `phone`'s `propose_follow_ups` opens a pair when the option sets any flag the follow-up requires, and `follow_ups._drop_reason` lets it arrive only with all of them and none it blocks. So the note now fires on overlap (an option setting some required flag and a blocking flag no item clears).
+6. **The end-to-end tests don't read the repo.** `test_the_check_with_the_runs_runs_and_exits_0` and `test_no_runs_leaves_the_run_gates_out` run `content check --root` on a temporary root holding only test-v1's config and library, copied in as `v1` so the runs play it (about 9 s).
+7. The stale `(month, option)` field comment in `RunRecord` is gone.
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass
@@ -178,7 +190,7 @@ Six findings, all fixed; the rule behind them: the content check must not stop a
 
 **IDs.** No game text and no content items: no T, M, E, U or A ids used (T-630–T-639 stay free).
 
-**Hub probe (added at review).** At each hub (`pending` none) every played run applies, on the side, every option the views show takeable (`phone.options` → `take_option`, `belongings.moped_offers` → `buy_moped`, `job.offers` → `take_job`, `credit.offer` → `take_card` with its first payment choice, `belongings.gift` → `take_gift_moped` from Story 8.4); `apply` is pure, so the run is unchanged. It probes again whenever the month's takeable set changes, and an open option that makes more options takeable (the licence and the mopeds) has those probed from the state after it, once per game year. A refusal or engine error there is an `open_options` failure, deduped per month and option.
+**Hub probe (added at review).** At each hub (`pending` none) every played run applies, on the side, every option the views show takeable (`phone.options` → `take_option`, `belongings.moped_offers` → `buy_moped`, `job.offers` → `take_job`, `credit.offer` → `take_card` with its first payment choice, `belongings.gift` → `take_gift_moped` from Story 8.4); `apply` is pure, so the run is unchanged. It probes again whenever the month's takeable set changes, and an open option that makes more options takeable (the licence and the mopeds) has those probed from the state after it, once per game year, unless that state has an open step. A refusal there is an `open_options` failure, deduped per month and option; any other error stops the run (its gates warn). The gate's detail names the hubs probed and the runs that stopped before the end.
 
 **Working place and commands.** Work only in `/Users/saranaess/Documents/IBE160/G13-dahl-eggen-naess-ring/.claude/worktrees/story-8.11` (absolute paths, `cd` in every shell call; never the main checkout or another worktree). Tests use the database `lifemode_b1` (`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode_b1`), only the affected tests with `-n auto --dist load`, never e2e or the whole suite. If a test needs `backend/tests/kernel_order.txt` or `state_schema.json` regenerated, use `cd backend && uv run python -m tests.test_kernel`, never by hand. Don't commit; the caller commits. `sprint-status.yaml`: change only the 8.11 line.
 
@@ -212,6 +224,6 @@ Status: done
 
 **Verification.** `content check`: exit 0, 0 failed gates, 23 warnings, 10.1 s (the reference run reaches goals 1-3, the second reference goals 1-2, every careless run misses all three; `months_without_event` 10, `months_without_invitation` 3, `follow_ups_per_run` 0.18, `random_pair_overlap` 4 warn; `hollow_win` SKIP). Pytest (content check, seeded runs, loader, cli, boundaries, kernel; lifemode_b1, `-n auto`): 341 passed. `ruff check`, `ruff format --check`, `lint-imports` (5 contracts): clean.
 
-**After the PR #407 review.** `content check`: exit 0, 0 failed gates, 23 warnings, 11.1 s (CI's command, local machine). Pytest (seeded runs, content check, boundaries, kernel, openapi, `app/shared/tests`; lifemode_b1, `-n auto`): 857 passed. `ruff check`, `ruff format --check`, `lint-imports` (5 contracts): clean.
+**After the PR #407 reviews.** `content check`: exit 0, 0 failed gates, 23 warnings, 11.2 s (CI's command, local machine), `open_options` 2066 hubs probed over 39 runs. Pytest (seeded runs, content check, boundaries, kernel, openapi, `app/shared/tests`, `app/features/belongings`; lifemode_b1, `-n auto`): 997 passed. `ruff check`, `ruff format --check`, `lint-imports` (5 contracts): clean.
 
 **Residual risks.** The probe takes each option one way only (the card with its first payment choice, the mopeds after the licence alone), so a refusal that only another choice or path meets isn't seen. The loan isn't probed until it has an offer view (7.3). The gift moped card is wired and stub-tested, but no v1 run holds the licence when its offer comes, so it isn't reached on real content (over all v1 runs: card 903, licence 1200, used moped 53, new 26 probes). A run that stops (for example a new `pending` from Story 7.6/7.7) only warns, so the run gates go blind until a policy answers it. The skipped runs fail a frozen library until 6.6/7.7 (deferred).

@@ -4,18 +4,22 @@ The runs play the test library test-v1 through the real kernel, purely, never a 
 library: only the content check, the seed-state check, replay and the timing gate load
 one (AD-7), so a content PR (Stories 8.6-8.10) can't turn these tests red. What v1 gives
 is the check's own WARN/FAIL lines; here the gates are judged on stub records, the
-policies on stub views and on test-v1, and the end-to-end test only runs the command.
+policies on stub views and on test-v1, and the end-to-end test runs the command on a
+content root holding only test-v1's copy.
 """
 
 import random
+import shutil
 from dataclasses import replace
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from app import cli
+from app import seeded_runs as seeded_runs_module
 from app.registry import build_kernel
 from app.seeded_runs import (
     A2_MISSING,
@@ -31,6 +35,7 @@ from app.seeded_runs import (
     Policy,
     RunRecord,
     RunSpec,
+    RunStopped,
     _probe,
     _takeable,
     catalogue,
@@ -40,6 +45,7 @@ from app.seeded_runs import (
     reference_seed,
     run_gates,
     run_reports,
+    seeded_runs,
 )
 from app.shared.content.check_runner import GATE_KINDS, GateResult
 from app.shared.content.loader import load_content
@@ -78,24 +84,36 @@ def _played(name: str, goal: str) -> RunRecord:
 # --- the repo, end to end ----------------------------------------------------------------------
 
 
-def test_repo_check_with_the_runs_runs_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    """AC 1: the command runs the gates and the reports on the repo's candidate libraries
-    and prints the time it took. What they give is v1's content, which the check itself
-    judges (WARN/FAIL lines): before the freeze only the schema and the open-option gate
-    fail, so this test asserts no gate status, no report value and no library outcome."""
-    assert cli.main(["content", "check"]) == 0
+def _test_root(tmp_path: Path) -> Path:
+    """A content root whose only library is test-v1's fixed copy, named v1 so it is a
+    candidate and the runs play it; never the repo's play library."""
+    shutil.copytree(CONTENT_ROOT / "config" / "test-v1", tmp_path / "config" / "v1")
+    shutil.copytree(CONTENT_ROOT / "library" / "test-v1", tmp_path / "library" / "v1")
+    manifest = tmp_path / "library" / "v1" / "manifest.yaml"
+    manifest.write_text(manifest.read_text().replace("config: test-v1", "config: v1"))
+    return tmp_path
+
+
+def test_the_check_with_the_runs_runs_and_exits_0(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC 1, on a root with test-v1's content only: the command plays the runs, prints a
+    line for each gate, the reports and the time it took, and exits 0 while unfrozen.
+    It asserts no gate status, report value or library outcome; v1's are the CI step's
+    own WARN/FAIL lines."""
+    assert cli.main(["content", "check", "--root", str(_test_root(tmp_path))]) == 0
     out = capsys.readouterr().out
     lines = out.splitlines()
     for gate in GATE_KINDS:
         assert any(f" {gate}" in line or f"[{gate}]" in line for line in lines), gate
-    assert any(line.startswith("REPORT library/") for line in lines)
-    # The runs play only the candidate libraries, never test-v1.
-    assert "library/test-v1: open_options" not in out
+    assert any(line.startswith("REPORT library/v1: reference run") for line in lines)
     assert "content check took " in out
 
 
-def test_no_runs_leaves_the_run_gates_out(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(["content", "check", "--no-runs"]) == 0
+def test_no_runs_leaves_the_run_gates_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["content", "check", "--root", str(_test_root(tmp_path)), "--no-runs"]) == 0
     out = capsys.readouterr().out
     assert "open_options" not in out
     assert "REPORT library/v1: reference run" not in out
@@ -317,8 +335,8 @@ def test_the_event_policy_takes_the_first_free_unlocked_option() -> None:
     assert next_action(replace(REFERENCE, events="last"), shown, set(), rng)["option"] == 2
 
 
-def _hub(month: int, **parts: Any) -> Any:
-    return _View(calendar=_View(month=month), **parts)
+def _hub(month: int, pending: str = "none", **parts: Any) -> Any:
+    return _View(pending=pending, calendar=_View(month=month), **parts)
 
 
 def _phone(*options: str) -> Any:
@@ -333,19 +351,26 @@ class _StubGame:
     """A game whose `apply` records each action and whose `show` after the licence shows
     the mopeds: the hub probe's side branch on a stub (test-v1 has no moped licence)."""
 
-    def __init__(self, refuse: str | None = None) -> None:
+    def __init__(
+        self, refuse: str | None = None, pending: str = "none", error: str | None = None
+    ) -> None:
         self.applied: list[tuple[str, dict[str, Any]]] = []
         self.refuse = refuse
+        self.pending = pending
+        self.error = error
 
     def apply(self, state: Any, action: Any, seed: int) -> Any:
         self.applied.append((state, action))
         if action["type"] == self.refuse:
             raise ActionRefused("invalid_option")
+        if action["type"] == self.error:
+            raise ValueError("the harness built a bad action")
         return f"after {action['type']}"
 
     def show(self, state: Any) -> Any:
         if state == "after take_option":
-            return _hub(13, phone=_phone(), belongings=_mopeds("used", "new"))
+            mopeds = _mopeds("used", "new")
+            return _hub(13, self.pending, phone=_phone(), belongings=mopeds)
         return _hub(13)
 
 
@@ -391,6 +416,39 @@ def test_the_probe_tries_the_mopeds_from_the_state_after_the_licence() -> None:
     game.applied.clear()
     _probe(game, "state", _hub(14, phone=_phone("moped_licence")), 1, record)
     assert [action["type"] for _, action in game.applied] == ["take_option"]
+
+
+def test_the_probe_skips_the_branch_when_the_state_after_has_an_open_step() -> None:
+    """Item 1 of #407's second review: options shown under an open step wait for its
+    answer, so taking them there would give false FR-48 failures."""
+    game: Any = _StubGame(refuse="buy_moped", pending="event")
+    record = RunRecord(RunSpec("stub", GOAL_1, 1, REFERENCE))
+    _probe(game, "state", _hub(13, phone=_phone("moped_licence")), 1, record)
+    assert [action["type"] for _, action in game.applied] == ["take_option"]
+    assert record.refused == []
+
+
+def test_an_error_that_isnt_a_refusal_stops_the_run_not_the_check() -> None:
+    """Item 2 of #407's second review: only `ActionRefused` is an open-option failure;
+    another error (a bad action the harness built) stops the run, so its gates warn."""
+    game: Any = _StubGame(error="take_job")
+    record = RunRecord(RunSpec("stub", GOAL_1, 1, REFERENCE))
+    job = _View(offers=[_View(option="summer_job", locked_reason=None)])
+    with pytest.raises(ValueError):
+        _probe(game, "state", _hub(18, job=job), 1, record)
+    assert record.refused == []
+
+    class BrokenGame(Game):
+        def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
+            if action["type"] == "take_card":
+                raise ValueError("the harness built a bad action")
+            return super().apply(state, action, seed)
+
+    base = _game()
+    broken = BrokenGame(base.content, base.library, base.kernel, base.adapter)
+    stopped = play(broken, RunSpec("broken", GOAL_1, _seed(), REFERENCE))
+    assert stopped.error is not None and "the harness built a bad action" in stopped.error
+    assert stopped.refused == [] and not stopped.completed
 
 
 def test_the_probe_runs_again_when_the_months_takeable_set_changes() -> None:
@@ -514,6 +572,42 @@ def test_a_stopped_run_goal_reachability_doesnt_judge_leaves_it_unstopped() -> N
     assert gates["months_without_event"].stopped == f"{key}: {error}"
 
 
+def test_a_stopped_run_never_fails_the_open_option_gate_and_is_named_in_it() -> None:
+    """Item 4 of #407's second review: the gate fails only on refusals; the hubs probed and
+    the runs that stopped before the end are in its detail."""
+    error = "month 4: RunStopped no policy answers pending 'crisis_step'"
+    probed = {(4, "summer_job", frozenset({"summer_job"})), (7, "x", frozenset({"x"}))}
+    records = _records(
+        **{
+            "careless a (goal 1)": {"error": error, "completed": False},
+            "reference (goal 1)": {"probed": probed},
+        }
+    )
+    gate = _gates(records)["open_options"]
+    assert (gate.passed, gate.status, gate.stopped) == (True, "ok", None)
+    played = sum(1 for r in records if r.played)
+    assert gate.detail == (
+        f"2 hubs probed over {played} runs; stopped before the end, their later hubs "
+        "unprobed: careless a (goal 1)"
+    )
+
+
+def test_without_a_reference_seed_the_pairs_with_their_own_seeds_still_play(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Item 3 of #407's second review: only the runs on the reference seed stop."""
+
+    def no_seed(game: Game) -> int:
+        raise RunStopped("no seed draws the smallest pengegave")
+
+    monkeypatch.setattr(seeded_runs_module, "reference_seed", no_seed)
+    gates = {g.id: g for g in seeded_runs(_content(), _game().library, KERNEL).gates}
+    assert gates["goal_reachability"].stopped is not None
+    assert "the reference seed search" in gates["goal_reachability"].stopped
+    assert gates["random_pair_overlap"].stopped is None
+    assert gates["same_seed_follow_up"].stopped is None
+
+
 def test_more_than_one_empty_active_month_in_a_run_fails_the_event_gate() -> None:
     gates = _gates(_records(**{"NOK 0 (goal 1)": {"months": _months(empty=(31, 34))}}))
     gate = gates["months_without_event"]
@@ -588,7 +682,8 @@ def test_an_open_option_refusal_fails_the_check_even_unfrozen() -> None:
         True,
         "FAIL",
     )
-    assert gate.detail == "reference (goal 1): month 54: full_time_job (x)"
+    assert gate.detail is not None
+    assert gate.detail.startswith("reference (goal 1): month 54: full_time_job (x); ")
 
 
 def test_the_reports_name_every_report_of_fr_58() -> None:

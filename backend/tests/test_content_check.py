@@ -1062,8 +1062,11 @@ def test_a_follow_up_blocked_by_a_flag_its_opener_sets_is_a_note(tree: Tree) -> 
     assert _blocked_notes(tree) == []
 
 
-def test_a_follow_up_its_opener_only_partly_opens_gets_no_note(tree: Tree) -> None:
-    """The note fires only when the option sets every flag the follow-up requires."""
+def test_a_blocking_flag_only_an_option_that_doesnt_open_the_pair_sets_gets_no_note(
+    tree: Tree,
+) -> None:
+    """The engine opens a pair on an option that sets a flag the follow-up requires; a
+    blocking flag set only by another option of the opener is fine."""
     tree.library["events"]["E-002"]["options"][0] = {
         **tree.library["events"]["E-002"]["options"][0],
         "effects": [money(-100), flag_set("lent_money", "Emma skylder deg penger.")],

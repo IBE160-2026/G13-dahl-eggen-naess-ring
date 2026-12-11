@@ -251,7 +251,6 @@ class RunRecord:
     events_met: list[tuple[int, str, int]] = field(default_factory=list)
     # Each take the engine refused though the view showed it takeable (FR-48).
     refused: list[str] = field(default_factory=list)
-    # The (month, option) pairs the hub probe already applied on the side (FR-48).
     # What the hub probe applied: (month, option, the month's takeable set), and the
     # (game year, open option) whose state after it was probed (FR-48).
     probed: set[tuple[int, str, frozenset[str]]] = field(default_factory=set)
@@ -591,13 +590,14 @@ def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
 def _try(
     game: Game, state: BaseModel, action: Mapping[str, Any], seed: int
 ) -> tuple[BaseModel | None, str | None]:
-    """`action` applied on the side: the state after it, or the refusal or error."""
+    """`action` applied on the side: the state after it, or the engine's refusal. Only a
+    refusal is FR-48's failure; any other error (a `ValidationError` of an action the
+    harness built, an engine error) stops the run, so its gates warn and the check goes
+    on, never a false open-option failure."""
     try:
         return game.apply(state, action, seed), None
     except ActionRefused as refused:
         return None, refused.code
-    except Exception as exc:  # an engine error on a takeable option fails FR-48 too
-        return None, _reason(exc)
 
 
 def _probe(game: Game, state: BaseModel, shown: Any, seed: int, record: RunRecord) -> None:
@@ -605,7 +605,8 @@ def _probe(game: Game, state: BaseModel, shown: Any, seed: int, record: RunRecor
     pure, so the run's state is unchanged); a refusal is an open-option failure. Each
     option is probed again whenever the month's takeable set changes. An open option that
     makes other options takeable (the moped licence and the mopeds) has them probed from the
-    state after it too, once per game year, so options no policy reaches are tried."""
+    state after it too, once per game year, so options no policy reaches are tried, unless
+    that state has an open step (`pending`), whose answer they would wait for."""
     month = shown.calendar.month
     takes = _takeable(shown)
     offered = frozenset(name for name, _ in takes)
@@ -622,7 +623,10 @@ def _probe(game: Game, state: BaseModel, shown: Any, seed: int, record: RunRecor
         if after is None or action["type"] != "take_option" or branch in record.branched:
             continue
         record.branched.add(branch)
-        for then, then_action in _takeable(game.show(after)):
+        then_shown = game.show(after)
+        if then_shown.pending != "none":  # an open step: the options wait for its answer
+            continue
+        for then, then_action in _takeable(then_shown):
             if then in offered:
                 continue
             record.probed.add((month, then, offered))
@@ -932,7 +936,15 @@ def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
         )
     )
 
+    # Only refusals fail it (kind open_option, failing even unfrozen): a stopped run is
+    # named in the detail, with the hubs probed, never as `stopped`, which would fail
+    # the check for a run that met no refusal.
     refused = [f"{r.spec.key}: {item}" for r in played for item in r.refused]
+    hubs = sum(len({month for month, _, _ in r.probed}) for r in played)
+    probed = f"{hubs} hubs probed over {len(played)} runs"
+    stopped = [r.spec.key for r in played if r.error is not None]
+    if stopped:
+        probed += f"; stopped before the end, their later hubs unprobed: {', '.join(stopped)}"
     gates.append(
         make_gate(
             library,
@@ -940,7 +952,7 @@ def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
             len(refused),
             0,
             at_most=True,
-            detail="; ".join(refused) if refused else None,
+            detail="; ".join([*refused, probed]),
         )
     )
     return gates
@@ -1054,10 +1066,13 @@ def seeded_runs(content: ContentSet, library: LibraryVersion, kernel: Kernel) ->
     game = Game(content, library, kernel, TypeAdapter(kernel.action_type))
     try:
         seed = reference_seed(game)
-    except Exception as exc:  # no reference seed: every run reports it (AD-7)
+    except Exception as exc:  # no reference seed: the runs on it report it (AD-7)
         error = f"the reference seed search: {_reason(exc)}"
+        # The random and same-seed pairs have their own seeds, so they still play.
         records = [
-            RunRecord(spec, error=None if spec.skipped else error)
+            play(game, spec)
+            if spec.seed != REFERENCE_SEED_FROM
+            else RunRecord(spec, error=None if spec.skipped else error)
             for spec in catalogue(REFERENCE_SEED_FROM)
         ]
     else:
