@@ -25,7 +25,12 @@ from app.shared.content.check_runner import (
 )
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.engine.content_model import ContentIdMissing, EffectParams, OfferArrival
+from app.shared.engine.content_model import (
+    ContentIdMissing,
+    DrawnOfferArrival,
+    EffectParams,
+    OfferArrival,
+)
 from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import (
     UNLOCK_TABLE,
@@ -751,6 +756,30 @@ def test_an_offer_message_needs_its_open_option(tree: Tree) -> None:
     ]
     tree.library["options"] = open_options("experience")
     assert _option_errors(tree) == []
+
+
+def test_repo_gift_moped_offer_is_v1s_m_081_from_mamma() -> None:
+    """Story 8.4: v1's M-081 is the gift moped's drawn offer, kind `offer`, from Mamma, with
+    the chance `gift_moped_chance` (0.25 a year in both configs), needing the licence and
+    blocked while a moped is owned. test-v1 has no M-081, only the gift texts."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
+    gift = v1.message("M-081")
+    assert (gift.kind, gift.sender) == ("offer", "family")
+    assert gift.arrival == DrawnOfferArrival(
+        type="drawn_offer",
+        offer="gift_moped",
+        chance="gift_moped_chance",
+        requires_flags=["has_moped_licence"],
+        blocks_flags=["owns_moped"],
+    )
+    assert gift.text.startswith("{nickname}, du har flaks!")
+    assert "M-081" not in test_v1.messages
+    for name in ("v1", "test-v1"):
+        assert str(content.configs[name].figures.gift_moped_chance.value) == "0.25"
+        texts = {(t.kind, t.key): t.text for t in content.libraries[name].texts.values()}
+        assert texts[("belongings", "gift.take")] == "Ta imot"
+        assert texts[("belongings", "moped.gift")] == "Fikk den i gave."
 
 
 def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:

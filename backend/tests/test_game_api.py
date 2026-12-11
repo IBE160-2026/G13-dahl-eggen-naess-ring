@@ -33,6 +33,7 @@ from app.shared.persistence.game import StartOverride, run_game_request
 from tests.conftest import SqlRunner
 from tests.content_fixtures import EFFECTS, Tree
 from tests.helpers import (
+    add_arrived,
     avatar_body,
     bsu_deposit_body,
     bsu_withdraw_body,
@@ -51,6 +52,7 @@ from tests.helpers import (
     spending_level_body,
     start_body,
     stop_cost_body,
+    take_gift_moped_body,
     take_job_body,
     take_option_body,
     transfer_body,
@@ -1708,6 +1710,13 @@ def _valid_sell_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return sell_moped_body(bought["playthrough_id"], month=13)
 
 
+def _valid_take_gift_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 8.4: the gift moped in month 13, its offer M-081 put among the arrivals."""
+    state = _month_13_with_money(client, sql)
+    add_arrived(sql, state["playthrough_id"], "M-081", 13)
+    return take_gift_moped_body(state["playthrough_id"], month=13)
+
+
 def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     """A life past the gift (Story 4.6: end early is refused during setup)."""
     gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
@@ -1817,6 +1826,7 @@ VALID_ACTIONS = {
     "take_option": _valid_take_option,
     "buy_moped": _valid_buy_moped,
     "sell_moped": _valid_sell_moped,
+    "take_gift_moped": _valid_take_gift_moped,
     "end_early": _valid_end_early,
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,

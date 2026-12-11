@@ -5,17 +5,19 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
-import { optionTakenMessage } from "@/shared/api/messages";
+import { GIFT_MOPED_TAKEN_MESSAGE, optionTakenMessage } from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
   COMPLETED_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
   EXPERIENCE,
+  GIFT_MOPED,
   HUB_VIEW,
   NONE_ENVELOPE,
   SETUP_ENVELOPE,
   envelope,
+  withGift,
   withOption,
 } from "@/shared/test/fixtures/envelopes";
 import ciSiste from "@/shared/test/fixtures/views/ci-siste.json";
@@ -159,6 +161,41 @@ describe("/mobil/[id], the card offer's thread (Story 7.1)", () => {
     render(<PhoneStatus messageKey="m44-0" />);
     expect(await screen.findByText("Tilbudet er ikke åpent nå.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: OFFER.action_label })).toBeNull();
+  });
+});
+
+describe("/mobil/[id], the gift moped's thread (Story 8.4)", () => {
+  it("answers M-081 with the gift card, and «Ta imot» sends take_gift_moped", async () => {
+    const user = userEvent.setup();
+    const before = withGift(HUB_VIEW, GIFT_MOPED.available);
+    const after = {
+      ...withGift(HUB_VIEW, GIFT_MOPED.taken),
+      state_version: before.state_version + 1,
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(before) });
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(after) });
+    render(<PhoneStatus messageKey="m17-0" />);
+    expect(await screen.findByText(GIFT_MOPED.available.description)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ta imot Brukt moped i gave" }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({ action: { type: "take_gift_moped" } });
+    expect(announce).toHaveBeenCalledWith(GIFT_MOPED_TAKEN_MESSAGE);
+    await waitFor(() => expect(screen.getByText("Du tok imot mopeden.")).toHaveFocus());
+  });
+
+  it("after its month the card says when it ran out", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withGift(HUB_VIEW, GIFT_MOPED.expired)),
+    });
+    render(<PhoneStatus messageKey="m17-0" />);
+    expect(await screen.findByText("Tilbudet varte ut mai.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ta imot/ })).toBeNull();
+  });
+
+  it("with no gift in the view it says the offer isn't open", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withGift(HUB_VIEW, null)) });
+    render(<PhoneStatus messageKey="m17-0" />);
+    expect(await screen.findByText("Tilbudet er ikke åpent nå.")).toBeInTheDocument();
   });
 });
 

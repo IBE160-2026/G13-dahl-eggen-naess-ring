@@ -61,6 +61,21 @@ review of #389: FR-55 «0-2 a month are drawn»), only in a month with an eligib
 `work` slice reads which invitations arrived in the open month: an invitation
 activity can be placed only then.
 
+Story 8.4 adds drawn offers (FR-55, FR-29): kind `offer` with arrival `drawn_offer`, which
+a proposer proposes as a drawn candidate of category `offer` (`phone`'s drawn proposer).
+Like an offer it is outside the cap, never carried, and stored with the offers. It is
+eligible while every required flag is set, no blocking flag is, and it hasn't arrived
+before (at most once per playthrough). The step then decides whether it comes this month
+(`_drawn_offer_arrives`): one draw per game year (`drawn_offer_key`), stored at the year's
+first month and made in the year's first month the offer is eligible, among that month and
+the year's later ones × 10 000 outcomes, stored as the absolute index.
+`slot, outcome = divmod(index, 10 000)`: it comes in the year's month `slot` (0-11) when
+`outcome < chance × 10 000`, the chance being the config `Rate` figure the arrival names.
+The draw picks `slot` only among the month it is made in and the year's later months
+(review of #405), so a player who becomes eligible mid-year and stays eligible gets the
+full chance that year; one who stops being eligible before the drawn month (buys a moped)
+misses it. A month it isn't eligible in draws nothing.
+
 Story 7.6 adds the card warning (FR-31, FR-46c), proposer kind `card_warning`, first in
 `EVENT_ORDER` (the crisis, Story 7.7, goes before it). Its proposer decides the warning is
 due, so the step takes the first candidate as it is: no draw, no eligibility and no
@@ -73,14 +88,28 @@ with the rest. The drawn event is not drawn.
 """
 
 from collections.abc import Callable, Sequence
+from decimal import Decimal
+from fractions import Fraction
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.engine.choices import event_records
-from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferArrival
+from app.shared.engine.content_model import (
+    DrawnArrival,
+    DrawnOfferArrival,
+    Event,
+    Figure,
+    Message,
+    OfferArrival,
+)
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import invitation_count_key, message_slot_key, selection_key
+from app.shared.engine.draws import (
+    drawn_offer_key,
+    invitation_count_key,
+    message_slot_key,
+    selection_key,
+)
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.follow_ups import (
     FollowUpCandidate,
@@ -130,6 +159,10 @@ MessageCategory = Literal["offer", "bank", "invitation", "info"]
 FILL_ORDER: tuple[MessageCategory, ...] = ("bank", "invitation", "info")
 OFFER: MessageCategory = "offer"
 INVITATION: MessageCategory = "invitation"
+# A drawn offer's year draw (Story 8.4): which of the year's 12 months, and an outcome among
+# this many that the chance is measured against.
+MONTHS_PER_YEAR = 12
+DRAWN_OFFER_OUTCOMES = 10_000
 
 
 class MessageCandidate(StoredItem):
@@ -246,13 +279,21 @@ def message_eligible(
     """FR-55: a drawn message's age in range, every required flag set, no blocking flag
     set, a one-off message not arrived before, and an invitation (Story 6.2) not arrived
     in `month`'s game year (`arrived_this_year`). An offer (Story 5.3) only when no
-    blocking flag is set. A bank message is always eligible: its proposer decided it is
-    due."""
+    blocking flag is set. A drawn offer (Story 8.4) when every required flag is set, no
+    blocking flag is, and it hasn't arrived before; whether it comes this month is the
+    year's draw (`_drawn_offer_arrives`). A bank message is always eligible: its proposer
+    decided it is due."""
     arrival = message.arrival
     if message.kind == INVITATION and message.id in arrived_this_year:
         return False
     if isinstance(arrival, OfferArrival):
         return not any(flag in flags for flag in arrival.blocks_flags)
+    if isinstance(arrival, DrawnOfferArrival):
+        return (
+            all(flag in flags for flag in arrival.requires_flags)
+            and not any(flag in flags for flag in arrival.blocks_flags)
+            and message.id not in arrived
+        )
     if not isinstance(arrival, DrawnArrival):
         return True
     age = age_in_months(month)
@@ -270,7 +311,7 @@ def eligible_messages(
     """The candidates that may arrive in `month`, the first of each id, in proposal order.
     Only a message of the pinned library at the proposed version is a candidate, a drawn
     candidate only with a drawn arrival, and an offer candidate only with an offer arrival
-    (and the other way round)."""
+    (and the other way round); a drawn offer (Story 8.4) is both."""
     flags = event_flags_set(ctx.facts)
     stored = section(state, MessagesSection).arrived
     arrived = frozenset(message.id for message in stored)
@@ -281,9 +322,11 @@ def eligible_messages(
         message = ctx.content.messages.get(candidate.id)
         if message is None or message.version != candidate.version or candidate.id in kept:
             continue
-        if candidate.drawn != isinstance(message.arrival, DrawnArrival):
+        drawn = isinstance(message.arrival, DrawnArrival | DrawnOfferArrival)
+        if candidate.drawn != drawn:
             continue
-        if (candidate.category == OFFER) != isinstance(message.arrival, OfferArrival):
+        offer = isinstance(message.arrival, OfferArrival | DrawnOfferArrival)
+        if (candidate.category == OFFER) != offer:
             continue
         if message_eligible(message, month, flags, arrived, this_year):
             kept[candidate.id] = candidate
@@ -335,11 +378,53 @@ def _invitation_count[S: BaseModel](state: S, ctx: KernelContext, month: int) ->
     return state, count
 
 
+def _chance(ctx: KernelContext, arrival: DrawnOfferArrival) -> Fraction:
+    """The drawn offer's chance per year, from the config figure it names."""
+    figure = getattr(ctx.config.figures, arrival.chance, None)
+    if not isinstance(figure, Figure) or not isinstance(figure.value, Decimal):
+        raise SelectionError(f"a drawn offer's chance {arrival.chance!r} isn't a rate figure")
+    return Fraction(figure.value)
+
+
+def _drawn_offer_arrives[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, message: Message
+) -> tuple[S, bool]:
+    """Whether an eligible drawn offer comes in `month` (Story 8.4): the year's one draw,
+    stored at the game year's first month, picks a month of the year and an outcome; it
+    comes when the month is `month` and the outcome is below the chance.
+
+    The draw is made in the year's first month the offer is eligible, and picks the month
+    only among that month and the year's later ones (review of #405), so a player who
+    becomes eligible mid-year (the licence bought in month 13, after its selection) still
+    gets the full chance that year. It stores the absolute index (place in the year × 10 000
+    + outcome), so later months read it back the same way."""
+    assert isinstance(message.arrival, DrawnOfferArrival)
+    first = year_of(month) * MONTHS_PER_YEAR + 1
+    outcomes = MONTHS_PER_YEAR * DRAWN_OFFER_OUTCOMES
+    offset = (month - first) * DRAWN_OFFER_OUTCOMES
+    state, index = ctx.draws.draw(
+        state,
+        first,
+        drawn_offer_key(message.id),
+        outcomes - offset,
+        value=lambda drawn: drawn + offset,
+    )
+    if not 0 <= index < outcomes:
+        raise SelectionError(
+            f"the stored draw {index} for {message.id} in the year from month {first} is "
+            f"outside 0..{outcomes - 1}"
+        )
+    slot, outcome = divmod(index, DRAWN_OFFER_OUTCOMES)
+    chance = _chance(ctx, message.arrival)
+    return state, slot == month - first and outcome < chance * DRAWN_OFFER_OUTCOMES
+
+
 def select_messages[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
     """The message half of the selection step for `month` (FR-55, Stories 5.2 and 5.3):
-    the offers, never capped or carried, then the capped fill."""
+    the offers, never capped or carried, then the capped fill. A drawn offer (Story 8.4) is
+    one of the offers only in the month its year's draw names."""
     stored = section(state, MessagesSection)
     proposed = [
         candidate
@@ -348,7 +433,16 @@ def select_messages[S: BaseModel](
         if isinstance(candidate, MessageCandidate)
     ]
     eligible = eligible_messages(state, ctx, month, proposed)
-    offers = [c for c in eligible if c.category == OFFER]
+    offers: list[MessageCandidate] = []
+    for candidate in eligible:
+        if candidate.category != OFFER:
+            continue
+        if candidate.drawn:
+            message = ctx.content.messages[candidate.id]
+            state, arrives = _drawn_offer_arrives(state, ctx, month, message)
+            if not arrives:
+                continue
+        offers.append(candidate)
     by_category = {
         category: [c for c in eligible if c.category == category] for category in FILL_ORDER
     }

@@ -1,0 +1,17 @@
+# The gift moped's offer (FR-29, FR-54, FR-55; Story 8.4), from Mamma: a drawn offer, not
+# an FR-18 offer month. The selection step draws once per in-game year whether it comes and
+# in which month, with the chance `gift_moped_chance`, while the player has the moped
+# licence and no moped, and at most once per playthrough. It can be taken only in the month
+# it arrives: `belongings`' gift card, with «Ta imot», sits under the bubble in the thread.
+# It states the luck as a fact (FR-29). A draft the group may polish.
+id: M-081
+version: 1
+kind: offer
+sender: family
+text: "{nickname}, du har flaks! Onkel Per skal kvitte seg med den gamle mopeden sin, og du kan få den gratis hvis du vil. Forsikring og bensin betaler du selv."
+arrival:
+  type: drawn_offer
+  offer: gift_moped
+  chance: gift_moped_chance
+  requires_flags: [has_moped_licence]
+  blocks_flags: [owns_moped]

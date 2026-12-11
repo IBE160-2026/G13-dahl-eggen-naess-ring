@@ -777,6 +777,13 @@ moped_parents_insurance_share:
   seen: 2026-11-05
   status: tuning
 
+gift_moped_chance:
+  value: "0.25"
+  rule_set_row: Gift moped offer
+  source: "Game design, tuning [ASSUMPTION]: the chance per in-game year that the family offers a used moped as a gift, drawn once a year while the player has the licence and no moped, the month among the year's remaining months so a player eligible from mid-year keeps the full chance, at most once per playthrough (PRD FR-29, FR-55, OQ-8); on the cut list (PRD §4.4)"
+  seen: 2026-12-11
+  status: tuning
+
 check_min_invitations_per_year:
   value: 6
   rule_set_row: "None: content check minimum, PRD FR-17 (invitations per in-game year)"

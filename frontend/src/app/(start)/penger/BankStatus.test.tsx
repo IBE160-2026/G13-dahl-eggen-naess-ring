@@ -1541,6 +1541,27 @@ describe("/penger, the moped (Story 8.3)", () => {
     expect(sellButton()).toHaveFocus();
   });
 
+  it("a gift moped in the month it was taken: «Selg» is locked with its reason and opens no sheet (Story 8.4)", async () => {
+    const user = userEvent.setup();
+    const reason = "Du kan selge gavemopeden fra neste måned.";
+    const gift: PlayerView = {
+      ...withMoped(HUB_VIEW, [], {
+        ...OWNED_MOPED,
+        sub: ["Fikk den i gave.", OWNED_MOPED.sub[1]],
+        locked: true,
+        sell_reason: reason,
+      }),
+      state_version: HUB_VIEW.state_version + 1,
+    };
+    await showBank(envelope(gift));
+    const button = sellButton();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(reason);
+    await user.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
   it("a confirmed sale: «Lagrer …», then the sheet closes, focus on the heading, the sale announced", async () => {
     const user = userEvent.setup();
     let answer: (result: GameApiResult) => void = () => {};

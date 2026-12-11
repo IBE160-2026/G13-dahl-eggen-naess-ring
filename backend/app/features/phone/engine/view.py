@@ -39,6 +39,10 @@ Story 6.2: an invitation's row is kind `invitation` and carries its activity's i
 the thread looks up in the plan (`/plan`'s list) to offer «Legg i planen»; the phone never
 imports `work`.
 
+Story 8.4: a drawn offer's row (kind `offer`, arrival `drawn_offer`) carries what it offers
+(`drawn_offer`, `gift_moped`) and no open option; the thread finds the answer by it
+(`belongings`' gift card).
+
 `build_messages_row` is the recap's «Nye meldinger» row (`recap.facts`, order 30, Story
 5.2): how many messages arrived in the open month. The event copy isn't a message, so it
 isn't counted.
@@ -53,6 +57,8 @@ from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import (
     ConfigVersion,
     ContentIdMissing,
+    DrawnOfferArrival,
+    DrawnOfferKind,
     Event,
     LibraryVersion,
     ListedSender,
@@ -111,6 +117,9 @@ class MessageRowView(BaseModel):
     # An invitation's activity id (Story 6.2): the thread finds it in the plan's list
     # while `month` is the open month; None for any other row.
     activity: str | None = None
+    # A drawn offer's kind (Story 8.4), `gift_moped`: the thread shows the gift card the
+    # `belongings` part gives; None for any other row.
+    drawn_offer: DrawnOfferKind | None = None
 
 
 class PhonePart(BaseModel):
@@ -219,6 +228,8 @@ def _stored_row(
     )
     if message.kind == "invitation":
         return row.model_copy(update={"activity": message.activity})
+    if isinstance(message.arrival, DrawnOfferArrival):
+        return row.model_copy(update={"drawn_offer": message.arrival.offer})
     if not isinstance(message.arrival, OfferArrival):
         return row
     item = library.options.get(message.arrival.option)
