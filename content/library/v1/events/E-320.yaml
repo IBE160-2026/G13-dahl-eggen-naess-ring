@@ -1,0 +1,33 @@
+# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8).
+id: E-320
+version: 1
+type: regular
+title: Skattekortet mangler
+text: >-
+  Sjefen sier at de ikke finner skattekortet ditt for i år. Uten skattekort må de
+  trekke halvparten av lønna i skatt.
+mechanisms: [tax, wages_and_hours]
+age: {from: 18y0m, to: 18y11m}
+requires_flags: [has_job]
+sender:
+  id: boss
+  text: Hei! Vi finner ikke skattekortet ditt. Kan du ordne det?
+teaching_point: Uten skattekort må arbeidsgiveren trekke halvparten av lønna i skatt.
+lk20: [SAF01-05]
+options:
+  - text: Sjekke skattekortet på nettsiden til Skatteetaten
+    stress: -2
+    social: 0
+    result: Du ordnet skattekortet.
+    marker: Skattekort
+    tip: Skattekortet ligger hos Skatteetaten når du har logget inn.
+  - text: Be mamma hjelpe deg med å logge inn
+    stress: -1
+    social: 1
+    result: Dere ordnet skattekortet sammen.
+    marker: Fikk hjelp
+  - text: Vente og se om det ordner seg
+    stress: 3
+    social: 0
+    result: Du venter og ser.
+    marker: Venter

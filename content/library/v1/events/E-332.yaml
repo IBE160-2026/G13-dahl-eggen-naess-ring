@@ -1,0 +1,35 @@
+# Year 4 (age 18), Story 8.9: the opener of the pair `cabin_trip` (E-333 follows).
+# A draft the group may polish (NFR-8).
+id: E-332
+version: 1
+type: regular
+title: Hyttetur med Emma
+text: >-
+  Emma foreslår at dere drar på hyttetur i fjellet sammen om noen måneder, og at dere
+  begynner å spare til den nå.
+mechanisms: [saving_and_bsu]
+age: {from: 18y0m, to: 18y11m}
+sender:
+  id: emma
+  text: Hyttetur i fjellet om noen måneder? Vi kan spare til den sammen!
+boomerang:
+  pair: cabin_trip
+  role: opener
+  delay: {min: 4, max: 8}
+teaching_point: Det er lettere å spare når du vet hva du sparer til.
+lk20: [SAF01-05]
+options:
+  - text: Si ja og begynne å spare til turen
+    effects:
+      - kind: flag_set
+        flag: saving_for_cabin_trip
+        text: Du og Emma sparer til en hyttetur.
+    stress: 0
+    social: 3
+    result: Du og Emma sparer til hyttetur.
+    marker: Sparer
+  - text: Si at du heller vil spare til noe annet
+    stress: 0
+    social: -1
+    result: Du sparer heller til noe annet.
+    marker: Annet mål

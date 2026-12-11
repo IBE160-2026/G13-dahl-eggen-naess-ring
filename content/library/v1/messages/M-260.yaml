@@ -1,0 +1,8 @@
+# Year 4 (age 18), Story 8.9: from 18 the player pays the mobile (rule 14, own_bills_age).
+# A draft the group may polish (NFR-8).
+id: M-260
+version: 1
+kind: info
+sender: family
+text: "Gratulerer med 18-årsdagen, {nickname}! Husk at du betaler mobilregningen selv fra nå."
+arrival: {type: drawn, age: {from: 18y0m, to: 18y2m}, once: true}

@@ -1,0 +1,28 @@
+# Year 4 (age 18), Story 8.9: a money gift from grandma, the size of an arena concert
+# ticket. A draft the group may polish (NFR-8).
+id: E-328
+version: 1
+type: regular
+title: Gave fra bestemor
+text: >-
+  Bestemor har sendt deg penger. Hun skriver at du kan bruke dem på en konsert, eller
+  spare dem til noe du ønsker deg.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 18y0m, to: 18y11m}
+teaching_point: Penger du får, er lettest å spare hvis du bestemmer deg med en gang.
+lk20: [SAF01-05]
+source:
+  - param: price_arena_concert
+options:
+  - text: Spare pengene
+    effects:
+      - {kind: money, amount: 750}
+    stress: -1
+    social: 0
+    result: Du sparte gavepengene.
+    marker: Spart
+  - text: Kjøpe konsertbillett for gavepengene
+    stress: -1
+    social: 6
+    result: Du kjøpte konsertbillett for gavepengene.
+    marker: Konsert!

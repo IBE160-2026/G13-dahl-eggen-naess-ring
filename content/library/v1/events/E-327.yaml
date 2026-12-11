@@ -1,0 +1,42 @@
+# Year 4 (age 18), Story 8.9: a moped event, only while the player owns one.
+# A draft the group may polish (NFR-8).
+id: E-327
+version: 1
+type: regular
+title: Hjelmen falt i bakken
+text: >-
+  Mopedhjelmen din falt i asfalten og fikk en sprekk i skallet. En sprukket hjelm
+  beskytter ikke like godt.
+mechanisms: [moped_and_licences, unexpected_expenses]
+age: {from: 18y0m, to: 18y11m}
+requires_flags: [owns_moped]
+teaching_point: Det koster mer å eie en moped enn det mopeden kostet å kjøpe.
+lk20: [SAK01-01]
+source:
+  - citation: "The cheapest full-face helmet listed on godpris.no, C10 Tins, NOK 1,209"
+    seen: 2026-12-11
+options:
+  - text: Kjøpe en ny hjelm
+    effects:
+      - {kind: money, amount: -1209, card_payable: true}
+    stress: -3
+    social: 0
+    result: Du kjøpte en ny hjelm.
+    marker: Ny hjelm
+  - text: Låne en hjelm av en venn til du har råd
+    stress: 1
+    social: 1
+    result: Du lånte en hjelm av en venn.
+    marker: Lånt hjelm
+  - text: Ta bussen til du har råd til en ny hjelm
+    stress: 2
+    social: -1
+    result: Du tar bussen en stund.
+    marker: Buss
+  - text: Spør mamma om hjelp
+    effects:
+      - {kind: family_help, amount: 1209, months: 3}
+    stress: -1
+    social: 0
+    result: Du spurte mamma om hjelp.
+    marker: Mamma hjalp

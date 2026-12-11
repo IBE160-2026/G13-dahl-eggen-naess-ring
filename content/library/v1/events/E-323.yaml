@@ -1,0 +1,51 @@
+# Year 4 (age 18), Story 8.9: the follow-up of the pair `pay_later` (after E-322).
+# A draft the group may polish (NFR-8).
+id: E-323
+version: 1
+type: regular
+title: Regningen for klærne
+text: >-
+  Fristen for å betale klærne er snart ute. Nettbutikken har lang returrett, så du kan
+  fortsatt sende dem tilbake.
+mechanisms: [consumer_loans, everyday_spending]
+age: {from: 18y2m, to: 19y11m}
+requires_flags: [pay_later_clothes]
+boomerang:
+  pair: pay_later
+  role: follow_up
+teaching_point: Det du kjøper med «betal senere», er ikke gratis. Regningen kommer.
+lk20: [MAT05-04]
+source:
+  - param: price_shopping_trip
+  - citation: "Purregebyr NOK 38 from 1 January 2026, 1/20 of the inkassosats NOK 750 (Finanstilsynet, «Inkassosatsen i 2026 blir 750 kroner»); 510 + 38 = 548"
+    seen: 2026-12-11
+options:
+  - text: Betale regningen
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
+      - kind: flag_clear
+        flag: pay_later_clothes
+        text: Regningen er betalt.
+    stress: -1
+    social: 0
+    result: Du betalte regningen.
+    marker: Betalt
+  - text: Vente med å betale til etter fristen
+    effects:
+      - {kind: money, amount: -548, card_payable: true}
+      - kind: flag_clear
+        flag: pay_later_clothes
+        text: Regningen er betalt, med purregebyr.
+    stress: 2
+    social: 0
+    result: Du betalte for sent og fikk et purregebyr.
+    marker: Purregebyr
+  - text: Sende klærne i retur
+    effects:
+      - kind: flag_clear
+        flag: pay_later_clothes
+        text: Klærne er sendt tilbake.
+    stress: 1
+    social: -2
+    result: Du sendte klærne tilbake.
+    marker: Retur
