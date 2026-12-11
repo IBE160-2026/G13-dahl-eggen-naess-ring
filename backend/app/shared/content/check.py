@@ -43,6 +43,21 @@ placeholder. `expense_errors` is the library-level rule (PRD addendum «Unexpect
 schema»): a library with expenses has at least one general one (no flags, every age), so
 the yearly draw and the fallback always find one. A library with none loads.
 
+An activity (Story 6.1) names a kind from `lists.yaml`'s `activity_kinds`, a mechanism and
+flags from `lists.yaml`, and as its price an `int` figure of the library's config above
+0 kr (or none, for a free activity); its name and description are shown as written, so
+they hold no placeholder. `activity_errors` is the library-level rule (PRD addendum
+«Activity schema», FR-53): a library with activities has at least 5 basic ones, at least
+2 of them free and general (no flags, ages 15-20), so a player with 0 kr can always plan.
+A library with none loads.
+
+A boomerang pair (Story 5.5, #179) must be reachable on the regular schedule: the opener
+has an active month in its age range from which its longest delay lands by the last
+active month (`opener_months`), and the follow-up's age range covers every month its
+opener can make it due in (each such opener month × each delay, the first active month at
+or after: `regular_take_months`). The pushed-out months are only reported
+(`check_runner.follow_up_notes`).
+
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
 right for every nickname the rules allow; texts say «du» or «din» instead.
@@ -65,6 +80,7 @@ from app.shared.engine.content_model import (
     MECHANISMS,
     NO_LK20,
     REQUIRED_TEXT_KEYS,
+    Activity,
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
@@ -86,7 +102,9 @@ from app.shared.engine.content_model import (
     allowed_placeholders,
     text_marker,
 )
+from app.shared.engine.follow_ups import first_active_from, is_active, opener_drawable
 from app.shared.engine.kernel import EffectHandler
+from app.shared.engine.state import LAST_MONTH, age_in_months
 from app.shared.engine.unlocks import offered_options
 
 EffectHandlers = Mapping[str, EffectHandler]
@@ -103,6 +121,7 @@ Kind = Literal[
     "message",
     "expense",
     "option",
+    "activity",
 ]
 
 MODELS: dict[Kind, type[BaseModel]] = {
@@ -115,6 +134,7 @@ MODELS: dict[Kind, type[BaseModel]] = {
     "message": Message,
     "expense": Expense,
     "option": OpenOption,
+    "activity": Activity,
 }
 # Events are a union told apart by `type`, which `model_validate` can't take.
 EVENT_ADAPTER: TypeAdapter[Event | GiftEvent] = TypeAdapter(AnyEvent)
@@ -630,6 +650,82 @@ def _boomerang_errors(event: Event, events: Mapping[str, Event | GiftEvent]) -> 
     return []
 
 
+def opener_months(opener: Event, figures: ConfigFigures) -> list[int]:
+    """The active months an opener can be drawn in by its age range, its longest delay
+    landing by the last active month (Story 5.5); its flags aren't read."""
+    return [
+        month
+        for month in range(1, LAST_MONTH + 1)
+        if is_active(figures, month)
+        and opener.age.from_months <= age_in_months(month) <= opener.age.to_months
+        and opener_drawable(opener, month, figures)
+    ]
+
+
+def regular_take_months(opener: Event, figures: ConfigFigures) -> list[int]:
+    """The months a follow-up of `opener` arrives in on the regular schedule: for each
+    drawable opener month and each delay, the first active month at or after the due
+    month."""
+    delay = opener.boomerang.delay if opener.boomerang is not None else None
+    if delay is None:
+        return []
+    taken = {
+        first_active_from(figures, month + months)
+        for month in opener_months(opener, figures)
+        for months in range(delay.min, delay.max + 1)
+    }
+    return sorted(month for month in taken if month is not None)
+
+
+def _pair_opener(event: Event, events: Mapping[str, Event | GiftEvent]) -> Event | None:
+    """A follow-up's one opener, or None (`_boomerang_errors` reports any other count)."""
+    boomerang = event.boomerang
+    if boomerang is None:
+        return None
+    openers = [
+        other
+        for other in events.values()
+        if isinstance(other, Event)
+        and other.boomerang is not None
+        and other.boomerang.pair == boomerang.pair
+        and other.boomerang.role == "opener"
+    ]
+    return openers[0] if len(openers) == 1 else None
+
+
+def _follow_up_reach_errors(
+    event: Event, events: Mapping[str, Event | GiftEvent], figures: ConfigFigures
+) -> list[str]:
+    """An opener that is never drawable, or a follow-up whose age range misses a month its
+    opener can make it due in (Story 5.5, #179)."""
+    boomerang = event.boomerang
+    if boomerang is None:
+        return []
+    if boomerang.role == "opener":
+        if opener_months(event, figures):
+            return []
+        longest = boomerang.delay.max if boomerang.delay is not None else 0
+        return [
+            f"boomerang.delay: the opener is never drawable: no active month in its age range "
+            f"lets its longest delay ({longest} months) land by the last active month"
+        ]
+    opener = _pair_opener(event, events)
+    if opener is None:
+        return []
+    missed = [
+        month
+        for month in regular_take_months(opener, figures)
+        if not event.age.from_months <= age_in_months(month) <= event.age.to_months
+    ]
+    if not missed:
+        return []
+    months = ", ".join(str(month) for month in missed)
+    return [
+        f"age: {event.age.from_}-{event.age.to} misses month(s) {months}, where it can arrive "
+        f"after its opener {opener.id}"
+    ]
+
+
 def _text_item_errors(item: TextItem, texts: Mapping[str, TextItem]) -> list[str]:
     """A text's placeholders: declared = used, and only those its kind supplies (AD-13);
     and its (kind, key) is used once in the library."""
@@ -909,6 +1005,70 @@ def expense_errors(expenses: Mapping[str, Expense]) -> list[str]:
     ]
 
 
+def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
+    """The kind, the mechanism and the flags are in `lists.yaml`, the price is an `int`
+    figure of the config above 0 kr, and the texts are shown as written (Story 6.1)."""
+    errors = []
+    lists = ctx.lists
+    if lists is not None:
+        if item.kind not in [kind.id for kind in lists.activity_kinds]:
+            errors.append(f"kind: {item.kind!r} isn't an activity kind in lists.yaml")
+        if item.mechanism not in lists.mechanisms:
+            errors.append(f"mechanism: {item.mechanism!r} isn't a mechanism in lists.yaml")
+        for where, names in (
+            ("requires_flags", item.requires_flags),
+            ("blocks_flags", item.blocks_flags),
+        ):
+            errors += [
+                f"{where}: {name!r} isn't a flag in lists.yaml"
+                for name in names
+                if name not in lists.flag_names
+            ]
+    if item.price is not None:
+        if item.price not in ConfigFigures.model_fields:
+            errors.append(f"price: {item.price!r} isn't a figure in the config")
+        elif ctx.figures is not None:
+            value = getattr(ctx.figures, item.price).value
+            if isinstance(value, bool) or not isinstance(value, int):
+                errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
+            elif value <= 0:
+                errors.append(
+                    f"price: {item.price!r} must be above 0 kr; a free activity has no price"
+                )
+    for where, text in (("name", item.name), ("description", item.description)):
+        for token in PLACEHOLDER.findall(text):
+            errors.append(
+                f"{where}: an activity's texts are shown as written, "
+                f"so it can't use {{{_placeholder_name(token)}}}"
+            )
+    return errors
+
+
+# FR-53: the library's basic activities, and the free general ones among them.
+ACTIVITY_MIN_BASIC = 5
+ACTIVITY_MIN_FREE = 2
+
+
+def activity_errors(activities: Mapping[str, Activity]) -> list[str]:
+    """The library-level activity rule (Story 6.1, FR-53): a library with activities has
+    at least 5 basic ones, at least 2 of them free with no flags and every age."""
+    if not activities:
+        return []
+    basic = [a for a in activities.values() if a.availability == "basic"]
+    errors = []
+    if len(basic) < ACTIVITY_MIN_BASIC:
+        errors.append(
+            f"the library has {len(basic)} basic activities; it needs at least {ACTIVITY_MIN_BASIC}"
+        )
+    free = [a for a in basic if a.is_free and a.is_general]
+    if len(free) < ACTIVITY_MIN_FREE:
+        errors.append(
+            f"the library has {len(free)} free basic activities with no flags and age "
+            f"15y0m-19y11m; it needs at least {ACTIVITY_MIN_FREE}"
+        )
+    return errors
+
+
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound
 # keeps a content slip from making the check explode.
 ROOM_MAX_LAYER_FLAGS = 10
@@ -966,7 +1126,10 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
             errors += _amount_errors(item, ctx.figures)
         if ctx.lists is not None:
             errors += _name_errors(item, ctx.lists)
-        errors += _boomerang_errors(item, ctx.events)
+        pair_errors = _boomerang_errors(item, ctx.events)
+        errors += pair_errors
+        if not pair_errors and ctx.figures is not None:
+            errors += _follow_up_reach_errors(item, ctx.events, ctx.figures)
         errors += _text_errors(item, ctx.lists)
         errors += _event_placeholder_errors(item)
     elif isinstance(item, GiftEvent):
@@ -993,6 +1156,9 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Expense):
         errors += _expense_errors(item, ctx)
+        errors += _text_errors(item, ctx.lists)
+    elif isinstance(item, Activity):
+        errors += _activity_errors(item, ctx)
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, OpenOption):
         item, errors = typed_option_effects(item, ctx.effects)

@@ -75,7 +75,7 @@ def _write_other(state: Any, ctx: KernelContext, month: int) -> Any:
 def _kernel(register: Any = None) -> Kernel:
     builder = KernelBuilder()
     builder.add_slice("steps")
-    builder.add_state_section("steps", Steps, 10)
+    builder.add_state_section("steps", Steps, 15)
     if register is not None:
         register(builder)
     builder.add_slice("other")
@@ -425,6 +425,76 @@ def test_in_month_60_the_view_lists_the_actions_that_start_next_month() -> None:
     state = _continue(kernel, state)
     shown = view(state, content_set(), kernel, nickname="Ola", start_versions=None)
     assert shown.no_effect_actions == []
+
+
+# --- plan actions and `plan_version` (Story 6.1, AD-4, #123) ---------------------------------
+
+
+class _Place(ActionModel):
+    type: Literal["place_stub"]
+    plan_version: int
+    refuse: bool = False
+
+
+class _NoVersion(ActionModel):
+    type: Literal["no_version_stub"]
+
+
+def _place_stub(state: Any, action: _Place, ctx: KernelContext) -> Any:
+    if action.refuse:
+        raise ActionRefused("invalid_option")
+    steps = section(state, Steps)
+    return with_section(state, Steps(ran=[*steps.ran, "placed"]))
+
+
+def _plan_kernel() -> Kernel:
+    return _kernel(
+        lambda b: b.add_action(_Place, _place_stub, starts_next_month=False, plan_action=True)
+    )
+
+
+def test_a_plan_action_needs_a_plan_version_field() -> None:
+    builder = KernelBuilder()
+    builder.add_slice("steps")
+    with pytest.raises(KernelError, match="plan_version"):
+        builder.add_action(_NoVersion, _plan, starts_next_month=False, plan_action=True)
+
+
+def test_a_plan_action_is_listed_as_one() -> None:
+    lines = _plan_kernel().order_lines()
+    assert any(line.startswith("action place_stub owner=steps plan_action ") for line in lines)
+
+
+def test_a_plan_action_raises_plan_version_and_a_stale_one_is_plan_changed() -> None:
+    kernel = _plan_kernel()
+    state = _started(kernel)
+    assert section(state, GameCore).plan_version == 0
+    placed = apply(state, _Place(type="place_stub", plan_version=0), content_set(), SEED, kernel)
+    assert section(placed, GameCore).plan_version == 1
+    assert section(placed, Steps).ran == ["placed"]
+    before = placed.model_dump()
+    with pytest.raises(ActionRefused) as refused:
+        apply(placed, _Place(type="place_stub", plan_version=0), content_set(), SEED, kernel)
+    assert refused.value.code == "plan_changed"
+    assert placed.model_dump() == before
+    # A handler that refuses leaves the version where it was.
+    with pytest.raises(ActionRefused) as refused:
+        action = _Place(type="place_stub", plan_version=1, refuse=True)
+        apply(placed, action, content_set(), SEED, kernel)
+    assert refused.value.code == "invalid_option"
+    # Continue resets it when the next month opens.
+    after = _continue(kernel, placed)
+    assert section(after, GameCore).plan_version == 0
+
+
+def test_a_plan_action_on_a_life_that_is_over_is_game_ended_before_plan_changed() -> None:
+    kernel = _plan_kernel()
+    state = _started(kernel)
+    core = section(state, GameCore)
+    ended = with_section(state, core.model_copy(update={"status": "ended"}))
+    with pytest.raises(ActionRefused) as refused:
+        apply(ended, _Place(type="place_stub", plan_version=5), content_set(), SEED, kernel)
+    assert refused.value.code == "game_ended"
 
 
 @pytest.mark.parametrize(("status", "has_hub"), [("active", True), ("ended", False)])

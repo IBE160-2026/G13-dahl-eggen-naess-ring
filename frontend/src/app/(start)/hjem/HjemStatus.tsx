@@ -82,6 +82,7 @@ import {
   closeResult,
   closeYearEnd,
   playAgain,
+  tabDots,
   unreadMessages,
 } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
@@ -246,7 +247,13 @@ export function HjemStatus() {
   const message = [line, arrival].filter(Boolean).join(" ") || null;
   const pane = tabs && view.phone ? <Inbox phone={view.phone} session={session} inPane /> : null;
   return (
-    <AppShell tabs={tabs} current="Hjem" pane={pane} badges={{ Mobil: unread.length }}>
+    <AppShell
+      tabs={tabs}
+      current="Hjem"
+      pane={pane}
+      badges={{ Mobil: unread.length }}
+      dots={tabDots(view)}
+    >
       {bar}
       <FocusManager gateKey={gateKey} title={title} message={message}>
         {recap ? (

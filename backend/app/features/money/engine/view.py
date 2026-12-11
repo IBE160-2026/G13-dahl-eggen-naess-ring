@@ -79,6 +79,7 @@ rate line shows the rate the step used (`InterestRecord.rate`), the config's for
 record written before it was kept.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Literal
 
@@ -152,7 +153,10 @@ from app.shared.engine.ledger import (
     Account,
     LedgerEntry,
     LedgerSection,
+    choice_cause,
     entry_id,
+    missing_for_choice,
+    pay,
     system_cause,
 )
 from app.shared.engine.state import LAST_MONTH, GameCore, section
@@ -807,6 +811,28 @@ def _life_goal(
     )
 
 
+# The cause the copy's planned payments are booked under: the copy is never stored.
+PLANNED_CAUSE = choice_cause(0)
+
+
+def after_plan(state: BaseModel, facts: Mapping[str, object]) -> BaseModel:
+    """`state` with the open month's planned activities paid (FR-9c, Story 6.1): each cost
+    of the fact `planned_costs`, in evening order, on the `choice` row, only if it fits."""
+    costs = facts.get("planned_costs") or ()
+    after = state
+    for cost in costs if isinstance(costs, tuple) else ():
+        if isinstance(cost, int) and cost > 0 and missing_for_choice(after, cost) == 0:
+            after = pay(
+                after,
+                cost,
+                cause=PLANNED_CAUSE,
+                flow_class="out",
+                part="activities",
+                row="choice",
+            )
+    return after
+
+
 def build_bank(vctx: ViewContext) -> BankPart | None:
     """Null with no playthrough; every direction locked during the setup steps and once
     the life isn't active."""
@@ -838,12 +864,12 @@ def build_bank(vctx: ViewContext) -> BankPart | None:
         accounts.append(bsu)
     directions = [_direction(state, source, active, set_up) for source in TARGETS]
     directions.append(_bsu_direction(state, library, config, active, set_up))
-    # Every after-the-plan figure is worked out on one state (spine AD-4). Story 6.1 builds
-    # `after` here as the spine's copy: `apply_plan`, then in December the December step
-    # (month 60's BSU deduction comes before the rule 13 check), then rule 8; and it passes
-    # the copy's own `merged_facts` to `progress` for the after figure (`_life_goal` uses
-    # `vctx.facts` for both today). Until then nothing is planned, so it is the state.
-    after = state
+    # Every after-the-plan figure is worked out on one state (spine AD-4). Story 6.1: the
+    # open month's planned costs (`work`'s fact `planned_costs`) paid on a copy, each only
+    # if it fits; Story 6.2 may replace this with its step on the copy (and the December
+    # step and rule 8 after it).
+    # A life that is over runs no plan, so it shows none paid.
+    after = after_plan(state, vctx.facts) if active else state
     unexpected = _unexpected_name(state, library)
     return BankPart(
         accounts=accounts,

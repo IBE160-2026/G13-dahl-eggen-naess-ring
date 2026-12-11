@@ -84,3 +84,46 @@ export const OPEN_OPTIONS_HEADING = "Kan kjøpes eller selges";
 export function optionTakenMessage(name: string): string {
   return `${name} er kjøpt.`;
 }
+
+// The month plan's chrome (Story 6.1; EXPERIENCE word table, «Add list», «No job»). The
+// evenings, the activities, their cost and effect, the locks and the totals come from the
+// engine's `plan` part; the screen's name, the buttons and the announcements are chrome.
+/** The plan's tab and page title. */
+export const PLAN_TITLE = "Plan";
+/** The empty evening's button below 1100px, which opens the add list in a sheet. */
+export const ADD_LABEL = "Legg til";
+/** The empty evening's quiet hint from 1100px, where the list is always beside it. */
+export const PICK_IN_LIST = "Velg i lista →";
+/** The add list's heading and its two filters (toggle buttons). */
+export const ADD_LIST_HEADING = "Legg til en aktivitet";
+export const LEISURE_FILTER = "Fritid";
+export const WORK_FILTER = "Jobb";
+/** The Jobb filter until one-off shifts come (Story 6.7). */
+export const NO_JOB_YET = "Du har ingen jobb ennå.";
+export const NO_SHIFTS = "Ingen vakter denne måneden.";
+/** A placed activity's mark in the add list. */
+export const PLACED_LABEL = "Planlagt";
+/** The round × on a filled evening: «Fjern Kafé med en venn fra Kveld 1». */
+export function removeLabel(title: string, evening: string): string {
+  return `Fjern ${title} fra ${evening}`;
+}
+/** Announced after a place: «Kafé med en venn er lagt på Kveld 1.» */
+export function activityPlacedMessage(title: string, evening: string): string {
+  return `${title} er lagt på ${evening}.`;
+}
+/** Announced after a remove: «Kveld 1 er tom igjen.» */
+export function eveningEmptyMessage(evening: string): string {
+  return `${evening} er tom igjen.`;
+}
+/** Announced after «Samme kvelder som i <måned>»: whether any of last month's activities
+ *  were placed, the plan's summary, and how many didn't fit. */
+export function repeatedMessage(summary: string, placed: number, notPlaced: number): string {
+  const lead = placed > 0 ? "Planen er fylt ut." : "Ingen av aktivitetene kom med.";
+  if (notPlaced === 0 || placed === 0) return `${lead} ${summary}.`;
+  const rest =
+    notPlaced === 1 ? "1 aktivitet kom ikke med" : `${notPlaced} aktiviteter kom ikke med`;
+  return `${lead} ${summary}. ${rest}.`;
+}
+
+/** The name of the list of last month's activities a repeat couldn't place. */
+export const NOT_PLACED_LABEL = "Kom ikke med";

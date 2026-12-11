@@ -69,7 +69,7 @@ def _write_core(state: Any, action: StartAction, ctx: KernelContext) -> Any:
 def _kernel(hook: Any = _write_notes) -> Kernel:
     builder = KernelBuilder()
     builder.add_slice("notes")
-    builder.add_state_section("notes", Notes, 10)
+    builder.add_state_section("notes", Notes, 15)
     builder.add_start_hook(10, hook)
     builder.add_slice("other")
     builder.add_state_section("other", Other, 20)
@@ -134,7 +134,7 @@ def test_a_slice_section_needs_a_default_for_every_field() -> None:
     builder = KernelBuilder()
     builder.add_slice("stub")
     with pytest.raises(KernelError, match="field 'value' has no default"):
-        builder.add_state_section("bare", Bare, 10)
+        builder.add_state_section("bare", Bare, 15)
 
 
 def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
@@ -150,6 +150,7 @@ def test_the_kernel_owns_core_and_start_and_records_each_owner() -> None:
         ("messages", "kernel"),
         ("goals", "kernel"),
         ("triggers", "kernel"),
+        ("follow_ups", "kernel"),
         ("notes", "notes"),
         ("other", "other"),
     ]
@@ -421,7 +422,7 @@ def _apply_notes(state: Any, params: Any, cause: str, ctx: Any) -> Any:
 def test_an_effect_handler_is_owned_by_its_slice_and_listed_by_kind() -> None:
     builder = KernelBuilder()
     builder.add_slice("notes")
-    builder.add_state_section("notes", Notes, 10)
+    builder.add_state_section("notes", Notes, 15)
     builder.add_effect_handler("note", _Params, _possible, _apply_notes)
     builder.add_effect_handler("another", _Params, _possible, _apply_notes)
     kernel = builder.build()
@@ -525,7 +526,7 @@ def test_an_effect_handler_needs_a_slice() -> None:
 def test_an_effect_that_writes_another_slices_section_is_refused() -> None:
     builder = KernelBuilder()
     builder.add_slice("notes")
-    builder.add_state_section("notes", Notes, 10)
+    builder.add_state_section("notes", Notes, 15)
     builder.add_slice("other")
     builder.add_state_section("other", Other, 20)
     builder.add_effect_handler("poke", _Params, _possible, _write_other_effect)
@@ -572,7 +573,7 @@ def test_an_action_may_change_another_slices_section_only_through_its_effect(
 ) -> None:
     builder = KernelBuilder()
     builder.add_slice("notes")
-    builder.add_state_section("notes", Notes, 10)
+    builder.add_state_section("notes", Notes, 15)
     builder.add_action(_Touch, _touch, starts_next_month=False)
     builder.add_slice("other")
     builder.add_state_section("other", Other, 20)

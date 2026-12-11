@@ -454,7 +454,7 @@ def _year_end(
         # The kernel checked each row's model at build (AD-21).
         money_rows=cast(list[YearMoneyRow], vctx.rows.get(YEAR_END_MONEY, [])),
         changed=cast(list[ChangedRow], vctx.rows.get(YEAR_END_CHANGED, [])),
-        teaser=teaser_for(library, config, month, goal),
+        teaser=teaser_for(library, config, month, goal, state),
     )
 
 
@@ -495,7 +495,7 @@ def _recap(
         return None
     month = core.current_month
     calendar = calendar_for(month, config)
-    teaser = teaser_for(library, config, month, goal)
+    teaser = teaser_for(library, config, month, goal, state)
     have = None
     if teaser is not None and teaser.price is not None:
         book = section(state, LedgerSection)

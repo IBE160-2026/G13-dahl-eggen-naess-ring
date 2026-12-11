@@ -15,6 +15,7 @@ import json
 import uuid
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import BaseModel
@@ -30,8 +31,9 @@ from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
+from app.shared.engine.follow_ups import FollowUpsSection, first_active_from
 from app.shared.engine.kernel import Kernel
-from app.shared.engine.ledger import LedgerSection, open_month
+from app.shared.engine.ledger import Balance, LedgerSection, open_month
 from app.shared.engine.pipeline import apply, check_sections
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import open_event
@@ -146,6 +148,7 @@ GIFT = 30000
 PC = {"type": "gift_choice", "option": 6}
 BSU_DEPOSIT = {"type": "bsu_deposit", "amount": 2000}
 TAKE_PART_TIME = {"type": "take_job", "option": "part_time_job"}
+PLACE_CAFE = {"type": "place_activity", "activity": "A-005", "plan_version": 0}
 HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = {
     "avatar_choice": ([], LOOK),
     "gift_choice": ([LOOK], {"type": "gift_choice", "option": 0}),
@@ -170,6 +173,14 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     # Story 5.4: a prepared moped (no price, open from month 13 for every goal); a job is
     # taken with `take_job` (Story 6.3).
     "take_option": ([LOOK, PC], {"type": "take_option", "option": "moped"}),
+    # Story 6.1: the month plan's actions: place, remove the one placed, and repeat last
+    # month's in the next month.
+    "place_activity": ([LOOK, PC], PLACE_CAFE),
+    "remove_activity": (
+        [LOOK, PC, PLACE_CAFE],
+        {"type": "remove_activity", "slot": 1, "plan_version": 1},
+    ),
+    "repeat_plan": ([LOOK, PC, PLACE_CAFE], {"type": "repeat_plan", "plan_version": 0}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -178,7 +189,7 @@ PREPARED_EVENT = {"event_choice": "E-006"}
 PREPARED_BEFORE = {"stop_cost": "E-001"}
 # The open month moved on after the earlier actions, for a member that needs it: a cost
 # runs from the month after the choice that started it (Story 3.3).
-PREPARED_MONTH = {"stop_cost": 2, "take_option": 13}
+PREPARED_MONTH = {"stop_cost": 2, "take_option": 13, "repeat_plan": 2}
 # The open month moved on before the earlier actions: the part-time job opens in month 3
 # (FR-18, Story 6.3).
 PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3}
@@ -491,8 +502,106 @@ def test_the_summer_offer_arrives_with_a_full_cap_and_keeps_its_text_after_a_qui
     assert merged_facts(taken, kernel)["has_summer_job"] is True
 
 
+def _first_open_option(state: BaseModel, content: ContentSet, kernel: Kernel) -> int:
+    shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    return next(option.option for option in shown.event.options if not option.locked)  # type: ignore[attr-defined]
+
+
+def test_jonas_pays_back_in_the_first_active_month_at_or_after_the_drawn_due_month() -> None:
+    """Story 5.5's acceptance on library v1, through every slice: Jonas borrows in month 4
+    (E-006, «Låne Jonas pengene»), so the step schedules E-007 at month 5's opening with a
+    delay drawn at month 4. E-007 arrives in the first active month at or after the due
+    month and never before, and choosing it clears the flag."""
+    kernel = build_kernel()
+    content = load_content(CONTENT_ROOT, kernel.effect_table)
+    content = ContentSet(
+        configs={"v1": content.configs["v1"]}, libraries={"v1": content.libraries["v1"]}
+    )
+    state = _started(kernel, content)
+    for earlier in (LOOK, {"type": "gift_choice", "option": 0}):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    event_choice = next(a.model for a in kernel.actions if a.type == "event_choice")
+    while section(state, GameCore).current_month < 4:
+        state = apply(state, ContinueAction(type="continue", plan_version=0), content, 7, kernel)
+    state = with_event(state, "E-006")
+    state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+    assert "lent_money_to_jonas" in merged_facts(state, kernel)["content_flags"]  # type: ignore[operator]
+
+    arrived_in = None
+    while arrived_in is None and section(state, GameCore).current_month < 30:
+        plan = section(state, GameCore).plan_version
+        state = apply(state, ContinueAction(type="continue", plan_version=plan), content, 7, kernel)
+        month = section(state, GameCore).current_month
+        stored = open_event(state)
+        if stored is not None and stored.id == "E-007":
+            arrived_in = month
+            state = apply(state, event_choice.model_validate(EVENT_FIRST), content, 7, kernel)
+        elif stored is not None:
+            option = _first_open_option(state, content, kernel)
+            state = apply(
+                state,
+                event_choice.model_validate({**EVENT_FIRST, "option": option}),
+                content,
+                7,
+                kernel,
+            )
+
+    delay = section(state, DrawStore).values["4:follow_up:delay:E-007"]
+    assert 2 <= delay <= 6
+    due = 4 + delay
+    figures = content.configs["v1"].figures
+    assert arrived_in == first_active_from(figures, due)
+    (item,) = section(state, FollowUpsSection).items
+    assert (item.id, item.opener, item.opened, item.due) == ("E-007", "E-006", 4, due)
+    assert (item.status, item.month) == ("arrived", arrived_in)
+    assert "lent_money_to_jonas" not in merged_facts(state, kernel)["content_flags"]  # type: ignore[operator]
+
+
 if __name__ == "__main__":
     kernel = build_kernel()
     ORDER.write_text(order_text(kernel), encoding="utf-8")
     SCHEMA.write_text(schema_text(kernel), encoding="utf-8")
     print(f"wrote {ORDER.name} and {SCHEMA.name}")
+
+
+def test_placing_an_activity_moves_no_money_and_the_goal_card_reads_after_the_plan() -> None:
+    """Story 6.1's first acceptance criterion through every slice: month 20 (4 free
+    evenings) with 500 kr, «Kafé med en venn» goes on «Kveld 1» with its cost and effect,
+    the total is 129 kr, the bank still shows 500 kr, the goal card is marked «Etter
+    planlagte aktiviteter» and the recap says «1 av 4 frie kvelder»."""
+    kernel = build_kernel()
+    content = content_set()
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 20}))
+    gift = {"system:pengegave": 500}
+    book = section(state, LedgerSection)
+    update = {
+        "month": 20,
+        "current": Balance(amount=500, parts=gift),
+        "savings": Balance(amount=0),
+    }
+    state = with_section(state, book.model_copy(update=update))
+    place = next(a.model for a in kernel.actions if a.type == "place_activity")
+    after = apply(state, place.model_validate(PLACE_CAFE), content, 7, kernel)
+    assert section(after, GameCore).plan_version == 1
+    assert section(after, LedgerSection) == section(state, LedgerSection)
+    shown: Any = view(after, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    first = shown.plan.evenings[0]
+    assert (first.label, first.title) == ("Kveld 1", "Kafé med en venn")
+    assert first.meta == "−129 kr · Sosialt +4 · Stress −1"
+    assert shown.plan.total_text == "129 kr"
+    assert shown.plan.free == 3
+    assert shown.bank.accounts[0].amount_text == "500 kr"
+    assert shown.bank.life_goal.after_plan == "Etter planlagte aktiviteter"
+    assert shown.year.recap is not None
+    facts = [(row.label, row.text) for row in shown.year.recap.facts]
+    assert ("Planlagt", "1 av 4 frie kvelder") in facts
+    stale = place.model_validate(PLACE_CAFE | {"activity": "A-001"})
+    with pytest.raises(ActionRefused) as refused:
+        apply(after, stale, content, 7, kernel)
+    assert refused.value.code == "plan_changed"

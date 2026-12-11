@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { YearScreen, YEAR_TITLE } from "@/features/year/YearScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
-import { unreadMessages } from "@/shared/api/store";
+import { tabDots, unreadMessages } from "@/shared/api/store";
 import { FocusManager } from "@/shared/gates/FocusManager";
 import { FULL_SCREEN_GATES, gateFor } from "@/shared/gates/gateFor";
 import { AppShell, GAME_TABS } from "@/shared/ui/AppShell/AppShell";
@@ -84,6 +84,7 @@ export function YearStatus() {
       tabs={GAME_TABS}
       current="Hjem"
       badges={{ Mobil: unreadMessages(view, session).length }}
+      dots={tabDots(view)}
     >
       {bar}
       <FocusManager gateKey="year" title={YEAR_TITLE} message={chrome}>

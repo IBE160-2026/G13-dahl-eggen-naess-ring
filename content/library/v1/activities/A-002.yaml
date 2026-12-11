@@ -1,0 +1,14 @@
+# Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-tur-ute` (#57).
+# Free, with no flags and every age: a player with 0 kr can always plan it. A draft
+# text the group may polish.
+id: A-002
+version: 1
+availability: basic
+kind: sport
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -3
+social: 1
+name: "Tur eller trening ute"
+description: "En tur i skogen eller en løpetur rundt i nabolaget."

@@ -32,6 +32,14 @@ CORE = "core"
 # they turn 19, the ages an event may name (15y0m-19y11m). After month 60 the life is
 # `completed`.
 LAST_MONTH = 60
+# The age in months of game month 1 (January the year the player turns 15).
+FIRST_MONTH_AGE = 15 * 12
+
+
+def age_in_months(month: int) -> int:
+    """The player's age in months during game month `month`."""
+    return FIRST_MONTH_AGE + month - 1
+
 
 PlaythroughStatus = Literal["active", "completed", "ended"]
 

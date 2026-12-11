@@ -15,9 +15,11 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Check that a boomerang follow-up's age range can be reached from its opener's age range plus the delay, and report dropped follow-ups.
   evidence: `_boomerang_errors` checks the pair and the flag only; E-006/E-007 were lined up by hand (Story 5.5 drops and reports unreachable follow-ups; 8.11 reports).
+  resolved: 2026-12-10 by Story 5.5 (#179). `_follow_up_reach_errors` fails a follow-up whose age range misses a month its opener can bring it in on the regular schedule, and an opener that is never drawable; `follow_up_notes` reports the months a pushed-out follow-up would be dropped in. The engine keeps dropped follow-ups with their reason in the kernel section `follow_ups`; the seeded-run report of them stays with Story 8.11.
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Report which LK20 aims the library covers in the content check (FR-17, FR-58 reports).
   evidence: `CheckReport.lines()` lists errors and size gates only; the reports belong with Story 8.11.
+  resolved: 2026-12-10 by Story 5.5 (#179). `CheckReport.notes` holds `lk20_note`: the `lists.yaml` LK20 aims the regular events cover and the ones they don't, printed as `NOTE` lines that never fail.
 - source_spec: `.docs/implementation-artifacts/spec-1-3-create-a-user.md`
   summary: (Resolved by Story 1.7 (PR #201, `account.old_attempts` in `backend/app/features/account/jobs.py` deletes `auth_attempts` rows older than 24 hours); confirmed 2026-12-04 in `herding/sesjonslogg-issues-2` (#182).) Build the daily cleanup job from spine AD-14/Jobs that deletes `auth_attempts` rows older than 24 hours (with expired sessions and reset links), so the table stops growing and the privacy text's "en kort stund" holds.
   evidence: Story 1.3 counts every sign-up request, refused ones included, in `auth_attempts`, and nothing deletes the rows yet; no story in Epic 1 names the job explicitly.
@@ -434,3 +436,36 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-4-work-a-summer-job.md`
   summary: For Story 6.6: the summer offer's July preview (the summer pay left after spending) uses the gross pay, like the other previews; 6.6's offer card decides how tax shows there.
   evidence: Story 6.5's deferral of tax in the previews covers the job offers; the summer offer reuses the same preview.
+
+## Deferred from: spec-6-1-plan-my-free-evenings.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: For Story 6.2: the plan is not applied at continue yet (payment, drops with notes, the wellbeing effect, «Vanligvis n», invitations). Until then `money`'s goal card builds the after-the-plan copy itself from the fact `planned_costs` (`ledger.pay(row="choice")` on a copy, each cost only if it fits, cause `choice:0`); 6.2's `apply_plan` on the copy replaces it.
+  evidence: Spec 6.1 «Never» and «Fact `planned_costs`».
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: Deferred from 6.1: the hub sticker «Planlegg n kvelder», D26's first-plan disclosure, the playtest's CM-4 counts, one-off shifts in the Jobb filter (6.7) and card-paid activities (Epic 7). The activity names and descriptions (A-001–A-007) and the plan's chrome lines are drafts for the group.
+  evidence: Spec 6.1 «Never».
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: no browser test of `/plan` (axe and the keyboard on the Plan tab's dot, the 1100 px switch between the sheet and the side list, focus from 1100 px); proposed `frontend/e2e/plan.spec.ts`.
+  evidence: The story's AC says the dot is "checked with axe and the keyboard"; the component tests run in jsdom, which applies no CSS.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: PRD FR-53 «at most once a month (configuration)» is a fixed rule in `plan.py`, not a config figure; the group decides whether to add one.
+  evidence: `apply_place_activity` refuses a second placement of the same activity with a fixed check.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: For Story 6.2: a placed activity that later spending no longer covers still counts in «Aktivitetene koster», while the goal card's copy skips it; 6.2's month-end drop can mark it.
+  evidence: `missing_for` and `after_plan` skip one that no longer fits; `PlanPart.total` sums every placed cost.
+- source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
+  summary: From 6.1's review: A-006 says «med binding» but is paid once for one evening, and A-007 says «del av årsavgiften» with its price from a senior fee; the group checks the wording and the price sources (#57).
+  evidence: `content/library/v1/activities/A-006.yaml`, `A-007.yaml` and `content/config/v1/figures.yaml`.
+
+## Deferred from: spec-5-5-meet-follow-ups-to-my-earlier-choices.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-5-5-meet-follow-ups-to-my-earlier-choices.md`
+  summary: For Story 8.11: report the follow-ups the engine dropped (`follow_ups.items` with status `dropped` and its reason `flag_cleared`, `no_fit` or `no_month`) from the seeded runs (FR-58 «dropped follow-ups»).
+  evidence: Review of Story 5.5, 2026-12-10 (intent alignment). The engine stores every drop; no surface reads them yet.
+- source_spec: `.docs/implementation-artifacts/spec-5-5-meet-follow-ups-to-my-earlier-choices.md`
+  summary: The content check could refuse a follow-up whose `blocks_flags` hold a flag its own opener's option sets (it would always be dropped as `no_fit`).
+  evidence: Review of Story 5.5, 2026-12-10 (edge case hunter). No v1 pair does it; a new rule beside `_follow_up_reach_errors`.
+- source_spec: `.docs/implementation-artifacts/spec-5-5-meet-follow-ups-to-my-earlier-choices.md`
+  summary: Reserve an order range for kernel state sections (for example slices from 20) and have `add_state_section` refuse a slice order inside it.
+  evidence: Review of Story 5.5, 2026-12-10 (blind hunter). The kernel's `follow_ups` (10) made three test kernels move their sections from 10 to 15; 7.6/7.7's kernel sections would meet the same.

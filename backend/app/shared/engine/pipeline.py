@@ -5,7 +5,7 @@ builds a `KernelContext` once per step, with `ctx.draws` bound to the seed (AD-6
 `ctx.effects` holding the effect handlers, and runs the handlers for the action. A
 handler writes its owner's section, and the kernel's sections other than `core` only
 through the kernel's functions (`ledger`, `draws`, `choices`, `results`, `selection`,
-`messages`, `goals`, `triggers`);
+`messages`, `goals`, `triggers`, `follow_ups`);
 `apply` compares every other section before and after each handler and raises
 `KernelError` if one changed. An action handler may run an option's effects
 (`shared/engine/effects.py`), whose handlers may belong to other slices; each effect is
@@ -32,7 +32,10 @@ refusal that would hold the player in the month. End early (Story 4.6, FR-43) is
 `gift_done` false, so the pengegave can't be drawn again); otherwise it only sets the
 life `ended`, keeping its month. Any other action goes to the handler its slice
 registered with it, and is `game_ended` on a life that isn't active. A handler
-refuses by raising `ActionRefused` before it changes anything (AD-13).
+refuses by raising `ActionRefused` before it changes anything (AD-13). A plan action
+(Story 6.1, `ActionRegistration.plan_action`) is refused `plan_changed` before its
+handler when its `plan_version` isn't the state's, and raises `plan_version` by 1 after
+its handler succeeds (#123).
 """
 
 from pydantic import BaseModel
@@ -57,7 +60,7 @@ from app.shared.engine.kernel import (
 )
 from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import EVENT, MESSAGE, select_month
+from app.shared.engine.selection import EVENT, FOLLOW_UP, MESSAGE, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 from app.shared.engine.wellbeing import apply_month
 
@@ -117,7 +120,14 @@ def _kernel_step(
     if name == "goal_check":
         return store_check(state, ctx.facts, ctx.config)
     if name == "selection":
-        return select_month(state, ctx, month, kernel.proposers(EVENT), kernel.proposers(MESSAGE))
+        return select_month(
+            state,
+            ctx,
+            month,
+            kernel.proposers(EVENT),
+            kernel.proposers(MESSAGE),
+            kernel.proposers(FOLLOW_UP),
+        )
     if name == "wellbeing":
         return apply_month(state, ctx, month)
     raise KeyError(f"the kernel has no month step {name!r}")
@@ -198,7 +208,14 @@ def apply(
     registration = next((a for a in kernel.actions if type(action) is a.model), None)
     if registration is None or registration.handler is None:
         raise TypeError(f"no handler for the action {type(action).__name__}")
+    core = section(state, GameCore)
+    if registration.plan_action and action.plan_version != core.plan_version:  # type: ignore[attr-defined]
+        raise ActionRefused("plan_changed")
     ctx = _context(state, content, seed, kernel)
     after = registration.handler(state, action, ctx)
     check_sections(kernel, state, after, registration.owner, also=frozenset(ctx.effect_owners_run))
+    if registration.plan_action:
+        # Only the pipeline writes `core` (AD-21): the plan changed, so its version rises.
+        core = section(after, GameCore)
+        after = with_section(after, core.model_copy(update={"plan_version": core.plan_version + 1}))
     return after

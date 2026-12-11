@@ -62,7 +62,7 @@ def _poke(state: Any, action: Poke, ctx: KernelContext) -> Any:
 def _kernel(*, owner: str = "notes") -> Kernel:
     builder = KernelBuilder()
     builder.add_slice("notes")
-    builder.add_state_section("notes", Notes, 10)
+    builder.add_state_section("notes", Notes, 15)
     if owner != "notes":
         builder.add_slice(owner)
     builder.add_action(Poke, _poke, starts_next_month=False)

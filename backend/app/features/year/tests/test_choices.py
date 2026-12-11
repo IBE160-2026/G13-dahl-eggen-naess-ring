@@ -185,8 +185,8 @@ def _ids(choices: list[EndingChoice]) -> list[str]:
 CONCERTS = [ListedActivityKind(id="concerts", name="Konserter og arrangementer")]
 
 
-def _with_kinds(lib: LibraryVersion) -> LibraryVersion:
-    lists = lib.lists.model_copy(update={"activity_kinds": CONCERTS})
+def _with_kinds(lib: LibraryVersion, kinds: list[ListedActivityKind] = CONCERTS) -> LibraryVersion:
+    lists = lib.lists.model_copy(update={"activity_kinds": kinds})
     return lib.model_copy(update={"lists": lists})
 
 
@@ -284,7 +284,7 @@ def test_a_groups_line_adds_the_interest_it_was_charged() -> None:
     # 400 grown one month (401) + 400 + 30 interest, and no wellbeing effect.
     assert group.line == f"Uten konserter og arrangementer: {kr('831')} mer. Trivsel 0."
     # With no name listed for the kind, its id names it.
-    assert _choices(state)[0].title == "concerts"
+    assert _choices(state, lib=_with_kinds(LIBRARY, []))[0].title == "concerts"
 
 
 def test_a_lone_activity_is_never_an_entry_or_the_hollow_place() -> None:

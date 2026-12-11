@@ -2048,7 +2048,10 @@
                 "end_early": "#/components/schemas/EndEarlyAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
+                "place_activity": "#/components/schemas/PlaceActivityAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
+                "remove_activity": "#/components/schemas/RemoveActivityAction",
+                "repeat_plan": "#/components/schemas/RepeatPlanAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
@@ -2081,7 +2084,16 @@
                 "$ref": "#/components/schemas/GiftChoiceAction"
               },
               {
+                "$ref": "#/components/schemas/PlaceActivityAction"
+              },
+              {
                 "$ref": "#/components/schemas/QuitJobAction"
+              },
+              {
+                "$ref": "#/components/schemas/RemoveActivityAction"
+              },
+              {
+                "$ref": "#/components/schemas/RepeatPlanAction"
               },
               {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
@@ -2958,6 +2970,30 @@
         "title": "NicknameRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "NotPlacedView": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "title",
+          "text"
+        ],
+        "title": "NotPlacedView",
+        "description": "One of last month's activities the last repeat couldn't place, and why."
+      },
       "OptionView": {
         "properties": {
           "option": {
@@ -3123,6 +3159,246 @@
         ],
         "title": "PhonePart",
         "description": "The inbox (surface 10): its headings and every arrived message, newest month first."
+      },
+      "PlaceActivityAction": {
+        "description": "Place `activity` on evening `slot` (1-based), or on the first free one without it.",
+        "properties": {
+          "type": {
+            "const": "place_activity",
+            "title": "Type",
+            "type": "string"
+          },
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Slot"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "activity",
+          "plan_version"
+        ],
+        "title": "PlaceActivityAction",
+        "type": "object"
+      },
+      "PlanActivityView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "cost": {
+            "type": "integer",
+            "title": "Cost"
+          },
+          "placed": {
+            "type": "boolean",
+            "title": "Placed"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "description",
+          "meta",
+          "cost",
+          "placed",
+          "locked_reason"
+        ],
+        "title": "PlanActivityView",
+        "description": "A basic activity the player can place this month (FR-53)."
+      },
+      "PlanEveningView": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "label",
+          "activity",
+          "title",
+          "meta"
+        ],
+        "title": "PlanEveningView",
+        "description": "One free evening (UX-DR14)."
+      },
+      "PlanPart": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "evenings": {
+            "items": {
+              "$ref": "#/components/schemas/PlanEveningView"
+            },
+            "type": "array",
+            "title": "Evenings"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "locked_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Line"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/PlanActivityView"
+            },
+            "type": "array",
+            "title": "Activities"
+          },
+          "total_label": {
+            "type": "string",
+            "title": "Total Label"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_text": {
+            "type": "string",
+            "title": "Total Text"
+          },
+          "repeat_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Text"
+          },
+          "not_placed": {
+            "items": {
+              "$ref": "#/components/schemas/NotPlacedView"
+            },
+            "type": "array",
+            "title": "Not Placed"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "evenings",
+          "free",
+          "locked_line",
+          "activities",
+          "total_label",
+          "total",
+          "total_text",
+          "repeat_text",
+          "not_placed",
+          "locked_reason"
+        ],
+        "title": "PlanPart",
+        "description": "The month plan (surface 15)."
       },
       "PlayerView": {
         "properties": {
@@ -3301,6 +3577,16 @@
               }
             ]
           },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "room": {
             "anyOf": [
               {
@@ -3364,6 +3650,7 @@
           "job",
           "life",
           "phone",
+          "plan",
           "room",
           "start",
           "wellbeing",
@@ -3462,6 +3749,51 @@
         ],
         "title": "RecapView",
         "description": "Surface 24, the recap (Story 4.3): the game as the player left it."
+      },
+      "RemoveActivityAction": {
+        "description": "Remove the activity on evening `slot` (1-based).",
+        "properties": {
+          "type": {
+            "const": "remove_activity",
+            "title": "Type",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "slot",
+          "plan_version"
+        ],
+        "title": "RemoveActivityAction",
+        "type": "object"
+      },
+      "RepeatPlanAction": {
+        "description": "Place last month's activities again («Samme kvelder som i <måned>»).",
+        "properties": {
+          "type": {
+            "const": "repeat_plan",
+            "title": "Type",
+            "type": "string"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "plan_version"
+        ],
+        "title": "RepeatPlanAction",
+        "type": "object"
       },
       "ResetComplete": {
         "properties": {
@@ -4033,6 +4365,7 @@
             "type": "string",
             "enum": [
               "unlock",
+              "boomerang",
               "ending"
             ],
             "title": "Kind"
@@ -4133,7 +4466,7 @@
           "price_text"
         ],
         "title": "TeaserView",
-        "description": "What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23)."
+        "description": "What comes next (FR-15): the next age unlock, a hint that an earlier choice comes\nback (Story 5.5), or the ending at 20 (surface 23)."
       },
       "TransferAction": {
         "description": "Move `amount` kroner from `source` to the other account.",

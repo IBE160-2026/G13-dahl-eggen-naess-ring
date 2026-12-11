@@ -160,6 +160,62 @@ def test_events_per_year_leave_out_events_that_require_a_flag(tree: Tree) -> Non
         assert after.gate("v1", gate).actual == before.gate("v1", gate).actual, age
 
 
+# --- boomerang reach and the notes (Story 5.5, #179) ------------------------------------
+# The tree's pair: E-002 opens (every age, delay 2-4), E-003 follows. Active months are 4,
+# 7, 10, ... 58, so E-002 is drawable in 4-52 and E-003 arrives in 7-58 on the schedule.
+
+
+def test_a_follow_up_whose_age_misses_a_month_its_opener_can_bring_it_fails(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # From month 4 (delay 2-4) it arrives in 7 or 10, and from 7 in 10 or 13; 16y0m is 13.
+    tree.library["events"]["E-003"]["age"] = {"from": "16y0m", "to": "19y11m"}
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == [
+        "library/v1/events/E-003.yaml: age: 16y0m-19y11m misses month(s) 7, 10, where it "
+        "can arrive after its opener E-002"
+    ]
+    assert cli.main(["content", "check", "--root", str(tree.root)]) == 1
+    assert "ERROR library/v1/events/E-003.yaml: age: 16y0m-19y11m" in capsys.readouterr().out
+
+
+def test_a_follow_up_that_ends_before_its_latest_month_fails(tree: Tree) -> None:
+    # From 52 (delay 2-4) it arrives in 55 or 58; 19y5m is month 54.
+    tree.library["events"]["E-003"]["age"] = {"from": "15y0m", "to": "19y5m"}
+    assert run_content_check(tree.write(), EFFECTS).errors == [
+        "library/v1/events/E-003.yaml: age: 15y0m-19y5m misses month(s) 55, 58, where it "
+        "can arrive after its opener E-002"
+    ]
+
+
+def test_an_opener_that_is_never_drawable_fails(tree: Tree) -> None:
+    # 19y8m-19y11m is months 57-60: only 58 is active, and 58 + 4 lands past 58.
+    tree.library["events"]["E-002"]["age"] = {"from": "19y8m", "to": "19y11m"}
+    assert run_content_check(tree.write(), EFFECTS).errors == [
+        "library/v1/events/E-002.yaml: boomerang.delay: the opener is never drawable: no "
+        "active month in its age range lets its longest delay (4 months) land by the last "
+        "active month"
+    ]
+
+
+def test_the_check_notes_pushed_out_months_and_lk20_without_failing(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = run_content_check(tree.write(), EFFECTS)
+    # A follow-up that fits every month it may be pushed to gets no note.
+    assert report.notes == [
+        "library/v1: LK20 aims covered: 1 of 2 (MAT01-06); not covered: SAF01-05",
+    ]
+    # Ending at 19y9m (month 58) it fits every regular month, but not 59 or 60.
+    tree.library["events"]["E-003"]["age"] = {"from": "15y0m", "to": "19y9m"}
+    assert cli.main(["content", "check", "--root", str(tree.write())]) == 0
+    out = capsys.readouterr().out
+    assert "NOTE  library/v1: follow-up E-003: if pushed out, its age range drops it in 59, 60" in (
+        out
+    )
+    assert "content check passed: 0 schema errors" in out
+
+
 def test_fingerprint_command_prints_every_version(
     tree: Tree, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -186,6 +242,10 @@ def test_repo_content_passes_the_content_check() -> None:
     offers = report.gate("v1", OFFER_GATE)
     assert (offers.actual, offers.minimum, offers.blocking) == (4, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
+    # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
+    # it may be pushed to (no note), and the notes report the LK20 aims without failing.
+    assert not any("follow-up E-007" in note for note in report.notes)
+    assert any(note.startswith("library/v1: LK20 aims covered: ") for note in report.notes)
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
@@ -280,6 +340,43 @@ def test_repo_expenses_are_v1s_five_with_a_general_one_and_none_in_test_v1() -> 
     assert {e.cause for e in library.expenses.values()} == {"unexpected_expense"}
     assert figures.unexpected_expenses_per_year.value == 1
     assert content.libraries["test-v1"].expenses == {}
+
+
+def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() -> None:
+    """Spec 6.1 (#57): A-001-A-007 with the catalogue's kinds, ages, prices and effects,
+    three free and general, in v1 and test-v1."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    for name in ("v1", "test-v1"):
+        library = content.libraries[name]
+        figures = content.configs[library.manifest.config].figures
+        named = {
+            id: (
+                a.kind,
+                a.age.to,
+                getattr(figures, a.price).value if a.price is not None else 0,
+                a.card_payable,
+                a.stress,
+                a.social,
+                a.name,
+            )
+            for id, a in library.activities.items()
+        }
+        assert named == {
+            "A-001": ("friends", "19y11m", 0, False, 0, 4, "Kveld med venner hjemme"),
+            "A-002": ("sport", "19y11m", 0, False, -3, 1, "Tur eller trening ute"),
+            "A-003": ("rest", "19y11m", 0, False, -5, 0, "Slappe av hjemme"),
+            "A-004": ("sport", "17y11m", 40, True, -3, 2, "Svømmehallen"),
+            "A-005": ("friends", "19y11m", 129, True, -1, 4, "Kafé med en venn"),
+            "A-006": ("sport", "19y11m", 349, True, -4, 1, "Treningssenter, én måned"),
+            "A-007": ("sport", "19y11m", 142, True, -3, 3, "Fotballtrening i idrettslaget"),
+        }
+        assert [id for id, a in library.activities.items() if a.is_general and a.is_free] == [
+            "A-001",
+            "A-002",
+            "A-003",
+        ]
+        assert {a.availability for a in library.activities.values()} == {"basic"}
+        assert library.text("recap", "fact.planned").text == "Planlagt"
 
 
 # --- open options (Story 5.4; PRD addendum «Open option schema») ---------------------------

@@ -330,6 +330,21 @@
         "title": "EndingRecord",
         "type": "object"
       },
+      "FollowUpsSection": {
+        "description": "The kernel section `follow_ups` (Story 5.5): every follow-up scheduled, in the\norder it was scheduled, with its status.",
+        "properties": {
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ScheduledFollowUp"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "FollowUpsSection",
+        "type": "object"
+      },
       "GameCore": {
         "description": "The kernel's section: identity, versions and the turn counters (AD-4, AD-13).",
         "properties": {
@@ -1017,6 +1032,36 @@
         "title": "MonthEndTriggers",
         "type": "object"
       },
+      "MonthPlan": {
+        "description": "The plan of `month` (Story 6.1): its placed activities in evening order, and what the\nlast «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.\nA month with nothing planned has no plan.",
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "not_placed": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/NotPlaced"
+            },
+            "title": "Not Placed",
+            "type": "array"
+          },
+          "placed": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/PlannedActivity"
+            },
+            "title": "Placed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "MonthPlan",
+        "type": "object"
+      },
       "MonthWellbeing": {
         "description": "One closed month's figures: this month's parts (activities included) and score.",
         "properties": {
@@ -1051,6 +1096,35 @@
         "title": "MonthWellbeing",
         "type": "object"
       },
+      "NotPlaced": {
+        "description": "One of last month's activities «Samme kvelder som i <måned>» couldn't place (Story\n6.1, #123): no free evening was left, it isn't available now (age, flags, gone from\nthe library), or it can't be paid, with the kroner missing (0 for the other reasons).",
+        "properties": {
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "missing": {
+            "default": 0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "no_evening",
+              "not_available",
+              "missing"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity",
+          "reason"
+        ],
+        "title": "NotPlaced",
+        "type": "object"
+      },
       "PartTotals": {
         "description": "A cause's running stress and social total, before clamping.",
         "properties": {
@@ -1066,6 +1140,35 @@
           }
         },
         "title": "PartTotals",
+        "type": "object"
+      },
+      "PlannedActivity": {
+        "description": "An activity placed on a free evening (FR-52, FR-53, Story 6.1): the evening (1-based,\n«Kveld n»), the activity's id and version, and its price in whole kroner when it was\nplaced (0 for a free one).",
+        "properties": {
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "activity",
+          "version",
+          "cost"
+        ],
+        "title": "PlannedActivity",
         "type": "object"
       },
       "RecurringCost": {
@@ -1225,6 +1328,85 @@
           }
         },
         "title": "ResultsSection",
+        "type": "object"
+      },
+      "ScheduledFollowUp": {
+        "description": "A follow-up on the schedule: the stored item, its opener, the month the opener was\nchosen in, the due month, and its status. `month` is the month it arrived or was\ndropped in, and `reason` why it was dropped.",
+        "properties": {
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Month"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "opener": {
+            "title": "Opener",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "flag_cleared",
+                  "no_fit",
+                  "no_month"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "source": {
+            "const": "library",
+            "default": "library",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "default": "waiting",
+            "enum": [
+              "waiting",
+              "arrived",
+              "dropped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "opener",
+          "opened",
+          "due"
+        ],
+        "title": "ScheduledFollowUp",
         "type": "object"
       },
       "SelectionSection": {
@@ -1577,7 +1759,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nand the summer jobs taken (Story 6.4), oldest first. Every field has a default, so a\ndocument from before Story 6.3 (or 6.5, 6.4) loads with no upgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,\n6.1) loads with no upgrade step (AD-21).",
         "properties": {
           "jobs": {
             "default": [],
@@ -1585,6 +1767,14 @@
               "$ref": "#/$defs/Job"
             },
             "title": "Jobs",
+            "type": "array"
+          },
+          "plans": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/MonthPlan"
+            },
+            "title": "Plans",
             "type": "array"
           },
           "summer_jobs": {
@@ -1643,6 +1833,9 @@
       },
       "draws": {
         "$ref": "#/$defs/DrawStore"
+      },
+      "follow_ups": {
+        "$ref": "#/$defs/FollowUpsSection"
       },
       "goals": {
         "$ref": "#/$defs/GoalsSection"

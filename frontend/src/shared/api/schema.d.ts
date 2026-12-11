@@ -761,7 +761,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1088,6 +1088,18 @@ export interface components {
             nickname: string;
         };
         /**
+         * NotPlacedView
+         * @description One of last month's activities the last repeat couldn't place, and why.
+         */
+        NotPlacedView: {
+            /** Activity */
+            activity: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * OptionView
          * @description An open option as the bank, the offer's thread and the job view show it.
          */
@@ -1146,6 +1158,94 @@ export interface components {
              */
             options: components["schemas"]["OptionView"][];
         };
+        /**
+         * PlaceActivityAction
+         * @description Place `activity` on evening `slot` (1-based), or on the first free one without it.
+         */
+        PlaceActivityAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_activity";
+            /** Activity */
+            activity: string;
+            /**
+             * Slot
+             * @default null
+             */
+            slot: number | null;
+            /** Plan Version */
+            plan_version: number;
+        };
+        /**
+         * PlanActivityView
+         * @description A basic activity the player can place this month (FR-53).
+         */
+        PlanActivityView: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Meta */
+            meta: string;
+            /** Cost */
+            cost: number;
+            /** Placed */
+            placed: boolean;
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
+        /**
+         * PlanEveningView
+         * @description One free evening (UX-DR14).
+         */
+        PlanEveningView: {
+            /** Slot */
+            slot: number;
+            /** Label */
+            label: string;
+            /** Activity */
+            activity: string | null;
+            /** Title */
+            title: string;
+            /** Meta */
+            meta: string | null;
+        };
+        /**
+         * PlanPart
+         * @description The month plan (surface 15).
+         */
+        PlanPart: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Evenings */
+            evenings: components["schemas"]["PlanEveningView"][];
+            /** Free */
+            free: number;
+            /** Locked Line */
+            locked_line: string | null;
+            /** Activities */
+            activities: components["schemas"]["PlanActivityView"][];
+            /** Total Label */
+            total_label: string;
+            /** Total */
+            total: number;
+            /** Total Text */
+            total_text: string;
+            /** Repeat Text */
+            repeat_text: string | null;
+            /** Not Placed */
+            not_placed: components["schemas"]["NotPlacedView"][];
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
         /** PlayerView */
         PlayerView: {
             /**
@@ -1184,6 +1284,7 @@ export interface components {
             job: components["schemas"]["JobPart"] | null;
             life: components["schemas"]["LifePart"] | null;
             phone: components["schemas"]["PhonePart"] | null;
+            plan: components["schemas"]["PlanPart"] | null;
             room: components["schemas"]["RoomPart"] | null;
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
@@ -1226,6 +1327,34 @@ export interface components {
             have: components["schemas"]["RecapHave"] | null;
             /** Continue Label */
             continue_label: string;
+        };
+        /**
+         * RemoveActivityAction
+         * @description Remove the activity on evening `slot` (1-based).
+         */
+        RemoveActivityAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "remove_activity";
+            /** Slot */
+            slot: number;
+            /** Plan Version */
+            plan_version: number;
+        };
+        /**
+         * RepeatPlanAction
+         * @description Place last month's activities again («Samme kvelder som i <måned>»).
+         */
+        RepeatPlanAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "repeat_plan";
+            /** Plan Version */
+            plan_version: number;
         };
         /**
          * ResetComplete
@@ -1498,14 +1627,15 @@ export interface components {
         };
         /**
          * TeaserView
-         * @description What comes next (FR-15): the next age unlock, or the ending at 20 (surface 23).
+         * @description What comes next (FR-15): the next age unlock, a hint that an earlier choice comes
+         *     back (Story 5.5), or the ending at 20 (surface 23).
          */
         TeaserView: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "unlock" | "ending";
+            kind: "unlock" | "boomerang" | "ending";
             /** Option */
             option: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | null;
             /** Name */
