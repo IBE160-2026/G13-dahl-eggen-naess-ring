@@ -387,6 +387,22 @@ def test_hvorfor_names_the_buy_egen_moped_and_the_sale_selge_mopeden() -> None:
         assert explained.lines[0].text.endswith(f"valgte du {text}."), explained.lines[0].text
 
 
+def test_forenklet_d8_from_the_buy_and_d9_from_the_first_running_cost() -> None:
+    """Story 9.3's triggers through the whole kernel: D8 on the bank from the buying month,
+    D9 once insurance is charged (month 40 here), neither after the sale's month."""
+
+    def moped_notes(state: Any) -> list[tuple[str, str]]:
+        notes = _view(state).explain.disclosures
+        return [(n.id, n.screen) for n in notes if n.id in {"D8", "D9"}]
+
+    assert moped_notes(_bought()) == [("D8", "bank")]
+    assert moped_notes(_owned_months()[0]) == [("D8", "bank"), ("D9", "bank")]
+    state = _sold_in_40()
+    while _month(state) < 41:
+        state = _next(state)
+    assert moped_notes(state) == []
+
+
 # --- the share draw -------------------------------------------------------------------------
 
 

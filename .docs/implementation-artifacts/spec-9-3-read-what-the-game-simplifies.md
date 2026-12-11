@@ -231,6 +231,6 @@ Follow-up review recommended: false. No high or medium entry was patched (patche
 
 **Residual risks:**
 - e2e hasn't run. `continue.spec.ts` checks the hub at 320×800. The hub's note sits under «Denne måneden», and the CTA is fixed, so the checked parts should stay in view, but CI decides. The axe check of `role="note"` is also unrun.
-- The trigger placements (D1, D2, D6 and D19 on screens the brief doesn't name) and the 19-of-26 coverage should be confirmed by the group. Open: D8 and D9 come with Story 8.3 (`owns_moped`, PR #400; the main session adds them), and D4, D5, D7, D20 and D21 with the stories that build loans, payment plans and family loans; each adds its row to `TRIGGERS`.
+- The trigger placements (D1, D2, D6 and D19 on screens the brief doesn't name) and the 19-of-26 coverage should be confirmed by the group. D8 and D9 were added by Story 8.3 (PR #400, 2026-12-11) on the bank: D8 while `owns_moped`, D9 while the open month has a moped running cost. Open: D4, D5, D7, D20 and D21 come with the stories that build loans, payment plans and family loans; each adds its row to `TRIGGERS`.
 - Nobody has looked at the notes and «Om tallene» in a browser.
 - **IDs used:** T-650-T-676. T-677-T-679 stay unused. No M, E, U or A ids.
