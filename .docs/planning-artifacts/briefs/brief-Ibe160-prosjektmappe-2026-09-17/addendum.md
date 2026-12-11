@@ -31,7 +31,10 @@ Status: **Sourced** has a source and date; **Assumption** is a reasoned estimate
 | Youth public transport, 30 days | NOK 238 | Ruter, from August 2026 (state-subsidised until April 2027) | Sourced | — | — |
 | Mobile subscription | NOK 299 per month | Youth plans NOK 229-449 a month; PlussMobil 25GB Ung NOK 299 (tek.no, talkmore.no, Nov 2026; research `prices-oq3-oq17-2026-11-12`) | Sourced | — | — |
 | Example unexpected expense | NOK 2,500 (broken phone screen) | Independent repair of a recent iPhone NOK 1,800-2,390; Apple authorised repair of older models NOK 1,990-2,990 (Apple Norway, expert-zoom; research `prices-oq3-oq17-2026-11-12`, seen 2026-11-12) | Sourced | — | — |
-| Moped licence, total | NOK 12,000 (range 8,000-15,000) | TeoriPortalen, 2026-05-01, and Testen.no, 2026-07-24; commercial estimates (see research `prices-moped-and-licences-2026-11-05`) | Sourced | — | — |
+| Moped licence, total | NOK 12,000 (range 8,000-15,000); the sum of the three parts below, which the config checks (Story 8.2) | TeoriPortalen, 2026-05-01, and Testen.no, 2026-07-24; commercial estimates (see research `prices-moped-and-licences-2026-11-05`) | Sourced | — | — |
+| Moped licence, driving lessons | NOK 5,400 | TeoriPortalen, 2026-05-01: practical training about NOK 5,400 (research `prices-moped-and-licences-2026-11-05`) | Sourced | — | — |
+| Moped licence, mandatory course | NOK 5,400: the basic traffic course (trafikalt grunnkurs) NOK 3,000 plus the basic moped course NOK 2,400 | TeoriPortalen, 2026-05-01 (research `prices-moped-and-licences-2026-11-05`) | Sourced | — | — |
+| Moped licence, licence, fees and equipment | NOK 1,200: state fees NOK 850 plus other costs (eye test, helmet, equipment) NOK 350 | TeoriPortalen, 2026-05-01 (research `prices-moped-and-licences-2026-11-05`) | Sourced | — | — |
 | Car licence (class B), total | NOK 32,500 (midpoint of 25,000-40,000) | Testen.no, 2026-07-24, commercial estimate | Sourced | — | — |
 | Class B licence age | 18; practice driving from 16 after the basic traffic course | Statens vegvesen, seen 2026-11-12. From 26 Nov 2028, 17 with accompanied driving (not in force) | Sourced | — | — |
 | New moped | NOK 29,000 | Dealer ads on FINN for 2026 models, seen 2026-11-05 | Sourced | — | — |

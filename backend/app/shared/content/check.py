@@ -16,7 +16,10 @@ validate against the handler's `ParamModel`. The checked event holds the typed p
 `lists.yaml` itself fails when a listed kind has no handler, or its handler belongs to
 another slice than the one listed. With an empty table every effect fails, so a caller
 that forgets the kernel can't let an effect through. Story 4.5: every mechanism `lists.yaml`
-lists is one of the ten the ending's tips are written for (`MECHANISMS`).
+lists is one of the ten the ending's tips are written for (`MECHANISMS`). Story 8.2: an
+effect's `changed_flag()` must be a listed content flag, never a derived one (AD-16), and
+each flag its `derived_flags_changed()` names, in an event's or an open option's effects,
+must be a derived flag in `lists.yaml`.
 
 A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.yaml`, and
 its texts are shown as written, so they hold no placeholder. `room_errors` is the
@@ -92,6 +95,7 @@ from app.shared.engine.content_model import (
     ConfigFigures,
     ConfigManifest,
     DrawnArrival,
+    EffectParams,
     EffectRef,
     Event,
     Expense,
@@ -438,6 +442,22 @@ def _common_name_errors(event: Event | GiftEvent, lists: Lists) -> list[str]:
     return errors
 
 
+def _derived_changed_errors(where: str, params: EffectParams, lists: Lists) -> list[str]:
+    """Story 8.2: each flag an effect's `derived_flags_changed()` names is a derived flag
+    in `lists.yaml`. The hook is code, not content, so this catches a typo in a handler's
+    params as the flag check catches one in content."""
+    errors = []
+    for flag in sorted(params.derived_flags_changed()):
+        if flag not in lists.flag_names:
+            errors.append(f"{where}: {flag!r} isn't a flag in lists.yaml")
+        elif flag not in lists.derived_flags:
+            errors.append(
+                f"{where}: {flag!r} isn't a derived flag; derived_flags_changed() names "
+                "only the derived flags its handler changes (AD-16)"
+            )
+    return errors
+
+
 def _name_errors(event: Event, lists: Lists) -> list[str]:
     errors = []
     flags, derived = lists.flag_names, lists.derived_flags
@@ -453,6 +473,9 @@ def _name_errors(event: Event, lists: Lists) -> list[str]:
                 errors.append(f"{where}: {name!r} isn't a flag in lists.yaml")
     for index, option in enumerate(event.options):
         for number, params in enumerate(option.typed_effects or []):
+            errors += _derived_changed_errors(
+                f"options[{index}].effects[{number}].derived_flags_changed", params, lists
+            )
             flag = params.changed_flag()
             where = f"options[{index}].effects[{number}].flag"
             if flag is None:
@@ -909,6 +932,10 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
         for j, ref in enumerate(item.effects):
             if ref.kind not in listed:
                 errors.append(f"effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml")
+            if ref.typed is not None:
+                errors += _derived_changed_errors(
+                    f"effects[{j}].derived_flags_changed", ref.typed, lists
+                )
             changed = ref.typed.changed_flag() if ref.typed is not None else None
             if changed is None:
                 continue
