@@ -401,6 +401,9 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     *(("ending", f"rule_name.{row}", f"Regel {row}") for row in ENDING_RULE_ROWS),
     *(("ending", f"rule.{row}", f"Linje {row}.") for row in ENDING_RULE_ROWS),
     *(("ending", key, f"Tips {key}.") for key in ENDING_TIP_KEYS),
+    ("ending", "line.hollow", "Hul {points}."),
+    ("ending", "line.skipped_less", "Uten «{option}»: {amount} mindre."),
+    ("ending", "line.group_less", "Uten {option}: {amount} mindre."),
 ]
 
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.

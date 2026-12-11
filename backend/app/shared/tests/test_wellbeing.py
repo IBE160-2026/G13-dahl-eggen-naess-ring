@@ -573,6 +573,9 @@ def _rows(result: Any) -> dict[str, tuple[int, int]]:
             {"debt_interest": True, "crisis": True},
             {"debt_interest": (2, 0), "crisis": (10, 0)},
         ),
+        # Measured after clamping to 0-100 (#388): only what the row moved the part.
+        (98, 60, {"crisis": True}, {"crisis": (2, 0)}),
+        (20, 1, {"spending": "low"}, {"spending": (0, -1), "social_low": (5, 0)}),
     ],
 )
 def test_rule12_reports_what_each_row_changed(
@@ -584,7 +587,7 @@ def test_rule12_reports_what_each_row_changed(
 
 
 def test_the_step_adds_the_months_rows_to_the_rule_totals() -> None:
-    """`apply_month` keeps each row's running total by name, before clamping (FR-36)."""
+    """`apply_month` keeps each row's running total by name (FR-36)."""
     kernel = _spending_kernel("low")
     state = _state(kernel)
     state = with_section(state, WellbeingSection(stress=30, social=60))

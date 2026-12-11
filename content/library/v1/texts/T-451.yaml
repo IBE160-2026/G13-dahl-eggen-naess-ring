@@ -1,0 +1,8 @@
+# Surface 25, the ending: the line of an open option that paid, when not taking it would
+# have left less money (FR-39, #388). (Story 4.5.) A draft the group may polish.
+id: T-451
+version: 1
+kind: ending
+key: line.skipped_less
+placeholders: [option, amount]
+text: "Hadde du latt være å ta «{option}», ville du hatt {amount} mindre da du fylte 20."

@@ -19,10 +19,12 @@ from app.features.year.engine.choices import EndingChoice, ending_choices, grown
 from app.features.year.engine.view import YearPart
 from app.shared.engine.choices import ChoiceKind, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import EffectParams, LibraryVersion, ListedActivityKind
+from app.shared.engine.costs import EverydayCost
 from app.shared.engine.draws import DrawStore, pengegave_key, store_key
 from app.shared.engine.format import format_kroner
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, LedgerSection
+from app.shared.engine.rounding import round_half_up
 from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.engine.wellbeing import MonthWellbeing, PartTotals, WellbeingSection
@@ -48,11 +50,14 @@ class StubMoney(EffectParams):
 
 
 class StubMonthly(EffectParams):
-    """A monthly cost: no money at the pick."""
+    """A monthly cost: no money at the pick, `amount` a month from the next month."""
 
     amount: int
     card_payable: bool = False
     binding_months: int = 0
+
+    def monthly_cost(self) -> int:
+        return self.amount
 
 
 class StubFlag(EffectParams):
@@ -173,8 +178,9 @@ def _choices(
     hollow: bool = False,
     lib: LibraryVersion = LIBRARY,
     goal: str | None = "save_big",
+    costs: tuple[EverydayCost, ...] = (),
 ) -> list[EndingChoice]:
-    facts = {"life_goal": goal}
+    facts: dict[str, object] = {"life_goal": goal, "everyday_costs": costs}
     return ending_choices(state, lib, CONFIG, facts, KERNEL.effects, "Ola", hollow=hollow)
 
 
@@ -287,6 +293,19 @@ def test_a_groups_line_adds_the_interest_it_was_charged() -> None:
     assert _choices(state, lib=_with_kinds(LIBRARY, []))[0].title == "concerts"
 
 
+def test_a_group_that_paid_reads_less() -> None:
+    """#388: activities that brought money (+200 kr each): dropping them would have left
+    less, «mindre» with a positive amount."""
+    records = [
+        rec(10, 59, "concert", kind="activity", activity_kind="concerts"),
+        rec(11, 60, "concert", kind="activity", activity_kind="concerts"),
+    ]
+    state = _state(records, {10: 200, 11: 200})
+    (group,) = _choices(state, lib=_with_kinds(LIBRARY))
+    # −200 grown one month stays −200 (0.48 kr of interest rounds to 0).
+    assert group.line == f"Uten konserter og arrangementer: {kr('400')} mindre. Trivsel 0."
+
+
 def test_a_lone_activity_is_never_an_entry_or_the_hollow_place() -> None:
     records = [
         rec(10, 30, "concert", kind="activity", activity_kind="concerts", stress=10),
@@ -385,6 +404,33 @@ def test_hollow_a_change_that_rounds_to_0_lowered_nothing() -> None:
     assert _ids(_choices(state_rules, hollow=True)) == ["choice:1", "choice:2"]
 
 
+def test_hollow_the_added_entry_with_a_kroner_effect_says_the_wellbeing_it_lowered() -> None:
+    """#388: «Reparere» (−2 500 at the pick, −100 kr linked) with stress +10 isn't in the top
+    three by kroner, takes third place, and its line ends with the wellbeing it lowered."""
+    records, money = _three()
+    records.append(rec(4, 30, "E-004", 0, stress=10))
+    state = _state(records, {**money, 4: -100}, wellbeing={4: (10, 0)})
+    choices = _choices(state, hollow=True)
+    assert _ids(choices) == ["choice:1", "choice:2", "choice:4"]
+    kept = format_kroner(grown(2500, 30, RATE))
+    assert choices[2].line == f"Med «Leve med det»: {kept} mer. Hul {MINUS}4."
+    # Not added by the hollow win (a real win): no wellbeing sentence.
+    assert all("Hul" not in choice.line for choice in _choices(state))
+
+
+def test_hollow_a_free_group_that_lowered_wellbeing_has_no_money_line() -> None:
+    """#388: a group with 0 kr (free activities) never reads «0 kr mer»."""
+    records, money = _three()
+    records += [
+        rec(10, 30, "walk", kind="activity", activity_kind="concerts", social=-5),
+        rec(11, 31, "walk", kind="activity", activity_kind="concerts", social=-5),
+    ]
+    state = _state(records, money, wellbeing={10: (0, -5), 11: (0, -5)})
+    choices = _choices(state, hollow=True, lib=_with_kinds(LIBRARY))
+    assert _ids(choices) == ["choice:1", "choice:2", "group:concerts"]
+    assert choices[2].line == f"Ingen pengeforskjell. Trivsel {MINUS}3."
+
+
 def test_hollow_with_no_rule_that_lowered_wellbeing_nothing_is_added() -> None:
     records, money = _three()
     state = _state(records[:2], money, rules={"fall": (-80, 0), "spending": (0, 4)})
@@ -432,15 +478,75 @@ def test_money_kept_for_a_regular_event_grows_from_the_month_after() -> None:
     assert choice.tip == "Tips tip.everyday_spending_cost."
 
 
+def _premium(month: int = 10, stopped: int | None = None) -> EverydayCost:
+    """E-001's «Ta Premium» (139 kr a month) chosen in `month` as choice 1: charged from
+    the month after, up to its stop."""
+    return EverydayCost(
+        id="choice:1",
+        amount=139,
+        card_payable=True,
+        binding_months=0,
+        from_month=month + 1,
+        stopped_month=stopped,
+    )
+
+
+def _run_grown(amount: int, months: range, start: int = 10) -> int:
+    """`amount` kept in each of `months`, one running amount grown month by month."""
+    total = 0
+    for month in range(start + 1, LAST_MONTH + 1):
+        total += round_half_up(Decimal(total) * RATE / 12)
+        if month in months:
+            total += amount
+    return total
+
+
+def test_a_monthly_cost_counts_over_the_months_it_ran() -> None:
+    """#388, the canteen case: «Ta Premium» (139 kr a month from month 11 to 60, −6 950 kr)
+    against «Beholde gratis» (0): each month's 139 kr grown from its month, «mer»."""
+    state = _state([rec(1, 10, "E-001", 0)], {1: -6950})
+    (choice,) = _choices(state, costs=(_premium(),))
+    kept = _run_grown(139, range(11, LAST_MONTH + 1))
+    assert kept > 6950
+    assert choice.line == f"Med «Beholde gratis»: {format_kroner(kept)} mer."
+    # Stopped in month 20: ten months charged, so ten months kept.
+    state = _state([rec(1, 10, "E-001", 0)], {1: -1390})
+    (choice,) = _choices(state, costs=(_premium(stopped=20),))
+    assert (
+        choice.line == f"Med «Beholde gratis»: {format_kroner(_run_grown(139, range(11, 21)))} mer."
+    )
+
+
+def test_a_choice_with_no_cost_compares_with_a_cost_over_the_rest_of_the_life() -> None:
+    """«Beholde gratis» in month 10 against «Ta Premium», which would have run from month 11
+    to 60: «mindre», the same amount as the other way round."""
+    state = _state([rec(1, 10, "E-001", 1)], {}, wellbeing={1: (2, 0)}, gift=None)
+    (choice,) = _choices(state, hollow=True, costs=(_premium(),))
+    kept = _run_grown(139, range(11, LAST_MONTH + 1))
+    # No kroner effect of its own: its wellbeing is its amount, and no sentence is added.
+    assert choice.line == f"Med «Ta Premium»: {format_kroner(kept)} mindre."
+    assert choice.amount_text == f"Trivsel {MINUS}1"
+
+
 def test_zero_difference_gives_no_money_line_and_the_wellbeing_difference() -> None:
-    """E-001's options cost nothing at the pick (a monthly cost is 0 then): no money line,
-    and the wellbeing against «Beholde gratis»: (0.30 × 2 + 0.40 × 2) − (−0.40 × 2) = 2.2."""
+    """Both options cost 139 kr a month: no money line, and the wellbeing against
+    «Beholde gratis»: (0.30 × 2 + 0.40 × 2) − (−0.40 × 2) = 2.2."""
+    event = LIBRARY.event("E-001")
+    options = [
+        event.options[0],
+        event.options[1].model_copy(update={"effects": event.options[0].effects}),
+    ]
+    lib = LIBRARY.model_copy(
+        update={
+            "events": {**LIBRARY.events, "E-001": event.model_copy(update={"options": options})}
+        }
+    )
     state = _state([rec(1, 10, "E-001", 0)], {1: -6950}, wellbeing={1: (-2, 2)})
-    (choice,) = _choices(state)
+    (choice,) = _choices(state, lib=lib, costs=(_premium(),))
     assert choice.line == "Ingen pengeforskjell. Med «Beholde gratis»: trivsel +2."
     # The same wellbeing: only the line.
     state = _state([rec(1, 10, "E-001", 0)], {1: -6950}, wellbeing={1: (2, 0)})
-    assert _choices(state)[0].line == "Ingen pengeforskjell."
+    assert _choices(state, lib=lib, costs=(_premium(),))[0].line == "Ingen pengeforskjell."
 
 
 def test_debt_cost_comes_first() -> None:
@@ -458,6 +564,17 @@ def test_an_open_option_is_compared_with_not_taking_it() -> None:
         choice.line == f"Uten «Den store opplevelsen»: {format_kroner(grown(60000, 50, RATE))} mer."
     )
     assert choice.tip == "Tenk deg om."
+
+
+def test_an_open_option_that_paid_reads_less() -> None:
+    """#388: an open option whose effects bring more than its price: not taking it would
+    have left less, «mindre» (`line.skipped_less`)."""
+    item = {**OPEN_OPTIONS["experience"], "effects": [{"kind": "money", "amount": 80000}]}
+    lib = library(options={"experience": item})
+    state = _state([rec(1, 50, "experience", kind="option")], {1: 20000}, goal="experience")
+    (choice,) = _choices(state, lib=lib, goal="experience")
+    kept = format_kroner(grown(20000, 50, RATE))
+    assert choice.line == f"Uten «Den store opplevelsen»: {kept} mindre."
 
 
 def test_an_open_option_without_its_own_tip_takes_the_signed_tip() -> None:

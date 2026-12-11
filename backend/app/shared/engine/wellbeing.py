@@ -31,8 +31,10 @@ instalment, a crisis and activities are off.
 
 Story 4.5: `rule12` also reports what each of its rows changed (`Rule12Result.rows`, by
 row name: `spending`, `debt_interest`, `free_time`, `social_low`, `postponed_instalment`,
-`crisis`, `fall`), and `apply_month` adds them to `rule_totals`, before clamping as the
-choice totals are, so the ending can link a wellbeing change to a rule (FR-36) and name
+`crisis`, `fall`), and `apply_month` adds them to `rule_totals`. A row's change is
+measured after clamping to 0-100 (the clamped value after it minus the clamped value
+before it, #388), so a row that pushed a part past the edge counts only what it moved;
+the ending can link a wellbeing change to a rule (FR-36) and name
 the largest one in a hollow win with no choice that lowered wellbeing (FR-42).
 `weighted` turns a stress and social total into points on rule 12's score with the goal's
 weights, exact, so choices and rules compare on one scale.
@@ -212,17 +214,20 @@ def rule12(
     so = social + sum(effect[1] for effect in effects)
     rows: dict[str, PartTotals] = {}
 
-    def row(name: RuleRow, stress_change: int = 0, social_change: int = 0) -> None:
-        # What the row changed, before clamping (Story 4.5).
+    def row(name: RuleRow, stress: tuple[int, int], social: tuple[int, int]) -> None:
+        # What the row changed after clamping (#388): each part's clamped value after the
+        # row minus its clamped value before it.
+        stress_change = _clamp(stress[1], LOW, HIGH) - _clamp(stress[0], LOW, HIGH)
+        social_change = _clamp(social[1], LOW, HIGH) - _clamp(social[0], LOW, HIGH)
         if stress_change or social_change:
             rows[name] = PartTotals(stress=stress_change, social=social_change)
 
     if inputs.spending == "low":
-        so -= changes.spending_social
-        row("spending", social_change=-changes.spending_social)
+        before, so = so, so - changes.spending_social
+        row("spending", (s, s), (before, so))
     elif inputs.spending == "high" and not inputs.debt_interest:
-        so += changes.spending_social
-        row("spending", social_change=changes.spending_social)
+        before, so = so, so + changes.spending_social
+        row("spending", (s, s), (before, so))
 
     rose = False
 
@@ -234,23 +239,23 @@ def rule12(
 
     if inputs.debt_interest:
         before, s, rose = s, rise(s), True
-        row("debt_interest", s - before)
+        row("debt_interest", (before, s), (so, so))
     if free < changes.free_time_low:
         before, s, rose = s, rise(s), True
-        so -= changes.free_time_social
-        row("free_time", s - before, -changes.free_time_social)
+        social_before, so = so, so - changes.free_time_social
+        row("free_time", (before, s), (social_before, so))
     if so < changes.social_low:
         before, s, rose = s, rise(s), True
-        row("social_low", s - before)
+        row("social_low", (before, s), (so, so))
     if inputs.postponed_instalment:
         before, s, rose = s, rise(s), True
-        row("postponed_instalment", s - before)
+        row("postponed_instalment", (before, s), (so, so))
     if inputs.crisis:
-        s, rose = s + changes.crisis_rise, True
-        row("crisis", changes.crisis_rise)
+        before, s, rose = s, s + changes.crisis_rise, True
+        row("crisis", (before, s), (so, so))
     if not rose and s > changes.fall_floor:
         before, s = s, max(changes.fall_floor, s - changes.fall)
-        row("fall", s - before)
+        row("fall", (before, s), (so, so))
 
     usual_stress, usual_social = _clamp(s, LOW, HIGH), _clamp(so, LOW, HIGH)
     month_stress = _clamp(

@@ -757,7 +757,7 @@
           "amount": -29939,
           "amount_text": "−29 939 kr",
           "id": "choice:5",
-          "line": "Valgene kostet det samme der og da. Mot «Fortsette med matpakke og sitte sammen med dem likevel» ga valget ditt +2 i trivsel.",
+          "line": "Hadde du valgt «Fortsette med matpakke og sitte sammen med dem likevel», ville du hatt 31 649 kr mer da du fylte 20.",
           "tip": "Små kjøp hver uke blir store summer over et år.",
           "title": "Kantina eller matpakke"
         },
@@ -765,7 +765,7 @@
           "amount": -13262,
           "amount_text": "−13 262 kr",
           "id": "choice:8",
-          "line": "Valgene kostet det samme der og da.",
+          "line": "Hadde du valgt «Trene ute gratis i stedet», ville du hatt 13 866 kr mer da du fylte 20.",
           "tip": "Faste utgifter kommer hver måned, så de koster mer enn de ser ut til.",
           "title": "Treningssenter med binding"
         },

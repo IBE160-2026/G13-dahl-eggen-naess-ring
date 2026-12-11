@@ -1440,6 +1440,9 @@ ENDING_CHOICE_KEYS: tuple[str, ...] = (
 ENDING_TIP_KEYS: tuple[str, ...] = tuple(
     f"tip.{mechanism}_{sign}" for mechanism in MECHANISMS for sign in ("cost", "gain")
 )
+# Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
+# «… mindre» for an open option that paid and for an activity group that paid.
+ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
@@ -1448,6 +1451,9 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.less": frozenset({"option", "amount"}),
     "line.skipped": frozenset({"option", "amount"}),
     "line.group": frozenset({"option", "amount"}),
+    "line.group_less": frozenset({"option", "amount"}),
+    "line.skipped_less": frozenset({"option", "amount"}),
+    "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
     "line.wellbeing": frozenset({"option", "points"}),
     "line.group_wellbeing": frozenset({"points"}),
@@ -1773,8 +1779,9 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
     # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
-    # (`ENDING_CHOICE_KEYS`) and their tips by mechanism and sign (`ENDING_TIP_KEYS`).
-    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS),
+    # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
+    # lines added after review (`ENDING_REVIEW_KEYS`).
+    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1916,7 +1923,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
     **{
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
-        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS)
+        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
     },
 }
 

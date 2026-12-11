@@ -27,16 +27,27 @@ direct kroner effect of another option in the same event differs: the compared o
 the one whose direct effect differs most from the chosen one's (ties to the one listed
 first), and the difference is grown with savings interest month by month from the month
 after the choice to month 60 (rule 2), «… kr mer …» or «… kr mindre …» by its sign, with a
-positive amount; an open option is compared with not taking it; (3) otherwise a line that
-no money would differ, with the wellbeing difference to the compared option when it isn't
-0. A group's line is its cost (what it paid, without its interest) grown from each record's
-month, plus the interest it was charged, then its summed wellbeing effect. A rule's line is
-its own text.
+positive amount; an open option is compared with not taking it («… mer» when not taking it
+would have kept more, «… mindre» when it paid); (3) otherwise a line that no money would
+differ, with the wellbeing difference to the compared option when it isn't 0. A group's
+line is its cost (what it paid, without its interest) grown from each record's month,
+plus the interest it was charged («… mer», «… mindre» when it paid, or no money
+difference at 0), then its summed wellbeing effect. A rule's line is its own text. The
+entry a hollow win adds in third place with a kroner effect also gets `line.hollow`, the
+wellbeing it lowered, so the player sees why it is there (#388).
 
-A direct kroner effect is the money at the pick: a gift option's `−spent` of the stored
-gift (the draw store's `1:pengegave:start`; only the options eligible for that gift are
-compared), an event option's sum of its effects' `money()` (a monthly cost is 0 at the
-pick), and an open option's `−price` (its FR-18 row) plus its effects' `money()`.
+A direct kroner effect is the money at the pick plus the monthly costs the option starts,
+over the months they ran (#388, FR-39 «the rules for … instalments»; from the fact
+`everyday_costs`, never re-run): a gift option's `−spent` of the stored gift (the draw
+store's `1:pengegave:start`; only the options eligible for that gift are compared), an
+event option's sum of its effects' `money()` at the pick and `−monthly_cost()` in each
+month of the run, and an open option's `−price` (its FR-18 row) plus its effects'
+`money()`. The run is the months the chosen option's cost was charged (from the month
+after the choice up to its stop or month 60); when the chosen option started no cost,
+the months after the choice to month 60, as another option's cost would have run. The
+difference is one running amount grown with savings interest, as on a savings account:
+the pick's difference from the month after the choice, and each month's cost difference
+added in its month and grown from the month after.
 
 **The tip** (FR-42): an event option's own `ending_text`, else `tip.<mechanism>_<sign>` of
 the event's first mechanism (`cost` for a negative effect, `gain` for a positive one); an
@@ -65,6 +76,7 @@ from app.shared.engine.content_model import (
     WellbeingWeights,
 )
 from app.shared.engine.context import EffectTable
+from app.shared.engine.costs import EverydayCost, charged_in
 from app.shared.engine.draws import DrawStore, pengegave_key, store_key
 from app.shared.engine.effects import handler_for, typed_params
 from app.shared.engine.format import format_kroner, format_points, format_signed_kroner, render
@@ -211,13 +223,16 @@ def _rule_entry(state: BaseModel, weights: WellbeingWeights | None) -> _Entry | 
     return lowest
 
 
-def ranked(state: BaseModel, weights: WellbeingWeights | None, *, hollow: bool) -> list[_Entry]:
+def ranked(
+    state: BaseModel, weights: WellbeingWeights | None, *, hollow: bool
+) -> tuple[list[_Entry], str | None]:
     """The entries shown, in order: the three largest kroner effects, and in a hollow win
-    the choice, group or rule that lowered wellbeing most in third place."""
+    the choice, group or rule that lowered wellbeing most in third place; and the id of
+    the entry the hollow win added, None when it added none."""
     entries, with_effect = _entries(state, weights)
     shown = sorted(with_effect, key=lambda e: (-abs(e.effect), e.order))[:SHOWN]
     if not hollow:
-        return shown
+        return shown, None
     # Lowered as shown: a weighted −0.3 rounds to «Trivsel 0» and lowered nothing a player
     # can see.
     lowered = [entry for entry in entries if round_half_up(entry.wellbeing) < 0]
@@ -225,40 +240,80 @@ def ranked(state: BaseModel, weights: WellbeingWeights | None, *, hollow: bool) 
     if worst is None:
         worst = _rule_entry(state, weights)
     if worst is None or any(entry.id == worst.id for entry in shown):
-        return shown
-    return [*shown[: SHOWN - 1], worst] if len(shown) == SHOWN else [*shown, worst]
+        return shown, None
+    added = [*shown[: SHOWN - 1], worst] if len(shown) == SHOWN else [*shown, worst]
+    return added, worst.id
 
 
 # --- the direct kroner effects ---------------------------------------------------------------
 
 
-def _money(refs: Sequence[EffectRef], effects: EffectTable) -> int:
-    """The money of an option's effects at the pick (a monthly cost is 0 then)."""
-    total = 0
+@dataclass(frozen=True, slots=True)
+class _Direct:
+    """An option's direct kroner effect: the money at the pick, and the cost a month it
+    starts (positive), charged in each month of the run."""
+
+    pick: int
+    monthly: int = 0
+
+    def total(self, months: int) -> int:
+        return self.pick - self.monthly * months
+
+
+def _direct(refs: Sequence[EffectRef], effects: EffectTable) -> _Direct:
+    """An option's money at the pick and the monthly cost its effects start."""
+    pick = monthly = 0
     for ref in refs:
         params = ref.typed
         if params is None:
             params = typed_params(handler_for(effects, ref), ref)
-        total += params.money()
-    return total
+        pick += params.money()
+        monthly += params.monthly_cost()
+    return _Direct(pick, monthly)
+
+
+def _money(refs: Sequence[EffectRef], effects: EffectTable) -> int:
+    """The money of an option's effects at the pick (a monthly cost is 0 then)."""
+    return _direct(refs, effects).pick
+
+
+def _everyday_costs(facts: Mapping[str, object]) -> tuple[EverydayCost, ...]:
+    """The fact `everyday_costs` (every cost an option started), () with none."""
+    costs = facts.get("everyday_costs")
+    if not isinstance(costs, (tuple, list)):
+        return ()
+    return tuple(cost for cost in costs if isinstance(cost, EverydayCost))
+
+
+def _run(record: ChoiceRecord, facts: Mapping[str, object]) -> list[int]:
+    """The months a monthly cost of the choice ran or would have run: the months the
+    chosen option's cost was charged in, or with no cost of its own, every month after
+    the choice to month 60."""
+    cause = choice_cause(record.seq)
+    cost = next((c for c in _everyday_costs(facts) if c.id == cause), None)
+    if cost is None:
+        return list(range(record.month + 1, LAST_MONTH + 1))
+    return [m for m in range(cost.from_month, LAST_MONTH + 1) if charged_in(cost, m)]
 
 
 def _gift_amount(state: BaseModel) -> int | None:
     return section(state, DrawStore).values.get(store_key(GIFT_MONTH, pengegave_key()))
 
 
-def _directs(state: BaseModel, event: Event | GiftEvent, effects: EffectTable) -> dict[int, int]:
+def _directs(
+    state: BaseModel, event: Event | GiftEvent, effects: EffectTable
+) -> dict[int, _Direct]:
     """Each comparable option's direct kroner effect by its index, in content order."""
     if isinstance(event, GiftEvent):
         amount = _gift_amount(state)
         if amount is None:
             return {}
         return {
-            index: -option.split(amount)[1]
+            index: _Direct(-option.split(amount)[1])
             for index, option in enumerate(event.options)
             if option.eligible_for(amount)
         }
-    return {index: _money(option.effects, effects) for index, option in enumerate(event.options)}
+    return {index: _direct(option.effects, effects) for index, option in enumerate(event.options)}
 
 
 # --- the texts -----------------------------------------------------------------------------
@@ -273,6 +328,7 @@ class _Texts:
     weights: WellbeingWeights | None
     effects: EffectTable
     nickname: str
+    facts: Mapping[str, object]
 
     @property
     def rate(self) -> Decimal:
@@ -333,6 +389,20 @@ class _Texts:
         amount = format_kroner(abs(grown(diff, month, self.rate)))
         return _text(self.library, key, {"option": option, "amount": amount})
 
+    def run_diff(self, record: ChoiceRecord, chosen: _Direct, other: _Direct) -> int:
+        """What the other option would have kept by month 60: the pick's difference grown
+        from the choice's month, and each month's cost difference grown from its month."""
+        months = set(_run(record, self.facts))
+        saved = chosen.monthly - other.monthly
+        # One running amount, as on a savings account: each month's interest on what was
+        # kept before it, then that month's cost difference (rule 2, rounded each month).
+        amount = other.pick - chosen.pick
+        for month in range(record.month + 1, LAST_MONTH + 1):
+            amount += round_half_up(Decimal(amount) * self.rate / MONTHS_PER_YEAR)
+            if month in months:
+                amount += saved
+        return amount
+
     def event_line(self, record: ChoiceRecord, entry: _Entry) -> str:
         event = self.library.event(record.event_id)
         directs = _directs(self.state, event, self.effects)
@@ -341,13 +411,17 @@ class _Texts:
         none = _text(self.library, "line.none")
         if chosen is None or not others:
             return none
-        # The option whose direct effect differs most; ties to the one listed first.
-        index, direct = max(others, key=lambda item: (abs(item[1] - chosen), -item[0]))
+        # The option whose direct effect over the run differs most; ties to the one
+        # listed first.
+        months = len(_run(record, self.facts))
+        mine = chosen.total(months)
+        index, direct = max(others, key=lambda item: (abs(item[1].total(months) - mine), -item[0]))
         option = self.option_text(event, index)
-        diff = direct - chosen
-        if diff:
+        if direct.total(months) != mine:
+            diff = self.run_diff(record, chosen, direct)
             key = "line.more" if diff > 0 else "line.less"
-            return self.kept(key, option, diff, record.month)
+            amount = format_kroner(abs(diff))
+            return _text(self.library, key, {"option": option, "amount": amount})
         if self.weights is None:
             return none
         compared = event.options[index]
@@ -368,9 +442,10 @@ class _Texts:
 
     def option_line(self, record: ChoiceRecord) -> str:
         diff = -self.open_direct(record)
-        if diff > 0:
-            return self.kept("line.skipped", self.item_name(record.event_id), diff, record.month)
-        return _text(self.library, "line.none")
+        if not diff:
+            return _text(self.library, "line.none")
+        key = "line.skipped" if diff > 0 else "line.skipped_less"
+        return self.kept(key, self.item_name(record.event_id), diff, record.month)
 
     def group_line(self, entry: _Entry) -> str:
         book = section(self.state, LedgerSection)
@@ -381,11 +456,25 @@ class _Texts:
             cost = -book.choice_money.get(cause, 0) - interest
             total += grown(cost, record.month, self.rate) + interest
         name = self.group_name(entry.name)
-        params = {"option": name[:1].lower() + name[1:], "amount": format_kroner(total)}
         wellbeing = _text(
             self.library, "line.group_wellbeing", {"points": self.points(entry.wellbeing)}
         )
-        return f"{_text(self.library, 'line.group', params)} {wellbeing}"
+        if not total:
+            return f"{_text(self.library, 'line.none')} {wellbeing}"
+        params = {"option": name[:1].lower() + name[1:], "amount": format_kroner(abs(total))}
+        key = "line.group" if total > 0 else "line.group_less"
+        return f"{_text(self.library, key, params)} {wellbeing}"
+
+    def hollow_line(self, entry: _Entry) -> str:
+        """The line of the entry the hollow win added: with a kroner effect, its own line
+        and then the wellbeing it lowered, so the player sees why it is there (#388). A
+        group's line already ends with its wellbeing; an entry with no kroner effect shows
+        it as its amount."""
+        line = self.line(entry)
+        if entry.kind != "choice" or not entry.effect:
+            return line
+        hollow = _text(self.library, "line.hollow", {"points": self.points(entry.wellbeing)})
+        return f"{line} {hollow}"
 
     # --- the tip ---
 
@@ -434,15 +523,16 @@ def ending_choices(
     """The choices that mattered most, with their lines and tips; empty with none."""
     goal = cast(LifeGoal | None, facts.get("life_goal"))
     weights = weights_for(config, goal) if goal is not None else None
-    texts = _Texts(state, library, config, goal, weights, effects, nickname)
+    texts = _Texts(state, library, config, goal, weights, effects, nickname, facts)
+    entries, added = ranked(state, weights, hollow=hollow)
     return [
         EndingChoice(
             id=entry.id,
             title=texts.title(entry),
             amount=entry.effect,
             amount_text=texts.amount_text(entry),
-            line=texts.line(entry),
+            line=texts.hollow_line(entry) if entry.id == added else texts.line(entry),
             tip=texts.tip(entry),
         )
-        for entry in ranked(state, weights, hollow=hollow)
+        for entry in entries
     ]
