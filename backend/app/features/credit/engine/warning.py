@@ -19,12 +19,15 @@ is on: it turns off now), and `nothing` (always). Asking family (Story 7.4), ext
 (Story 6.6) and selling (Story 8.3) are added by the stories that build them.
 
 **The answer** `answer_card_warning{option}` refuses `wrong_step` while the start's setup
-steps are open, `already_chosen` when no warning is open (answered, or the month has
-none), and `invalid_option` for an option not offered now. It records the month's real
-choice as an `event` record (`event_id` `card_warning`, `option` the index in
-`WARNING_OPTIONS`, no wellbeing), which closes the warning (`selection.open_event`), and
-changes the card with no money: the payment choice (never a choice of its own, AD-9) or
-card use. Null, an omitted or an unknown option is `422 invalid_input` at the request.
+steps are open or the month's open event is a library event, `already_chosen` when no
+event is open (answered, or the month has none), and `invalid_option` for an option not
+offered now. It records the month's real choice as an `event` record (`event_id`
+`card_warning`, `option` the index in `WARNING_OPTIONS`, no wellbeing), which closes the
+warning (`selection.open_event`), and changes the card with no money: the payment choice
+(never a choice of its own, AD-9) or card use. No library event has the id: `year` leaves
+the record out of the ending's ranking, and `explain` reaches records only through money
+causes, which it has none of. Null, an omitted or an unknown option is
+`422 invalid_input` at the request.
 """
 
 from typing import Literal
@@ -122,6 +125,10 @@ def apply_answer_card_warning[S: BaseModel](
     state: S, action: AnswerCardWarningAction, ctx: KernelContext
 ) -> S:
     if not ctx.facts["gift_done"]:
+        raise ActionRefused("wrong_step")
+    stored = open_event(state)
+    if stored is not None and stored.id != WARNING_ID:
+        # The month's event is a library event, answered with `event_choice`.
         raise ActionRefused("wrong_step")
     bill = open_warning(state)
     if bill is None:

@@ -29,7 +29,7 @@ deferred:
 
 **Decisions (taken without a human, 2026-12-11, from the story, the PRD, the Rule Set, the spine and the caller's brief):**
 - **No library event item.** The addendum's card-warning schema is an event type of its own; a new type needs the content loader and check in `shared/content`, which this story must not touch (parallel work). The warning's words are `credit` library texts (T-530–T-539, reserved on #294) and its figures view fields; E-077 stays unused. The addendum gets an «As built» note.
-- **Kernel (minimal, additive; `kernel.py` untouched):** `selection.py` gets kind `CARD_WARNING = "card_warning"` in `PROPOSER_KINDS` and `EVENT_ORDER = (CARD_WARNING, FOLLOW_UP, EVENT)`; its step takes the first proposed candidate as is (no draw, no eligibility, no repeat rule: FR-46b «the card warning can repeat»), in any month. When it takes the month, the follow-ups are still scheduled (none is taken, so a due one is pushed out), and in month 60 the waiting ones are dropped (`follow_ups.drop_waiting`, split out of `take_follow_up`: a due one gets the reason `take_follow_up` would have found, `flag_cleared` or `no_fit`, the rest `no_month`). `pipeline.py` passes `kernel.proposers(CARD_WARNING)`. The stored item is `{source: library, id: "card_warning", version: 1}`.
+- **Kernel (minimal, additive; `kernel.py` untouched):** `selection.py` gets kind `CARD_WARNING = "card_warning"` in `PROPOSER_KINDS` and `EVENT_ORDER = (CARD_WARNING, FOLLOW_UP, EVENT)`; its step takes the first proposed candidate as is (no draw, no eligibility, no repeat rule: FR-46b «the card warning can repeat»), in any month. When it takes the month, the follow-ups are still scheduled (none is taken, so a due one is pushed out), and in month 60 the waiting ones are dropped (`follow_ups.drop_waiting`, split out of `take_follow_up`: the due ones, checked in `take_follow_up`'s order, get `flag_cleared` or `no_fit` until the first that fits; it and the rest get `no_month`). `pipeline.py` passes `kernel.proposers(CARD_WARNING)`. The stored item is `{source: library, id: "card_warning", version: 1}`.
 - **When (rule 5, FR-31):** the bill of month M left something owed (`paid < balance + interest`), and month M−1 had no bill (no balance at its debt step) or a bill that left nothing. Example 7's next month, paid in full, brings none; a later bill not paid in full brings it again (A-21).
 - **Reason:** `couldnt` when the accounts paid less than the payment choice asked (`paid < due`), else `chose`. Example 7 is `couldnt`, 7b `chose`.
 - **Figures (FR-31, worked examples 7, UJ-4):** the bill («Kortregningen», the balance before interest), this month's interest, what is owed after the bill, the yearly rate, and the minimum-only payoff of the bill's balance with total and interest (7.1's `payoff_text`): 6 000 kr gives 26 months and 1 599 kr in interest, as example 7 states; 10 000 kr gives 51 and 5 508 kr (UJ-4). All from the stored `CardBill`, so later purchases don't move them.
@@ -104,6 +104,7 @@ deferred:
 ## Spec Change Log
 
 - 2026-12-11, after review: the kernel decision's month-60 sentence now says a due follow-up gets `take_follow_up`'s reason before `no_month` (review row 3); T-537's wording in the ACs is «Betal hele regningen fremover» (row 5). No human was asked (unattended run); both follow the reviewers' evidence.
+- 2026-12-11, after the PR's code review (#403): month 60's drop follows `take_follow_up`'s loop exactly (stops at the first due one that fits); `answer_card_warning` refuses `wrong_step` while a library event is open; `year` leaves the warning's record out of the ranking. The kernel decision's sentence is updated to match.
 
 ## Review Triage Log
 
@@ -135,6 +136,18 @@ Four reviewers (blind hunter, edge case hunter, verification gap, intent alignme
 | 20 | FR-31's «from now on» against worked example 7's bill-based payoff | I | reject | Follows worked example 7, written in the addendum's «As built»; the PRD text itself is the group's to adjust. |
 | 21 | The answer is an `event` choice record that other readers see | I | reject | Verified by the verification-gap reviewer: explain, money, phone, selection and year either never reach it or tolerate the missing id; a real-kernel test builds the ending's ranking. |
 | 22 | `sprint-status.yaml` still `backlog` | I | patch | Set to `review` at the end of the run, as the caller asked. |
+
+### 2026-12-11 — Code review on PR #403
+
+Nits from `/code-review` in the main session, all patched on the branch.
+
+| # | Finding | Disposition | Action |
+|---|---|---|---|
+| 1 | `drop_waiting` gave every due follow-up its reason, though `take_follow_up` stops at the first that fits and the rest get `no_month` | patch | Same loop (`_due`: by due month, opener's month, id; stop at the first that fits); `take_follow_up` uses `_due` too. Test in `shared/tests/test_follow_ups.py`. |
+| 2 | `answer_card_warning` while a library event is open said `already_chosen` | patch | `wrong_step` when `open_event` is another id. Test added. |
+| 3 | The answer's `event` record has no library event; `year` (`title`, `event_line`, `tip`) and `explain` (`option_name`, `choice`) call `library.event` | patch | `year._entries` skips records with id `card_warning` (it imports `selection.CARD_WARNING`), so it is never ranked or the hollow win; test added. `explain` is left as it is (Sara's slice): it reaches records only through ledger causes, and the answer moves no money, so no guard is needed. A record type of its own would change the kernel's `ChoiceKind`, which is larger. |
+| 4 | `selection.py`'s docstring and the spine's Selection proposers row still said month 60 drops every waiting one `no_month` | patch | Both describe the rule as built. |
+| 5 | A ~150-character comment line in `kortvarsel.spec.ts` | patch | Rewrapped. |
 
 ## Design Notes
 

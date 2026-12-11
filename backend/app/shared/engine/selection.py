@@ -66,8 +66,10 @@ Story 7.6 adds the card warning (FR-31, FR-46c), proposer kind `card_warning`, f
 due, so the step takes the first candidate as it is: no draw, no eligibility and no
 repeat rule (FR-46b: the card warning can repeat), in any month, so it makes a quiet month
 active (FR-46a). A month an earlier kind takes still schedules the new follow-ups, but
-takes none: a due one waits, pushed out, and in month 60 every one still waiting is
-dropped (`no_month`), as `take_follow_up` would have done. The drawn event is not drawn.
+takes none: a due one waits, pushed out. In month 60 every one still waiting is dropped
+(`follow_ups.drop_waiting`): the due ones checked in `take_follow_up`'s order get their
+reason (`flag_cleared`, `no_fit`) until the first that fits, which then gets `no_month`
+with the rest. The drawn event is not drawn.
 """
 
 from collections.abc import Callable, Sequence
@@ -443,7 +445,8 @@ def _follow_ups_pushed[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
     """A month an earlier kind took: the new follow-ups scheduled, none taken, and in
-    month 60 the waiting ones dropped (FR-46c «pushed out»)."""
+    month 60 the waiting ones dropped, with `take_follow_up`'s reasons (FR-46c «pushed
+    out»)."""
     state = _schedule_follow_ups(state, ctx, month, proposers)
     return drop_waiting(state, ctx, month)
 
