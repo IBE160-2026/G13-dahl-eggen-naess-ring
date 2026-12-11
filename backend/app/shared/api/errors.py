@@ -7,8 +7,9 @@ the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_
 `422 invalid_option`, the money actions' `422 amount_not_whole`, `amount_not_positive`,
 `amount_out_of_range` and `bsu_cap_used`, the BSU's `409 bsu_closed` and `no_bsu`, and the
 everyday cost stop's `409 cost_not_running` and `cost_bound`, the job's `409 job_held`
-and `no_job`, and the card's `409 card_held`, `no_steady_wage` and `no_card` and `422
-amount_not_in_steps`) and is null otherwise;
+and `no_job`, the hours and extra shifts' `409 request_pending`, `offer_not_open` and
+`no_extra_shifts`, and the card's `409 card_held`, `no_steady_wage` and `no_card` and
+`422 amount_not_in_steps`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -58,6 +59,9 @@ class ErrorCode(StrEnum):
     cost_bound = "cost_bound"
     job_held = "job_held"
     no_job = "no_job"
+    request_pending = "request_pending"
+    offer_not_open = "offer_not_open"
+    no_extra_shifts = "no_extra_shifts"
     card_held = "card_held"
     no_steady_wage = "no_steady_wage"
     no_card = "no_card"
@@ -120,6 +124,12 @@ MESSAGES: dict[ErrorCode, str] = {
     # Story 6.3 (FR-47): taking or quitting a job, shown as a chrome line.
     ErrorCode.job_held: "Du har allerede en jobb. Si opp den før du tar en ny.",
     ErrorCode.no_job: "Du har ingen jobb å si opp.",
+    # Story 6.6 (FR-47): hours requests, employer offers and extra shifts, as a chrome line.
+    ErrorCode.request_pending: (
+        "Du har allerede spurt om timer. Vent på svaret, eller svar på tilbudet."
+    ),
+    ErrorCode.offer_not_open: "Tilbudet er ikke åpent nå.",
+    ErrorCode.no_extra_shifts: "Du har ingen ekstravakter som kan avsluttes.",
     # Story 7.1 (rule 5, FR-26): the card. The steps refusal shows at the amount field.
     ErrorCode.card_held: "Du har allerede fått et kredittkort.",
     ErrorCode.no_steady_wage: "Du trenger fast lønn de siste tre månedene for å få kredittkort.",

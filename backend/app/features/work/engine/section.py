@@ -1,5 +1,7 @@
 """The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4;
-the month plans, Story 6.1; what each month's plan applied and dropped, Story 6.2). Pure."""
+the month plans, Story 6.1; what each month's plan applied and dropped, Story 6.2; the
+hours requests, the employer's offers, the hours changes and the extra shifts, Story 6.6).
+Pure."""
 
 from decimal import Decimal
 from typing import Literal
@@ -7,6 +9,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.content_model import JobOption
+
+
+class HoursChange(BaseModel):
+    """A change of a job's weekly hours (FR-47, Story 6.6): the hours offer the player said
+    yes to sets `weekly_hours` from `from_month` (the month after the answer)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    from_month: int
+    weekly_hours: Decimal
 
 
 class Job(BaseModel):
@@ -25,6 +37,8 @@ class Job(BaseModel):
     end_month: int | None = None
     choice_seq: int
     replaces: int | None = None
+    # Story 6.6: the hours offers said yes to, oldest first.
+    hours_changes: tuple[HoursChange, ...] = ()
 
     @property
     def held(self) -> bool:
@@ -34,6 +48,13 @@ class Job(BaseModel):
     def runs_in(self, month: int) -> bool:
         """Whether the job runs, and is paid, in `month`."""
         return self.start_month <= month and (self.end_month is None or month <= self.end_month)
+
+    def setting_in(self, month: int) -> Decimal:
+        """The job's weekly hours setting in `month` (Story 6.6): its last hours change
+        from `month` or earlier, else the hours it was taken with. Extra shifts come on top
+        (`hours.weekly_in`)."""
+        changes = [change for change in self.hours_changes if change.from_month <= month]
+        return changes[-1].weekly_hours if changes else self.weekly_hours
 
 
 class SummerJob(BaseModel):
@@ -161,11 +182,86 @@ class MonthPlan(BaseModel):
     dropped: tuple[DroppedActivity, ...] = ()
 
 
+HoursDirection = Literal["more", "fewer"]
+WorkOfferKind = Literal["hours", "extra_shifts"]
+# An hours offer's outcome: an offer, or a no because the hours are at the limit or floor.
+WorkOfferOutcome = Literal["offer", "at_limit", "at_floor"]
+WorkOfferAnswer = Literal["yes", "no"]
+
+
+class HoursRequest(BaseModel):
+    """The player asked for more or fewer hours in `month` (FR-47, Story 6.6); the employer
+    answers next month. A quit or a replacement in `month` cancels it: no answer comes."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    direction: HoursDirection
+    cancelled: bool = False
+
+
+class WorkOffer(BaseModel):
+    """An offer from the employer that arrived in `month` (FR-47, FR-55, Story 6.6).
+
+    `hours`: the answer to last month's request, applying from `month` + 1: the weekly
+    hours it sets (`weekly_hours`) and the hours it really adds or removes (`extra_hours`),
+    or a no (`outcome` `at_limit`/`at_floor`, with the hours as they stand and 0).
+    `extra_shifts`: the drawn extra shifts, `extra_hours` a week for `months` months from
+    `month` + 1, `weekly_hours` being the weekly hours with them.
+
+    It is open only in `month`, unanswered and not lapsed; the answer is stored, a no too
+    (FR-56). A quit or a replacement lapses it at once."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    kind: WorkOfferKind
+    direction: HoursDirection | None = None
+    weekly_hours: Decimal
+    extra_hours: Decimal
+    months: int | None = None
+    outcome: WorkOfferOutcome = "offer"
+    answer: WorkOfferAnswer | None = None
+    lapsed: bool = False
+
+
+class ExtraShifts(BaseModel):
+    """Extra shifts the player took (FR-47, Story 6.6): `hours` a week on top of the job's
+    setting from `start_month` through `end_month`, from the offer (or the event) of
+    `offered_month`. Ended from the job view, or by a quit or a replacement, they stop after
+    that month (`end_month` set to it, `ended`)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    start_month: int
+    end_month: int
+    hours: Decimal
+    offered_month: int
+    ended: bool = False
+
+    def runs_in(self, month: int) -> bool:
+        return self.start_month <= month <= self.end_month
+
+
+class WoundDown(BaseModel):
+    """The hours requests, offers and extra shifts as they stood before the job taken with
+    `choice_seq` replaced the one held and wound them down (Story 6.6). Quitting that job
+    before it starts is an undo: the replaced job is held again and these come back."""
+
+    model_config = ConfigDict(frozen=True)
+
+    choice_seq: int
+    requests: tuple[HoursRequest, ...] = ()
+    offers: tuple[WorkOffer, ...] = ()
+    extra_shifts: tuple[ExtraShifts, ...] = ()
+
+
 class WorkSection(BaseModel):
     """The jobs taken, oldest first, every wage paid and every tax charged, oldest first,
     the summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest
-    first. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,
-    6.1) loads with no upgrade step (AD-21)."""
+    first. Story 6.6 adds the hours requests, the employer's offers and the extra shifts
+    taken, each oldest first. Every field has a default, so a document from before Story
+    6.3 (or 6.5, 6.4, 6.1, 6.6) loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -174,3 +270,7 @@ class WorkSection(BaseModel):
     taxes: tuple[TaxRecord, ...] = ()
     summer_jobs: tuple[SummerJob, ...] = ()
     plans: tuple[MonthPlan, ...] = ()
+    requests: tuple[HoursRequest, ...] = ()
+    offers: tuple[WorkOffer, ...] = ()
+    extra_shifts: tuple[ExtraShifts, ...] = ()
+    wound_down: WoundDown | None = None

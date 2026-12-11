@@ -24,6 +24,7 @@ from app.features.work.engine.facts import (
     weekly_work_hours,
 )
 from app.features.work.engine.hours import (
+    format_hours,
     hourly_rate,
     monthly_cap,
     monthly_pay,
@@ -34,7 +35,7 @@ from app.features.work.engine.hours import (
 )
 from app.features.work.engine.jobs import QuitJobAction, TakeJobAction
 from app.features.work.engine.section import Job, WageRecord, WorkSection
-from app.features.work.engine.view import format_hours, preview
+from app.features.work.engine.view import preview
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection
@@ -455,14 +456,15 @@ def test_the_preview_uses_next_months_spending_level() -> None:
 
 def test_the_preview_warns_when_free_time_falls_under_50() -> None:
     # 37.5 h in a school month (September, month 33): 100 − 2 × 37.5 = 25, 1 evening.
-    low = preview(FULL, 32, CONFIG, "normal")
+    state = _started()
+    low = preview(FULL, 32, CONFIG, "normal", state)
     assert (low.evenings, low.evenings_text) == (1, "1 fri kveld i september")
     assert low.warning == (
         "Fritiden blir 25 i september. Under 50 gir det mer stress og mindre sosialt liv."
     )
     # In July there is no school: 85, no warning.
-    assert preview(FULL, 30, CONFIG, "normal").warning is None
-    assert preview(TEN, 3, CONFIG, "normal").warning is None
+    assert preview(FULL, 30, CONFIG, "normal", state).warning is None
+    assert preview(TEN, 3, CONFIG, "normal", state).warning is None
 
 
 def test_before_any_job_opens_it_says_when_the_next_does() -> None:

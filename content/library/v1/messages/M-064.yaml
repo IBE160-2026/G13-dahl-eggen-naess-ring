@@ -1,0 +1,11 @@
+# The employer's drawn extra-shift offer (FR-47, FR-55; Story 6.6): the hours a week it
+# adds, for how many months, and the month it starts. Taken only in the month it arrives.
+# Triggered by the `work` slice, outside the message cap and never carried. The figures are
+# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
+# group may polish.
+id: M-064
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Vi har mye å gjøre framover. Vil du ta {hours} ekstra i uka i {months} fra {start}?"
+arrival: {type: employer, answer: extra_shifts}

@@ -70,7 +70,9 @@ jobs:
         working-directory: backend
         run: uv run lint-imports --no-cache
 
-      # Fails on any schema error; FR-17's size gates warn while a library is unfrozen.
+      # The item check, the library gates and the seeded runs on each play library (Story
+      # 8.11). Fails on any schema error and on the open-option gate; the other gates warn
+      # while a library is unfrozen and fail once it is frozen, unless waived (AD-7).
       - name: Content check (FR-58, AD-7)
         working-directory: backend
         run: uv run python -m app.cli content check

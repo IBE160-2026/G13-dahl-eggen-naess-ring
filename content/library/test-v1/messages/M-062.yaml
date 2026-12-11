@@ -1,0 +1,11 @@
+# The employer's no to a request for more hours at rule 10's weekly limit (FR-47, FR-55;
+# Story 6.6): the weekly hours the player already has.
+# Triggered by the `work` slice, outside the message cap and never carried. The figures are
+# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
+# group may polish.
+id: M-062
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Du spurte om flere timer, men du jobber allerede {weekly} i uka. Mer enn det har du ikke lov til å jobbe."
+arrival: {type: employer, answer: hours_at_limit}

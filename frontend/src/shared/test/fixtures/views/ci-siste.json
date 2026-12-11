@@ -492,6 +492,10 @@
   },
   "job": {
     "current": null,
+    "dot": false,
+    "employer_offers": [],
+    "extra_shifts": null,
+    "hours": null,
     "next_text": null,
     "offers": [
       {
@@ -562,6 +566,9 @@
   },
   "nickname": "Mak",
   "no_effect_actions": [
+    "answer_work_offer",
+    "ask_hours",
+    "end_extra_shifts",
     "quit_job",
     "set_card_payment",
     "set_spending_level",

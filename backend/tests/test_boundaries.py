@@ -139,6 +139,10 @@ PLANTED: dict[str, list[tuple[str, str, str]]] = {
     "shared-no-slices": [
         ("app.shared.planted_slice", "app.features.account", "app.features"),
     ],
+    # The source is a module, not a package: the planting replaces it (Story 8.11).
+    "seeded-runs-no-slices": [
+        ("app.seeded_runs", "app.features.account", "app.features"),
+    ],
     "engine-no-shell": [
         *[
             (f"app.shared.engine.planted_shell_{_t.replace('.', '_')}", _t, _t)
@@ -154,6 +158,11 @@ PLANTED: dict[str, list[tuple[str, str, str]]] = {
         *[(f"app.features.account.engine.planted_{_t}", _t, _t) for _t in EXTERNAL_TARGETS],
     ],
 }
+
+
+# The contracts' source modules that are modules, not packages: a planting replaces the
+# module itself, so the report names it, not its package.
+SOURCE_MODULES = frozenset({"app.seeded_runs"})
 
 
 def _reported(planted_import: str, reported: str) -> str:
@@ -294,7 +303,7 @@ def test_each_planted_import_breaks_its_contract(planted: Path, contract: str) -
     for importer, planted_import, reported in PLANTED[contract]:
         # Reported per (source package, forbidden module); the baseline run shows
         # nothing else breaks the contract, so each report comes from a planting.
-        source = importer.rsplit(".", 1)[0]
+        source = importer if importer in SOURCE_MODULES else importer.rsplit(".", 1)[0]
         expected = f"{source} is not allowed to import {_reported(planted_import, reported)}:"
         assert expected in output, f"{expected!r} not reported by {contract}:\n{output}"
 

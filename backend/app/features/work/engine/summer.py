@@ -7,8 +7,9 @@ after it (19, 31 and 43), with config's `summer_job_hours` (120). It is stored a
 its July's income step has paid it, so next year's offer comes again.
 
 Rule 10's shared cap, in twelfths of an hour, never rounded: the job running in July is
-paid for `j` twelfths (its weekly hours × 52, at most 12 × the cap; Story 6.6's raised
-hours and extra shifts are prepared states until then), and the summer job gets
+paid for `j` twelfths (its weekly hours in July × 52, at most 12 × the cap; since Story
+6.6 the setting there plus the extra shifts running then, `hours.weekly_in`), and the
+summer job gets
 `s = max(min(hours × 12, 12 × cap − j), 0)`. Each pay is rounded on its own
 (`round_half_up(twelfths × rate / 12)`) and the two are added. `s = 0` cancels it.
 
@@ -24,7 +25,13 @@ from typing import cast
 
 from pydantic import BaseModel
 
-from app.features.work.engine.hours import MONTHS_PER_YEAR, monthly_cap, paid_twelfths, twelfths_pay
+from app.features.work.engine.hours import (
+    MONTHS_PER_YEAR,
+    monthly_cap,
+    paid_twelfths,
+    twelfths_pay,
+    weekly_in,
+)
 from app.features.work.engine.section import SummerJob, WorkSection
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import SUMMER_JOB, ConfigVersion, LifeGoal
@@ -45,9 +52,12 @@ def pending_summer(work: WorkSection) -> SummerJob | None:
 
 
 def job_twelfths(work: WorkSection, month: int, config: ConfigVersion) -> Decimal:
-    """The twelfths the job running in `month` is paid for, as it stands; 0 with none."""
+    """The twelfths the job running in `month` is paid for, as it stands (extra shifts
+    included); 0 with none."""
     job = next((job for job in work.jobs if job.runs_in(month)), None)
-    return paid_twelfths(job.weekly_hours, month, config) if job is not None else Decimal(0)
+    if job is None:
+        return Decimal(0)
+    return paid_twelfths(weekly_in(work, job, month, config), month, config)
 
 
 def room_beside(job: Decimal, month: int, config: ConfigVersion) -> Decimal:
