@@ -144,7 +144,10 @@ def test_careful_takes_the_first_part_time_job_when_it_holds_none() -> None:
 
 
 def test_careful_continues_with_a_job_or_no_part_time_job_to_take() -> None:
-    held = SimpleNamespace(current=SimpleNamespace(option="part_time_job"), offers=[])
+    # A job held: an open part-time offer is never taken again.
+    held = SimpleNamespace(
+        current=SimpleNamespace(option="part_time_job"), offers=[_offer("part_time_job")]
+    )
     assert CAREFUL(_view(job=held)) == {"type": "continue", "plan_version": 3}
     locked = SimpleNamespace(current=None, offers=[_offer("part_time_job", "Ikke ennå")])
     assert CAREFUL(_view(job=locked)) == {"type": "continue", "plan_version": 3}

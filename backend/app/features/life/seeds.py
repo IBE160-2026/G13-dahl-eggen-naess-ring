@@ -104,9 +104,12 @@ def careful_option(goal: LifeGoal, until_month: int) -> SeedRule:
     played as a careful player would, so the lives a sensor opens don't run out of money.
 
     In an event it picks the first option that isn't locked whose cost the current account
-    can pay (savings untouched), else the first that costs nothing (FR-17 guarantees one),
-    else the first that isn't locked. Holding no job, it takes the first part-time job
-    offered (never the full-time job) before it continues. Everything else is
+    alone can pay, else the first that costs nothing (FR-17 guarantees one), else the first
+    that isn't locked. A monthly cost is compared by one month's amount, the figure the
+    option shows, so the rule takes a subscription that fits this month; the replay's
+    ranges catch a content change that would tip a life below 0. Savings still cover a
+    bill the current account can't (FR-45). Holding no job, it takes the first part-time
+    job offered (never the full-time job) before it continues. Everything else is
     `first_free_option`'s.
     """
     first = first_free_option(goal, until_month)
