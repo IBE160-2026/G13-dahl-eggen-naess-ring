@@ -125,8 +125,8 @@ describe("the card offer", () => {
     const card = within(screen.getByRole("region", { name: OFFER.name }));
     expect(card.getByText(OFFER.teaching)).toBeInTheDocument();
     expect(card.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      `Grense${OFFER.limit_text}`,
-      `Rente per år${OFFER.rate_text}`,
+      `${OFFER.limit_label}${OFFER.limit_text}`,
+      `${OFFER.rate_label}${OFFER.rate_text}`,
       `${OFFER.cost_label}${OFFER.cost_text}`,
     ]);
     expect(card.getAllByRole("radio")).toHaveLength(3);

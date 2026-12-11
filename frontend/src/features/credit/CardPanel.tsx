@@ -45,7 +45,7 @@ export const USE_FIXED_LABEL = "Bruk fast beløp";
 export const EXTRA_HEADING = "Betal ekstra";
 export const EXTRA_LABEL = "Beløp å betale";
 export const PAY_LABEL = "Betal";
-/** Announced after a payment change, after the choice's title and the engine's line. */
+/** Announced after a card payment when the newest bank row isn't that payment. */
 export const PAID_MESSAGE = "Betalt på kortet.";
 
 type CreditPart = NonNullable<PlayerView["credit"]>;
@@ -86,6 +86,7 @@ export function CardPanel({ view, credit, pendingAction, offline, onSend }: Card
         offline={offline}
         headingId="bank-card"
         onSend={onSend}
+        onTaken={() => document.getElementById("bank-card")?.focus()}
       />
     );
   }
@@ -112,6 +113,9 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
   const [fixedError, setFixedError] = useState<string | null>(null);
   const [extraValue, setExtraValue] = useState("");
   const [extraError, setExtraError] = useState<string | null>(null);
+  const [overdueError, setOverdueError] = useState<string | null>(null);
+  // Which «Betal» sent the `pay_card` that is saving: the overdue one or «Betal ekstra».
+  const [paying, setPaying] = useState<"overdue" | "extra" | null>(null);
   const fixedField = useRef<HTMLInputElement>(null);
   const extraField = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -185,13 +189,23 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
   async function payOverdue() {
     if (saving || offline || card.overdue_locked_reason) return;
     const amount = card.overdue;
+    setOverdueError(null);
+    setPaying("overdue");
     const outcome = await send({ type: "pay_card", amount });
+    setPaying(null);
     if (outcome === "sent") {
       announcePaid(amount);
       requestAnimationFrame(() => heading.current?.focus());
       return;
     }
-    if (outcome === "refused") takeAmountRefusal(() => null);
+    if (outcome === "refused") {
+      // The amount moved on another device: say so here, the refused view's button follows.
+      const message = takeAmountRefusal(() => null);
+      if (message) {
+        setOverdueError(message);
+        announce(message);
+      }
+    }
   }
 
   async function payExtra(event: FormEvent) {
@@ -205,7 +219,9 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
     }
     setExtraError(null);
     const sent = extraValue;
+    setPaying("extra");
     const outcome = await send({ type: "pay_card", amount: parsed.amount });
+    setPaying(null);
     if (outcome === "sent") {
       setExtraValue((now) => (now === sent ? "" : now));
       announcePaid(parsed.amount);
@@ -229,8 +245,8 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
   }
 
   const fixedSaving = sending === "set_card_payment" && checked === "fixed";
-  const extraSaving = sending === "pay_card" && extraValue !== "";
-  const overdueSaving = sending === "pay_card" && !extraSaving;
+  const extraSaving = sending === "pay_card" && paying === "extra";
+  const overdueSaving = sending === "pay_card" && paying === "overdue";
 
   return (
     <section className={styles.card} aria-labelledby="bank-card">
@@ -270,6 +286,7 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
               {overdueSaving ? SAVING_MESSAGE : payOverdueLabel(card.overdue_text)}
             </Button>
           )}
+          {overdueError && <p className={styles.error}>{overdueError}</p>}
         </div>
       )}
 

@@ -600,16 +600,23 @@ class ConfigFigures(ContentModel):
 
     def _card_ok(self) -> None:
         """Story 7.1: the card's limit is NOK 5,000-10,000 (FR-26), its rates are shares
-        from 0 up to 1, and the minimum's floor and the fixed payment's step are 1 or more
-        (rule 5)."""
+        from 0 up to 1, and the minimum's floor is 1 or more and not above the limit (rule
+        5). The minimum's share is above a month's interest, so paying only the minimum
+        always pays the card off. The fixed payment's step is 100 kr, as the texts say («i
+        hele hundrelapper»), and the limit is a whole number of steps."""
         if not 5000 <= self.card_limit.value <= 10000:
             raise ValueError("card_limit must be 5000-10000 (FR-26)")
         for name in ("card_interest_rate", "card_minimum_rate"):
             if not 0 <= getattr(self, name).value < 1:
                 raise ValueError(f"{name} must be a share from 0 up to 1")
-        for name in ("card_minimum_floor", "card_fixed_step"):
-            if getattr(self, name).value < 1:
-                raise ValueError(f"{name} must be 1 or more")
+        if not 1 <= self.card_minimum_floor.value <= self.card_limit.value:
+            raise ValueError("card_minimum_floor must be 1 or more and not above card_limit")
+        if self.card_minimum_rate.value * 12 <= self.card_interest_rate.value:
+            raise ValueError("card_minimum_rate must be above a month's card interest")
+        if self.card_fixed_step.value != 100:
+            raise ValueError("card_fixed_step must be 100 (the texts say whole hundreds)")
+        if self.card_limit.value % self.card_fixed_step.value:
+            raise ValueError("card_limit must be a whole number of card_fixed_step")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value

@@ -386,8 +386,12 @@ export interface components {
             teaching: string;
             /** Limit */
             limit: number;
+            /** Limit Label */
+            limit_label: string;
             /** Limit Text */
             limit_text: string;
+            /** Rate Label */
+            rate_label: string;
             /** Rate Text */
             rate_text: string;
             /** Cost Label */

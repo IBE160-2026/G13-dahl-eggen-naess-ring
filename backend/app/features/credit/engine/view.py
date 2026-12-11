@@ -55,7 +55,7 @@ RANGE_HINT = "Fra {min} til {max}"
 FIXED_HINT = "Fra {min} til {max}, i hele hundrelapper"
 RANGE_ERROR = "Velg et beløp fra {min} til {max}."
 FIXED_ERROR = "Velg et beløp fra {min} til {max}, i hele hundrelapper."
-PAYOFF_TEXT = "{months}, {interest} i renter"
+PAYOFF_TEXT = "{months}, {total} i alt, {interest} i renter"
 LOCKED_ENDED = "Livet er ferdig, så du kan ikke gjøre endringer på kortet."
 LOCKED_SETUP = "Du kan få kredittkort når oppstarten er ferdig."
 LOCKED_LAST_MONTH = (
@@ -70,7 +70,7 @@ class PaymentChoiceView(BaseModel):
     title: str
     meaning: str
     # The minimum-only months and interest for the balance (the minimum's card only, and
-    # only with a balance): «13 måneder, 406 kr i renter». None otherwise.
+    # only with a balance): «13 måneder, 3 606 kr i alt, 406 kr i renter». None otherwise.
     figures: str | None
     # The choice in use (the card's); always false in the offer.
     current: bool
@@ -104,7 +104,10 @@ class CardOfferView(BaseModel):
     tip: str | None
     teaching: str
     limit: int
+    # «Grense» and «Rente per år» (library texts) with the limit and the yearly rate.
+    limit_label: str
     limit_text: str
+    rate_label: str
     rate_text: str
     # The label and the engine's figures of the minimum-only cost of a full limit.
     cost_label: str
@@ -168,9 +171,11 @@ def months_text(months: int) -> str:
 
 
 def payoff_text(payoff: Payoff) -> str:
-    """«13 måneder, 406 kr i renter»."""
+    """«13 måneder, 3 606 kr i alt, 406 kr i renter» (FR-26: the total and the interest)."""
     return PAYOFF_TEXT.format(
-        months=months_text(payoff.months), interest=format_kroner(payoff.interest)
+        months=months_text(payoff.months),
+        total=format_kroner(payoff.total),
+        interest=format_kroner(payoff.interest),
     )
 
 
@@ -233,7 +238,9 @@ def _offer(
         tip=item.tip if item is not None else None,
         teaching=_text(library, "teaching"),
         limit=limit,
+        limit_label=_text(library, "account.limit"),
         limit_text=format_kroner(limit),
+        rate_label=_text(library, "row.rate"),
         rate_text=format_percent(figures.card_interest_rate.value),
         cost_label=_text(library, "cost.full_limit"),
         cost_text=payoff_text(minimum_only(config, limit)),

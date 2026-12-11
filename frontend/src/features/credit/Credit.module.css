@@ -124,3 +124,9 @@
   color: var(--color-ink-muted);
   cursor: default;
 }
+
+/* A refused «Betal … nå» (an amount moved on another device). */
+.error {
+  color: var(--color-danger);
+  font-weight: 700;
+}

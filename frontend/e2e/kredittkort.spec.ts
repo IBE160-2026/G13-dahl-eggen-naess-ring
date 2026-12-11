@@ -141,7 +141,9 @@ test("at 18 with a steady wage the bank offers the card, and «Ta kortet» takes
   await expect(offer).toContainText(`10${NBSP}000${NBSP}kr`);
   await expect(offer).toContainText(`22,6${NBSP}%`);
   // The cost of a full limit paid only at the minimum (worked example 12, NFR-4).
-  await expect(offer).toContainText(`51 måneder, 5${NBSP}508${NBSP}kr i renter`);
+  await expect(offer).toContainText(
+    `51 måneder, 15${NBSP}508${NBSP}kr i alt, 5${NBSP}508${NBSP}kr i renter`,
+  );
   await expect(offer.getByRole("radio", { name: /Hele regningen/ })).toBeChecked();
   await checkEveryWidth(page);
 

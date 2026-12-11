@@ -21,6 +21,7 @@ from app.features.credit.engine.card import (
 )
 from app.features.credit.engine.rules import fixed_min, minimum, minimum_only, monthly_interest
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
+from app.features.credit.engine.view import LOCKED_LAST_MONTH, LOCKED_SETUP
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection
@@ -193,7 +194,7 @@ def test_the_fixed_amounts_lowest_value_rounds_the_minimum_up_to_a_step() -> Non
 # --- the bill -----------------------------------------------------------------------------
 
 
-def test_worked_example_7_minimum_on_3200() -> None:
+def test_the_minimum_on_3200() -> None:
     state = _with_card(_started(37, current=5000), 3200, MINIMUM)
     after = _continue(state)
     book = _book(after)
@@ -225,8 +226,8 @@ def test_full_payment_pays_the_balance_with_no_interest() -> None:
     assert [e.cause for e in _book(after).entries if e.cause in (INTEREST, BILL)] == [BILL]
 
 
-def test_full_payment_without_the_money_charges_interest_and_pays_what_it_can() -> None:
-    # Worked example 7b: 4 000 kr there, 6 000 owed: interest 113, pays 4 000.
+def test_worked_example_7_full_payment_without_the_money_pays_what_it_can() -> None:
+    # Worked example 7: 4 000 kr there, 6 000 owed: interest 113, pays 4 000.
     state = _with_card(_started(37, current=4000), 6000, FULL)
     after = _continue(state)
     bill = _credit(after).bills[-1]
@@ -374,7 +375,7 @@ def test_the_offer_from_18_shows_the_cost_of_a_full_limit() -> None:
     assert offer.limit == 10000
     assert offer.limit_text == f"10{NBSP}000{NBSP}kr"
     assert offer.rate_text == f"22,6{NBSP}%"
-    assert offer.cost_text == f"51 måneder, 5{NBSP}508{NBSP}kr i renter"
+    assert offer.cost_text == f"51 måneder, 15{NBSP}508{NBSP}kr i alt, 5{NBSP}508{NBSP}kr i renter"
     assert [c.mode for c in offer.choices] == ["full", "minimum", "fixed"]
     assert (offer.fixed.min, offer.fixed.max, offer.fixed.step) == (100, 10000, 100)
     assert offer.locked_reason is None
@@ -484,3 +485,57 @@ def test_an_extra_payment_above_the_balance_or_the_money_is_refused() -> None:
     poor = _with_card(_started(37, current=500), 3000, MINIMUM)
     assert _refused(poor, _pay(501)) == "amount_out_of_range"
     assert _book(_apply(poor, _pay(500))).card.amount == 2500
+
+
+def test_refusal_order_wrong_step_before_the_row_and_card_held_before_the_wage() -> None:
+    # The setup open in month 36: `wrong_step` before `invalid_option`.
+    assert _refused(_started(36, gift_done=False), _take()) == "wrong_step"
+    # A card held and no steady wage: `card_held` first.
+    held = _with_card(_started(37, wage=None), 0, MINIMUM)
+    assert _refused(held, _take()) == "card_held"
+    # `pay_card` and `set_card_payment` during the setup: `wrong_step` before `no_card`.
+    setup = _started(37, gift_done=False)
+    assert _refused(setup, _pay(100)) == "wrong_step"
+    assert _refused(setup, _set("full")) == "wrong_step"
+
+
+def test_a_null_or_missing_amount_is_a_validation_error() -> None:
+    for payment in ({"mode": "fixed"}, {"mode": "fixed", "amount": None}):
+        with pytest.raises(ValidationError):
+            TakeCardAction.model_validate({"type": "take_card", "payment": payment})
+    for body in ({"type": "pay_card"}, {"type": "pay_card", "amount": None}):
+        with pytest.raises(ValidationError):
+            PayCardAction.model_validate(body)
+
+
+def test_a_bill_that_pays_everything_never_misses() -> None:
+    # 250 overdue on a 300 kr balance: the minimum (300, cut to what is left) and the
+    # overdue amount ask for more than the card owes; paying all of it is no miss.
+    state = _with_card(_started(37, current=5000), 300, MINIMUM, overdue=250, missed=1)
+    after = _continue(state)
+    bill = _credit(after).bills[-1]
+    assert bill.paid == bill.balance + bill.interest
+    assert bill.missed is False
+    card = _credit(after).card
+    assert card is not None and (card.overdue, card.missed_months) == (0, 0)
+
+
+def test_the_view_shows_the_overdue_amount_and_locks_its_payment_without_money() -> None:
+    poor = _view(_with_card(_started(37, current=100), 3000, MINIMUM, overdue=200)).card
+    assert poor.overdue_label == "Kort overdue"
+    assert poor.overdue_text == f"200{NBSP}kr"
+    assert poor.overdue_locked_reason == "Kort locked.no_money"
+    rich = _view(_with_card(_started(37, current=5000), 3000, MINIMUM, overdue=200)).card
+    assert rich.overdue_locked_reason is None
+    broke = _view(_with_card(_started(37, current=0), 3000, MINIMUM)).card
+    assert broke.extra.locked_reason == "Kort locked.no_money"
+
+
+def test_the_view_locks_the_payment_choice_in_month_60_and_in_the_setup() -> None:
+    last = _view(_with_card(_started(60, current=5000), 3000, MINIMUM)).card
+    assert last.payment_locked_reason == LOCKED_LAST_MONTH
+    assert last.extra.locked_reason is None
+    setup = _view(_with_card(_started(37, current=5000, gift_done=False), 3000, MINIMUM)).card
+    assert setup.payment_locked_reason == LOCKED_SETUP
+    assert setup.extra.locked_reason == LOCKED_SETUP
+    assert _view(_started(37, gift_done=False)).offer.locked_reason == LOCKED_SETUP

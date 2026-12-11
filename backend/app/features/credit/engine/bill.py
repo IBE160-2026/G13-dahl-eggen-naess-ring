@@ -93,7 +93,9 @@ def apply_card_bill[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S
         paid = min(due, money)
         state = _pay(state, paid)
         old_paid = min(paid, card.overdue)
-        shortfall = max(least - (paid - old_paid), 0)
+        # A bill that pays the whole balance never misses, even when the overdue amount and
+        # the minimum together asked for more than was left on the card.
+        shortfall = 0 if paid >= after else max(least - (paid - old_paid), 0)
         overdue = min(card.overdue - old_paid + shortfall, after - paid)
         missed = shortfall > 0
         bill = CardBill(

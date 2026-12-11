@@ -246,45 +246,75 @@ def _act(state: BaseModel, shown: Any, action: dict[str, Any], seed: int) -> Bas
     return state
 
 
+def _nesten_18() -> tuple[SeedScenario, BaseModel]:
+    """«nesten-18» and its state in month 36."""
+    (scenario,) = [s for s in KERNEL.seed_scenarios if s.name == "nesten-18"]
+    state, _, _ = _replay(scenario)
+    assert state is not None
+    return scenario, state
+
+
+def _look(scenario: SeedScenario, state: BaseModel) -> Any:
+    content = _content()
+    library = seed_library(scenario, content)
+    versions = (library, content.libraries[library].manifest.config)
+    return view(state, content, KERNEL, nickname=scenario.nickname, start_versions=versions)
+
+
+def _onward(scenario: SeedScenario, state: BaseModel) -> BaseModel:
+    """The month's event answered with its first open option, then continue."""
+    shown = _look(scenario, state)
+    if shown.pending == "event":
+        free = [o.option for o in shown.event.options if not o.locked]
+        state = _act(state, shown, {"type": "event_choice", "option": free[0]}, scenario.seed)
+        shown = _look(scenario, state)
+    action = {"type": "continue", "plan_version": shown.plan_version}
+    return _act(state, shown, action, scenario.seed)
+
+
+def _card_offers(shown: Any) -> list[Any]:
+    return [r for r in shown.phone.rows if r.option and r.option.option == "credit_card"]
+
+
 def test_nesten_18_takes_the_card_at_18_and_pays_its_bills() -> None:
     """Story 7.1 (NFR-6): «nesten-18» stops in month 36 with a steady wage and no card. One
     continue opens month 37, where the bank offers the card unlocked (v1's item, «Ta
     kortet»); the card is taken paying the minimum, an extra payment can't be made with
-    nothing owed, and the next months' debt steps run with the totals holding."""
-    (scenario,) = [s for s in KERNEL.seed_scenarios if s.name == "nesten-18"]
-    state, shown, _ = _replay(scenario)
-    assert state is not None and shown.calendar.month == 36
+    nothing owed, and the next months' debt steps run with the totals holding. M-070, the
+    card's offer in month 39, is blocked once the card is held."""
+    scenario, state = _nesten_18()
+    shown = _look(scenario, state)
+    assert shown.calendar.month == 36
     assert shown.credit.offer is None and shown.credit.card is None
-    content = _content()
-    library = seed_library(scenario, content)
-    versions = (library, content.libraries[library].manifest.config)
-
-    def look(state: BaseModel) -> Any:
-        return view(state, content, KERNEL, nickname="Emil", start_versions=versions)
-
-    def onward(state: BaseModel) -> BaseModel:
-        shown = look(state)
-        if shown.pending == "event":
-            free = [o.option for o in shown.event.options if not o.locked]
-            state = _act(state, shown, {"type": "event_choice", "option": free[0]}, scenario.seed)
-            shown = look(state)
-        action = {"type": "continue", "plan_version": shown.plan_version}
-        return _act(state, shown, action, scenario.seed)
-
-    state = onward(state)
-    shown = look(state)
+    state = _onward(scenario, state)
+    shown = _look(scenario, state)
     assert shown.calendar.month == 37
     offer = shown.credit.offer
     assert offer is not None and offer.locked_reason is None
     assert offer.action_label == "Ta kortet"
-    assert offer.cost_text == f"51 måneder, 5{NBSP}508{NBSP}kr i renter"
-    state = _act(state, shown, {"type": "take_card", "payment": {"mode": "minimum"}}, scenario.seed)
-    shown = look(state)
-    card = shown.credit.card
+    assert offer.cost_text == f"51 måneder, 15{NBSP}508{NBSP}kr i alt, 5{NBSP}508{NBSP}kr i renter"
+    action = {"type": "take_card", "payment": {"mode": "minimum"}}
+    state = _act(state, shown, action, scenario.seed)
+    card = _look(scenario, state).credit.card
     assert card is not None and card.balance == 0
     assert card.extra.locked_reason == "Du skylder ingenting på kortet."
     for _ in range(3):
-        state = onward(state)
-    assert look(state).calendar.month == 40
+        state = _onward(scenario, state)
+    shown = _look(scenario, state)
+    assert shown.calendar.month == 40
+    assert _card_offers(shown) == []
     # Nothing was bought on the card (card use is Story 7.2), so no bill was due.
     assert section(state, LedgerSection).card.amount == 0
+
+
+def test_without_a_card_m070_brings_the_offer_in_month_39() -> None:
+    """Story 7.1's AC: in month 39 the bank's M-070 arrives with the card as its open
+    option, and the thread's answer (the `credit` offer) is there unlocked."""
+    scenario, state = _nesten_18()
+    for _ in range(3):
+        state = _onward(scenario, state)
+    shown = _look(scenario, state)
+    assert shown.calendar.month == 39
+    (row,) = _card_offers(shown)
+    assert (row.kind, row.month) == ("offer", 39)
+    assert shown.credit.offer is not None and shown.credit.offer.locked_reason is None

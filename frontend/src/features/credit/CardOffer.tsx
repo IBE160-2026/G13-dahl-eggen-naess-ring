@@ -27,8 +27,6 @@ import { PAYMENT_HEADING, PaymentChoices, type PaymentMode } from "./PaymentChoi
 import { takeAmountRefusal } from "./refusal";
 import { Stepper } from "./Stepper";
 
-export const LIMIT_LABEL = "Grense";
-export const RATE_LABEL = "Rente per år";
 export const FIXED_LABEL = "Fast beløp hver måned";
 /** Announced after the card is taken. */
 export const TAKEN_MESSAGE = "Du har fått kredittkort.";
@@ -120,11 +118,11 @@ export function CardOffer({
       <p className={styles.text}>{offer.teaching}</p>
       <ul className={styles.rows}>
         <li className={styles.row}>
-          <span>{LIMIT_LABEL}</span>
+          <span>{offer.limit_label}</span>
           <span className={styles.value}>{offer.limit_text}</span>
         </li>
         <li className={styles.row}>
-          <span>{RATE_LABEL}</span>
+          <span>{offer.rate_label}</span>
           <span className={styles.value}>{offer.rate_text}</span>
         </li>
         <li className={styles.row}>

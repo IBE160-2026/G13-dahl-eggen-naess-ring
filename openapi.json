@@ -1075,9 +1075,17 @@
             "type": "integer",
             "title": "Limit"
           },
+          "limit_label": {
+            "type": "string",
+            "title": "Limit Label"
+          },
           "limit_text": {
             "type": "string",
             "title": "Limit Text"
+          },
+          "rate_label": {
+            "type": "string",
+            "title": "Rate Label"
           },
           "rate_text": {
             "type": "string",
@@ -1124,7 +1132,9 @@
           "tip",
           "teaching",
           "limit",
+          "limit_label",
           "limit_text",
+          "rate_label",
           "rate_text",
           "cost_label",
           "cost_text",
