@@ -2010,6 +2010,8 @@ So that I can earn a bit more when I choose to (FR-47).
 **When** the next income step runs
 **Then** the placed shifts are paid as stored, since the job lasts to the end of the month (FR-47, Story 6.3), with a test (#123)
 
+**As built (2026-12-11, spec 6.7):** the extension point is a month step, not a selection proposer: `work`'s income-slot step `one_off_shifts` (order 30) draws the month's shifts through the draw store (`one_off_shift:<slot>`, AD-6) and stores them in `work.shift_offers`, as Story 6.6 draws the extra-shift chance, so the kernel's selection step stays as it is (one-off shifts have no FR-55 cap or carry). The shifts are the config's `one_off_shifts` (`stocktaking` 6.5 t, `evening_shift` 4 t, `restocking` 4 t, `campaign_shift` 5 t from 16; two a month), named by `work` texts `shift.<id>` (T-482-T-485), not a `library/shifts/` folder, since the content loader is shared. `place_shift{shift, slot?, plan_version}` places one (refused `invalid_option` when it isn't offered, the evenings are full or its hours pass the cap), `remove_activity` removes it, and the next income step pays it under the system cause `one_off_shift` (T-480, T-481) with the month's wage. The signed pay shows as «+906 kr lønn i januar». A placed shift writes no choice record, so «linked to the shift as its cause» is the system cause for now (`deferred-work.md`). /jobb's «Til planen» opens /plan#jobb with the Jobb filter pressed; the e2e is `frontend/e2e/one-off-shifts.spec.ts`.
+
 ## Epic 7: Kort, lån og kriser
 
 A player can take a credit card and a consumer loan, borrow from family, gets the card warning, and handles crisis months with up to three steps and a payment plan.

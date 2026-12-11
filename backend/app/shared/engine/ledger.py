@@ -166,6 +166,8 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "unexpected_expense",
         "wage",
         "tax",
+        # Story 6.7: a one-off shift's pay, paid with the wage the month after it.
+        "one_off_shift",
         # Story 7.1: the card's interest, the bill the debt step pays, and an extra
         # payment (rule 5).
         "card_interest",

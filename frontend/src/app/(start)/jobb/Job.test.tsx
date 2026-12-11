@@ -723,6 +723,50 @@ describe("/mobil/[id], an employer offer's thread (Story 6.6)", () => {
   });
 });
 
+describe("/jobb, one-off shifts (Story 6.7)", () => {
+  const SHIFTS_VIEW: PlayerView = {
+    ...HELD_VIEW,
+    job: {
+      ...HELD,
+      shifts: {
+        heading: "Vakter du kan ta i april",
+        items: [
+          {
+            id: "evening_shift",
+            title: "Kveldsvakt",
+            meta: "4 t · +546\u00a0kr lønn i mai",
+            placed: false,
+          },
+          {
+            id: "stocktaking",
+            title: "Varetelling",
+            meta: "6,5 t · +887\u00a0kr lønn i mai",
+            placed: true,
+          },
+        ],
+      },
+    },
+  };
+
+  it("lists the month's shifts with «Til planen» to /plan#jobb, or «I planen» once placed", async () => {
+    await showJob(SHIFTS_VIEW);
+    const shifts = screen.getByRole("region", { name: "Vakter du kan ta i april" });
+    const rows = within(shifts).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(`Kveldsvakt${plain("4 t · +546\u00a0kr lønn i mai")}`);
+    const link = within(rows[0]).getByRole("link", { name: "Til planen" });
+    expect(link).toHaveAttribute("href", "/plan#jobb");
+    expect(link).toHaveAccessibleDescription("Kveldsvakt");
+    expect(within(rows[1]).getByText("I planen")).toBeInTheDocument();
+    expect(within(rows[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("shows no shifts section without shifts this month", async () => {
+    await showJob(HELD_VIEW);
+    expect(screen.queryByRole("region", { name: /^Vakter du kan ta/ })).toBeNull();
+  });
+});
+
 describe("/jobb, «Forenklet» (Story 9.3)", () => {
   it("shows D12 first once the part-time job has opened, then D2 with D12 behind the (i)", async () => {
     await showJob();

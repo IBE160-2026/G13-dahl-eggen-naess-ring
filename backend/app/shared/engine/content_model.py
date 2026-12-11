@@ -263,6 +263,8 @@ MOPED_BUY_OPTION, MOPED_SELL_OPTION, MOPED_GIFT_OPTION = 0, 1, 2
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
 GRUNNSKOLE_LAST = 18
+# The player's age in whole years in month 18, grunnskole's last (Story 6.7).
+GRUNNSKOLE_LAST_AGE = 16
 
 
 class UnlockRow(ContentModel):
@@ -323,6 +325,37 @@ class HourlyWageRate(ContentModel):
         if self.rate != self.rate.quantize(Decimal("0.01")):
             raise ValueError("an hourly rate must be in whole øre, at most two decimals")
         return self
+
+
+# Story 6.7: the employer's one-off shifts (FR-47, PRD addendum «One-off shift schema»), by
+# id, as the jobs are by option: their hours and ages are config (`one_off_shifts`), their
+# names `work` texts `shift.<id>`. A shift isn't in `library/shifts/` because that folder
+# needs the loader and the content check (`shared/content`), which Story 6.7 left alone.
+ShiftId = Literal["stocktaking", "evening_shift", "restocking", "campaign_shift"]
+SHIFT_IDS: tuple[ShiftId, ...] = get_args(ShiftId)
+
+
+class OneOffShift(ContentModel):
+    """One of the employer's one-off shifts (Story 6.7): its id, its hours as a quoted
+    decimal (above 0, at most two decimals), and the ages in whole years it is offered at,
+    `from_age` to `to_age`, within 15-19."""
+
+    id: ShiftId
+    hours: Rate
+    from_age: int
+    to_age: int
+
+    @model_validator(mode="after")
+    def _in_range(self) -> Self:
+        if not FIRST_AGE <= self.from_age <= self.to_age <= LAST_AGE:
+            raise ValueError("a one-off shift's ages must be 15-19, from_age <= to_age")
+        if self.hours <= 0 or self.hours != self.hours.quantize(Decimal("0.01")):
+            raise ValueError("a one-off shift's hours must be above 0, at most two decimals")
+        return self
+
+    def offered_at(self, age: int) -> bool:
+        """Whether the shift is offered at `age` (whole years)."""
+        return self.from_age <= age <= self.to_age
 
 
 class AgeRate(ContentModel):
@@ -455,6 +488,10 @@ class ConfigFigures(ContentModel):
     extra_shift_hours: Figure[Rate]
     extra_shift_months: Figure[int]
     extra_shift_chance: Figure[Rate]
+    # One-off shifts (FR-47, Story 6.7; Rule Set «One-off shifts», worked example 29): the
+    # employer's shifts (id, hours, ages), and how many are offered a month (up to 2).
+    one_off_shifts: Figure[list[OneOffShift]]
+    one_off_shifts_per_month: Figure[int]
     # Tax (rule 3, FR-21, Story 6.5; Rule Set «Tax 2026», Skatteetaten satser 2026):
     # trygdeavgift's rate by age and its lower limit, above which it is never more than
     # `trygdeavgift_cap_rate` of the income over the limit; the minstefradrag's share and
@@ -654,6 +691,23 @@ class ConfigFigures(ContentModel):
             raise ValueError("extra_shift_months must be 1 or more")
         if not 0 <= self.extra_shift_chance.value <= 1:
             raise ValueError("extra_shift_chance must be a share from 0 to 1")
+        self._shifts_ok()
+
+    def _shifts_ok(self) -> None:
+        """Story 6.7: the one-off shifts have distinct ids, and each fits alone under rule
+        10's monthly cap at every age it is offered at (the grunnskole cap, the smaller, for
+        a shift offered at 15 or 16: grunnskole ends at 16 in month 18); at least one is
+        offered a month."""
+        ids = [shift.id for shift in self.one_off_shifts.value]
+        if len(ids) != len(set(ids)):
+            raise ValueError("one_off_shifts needs distinct ids")
+        school, limit = self.weekly_hours_limit_school.value, self.weekly_hours_limit.value
+        for shift in self.one_off_shifts.value:
+            weekly = school if shift.from_age <= GRUNNSKOLE_LAST_AGE else limit
+            if shift.hours > weekly * 52 // 12:
+                raise ValueError(f"one_off_shifts: {shift.id} is over the monthly cap")
+        if self.one_off_shifts_per_month.value < 1:
+            raise ValueError("one_off_shifts_per_month must be 1 or more")
 
     def _tax_ok(self) -> None:
         """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
@@ -1976,6 +2030,8 @@ WORK_TEXT_KEYS: tuple[str, ...] = (
     *(f"workplace.{option}" for option in WORK_OPTIONS),
     *(f"role.{option}" for option in WORK_OPTIONS),
     "chip.wage",
+    # Story 6.7: each one-off shift's name.
+    *(f"shift.{id}" for id in SHIFT_IDS),
 )
 # Tax (Story 6.5, rule 3), each with the placeholders its view fills: the year end's line
 # (the year's tax and wages; wages at or under the trygdeavgift's lower limit, which it

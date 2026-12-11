@@ -386,6 +386,30 @@ extra_shift_chance:
   seen: 2026-12-11
   status: tuning
 
+# --- one-off shifts (rule 10, FR-47, Story 6.7) ---------------------------------------
+# The employer's one-off shifts, offered while a job runs: up to `one_off_shifts_per_month`
+# are drawn each month (none in month 60) among those offered at the player's age. Hours
+# are quoted decimals; ages are whole years, from_age to to_age. Names are `work` texts
+# `shift.<id>`.
+
+one_off_shifts:
+  value:
+    - {id: campaign_shift, hours: "5", from_age: 16, to_age: 19}
+    - {id: evening_shift, hours: "4", from_age: 15, to_age: 19}
+    - {id: restocking, hours: "4", from_age: 15, to_age: 19}
+    - {id: stocktaking, hours: "6.5", from_age: 15, to_age: 19}
+  rule_set_row: One-off shifts
+  source: "Game design (PRD FR-47 and the one-off shift schema in the PRD addendum; Rule Set worked example 29: «Varetelling» 6.5 h and two 4 h shifts); the other length is a tuning value"
+  seen: 2026-12-11
+  status: tuning
+
+one_off_shifts_per_month:
+  value: 2
+  rule_set_row: One-off shifts
+  source: "Game design (PRD FR-47, Rule Set «One-off shifts»: up to 2 offered a month to a player with a job)"
+  seen: 2026-12-11
+  status: tuning
+
 # --- the credit card (rule 5, FR-26, Story 7.1) --------------------------------------
 # The limit is copied onto the card when it is taken, so it stays fixed for the
 # playthrough. Each bill not paid in full charges balance × rate / 12 first; the minimum is

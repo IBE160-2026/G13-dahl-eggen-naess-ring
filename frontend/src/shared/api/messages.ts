@@ -112,9 +112,13 @@ export const PICK_IN_LIST = "Velg i lista →";
 export const ADD_LIST_HEADING = "Legg til en aktivitet";
 export const LEISURE_FILTER = "Fritid";
 export const WORK_FILTER = "Jobb";
-/** The Jobb filter until one-off shifts come (Story 6.7). */
+/** The Jobb filter with no job, or a job and no one-off shifts this month (Story 6.7). */
 export const NO_JOB_YET = "Du har ingen jobb ennå.";
 export const NO_SHIFTS = "Ingen vakter denne måneden.";
+/** A one-off shift in /jobb (Story 6.7): the link that opens Plan with Jobb chosen, and the
+ *  chip once it is placed (DESIGN «One-off shift row»). */
+export const TO_PLAN_LABEL = "Til planen";
+export const IN_PLAN_LABEL = "I planen";
 /** A placed activity's mark in the add list. */
 export const PLACED_LABEL = "Planlagt";
 /** The round × on a filled evening: «Fjern Kafé med en venn fra Kveld 1». */
