@@ -430,10 +430,10 @@ crisis_debt_floor:
   seen: 2026-12-11
   status: tuning
 
-debt_wage_multiplier:
+debt_and_loan_multiplier:
   value: 3
   rule_set_row: Debt and loan multiplier
-  source: "Game design, rule 8 (Rule Set v1 «Debt and loan multiplier»: 3 × the 3-month average wage; PRD FR-25)"
+  source: "Game design, rule 8 and rule 4 (Rule Set v1 «Debt and loan multiplier»: 3 × the 3-month average wage, for the rule 8 debt trigger and the consumer-loan cap; PRD FR-25, worked example 13). One figure for both (#433)"
   seen: 2026-12-11
   status: tuning
 
@@ -538,13 +538,6 @@ consumer_loan_step:
   value: 1000
   rule_set_row: "None: Rule Set rule 4, the loan amount's step"
   source: "Rule Set rule 4 and PRD FR-25: the cap is rounded down to NOK 1,000 and the amount picked in NOK 1,000 steps (worked example 13)"
-  seen: 2026-12-11
-  status: settled
-
-consumer_loan_cap_multiplier:
-  value: 3
-  rule_set_row: "None: Rule Set rule 4, the consumer loan's cap"
-  source: "Rule Set rule 4 and PRD FR-25: up to 3 × the average monthly wage of the last three months, less other debt but family loans (worked example 13)"
   seen: 2026-12-11
   status: settled
 
