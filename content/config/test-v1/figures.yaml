@@ -941,6 +941,20 @@ gift_moped_chance:
   seen: 2026-12-11
   status: tuning
 
+cost_car_fuel:
+  value: 658
+  rule_set_row: Moped and car fuel use
+  source: "Car, when the player borrows the parents' car: 6.0 l/100 km × 531 km a month = 31.9 l (NOK 658 a month); fuel use from Spritmonitor owner logs and Statens vegvesen (2026-08-17), distance from TØI 2138/2026 (838 million km a year by 18-19-year-old drivers, RVU 2021-2024) and SSB table 07459 (131,429 people aged 18-19, 2024): 6,376 km a year each, re-read 2026-11-29 (#43). Charged each borrowed month on top of the ticket or the moped (Story 8.5, FR-30)"
+  seen: 2026-11-29
+  status: partly_sourced
+
+car_licence_gift_chance:
+  value: "0.50"
+  rule_set_row: Car licence gift chance
+  source: "Game design, tuning [ASSUMPTION] (PRD OQ-8): the chance the family gives the car licence when its FR-18 row opens (month 37, at 18), drawn once and stored; without it M-180 offers the paid licence (Story 8.5, FR-30); on the cut list (PRD §4.4)"
+  seen: 2026-12-11
+  status: tuning
+
 check_min_invitations_per_year:
   value: 6
   rule_set_row: "None: content check minimum, PRD FR-17 (invitations per in-game year)"

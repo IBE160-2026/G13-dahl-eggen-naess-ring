@@ -61,6 +61,9 @@
 // Story 9.4: «Hva kommer neste måned» (`UpcomingCosts`, the `explain` part's next-month costs)
 // after `credit`'s panels (the card, then Story 7.4's family loan), a closed row that opens in
 // place.
+// Story 8.5: the parents' car (`belongings`' `CarPanel`) after «Kan kjøpes eller selges»
+// while the car licence is held, with «Lån bilen» / «Slutt å låne» (`borrow_car`, from next
+// month); while it saves, its pill says why the bank's controls are locked.
 // Story 7.5: the crisis check (`CrisisBand`, UX-DR26) on top, under the heading row: the
 // engine's status after the planned payments, «Ingen krise på vei» or what would start a
 // crisis month. Paying what is overdue on the card moves focus to it.
@@ -91,6 +94,7 @@ import {
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot, type PageSession } from "@/shared/api/store";
+import { CAR_BUTTON_ID, CarPanel } from "@/features/belongings/CarPanel";
 import { SELL_BUTTON_ID } from "@/features/belongings/OwnedMoped";
 import { AccountRow, accountListClass } from "@/shared/ui/AccountRow/AccountRow";
 import { AmountField, parseAmount } from "@/shared/ui/AmountField/AmountField";
@@ -200,6 +204,7 @@ export function Bank({
   // A spending level, a cost stop or an option saving: the transfer's «Flytt» doesn't read
   // «Lagrer …».
   const selling = pendingAction?.action.type === "sell_moped";
+  const borrowing = pendingAction?.action.type === "borrow_car";
   const otherSaving =
     pendingAction?.action.type === "set_spending_level" ||
     pendingAction?.action.type === "stop_cost" ||
@@ -208,7 +213,8 @@ export function Bank({
     pendingAction?.action.type === "set_card_payment" ||
     pendingAction?.action.type === "pay_card" ||
     pendingAction?.action.type === "buy_moped" ||
-    selling;
+    selling ||
+    borrowing;
   const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
   const locked = direction.locked_reason;
   const withdraw = bank.bsu_withdraw;
@@ -218,9 +224,11 @@ export function Bank({
     ? WITHDRAW_BUTTON_ID
     : selling
       ? SELL_BUTTON_ID
-      : otherSaving
-        ? undefined
-        : SAVING_BUTTON_ID;
+      : borrowing
+        ? CAR_BUTTON_ID
+        : otherSaving
+          ? undefined
+          : SAVING_BUTTON_ID;
   const moveSaving = saving && !withdrawing && !otherSaving;
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
@@ -564,6 +572,16 @@ export function Bank({
         stillTrying={stillTrying}
         onEmptied={() => monthHeading.current?.focus()}
       />
+
+      {view.belongings?.car && (
+        <CarPanel
+          view={view}
+          car={view.belongings.car}
+          pendingAction={pendingAction}
+          offline={offline}
+          savingId={savingId}
+        />
+      )}
 
       <section className={styles.card} aria-labelledby="bank-month">
         <h2 id="bank-month" ref={monthHeading} tabIndex={-1} className={styles.heading}>

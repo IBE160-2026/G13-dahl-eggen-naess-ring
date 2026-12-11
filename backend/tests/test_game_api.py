@@ -35,6 +35,7 @@ from tests.content_fixtures import EFFECTS, Tree
 from tests.helpers import (
     add_arrived,
     avatar_body,
+    borrow_car_body,
     bsu_deposit_body,
     bsu_withdraw_body,
     buy_moped_body,
@@ -42,6 +43,7 @@ from tests.helpers import (
     end_early_body,
     event_body,
     gift_body,
+    give_car_licence,
     plan_body,
     prepare_event,
     quit_job_body,
@@ -1720,6 +1722,13 @@ def _valid_take_gift_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]
     return take_gift_moped_body(state["playthrough_id"], month=13)
 
 
+def _valid_borrow_car(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 8.5: borrowing the car from next month, with the car licence stored."""
+    state = _month_13_with_money(client, sql)
+    give_car_licence(sql, state["playthrough_id"], 13)
+    return borrow_car_body(state["playthrough_id"], True, month=13)
+
+
 def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     """A life past the gift (Story 4.6: end early is refused during setup)."""
     gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
@@ -1950,6 +1959,7 @@ VALID_ACTIONS = {
     "buy_moped": _valid_buy_moped,
     "sell_moped": _valid_sell_moped,
     "take_gift_moped": _valid_take_gift_moped,
+    "borrow_car": _valid_borrow_car,
     "end_early": _valid_end_early,
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,

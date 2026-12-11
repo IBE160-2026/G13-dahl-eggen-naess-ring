@@ -1523,6 +1523,34 @@ def test_a_drawn_offer_is_kind_offer(tree: Tree) -> None:
     assert "kind offer and arrival drawn_offer do" in errors[0]
 
 
+def _family_gift(id: str) -> dict[str, Any]:
+    """A family's gift (Story 8.5), the car licence's."""
+    arrival = {"type": "family_gift", "gift": "car_licence"}
+    return message(id, "Hei {nickname}, du får billappen.", arrival) | {"kind": "offer"}
+
+
+def test_a_family_gift_loads_as_an_offer(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _family_gift("M-007")
+    assert errors_of(tree) == []
+
+
+def test_a_family_gift_is_kind_offer(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _family_gift("M-007") | {"kind": "info"}
+    errors = errors_of(tree)
+    assert len(errors) == 1
+    assert "kind offer and arrival employer or family_gift" in errors[0]
+
+
+def test_two_family_gifts_of_one_kind_fail(tree: Tree) -> None:
+    """Story 8.5: at most one message per family-gift kind."""
+    tree.library["messages"]["M-007"] = _family_gift("M-007")
+    tree.library["messages"]["M-008"] = _family_gift("M-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: family_gift car_licence: needs at most one message, found 2 "
+        "(M-007, M-008)"
+    ]
+
+
 def test_a_gift_drawn_offer_needs_the_moped_item(tree: Tree) -> None:
     """Story 8.4 (review of #405): the gift card reads the item `moped`'s condition and
     texts, so a library with the gift's drawn offer and no `moped` item fails."""

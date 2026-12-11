@@ -21,12 +21,20 @@ moped item's tip, the value («Verdi 11 645 kr»), its status (`available`, `tak
 `expired`, `blocked`) with the status's line (none while available: «Du tok imot
 mopeden.», «Tilbudet varte ut <måned>.», «Du har allerede en moped.» or the item's unmet
 condition), «Ta imot», and `locked` (not available, or the player can't act now).
+
+Story 8.5: `car` is the parents' car with the car licence held, else None: its name and
+description, the fuel a borrowed month costs, whether it is borrowed now and next month,
+the line saying so («Du låner bilen.» / «Du låner ikke bilen nå.»), the month a pick applies
+from («Du låner bilen fra <måned>.» / «Du slutter å låne bilen fra <måned>.»), the one
+button («Lån bilen» / «Slutt å låne») with what it sends, `locked` (the player can't act
+now) and month 60's `locked_reason` («Siste måned …»), when a pick has no month left.
 """
 
 from collections.abc import Mapping
 
 from pydantic import BaseModel
 
+from app.features.belongings.engine.car import car_fuel, car_state
 from app.features.belongings.engine.moped import (
     MOPED_MODELS,
     GiftStatus,
@@ -47,7 +55,7 @@ from app.features.belongings.engine.section import MopedModel
 from app.shared.engine.content_model import MOPED_OPTION, LibraryVersion, UnlockOption
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_month, render
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import TEASER_AGE
 
 BELONGINGS_TEXTS = "belongings"
@@ -132,15 +140,45 @@ class GiftMopedView(BaseModel):
     locked: bool
 
 
+class CarView(BaseModel):
+    """The parents' car in the bank (Story 8.5, FR-30), with the car licence held."""
+
+    # «Bilen til mamma og pappa», and its description.
+    name: str
+    description: str
+    # «Bensin i måneden», and a borrowed month's fuel in kroner and as text.
+    fuel_label: str
+    fuel: int
+    fuel_text: str
+    # Borrowed in the open month (`borrows_car`), and next month (a pick applied).
+    borrowing: bool
+    next_borrowing: bool
+    # «Du låner bilen.» or «Du låner ikke bilen nå.»: the open month's state.
+    status_text: str
+    # «Du låner bilen fra <måned>.» or «Du slutter å låne bilen fra <måned>.» while a pick
+    # changes next month; None otherwise.
+    change_text: str | None
+    # «Lån bilen» or «Slutt å låne», and the `borrow` it sends (the opposite of next month's
+    # state, so a second press undoes a pick).
+    action_label: str
+    action_borrow: bool
+    # The button can't send now: the setup is open, the life isn't active, or it is month 60.
+    locked: bool
+    # Why, in month 60: «Siste måned. Endringer her gjelder fra neste måned, …»; else None.
+    locked_reason: str | None
+
+
 class BelongingsPart(BaseModel):
-    """The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift
-    moped's card (Story 8.4)."""
+    """The moped in the bank (Story 8.3): the buy rows and the moped owned; the gift
+    moped's card (Story 8.4); and the parents' car (Story 8.5)."""
 
     # Used first, then new; empty while a moped is owned.
     moped_offers: list[MopedOfferView]
     moped: OwnedMopedView | None
     # Null until the gift moped's offer has arrived.
     gift: GiftMopedView | None = None
+    # Null without the car licence.
+    car: CarView | None = None
 
 
 def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = None) -> str:
@@ -265,8 +303,40 @@ def _gift(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> GiftM
     )
 
 
+def _car(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> CarView | None:
+    assert vctx.config is not None
+    shown = car_state(state)
+    if shown is None:
+        return None
+    month = section(state, GameCore).current_month
+    fuel = car_fuel(vctx.config)
+    change_text = None
+    if shown.changing:
+        when = format_month(
+            month + 1, open_month=month, start_year=vctx.config.figures.start_year.value
+        )
+        key = "car.starting" if shown.next else "car.stopping"
+        change_text = _text(library, key, {"month": when})
+    last = month >= LAST_MONTH
+    return CarView(
+        name=_text(library, "car.name"),
+        description=_text(library, "car.description"),
+        fuel_label=_text(library, "car.fuel"),
+        fuel=fuel,
+        fuel_text=format_kroner(fuel),
+        borrowing=shown.borrowing,
+        next_borrowing=shown.next,
+        status_text=_text(library, "car.on" if shown.borrowing else "car.off"),
+        change_text=change_text,
+        action_label=_text(library, "car.stop" if shown.next else "car.start"),
+        action_borrow=not shown.next,
+        locked=not can_act(state, vctx.facts) or last,
+        locked_reason=_text(library, "car.last_month") if last else None,
+    )
+
+
 def build_belongings(vctx: ViewContext) -> BelongingsPart | None:
-    """The moped in the bank and the gift card; null with no playthrough."""
+    """The moped in the bank, the gift card and the car; null with no playthrough."""
     state, library = vctx.state, vctx.content
     if state is None or library is None or vctx.config is None:
         return None
@@ -274,4 +344,5 @@ def build_belongings(vctx: ViewContext) -> BelongingsPart | None:
         moped_offers=_offers(vctx, state, library),
         moped=_owned(vctx, state, library),
         gift=_gift(vctx, state, library),
+        car=_car(vctx, state, library),
     )

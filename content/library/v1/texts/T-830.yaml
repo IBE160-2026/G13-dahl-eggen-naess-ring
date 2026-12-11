@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): next month's fuel in «Hva kommer neste måned»
+# (FR-57); the kroner are a view field beside it. A draft the group may polish.
+id: T-830
+version: 1
+kind: belongings
+key: upcoming.car_fuel
+placeholders: []
+text: "Bensin til bilen"

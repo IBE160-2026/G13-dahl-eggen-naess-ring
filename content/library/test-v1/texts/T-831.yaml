@@ -1,0 +1,8 @@
+# Story 8.5: «Hvorfor?»: the rule behind the car's fuel (system cause `car_fuel`, FR-30). No
+# amount: the entry shows it. A draft the group may polish.
+id: T-831
+version: 1
+kind: explain
+key: system.car_fuel
+placeholders: []
+text: "Når du låner bilen til mamma og pappa, betaler du bensinen selv. Den trekkes hver måned du låner bilen, fra kortet hvis du bruker det, ellers fra brukskontoen, og sparekontoen dekker resten."

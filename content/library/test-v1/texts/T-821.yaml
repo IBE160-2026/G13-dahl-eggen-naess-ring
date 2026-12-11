@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the car's description. A draft the group may
+# polish.
+id: T-821
+version: 1
+kind: belongings
+key: car.description
+placeholders: []
+text: "Du betaler bensinen selv når du låner bilen. Den kommer i tillegg til bussbilletten eller mopeden."

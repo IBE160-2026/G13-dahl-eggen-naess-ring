@@ -188,6 +188,10 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         # payoff (rule 4, FR-25, FR-45). Its payout is the choice that took it.
         "consumer_loan_interest",
         "consumer_loan",
+        # Story 8.5: the fuel for each month the player borrows the parents' car (FR-30),
+        # charged by row `always`, on the card first while card use is on. Borrowing is no
+        # choice record (it needs no item), so the fuel books under its own rule.
+        "car_fuel",
     }
 )
 

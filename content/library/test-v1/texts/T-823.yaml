@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the open month's state while the car is borrowed.
+# A draft the group may polish.
+id: T-823
+version: 1
+kind: belongings
+key: car.on
+placeholders: []
+text: "Du låner bilen."

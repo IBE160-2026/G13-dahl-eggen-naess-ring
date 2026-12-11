@@ -498,7 +498,14 @@ def test_the_slice_registers_the_actions_the_cost_step_the_fact_and_the_part() -
         "buy_moped",
         "sell_moped",
         "take_gift_moped",
+        # Story 8.5.
+        "borrow_car",
     }
-    assert [(s.owner, s.order) for s in KERNEL.slot_steps("fixed_costs")] == [("belongings", 20)]
+    # Story 8.5 adds the car licence draw (21) and the car's fuel (25).
+    assert [(s.owner, s.order) for s in KERNEL.slot_steps("fixed_costs")] == [
+        ("belongings", 20),
+        ("belongings", 21),
+        ("belongings", 25),
+    ]
     assert [(f.name, f.order) for f in KERNEL.facts if f.name == OWNS_MOPED] == [(OWNS_MOPED, 91)]
     assert "belongings" in {p.name for p in KERNEL.view_parts}

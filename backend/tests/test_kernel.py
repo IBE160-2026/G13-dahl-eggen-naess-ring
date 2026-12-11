@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
+from app.features.belongings.engine.section import BelongingsSection
 from app.features.credit.engine.section import (
     Card,
     CardBill,
@@ -208,6 +209,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "sell_moped": ([LOOK, SAVE_ALL, BUY_USED], {"type": "sell_moped"}),
     # Story 8.4: the gift moped in month 13, with its offer M-081 arrived that month.
     "take_gift_moped": ([LOOK, SAVE_ALL], {"type": "take_gift_moped"}),
+    # Story 8.5: borrowing the car from next month, with the car licence held.
+    "borrow_car": ([LOOK, SAVE_ALL], {"type": "borrow_car", "borrow": True}),
     # Story 6.1: the month plan's actions: place, remove the one placed, and repeat last
     # month's in the next month.
     "place_activity": ([LOOK, PC], PLACE_CAFE),
@@ -412,6 +415,9 @@ PREPARED_STATE = {
     "take_loan": lambda state: _card_month(state, card=False),
     "pay_loan": _consumer_loan,
     "take_gift_moped": _gift_arrived,
+    "borrow_car": lambda state: with_section(
+        state, BelongingsSection(car_licence_month=37, car_licence_gift=True)
+    ),
 }
 
 

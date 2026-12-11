@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the button that borrows the car from next month. A
+# draft the group may polish.
+id: T-827
+version: 1
+kind: belongings
+key: car.start
+placeholders: []
+text: "Lån bilen"

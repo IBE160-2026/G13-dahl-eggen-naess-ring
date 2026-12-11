@@ -1103,6 +1103,7 @@ By age 18, some players get a car licence as a gift from their parents. In month
 - The paid licence works as in FR-28: a payment only.
 - How often the gift comes is configuration (OQ-8).
 - Every price has a source and a date (#29).
+- (Story 8.5, 2026-12-11) Built: when the car licence's FR-18 row opens (month 37), the engine draws the gift once with `car_licence_gift_chance` (0.50, a tuning value) and stores it; a document from before the story gets its draw in the next month it opens. A gift gives the licence at once and brings M-181 from Mamma, an offer outside the cap with no answer; a miss brings M-180, the paid licence's offer, with the item «Billappen» at 32 500 kr (Testen.no, 2026-07-24), paid like the moped licence and refused before the draw and after the gift. With a licence the bank shows «Bilen til mamma og pappa» with «Lån bilen» / «Slutt å låne»: a pick applies from next month (and a second press undoes it), each borrowed month charges 658 kr fuel under its own rule «Bensin til bilen» (card first while card use is on), and «Hva kommer neste måned» lists it the month before. `borrows_car` is true in the months the car is borrowed, so M-054 «Biltur med venner» can arrive then. The fuel is not a choice's money on the ending (FR-42): borrowing is no choice record. Car events are content for Stories 8.9 and 8.10.
 
 ### 5.11 Warnings and crises
 

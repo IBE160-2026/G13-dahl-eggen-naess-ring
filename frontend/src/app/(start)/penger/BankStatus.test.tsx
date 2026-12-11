@@ -1782,3 +1782,67 @@ describe("/penger, the crisis check (Story 7.5)", () => {
     expect(band).toHaveAttribute("data-tone", "bad");
   });
 });
+
+describe("/penger, the car (Story 8.5)", () => {
+  const CAR: NonNullable<NonNullable<PlayerView["belongings"]>["car"]> = {
+    name: "Bilen til mamma og pappa",
+    description:
+      "Du betaler bensinen selv når du låner bilen. Den kommer i tillegg til bussbilletten eller mopeden.",
+    fuel_label: "Bensin i måneden",
+    fuel: 658,
+    fuel_text: "658 kr",
+    borrowing: false,
+    next_borrowing: false,
+    status_text: "Du låner ikke bilen nå.",
+    change_text: null,
+    action_label: "Lån bilen",
+    action_borrow: true,
+    locked: false,
+    locked_reason: null,
+  };
+  const withCar = (car: typeof CAR | null): PlayerView => ({
+    ...HUB_VIEW,
+    belongings: { moped_offers: [], moped: null, car },
+  });
+  const STARTED: PlayerView = {
+    ...withCar({
+      ...CAR,
+      next_borrowing: true,
+      change_text: "Du låner bilen fra mai.",
+      action_label: "Slutt å låne",
+      action_borrow: false,
+    }),
+    state_version: HUB_VIEW.state_version + 1,
+  };
+  const ok = (state: PlayerView): GameApiResult => ({
+    kind: "ok",
+    data: envelope(state, { result: { result_id: null, replayed: false } }),
+  });
+  const car = () => screen.queryByRole("region", { name: "Bilen til mamma og pappa" });
+
+  it("shows no car panel without the car licence", async () => {
+    await showBank(envelope(withCar(null)));
+    expect(car()).toBeNull();
+  });
+
+  it("shows the car panel before the month's transactions", async () => {
+    await showBank(envelope(withCar(CAR)));
+    const panel = car();
+    expect(panel).not.toBeNull();
+    const month = screen.getByRole("heading", { level: 2, name: "Januar" });
+    expect(panel!.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("«Lån bilen» sends borrow_car and locks «Flytt» while it saves, without «Lagrer …»", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(withCar(CAR)));
+    await user.click(within(car()!).getByRole("button", { name: "Lån bilen" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "borrow_car", borrow: true });
+    expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    await act(async () => answer(ok(STARTED)));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith("Du låner bilen fra mai."));
+    expect(within(car()!).getByRole("button", { name: "Slutt å låne" })).toBeInTheDocument();
+  });
+});

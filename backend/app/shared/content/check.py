@@ -115,6 +115,7 @@ from app.shared.engine.content_model import (
     EffectRef,
     Event,
     Expense,
+    FamilyGiftArrival,
     GiftEvent,
     GoalThresholdArrival,
     LibraryManifest,
@@ -946,7 +947,8 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     threshold and exactly one savings-interest message, so the triggers always have a
     text. Story 5.3: at most one offer message per option, so an offer month never sends
     two. That every offer row has its message is the content check's offer gate. Story
-    8.4: at most one drawn offer per offer kind, so the slice that answers it finds one."""
+    8.4: at most one drawn offer per offer kind, so the slice that answers it finds one.
+    Story 8.5: at most one family gift per gift kind, so a gift never sends two."""
     errors = []
     for threshold in GOAL_THRESHOLDS:
         ids = sorted(
@@ -988,6 +990,16 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
         if len(ids) > 1:
             errors.append(
                 f"drawn_offer {kind}: needs at most one message, found {len(ids)} "
+                f"({', '.join(sorted(ids))})"
+            )
+    by_gift: dict[str, list[str]] = {}
+    for message in messages.values():
+        if isinstance(message.arrival, FamilyGiftArrival):
+            by_gift.setdefault(message.arrival.gift, []).append(message.id)
+    for gift, ids in sorted(by_gift.items()):
+        if len(ids) > 1:
+            errors.append(
+                f"family_gift {gift}: needs at most one message, found {len(ids)} "
                 f"({', '.join(sorted(ids))})"
             )
     return errors

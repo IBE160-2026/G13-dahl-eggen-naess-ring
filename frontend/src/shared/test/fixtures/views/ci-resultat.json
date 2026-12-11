@@ -154,6 +154,7 @@
     }
   },
   "belongings": {
+    "car": null,
     "gift": null,
     "moped": null,
     "moped_offers": []

@@ -563,6 +563,11 @@ class ConfigFigures(ContentModel):
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
     # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
     gift_moped_chance: Figure[Rate]
+    # The car (Story 8.5, FR-30): the fuel a borrowed month costs (on top of the ticket or
+    # the moped), and the chance the family gives the car licence when its FR-18 row opens
+    # (drawn once, stored). `_moped_ok` checks the ranges.
+    cost_car_fuel: Figure[int]
+    car_licence_gift_chance: Figure[Rate]
     # The content check's minimum of invitations whose age range covers each in-game year
     # (FR-17, Story 8.11); right after the moped's figures, as in `figures.yaml`.
     check_min_invitations_per_year: Figure[int]
@@ -827,8 +832,9 @@ class ConfigFigures(ContentModel):
     def _moped_ok(self) -> None:
         """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
         distinct calendar months 1-12 in order, and its rates shares from 0 to 1. Story 8.4
-        adds the gift moped's chance per year, also from 0 to 1."""
-        for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
+        adds the gift moped's chance per year, also from 0 to 1, and Story 8.5 the car's fuel
+        (0 or more) and the car licence gift's chance (from 0 to 1)."""
+        for name in ("cost_moped_insurance_year", "cost_moped_fuel", "cost_car_fuel"):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
         months = self.moped_fuel_months.value
@@ -840,6 +846,7 @@ class ConfigFigures(ContentModel):
             "moped_parents_insurance_chance",
             "moped_parents_insurance_share",
             "gift_moped_chance",
+            "car_licence_gift_chance",
         ):
             if not 0 <= getattr(self, name).value <= 1:
                 raise ValueError(f"{name} must be a share from 0 to 1")
@@ -1531,18 +1538,41 @@ class EmployerArrival(ContentModel):
     answer: EmployerAnswer
 
 
+# The family's gifts (Story 8.5): what the family gives, which the slice that drew it finds
+# its message by.
+FamilyGiftKind = Literal["car_licence"]
+CAR_LICENCE_GIFT: FamilyGiftKind = "car_licence"
+
+
+class FamilyGiftArrival(ContentModel):
+    """A family's gift (FR-30, FR-55, Story 8.5): triggered by the slice that drew the gift,
+    in the month the gift is given (the car licence when its FR-18 row opens, at 18). An
+    offer in the PRD glossary's sense («a message that points to … a one-time gift»), so it
+    is outside the cap and nothing pushes it out, but it needs no answer: the gift is
+    already given. It reads no flags. Kind `offer`."""
+
+    type: Literal["family_gift"]
+    gift: FamilyGiftKind
+
+
 Arrival = Annotated[
     DrawnArrival
     | GoalThresholdArrival
     | SavingsInterestArrival
     | OfferArrival
     | EmployerArrival
-    | DrawnOfferArrival,
+    | DrawnOfferArrival
+    | FamilyGiftArrival,
     Field(discriminator="type"),
 ]
-# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers and
-# Story 8.4's drawn offers).
-OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (OfferArrival, EmployerArrival, DrawnOfferArrival)
+# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers,
+# Story 8.4's drawn offers and Story 8.5's family gifts).
+OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (
+    OfferArrival,
+    EmployerArrival,
+    DrawnOfferArrival,
+    FamilyGiftArrival,
+)
 # The placeholders a message's text may use: the two the view fills in, and the ones its
 # arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none;
 # an employer offer (Story 6.6) stores the hours it changes or adds (`hours`), the weekly
@@ -1555,6 +1585,7 @@ ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "offer": frozenset(),
     "employer": frozenset({"hours", "weekly", "start", "months"}),
     "drawn_offer": frozenset(),
+    "family_gift": frozenset(),
 }
 
 
@@ -1569,7 +1600,8 @@ class Message(ContentModel):
     in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
     Story 6.6 widens it: kind `offer` also goes with arrival `employer` (the answer to an
     hours request and the drawn extra shifts), and an employer arrival only with it. Story
-    8.4 adds the drawn offer: kind `offer` with arrival `drawn_offer`.
+    8.4 adds the drawn offer: kind `offer` with arrival `drawn_offer`, and Story 8.5 the
+    family's gift: kind `offer` with arrival `family_gift`.
 
     Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
     on an invitation), which the player can place in the month it arrived. Its arrival is
@@ -1591,7 +1623,7 @@ class Message(ContentModel):
         if (self.kind == "offer") != isinstance(self.arrival, OFFER_ARRIVALS):
             raise ValueError(
                 "kind offer and arrival offer go together, as kind offer and arrival "
-                "drawn_offer do (or kind offer and arrival employer)"
+                "drawn_offer do (or kind offer and arrival employer or family_gift)"
             )
         if (self.kind == "invitation") != (self.activity is not None):
             raise ValueError("an invitation names its activity, and only an invitation does")
@@ -2200,6 +2232,20 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # the kroner are a view field beside the text.
     "upcoming.moped_insurance": frozenset(),
     "upcoming.moped_fuel": frozenset(),
+    # The car in the bank (Story 8.5, FR-30): its name, description and fuel line, whether
+    # it is borrowed now, the month a start or stop applies from, the two buttons, month
+    # 60's locked line, and next month's fuel in «Hva kommer neste måned».
+    "car.name": frozenset(),
+    "car.description": frozenset(),
+    "car.fuel": frozenset(),
+    "car.on": frozenset(),
+    "car.off": frozenset(),
+    "car.starting": frozenset({"month"}),
+    "car.stopping": frozenset({"month"}),
+    "car.start": frozenset(),
+    "car.stop": frozenset(),
+    "car.last_month": frozenset(),
+    "upcoming.car_fuel": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its

@@ -349,7 +349,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: (Resolved 2026-12-11 by Story 8.4: kind `offer` now also goes with arrival `drawn_offer`, which 6.6's extra shifts can reuse with their own offer kind.) For Stories 6.6 and 8.4: `Message` requires that kind `offer` and arrival `offer` (an FR-18 row) go together, so drawn offers (extra shifts, the gift moped) and the employer's answer about hours can't be kind `offer` yet. Those stories widen the rule with their own arrival.
   evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). PRD FR-54 lists offers that aren't FR-18 rows; 5.3 built only the table's offers.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
-  summary: For the car licence story (8.x, FR-30): the month-37 car licence message carries the result of the gift draw, so it depends on the outcome. The offer gate counts `car_licence` as a row that needs a plain offer message. That story decides whether its message is an `offer` arrival with outcome variants or its own arrival, and updates the gate.
+  summary: (Resolved 2026-12-11 by Story 8.5: no variants. The miss is M-180, the paid licence's plain offer message (the gate counts it), and the gift is M-181 with its own arrival `family_gift`, outside the offer gate; the check wants at most one message per gift kind.) For the car licence story (8.x, FR-30): the month-37 car licence message carries the result of the gift draw, so it depends on the outcome. The offer gate counts `car_licence` as a row that needs a plain offer message. That story decides whether its message is an `offer` arrival with outcome variants or its own arrival, and updates the gate.
   evidence: Code review of Story 5.3, 2026-12-10 (blind hunter). An offer message has no parameters and at most one message per option.
 
 ## Deferred from: code review of spec-3-4-let-savings-cover-what-the-current-account-can-t.md (2026-12-10)
@@ -553,3 +553,18 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
   summary: Half of 9.4's acceptance criterion is still open: the card shown as its current balance, and the consumer-loan, payment-plan and family-loan instalments. 7.1, 7.2 and 7.6 already built the card, but `credit` registers no upcoming-cost provider. Its next-month bill and interest aren't listed either. Pakke A (Epic 7) registers them at orders 50-59, as the note in `epics.md` says. (2026-12-11, #422) Resolved but for the payment plan (Story 7.8): `credit` lists the family-loan instalment (50), the consumer-loan instalment (51) and the card as its current balance (59). Its bill and interest are not listed, on purpose (FR-57: the card is not a forecast; the bill depends on M+1's card purchases, interest and money).
   evidence: The 9.4 intent forbids touching `features/credit/`. `backend/tests/test_upcoming.py`'s `COMPARED` covers only `out/costs` and `tax/tax`, so it can't catch a credit row that's missing. Raised in review of 9.4, 2026-12-11 (blind hunter, edge-case hunter, intent audit).
+
+## Deferred from: spec-8-5-get-the-car-licence-and-borrow-the-car.md (2026-12-11)
+
+- source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
+  summary: Texts T-820–T-832 (kind `belongings` and the explain keys `system.car_fuel`/`share.car_fuel`), M-180, M-181 and the item «Billappen» are drafts for the group (NFR-8); T-831's wording was not given by the spec. T-833–T-839 stay reserved, unused. `car_licence_gift_chance` 0.50 is a tuning value.
+  evidence: Spec 8.5 «Texts (drafts, NFR-8)» and «Choices made without asking».
+- source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
+  summary: No browser test of the car: no seeded test player can borrow it (test-v1 has no paid licence item and `ci-siste` is month 60, where the control is locked). It is covered by `backend/tests/test_car.py` (whole kernel on v1) and the jsdom tests of `CarPanel` and `/penger`.
+  evidence: Spec 8.5 «No e2e».
+- source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
+  summary: No car events yet: `borrows_car` opens M-054 «Biltur med venner» (A-022), but the car events FR-30 names are content for Stories 8.9 and 8.10. The ending (FR-42) doesn't count the fuel as a choice's money, since borrowing is no choice record; whether «Låne bilen» should show on the ending is for the group.
+  evidence: Spec 8.5 «Borrowing is not a choice record, fuel is a system cause».
+- source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
+  summary: A document already past month 37 when this story is deployed gets its draw in its next month, and on a miss `belongings`' proposer sends M-180 then, since `phone`'s offer proposer sends it only in month 37 (a slight extension of the spec, so each player still gets one family message). A late gift brings M-181 as usual. Between the deploy and that month, such a player has no car licence and the paid one is refused (no stored draw).
+  evidence: `belongings/engine/car.py` `propose_car_licence_gift`.

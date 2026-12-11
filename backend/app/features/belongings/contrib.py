@@ -18,14 +18,31 @@ drawn proposer proposes, so the slice registers no proposer.
 
 Story 9.4 adds the moped's upcoming costs (FR-57) at order 30, after `money`'s bills (20)
 and before its everyday costs (40), in the fixed-cost step's order.
+
+Story 8.5 adds the car: the family's car licence draw in the `fixed_costs` slot at order 21
+(before the open phase's selection step; it moves no money) and the car's fuel at order 25,
+the message proposer of the family's gift at order 33 (after `work`'s 31 and 32), the action
+`borrow_car` (from next month), the facts `has_car_licence` (92) and `borrows_car` (93), and
+the car's fuel in the upcoming costs at order 31, right after the moped's.
 """
 
+from app.features.belongings.engine.car import (
+    BORROWS_CAR,
+    BorrowCarAction,
+    apply_borrow_car,
+    apply_car_fuel,
+    apply_car_licence_draw,
+    propose_car_licence_gift,
+    provide_borrows_car,
+)
 from app.features.belongings.engine.licences import (
+    HAS_CAR_LICENCE,
     HAS_MOPED_LICENCE,
     LICENCE,
     LicenceParams,
     apply_licence,
     licence_possible,
+    provide_has_car_licence,
     provide_has_moped_licence,
 )
 from app.features.belongings.engine.moped import (
@@ -41,9 +58,10 @@ from app.features.belongings.engine.moped import (
 )
 from app.features.belongings.engine.moped_view import BelongingsPart, build_belongings
 from app.features.belongings.engine.section import BelongingsSection
-from app.features.belongings.engine.upcoming import upcoming_moped_costs
+from app.features.belongings.engine.upcoming import upcoming_car_fuel, upcoming_moped_costs
 from app.features.belongings.engine.view import RoomPart, build_room
 from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.selection import MESSAGE
 
 SECTION_ORDER = 70
 HAS_MOPED_LICENCE_FACT_ORDER = 90
@@ -52,6 +70,13 @@ MOPED_COSTS_ORDER = 20
 OWNS_MOPED_FACT_ORDER = 91
 # Story 9.4: the moped's insurance and fuel next month.
 UPCOMING_MOPED_ORDER = 30
+# Story 8.5: the car licence and the car.
+CAR_LICENCE_DRAW_ORDER = 21
+CAR_FUEL_ORDER = 25
+CAR_LICENCE_GIFT_PROPOSER_ORDER = 33
+HAS_CAR_LICENCE_FACT_ORDER = 92
+BORROWS_CAR_FACT_ORDER = 93
+UPCOMING_CAR_ORDER = 31
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -66,3 +91,13 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("room", RoomPart, build_room)
     builder.add_view_part("belongings", BelongingsPart, build_belongings)
     builder.add_upcoming_costs(UPCOMING_MOPED_ORDER, upcoming_moped_costs)
+    # Story 8.5: the car licence and the car.
+    builder.add_action(BorrowCarAction, apply_borrow_car, starts_next_month=True)
+    builder.add_month_step("fixed_costs", CAR_LICENCE_DRAW_ORDER, apply_car_licence_draw)
+    builder.add_month_step("fixed_costs", CAR_FUEL_ORDER, apply_car_fuel)
+    builder.add_selection_proposer(
+        MESSAGE, CAR_LICENCE_GIFT_PROPOSER_ORDER, propose_car_licence_gift
+    )
+    builder.add_fact(HAS_CAR_LICENCE, HAS_CAR_LICENCE_FACT_ORDER, provide_has_car_licence)
+    builder.add_fact(BORROWS_CAR, BORROWS_CAR_FACT_ORDER, provide_borrows_car)
+    builder.add_upcoming_costs(UPCOMING_CAR_ORDER, upcoming_car_fuel)
