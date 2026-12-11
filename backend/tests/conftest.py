@@ -33,7 +33,14 @@ from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
-from tests.content_fixtures import EFFECTS, FAMILY_HELP_KIND, Tree, family_event, open_options
+from tests.content_fixtures import (
+    EFFECTS,
+    FAMILY_HELP_KIND,
+    Tree,
+    family_event,
+    message,
+    open_options,
+)
 
 SETTINGS_ENV = (
     "APP_ENV",
@@ -142,6 +149,23 @@ def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
     # Story 7.4: the family event E-090 and its effect kind, for `ask_family`.
     tree.library["events"]["E-090"] = family_event()
     tree.library["lists"]["effect_kinds"].append(FAMILY_HELP_KIND)
+    # Story 8.4: the gift moped's drawn offer, with its chance set to 0 so it never arrives
+    # in a played life; a test that needs it puts it among the arrivals (`add_arrived`).
+    # Unlike v1's, it has no required flag and comes from Emma: this test content's lists
+    # have neither `has_moped_licence` nor the sender `family`, and its moped item needs no
+    # licence either.
+    tree.configs["v1"]["figures"]["gift_moped_chance"]["value"] = "0"
+    tree.library["messages"]["M-081"] = message(
+        "M-081",
+        "Du kan få en moped, {nickname}.",
+        {
+            "type": "drawn_offer",
+            "offer": "gift_moped",
+            "chance": "gift_moped_chance",
+            "blocks_flags": ["owns_moped"],
+        },
+        sender="emma",
+    ) | {"kind": "offer"}
     return load_content(tree.write(), EFFECTS)
 
 

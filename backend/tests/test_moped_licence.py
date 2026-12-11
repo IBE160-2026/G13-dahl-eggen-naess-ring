@@ -133,8 +133,8 @@ def test_month_13_brings_m_080_from_mamma_with_the_option_card() -> None:
         "option": OPTION,
         "name": "Mopedlappen",
         "description": "Kjøretimer, obligatorisk kurs og selve lappen, så du kan kjøre moped.",
-        "tip": "Med mopedlappen kan du kjøpe moped, men den koster forsikring og bensin hver "
-        "måned.",
+        "tip": "Med mopedlappen kan du kjøpe moped, men den koster forsikring hver måned og "
+        "bensin deler av året.",
         "price": PRICE,
         "price_text": f"12{NBSP}000{NBSP}kr",
         "status": None,

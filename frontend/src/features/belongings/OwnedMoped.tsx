@@ -5,7 +5,9 @@
 // with its value now at the right («Verdi nå»), the bought line and the insurance line under
 // it, then «Selg», which opens the sell sheet (it asks once). «Selg» is locked like the
 // bank's other controls: offline, while an action saves, and when the view says `locked`
-// (a finished life or the setup).
+// (a finished life or the setup). Story 8.4: a gift moped in the month it was taken has
+// «Selg» locked with the engine's reason (`sell_reason`), since it can be sold from the next
+// month.
 //
 // The sheet shows what the player gets now, what changes (insurance and fuel stop from next
 // month, the bus comes back, the moped leaves the room), then «Avbryt» first and «Selg
@@ -18,6 +20,7 @@ import type { PlayerView } from "@/shared/api/client";
 import { SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
 import styles from "./OwnedMoped.module.css";
@@ -56,17 +59,25 @@ export function OwnedMopedRow({ moped, saving, offline, savingId, onSell }: Owne
         ))}
       </ul>
       <div className={styles.action}>
-        <Button
-          variant="secondary"
-          locked={locked}
-          aria-haspopup="dialog"
-          aria-describedby={offline ? OFFLINE_BAR_ID : saving ? savingId : undefined}
-          onClick={() => {
-            if (!locked) onSell();
-          }}
-        >
-          {moped.action_label} <span className={styles.hidden}>{moped.name}</span>
-        </Button>
+        {moped.sell_reason ? (
+          // A gift moped in the month it was taken (Story 8.4, review of #405): «Selg» is
+          // locked with the engine's reason as its meta line (UX-DR31).
+          <LockedButton variant="secondary" reason={moped.sell_reason}>
+            {moped.action_label} <span className={styles.hidden}>{moped.name}</span>
+          </LockedButton>
+        ) : (
+          <Button
+            variant="secondary"
+            locked={locked}
+            aria-haspopup="dialog"
+            aria-describedby={offline ? OFFLINE_BAR_ID : saving ? savingId : undefined}
+            onClick={() => {
+              if (!locked) onSell();
+            }}
+          >
+            {moped.action_label} <span className={styles.hidden}>{moped.name}</span>
+          </Button>
+        )}
       </div>
     </li>
   );

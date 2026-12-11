@@ -20,7 +20,7 @@ from app.features.credit.engine.warning import WARNING_ID, AnswerCardWarningActi
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction, month_event
 from app.features.life.engine.gift import GiftChoiceAction
-from app.features.year.engine.choices import ending_choices
+from app.features.year.engine.choices import _entries, ending_choices
 from app.registry import build_kernel
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
@@ -247,6 +247,16 @@ def test_the_answer_is_safe_for_every_reader_of_the_choice_records() -> None:
             state, library, config(), facts, KERNEL.effects, "Ola", hollow=hollow
         )
         assert all(choice.title for choice in choices)
+    # `year` leaves the record out of what it ranks: no library event to read.
+    entries, _ = _entries(state, None)
+    assert all(record.event_id != WARNING_ID for entry in entries for record in entry.records)
+
+
+def test_the_answer_waits_while_a_library_event_is_open() -> None:
+    """A month whose event is a library event answers it with `event_choice`: the card
+    warning's answer is the wrong step, not «already chosen»."""
+    state = with_event(_with_card(41, current=4000, owed=0), "E-006")
+    assert _refused(state, _answer("nothing")) == "wrong_step"
 
 
 def test_only_the_card_warning_is_a_month_event_outside_the_library() -> None:

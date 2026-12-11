@@ -36,6 +36,7 @@ from app.shared.tests.engine_fixtures import (
     UNLOCK_TABLE,
     WORK_VALUES,
     drawn,
+    drawn_offer,
     offer,
     open_option,
 )
@@ -518,6 +519,9 @@ def test_the_moped_licence_parts_load_with_their_sum() -> None:
         ({"moped_value_floor": "-0.01"}, "moped_value_floor must be a share"),
         ({"moped_parents_insurance_chance": "1.5"}, "moped_parents_insurance_chance must be"),
         ({"moped_parents_insurance_share": "2"}, "moped_parents_insurance_share must be"),
+        # Story 8.4: the gift moped's chance per year.
+        ({"gift_moped_chance": "1.25"}, "gift_moped_chance must be a share"),
+        ({"gift_moped_chance": "-0.1"}, "gift_moped_chance must be a share"),
     ],
 )
 def test_the_moped_figures_are_checked(values: dict[str, Any], message: str) -> None:
@@ -552,6 +556,14 @@ def _message(kind: str, arrival: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def test_a_drawn_offer_names_its_kind_chance_and_flags() -> None:
+    """Story 8.4: kind `offer` with arrival `drawn_offer`; it stores no placeholder."""
+    message = Message.model_validate(_message("offer", drawn_offer()))
+    assert message.kind == "offer"
+    assert message.arrival.type == "drawn_offer"
+    assert message.allowed_placeholders == {"nickname", "month"}
+
+
 def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
     message = Message.model_validate(_message("offer", offer("credit_card", "has_card")))
     assert message.kind == "offer"
@@ -563,6 +575,12 @@ def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
     [
         ("info", offer("credit_card"), "kind offer and arrival offer go together"),
         ("offer", drawn(once=True), "kind offer and arrival offer go together"),
+        # Story 8.4: a drawn offer is kind offer, with distinct flags and a known kind.
+        ("info", drawn_offer(), "arrival drawn_offer do"),
+        ("offer", drawn_offer("hoverboard"), "offer"),
+        ("offer", drawn_offer(requires_flags=["a", "a"]), "listed twice"),
+        ("offer", drawn_offer(requires_flags=["a"], blocks_flags=["a"]), "both required"),
+        ("offer", drawn_offer(chance="Gift"), "chance"),
         ("offer", offer("hoverboard"), "option"),
         ("offer", offer("credit_card", "has_card", "has_card"), "listed twice"),
         ("offer", offer("credit_card") | {"requires_flags": ["x"]}, "requires_flags"),

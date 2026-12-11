@@ -201,6 +201,19 @@ def _drop_reason(
     return None
 
 
+def _due(items: list[ScheduledFollowUp], month: int) -> list[int]:
+    """The indexes of the follow-ups waiting and due by `month`, in the order they are
+    checked: by due month, then the opener's month, then id."""
+    return sorted(
+        (
+            index
+            for index, item in enumerate(items)
+            if item.status == "waiting" and item.due <= month
+        ),
+        key=lambda index: (items[index].due, items[index].opened, items[index].id),
+    )
+
+
 def take_follow_up[S: BaseModel](
     state: S, ctx: KernelContext, month: int
 ) -> tuple[S, ScheduledFollowUp | None]:
@@ -211,14 +224,7 @@ def take_follow_up[S: BaseModel](
     stored = section(state, FollowUpsSection)
     items = list(stored.items)
     flags = event_flags_set(ctx.facts)
-    due = sorted(
-        (
-            index
-            for index, item in enumerate(items)
-            if item.status == "waiting" and item.due <= month
-        ),
-        key=lambda index: (items[index].due, items[index].opened, items[index].id),
-    )
+    due = _due(items, month)
     taken: ScheduledFollowUp | None = None
     for index in due:
         item = items[index]
@@ -250,23 +256,24 @@ def _dropped_waiting(items: list[ScheduledFollowUp], month: int) -> list[Schedul
 
 def drop_waiting[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
     """In month 60, the state with every follow-up still waiting dropped: for a month
-    another kind took (Story 7.6, the card warning), so `take_follow_up` didn't run. A due
-    one gets the reason `take_follow_up` would have found (`flag_cleared`, `no_fit`), the
-    rest `no_month`. Before month 60 the state is unchanged: the waiting ones are pushed
-    out."""
+    another kind took (Story 7.6, the card warning), so `take_follow_up` didn't run. The
+    due ones are checked as `take_follow_up` checks them, in the same order: each that
+    can't arrive gets its reason (`flag_cleared`, `no_fit`) until the first that fits,
+    which the other kind took the month from; it and the rest get `no_month`. Before
+    month 60 the state is unchanged: the waiting ones are pushed out."""
     if month < LAST_MONTH:
         return state
     stored = section(state, FollowUpsSection)
+    items = list(stored.items)
     flags = event_flags_set(ctx.facts)
-    items: list[ScheduledFollowUp] = []
-    for item in stored.items:
-        if item.status == "waiting" and item.due <= month:
-            reason = _drop_reason(ctx.content, item, month, flags)
-            if reason is not None:
-                item = item.model_copy(
-                    update={"status": "dropped", "month": month, "reason": reason}
-                )
-        items.append(item)
+    for index in _due(items, month):
+        item = items[index]
+        reason = _drop_reason(ctx.content, item, month, flags)
+        if reason is None:
+            break
+        items[index] = item.model_copy(
+            update={"status": "dropped", "month": month, "reason": reason}
+        )
     items = _dropped_waiting(items, month)
     if items == stored.items:
         return state

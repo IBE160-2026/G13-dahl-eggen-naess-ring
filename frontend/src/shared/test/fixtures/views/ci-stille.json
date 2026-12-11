@@ -138,6 +138,7 @@
     }
   },
   "belongings": {
+    "gift": null,
     "moped": null,
     "moped_offers": []
   },
@@ -291,6 +292,7 @@
     "rows": [
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",
         "month": 2,
