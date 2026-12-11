@@ -109,6 +109,7 @@ from app.shared.engine.content_model import (
     AnyEvent,
     ConfigFigures,
     ConfigManifest,
+    CrisisEvent,
     DrawnArrival,
     DrawnOfferArrival,
     EffectParams,
@@ -1324,6 +1325,13 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
             errors += _common_name_errors(item, ctx.lists)
         errors += _text_errors(item, ctx.lists)
         errors += _gift_placeholder_errors(item)
+    elif isinstance(item, CrisisEvent):
+        # Story 7.7: a crisis event's names, sources and text rules, as an event's; its
+        # steps' placeholders and engine options are the model's own validators.
+        errors += _source_errors(item)
+        if ctx.lists is not None:
+            errors += _common_name_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Lists):
         errors += _text_errors(item, item)
         errors += _effect_kinds_list_errors(item, ctx.effects)

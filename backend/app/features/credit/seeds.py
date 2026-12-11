@@ -74,8 +74,9 @@ def into_debt(goal: LifeGoal) -> SeedRule:
 
 def keeps_a_job(goal: LifeGoal, until_month: int) -> SeedRule:
     """The first thing a player could do, but the part-time job is taken when the job view
-    offers it unlocked and no job is held (FR-47). It stops (None) once the open month is
-    `until_month`, or the life isn't active."""
+    offers it unlocked and no job is held (FR-47), and a crisis is ignored (Story 7.7). It
+    stops (None) once the open month is `until_month` with nothing pending, or the life isn't
+    active."""
 
     def rule(view: BaseModel) -> dict[str, Any] | None:
         shown: Any = view
@@ -85,6 +86,10 @@ def keeps_a_job(goal: LifeGoal, until_month: int) -> SeedRule:
                 "life_goal": goal,
                 "library_version": shown.start.library_version,
             }
+        # A crisis (Story 7.7) is ignored, also one open in the last month, so the life
+        # stops with nothing pending (as `life`'s examiner rule).
+        if shown.status == "active" and shown.pending == "crisis_step":
+            return {"type": "crisis_choice", "option": "ignore"}
         if shown.status != "active" or shown.calendar.month == until_month:
             return None
         if shown.pending == "setup_avatar":

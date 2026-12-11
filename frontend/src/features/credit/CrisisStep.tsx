@@ -3,28 +3,35 @@
 // Surface 21, the crisis step (FR-32b, FR-32c, FR-31, FR-27, UX-DR27; Story 7.7). The open
 // crisis month's step, a Hjem gate before the event (a crisis month has no event of its own):
 // the timeline (inert), the dimmed mirror, the event's title as the h1 and its text, the
-// counter («Valg 1 av maks 3») with its three step pills (hidden from screen readers), the step's text with what is owed, what is owed as a bold
-// figure, the triggers true now, the card warning's figures when the warning is due this
-// month (FR-31: the crisis shows them first), and the options the engine offers now, each
-// with when it lands («Skjer nå», «Gjelder fra mai») and what it brings now. Family's answer
-// shows under «Spør mamma om hjelp» once asked, and is announced. Every text and figure comes
-// from the engine's `crisis.step` (AD-13). A tap sends `crisis_choice` once; while it saves,
-// the option reads «Lagrer …» and keeps focus and every option is aria-disabled, as on the
-// event screen. A refusal or a network failure shows its chrome line under the options. The
-// page title is the h1; the route's focus manager sets it and announces it (NFR-2), and its
-// key holds the step, so each step moves focus to the h1 again.
+// counter («Valg 1 av maks 3») with its three step pills (hidden from screen readers),
+// the step's text with what is owed, what is owed as a bold figure, the triggers true now,
+// the card warning's figures when the warning is due this month (FR-31: the crisis shows
+// them first; «det minste» has the warning's (i) and sheet), and the options the engine
+// offers now, each with when it lands («Skjer nå», «Gjelder fra mai») and what it brings
+// now. Family's answer shows under «Spør mamma om hjelp» once asked, and is announced.
+// Every text and figure comes from the engine's `crisis.step` (AD-13). A tap sends
+// `crisis_choice` once; while it saves, the option reads «Lagrer …» and keeps focus and every
+// option is aria-disabled, as on the event screen. A refusal or a network failure shows its
+// chrome line under the options. The page title is the h1; the route's focus manager sets it
+// and announces it (NFR-2), and its key holds the step, so each step moves focus to the h1
+// again.
 import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
+import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
+import { Sheet } from "@/shared/ui/Sheet/Sheet";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
+import { SHEET_OK } from "./CardWarning";
 import styles from "./Crisis.module.css";
 
 export type CrisisStepPart = NonNullable<NonNullable<PlayerView["crisis"]>["step"]>;
@@ -42,6 +49,9 @@ type CrisisStepProps = {
 
 export function CrisisStep({ view, step, room, pendingAction, offline, chrome }: CrisisStepProps) {
   const router = useRouter();
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
+  const warning = step.warning;
   const action = pendingAction?.action;
   const saving = action?.type === "crisis_choice" ? action.option : null;
   const stillTrying = pendingAction?.stillTrying ?? false;
@@ -106,15 +116,28 @@ export function CrisisStep({ view, step, room, pendingAction, offline, chrome }:
           </div>
         )}
       </dl>
-      {step.warning && (
+      {warning && (
         <section className={styles.warning} aria-labelledby="crisis-warning">
           <h2 id="crisis-warning" className={styles.subheading}>
-            {step.warning.heading}
+            {warning.heading}
           </h2>
           <dl className={styles.facts}>
-            {step.warning.rows.map((row) => (
+            {warning.rows.map((row) => (
               <div key={row.key} className={styles.fact}>
-                <dt>{row.label}</dt>
+                <dt>
+                  {row.label}
+                  {row.info && (
+                    <button
+                      type="button"
+                      className={styles.info}
+                      aria-haspopup="dialog"
+                      aria-label={warning.info.label}
+                      onClick={() => setInfoOpen(true)}
+                    >
+                      <Icon name="info" size="sm" />
+                    </button>
+                  )}
+                </dt>
                 <dd>{row.value}</dd>
               </div>
             ))}
@@ -141,6 +164,21 @@ export function CrisisStep({ view, step, room, pendingAction, offline, chrome }:
         <ChromeLine className={styles.chromeGap} onRetry={stillTrying ? retryNow : undefined}>
           {chrome}
         </ChromeLine>
+      )}
+      {warning && (
+        <Sheet
+          open={infoOpen}
+          onClose={() => setInfoOpen(false)}
+          title={warning.info.title}
+          describedBy={infoId}
+        >
+          <p id={infoId}>{warning.info.text}</p>
+          <div className={styles.sheetActions}>
+            <Button variant="secondary" block onClick={() => setInfoOpen(false)}>
+              {SHEET_OK}
+            </Button>
+          </div>
+        </Sheet>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ age: {from: 18y0m, to: 19y11m}
 teaching_point: Det minste må betales hver måned. Ligger det igjen, vokser kortgjelden med renter.
 lk20: [SAF01-05]
 steps:
-  - "Det som må betales nå, er {owed}. Hva vil du gjøre?"
+  - "Det som må dekkes for å komme ut av krisen, er {owed}. Hva vil du gjøre?"
   - "Det mangler fortsatt {owed}. Du har to valg igjen."
   - "Det mangler {owed}. Dette er siste valg denne måneden."
 engine_options:

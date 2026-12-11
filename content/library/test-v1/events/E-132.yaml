@@ -12,9 +12,9 @@ age: {from: 18y0m, to: 19y11m}
 teaching_point: Gjeld som er stor i forhold til lønna, tar lang tid å betale ned. Jo før du starter, jo mindre renter.
 lk20: [SAF01-05]
 steps:
-  - "Gjelden er {owed} over grensen. Hva vil du gjøre?"
-  - "Gjelden er fortsatt {owed} over grensen. Du har to valg igjen."
-  - "Gjelden er {owed} over grensen. Dette er siste valg denne måneden."
+  - "Det som må dekkes for å komme ut av krisen, er {owed}. Hva vil du gjøre?"
+  - "Det mangler fortsatt {owed}. Du har to valg igjen."
+  - "Det mangler {owed}. Dette er siste valg denne måneden."
 engine_options:
   sell: Selg mopeden
   extra_shifts: Spør sjefen om ekstravakter

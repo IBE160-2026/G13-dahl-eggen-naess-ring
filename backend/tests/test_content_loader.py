@@ -30,6 +30,7 @@ from app.shared.tests.engine_fixtures import (
     MONEY_TEXTS,
     PHONE_TEXTS,
     WORK_TEXTS,
+    crisis_event,
     flag_clear,
     flag_set,
     money,
@@ -1032,6 +1033,32 @@ def test_a_gift_mechanism_must_be_in_the_lists(tree: Tree) -> None:
     assert errors_of(tree) == [
         f"{GIFT}: mechanisms: 'no_such_mechanism' isn't a mechanism in lists.yaml"
     ]
+
+
+CRISIS = "library/v1/events/E-130.yaml"
+
+
+def test_a_crisis_event_is_checked_for_names_sources_and_text_rules(tree: Tree) -> None:
+    """Story 7.7 (review of PR #453): a crisis event's mechanisms, LK20 codes, sources and
+    placeholders are checked as an event's."""
+    tree.library["events"]["E-130"] = crisis_event(
+        "E-130",
+        "below_zero",
+        mechanisms=["no_such_mechanism"],
+        lk20=["XYZ01-01"],
+        source=[{"param": "no_such_figure"}],
+        text="Du har {ukjent}.",
+    )
+    errors = errors_of(tree)
+    assert f"{CRISIS}: mechanisms: 'no_such_mechanism' isn't a mechanism in lists.yaml" in errors
+    assert f"{CRISIS}: lk20: 'XYZ01-01' isn't an LK20 code in lists.yaml" in errors
+    assert any(e.startswith(f"{CRISIS}: source[0].param: 'no_such_figure'") for e in errors)
+    assert any(e.startswith(f"{CRISIS}: text:") and "ukjent" in e for e in errors)
+
+
+def test_a_valid_crisis_event_passes_the_check(tree: Tree) -> None:
+    tree.library["events"]["E-130"] = crisis_event("E-130", "below_zero")
+    assert errors_of(tree) == []
 
 
 def test_a_listed_mechanism_needs_the_endings_tips(tree: Tree) -> None:

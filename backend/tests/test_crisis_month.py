@@ -10,6 +10,7 @@ trigger true, and `continue` opens the crisis month with its recheck and selecti
 """
 
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -26,6 +27,7 @@ from app.features.credit.engine.section import (
     FamilyAnswer,
     FamilyLoan,
 )
+from app.features.credit.seeds import into_debt, keeps_a_job
 from app.features.work.engine.section import Job, WageRecord, WorkSection
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
@@ -313,7 +315,12 @@ def test_the_third_step_without_a_solution_ends_the_crisis_used_up() -> None:
     state = _step(state, "ask_family")
     run = run_for(state, ADULT)
     assert run is not None and run.ended == "used_up" and len(run.steps) == 3
-    assert _view(state).pending == "none"
+    shown = _view(state)
+    assert shown.pending == "none"
+    # The end screen shows family's answer after its step (FR-27; review of PR #453).
+    texts = [line.text for line in shown.crisis.ended.lines]
+    answer = section(state, CreditSection).family_answers[-1]
+    assert texts[-2:] == ["Krise end.step Mamma", f"Kort family.{answer.kind}"]
 
 
 def test_asking_family_again_shows_the_stored_answer_and_uses_no_step() -> None:
@@ -629,3 +636,14 @@ def test_a_due_crisis_with_no_run_and_no_stored_event_shows_no_step() -> None:
     assert run_for(state, 10) is None and crisis_item(state, 10) is None
     shown = _view(state)
     assert shown.pending == "none" and shown.crisis.step is None
+
+
+@pytest.mark.parametrize("month", [40, LAST_MONTH])
+def test_the_credit_seed_rules_ignore_an_open_crisis(month: int) -> None:
+    """Review of PR #453: «nesten-18»'s rule (`keeps_a_job`) and «i-gjeld»'s ignore an open
+    crisis, also in the stop month, so a seeded life never stops on a crisis step."""
+    shown = SimpleNamespace(status="active", calendar=SimpleNamespace(month=month))
+    shown.pending = "crisis_step"
+    ignore = {"type": "crisis_choice", "option": "ignore"}
+    assert keeps_a_job("save_big", LAST_MONTH)(shown) == ignore
+    assert into_debt("save_big")(shown) == ignore

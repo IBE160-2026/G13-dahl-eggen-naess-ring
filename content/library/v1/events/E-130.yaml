@@ -12,7 +12,7 @@ age: {from: 15y0m, to: 19y11m}
 teaching_point: Når kontoen er i minus, er det lurt å finne ut hva som skjedde, og hva du kan gjøre nå.
 lk20: [SAF01-05]
 steps:
-  - "Brukskontoen mangler {owed}. Hva vil du gjøre først?"
+  - "Det som må dekkes for å komme ut av krisen, er {owed}. Hva vil du gjøre først?"
   - "Det mangler fortsatt {owed}. Du har to valg igjen."
   - "Det mangler {owed}. Dette er siste valg denne måneden."
 engine_options:

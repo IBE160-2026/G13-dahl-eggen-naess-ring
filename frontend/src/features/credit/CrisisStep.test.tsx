@@ -48,7 +48,7 @@ const STEP: CrisisStepPart = {
   event_id: "E-130",
   title: "Brukskontoen er i minus",
   text: "Det har gått mer penger ut enn inn.",
-  step_text: `Brukskontoen mangler ${kr("1 234")}. Hva vil du gjøre først?`,
+  step_text: `Det som må dekkes for å komme ut av krisen, er ${kr("1 234")}. Hva vil du gjøre først?`,
   step: 1,
   steps_max: 3,
   counter: "Valg 1 av maks 3",
@@ -172,6 +172,31 @@ describe("the crisis step", () => {
     const warning = screen.getByRole("region", { name: "Kortregningen denne måneden" });
     expect(within(warning).getByRole("term")).toHaveTextContent("Kortregningen");
     expect(within(warning).getByRole("definition")).toHaveTextContent(kr("3 000"));
+  });
+
+  it("the warning's (i) on «det minste» opens a sheet with the engine's text (FR-31)", async () => {
+    const user = userEvent.setup();
+    show({
+      step: {
+        ...STEP,
+        warning: {
+          heading: "Kortregningen denne måneden",
+          rows: [
+            { key: "bill", label: "Kortregningen", value: kr("3 000"), info: false },
+            { key: "minimum", label: "Betaler du bare det minste", value: "26 mnd", info: true },
+          ],
+          info: { label: "Hva er det minste?", title: "Det minste", text: "Det minste er …" },
+        },
+      },
+    });
+    const info = screen.getByRole("button", { name: "Hva er det minste?" });
+    expect(info).toHaveAttribute("aria-haspopup", "dialog");
+    expect(info.closest("dt")).toHaveTextContent("Betaler du bare det minste");
+    await user.click(info);
+    const sheet = await screen.findByRole("dialog", { name: "Det minste" });
+    expect(sheet).toHaveAccessibleDescription("Det minste er …");
+    await user.click(within(sheet).getByRole("button", { name: "Skjønner" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a tap sends `crisis_choice` with the option and the view", async () => {

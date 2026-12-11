@@ -17,7 +17,8 @@
   text as the heading (the event's `solved`, `ignored` or `used_up`), and a line per figure
   that moved since the crisis opened (the current account, the card's overdue amount, the
   card's balance, rule 8's net debt; each left out when it was 0 then and now), better, worse
-  or the same, then a line per step taken, and the button's text.
+  or the same, then a line per step taken (asking family followed by family's answer, FR-27),
+  and the button's text.
 
 Every figure is formatted by AD-13's formatters; the texts are `crisis` library texts and the
 event's own.
@@ -271,11 +272,15 @@ def _ended(
         for key, before, after, better in figures
         if (line := _line(library, key, before, after, higher_is_better=better)) is not None
     ]
+    answer = stored_answer(state, run.month, event.id)
     for taken in run.steps:
         label = event.engine_options.text(taken.option) or taken.option
         lines.append(
             CrisisLineView(text=_text(library, "end.step", {"option": label}), tone="same")
         )
+        if taken.option == "ask_family" and answer is not None:
+            # Family's answer (FR-27), so a crisis that asking family ended still shows it.
+            lines.append(CrisisLineView(text=answer_text(library, answer), tone="same"))
     return CrisisEndView(
         month=run.month,
         outcome=run.ended,

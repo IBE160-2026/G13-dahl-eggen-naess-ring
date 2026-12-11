@@ -84,7 +84,33 @@
 }
 
 .fact dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-ink-muted);
+}
+
+/* The card warning's 24px cobalt (i) on «det minste» (FR-31), as in CardWarning. */
+.info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.info svg {
+  stroke-width: 2.6;
+}
+
+.sheetActions {
+  margin-top: var(--space-4);
 }
 
 .fact dd {

@@ -134,7 +134,12 @@ test("a crisis month: the band, the confirm sheet, the step, ignoring it and its
   await page.getByRole("button", { name: /^Fortsett til / }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
+  // Each click's action answers before the state is read (no race with the API).
+  const continued = page.waitForResponse(
+    (r) => r.url().endsWith("/api/game/actions") && r.request().method() === "POST",
+  );
   await sheet.getByRole("button", { name: "Fortsett likevel" }).click();
+  expect((await continued).ok()).toBe(true);
 
   const opened = await current(page.request);
   expect(opened.calendar?.month).toBe(month + 1);
@@ -147,7 +152,11 @@ test("a crisis month: the band, the confirm sheet, the step, ignoring it and its
   await checkEveryWidth(page);
 
   // «Ikke gjør noe nå» ends the crisis: the end screen's heading takes focus.
+  const ignored = page.waitForResponse(
+    (r) => r.url().endsWith("/api/game/actions") && r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: /Ikke gjør noe nå/ }).click();
+  expect((await ignored).ok()).toBe(true);
   const ended = (await current(page.request)).crisis!.ended!;
   await expect(page.getByRole("heading", { level: 1, name: ended.heading })).toBeFocused();
   await checkEveryWidth(page);
