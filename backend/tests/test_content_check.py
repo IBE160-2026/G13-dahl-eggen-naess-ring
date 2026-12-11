@@ -31,6 +31,7 @@ from app.shared.tests.engine_fixtures import (
     UNLOCK_TABLE,
     WORK_VALUES,
     expected_gift_options,
+    flag_clear,
     flag_set,
     money,
 )
@@ -1004,9 +1005,14 @@ def test_events_per_year_count_an_opener_only_in_a_year_it_can_be_drawn_in(tree:
     assert counts == {15: 2, 16: 2, 17: 2, 18: 2, 19: 1}
 
 
-def test_a_follow_up_blocked_by_a_flag_its_opener_sets_fails(tree: Tree) -> None:
-    """#386: «Låne bort» sets `lent_money` and `other_flag`; a follow-up that blocks
-    `other_flag` would always be dropped."""
+def _blocked_notes(tree: Tree) -> list[str]:
+    return [n for n in run_content_check(tree.write(), EFFECTS).notes if "which it blocks" in n]
+
+
+def test_a_follow_up_blocked_by_a_flag_its_opener_sets_is_a_note(tree: Tree) -> None:
+    """#386: «Låne bort» sets `lent_money` and `other_flag`; a follow-up that requires
+    `lent_money` and blocks `other_flag` would always be dropped after it. A note, never
+    an error: the check must not fail valid content before the freeze."""
     tree.library["events"]["E-002"]["options"][0] = {
         **tree.library["events"]["E-002"]["options"][0],
         "effects": [
@@ -1016,17 +1022,27 @@ def test_a_follow_up_blocked_by_a_flag_its_opener_sets_fails(tree: Tree) -> None
         ],
     }
     tree.library["events"]["E-003"]["blocks_flags"] = ["other_flag"]
-    assert run_content_check(tree.write(), EFFECTS).errors == [
-        "library/v1/events/E-003.yaml: blocks_flags: 'other_flag' is set by the option of its "
-        "opener E-002 that opens it, so the follow-up would always be dropped"
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    assert _blocked_notes(tree) == [
+        "library/v1: follow-up E-003: option 0 of its opener E-002 opens it and sets "
+        "other_flag, which it blocks, so it would always be dropped after that option"
     ]
-    # A blocking flag only another option sets is fine.
+    # An item that clears the blocking flag can make the follow-up fit again: no note.
+    tree.library["events"]["E-002"]["options"][1]["effects"] = [flag_clear("other_flag", "Nei.")]
+    assert _blocked_notes(tree) == []
+
+
+def test_a_follow_up_its_opener_only_partly_opens_gets_no_note(tree: Tree) -> None:
+    """The note fires only when the option sets every flag the follow-up requires."""
+    tree.library["events"]["E-002"]["options"][0] = {
+        **tree.library["events"]["E-002"]["options"][0],
+        "effects": [money(-100), flag_set("lent_money", "Emma skylder deg penger.")],
+    }
     tree.library["events"]["E-002"]["options"][1]["effects"] = [flag_set("other_flag", "Nei.")]
-    tree.library["events"]["E-002"]["options"][0]["effects"] = [
-        money(-100),
-        flag_set("lent_money", "Emma skylder deg penger."),
-    ]
+    tree.library["events"]["E-003"]["blocks_flags"] = ["other_flag"]
     assert run_content_check(tree.write(), EFFECTS).errors == []
+    assert _blocked_notes(tree) == []
 
 
 def _invitation_activity(id: str, **extra: object) -> dict[str, object]:

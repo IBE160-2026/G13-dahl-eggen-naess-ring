@@ -12,9 +12,12 @@ The runs are deterministic: fixed seeds, and each random choice from
 `random.Random(f"{seed}:{run}")` here in the shell, never in an engine. A run that raises
 (a policy action refused, or a `pending` no policy answers, such as a crisis before Story
 7.7) is caught: the gates that read it report «the run stopped» and the check goes on. At
-each hub every option the view shows takeable (the open options, the mopeds, the jobs) is
-applied on the side, the run's state unchanged; a refusal is FR-48's open-option failure,
-recorded once per month and option, and so is a policy's own take the engine refuses.
+each hub every option the view shows takeable (the open options, the mopeds, the jobs, the
+credit card) is applied on the side, the run's state unchanged, again whenever the month's
+takeable set changes; an open option that makes more options takeable (the licence and the
+mopeds) has those probed from the state after it, once per game year. A refusal is FR-48's
+open-option failure, recorded once per month and option, and so is a policy's own take the
+engine refuses.
 A run that needs an action the kernel lacks is `skipped` with the reason, never invented
 around the missing action.
 
@@ -249,7 +252,10 @@ class RunRecord:
     # Each take the engine refused though the view showed it takeable (FR-48).
     refused: list[str] = field(default_factory=list)
     # The (month, option) pairs the hub probe already applied on the side (FR-48).
-    probed: set[tuple[int, str]] = field(default_factory=set)
+    # What the hub probe applied: (month, option, the month's takeable set), and the
+    # (game year, open option) whose state after it was probed (FR-48).
+    probed: set[tuple[int, str, frozenset[str]]] = field(default_factory=set)
+    branched: set[tuple[int, str]] = field(default_factory=set)
     # The jobs, options and spending levels taken, as (month, action type, what).
     taken: list[tuple[int, str, str]] = field(default_factory=list)
     error: str | None = None
@@ -537,9 +543,18 @@ def _refuse(record: RunRecord, month: int, option: str, code: str) -> None:
         record.refused.append(item)
 
 
+def _card_payment(offer: Any) -> dict[str, Any]:
+    """The first payment choice the card offer shows; a fixed amount at its range's
+    minimum."""
+    mode = offer.choices[0].mode
+    return {"mode": mode, "amount": offer.fixed.min} if mode == "fixed" else {"mode": mode}
+
+
 def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
     """Every option the hub `shown` shows takeable, with the action that takes it: the open
-    options (`phone.options`), the mopeds (`belongings.moped_offers`) and the jobs."""
+    options (`phone.options`), the mopeds (`belongings.moped_offers`), the jobs and the
+    credit card (`credit.offer`, with its first payment choice). A later offer view (the
+    consumer loan, Story 7.3) is added here when it exists."""
     takes: list[tuple[str, dict[str, Any]]] = []
     phone = getattr(shown, "phone", None)
     if phone is not None:
@@ -562,24 +577,54 @@ def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
             for o in job.offers
             if o.locked_reason is None
         ]
+    credit = getattr(shown, "credit", None)
+    offer = getattr(credit, "offer", None) if credit is not None else None
+    if offer is not None and offer.locked_reason is None and offer.choices:
+        takes.append(("credit_card", {"type": "take_card", "payment": _card_payment(offer)}))
     return takes
+
+
+def _try(
+    game: Game, state: BaseModel, action: Mapping[str, Any], seed: int
+) -> tuple[BaseModel | None, str | None]:
+    """`action` applied on the side: the state after it, or the refusal or error."""
+    try:
+        return game.apply(state, action, seed), None
+    except ActionRefused as refused:
+        return None, refused.code
+    except Exception as exc:  # an engine error on a takeable option fails FR-48 too
+        return None, _reason(exc)
 
 
 def _probe(game: Game, state: BaseModel, shown: Any, seed: int, record: RunRecord) -> None:
     """FR-48 at a hub: apply each option the view shows takeable on the side (`apply` is
-    pure, so the run's state is unchanged); a refusal is an open-option failure."""
+    pure, so the run's state is unchanged); a refusal is an open-option failure. Each
+    option is probed again whenever the month's takeable set changes. An open option that
+    makes other options takeable (the moped licence and the mopeds) has them probed from the
+    state after it too, once per game year, so options no policy reaches are tried."""
     month = shown.calendar.month
-    for name, action in _takeable(shown):
-        key = (month, name)
+    takes = _takeable(shown)
+    offered = frozenset(name for name, _ in takes)
+    for name, action in takes:
+        key = (month, name, offered)
         if key in record.probed:
             continue
         record.probed.add(key)
-        try:
-            game.apply(state, action, seed)
-        except ActionRefused as refused:
-            _refuse(record, month, name, refused.code)
-        except Exception as exc:  # an engine error on a takeable option fails FR-48 too
-            _refuse(record, month, name, _reason(exc))
+        after, refused = _try(game, state, action, seed)
+        if refused is not None:
+            _refuse(record, month, name, refused)
+            continue
+        branch = (year_of(month), name)
+        if after is None or action["type"] != "take_option" or branch in record.branched:
+            continue
+        record.branched.add(branch)
+        for then, then_action in _takeable(game.show(after)):
+            if then in offered:
+                continue
+            record.probed.add((month, then, offered))
+            _, refused = _try(game, after, then_action, seed)
+            if refused is not None:
+                _refuse(record, month, f"{then} after {name}", refused)
 
 
 def play(game: Game, spec: RunSpec) -> RunRecord:
@@ -735,10 +780,19 @@ def _goal_misses(by_key: Mapping[str, RunRecord]) -> list[str]:
     return misses
 
 
+# The runs `_goal_misses` judges, by key; only these can mark goal reachability stopped.
+GOAL_KEYS = (
+    "reference (goal 1)",
+    "reference (goal 3)",
+    "second reference (goal 1)",
+    *(f"careless {c} (goal {g})" for c in CARELESS for g in (1, 3)),
+)
+
+
 def _goal_records(records: Sequence[RunRecord]) -> list[RunRecord]:
-    """The runs goal reachability reads: the two reference runs and the careless ones."""
-    names = {"reference", "second reference", *(f"careless {c}" for c in CARELESS)}
-    return [r for r in records if r.spec.name in names or r.spec.name == "careless a2"]
+    """The runs goal reachability reads (`GOAL_KEYS`), and careless a2, skipped."""
+    keys = {*GOAL_KEYS, "careless a2 (goal 1)"}
+    return [r for r in records if r.spec.key in keys]
 
 
 def _kr(amount: int) -> str:

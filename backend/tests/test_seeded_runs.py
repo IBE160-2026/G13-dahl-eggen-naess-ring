@@ -1,8 +1,10 @@
 """The content check's seeded runs (Story 8.11, FR-58, FR-9b, AD-7, AD-21).
 
-The runs play the repo's play library v1 through the real kernel, purely: the content
-check, like the seed-state check, is allowed to load a play library (AD-7). The gates
-are also checked on stub records, so their rules don't depend on today's library.
+The runs play the test library test-v1 through the real kernel, purely, never a play
+library: only the content check, the seed-state check, replay and the timing gate load
+one (AD-7), so a content PR (Stories 8.6-8.10) can't turn these tests red. What v1 gives
+is the check's own WARN/FAIL lines; here the gates are judged on stub records, the
+policies on stub views and on test-v1, and the end-to-end test only runs the command.
 """
 
 import random
@@ -29,6 +31,8 @@ from app.seeded_runs import (
     Policy,
     RunRecord,
     RunSpec,
+    _probe,
+    _takeable,
     catalogue,
     goal_3,
     next_action,
@@ -42,7 +46,6 @@ from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.follow_ups import ScheduledFollowUp
-from app.shared.engine.ledger import year_of
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import MessagesSection, SelectionSection
 from app.shared.engine.state import GameCore, section
@@ -58,7 +61,7 @@ def _content() -> ContentSet:
 @cache
 def _game() -> Game:
     content = _content()
-    return Game(content, content.libraries["v1"], KERNEL, TypeAdapter(KERNEL.action_type))
+    return Game(content, content.libraries["test-v1"], KERNEL, TypeAdapter(KERNEL.action_type))
 
 
 @cache
@@ -75,38 +78,19 @@ def _played(name: str, goal: str) -> RunRecord:
 # --- the repo, end to end ----------------------------------------------------------------------
 
 
-def test_repo_check_with_the_runs_exits_0_and_prints_every_gate_and_report(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """AC 1: today's repo passes (the CLI prints the time it took); every run gate warns,
-    skips or passes (none fails while v1 is unfrozen), and every report is written."""
+def test_repo_check_with_the_runs_runs_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
+    """AC 1: the command runs the gates and the reports on the repo's candidate libraries
+    and prints the time it took. What they give is v1's content, which the check itself
+    judges (WARN/FAIL lines): before the freeze only the schema and the open-option gate
+    fail, so this test asserts no gate status, no report value and no library outcome."""
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
     lines = out.splitlines()
     for gate in GATE_KINDS:
-        shown = [line for line in lines if line.split(" library/v1: ")[-1].startswith(gate)]
-        shown += [line for line in lines if f"[{gate}]" in line and "library/v1:" in line]
-        assert shown, gate
-        assert all(line.split()[0] in ("ok", "WARN", "SKIP") for line in shown), shown
-    assert "ok    library/v1: open_options: 0 (at most 0)" in out
-    assert "SKIP  library/v1: hollow_win: skipped: " in out
-    for report in (
-        "reference run, no activities: goal 1 ",
-        "second reference run, free activities and the cheapest paid one: goal 1 ",
-        "careless runs (worked example 21), net savings at 20: a NOK ",
-        "free-option share before 18 (NOK 0 run): ",
-        "LK20 aims covered: ",
-        "drawn events left at each game year's last active month (least over the runs): 15: ",
-        "dropped follow-ups (FR-46c): ",
-        "ending wellbeing with 1-4 free activities a month: 1: ",
-        "invitations arrived per game year (least / average over the runs): 15: ",
-        "run 21c (low spending, the gift kept): goal 1 ",
-        "worked example 17b's money chaser and boundary runs: not playable yet",
-    ):
-        assert f"REPORT library/v1: {report}" in out, report
+        assert any(f" {gate}" in line or f"[{gate}]" in line for line in lines), gate
+    assert any(line.startswith("REPORT library/") for line in lines)
     # The runs play only the candidate libraries, never test-v1.
     assert "library/test-v1: open_options" not in out
-    assert "content check passed: 0 schema errors, 0 failed gates" in out
     assert "content check took " in out
 
 
@@ -118,7 +102,7 @@ def test_no_runs_leaves_the_run_gates_out(capsys: pytest.CaptureFixture[str]) ->
     assert "regular events [regular_events]" in out
 
 
-# --- the policies on the play library -----------------------------------------------------------
+# --- the policies on the test library ------------------------------------------------------------
 
 
 def test_the_reference_seed_draws_the_smallest_pengegave() -> None:
@@ -127,47 +111,45 @@ def test_the_reference_seed_draws_the_smallest_pengegave() -> None:
     state = game.start("check", GOAL_1, seed)
     shown = game.show(state)
     state = game.apply(state, {"type": "avatar_choice", "look": shown.avatar.looks[0].id}, seed)
-    figures = _content().configs["v1"].figures
-    assert game.show(state).gift.amount == figures.pengegave_min.value == 10_000
+    figures = _content().configs[game.library.manifest.config].figures
+    assert game.show(state).gift.amount == figures.pengegave_min.value
 
 
-def test_the_reference_run_follows_worked_example_20_and_reaches_every_goal() -> None:
+def test_the_reference_run_takes_worked_example_20s_actions() -> None:
     """AC 2: the gift saved, the summer jobs in their offer months, part-time taken in 19
-    (from 20), full-time in 54 (from 55), the experience in 56, normal spending all the way
-    (never set), and the run's own unexpected expenses."""
-    goal_1_run = _played("reference", GOAL_1)
-    goal_3_run = _played("reference", GOAL_3)
-    assert goal_1_run.error is None and goal_3_run.error is None
-    assert goal_1_run.completed and goal_3_run.completed
-    jobs = [(month, what) for month, kind, what in goal_3_run.taken if kind != "gift_choice"]
-    assert jobs == [
-        (18, "summer_job"),
-        (19, "part_time_job_after_school"),
-        (30, "summer_job"),
-        (42, "summer_job"),
-        (54, "full_time_job"),
-        (56, "experience"),
-    ]
-    assert (goal_1_run.goal_1, goal_1_run.goal_2, goal_3_run.goal_reached) == (True, True, True)
-    assert goal_1_run.ending == "real_win"
-    second = _played("second reference", GOAL_1)
-    assert (second.goal_1, second.goal_2) == (True, True)
+    (from 20), full-time in 54 (from 55), normal spending all the way (never set). test-v1
+    has no experience; `goal_3` sets its month (the stub test below). Whether the goals
+    are reached in v1 is the goal reachability gate's line, never asserted here."""
+    for goal in (GOAL_1, GOAL_3):
+        record = _played("reference", goal)
+        assert record.error is None and record.completed
+        assert record.taken == [
+            (1, "gift_choice", record.taken[0][2]),
+            (18, "take_job", "summer_job"),
+            (19, "take_job", "part_time_job_after_school"),
+            (30, "take_job", "summer_job"),
+            (42, "take_job", "summer_job"),
+            (54, "take_job", "full_time_job"),
+        ]
+    assert _played("second reference", GOAL_1).error is None
 
 
 @pytest.mark.parametrize("name", list(CARELESS))
-def test_each_careless_run_misses_every_goal(name: str) -> None:
-    """AC 2, as measured on v1: each careless run of worked example 21 the kernel can
-    play misses goals 1, 2 and 3."""
-    goal_1_run = _played(f"careless {name}", GOAL_1)
-    goal_3_run = _played(f"careless {name}", GOAL_3)
-    assert goal_1_run.error is None and goal_3_run.error is None
-    assert (goal_1_run.goal_1, goal_1_run.goal_2, goal_3_run.goal_reached) == (False, False, False)
+def test_each_careless_run_plays_to_the_end_and_saves_less(name: str) -> None:
+    """AC 2: each careless run of worked example 21 the kernel can play runs to the end
+    and saves less than the reference; whether it misses the goals in v1 is the goal
+    reachability gate's line."""
+    reference = _played("reference", GOAL_1)
+    for goal in (GOAL_1, GOAL_3):
+        record = _played(f"careless {name}", goal)
+        assert record.error is None and record.completed
+        assert record.net_savings < reference.net_savings
 
 
 def test_the_month_records_match_the_state_of_a_real_run() -> None:
     """Each month record of the reference run (goal 1) against the state it was read from:
-    the month's event is the selection step's pick, v1 leaves some active months empty
-    today, and month 58 still has an invitation that hasn't arrived in game year 19."""
+    the month's event is the selection step's pick, and its invitations are the ones that
+    arrived that month."""
     states: dict[int, BaseModel] = {}
 
     class Recording(Game):
@@ -183,32 +165,18 @@ def test_the_month_records_match_the_state_of_a_real_run() -> None:
     game = Recording(base.content, base.library, base.kernel, base.adapter)
     record = play(game, RunSpec("reference", GOAL_1, _seed(), REFERENCE))
     assert record.months == _played("reference", GOAL_1).months
+    messages = game.library.messages
     for month in record.months:
         selection = section(states[month.month], SelectionSection)
         picked = selection.event.id if selection.event and selection.month == month.month else None
         if month.active:
             assert month.event == picked, month.month
-    assert any(m.active and m.event is None for m in record.months)
-
-    library = game.library
-    at_58 = next(m for m in record.months if m.month == 58)
-    assert (at_58.invitations, at_58.invitation_eligible) == (0, True)
-    arrived_at_19 = {
-        m.id
-        for m in section(states[58], MessagesSection).arrived
-        if year_of(m.month) == year_of(58)
-    }
-    general = [
-        m.id
-        for m in library.messages.values()
-        if m.kind == "invitation"
-        and m.arrival.type == "drawn"
-        and not m.arrival.requires_flags
-        and m.arrival.age.to_months >= 19 * 12 + 9
-    ]
-    assert set(general) - arrived_at_19
-    at_13 = next(m for m in record.months if m.month == 13)
-    assert at_13.invitations > 0 and at_13.invitation_eligible
+        arrived = [
+            m.id
+            for m in section(states[month.month], MessagesSection).arrived
+            if m.month == month.month and messages[m.id].kind == "invitation"
+        ]
+        assert month.invitations == len(arrived), month.month
 
 
 def test_the_activity_policies_play_their_activities() -> None:
@@ -281,11 +249,11 @@ def test_a_take_the_engine_refuses_though_the_view_showed_it_is_an_open_option_f
 
 def test_the_hub_probe_finds_a_refused_option_no_policy_takes() -> None:
     """FR-48 for every option the view shows takeable, not only the ones a policy takes:
-    no run takes the moped licence, so only the probe can see the engine refuse it."""
+    no run takes the credit card, so only the probe can see the engine refuse it."""
 
     class RefusingGame(Game):
         def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
-            if action == {"type": "take_option", "option": "moped_licence"}:
+            if action["type"] == "take_card":
                 raise ActionRefused("invalid_option")
             return super().apply(state, action, seed)
 
@@ -295,11 +263,11 @@ def test_the_hub_probe_finds_a_refused_option_no_policy_takes() -> None:
     plain = _played("reference", GOAL_1)
     assert record.error is None and record.completed
     assert record.refused
-    assert all(item.endswith(": moped_licence (invalid_option)") for item in record.refused)
+    assert all(item.endswith(": credit_card (invalid_option)") for item in record.refused)
     # The probe applies on the side: the run plays exactly as without it.
     assert (record.months, record.net_savings) == (plain.months, plain.net_savings)
     assert plain.refused == []
-    assert any(name == "moped_licence" for _, name in plain.probed)
+    assert any(name == "credit_card" for _, name, _ in plain.probed)
 
 
 def test_a_policy_action_the_engine_refuses_stops_the_run() -> None:
@@ -347,6 +315,85 @@ def test_the_event_policy_takes_the_first_free_unlocked_option() -> None:
     assert next_action(REFERENCE, shown, set(), rng)["option"] == 2
     assert next_action(replace(REFERENCE, events="first"), shown, set(), rng)["option"] == 0
     assert next_action(replace(REFERENCE, events="last"), shown, set(), rng)["option"] == 2
+
+
+def _hub(month: int, **parts: Any) -> Any:
+    return _View(calendar=_View(month=month), **parts)
+
+
+def _phone(*options: str) -> Any:
+    return _View(options=[_View(option=o, locked=False) for o in options])
+
+
+def _mopeds(*models: str) -> Any:
+    return _View(moped_offers=[_View(option="moped", model=m, locked=False) for m in models])
+
+
+class _StubGame:
+    """A game whose `apply` records each action and whose `show` after the licence shows
+    the mopeds: the hub probe's side branch on a stub (test-v1 has no moped licence)."""
+
+    def __init__(self, refuse: str | None = None) -> None:
+        self.applied: list[tuple[str, dict[str, Any]]] = []
+        self.refuse = refuse
+
+    def apply(self, state: Any, action: Any, seed: int) -> Any:
+        self.applied.append((state, action))
+        if action["type"] == self.refuse:
+            raise ActionRefused("invalid_option")
+        return f"after {action['type']}"
+
+    def show(self, state: Any) -> Any:
+        if state == "after take_option":
+            return _hub(13, phone=_phone(), belongings=_mopeds("used", "new"))
+        return _hub(13)
+
+
+def test_the_card_offer_is_takeable_with_its_first_payment_choice() -> None:
+    def credit(locked: str | None, *modes: str) -> Any:
+        choices = [_View(mode=m) for m in modes]
+        return _View(offer=_View(locked_reason=locked, choices=choices, fixed=_View(min=300)))
+
+    full = _takeable(_hub(40, credit=credit(None, "full", "minimum", "fixed")))
+    assert full == [("credit_card", {"type": "take_card", "payment": {"mode": "full"}})]
+    fixed = _takeable(_hub(40, credit=credit(None, "fixed")))
+    assert fixed[0][1]["payment"] == {"mode": "fixed", "amount": 300}
+    assert _takeable(_hub(40, credit=credit("Du trenger fast lønn.", "full"))) == []
+    assert _takeable(_hub(40, credit=_View(offer=None))) == []
+
+
+def test_the_probe_tries_the_mopeds_from_the_state_after_the_licence() -> None:
+    """Item 3 of #407's review: no policy takes the licence, so the mopeds it unlocks are
+    probed from the state after it, once per game year."""
+    game: Any = _StubGame(refuse="buy_moped")
+    record = RunRecord(RunSpec("stub", GOAL_1, 1, REFERENCE))
+    _probe(game, "state", _hub(13, phone=_phone("moped_licence")), 1, record)
+    assert game.applied == [
+        ("state", {"type": "take_option", "option": "moped_licence"}),
+        ("after take_option", {"type": "buy_moped", "model": "used"}),
+        ("after take_option", {"type": "buy_moped", "model": "new"}),
+    ]
+    assert record.refused == [
+        "month 13: moped (used) after moped_licence (invalid_option)",
+        "month 13: moped (new) after moped_licence (invalid_option)",
+    ]
+    # Once per game year: the next hub of the year probes the licence, not the branch.
+    game.applied.clear()
+    _probe(game, "state", _hub(14, phone=_phone("moped_licence")), 1, record)
+    assert [action["type"] for _, action in game.applied] == ["take_option"]
+
+
+def test_the_probe_runs_again_when_the_months_takeable_set_changes() -> None:
+    """Item 4 of #407's review: an option that becomes takeable later in the month (after
+    a policy's action at the same hub) is probed, and so is each option again."""
+    game: Any = _StubGame()
+    record = RunRecord(RunSpec("stub", GOAL_1, 1, REFERENCE))
+    job = _View(offers=[_View(option="summer_job", locked_reason=None)])
+    _probe(game, "state", _hub(18, job=job), 1, record)
+    _probe(game, "state", _hub(18, job=job), 1, record)
+    assert len(game.applied) == 1
+    _probe(game, "state", _hub(18, job=job, belongings=_mopeds("used")), 1, record)
+    assert [action["type"] for _, action in game.applied] == ["take_job", "buy_moped", "take_job"]
 
 
 def test_a_policy_sets_its_spending_level_the_month_before_it_applies() -> None:
@@ -415,7 +462,7 @@ def test_the_run_gates_pass_on_records_that_meet_them() -> None:
     assert {gate_id for gate_id, gate in gates.items() if not gate.passed} == {"hollow_win"}
     assert gates["hollow_win"].skipped == HOURS_MISSING
     assert gates["follow_ups_per_run"].actual == 3
-    assert all(gate.library == "v1" and not gate.frozen for gate in gates.values())
+    assert all(gate.library == "test-v1" and not gate.frozen for gate in gates.values())
 
 
 def test_goal_reachability_names_each_goal_a_run_misses_or_reaches() -> None:
@@ -444,6 +491,17 @@ def test_a_stopped_run_reports_on_the_gates_that_read_it() -> None:
     # The random and same-seed gates don't read it, and the open-option gate counts refusals.
     assert gates["random_pair_overlap"].passed
     assert gates["open_options"].passed
+
+
+def test_a_stopped_run_goal_reachability_doesnt_judge_leaves_it_unstopped() -> None:
+    """Item 5 of #407's review: the second reference run's goal 3 run isn't judged by the
+    goal gate, so it can't mark it stopped; the gates that read it still do."""
+    error = "month 4: RunStopped no policy answers pending 'crisis_step'"
+    key = "second reference (goal 3)"
+    gates = _gates(_records(**{key: {"error": error, "completed": False}}))
+    assert gates["goal_reachability"].stopped is None
+    assert gates["goal_reachability"].passed
+    assert gates["months_without_event"].stopped == f"{key}: {error}"
 
 
 def test_more_than_one_empty_active_month_in_a_run_fails_the_event_gate() -> None:

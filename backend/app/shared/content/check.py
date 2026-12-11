@@ -67,8 +67,8 @@ has an active month in its age range from which its longest delay lands by the l
 active month (`opener_months`), and the follow-up's age range covers every month its
 opener can make it due in (each such opener month × each delay, the first active month at
 or after: `regular_take_months`). The pushed-out months are only reported
-(`check_runner.follow_up_notes`). Story 8.11 (#386): a follow-up can't block a flag that
-the option of its opener that opens it sets, since it would always be dropped. The
+(`check_runner.follow_up_notes`), and so is a follow-up that blocks a flag the option of
+its opener that opens it sets (Story 8.11, #386: `check_runner.blocked_follow_up_notes`). The
 library gates, the seeded runs and their minimums (`INVITATION_ACTIVITIES_MIN`,
 `FOLLOW_UPS_PER_RUN_MIN`) are `check_runner`'s and `app.seeded_runs`'.
 
@@ -702,27 +702,10 @@ def _boomerang_errors(event: Event, events: Mapping[str, Event | GiftEvent]) -> 
             f"requires_flags: a follow-up must require a flag that an option of its opener "
             f"{opener.id} sets"
         ]
-    # Story 8.11 (#386): an option that opens the pair (sets a flag the follow-up
-    # requires) and also sets one of its blocking flags opens a follow-up that is always
-    # dropped as `no_fit` when it falls due.
-    blocking = set(event.blocks_flags)
-    blocked = sorted(
-        {
-            flag
-            for option in opener.options
-            if set(event.requires_flags) & _option_flags(option)
-            for flag in _option_flags(option) & blocking
-        }
-    )
-    if blocked:
-        return [
-            f"blocks_flags: {', '.join(repr(flag) for flag in blocked)} is set by the option "
-            f"of its opener {opener.id} that opens it, so the follow-up would always be dropped"
-        ]
     return []
 
 
-def _option_flags(option: Option) -> frozenset[str]:
+def option_flags(option: Option) -> frozenset[str]:
     """The flags an event option's typed effects set (an untyped effect sets none)."""
     return frozenset(
         flag

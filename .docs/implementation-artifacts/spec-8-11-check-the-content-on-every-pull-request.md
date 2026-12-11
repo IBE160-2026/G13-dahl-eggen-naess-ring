@@ -64,7 +64,7 @@ Cites: FR-58, FR-9b, FR-17, FR-33, FR-43, FR-46b, FR-46c, FR-48, FR-52, FR-53, F
 ## Code Map
 
 - `backend/app/shared/content/check_runner.py` -- `GateResult`, `CheckReport`, `size_gates`, `offer_gate`, notes; gains gate ids/kinds, at-most and skipped gates, waiver handling, new library gates and `reports`.
-- `backend/app/shared/content/check.py` -- `opener_months` (per-year drawability, #378), `ACTIVITY_MIN_BASIC`, `_boomerang_errors`/`_follow_up_reach_errors` (#386: a follow-up blocked by its opener's flag), `_open_option_errors` (#378 effect-kind message).
+- `backend/app/shared/content/check.py` -- `opener_months` (per-year drawability, #378), `ACTIVITY_MIN_BASIC`, `option_flags` (used by `check_runner.blocked_follow_up_notes`, #386, a note since the PR #407 review), `_open_option_errors` (#378 effect-kind message).
 - `backend/app/cli.py` -- `content_check(root)`: builds the kernel, runs items + seeded runs, prints, exits; argparse for `content check`.
 - `backend/app/shared/engine/pipeline.py` `apply`, `state.new_state`, `view.view` -- the pure loop the runs drive (as `persistence/game.py` does).
 - `backend/app/features/life/seeds.py` `first_free_option` -- pattern: a policy is a pure function of the view.
@@ -95,6 +95,17 @@ Cites: FR-58, FR-9b, FR-17, FR-33, FR-43, FR-46b, FR-46c, FR-48, FR-52, FR-53, F
 - Given `import-linter`, when it runs, then `app.seeded_runs` imports no slice, and `shared/content` still imports none.
 
 ## Spec Change Log
+
+### 2026-12-11 — /code-review on PR #407
+
+Six findings, all fixed; the rule behind them: the content check must not stop another PR before the freeze, through pytest either.
+
+1. **Tests read test-v1, never v1** (important). `test_seeded_runs.py` asserted what v1 gives today (empty active months, no invitation at 58, `real_win`, every careless run missing every goal, `pengegave_min == 10_000`). A content PR in 8.6-8.10 would have turned pytest red, and it broke the spine's rule that only the content check, seed-state, replay and the timing gate load a play library. Now the runs play `test-v1` (about 0.2 s a run), the tests assert the policies' actions and relations (careless saves less than the reference, the second reference spends more and feels better), the gates are judged on stub records, and the end-to-end test only checks that `content check` runs, prints each gate and the time, never plays test-v1, and exits 0. It asserts no gate status, report value or library outcome: v1's outcomes are the check's own WARN/FAIL lines.
+2. **The card is probed** (important). `_takeable` adds `credit.offer` → `take_card` while its `locked_reason` is None, with the offer's first payment choice (a fixed amount at the range's minimum). On v1 and test-v1 it is probed 26 times a reference run, no refusal. The consumer loan has no offer view yet (7.3); `_takeable`'s docstring names where it goes.
+3. **The mopeds are probed** (nit). An open option the probe applies (the licence) has the options it makes takeable probed from the state after it, once per game year. On v1 the mopeds are now applied (used and new), no refusal.
+4. **Re-probed when the takeable set changes** (nit). The probe key is (month, option, the month's takeable set), so an option that becomes takeable later in the month, or every option after the set changes, is probed again. Runtime unchanged (11.1 s).
+5. **Goal reachability is stopped only by the runs it judges** (nit). `GOAL_KEYS` lists them; the second reference's goal 3 run no longer marks it stopped.
+6. **#386 is a note, not a schema error** (nit, but it touched the main rule). A static rule can't prove a follow-up is always dropped: the engine opens a pair on any required flag, and a later item can clear a blocking flag. So `check_runner.blocked_follow_up_notes` notes a follow-up only when an option of its opener sets every flag it requires and a flag it blocks that no item of the library clears. It never fails CI; the seeded runs' dropped follow-ups report shows the real drops. Chosen over a narrowed error because any false positive would block every PR before the freeze, which the story forbids.
 
 ## Review Triage Log
 
@@ -167,7 +178,7 @@ Cites: FR-58, FR-9b, FR-17, FR-33, FR-43, FR-46b, FR-46c, FR-48, FR-52, FR-53, F
 
 **IDs.** No game text and no content items: no T, M, E, U or A ids used (T-630–T-639 stay free).
 
-**Hub probe (added at review).** At each hub (`pending` none) every played run applies, on the side, every option the views show takeable (`phone.options` → `take_option`, `belongings.moped_offers` → `buy_moped`, `job.offers` → `take_job`); `apply` is pure, so the run is unchanged. A refusal or engine error there is an `open_options` failure, deduped per month and option.
+**Hub probe (added at review).** At each hub (`pending` none) every played run applies, on the side, every option the views show takeable (`phone.options` → `take_option`, `belongings.moped_offers` → `buy_moped`, `job.offers` → `take_job`, `credit.offer` → `take_card` with its first payment choice); `apply` is pure, so the run is unchanged. It probes again whenever the month's takeable set changes, and an open option that makes more options takeable (the licence and the mopeds) has those probed from the state after it, once per game year. A refusal or engine error there is an `open_options` failure, deduped per month and option.
 
 **Working place and commands.** Work only in `/Users/saranaess/Documents/IBE160/G13-dahl-eggen-naess-ring/.claude/worktrees/story-8.11` (absolute paths, `cd` in every shell call; never the main checkout or another worktree). Tests use the database `lifemode_b1` (`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode_b1`), only the affected tests with `-n auto --dist load`, never e2e or the whole suite. If a test needs `backend/tests/kernel_order.txt` or `state_schema.json` regenerated, use `cd backend && uv run python -m tests.test_kernel`, never by hand. Don't commit; the caller commits. `sprint-status.yaml`: change only the 8.11 line.
 
@@ -186,8 +197,8 @@ Status: done
 
 **Files.**
 - `backend/app/seeded_runs.py` -- new: policies, run catalogue, pure driver, hub probe, run gates and reports.
-- `backend/app/shared/content/check_runner.py` -- gate ids/kinds, at-most/skipped gates, waivers, invitation and mechanism gates, opener-aware per-year count, LK20 report with the gift event.
-- `backend/app/shared/content/check.py` -- #386 follow-up blocked by its opener's flag, #378 effect-kind message, `opener_months(…, age)`, the two constants.
+- `backend/app/shared/content/check_runner.py` -- gate ids/kinds, at-most/skipped gates, waivers, invitation and mechanism gates, opener-aware per-year count, LK20 report with the gift event, the #386 note (`blocked_follow_up_notes`).
+- `backend/app/shared/content/check.py` -- `option_flags` for the #386 note, #378 effect-kind message, `opener_months(…, age)`, the two constants.
 - `backend/app/cli.py` -- `content check [--root] [--no-runs]`, prints the time.
 - `backend/app/shared/engine/content_model.py`, `content/config/{v1,test-v1}/figures.yaml`, `backend/tests/content_fixtures.py` -- `check_min_invitations_per_year`, `LibraryManifest.waived_gates`.
 - `backend/pyproject.toml`, `backend/tests/test_boundaries.py` -- contract `seeded-runs-no-slices` and its planting.
@@ -197,8 +208,10 @@ Status: done
 
 **Review.** 38 findings: 16 patched (medium 4: the hub probe group (2 rows), month records, activity policies; low 12), 1 group deferred (2 rows, medium: skipped runs until 6.6/7.7), 20 rejected with reasons in the triage log (11 false, 9 low).
 
-**Follow-up review recommended: true.** Three medium entries were patched. The unverified risk: the hub probe is new and blocks the check on any refusal of a takeable option. On v1 it never met an unlocked moped buy row, so the `buy_moped` path is wired but untested on real content, and later stories' views (card, loan) feed it too.
+**Follow-up review recommended: true.** Three medium entries were patched. The unverified risk: the hub probe is new and blocks the check on any refusal of a takeable option. Since the PR #407 review it also takes the card and buys the mopeds after the licence; v1 accepts both. The consumer loan (7.3) has no offer view yet, so it isn't probed until `_takeable` gets it.
 
 **Verification.** `content check`: exit 0, 0 failed gates, 23 warnings, 10.1 s (the reference run reaches goals 1-3, the second reference goals 1-2, every careless run misses all three; `months_without_event` 10, `months_without_invitation` 3, `follow_ups_per_run` 0.18, `random_pair_overlap` 4 warn; `hollow_win` SKIP). Pytest (content check, seeded runs, loader, cli, boundaries, kernel; lifemode_b1, `-n auto`): 341 passed. `ruff check`, `ruff format --check`, `lint-imports` (5 contracts): clean.
 
-**Residual risks.** A run that stops (for example a new `pending` from Story 7.6/7.7) only warns, so the run gates go blind until a policy answers it. The skipped runs fail a frozen library until 6.6/7.7 (deferred).
+**After the PR #407 review.** `content check`: exit 0, 0 failed gates, 23 warnings, 11.1 s (CI's command, local machine). Pytest (seeded runs, content check, boundaries, kernel, openapi, `app/shared/tests`; lifemode_b1, `-n auto`): 857 passed. `ruff check`, `ruff format --check`, `lint-imports` (5 contracts): clean.
+
+**Residual risks.** The probe takes each option one way only (the card with its first payment choice, the mopeds after the licence alone), so a refusal that only another choice or path meets isn't seen. The loan isn't probed until it has an offer view (7.3). A run that stops (for example a new `pending` from Story 7.6/7.7) only warns, so the run gates go blind until a policy answers it. The skipped runs fail a frozen library until 6.6/7.7 (deferred).

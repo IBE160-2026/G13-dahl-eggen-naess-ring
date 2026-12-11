@@ -34,7 +34,8 @@ while their FR-18 rows open at 18 or later: «where its rules allow it»). Story
 gate: every FR-18 row of the named config with offer months has its offer message.
 
 Notes never fail (Story 5.5, #179): for each follow-up, the months it would be dropped in
-by its age range if pushed out past its regular month (`follow_up_notes`). Reports never
+by its age range if pushed out past its regular month (`follow_up_notes`), and a
+follow-up its opener's opening option blocks (`blocked_follow_up_notes`, #386). Reports never
 fail either (FR-58): LK20 coverage over every event, the gift event included
 (`lk20_report`), and the seeded runs' reports.
 """
@@ -50,6 +51,7 @@ from app.shared.content.check import (
     INVITATION_ACTIVITIES_MIN,
     EffectHandlers,
     opener_months,
+    option_flags,
     regular_take_months,
 )
 from app.shared.content.loader import collect_content
@@ -432,6 +434,48 @@ def follow_up_notes(library: LibraryVersion, figures: ConfigFigures) -> list[str
     return notes
 
 
+def _cleared_flags(library: LibraryVersion) -> frozenset[str]:
+    """The content flags some event option or open option of the library clears."""
+    refs = [ref for event in library.regular_events for o in event.options for ref in o.effects]
+    refs += [ref for item in library.options.values() for ref in item.effects]
+    return frozenset(
+        flag
+        for ref in refs
+        if ref.typed is not None
+        and (flag := ref.typed.changed_flag()) is not None
+        and flag not in ref.typed.flags_set()
+    )
+
+
+def blocked_follow_up_notes(library: LibraryVersion) -> list[str]:
+    """A follow-up that blocks a flag set by the option of its opener that sets every flag
+    the follow-up requires, unless some item of the library clears that flag: the engine
+    would drop it as `no_fit` each time that option opens it (Story 8.11, #386). A note,
+    never a schema error: the engine opens a pair on any required flag, and later stories
+    add items that clear flags, so a static proof could wrongly fail valid content, and
+    every PR with it, before the freeze. The seeded runs report the drops it causes."""
+    cleared = _cleared_flags(library)
+    notes = []
+    for event in library.regular_events:
+        if not event.is_follow_up or event.boomerang is None or not event.requires_flags:
+            continue
+        pair = library.boomerang_pair(event.boomerang.pair)
+        if pair is None:
+            continue
+        opener, required = pair[0], set(event.requires_flags)
+        blocking = set(event.blocks_flags) - cleared
+        for index, option in enumerate(opener.options):
+            flags = option_flags(option)
+            blocked = sorted(flags & blocking) if required <= flags else []
+            if blocked:
+                notes.append(
+                    f"library/{library.name}: follow-up {event.id}: option {index} of its "
+                    f"opener {opener.id} opens it and sets {', '.join(blocked)}, which it "
+                    "blocks, so it would always be dropped after that option"
+                )
+    return notes
+
+
 def lk20_report(library: LibraryVersion) -> str:
     """Which of `lists.yaml`'s LK20 aims the library's events cover, the gift event
     included (Story 5.5; Story 8.11, #378)."""
@@ -462,6 +506,7 @@ def run_content_check(
         report.gates += invitation_gates(library, config.figures)
         report.gates.append(mechanism_gate(library, config.figures))
         report.notes += follow_up_notes(library, config.figures)
+        report.notes += blocked_follow_up_notes(library)
         report.reports.append(lk20_report(library))
     if runs is not None:
         for library in content.candidate_libraries:
