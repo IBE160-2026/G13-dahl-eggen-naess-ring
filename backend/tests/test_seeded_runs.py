@@ -23,15 +23,14 @@ from app import cli
 from app import seeded_runs as seeded_runs_module
 from app.registry import build_kernel
 from app.seeded_runs import (
-    BOUNDARY_HOURS,
-    BOUNDARY_LOW,
+    BOUNDARY_SETS,
     CARELESS,
     GOAL_1,
     GOAL_3,
     HOLLOW_WIN,
-    HOLLOW_WIN_ACTIVE,
-    HOLLOW_WIN_KEYS,
+    HOLLOW_WIN_KEY,
     MONEY_CHASER,
+    MONEY_CHASER_SET,
     REFERENCE,
     RUN_21C,
     Game,
@@ -41,6 +40,7 @@ from app.seeded_runs import (
     RunRecord,
     RunSpec,
     RunStopped,
+    SetResults,
     _hours_action,
     _probe,
     _takeable,
@@ -52,6 +52,8 @@ from app.seeded_runs import (
     run_gates,
     run_reports,
     seeded_runs,
+    set_results,
+    set_wellbeing,
 )
 from app.shared.content.check_runner import GATE_KINDS, GateResult
 from app.shared.content.loader import load_content
@@ -227,13 +229,11 @@ def _hours_taken(record: RunRecord) -> list[tuple[int, str, str]]:
 
 
 def test_no_catalogue_run_is_skipped_since_story_6_6() -> None:
-    """#406: the hollow-win run, 17b's boundary runs and careless a2 play through Story
-    6.6's hours offers; a SKIP is left only for a run that needs an action the kernel lacks."""
+    """#406: the played money chaser and careless a2 play through Story 6.6's hours offers;
+    a SKIP is left only for a run that needs an action the kernel lacks."""
     specs = catalogue(_seed())
     assert all(spec.skipped is None for spec in specs)
-    keys = {spec.key for spec in specs}
-    assert {*HOLLOW_WIN_KEYS, f"{BOUNDARY_LOW} (goal 1)"} <= keys
-    assert {f"boundary {hours} h (goal 1)" for hours in BOUNDARY_HOURS} <= keys
+    assert HOLLOW_WIN_KEY in {spec.key for spec in specs}
 
 
 def test_careless_a2_asks_the_full_time_job_up_to_40_h() -> None:
@@ -250,15 +250,17 @@ def test_careless_a2_asks_the_full_time_job_up_to_40_h() -> None:
     assert record.net_savings > _played("careless a", GOAL_1).net_savings
 
 
-def test_the_money_chaser_is_a_hollow_win() -> None:
+def test_the_played_money_chaser_is_a_hollow_win() -> None:
     """Worked example 17b's money chaser (FR-33), its hours asked for 2 h at a time: it
-    reaches goal 1 with an ending wellbeing below 50, with and without free activities."""
-    for name in (HOLLOW_WIN, HOLLOW_WIN_ACTIVE):
-        record = _played(name, GOAL_1)
-        assert record.error is None and record.completed, name
-        assert record.goal_1, name
-        assert record.wellbeing is not None and record.wellbeing <= 49, name
-    taken = _hours_taken(_played(HOLLOW_WIN, GOAL_1))
+    completes and reaches goal 1 with an ending wellbeing below 50 with each goal's
+    weights."""
+    record = _played(HOLLOW_WIN, GOAL_1)
+    assert record.error is None and record.completed
+    assert record.goal_1
+    assert set(record.wellbeing_by_goal) == {"save_big", "debt_free", "experience"}
+    assert record.wellbeing_by_goal["save_big"] == record.wellbeing
+    assert all(value <= 49 for value in record.wellbeing_by_goal.values())
+    taken = _hours_taken(record)
     # 10 h to 12 h in grunnskole, then up towards 40 h from 17 and down towards 10 h from 47.
     assert taken[:3] == [(3, "ask_hours", "more"), (4, "answer_work_offer", "yes")] + [
         (17, "ask_hours", "more")
@@ -267,17 +269,39 @@ def test_the_money_chaser_is_a_hollow_win() -> None:
     assert all(answer == "yes" for _, kind, answer in taken if kind == "answer_work_offer")
 
 
-def test_the_boundary_runs_cross_the_free_time_limit() -> None:
-    """17b's boundary runs, the part-time job from 19 asked up to 24 h and 26 h: on normal
-    spending the 26 h run ends well below the 24 h run (example 17b: 41 against 68)."""
-    low, high = (_played(f"boundary {hours} h", GOAL_1) for hours in BOUNDARY_HOURS)
-    for record in (low, high):
-        assert record.error is None and record.completed
-        assert (18, "take_job", "part_time_job") in record.taken
-    asks = [len([t for t in _hours_taken(r) if t[1] == "ask_hours"]) for r in (low, high)]
-    assert asks == [7, 8]  # 10 h + 7 × 2 h = 24 h, + 8 × 2 h = 26 h
-    assert low.wellbeing is not None and high.wellbeing is not None
-    assert high.wellbeing < low.wellbeing
+def _config() -> Any:
+    return _content().configs[_game().library.manifest.config]
+
+
+def test_worked_example_26c_the_hollow_win_holds_at_the_activity_limits() -> None:
+    """26c as a set test state on test-v1's config (v1's figures): the money chaser's
+    hours set directly, rule 12 alone. Without activities 34/37/29 (example 17b); with
+    activities at the effect limits in every free evening 42/46/37, all below 50."""
+    library = _game().library
+    for fill, expected in (("none", (34, 37, 29)), ("limits", (42, 46, 37))):
+        got = tuple(
+            set_wellbeing(MONEY_CHASER_SET, goal, fill, _config(), library)
+            for goal in ("save_big", "debt_free", "experience")
+        )
+        assert got == expected, fill
+
+
+def test_worked_example_26d_the_boundary_moves_with_activities() -> None:
+    """26d: 25 h gives 68 and 79 at the limits, 26 h 41 and 52 (a real win); 25 h on low
+    spending 50 (example 17b: 50.43). The best free activities lie between."""
+    library = _game().library
+    figures = {
+        run.name: {
+            fill: set_wellbeing(run, "save_big", fill, _config(), library)
+            for fill in ("none", "limits", "best_free")
+        }
+        for run in BOUNDARY_SETS
+    }
+    assert (figures["boundary 25 h"]["none"], figures["boundary 25 h"]["limits"]) == (68, 79)
+    assert (figures["boundary 26 h"]["none"], figures["boundary 26 h"]["limits"]) == (41, 52)
+    assert figures["boundary 25 h, low spending"]["none"] == 50
+    for run in figures.values():
+        assert run["none"] <= run["best_free"] <= run["limits"]
 
 
 def _job_view(weekly: str, offers: list[Any], pending: str | None = None) -> Any:
@@ -617,27 +641,62 @@ def _gates(records: list[RunRecord]) -> dict[str, GateResult]:
     return {gate.id: gate for gate in run_gates(_game(), records)}
 
 
+CHASER_WON = {
+    "goal_1": True,
+    "net_savings": 415_355,
+    "wellbeing_by_goal": {"save_big": 36, "debt_free": 40, "experience": 31},
+}
+
+
 def test_the_run_gates_pass_on_records_that_meet_them() -> None:
-    gates = _gates(_records(**{key: {"wellbeing": 36} for key in HOLLOW_WIN_KEYS}))
+    gates = _gates(_records(**{HOLLOW_WIN_KEY: CHASER_WON}))
     assert {gate_id for gate_id, gate in gates.items() if not gate.passed} == set()
-    assert (gates["hollow_win"].actual, gates["hollow_win"].skipped) == (36, None)
+    # 26c's goal 2 figure, 46, is the highest.
+    gate = gates["hollow_win"]
+    assert (gate.actual, gate.skipped, gate.stopped) == (46, None, None)
+    assert gate.detail == (
+        "goals 1/2/3: money chaser (26c) at the activity limits 42/46/37; hollow win (17b) "
+        "played 36/40/31, goal 1 reached, net savings NOK 415,355"
+    )
     assert gates["follow_ups_per_run"].actual == 3
     assert all(gate.library == "test-v1" and not gate.frozen for gate in gates.values())
 
 
-def test_a_money_chaser_above_49_fails_the_hollow_win_gate() -> None:
-    """FR-33: the highest of the money chaser's runs is judged, and a stopped one is named."""
-    gates = _gates(
-        _records(**{HOLLOW_WIN_KEYS[0]: {"wellbeing": 36}, HOLLOW_WIN_KEYS[1]: {"wellbeing": 52}})
-    )
-    gate = gates["hollow_win"]
+def test_any_goal_at_50_or_above_fails_the_hollow_win_gate() -> None:
+    """FR-33: the highest figure over goals 1, 2 and 3, of 26c and of the played run."""
+    played = {**CHASER_WON, "wellbeing_by_goal": {"save_big": 36, "debt_free": 52}}
+    gate = _gates(_records(**{HOLLOW_WIN_KEY: played}))["hollow_win"]
     assert (gate.actual, gate.limit, gate.passed, gate.status) == (52, 49, False, "WARN")
+    over = SetResults(
+        {
+            name: {fill: {**values, "experience": 50} for fill, values in fills.items()}
+            for name, fills in set_results(_game()).by_run.items()
+        }
+    )
+    records = _records(**{HOLLOW_WIN_KEY: CHASER_WON})
+    gate = {g.id: g for g in run_gates(_game(), records, over)}["hollow_win"]
+    assert (gate.actual, gate.passed) == (50, False)
+
+
+def test_a_money_chaser_that_isnt_a_win_stops_the_hollow_win_gate() -> None:
+    """A hollow win is a win: a played money chaser that stopped, didn't complete or missed
+    goal 1 leaves the gate stopped, never passed."""
     error = "month 30: RunStopped no policy answers pending 'crisis_step'"
-    stopped = _gates(_records(**{HOLLOW_WIN_KEYS[1]: {"error": error, "completed": False}}))[
-        "hollow_win"
-    ]
-    assert stopped.stopped == f"{HOLLOW_WIN_KEYS[1]}: {error}"
-    assert not stopped.passed
+    cases = {
+        "missed": (
+            {"goal_1": False, "net_savings": 90_000},
+            "goal 1 missed (net savings NOK 90,000)",
+        ),
+        "stopped": ({"error": error, "completed": False}, error),
+        "ended": ({"goal_1": True, "completed": False}, "the life didn't complete"),
+    }
+    for name, (changes, reason) in cases.items():
+        gate = _gates(_records(**{HOLLOW_WIN_KEY: {**CHASER_WON, **changes}}))["hollow_win"]
+        assert gate.stopped is not None and reason in gate.stopped, name
+        assert gate.stopped.startswith(HOLLOW_WIN_KEY), name
+        assert not gate.passed, name
+        # 26c is still judged.
+        assert gate.actual == 46, name
 
 
 def test_goal_reachability_names_each_goal_a_run_misses_or_reaches() -> None:
@@ -806,6 +865,5 @@ def test_the_reports_name_every_report_of_fr_58() -> None:
         "ending wellbeing with 1-4 free activities a month",
         "invitations arrived per game year (least / average over the runs)",
         "run 21c (low spending, the gift kept)",
-        "worked example 17b's money chaser and boundary runs (hours through hours offers, "
-        "2 h at a time; 25 h is played at 24 h)",
+        "worked example 17b's money chaser and boundary runs",
     ]
