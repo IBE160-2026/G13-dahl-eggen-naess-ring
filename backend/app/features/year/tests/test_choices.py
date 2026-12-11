@@ -270,8 +270,8 @@ def test_worked_example_28_an_activity_group() -> None:
     group = choices[1]
     assert group.title == "Konserter og arrangementer"
     assert group.amount == -2350
-    # 0.30 × 40 social = +12 on rule 12's scale.
-    assert group.line == f"Uten konserter og arrangementer: {kr('2 460')} mer. Trivsel +12."
+    # 0.30 × 40 social = +12 on rule 12's scale: named as a direction (D3 in the Epic 4 retro).
+    assert group.line == f"Uten konserter og arrangementer: {kr('2 460')} mer. Trivsel opp."
     assert group.tip == "Tips aktiviteter."
     # A tie with a group counts from the group's first month.
     state = _state(records, {**money, 1: -2350}, wellbeing={i: (0, 8) for i in range(10, 15)})
@@ -287,8 +287,8 @@ def test_a_groups_line_adds_the_interest_it_was_charged() -> None:
     state = _state(records, {10: -400, 11: -430}, interest={11: 30})
     (group,) = _choices(state, lib=_with_kinds(LIBRARY))
     assert group.amount == -830
-    # 400 grown one month (401) + 400 + 30 interest, and no wellbeing effect.
-    assert group.line == f"Uten konserter og arrangementer: {kr('831')} mer. Trivsel 0."
+    # 400 grown one month (401) + 400 + 30 interest, and no wellbeing effect: no sentence.
+    assert group.line == f"Uten konserter og arrangementer: {kr('831')} mer."
     # With no name listed for the kind, its id names it.
     assert _choices(state, lib=_with_kinds(LIBRARY, []))[0].title == "concerts"
 
@@ -303,7 +303,7 @@ def test_a_group_that_paid_reads_less() -> None:
     state = _state(records, {10: 200, 11: 200})
     (group,) = _choices(state, lib=_with_kinds(LIBRARY))
     # −200 grown one month stays −200 (0.48 kr of interest rounds to 0).
-    assert group.line == f"Uten konserter og arrangementer: {kr('400')} mindre. Trivsel 0."
+    assert group.line == f"Uten konserter og arrangementer: {kr('400')} mindre."
 
 
 def test_a_lone_activity_is_never_an_entry_or_the_hollow_place() -> None:
@@ -428,7 +428,41 @@ def test_hollow_a_free_group_that_lowered_wellbeing_has_no_money_line() -> None:
     state = _state(records, money, wellbeing={10: (0, -5), 11: (0, -5)})
     choices = _choices(state, hollow=True, lib=_with_kinds(LIBRARY))
     assert _ids(choices) == ["choice:1", "choice:2", "group:concerts"]
-    assert choices[2].line == f"Ingen pengeforskjell. Trivsel {MINUS}3."
+    assert choices[2].line == "Ingen pengeforskjell. Trivsel ned."
+
+
+def test_hollow_a_rule_row_that_lowered_wellbeing_more_than_any_choice_takes_the_place() -> None:
+    """D1 in the Epic 4 retro: a choice at −4 no longer keeps the place from a row at −14."""
+    records, money = _three()
+    records.append(rec(4, 30, "E-004", 1, stress=10))
+    state = _state(records, money, wellbeing={4: (10, 0)}, rules={"free_time": (20, -20)})
+    choices = _choices(state, hollow=True)
+    assert _ids(choices) == ["choice:1", "choice:2", "rule:free_time"]
+    assert choices[2].amount_text == f"Trivsel {MINUS}14"
+
+
+def test_hollow_a_choice_that_lowered_wellbeing_more_than_any_row_keeps_the_place() -> None:
+    records, money = _three()
+    # Stress +40: −16 on goal 1's scale, below the row's −14.
+    records.append(rec(4, 30, "E-004", 1, stress=40))
+    state = _state(records, money, wellbeing={4: (40, 0)}, rules={"free_time": (20, -20)})
+    assert _ids(_choices(state, hollow=True)) == ["choice:1", "choice:2", "choice:4"]
+
+
+def test_hollow_a_tie_between_a_choice_and_a_row_goes_to_the_choice() -> None:
+    records, money = _three()
+    # Social −10 weighs −3 (0.30 × −10) on the choice and on the row alike.
+    records.append(rec(4, 30, "E-004", 1, social=-10))
+    state = _state(records, money, wellbeing={4: (0, -10)}, rules={"spending": (0, -10)})
+    assert _ids(_choices(state, hollow=True)) == ["choice:1", "choice:2", "choice:4"]
+
+
+def test_hollow_a_shown_choice_that_lowered_wellbeing_less_than_a_row_gives_way_to_it() -> None:
+    """The row takes third place even when a shown choice lowered wellbeing too: the row
+    lowered it more, so it is what the hollow win names."""
+    records, money = _three()
+    state = _state(records, money, wellbeing={2: (10, 0)}, rules={"free_time": (20, -20)})
+    assert _ids(_choices(state, hollow=True)) == ["choice:1", "choice:2", "rule:free_time"]
 
 
 def test_hollow_with_no_rule_that_lowered_wellbeing_nothing_is_added() -> None:
@@ -560,9 +594,9 @@ def test_an_open_option_is_compared_with_not_taking_it() -> None:
     state = _state(records, {1: -60000}, goal="experience")
     (choice,) = _choices(state, goal="experience")
     assert choice.title == "Den store opplevelsen"
-    assert (
-        choice.line == f"Uten «Den store opplevelsen»: {format_kroner(grown(60000, 50, RATE))} mer."
-    )
+    # Goal 3: not taking it would have missed the goal (D1 in the Epic 4 retro).
+    kept = format_kroner(grown(60000, 50, RATE))
+    assert choice.line == f"Uten «Den store opplevelsen»: {kept} mer. Ikke målet."
     assert choice.tip == "Tenk deg om."
 
 
@@ -574,7 +608,15 @@ def test_an_open_option_that_paid_reads_less() -> None:
     state = _state([rec(1, 50, "experience", kind="option")], {1: 20000}, goal="experience")
     (choice,) = _choices(state, lib=lib, goal="experience")
     kept = format_kroner(grown(20000, 50, RATE))
-    assert choice.line == f"Uten «Den store opplevelsen»: {kept} mindre."
+    assert choice.line == f"Uten «Den store opplevelsen»: {kept} mindre. Ikke målet."
+
+
+def test_the_experience_names_the_goal_only_when_it_is_the_goal() -> None:
+    """A state where another goal took the experience (not reachable in play, FR-48) gets
+    the plain line: the sentence is about goal 3."""
+    state = _state([rec(1, 50, "experience", kind="option")], {1: -60000}, goal="save_big")
+    (choice,) = _choices(state, goal="save_big")
+    assert "Ikke målet." not in choice.line
 
 
 def test_an_open_option_without_its_own_tip_takes_the_signed_tip() -> None:

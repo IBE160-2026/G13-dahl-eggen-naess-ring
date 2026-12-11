@@ -151,7 +151,8 @@ def test_a_year_with_every_month_known_names_no_first_month() -> None:
     assert part.so_far.figures.money_in.amount == 200
     open_month = part.months[2]
     assert open_month is not None and open_month.open
-    assert open_month.figures is not None and open_month.figures.money_in.text == "+0 kr"
+    # «0 kr», no «+0 kr» (D3 in the Epic 4 retro).
+    assert open_month.figures is not None and open_month.figures.money_in.text == "0 kr"
 
 
 def test_the_life_bar_counts_the_open_month() -> None:

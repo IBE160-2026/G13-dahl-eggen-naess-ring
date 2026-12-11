@@ -13,13 +13,16 @@ entry) with its summed total. They are sorted by the absolute effect, largest fi
 to the earliest by (month, sequence number) of the record (a group: its first record),
 and the first three are shown; fewer when fewer have an effect.
 
-**The hollow win** (FR-42): the choice or group with the most negative wellbeing effect,
-ties to the earliest, takes third place when it isn't shown already (replacing the third,
-or after the others when there are fewer). A wellbeing effect is the stored stress and
-social total (`wellbeing.choice_totals`) on rule 12's scale with the goal's weights,
-exact (`wellbeing.weighted`). With no choice that lowered wellbeing, the rule 12 row among
-`ENDING_RULE_ROWS` with the most negative weighted total (`wellbeing.rule_totals`) takes
-the place; with none, nothing is added.
+**The hollow win** (FR-42): what lowered wellbeing most takes third place when it isn't
+shown already (replacing the third, or after the others when there are fewer): the choice
+or group with the most negative wellbeing effect (ties to the earliest), or the rule 12
+row among `ENDING_RULE_ROWS` with the most negative weighted total
+(`wellbeing.rule_totals`, ties in row order) when that row lowered wellbeing more; a tie
+between the two goes to the choice. A wellbeing effect is the stored stress and social
+total (`wellbeing.choice_totals`) on rule 12's scale with the goal's weights, exact
+(`wellbeing.weighted`). With neither, nothing is added. (D1 in the Epic 4 retro,
+2026-12-11: a row was only used when no choice lowered wellbeing, so a choice at −2 took
+the place from a row at −14.)
 
 **The line** (FR-39), the first that applies: (1) the debt cost, when the choice's share of
 the interest charged (`ledger.choice_interest`) is above 0; (2) the money kept, when the
@@ -33,7 +36,10 @@ buy's with no figure, a sale's with what it brought in); (3) otherwise a line th
 differ, with the wellbeing difference to the compared option when it isn't 0. A group's
 line is its cost (what it paid, without its interest) grown from each record's month,
 plus the interest it was charged («… mer», «… mindre» when it paid, or no money
-difference at 0), then its summed wellbeing effect. A rule's line is its own text. The
+difference at 0), then whether its summed wellbeing effect raised or lowered wellbeing
+(none when it shows as 0; D3 in the Epic 4 retro: a sum over five years isn't on the
+0-100 scale the player knows). Goal 3's experience adds after its line that not taking it
+would have missed the goal (D1). A rule's line is its own text. The
 entry a hollow win adds in third place with a kroner effect also gets `line.hollow`, the
 wellbeing it lowered, so the player sees why it is there (#388).
 
@@ -70,6 +76,7 @@ from pydantic import BaseModel
 from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ENDING_RULE_ROWS,
+    EXPERIENCE_OPTION,
     MOPED_GIFT_OPTION,
     MOPED_OPTION,
     MOPED_SELL_OPTION,
@@ -87,6 +94,7 @@ from app.shared.engine.costs import EverydayCost, charged_in
 from app.shared.engine.draws import DrawStore, pengegave_key, store_key
 from app.shared.engine.effects import handler_for, typed_params
 from app.shared.engine.format import format_kroner, format_points, format_signed_kroner, render
+from app.shared.engine.goals import EXPERIENCE
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import CARD_WARNING
@@ -256,8 +264,10 @@ def ranked(
     # can see.
     lowered = [entry for entry in entries if round_half_up(entry.wellbeing) < 0]
     worst = min(lowered, key=lambda e: (e.wellbeing, e.order)) if lowered else None
-    if worst is None:
-        worst = _rule_entry(state, weights)
+    rule = _rule_entry(state, weights)
+    # The row only when it lowered wellbeing more: a tie goes to the choice (D1).
+    if rule is not None and (worst is None or rule.wellbeing < worst.wellbeing):
+        worst = rule
     if worst is None or any(entry.id == worst.id for entry in shown):
         return shown, None
     added = [*shown[: SHOWN - 1], worst] if len(shown) == SHOWN else [*shown, worst]
@@ -468,7 +478,11 @@ class _Texts:
         if not diff:
             return _text(self.library, "line.none")
         key = "line.skipped" if diff > 0 else "line.skipped_less"
-        return self.kept(key, self.item_name(record.event_id), diff, record.month)
+        line = self.kept(key, self.item_name(record.event_id), diff, record.month)
+        if record.event_id == EXPERIENCE_OPTION and self.goal == EXPERIENCE:
+            # Not taking it would have missed the goal (D1 in the Epic 4 retro).
+            return f"{line} {_text(self.library, 'line.experience_goal')}"
+        return line
 
     def moped_line(self, record: ChoiceRecord) -> str:
         """The moped's lines (Story 8.3, PR #400 review). A sale says what it brought in (its
@@ -494,14 +508,16 @@ class _Texts:
             cost = -book.choice_money.get(cause, 0) - interest
             total += grown(cost, record.month, self.rate) + interest
         name = self.group_name(entry.name)
-        wellbeing = _text(
-            self.library, "line.group_wellbeing", {"points": self.points(entry.wellbeing)}
-        )
-        if not total:
-            return f"{_text(self.library, 'line.none')} {wellbeing}"
-        params = {"option": name[:1].lower() + name[1:], "amount": format_kroner(abs(total))}
-        key = "line.group" if total > 0 else "line.group_less"
-        return f"{_text(self.library, key, params)} {wellbeing}"
+        line = _text(self.library, "line.none")
+        if total:
+            params = {"option": name[:1].lower() + name[1:], "amount": format_kroner(abs(total))}
+            line = _text(self.library, "line.group" if total > 0 else "line.group_less", params)
+        # The direction as shown, none at «0» (D3 in the Epic 4 retro).
+        points = round_half_up(entry.wellbeing)
+        if not points:
+            return line
+        key = "line.group_wellbeing_up" if points > 0 else "line.group_wellbeing_down"
+        return f"{line} {_text(self.library, key)}"
 
     def hollow_line(self, entry: _Entry) -> str:
         """The line of the entry the hollow win added: with a kroner effect, its own line

@@ -1,5 +1,5 @@
 # Surface 24, the recap (Story 5.2): the label of the row with the count of messages that
-# arrived this month; the count is the engine's. A draft the group may polish.
+# arrived this month; the count is the engine's. Approved by the group in the Epic 5 retro (E3, #310, #359).
 id: T-180
 version: 1
 kind: recap

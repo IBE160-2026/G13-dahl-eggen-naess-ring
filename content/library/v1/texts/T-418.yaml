@@ -1,8 +1,9 @@
-# Surface 25, the ending: after `line.group`: the group's summed wellbeing effect
-# (FR-39). (Story 4.5.) A draft the group may polish.
+# Surface 25, the ending: after `line.group`: the group's summed wellbeing effect raised
+# wellbeing (FR-39); `line.group_wellbeing_down` (T-739) when it lowered it, and none at 0.
+# The Epic 4 retro (D3) dropped the figure, a sum over five years. (Story 4.5.) Approved by the group in the Epic 4 retro (D3, #291).
 id: T-418
 version: 1
 kind: ending
-key: line.group_wellbeing
-placeholders: [points]
-text: "Sammen ga de {points} i trivsel."
+key: line.group_wellbeing_up
+placeholders: []
+text: "Sammen gjorde de trivselen bedre."

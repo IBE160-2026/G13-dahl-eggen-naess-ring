@@ -213,7 +213,8 @@ def test_an_old_life_with_no_closed_months_sums_only_what_is_known(kernel: Kerne
     end = _end(kernel, state)
     assert end is not None
     assert [(c.kind, c.amount, c.text) for c in end.chips] == [
-        ("in", 0, "+0 kr inn"),
+        # «0 kr», no «+0 kr» (D3 in the Epic 4 retro).
+        ("in", 0, "0 kr inn"),
         ("out", 0, "0 kr ut"),
     ]
     # No closed month of the year: no wellbeing row.
