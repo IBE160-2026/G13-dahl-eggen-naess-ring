@@ -1,7 +1,7 @@
 // The card offer and the card panel (Story 7.1, FR-26, UX-DR24, UX-DR44): what they show
 // from the view's `credit` part, what each control sends, the stepper, and the amount
 // refusals at their own fields. The sends are mocked; the bank's wiring is BankStatus's.
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAction, PlayerView } from "@/shared/api/client";
@@ -142,7 +142,7 @@ describe("the card offer", () => {
     expect(card.getByRole("radio", { name: new RegExp(OFFER.choices[0].title) })).toBeChecked();
     await user.click(card.getByRole("button", { name: OFFER.action_label }));
     expect(sendAction).toHaveBeenCalledWith({ type: "take_card", payment: { mode: "full" } }, VIEW);
-    expect(announce).toHaveBeenCalledWith(TAKEN_MESSAGE);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(TAKEN_MESSAGE));
   });
 
   it("opens the stepper for a fixed amount, from the engine's lowest value", async () => {
@@ -187,7 +187,7 @@ describe("the card offer", () => {
     await user.click(screen.getByRole("button", { name: OFFER.action_label }));
     expect(await screen.findByText("Velg et beløp i hele hundrelapper.")).toBeInTheDocument();
     expect(field).toHaveFocus();
-    expect(dismissRefusal).toHaveBeenCalled();
+    await waitFor(() => expect(dismissRefusal).toHaveBeenCalled());
   });
 
   it("is a locked button with the engine's reason, and sends nothing", async () => {
@@ -238,7 +238,9 @@ describe("the card panel", () => {
       { type: "set_card_payment", payment: { mode: "minimum" } },
       VIEW,
     );
-    expect(announce).toHaveBeenCalledWith(`${CARD.choices[1].title}. ${CARD.applies_text}`);
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(`${CARD.choices[1].title}. ${CARD.applies_text}`),
+    );
   });
 
   it("sends a fixed amount with «Bruk fast beløp»", async () => {
@@ -350,7 +352,7 @@ describe("«Bruk kortet»", () => {
     expect(toggle).toHaveAccessibleDescription(CARD.use.sub);
     await user.click(toggle);
     expect(sendAction).toHaveBeenCalledWith({ type: "set_card_use", on: true }, VIEW);
-    expect(announce).toHaveBeenCalledWith(USE_ON);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(USE_ON));
     expect(toggle).toHaveFocus();
   });
 
@@ -403,6 +405,6 @@ describe("«Bruk kortet»", () => {
     };
     showCard({ use: { ...CARD.use, full_note: note } });
     await user.click(screen.getByRole("switch", { name: /Bruk kortet/ }));
-    expect(announce).toHaveBeenCalledWith(`${USE_ON} ${note}`);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(`${USE_ON} ${note}`));
   });
 });
