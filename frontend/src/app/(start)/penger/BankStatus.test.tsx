@@ -1841,6 +1841,9 @@ describe("/penger, the car (Story 8.5)", () => {
     await user.click(within(car()!).getByRole("button", { name: "Lån bilen" }));
     expect(postAction.mock.calls[0][0].action).toEqual({ type: "borrow_car", borrow: true });
     expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    // The locked direction toggle points to the car's saving button, not «Lagrer …».
+    const toggle = screen.getByRole("button", { name: "Til sparekontoen" });
+    expect(toggle).toHaveAttribute("aria-describedby", "car-borrow-button");
     await act(async () => answer(ok(STARTED)));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Du låner bilen fra mai."));
     expect(within(car()!).getByRole("button", { name: "Slutt å låne" })).toBeInTheDocument();
