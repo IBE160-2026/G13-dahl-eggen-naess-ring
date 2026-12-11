@@ -1,0 +1,7 @@
+# The crisis end screen's button. (Story 7.7.) A draft the group may polish.
+id: T-752
+version: 1
+kind: crisis
+key: end.button
+placeholders: []
+text: "Fortsett"

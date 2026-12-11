@@ -99,6 +99,10 @@ placeholders:
   - wage
   - limit
   - tax
+  # Story 7.7: the crisis month's texts. `owed` takes what is owed now and `step` the
+  # step the player is on, both formatted by the engine.
+  - owed
+  - step
   # Story 6.4: `hours` takes hours the engine formats («43 t»), in the summer job's lines.
   - hours
   # Story 6.6: the employer's offers take `weekly` (weekly hours the engine formats, «12 t»),

@@ -9,7 +9,9 @@ through (AD-21). `ViewContext` is what a view part's `build` gets (AD-13), with
 an option is possible, the built rows of the view-row slots (Story 4.1), the
 after-the-plan copy of the state (Story 6.2), the account's seen disclosures (Story
 9.3), rule 8's check before continuing on that copy (Story 7.5), and next month's
-known costs (Story 9.4).
+known costs (Story 9.4). Story 7.7 adds `crisis_options` to both: the kernel's crisis-option
+providers in order (`kernel.crisis_option_providers`), which `credit`'s crisis step and its
+view run to list the options other slices own.
 """
 
 from collections.abc import Mapping
@@ -21,6 +23,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
+from app.shared.engine.crisis_options import CrisisOptions
 from app.shared.engine.draws import Draws
 from app.shared.engine.triggers import CrisisCheck
 from app.shared.engine.upcoming import Upcoming
@@ -51,6 +54,8 @@ class KernelContext:
     # against its own owner there); `apply()` lets only these slices' sections change
     # beside the action's own. A per-step record, never read by a handler.
     effect_owners_run: set[str] = field(default_factory=set)
+    # The crisis-option providers in order (Story 7.7), filled by `pipeline._context`.
+    crisis_options: tuple[CrisisOptions, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,3 +97,5 @@ class ViewContext:
     # month pays a wage. Empty with no playthrough, a
     # life that isn't active, or in month 60 (FR-49).
     upcoming_costs: tuple[Upcoming, ...] = ()
+    # The crisis-option providers in order (Story 7.7), filled by `view()`.
+    crisis_options: tuple[CrisisOptions, ...] = ()

@@ -1,0 +1,35 @@
+# Year 3 (age 17), Story 8.8: a gift card that runs out (`price_shopping_trip` as the rest
+# paid for a dearer jacket). Replaced the ticket scam after /code-review on PR #456: 8.7's
+# E-240/E-241 tell that story. A draft the group may polish (NFR-8).
+id: E-282
+version: 1
+type: regular
+title: Gavekortet går snart ut
+text: >-
+  Du fikk et gavekort til en klesbutikk i bursdagsgave. Nå ser du at det bare gjelder
+  noen uker til, og da er pengene på kortet borte.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+teaching_point: Et gavekort er penger med utløpsdato, så det lønner seg å sjekke datoen og bruke det i tide.
+lk20: [SAK01-01]
+source:
+  - param: price_shopping_trip
+options:
+  - text: Kjøpe en dyrere jakke og betale resten selv
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
+    stress: -1
+    social: 4
+    result: Du kjøpte jakken og betalte resten selv.
+    marker: Ny jakke
+  - text: Bruke gavekortet på noe du trenger med en gang
+    stress: -2
+    social: 1
+    result: Du brukte gavekortet på noe du trengte.
+    marker: Brukt opp
+    tip: Skriv utløpsdatoen inn i kalenderen når du får et gavekort.
+  - text: Bytte gavekortet med Ida mot et hun ikke bruker
+    stress: 0
+    social: 2
+    result: Du og Ida byttet gavekort.
+    marker: Byttet

@@ -32,6 +32,7 @@ from app.shared.api import auth
 from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
+from app.shared.tests.engine_fixtures import crisis_event
 from migrations.config import make_alembic_config
 from tests.content_fixtures import (
     EFFECTS,
@@ -149,6 +150,8 @@ def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
     # Story 7.4: the family event E-090 and its effect kind, for `ask_family`.
     tree.library["events"]["E-090"] = family_event()
     tree.library["lists"]["effect_kinds"].append(FAMILY_HELP_KIND)
+    # Story 7.7: a below-zero crisis event, for `crisis_choice`.
+    tree.library["events"]["E-130"] = crisis_event("E-130", "below_zero")
     # Story 8.4: the gift moped's drawn offer, with its chance set to 0 so it never arrives
     # in a played life; a test that needs it puts it among the arrivals (`add_arrived`).
     # Unlike v1's, it has no required flag and comes from Emma: this test content's lists

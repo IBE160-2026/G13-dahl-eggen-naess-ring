@@ -1,0 +1,42 @@
+# Year 3 (age 17), Story 8.8: the follow-up of the pair `chores_deal` (after E-287,
+# `pay_chores_deal`). E-287 can make it due in months 29-39, taken in months 31, 34, 37
+# or 40 (18y3m); its age runs to 18y11m. A draft the group may polish (NFR-8).
+id: E-288
+version: 1
+type: regular
+title: Mamma betaler for jobben
+text: >-
+  Boden er ryddet og malt. Mamma er fornøyd og vil gi deg pengene dere snakket om.
+mechanisms: [wages_and_hours]
+age: {from: 17y3m, to: 18y11m}
+requires_flags: [chores_deal_running]
+sender:
+  id: family
+  text: Boden ser helt ny ut! Nå skal du få pengene dine.
+boomerang:
+  pair: chores_deal
+  role: follow_up
+teaching_point: Det er lettere å få betalt når dere har avtalt prisen før jobben starter.
+lk20: [SAK01-01]
+source:
+  - param: pay_chores_deal
+options:
+  - text: Ta imot pengene
+    effects:
+      - {kind: money, amount: 500}
+      - kind: flag_clear
+        flag: chores_deal_running
+        text: Mamma har betalt for jobben.
+    stress: -2
+    social: 1
+    result: Du fikk betalt for jobben.
+    marker: Betalt
+  - text: Si at denne jobben var gratis
+    effects:
+      - kind: flag_clear
+        flag: chores_deal_running
+        text: Du gjorde jobben gratis for mamma.
+    stress: 0
+    social: 4
+    result: Du gjorde jobben gratis denne gangen.
+    marker: Gratis hjelp

@@ -208,7 +208,7 @@ def test_start_creates_the_playthrough_and_one_log_row(
         "costs": [],
         "flags": [],
     }
-    assert row.state["selection"] == {"month": 0, "event": None}
+    assert row.state["selection"] == {"month": 0, "event": None, "crisis": None}
     assert row.state["draws"] == {"values": {"1:pengegave:start": amount}}
     assert row.state["ledger"]["current"] == {
         "amount": amount,
@@ -1421,7 +1421,7 @@ def test_continue_from_month_1_opens_a_quiet_february(
     assert shown["hub"]["continue_label"] == "Fortsett til mars"
     row = _row(sql, state["playthrough_id"])
     assert row.current_month == 2
-    assert row.state["selection"] == {"month": 2, "event": None}
+    assert row.state["selection"] == {"month": 2, "event": None, "crisis": None}
     (logged,) = sql(
         "SELECT month, action, result FROM action_log WHERE playthrough_id = :id "
         "ORDER BY id DESC LIMIT 1",
@@ -1943,6 +1943,28 @@ def _valid_place_shift(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(gifted["playthrough_id"], action, gifted["calendar"]["month"])
 
 
+CRISIS_ITEM = {"source": "library", "id": "E-130", "version": 1}
+
+
+def _valid_crisis_choice(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.7: month 1 stored as a crisis month (a crisis run, the below-zero crisis
+    event in `selection.crisis`), so `crisis_choice` with ignore takes its step."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    snapshot = {"current": 0, "savings": 0, "card": 0, "overdue": 0, "net_debt": 0}
+    run = {"month": 1, "start": snapshot}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(jsonb_set(jsonb_set(state, "
+        "'{selection}', CAST(:selection AS jsonb)), '{credit,crises}', "
+        "CAST(:runs AS jsonb)), '{triggers,crisis}', CAST(:crisis AS jsonb)) WHERE id = :id",
+        selection=json.dumps({"month": 1, "event": None, "crisis": CRISIS_ITEM}),
+        runs=json.dumps([run]),
+        crisis=json.dumps({"month": 1, "true": ["below_zero"]}),
+        id=uuid.UUID(gifted["playthrough_id"]),
+    )
+    action = {"type": "crisis_choice", "option": "ignore"}
+    return plan_body(gifted["playthrough_id"], action, 1)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1978,6 +2000,7 @@ VALID_ACTIONS = {
     "pay_family_loan": _valid_pay_family_loan,
     "take_loan": _valid_take_loan,
     "pay_loan": _valid_pay_loan,
+    "crisis_choice": _valid_crisis_choice,
 }
 
 

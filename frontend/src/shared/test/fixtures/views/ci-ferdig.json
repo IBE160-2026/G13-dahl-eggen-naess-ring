@@ -961,16 +961,16 @@
     "library_version": "test-v1",
     "question": "Hva vil du ha klart når du fyller 20?"
   },
-  "state_version": 72,
+  "state_version": 84,
   "status": "completed",
   "wellbeing": {
     "average": {
       "band": "good",
       "usual_text": null,
-      "value": 89,
+      "value": 84,
       "word": "Det går bra"
     },
-    "footer": "Snittet ditt er 89. Trivselsmålet er 50.",
+    "footer": "Snittet ditt er 84. Trivselsmålet er 50.",
     "free_time": {
       "band": "good",
       "usual_text": null,
@@ -989,7 +989,7 @@
     "score": {
       "band": "good",
       "usual_text": null,
-      "value": 89,
+      "value": 81,
       "word": "Det går bra"
     },
     "social": {
@@ -1001,7 +1001,7 @@
     "stress": {
       "band": "good",
       "usual_text": null,
-      "value": 10,
+      "value": 30,
       "word": "lavt"
     }
   },
@@ -1048,7 +1048,7 @@
           "id": "wellbeing",
           "label": "Trivsel i snitt",
           "sub": "Trivselsmålet var 50",
-          "text": "89 · Det gikk bra"
+          "text": "84 · Det gikk bra"
         },
         {
           "band": null,

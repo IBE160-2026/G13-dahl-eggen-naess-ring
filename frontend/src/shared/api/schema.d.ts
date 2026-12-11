@@ -824,6 +824,22 @@ export interface components {
             loan?: components["schemas"]["LoanPartView"] | null;
         };
         /**
+         * CrisisActionView
+         * @description The action an option sends.
+         */
+        CrisisActionView: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "crisis_choice";
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "sell" | "extra_shifts" | "take_job" | "lower_spending" | "withdraw_bsu" | "payment_plan" | "card_off" | "ask_family" | "ignore";
+        };
+        /**
          * CrisisCheckView
          * @description The crisis check's status row (UX-DR26): at the top of the bank, and on Hjem above
          *     the CTA unless the status is `none` or `paid`.
@@ -849,14 +865,142 @@ export interface components {
             triggers: ("below_zero" | "missed_minimum" | "debt")[];
         };
         /**
+         * CrisisChoiceAction
+         * @description Take crisis option `option` in the open crisis month's step. An option outside the
+         *     fixed list, null or omitted is `422 invalid_input` at the request.
+         */
+        CrisisChoiceAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "crisis_choice";
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "sell" | "extra_shifts" | "take_job" | "lower_spending" | "withdraw_bsu" | "payment_plan" | "card_off" | "ask_family" | "ignore";
+        };
+        /**
+         * CrisisEndView
+         * @description The open month's crisis once it ended (UX-DR27).
+         */
+        CrisisEndView: {
+            /** Month */
+            month: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "solved" | "ignored" | "used_up";
+            /** Title */
+            title: string;
+            /** Heading */
+            heading: string;
+            /** Lines */
+            lines: components["schemas"]["CrisisLineView"][];
+            /** Button */
+            button: string;
+            /** Scene Alt */
+            scene_alt: string;
+            /** Marker */
+            marker: string;
+        };
+        /**
+         * CrisisLineView
+         * @description A line of the end screen: what changed, and whether it is better, worse or the same.
+         */
+        CrisisLineView: {
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "better" | "worse" | "same";
+        };
+        /**
+         * CrisisOptionView
+         * @description An option the crisis step offers now.
+         */
+        CrisisOptionView: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "sell" | "extra_shifts" | "take_job" | "lower_spending" | "withdraw_bsu" | "payment_plan" | "card_off" | "ask_family" | "ignore";
+            /** Label */
+            label: string;
+            /** Lands */
+            lands: string;
+            /** Amount */
+            amount: number | null;
+            /** Amount Text */
+            amount_text: string | null;
+            /** Note */
+            note: string | null;
+            action: components["schemas"]["CrisisActionView"];
+        };
+        /**
          * CrisisPart
-         * @description Rule 8's crisis check (Story 7.5): the band, and the note when the open month's due
-         *     crisis was skipped at its opening recheck.
+         * @description Rule 8's crisis check (Story 7.5), and the crisis month (Story 7.7).
          */
         CrisisPart: {
             check: components["schemas"]["CrisisCheckView"] | null;
             /** Skipped */
             skipped: string | null;
+            step?: components["schemas"]["CrisisStepView"] | null;
+            ended?: components["schemas"]["CrisisEndView"] | null;
+        };
+        /**
+         * CrisisStepView
+         * @description The open crisis month's step (surface 21, UX-DR27).
+         */
+        CrisisStepView: {
+            /** Event Id */
+            event_id: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Step Text */
+            step_text: string;
+            /** Step */
+            step: number;
+            /** Steps Max */
+            steps_max: number;
+            /** Counter */
+            counter: string;
+            /** Owed Label */
+            owed_label: string;
+            /** Owed */
+            owed: number;
+            /** Owed Text */
+            owed_text: string;
+            /** Triggers Label */
+            triggers_label: string;
+            /** Triggers */
+            triggers: string[];
+            warning: components["schemas"]["CrisisWarningView"] | null;
+            /** Options Label */
+            options_label: string;
+            /** Options */
+            options: components["schemas"]["CrisisOptionView"][];
+            /** Scene Alt */
+            scene_alt: string;
+            /** Marker */
+            marker: string;
+        };
+        /**
+         * CrisisWarningView
+         * @description The card warning's figures inside a crisis month (FR-31).
+         */
+        CrisisWarningView: {
+            /** Heading */
+            heading: string;
+            /** Rows */
+            rows: components["schemas"]["CardWarningRowView"][];
+            info: components["schemas"]["CardWarningInfoView"];
         };
         /**
          * CurrentJobView
@@ -1420,7 +1564,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BorrowCarAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BorrowCarAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["CrisisChoiceAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult

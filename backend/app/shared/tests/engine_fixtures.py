@@ -428,9 +428,10 @@ CREDIT_TEXTS: list[tuple[str, str, str]] = [
     for key in CREDIT_TEXT_KEYS
 ]
 
-# Rule 8's crisis check (Story 7.5), test wording: the month fills `{month}`.
+# Rule 8's crisis check (Story 7.5) and the crisis month (Story 7.7), test wording: each
+# key's placeholders follow its key («Krise check.now {month}»).
 CRISIS_TEXTS: list[tuple[str, str, str]] = [
-    ("crisis", key, f"Krise {key} {{month}}" if keys else f"Krise {key}")
+    ("crisis", key, " ".join([f"Krise {key}", *(f"{{{name}}}" for name in sorted(keys))]))
     for key, keys in CRISIS_PLACEHOLDERS.items()
 ]
 
@@ -1367,6 +1368,8 @@ def library(
                 "weekly",
                 "start",
                 "months",
+                "owed",
+                "step",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),
@@ -1405,6 +1408,63 @@ FAMILY_EVENT: dict[str, Any] = regular_event(
     regular_option("Spør mamma", family_help(2500, 6), stress=-1),
     mechanisms=["everyday_spending"],
 )
+
+
+# Story 7.7: a crisis event for each of rule 8's triggers and the fallback, test wording.
+# Not in `REGULAR_EVENTS`, so other tests' libraries don't change; a test passes them as
+# `extra_events` (`crisis_content_set`).
+CRISIS_OPTION_TEXTS: dict[str, str] = {
+    "sell": "Selg",
+    "extra_shifts": "Ekstravakter",
+    "take_job": "Jobb",
+    "lower_spending": "Mindre",
+    "withdraw_bsu": "BSU ut",
+    "card_off": "Kort av",
+    "ask_family": "Mamma",
+    "ignore": "La være",
+}
+
+
+def crisis_event(
+    id: str, trigger: str, *, age: dict[str, str] | None = None, **extra: Any
+) -> dict[str, Any]:
+    adult = trigger in ("missed_minimum", "debt")
+    raw: dict[str, Any] = {
+        "id": id,
+        "version": 1,
+        "type": "crisis",
+        "trigger": trigger,
+        "title": f"Krise {trigger}",
+        "text": f"Teksten {trigger}.",
+        "mechanisms": ["everyday_spending"],
+        "age": age or {"from": "18y0m" if adult else "15y0m", "to": "19y11m"},
+        "teaching_point": "Lær.",
+        "lk20": ["SAF01-05"],
+        "steps": ["Steg 1 {owed}", "Steg 2 {owed}", "Steg 3 {owed}"],
+        "engine_options": dict(CRISIS_OPTION_TEXTS),
+        "endings": {"solved": "Løst.", "ignored": "Latt være.", "used_up": "Brukt opp."},
+    }
+    raw.update(extra)
+    return raw
+
+
+CRISIS_EVENTS: dict[str, dict[str, Any]] = {
+    "E-130": crisis_event("E-130", "below_zero"),
+    "E-131": crisis_event("E-131", "missed_minimum"),
+    "E-132": crisis_event("E-132", "debt"),
+    "E-133": crisis_event("E-133", "general"),
+}
+
+
+def crisis_content_set(
+    events: dict[str, dict[str, Any]] | None = None, **config_values: Any
+) -> ContentSet:
+    """`content_set` with crisis events in the library (Story 7.7)."""
+    extra = CRISIS_EVENTS if events is None else events
+    return ContentSet(
+        configs={"v1": config(**config_values)},
+        libraries={"v1": library(extra_events=extra)},
+    )
 
 
 def family_content_set() -> ContentSet:

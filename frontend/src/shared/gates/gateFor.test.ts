@@ -8,6 +8,7 @@ import {
   EVENT_RESULT_ID,
   EVENT_VIEW,
   HUB_VIEW,
+  LAST_MONTH_CRISIS_VIEW,
   LAST_MONTH_VIEW,
   NONE_VIEW,
   QUIET_VIEW,
@@ -163,6 +164,65 @@ describe("gateFor", () => {
       // A completed life is still month 60, but can't continue: no saved line.
       expect(savedLineShown(envelope(COMPLETED_VIEW), { ...session, savedMonth: 60 })).toBe(false);
     });
+  });
+});
+
+describe("the crisis step and its end screen (Story 7.7)", () => {
+  const session = newPageSession(PLAYTHROUGH_ID);
+  const month = QUIET_VIEW.calendar!.month;
+  const ENDED = {
+    month,
+    outcome: "ignored" as const,
+    title: "Brukskontoen er i minus",
+    heading: "Du lot det være denne gangen.",
+    lines: [],
+    button: "Fortsett",
+    scene_alt: "Speilet.",
+    marker: "Mak",
+  };
+  const crisis = (ended: typeof ENDED | null) => ({
+    check: null,
+    skipped: null,
+    step: null,
+    ended,
+  });
+
+  it("is `crisis` while the crisis step is pending: after setup and a shown result, before the event", () => {
+    const open = envelope({ ...QUIET_VIEW, pending: "crisis_step" });
+    expect(gateFor(open, session)).toBe("crisis");
+    expect(gateFor(open, { ...session, shownResult: RESULT_ID })).toBe("crisis");
+    expect(
+      gateFor(envelope({ ...QUIET_VIEW, results: HUB_VIEW.results, pending: "crisis_step" }), {
+        ...session,
+        shownResult: RESULT_ID,
+      }),
+    ).toBe("result");
+    expect(gateFor(envelope({ ...SETUP_VIEW, pending: "setup_gift" }), session)).toBe("setup");
+  });
+
+  it("is `crisisEnd` once the crisis ended, before the year end, until closed for its month", () => {
+    const ended = envelope({ ...QUIET_VIEW, crisis: crisis(ENDED) });
+    expect(gateFor(ended, session)).toBe("crisisEnd");
+    expect(gateFor(envelope({ ...YEAR_END_VIEW, crisis: crisis(ENDED) }), session)).toBe(
+      "crisisEnd",
+    );
+    expect(gateFor(ended, { ...session, closedCrisisEnd: month })).toBe("hub");
+    expect(gateFor(ended, { ...session, closedCrisisEnd: month - 1 })).toBe("crisisEnd");
+    // A reload starts with no session: the end screen shows once more.
+    expect(gateFor(ended, null)).toBe("crisisEnd");
+    expect(gateFor(envelope({ ...QUIET_VIEW, crisis: crisis(null) }), session)).toBe("hub");
+  });
+
+  it("comes before month 60's year end: ci-siste ignored month 60's crisis", () => {
+    expect(gateFor(envelope(LAST_MONTH_CRISIS_VIEW), session)).toBe("crisisEnd");
+    expect(gateFor(envelope(LAST_MONTH_CRISIS_VIEW), { ...session, closedCrisisEnd: 60 })).toBe(
+      "yearEnd",
+    );
+  });
+
+  it("neither fills the screen", () => {
+    expect(FULL_SCREEN_GATES.has("crisis")).toBe(false);
+    expect(FULL_SCREEN_GATES.has("crisisEnd")).toBe(false);
   });
 });
 

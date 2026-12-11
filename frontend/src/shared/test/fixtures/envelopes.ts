@@ -96,10 +96,17 @@ export const EVENT_RESULT_ID = EVENT_DONE_VIEW.results[EVENT_DONE_VIEW.results.l
 export const YEAR_END_VIEW = stage(ciAarsslutt);
 export const YEAR_END = YEAR_END_VIEW.year!.end!;
 
+/** Month 60 as ci-siste left it (Story 7.7): month 60's crisis ignored, so its end screen
+ *  (`crisis.ended`) comes before the year end. */
+export const LAST_MONTH_CRISIS_VIEW = stage(ciSiste);
+
 /** December of the last year, month 60: the year end with the ending teaser; behind it the
  *  CTA reads «Se hvordan det gikk», and «Denne måneden» says continuing ends this life
- *  (ci-siste). */
-export const LAST_MONTH_VIEW = stage(ciSiste);
+ *  (ci-siste, with month 60's crisis end screen closed: these views are about the year end). */
+export const LAST_MONTH_VIEW: PlayerView = {
+  ...LAST_MONTH_CRISIS_VIEW,
+  crisis: LAST_MONTH_CRISIS_VIEW.crisis && { ...LAST_MONTH_CRISIS_VIEW.crisis, ended: null },
+};
 
 /** «Denne måneden»'s sentence while month 60 is open (FR-49). */
 export const LAST_SUMMARY = LAST_MONTH_VIEW.hub!.summary!;

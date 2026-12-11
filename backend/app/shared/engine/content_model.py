@@ -21,9 +21,10 @@ schema», «Unexpected expense schema», «Fixed lists», «Text schema»).
 Config holds the FR-18 age unlock table (`unlock_table`, Story 4.1). The open options
 (`options/`, Story 5.4, PRD addendum «Open option schema») are items keyed by their FR-18
 option name. The basic activities (`activities/`, Story 6.1, PRD addendum «Activity
-schema») are keyed by id, with their kinds in `lists.yaml`. Crisis events, the card
-warning, invitation activities, the other message kinds and the other text kinds come with
-the stories that use them.
+schema») are keyed by id, with their kinds in `lists.yaml`. The crisis events (`type: crisis`,
+Story 7.7, PRD addendum «Crisis event schema») are events too, checked by their own model.
+The card warning, invitation activities, the other message kinds and the other text kinds
+come with the stories that use them.
 
 An option's effects are typed data (Story 2.5): `{kind, ...params}` in YAML, read as an
 `EffectRef`. The kind's handler is registered in the kernel by the slice `lists.yaml`
@@ -400,6 +401,8 @@ class ConfigFigures(ContentModel):
     price_music_streaming: Figure[int]
     price_video_streaming: Figure[int]
     price_canteen_lunch: Figure[int]
+    # Story 8.8: a graphing calculator for maths (E-284).
+    price_graphing_calculator: Figure[int]
     price_phone_screen: Figure[int]
     price_gym_month: Figure[int]
     price_gym_month_no_binding: Figure[int]
@@ -429,6 +432,9 @@ class ConfigFigures(ContentModel):
     price_football_match: Figure[int]
     price_escape_room: Figure[int]
     price_cabin_trip: Figure[int]
+    # Story 8.8: an amusement park day ticket online or at the gate (E-281).
+    price_amusement_park_online: Figure[int]
+    price_amusement_park_gate: Figure[int]
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
@@ -542,6 +548,8 @@ class ConfigFigures(ContentModel):
     family_help_odds: Figure[dict[FamilyHelpKind, int]]
     family_help_part_share: Figure[Rate]
     family_loan_months: Figure[int]
+    # Story 8.8: what mum pays once for the chores deal (E-288), not a wage.
+    pay_chores_deal: Figure[int]
     # The consumer loan (rule 4, FR-25, Story 7.3): the yearly rate of its annuity, the terms
     # in months, and the smallest loan and the step amounts are picked in. Its cap's
     # multiplier is `debt_and_loan_multiplier` above.
@@ -1421,7 +1429,102 @@ class GiftEvent(ContentModel):
         return self
 
 
-AnyEvent = Annotated[Event | GiftEvent, Field(discriminator="type")]
+# A crisis event's trigger (FR-32b, Story 7.7): one of rule 8's three in its order of
+# urgency, or `general`, the fallback when no event fits a true trigger (FR-32b).
+CrisisTrigger = Literal["below_zero", "missed_minimum", "debt", "general"]
+CRISIS_TRIGGERS: tuple[CrisisTrigger, ...] = get_args(CrisisTrigger)
+# Before 18 only rule 8's below-zero trigger can happen (no card and no bank loan), so a
+# missed-minimum or debt crisis event starts at 18.
+ADULT_TRIGGERS: frozenset[str] = frozenset({"missed_minimum", "debt"})
+ADULT_FROM_MONTHS = 18 * 12
+# The crisis steps' one placeholder: what is owed now, filled by the engine (AD-13).
+CRISIS_STEP_PLACEHOLDERS: frozenset[str] = frozenset({"owed"})
+CRISIS_STEPS_MAX = 3
+_STEP_PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+_DIGIT = re.compile(r"[0-9]")
+
+
+class CrisisEngineOptions(ContentModel):
+    """The Norwegian text of each engine option the crisis event offers (FR-32b), one per id
+    of `crisis_options.CRISIS_OPTION_IDS` in that order; the engine shows one only when the
+    event has its text and it is possible. Asking family and ignoring are always included.
+    No text carries an amount: the engine calculates and shows it."""
+
+    sell: Text | None = None
+    extra_shifts: Text | None = None
+    take_job: Text | None = None
+    lower_spending: Text | None = None
+    withdraw_bsu: Text | None = None
+    payment_plan: Text | None = None
+    card_off: Text | None = None
+    ask_family: Text
+    ignore: Text
+
+    @model_validator(mode="after")
+    def _no_amounts(self) -> Self:
+        for name in type(self).model_fields:
+            text = getattr(self, name)
+            if isinstance(text, str) and _DIGIT.search(text):
+                raise ValueError(f"engine_options.{name}: an option's text has no figures")
+        return self
+
+    def text(self, option: str) -> str | None:
+        """The option's text, or None when the event doesn't offer it."""
+        value = getattr(self, option, None)
+        return value if isinstance(value, str) else None
+
+
+class CrisisEndings(ContentModel):
+    """A text for each way the crisis month ends (FR-32c): no trigger left, the player
+    ignored it, or the third step was used with a trigger still true."""
+
+    solved: Text
+    ignored: Text
+    used_up: Text
+
+
+class CrisisEvent(ContentModel):
+    """A crisis event (PRD addendum «Crisis event schema», FR-32b, Story 7.7): the event
+    fields but options, plus its trigger, 1-3 step texts, the engine options' texts and the
+    three endings. It is chosen by `credit`'s crisis proposer, never drawn as a month's
+    event, and can repeat (FR-46b). The content check doesn't type it (it has no option
+    effects), so its rules are this model's: before 18 only `below_zero` or `general`, the
+    steps use only `{owed}`, and the option texts have no figures."""
+
+    id: EventId
+    version: int = Field(ge=1)
+    type: Literal["crisis"]
+    trigger: CrisisTrigger
+    title: Text
+    text: Text
+    mechanisms: list[Name] = Field(min_length=1)
+    age: AgeRange
+    teaching_point: Text
+    lk20: list[Lk20Code] = Field(min_length=1)
+    source: list[SourceRef] = []
+    steps: list[Text] = Field(min_length=1, max_length=CRISIS_STEPS_MAX)
+    engine_options: CrisisEngineOptions
+    endings: CrisisEndings
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.mechanisms, "mechanism")
+        _unique(self.lk20, "LK20 code")
+        if NO_LK20 in self.lk20 and len(self.lk20) > 1:
+            raise ValueError(f"lk20 is {NO_LK20!r} alone or a list of codes")
+        if self.trigger in ADULT_TRIGGERS and self.age.from_months < ADULT_FROM_MONTHS:
+            raise ValueError(
+                f"a {self.trigger} crisis can only happen from 18: age.from must be 18y0m or later"
+            )
+        for index, step in enumerate(self.steps):
+            used = set(_STEP_PLACEHOLDER.findall(step))
+            if not used <= CRISIS_STEP_PLACEHOLDERS:
+                extra = ", ".join(sorted(used - CRISIS_STEP_PLACEHOLDERS))
+                raise ValueError(f"steps[{index}]: a step may use only {{owed}}, not {extra}")
+        return self
+
+
+AnyEvent = Annotated[Event | GiftEvent | CrisisEvent, Field(discriminator="type")]
 
 
 class RoomState(ContentModel):
@@ -2119,6 +2222,24 @@ CRISIS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "warning.month_59": frozenset({"month"}),
     "warning.month_60": frozenset(),
     "skipped": frozenset(),
+    # Story 7.7, the crisis month (FR-32b, FR-32c, UX-DR27): the step's counter («Valg 1 av
+    # maks 3»), the labels over what is owed, the true triggers, the card warning's figures
+    # inside a crisis (FR-31) and the options, when an option lands (now, or from a month),
+    # and the end screen: a line per figure that changed (before and after), a line per step
+    # taken (the option's text), and its button.
+    "step.counter": frozenset({"step", "max"}),
+    "step.owed": frozenset(),
+    "step.triggers": frozenset(),
+    "step.warning": frozenset(),
+    "step.options": frozenset(),
+    "lands.now": frozenset(),
+    "lands.later": frozenset({"month"}),
+    "end.current": frozenset({"before", "after"}),
+    "end.overdue": frozenset({"before", "after"}),
+    "end.card": frozenset({"before", "after"}),
+    "end.net_debt": frozenset({"before", "after"}),
+    "end.step": frozenset({"option"}),
+    "end.button": frozenset(),
 }
 CRISIS_TEXT_KEYS: tuple[str, ...] = tuple(CRISIS_PLACEHOLDERS)
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
@@ -2809,7 +2930,7 @@ class LibraryVersion(_Loaded):
                 return item
         raise ContentIdMissing("text", f"{kind}:{key}", self.name)
 
-    def event(self, id: str) -> Event | GiftEvent:
+    def event(self, id: str) -> Event | GiftEvent | CrisisEvent:
         """The one lookup for an event id; a missing id is `ContentIdMissing`."""
         event = self.events.get(id)
         if event is None:
@@ -2887,6 +3008,11 @@ class LibraryVersion(_Loaded):
     def regular_events(self) -> list[Event]:
         """The regular events in id order; the gift event is never one of them."""
         return [event for event in self.events.values() if isinstance(event, Event)]
+
+    @property
+    def crisis_events(self) -> list[CrisisEvent]:
+        """The crisis events in id order (Story 7.7)."""
+        return [event for event in self.events.values() if isinstance(event, CrisisEvent)]
 
 
 class ContentSet(_Loaded):

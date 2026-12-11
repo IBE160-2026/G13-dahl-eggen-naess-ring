@@ -2,7 +2,8 @@
 
 A life is played through the engine from the start to the end of month 60 on the play
 library, choosing the first possible option at every step: the first look, the first gift
-option the view shows, and each drawn event's first option the view doesn't lock. Every
+option the view shows, each drawn event's first option the view doesn't lock, and each
+crisis step's first option (Story 7.7). Every
 action is kept as the action log stores it (`model_dump(mode="json")`). The log is then
 validated back through the one action union in JSON mode and replayed from the same start
 state and seed, and the state after every action must equal the first run's.
@@ -53,6 +54,10 @@ def _next_action(kernel: Kernel, content: ContentSet, state: BaseModel) -> dict[
     if shown.pending == "event":
         option = next(o.option for o in shown.event.options if not o.locked)
         return {"type": "event_choice", "option": option}
+    if shown.pending == "crisis_step":
+        # Story 7.7: the crisis step's first option offered, so the replay meets its draws
+        # (family's answer) and its effects.
+        return {"type": "crisis_choice", "option": shown.crisis.step.options[0].id}
     return {"type": "continue", "plan_version": core.plan_version}
 
 

@@ -12,6 +12,10 @@ surprise), and so are the rows marked `balance` (a debt's current balance, FR-57
 `internal/transfer`, which savings cover and the card bill book too, so the pair stays out
 of `COMPARED`; `credit`'s own tests (`test_family.py`, `test_loan.py`) compare each listed
 instalment with the one M + 1 books, and `test_credit_engine.py` the card's balance row.
+The seeded runs hold family loans since Story 7.7 (the careful crisis policy asks family), so
+they also check each listed family instalment against the `debt` step's record for M + 1:
+the same amount, paid in full under `system:family` or postponed (when the accounts don't
+cover it, as `upcoming_family` says), and no record with nothing listed.
 
 The month-18 bills and the moped run on the real v1 content (its figures); the costs an
 option starts and stops, the job's note and month 60 run on the engine fixtures, whose
@@ -29,6 +33,8 @@ from pydantic import BaseModel, TypeAdapter
 
 from app.features.belongings.engine.moped import BuyMopedAction, monthly_insurance
 from app.features.belongings.engine.section import BelongingsSection
+from app.features.credit.engine.family import FAMILY_CAUSE
+from app.features.credit.engine.section import CreditSection
 from app.features.explain.engine.upcoming import build_upcoming
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.costs import StopCostAction
@@ -74,7 +80,9 @@ def _listed(costs: tuple[Upcoming, ...]) -> Counter[tuple[str, str, str, int]]:
     return Counter(
         (c.flow_class, c.part, c.cause, c.amount)
         for c in costs
-        if isinstance(c, UpcomingCost) and not c.balance
+        # The instalments' `internal/transfer` stays out, as in `_charged`; the family
+        # loan's is checked against the debt step's record by `_family_mismatch`.
+        if isinstance(c, UpcomingCost) and not c.balance and (c.flow_class, c.part) in COMPARED
     )
 
 
@@ -89,6 +97,29 @@ def _charged(state: BaseModel) -> Counter[tuple[str, str, str, int]]:
         for e in section(state, LedgerSection).entries
         if (e.flow_class, e.part) in COMPARED
     )
+
+
+def _family_mismatch(costs: tuple[Upcoming, ...], state: BaseModel) -> str | None:
+    """The listed family instalment against what the `debt` step did with it when M + 1
+    opened (Story 7.7, review of PR #453): None when they agree, else what differs."""
+    listed = [
+        c.amount
+        for c in costs
+        if isinstance(c, UpcomingCost) and not c.balance and c.cause == FAMILY_CAUSE
+    ]
+    month = _month(state)
+    records = [r for r in section(state, CreditSection).family_instalments if r.month == month]
+    booked = sum(
+        e.amount
+        for e in section(state, LedgerSection).entries
+        if e.cause == FAMILY_CAUSE and (e.flow_class, e.part) == ("internal", "transfer")
+    )
+    if not listed:
+        return None if not records and booked == 0 else f"unlisted {records}, booked {booked}"
+    if len(listed) != 1 or len(records) != 1 or records[0].amount != listed[0]:
+        return f"listed {listed}, recorded {records}"
+    expected = listed[0] if records[0].paid else 0
+    return None if booked == expected else f"listed {listed}, booked {booked}"
 
 
 def _month(state: Any) -> int:
@@ -159,6 +190,7 @@ class _Checked(Game):
     mismatches: list[str] = field(default_factory=list)
     taxed: list[int] = field(default_factory=list)
     paid: list[int] = field(default_factory=list)
+    instalments: list[int] = field(default_factory=list)
 
     def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
         listed = None
@@ -174,6 +206,11 @@ class _Checked(Game):
             self.mismatches.append(
                 f"{key} month {month}: listed {_listed(listed)}, charged {_charged(after)}"
             )
+        family = _family_mismatch(listed, after)
+        if family is not None:
+            self.mismatches.append(f"{key} month {month}: family instalment: {family}")
+        if any(c.cause == FAMILY_CAUSE for c in listed if isinstance(c, UpcomingCost)):
+            self.instalments.append(month)
         if any(isinstance(c, UpcomingCost) and c.key == "work.tax" for c in listed):
             self.taxed.append(month)
         # The wage after tax `work` lists is the `wage_after_tax` M + 1 gives (review of
@@ -208,6 +245,8 @@ def test_in_every_seeded_run_the_listed_charges_are_what_the_next_month_charges(
     assert len(game.months) >= played * (LAST_MONTH - 2)
     assert game.taxed
     assert game.paid
+    # The careful crisis policy asks family (Story 7.7): family instalments were listed.
+    assert game.instalments
 
 
 # --- v1: the bills from 18 and the moped ------------------------------------------------------

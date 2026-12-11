@@ -51,6 +51,14 @@
 // composed here. Its title is its heading and its key holds the month, so the answer moves
 // focus to the hub's h1.
 //
+// Story 7.7: the crisis step (surface 21) is a Hjem gate before the event while `pending` is
+// `crisis_step`: `CrisisStep` from `view.crisis.step`. Its title is the event's title and its
+// key holds the month and the step, so each step taken moves focus to the h1 again. Once the
+// crisis ends, its end screen is a Hjem gate after the event and before the year end:
+// `CrisisEnd` from `view.crisis.ended`, key `crisis-end:<month>`, title its heading.
+// «Fortsett» closes it in the page session (`closeCrisisEnd`), and the hub follows. Neither
+// fills the screen, so the tabs show and the bank stays reachable.
+//
 // Story 7.4: the event gate gets family's answers under the option asked about
 // (`familyNotesFor`, from `credit`'s part), and a result gets family's line for money taken
 // with the card's lines (`cardOutcomesFor`).
@@ -77,6 +85,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CardWarning } from "@/features/credit/CardWarning";
+import { CrisisEnd } from "@/features/credit/CrisisEnd";
+import { CrisisStep } from "@/features/credit/CrisisStep";
 import { cardOutcomesFor, familyNotesFor } from "@/features/credit/results";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
@@ -91,6 +101,7 @@ import { YearEndScreen } from "@/features/year/YearEndScreen";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { arrivalSentence, LOGGED_OUT_HREF, SAVED_LINE } from "@/shared/api/messages";
 import {
+  closeCrisisEnd,
   closeRecap,
   closeResult,
   closeYearEnd,
@@ -116,7 +127,10 @@ import { Hub } from "./Hub";
 // The result, recap, ending and year-end gates' titles are their headings and the event
 // gate's the event's title, set below; the setup gate's comes from its step.
 const TITLES: Record<
-  Exclude<Gate, "result" | "setup" | "recap" | "ending" | "event" | "yearEnd">,
+  Exclude<
+    Gate,
+    "result" | "setup" | "recap" | "ending" | "event" | "yearEnd" | "crisis" | "crisisEnd"
+  >,
   string
 > = {
   start: LIFE_GOAL_TITLE,
@@ -198,6 +212,10 @@ export function HjemStatus() {
   if (gate === "start" && !view.start) gate = "hub";
   if (gate === "setup" && !avatar && !gift) gate = "hub";
   if (gate === "event" && !monthEvent && !cardWarning) gate = "hub";
+  const crisisStep = gate === "crisis" ? (view.crisis?.step ?? null) : null;
+  if (gate === "crisis" && !crisisStep) gate = "hub";
+  const crisisEnd = gate === "crisisEnd" ? (view.crisis?.ended ?? null) : null;
+  if (gate === "crisisEnd" && !crisisEnd) gate = "hub";
   const ending = gate === "ending" ? (view.year?.ending ?? null) : null;
   if (gate === "ending" && !ending) gate = "hub";
   const yearEnd = gate === "yearEnd" ? (view.year?.end ?? null) : null;
@@ -208,6 +226,8 @@ export function HjemStatus() {
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
   else if (gate === "event" && cardWarning) title = cardWarning.heading;
+  else if (crisisStep) title = crisisStep.title;
+  else if (crisisEnd) title = crisisEnd.heading;
   else if (recap) title = recap.heading;
   else if (ending) title = ending.heading;
   else if (yearEnd) title = yearEnd.heading;
@@ -218,7 +238,9 @@ export function HjemStatus() {
         gate === "event" ||
         gate === "yearEnd" ||
         gate === "recap" ||
-        gate === "ending"
+        gate === "ending" ||
+        gate === "crisis" ||
+        gate === "crisisEnd"
           ? "hub"
           : gate
       ];
@@ -235,11 +257,15 @@ export function HjemStatus() {
             ? `event:${monthEvent.event_id}`
             : gate === "event" && cardWarning
               ? `card-warning:${view.calendar?.month ?? 0}`
-              : yearEnd
-                ? `year-end:${view.calendar?.month ?? 0}`
-                : gate === "hub"
-                  ? hubKey
-                  : gate;
+              : crisisStep
+                ? `crisis:${view.calendar?.month ?? 0}:${crisisStep.step}`
+                : crisisEnd
+                  ? `crisis-end:${crisisEnd.month}`
+                  : yearEnd
+                    ? `year-end:${view.calendar?.month ?? 0}`
+                    : gate === "hub"
+                      ? hubKey
+                      : gate;
 
   const state = { pendingAction, offline, chrome };
   // The completed text replaces the CTA without its own heading, so it is read with the
@@ -306,6 +332,15 @@ export function HjemStatus() {
           />
         ) : gate === "event" && cardWarning ? (
           <CardWarning view={view} warning={cardWarning} room={view.room} {...state} />
+        ) : crisisStep ? (
+          <CrisisStep view={view} step={crisisStep} room={view.room} {...state} />
+        ) : crisisEnd ? (
+          <CrisisEnd
+            view={view}
+            ended={crisisEnd}
+            room={view.room}
+            onContinue={() => closeCrisisEnd(crisisEnd.month)}
+          />
         ) : result ? (
           <ResultView
             key={result.id}

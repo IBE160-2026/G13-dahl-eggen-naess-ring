@@ -89,6 +89,18 @@ takes none: a due one waits, pushed out. In month 60 every one still waiting is 
 (`follow_ups.drop_waiting`): the due ones checked in `take_follow_up`'s order get their
 reason (`flag_cleared`, `no_fit`) until the first that fits, which then gets `no_month`
 with the rest. The drawn event is not drawn.
+
+Story 7.7 adds the crisis (FR-32b, FR-31, FR-46c), proposer kind `crisis`, first in
+`EVENT_ORDER`. Its proposer (`credit`'s) proposes the crisis events that fit the crisis
+month and are the ones seen longest ago; the step draws one index among them, sorted by id,
+under `selection_key("crisis")` (stored first, AD-6), and stores it in the section's own
+`crisis` field, never as the month's `event`: the crisis is answered with `credit`'s
+`crisis_choice`, not `event_choice`, and its steps make no choice record. A crisis month
+gets no other event (no card warning, follow-up or drawn event; the warning's figures are
+shown inside the crisis and the warning counts as shown), and it schedules the new
+follow-ups and pushes the due ones out as the card warning does. With no candidate the month
+goes on in `EVENT_ORDER` as an ordinary month. `crisis_item(state, month)` is the crisis
+stored for `month`.
 """
 
 from collections.abc import Callable, Sequence
@@ -128,15 +140,16 @@ from app.shared.engine.ledger import year_of
 from app.shared.engine.state import GameCore, age_in_months, section, with_section
 
 # The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages,
-# Story 5.5 the boomerang follow-ups, Story 7.6 the card warning.
+# Story 5.5 the boomerang follow-ups, Story 7.6 the card warning, Story 7.7 the crisis.
 EVENT = "event"
 MESSAGE = "message"
 FOLLOW_UP = "follow_up"
 CARD_WARNING = "card_warning"
-PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE, FOLLOW_UP, CARD_WARNING})
-# Which kind takes the month's event, first that gives one (FR-46c's collision order).
-# The crisis (Story 7.7) adds its kind here, before `card_warning`.
-EVENT_ORDER: tuple[str, ...] = (CARD_WARNING, FOLLOW_UP, EVENT)
+CRISIS = "crisis"
+PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE, FOLLOW_UP, CARD_WARNING, CRISIS})
+# Which kind takes the month, first that gives one (FR-46c's collision order): the crisis
+# (stored in `crisis`), then the card warning, a follow-up or the drawn event (`event`).
+EVENT_ORDER: tuple[str, ...] = (CRISIS, CARD_WARNING, FOLLOW_UP, EVENT)
 
 
 class SelectionError(Exception):
@@ -206,13 +219,21 @@ class MessagesSection(BaseModel):
 
 
 class SelectionSection(BaseModel):
-    """The kernel section `selection`: the month it was made for and its event."""
+    """The kernel section `selection`: the month it was made for, its event, and its crisis
+    event (Story 7.7; defaulted, so an older document loads with none)."""
 
     model_config = ConfigDict(frozen=True)
 
     # 0 until a selection is stored.
     month: int = 0
     event: StoredItem | None = None
+    crisis: StoredItem | None = None
+
+
+def crisis_item(state: BaseModel, month: int) -> StoredItem | None:
+    """The crisis event stored for `month` (Story 7.7), or None."""
+    selection = section(state, SelectionSection)
+    return selection.crisis if selection.month == month else None
 
 
 def open_event(state: BaseModel) -> StoredItem | None:
@@ -558,14 +579,21 @@ def select_month[S: BaseModel](
     message_proposers: Sequence[Propose] = (),
     follow_up_proposers: Sequence[Propose] = (),
     card_warning_proposers: Sequence[Propose] = (),
+    crisis_proposers: Sequence[Propose] = (),
 ) -> S:
-    """The selection step for the month just opened: its messages (Story 5.2), then its
-    event in `EVENT_ORDER`, the card warning (Story 7.6), a follow-up (Story 5.5) or the
-    drawn one, or none (AD-8)."""
+    """The selection step for the month just opened: its messages (Story 5.2), then in
+    `EVENT_ORDER` its crisis (Story 7.7), or its event: the card warning (Story 7.6), a
+    follow-up (Story 5.5) or the drawn one, or none (AD-8)."""
     state = select_messages(state, ctx, month, message_proposers)
     event: StoredItem | None = None
+    crisis: StoredItem | None = None
     for kind in EVENT_ORDER:
-        if kind == CARD_WARNING:
+        if kind == CRISIS:
+            state, crisis = _crisis_event(state, ctx, month, crisis_proposers)
+            if crisis is not None:
+                state = _follow_ups_pushed(state, ctx, month, follow_up_proposers)
+                break
+        elif kind == CARD_WARNING:
             event = _triggered_event(state, ctx, month, card_warning_proposers)
             if event is not None:
                 state = _follow_ups_pushed(state, ctx, month, follow_up_proposers)
@@ -577,4 +605,25 @@ def select_month[S: BaseModel](
             raise SelectionError(f"the selection step has no event step for kind {kind!r}")
         if event is not None:
             break
-    return with_section(state, SelectionSection(month=month, event=event))
+    return with_section(state, SelectionSection(month=month, event=event, crisis=crisis))
+
+
+def _crisis_event[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> tuple[S, StoredItem | None]:
+    """The month's crisis event (Story 7.7): one drawn among the proposers' candidates,
+    one per id and sorted by id, stored in the draw store first; None with none."""
+    kept: dict[str, Candidate] = {}
+    for propose in proposers:
+        for candidate in propose(state, ctx, month):
+            kept.setdefault(candidate.id, candidate)
+    if not kept:
+        return state, None
+    candidates = [kept[key] for key in sorted(kept)]
+    state, index = ctx.draws.draw(state, month, selection_key(CRISIS), len(candidates))
+    if not 0 <= index < len(candidates):
+        raise SelectionError(
+            f"month {month}'s stored crisis draw {index} is outside 0..{len(candidates) - 1}"
+        )
+    chosen = candidates[index]
+    return state, StoredItem(id=chosen.id, version=chosen.version)

@@ -10,11 +10,14 @@
 - **The opening recheck** (`crisis_recheck` slot, after rule 1 up to savings interest):
   `triggers.recheck_crisis` with the step's facts. A due month whose triggers are all false
   now is skipped (no stress, no cooldown, the event chosen as usual); otherwise it is a
-  crisis month, which starts the cooldown. Until Story 7.7 a crisis month otherwise opens as
-  an ordinary month.
-- **The view part `crisis`**: `check`, the bank's band (and Hjem's above the CTA), built
-  from the kernel's one check on the after-the-plan copy (`ViewContext.crisis_check`), and
-  `skipped`, the note in «Denne måneden» while the open month's crisis was skipped.
+  crisis month, which starts the cooldown. Story 7.7: a crisis month also gets its run in
+  the section (`CrisisRun`), with the money as it opened (`CrisisSnapshot`), which the end
+  screen compares with. Its event is picked by the selection step that follows, so the run
+  starts with no event (`crisis_month.py` fills it in).
+- **The view part `crisis`** (`crisis_view.py` since Story 7.7): `check`, the bank's band
+  (and Hjem's above the CTA), built here from the kernel's one check on the after-the-plan
+  copy (`ViewContext.crisis_check`), `skipped`, the note in «Denne måneden» while the open
+  month's crisis was skipped, and the crisis step and its end screen.
 
 **The band** (`CrisisCheckView.status`):
 
@@ -43,12 +46,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.features.credit.engine.card import credit_section
+from app.features.credit.engine.section import CrisisRun, CrisisSnapshot
 from app.shared.engine import triggers
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
-from app.shared.engine.context import KernelContext, ViewContext
+from app.shared.engine.context import KernelContext
 from app.shared.engine.format import format_month, render
 from app.shared.engine.ledger import LedgerSection
-from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.state import LAST_MONTH, section, with_section
 from app.shared.engine.triggers import CrisisCheck, Trigger
 
 CRISIS_TEXTS = "crisis"
@@ -74,16 +79,6 @@ class CrisisCheckView(BaseModel):
     triggers: list[Trigger]
 
 
-class CrisisPart(BaseModel):
-    """Rule 8's crisis check (Story 7.5): the band, and the note when the open month's due
-    crisis was skipped at its opening recheck."""
-
-    # Null with no active life past the setup.
-    check: CrisisCheckView | None
-    # Shown in Hjem's «Denne måneden» while the open month's crisis was skipped; else null.
-    skipped: str | None
-
-
 def net_debt_excl_family(state: BaseModel) -> int:
     """The fact `net_debt_excl_family` (rule 8): card + consumer loans + payment plans −
     max(current, 0) − savings, never below 0; the BSU and the family loan excluded."""
@@ -93,9 +88,28 @@ def net_debt_excl_family(state: BaseModel) -> int:
     return max(debt - max(book.current.amount, 0) - book.savings.amount, 0)
 
 
+def snapshot(state: BaseModel) -> CrisisSnapshot:
+    """The money now, as a crisis run keeps it (Story 7.7)."""
+    book = section(state, LedgerSection)
+    card = credit_section(state).card
+    return CrisisSnapshot(
+        current=book.current.amount,
+        savings=book.savings.amount,
+        card=book.card.amount,
+        overdue=card.overdue if card is not None else 0,
+        net_debt=net_debt_excl_family(state),
+    )
+
+
 def apply_crisis_recheck[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
-    """The `crisis_recheck` step: the opening recheck of a due crisis month (rule 8)."""
-    return triggers.recheck_crisis(state, ctx.facts, ctx.config, month)
+    """The `crisis_recheck` step: the opening recheck of a due crisis month (rule 8), and
+    the crisis month's run with the money as it opened (Story 7.7)."""
+    state = triggers.recheck_crisis(state, ctx.facts, ctx.config, month)
+    if triggers.crisis_in(state, month) is None:
+        return state
+    credit = credit_section(state)
+    run = CrisisRun(month=month, start=snapshot(state))
+    return with_section(state, credit.model_copy(update={"crises": (*credit.crises, run)}))
 
 
 def status_for(state: BaseModel, check: CrisisCheck, month: int) -> CrisisStatus:
@@ -156,21 +170,4 @@ def build_check(
         sentence=_sentence(library, status, check, name),
         month=named,
         triggers=list(check.true),
-    )
-
-
-def build_crisis(vctx: ViewContext) -> CrisisPart | None:
-    """The crisis check and the skipped note; null with no playthrough or no active life."""
-    state, library, config = vctx.state, vctx.content, vctx.config
-    if state is None or library is None or config is None:
-        return None
-    core = section(state, GameCore)
-    if core.status != "active":
-        return None
-    month = core.current_month
-    check = vctx.crisis_check
-    skipped = triggers.skipped_in(state, month)
-    return CrisisPart(
-        check=build_check(state, library, config, check, month) if check is not None else None,
-        skipped=_text(library, "skipped") if skipped else None,
     )

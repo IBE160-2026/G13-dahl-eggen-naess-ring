@@ -9,12 +9,24 @@
 // `recapDue` puts it up, and it fills the screen. The ending (Story 4.4) comes right after the
 // start screens: a `completed` life shows it, full-screen, before anything else. The start
 // screens show with no life, for an `ended` one, and for a `completed` one once the page
-// session's `playAgain` is set («Spill på nytt», Story 4.6). The crisis step joins the order
-// with its story.
+// session's `playAgain` is set («Spill på nytt», Story 4.6). The crisis step (Story 7.7) comes
+// before the event: `pending` `crisis_step` (a crisis month has no event of its own). Its end
+// screen comes after the event and before the year end: the view's `crisis.ended` shows until
+// the page session closed it for that month. Neither fills the screen.
 import type { GameEnvelope } from "@/shared/api/client";
 import type { PageSession } from "@/shared/api/store";
 
-export type Gate = "start" | "ending" | "setup" | "recap" | "result" | "event" | "yearEnd" | "hub";
+export type Gate =
+  | "start"
+  | "ending"
+  | "setup"
+  | "recap"
+  | "result"
+  | "crisis"
+  | "event"
+  | "crisisEnd"
+  | "yearEnd"
+  | "hub";
 
 /** The gates that fill the screen (Story 3.1): no tabs while one is up, and /penger and
  *  /aaret send the player to /hjem. Under the result and event gates the bank stays
@@ -36,7 +48,9 @@ export function gateFor(envelope: GameEnvelope, session: PageSession | null = nu
   if (session?.recapDue) return "recap";
   const shown = session?.shownResult;
   if (shown && results.some((result) => result.id === shown)) return "result";
+  if (pending === "crisis_step") return "crisis";
   if (pending === "event") return "event";
+  if (envelope.state.crisis?.ended && !crisisEndClosed(envelope, session)) return "crisisEnd";
   if (envelope.state.year_end && !yearEndClosed(envelope, session)) return "yearEnd";
   return "hub";
 }
@@ -51,6 +65,12 @@ export function shownResultOf(envelope: GameEnvelope, session: PageSession | nul
 export function yearEndClosed(envelope: GameEnvelope, session: PageSession | null): boolean {
   const month = envelope.state.calendar?.month;
   return month !== undefined && session?.closedYearEnd === month;
+}
+
+/** The open month's crisis end was closed in this page session (Story 7.7). */
+export function crisisEndClosed(envelope: GameEnvelope, session: PageSession | null): boolean {
+  const month = envelope.state.crisis?.ended?.month;
+  return month !== undefined && session?.closedCrisisEnd === month;
 }
 
 /** The hub's saved line shows: «Ferdig for nå» closed the open month's year end, and the

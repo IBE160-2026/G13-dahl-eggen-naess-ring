@@ -207,6 +207,8 @@ A crisis event is an event with type crisis. It has the event fields above, exce
 | extra options | Optional authored options with the normal option fields, which fit the trigger. They follow the same "only when possible" rule | Effects inside the option limits |
 | endings | A text for each way the month ends: solved, ignored, and steps used up with a trigger still true (FR-32c) | All three present |
 
+**As built (Story 7.7, 2026-12-11):** `trigger` also takes `general`, the fallback when no event fits a true trigger and the player's age; an adult trigger (missed minimum, debt) needs an age range from 18y0m. The step texts take one placeholder, `{owed}` (what clears the triggers now, formatted by the engine); `steps` past their length repeat the last. `engine_options` gives a text per option; ask family and ignore are required, and the rest are optional (an option without its text is never shown). No extra authored options are built yet. The step's other words (the counter, the labels, when an option lands, the end screen's lines) are `crisis` library texts T-740–T-752. The starter events are E-130 (below zero), E-131 (missed minimum), E-132 (debt) and E-133 (general); the content check reports per trigger and age year whether an event fits, the fallback covers it, or there is a gap, and the gate on it is left to a later change of the gate list (#406).
+
 ### Card warning schema (FR-31)
 
 The card warning is an event with type card warning. It's the event of the month in which interest starts, so it uses the event fields above, except options and trigger, plus these:
