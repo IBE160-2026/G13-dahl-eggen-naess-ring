@@ -11,6 +11,7 @@ content root holding only test-v1's copy.
 import random
 import shutil
 from dataclasses import replace
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -22,11 +23,15 @@ from app import cli
 from app import seeded_runs as seeded_runs_module
 from app.registry import build_kernel
 from app.seeded_runs import (
-    A2_MISSING,
+    BOUNDARY_HOURS,
+    BOUNDARY_LOW,
     CARELESS,
     GOAL_1,
     GOAL_3,
-    HOURS_MISSING,
+    HOLLOW_WIN,
+    HOLLOW_WIN_ACTIVE,
+    HOLLOW_WIN_KEYS,
+    MONEY_CHASER,
     REFERENCE,
     RUN_21C,
     Game,
@@ -36,6 +41,7 @@ from app.seeded_runs import (
     RunRecord,
     RunSpec,
     RunStopped,
+    _hours_action,
     _probe,
     _takeable,
     catalogue,
@@ -216,12 +222,98 @@ def test_careless_a_spends_the_gift_and_spends_high_until_54() -> None:
     assert record.net_savings < reference.net_savings
 
 
-def test_a_run_the_kernel_cant_play_is_skipped_with_its_reason() -> None:
-    specs = {s.key: s for s in catalogue(_seed())}
-    assert specs["careless a2 (goal 1)"].skipped == A2_MISSING
-    assert specs["hollow win (17b) (goal 1)"].skipped == HOURS_MISSING
-    record = play(_game(), specs["careless a2 (goal 1)"])
-    assert (record.played, record.months, record.error) == (False, [], None)
+def _hours_taken(record: RunRecord) -> list[tuple[int, str, str]]:
+    return [t for t in record.taken if t[1] in ("ask_hours", "answer_work_offer")]
+
+
+def test_no_catalogue_run_is_skipped_since_story_6_6() -> None:
+    """#406: the hollow-win run, 17b's boundary runs and careless a2 play through Story
+    6.6's hours offers; a SKIP is left only for a run that needs an action the kernel lacks."""
+    specs = catalogue(_seed())
+    assert all(spec.skipped is None for spec in specs)
+    keys = {spec.key for spec in specs}
+    assert {*HOLLOW_WIN_KEYS, f"{BOUNDARY_LOW} (goal 1)"} <= keys
+    assert {f"boundary {hours} h (goal 1)" for hours in BOUNDARY_HOURS} <= keys
+
+
+def test_careless_a2_asks_the_full_time_job_up_to_40_h() -> None:
+    """Worked example 21 a2 as play allows: 37.5 h from 55, asked up to 39.5 h (from 57)
+    and 40 h (from 58), and it saves more than careless a."""
+    record = _played("careless a2", GOAL_1)
+    assert record.error is None and record.completed
+    assert _hours_taken(record) == [
+        (55, "ask_hours", "more"),
+        (56, "answer_work_offer", "yes"),
+        (56, "ask_hours", "more"),
+        (57, "answer_work_offer", "yes"),
+    ]
+    assert record.net_savings > _played("careless a", GOAL_1).net_savings
+
+
+def test_the_money_chaser_is_a_hollow_win() -> None:
+    """Worked example 17b's money chaser (FR-33), its hours asked for 2 h at a time: it
+    reaches goal 1 with an ending wellbeing below 50, with and without free activities."""
+    for name in (HOLLOW_WIN, HOLLOW_WIN_ACTIVE):
+        record = _played(name, GOAL_1)
+        assert record.error is None and record.completed, name
+        assert record.goal_1, name
+        assert record.wellbeing is not None and record.wellbeing <= 49, name
+    taken = _hours_taken(_played(HOLLOW_WIN, GOAL_1))
+    # 10 h to 12 h in grunnskole, then up towards 40 h from 17 and down towards 10 h from 47.
+    assert taken[:3] == [(3, "ask_hours", "more"), (4, "answer_work_offer", "yes")] + [
+        (17, "ask_hours", "more")
+    ]
+    assert (47, "ask_hours", "fewer") in taken
+    assert all(answer == "yes" for _, kind, answer in taken if kind == "answer_work_offer")
+
+
+def test_the_boundary_runs_cross_the_free_time_limit() -> None:
+    """17b's boundary runs, the part-time job from 19 asked up to 24 h and 26 h: on normal
+    spending the 26 h run ends well below the 24 h run (example 17b: 41 against 68)."""
+    low, high = (_played(f"boundary {hours} h", GOAL_1) for hours in BOUNDARY_HOURS)
+    for record in (low, high):
+        assert record.error is None and record.completed
+        assert (18, "take_job", "part_time_job") in record.taken
+    asks = [len([t for t in _hours_taken(r) if t[1] == "ask_hours"]) for r in (low, high)]
+    assert asks == [7, 8]  # 10 h + 7 × 2 h = 24 h, + 8 × 2 h = 26 h
+    assert low.wellbeing is not None and high.wellbeing is not None
+    assert high.wellbeing < low.wellbeing
+
+
+def _job_view(weekly: str, offers: list[Any], pending: str | None = None) -> Any:
+    return _View(
+        current=_View(weekly_text=f"{weekly} t i uka"),
+        hours=_View(pending_text=pending, locked_reason=None),
+        employer_offers=offers,
+        offers=[],
+    )
+
+
+def _hours_offer(month: int, weekly: str, status: str = "open") -> Any:
+    terms = f"{weekly} t i uka fra mars · 2 t mer"
+    return _View(kind="hours", month=month, terms=terms, status=status, locked_reason=None)
+
+
+def test_the_hours_policy_answers_towards_its_target_and_asks_again() -> None:
+    """A yes when the offer brings the hours closer to the target, a no when it doesn't,
+    then an ask for the month after next from the hours the answer leaves."""
+    policy = replace(REFERENCE, hours=((20, Decimal(40)),))
+    shown = _hub(19, job=_job_view("37,5", [_hours_offer(19, "39,5")]))
+    yes = {"type": "answer_work_offer", "offer": "hours", "answer": "yes"}
+    assert next_action(policy, shown, {"jobs"}, random.Random(0)) == yes
+    accepted = _job_view("37,5", [_hours_offer(19, "39,5", status="accepted")])
+    action = _hours_action(policy, _hub(19, job=accepted), 19, {"hours_answer"})
+    assert action == {"type": "ask_hours", "direction": "more"}
+    away = replace(policy, hours=((20, Decimal(10)),))
+    shown = _hub(19, job=_job_view("12", [_hours_offer(19, "14")]))
+    assert _hours_action(away, shown, 19, set()) == {**yes, "answer": "no"}
+    # At the target, with a request waiting, or with no target, nothing is asked.
+    assert _hours_action(policy, _hub(19, job=_job_view("40", [])), 19, set()) is None
+    waiting = _job_view("12", [], pending="Du har spurt om flere timer.")
+    assert _hours_action(policy, _hub(19, job=waiting), 19, set()) is None
+    assert _hours_action(REFERENCE, _hub(19, job=_job_view("12", [])), 19, set()) is None
+    assert MONEY_CHASER.hours_for(54) == Decimal(10)
+    assert MONEY_CHASER.hours_for(55) is None
 
 
 def test_the_runs_are_deterministic() -> None:
@@ -526,11 +618,26 @@ def _gates(records: list[RunRecord]) -> dict[str, GateResult]:
 
 
 def test_the_run_gates_pass_on_records_that_meet_them() -> None:
-    gates = _gates(_records())
-    assert {gate_id for gate_id, gate in gates.items() if not gate.passed} == {"hollow_win"}
-    assert gates["hollow_win"].skipped == HOURS_MISSING
+    gates = _gates(_records(**{key: {"wellbeing": 36} for key in HOLLOW_WIN_KEYS}))
+    assert {gate_id for gate_id, gate in gates.items() if not gate.passed} == set()
+    assert (gates["hollow_win"].actual, gates["hollow_win"].skipped) == (36, None)
     assert gates["follow_ups_per_run"].actual == 3
     assert all(gate.library == "test-v1" and not gate.frozen for gate in gates.values())
+
+
+def test_a_money_chaser_above_49_fails_the_hollow_win_gate() -> None:
+    """FR-33: the highest of the money chaser's runs is judged, and a stopped one is named."""
+    gates = _gates(
+        _records(**{HOLLOW_WIN_KEYS[0]: {"wellbeing": 36}, HOLLOW_WIN_KEYS[1]: {"wellbeing": 52}})
+    )
+    gate = gates["hollow_win"]
+    assert (gate.actual, gate.limit, gate.passed, gate.status) == (52, 49, False, "WARN")
+    error = "month 30: RunStopped no policy answers pending 'crisis_step'"
+    stopped = _gates(_records(**{HOLLOW_WIN_KEYS[1]: {"error": error, "completed": False}}))[
+        "hollow_win"
+    ]
+    assert stopped.stopped == f"{HOLLOW_WIN_KEYS[1]}: {error}"
+    assert not stopped.passed
 
 
 def test_goal_reachability_names_each_goal_a_run_misses_or_reaches() -> None:
@@ -699,5 +806,6 @@ def test_the_reports_name_every_report_of_fr_58() -> None:
         "ending wellbeing with 1-4 free activities a month",
         "invitations arrived per game year (least / average over the runs)",
         "run 21c (low spending, the gift kept)",
-        "worked example 17b's money chaser and boundary runs",
+        "worked example 17b's money chaser and boundary runs (hours through hours offers, "
+        "2 h at a time; 25 h is played at 24 h)",
     ]
