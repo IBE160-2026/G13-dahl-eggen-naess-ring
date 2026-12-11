@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-10-2026 14:30
+last_updated: 12-11-2026 08:44
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -70,28 +70,28 @@ development_status:
   3-6-see-how-close-i-am-to-my-life-goal: done
   epic-3-retrospective: optional
 
-  epic-4: in-progress
+  epic-4: done
   4-1-close-the-year-in-december: done
   4-2-see-my-year: done
   4-3-get-a-recap-when-i-come-back: done
   4-4-reach-one-of-four-endings-at-20: done
-  4-5-see-the-three-choices-that-mattered-most: backlog
+  4-5-see-the-three-choices-that-mattered-most: done
   4-6-start-a-new-life: done
   epic-4-retrospective: optional
 
-  epic-5: in-progress
+  epic-5: done
   5-1-read-my-messages-on-the-phone: done
   5-2-get-the-right-messages-each-month: done
   5-3-unlock-options-as-i-grow-up: done
   5-4-take-options-that-stay-open-including-the-big-experience: done
-  5-5-meet-follow-ups-to-my-earlier-choices: review
+  5-5-meet-follow-ups-to-my-earlier-choices: done
   epic-5-retrospective: optional
 
   epic-6: in-progress
-  6-1-plan-my-free-evenings: review
-  6-2-live-my-planned-activities-when-the-month-ends: backlog
+  6-1-plan-my-free-evenings: done
+  6-2-live-my-planned-activities-when-the-month-ends: done
   6-3-get-a-job-and-earn-a-wage: done
-  6-4-work-a-summer-job: review
+  6-4-work-a-summer-job: done
   6-5-pay-tax-on-my-wages: done
   6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts: backlog
   6-7-take-one-off-shifts: backlog

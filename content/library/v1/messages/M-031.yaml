@@ -1,0 +1,10 @@
+# The invitation to A-009 «Klubbkonsert» (FR-55, Story 6.2), from Emma (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-031
+version: 1
+kind: invitation
+sender: emma
+text: "Bandet jeg maser om spiller på en klubb i byen. Skal vi gå?"
+activity: A-009
+arrival: {type: drawn, age: {from: 18y0m, to: 19y11m}, once: false}

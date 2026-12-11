@@ -14,6 +14,15 @@ default keeps every document stored before it an `event` record, so no schema bu
 Records are only appended, with one exception: `withdraw_choice` removes the record of a
 choice undone in the month it was made with nothing hanging on it (a job quit or replaced
 before it started, Story 6.3, after the review of 2026-12-10).
+
+Story 4.5 prepared kind `activity` with `activity_kind` naming the activity's kind (the
+ending groups two or more records of one kind into one entry, FR-42). Story 6.2 records
+them: a planned activity applied when its month ends. `event_id` and `event_version` hold
+the activity's id and version, `option` the evening (1-based), `stress`/`social` the
+activity's effects, which rule 12 counts for that month only (the kernel's wellbeing step
+reads them as `MonthInputs.activities`), and `activity_kind` the activity's kind. An
+`activity` record is never the month's real choice either, so `event_records` leaves it
+out.
 """
 
 from typing import Literal
@@ -22,7 +31,9 @@ from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.state import section, with_section
 
-ChoiceKind = Literal["event", "option"]
+ChoiceKind = Literal["event", "option", "activity"]
+# The kind of a planned activity applied when its month ends (Story 6.2).
+ACTIVITY_CHOICE: ChoiceKind = "activity"
 
 
 class ChoiceRecord(BaseModel):
@@ -35,8 +46,12 @@ class ChoiceRecord(BaseModel):
     option: int
     stress: int
     social: int
-    # `event` for an event's option, `option` for an open option taken (Story 5.4).
+    # `event` for an event's option, `option` for an open option taken (Story 5.4),
+    # `activity` for a planned activity applied (Story 4.5 prepared it; Story 6.2 records it).
     kind: ChoiceKind = "event"
+    # An `activity` record's activity kind (`lists.activity_kinds`), which FR-42 groups
+    # by; None for the other kinds.
+    activity_kind: str | None = None
 
 
 class ChoicesSection(BaseModel):
@@ -58,6 +73,7 @@ def record_choice[S: BaseModel](
     stress: int,
     social: int,
     kind: ChoiceKind = "event",
+    activity_kind: str | None = None,
 ) -> tuple[S, int]:
     """The state with the choice recorded, and its sequence number."""
     choices = section(state, ChoicesSection)
@@ -70,6 +86,7 @@ def record_choice[S: BaseModel](
         stress=stress,
         social=social,
         kind=kind,
+        activity_kind=activity_kind,
     )
     updated = ChoicesSection(next_seq=choices.next_seq + 1, records=[*choices.records, record])
     return with_section(state, updated), record.seq

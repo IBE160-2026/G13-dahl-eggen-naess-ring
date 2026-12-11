@@ -1,0 +1,10 @@
+# The invitation to A-013 «Bowling» (FR-55, Story 6.2), from Amir (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-035
+version: 1
+kind: invitation
+sender: amir
+text: "Bowling på fredag? Vi er noen stykker som skal."
+activity: A-013
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

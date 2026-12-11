@@ -1,0 +1,9 @@
+# Surface 25, the ending: after `line.none`: the choice's wellbeing effect against the
+# compared option, in points on the trivsel score (FR-36). (Story 4.5.) A draft the
+# group may polish.
+id: T-417
+version: 1
+kind: ending
+key: line.wellbeing
+placeholders: [option, points]
+text: "Mot «{option}» ga valget ditt {points} i trivsel."

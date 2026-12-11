@@ -1,0 +1,10 @@
+# The invitation to A-008 «Kino» (FR-55, Story 6.2), from Ida (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-030
+version: 1
+kind: invitation
+sender: ida
+text: "Det kommer en ny film på kino denne måneden. Blir du med?"
+activity: A-008
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

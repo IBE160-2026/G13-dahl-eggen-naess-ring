@@ -1,0 +1,10 @@
+# The invitation to A-022 «Biltur med venner» (FR-55, Story 6.2), from Emma (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-054
+version: 1
+kind: invitation
+sender: emma
+text: "Du har jo bil nå. Skal vi kjøre en tur en kveld?"
+activity: A-022
+arrival: {type: drawn, age: {from: 18y0m, to: 19y11m}, requires_flags: [borrows_car], once: false}

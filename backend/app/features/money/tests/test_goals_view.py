@@ -4,7 +4,8 @@ goal, goal 2's window label, goal 3 after a purchase, and the marking after the 
 The slice reads the setup (`gift_done`), the goal (`life_goal`, from `life`) and
 `experience_bought` (Story 5.4) only as facts (AD-16); the stub slice provides them
 (Story 2.6's pattern). Balances are set on the ledger directly, since rule 13 reads
-balances only.
+balances only. The after-the-plan copy (Story 6.2) is `view()`'s `apply_plan`: the stub
+slice's `planned_activities` step stands in for `work`'s and pays its planned costs.
 """
 
 import uuid
@@ -19,7 +20,13 @@ from app.shared.engine.context import ViewContext
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import GoalsSection
 from app.shared.engine.kernel import Kernel, KernelBuilder
-from app.shared.engine.ledger import Balance, LedgerSection
+from app.shared.engine.ledger import (
+    Balance,
+    LedgerSection,
+    choice_cause,
+    missing_for_choice,
+    pay,
+)
 from app.shared.engine.pipeline import apply
 from app.shared.engine.state import GameCore, section, with_section
 from app.shared.engine.state import new_state as fresh_state
@@ -38,8 +45,24 @@ class Stub(BaseModel):
     gift_done: bool = True
     goal: str | None = "save_big"
     bought: bool = False
-    # `work`'s fact `planned_costs` (Story 6.1).
+    # What the stub's `planned_activities` step pays, in order (Story 6.2 stand-in).
     planned: tuple[int, ...] = ()
+
+
+def _pay_planned(state: Any, ctx: Any, month: int) -> Any:
+    """The stub's `planned_activities` step: each planned cost above 0 that fits, paid on
+    the choice row as `work`'s step pays an applied activity."""
+    for cost in section(state, Stub).planned:
+        if cost > 0 and missing_for_choice(state, cost) == 0:
+            state = pay(
+                state,
+                cost,
+                cause=choice_cause(1),
+                flow_class="out",
+                part="activities",
+                row="choice",
+            )
+    return state
 
 
 def _kernel() -> Kernel:
@@ -51,7 +74,7 @@ def _kernel() -> Kernel:
     builder.add_fact("gift_done", 90, lambda state: section(state, Stub).gift_done)
     builder.add_fact("life_goal", 91, lambda state: section(state, Stub).goal)
     builder.add_fact("experience_bought", 92, lambda state: section(state, Stub).bought)
-    builder.add_fact("planned_costs", 93, lambda state: section(state, Stub).planned)
+    builder.add_month_step("planned_activities", 10, _pay_planned)
     return builder.build()
 
 
@@ -192,7 +215,7 @@ def _vctx(state: Any) -> ViewContext:
 
 
 def test_a_plan_that_changes_the_money_marks_the_card_with_the_figure_before_it() -> None:
-    """Story 6.1 fills `after` with the plan applied; a lower after-state stands in."""
+    """`after` is the view's copy with the plan applied; a lower after-state stands in."""
     before = _money(_started(), savings=40_000)
     after = _money(before, savings=38_000)
     library, config = content_set().libraries["v1"], content_set().configs["v1"]
@@ -224,8 +247,8 @@ def _owned(state: Any, *, current: int, savings: int = 0) -> Any:
 
 
 def test_the_card_pays_the_planned_activities_on_a_copy() -> None:
-    """Story 6.1: `after` is the state with the fact `planned_costs` paid, each in evening
-    order on the choice row and only if it fits; the stored balances don't move."""
+    """Story 6.2: `after` is `view()`'s copy (`ViewContext.after_plan`), on which the
+    `planned_activities` step paid what fits; the stored balances don't move."""
     state = _owned(_started(), current=300, savings=39_700)
     state = with_section(state, Stub(planned=(129, 0, 349)))
     card = _card(state)

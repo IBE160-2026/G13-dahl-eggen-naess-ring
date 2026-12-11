@@ -1,0 +1,9 @@
+# Surface 25, the ending: the «if you had chosen differently» line when the compared
+# option kept more money (FR-39): the engine writes the option and the amount, grown
+# with savings interest to 20. (Story 4.5.) A draft the group may polish.
+id: T-411
+version: 1
+kind: ending
+key: line.more
+placeholders: [option, amount]
+text: "Hadde du valgt «{option}», ville du hatt {amount} mer da du fylte 20."

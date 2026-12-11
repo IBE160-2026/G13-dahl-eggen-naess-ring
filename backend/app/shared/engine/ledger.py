@@ -49,7 +49,9 @@ over a balance's parts (interest) also keeps its `shares` by cause, the 0 kr sha
 out; any other entry, and one booked before Story 9.1, has none. `entry_id` names an
 entry by the open month and its place in the list, for the bank's rows and «Hvorfor?».
 A choice's money total is `in − out + earned − charged` of the calls it caused (AD-9),
-keyed by (flow class, part); interest counts each choice's share of it.
+keyed by (flow class, part); interest counts each choice's share of it. Story 4.5 also keeps
+each choice's share of `interest/charged` on its own (`choice_interest`), for FR-39's debt
+line on the ending.
 
 The month loop calls `close_month(M)` as the last step of closing month M (AD-4, #116):
 it appends M's totals to `closed`, a per-month list that is never rewritten, before
@@ -212,6 +214,10 @@ class LedgerSection(BaseModel):
     # Each choice's money total, `in − out + earned − charged` of the calls it caused,
     # by cause key.
     choice_money: dict[str, int] = {}
+    # Each choice's share of `interest/charged` (Story 4.5), in kroner, by cause key: the
+    # interest a card or loan choice cost (FR-39's debt line). Empty until Epic 7 charges
+    # interest; a document from before it starts empty.
+    choice_interest: dict[str, int] = {}
     # The open month's ledger calls, oldest first (Story 3.1); a document from before it
     # starts the list empty.
     entries: list[LedgerEntry] = []
@@ -357,11 +363,16 @@ def _booked(
     row = totals.setdefault(flow_class, {})
     row[part] = row.get(part, 0) + amount
     choice_money = dict(ledger.choice_money)
+    choice_interest = dict(ledger.choice_interest)
     sign = _CHOICE_SIGN.get((flow_class, part))
+    charged = (flow_class, part) == ("interest", "charged")
     for share_cause, share in (shares if shares is not None else {cause: amount}).items():
         if sign is not None and share and share_cause.startswith(f"{CHOICE}:"):
             choice_money[share_cause] = choice_money.get(share_cause, 0) + sign * share
+            if charged:
+                choice_interest[share_cause] = choice_interest.get(share_cause, 0) + share
     ordered = {key: choice_money[key] for key in sorted(choice_money, key=cause_order)}
+    interest = {key: choice_interest[key] for key in sorted(choice_interest, key=cause_order)}
     entry = LedgerEntry(
         flow_class=flow_class,
         part=part,
@@ -372,7 +383,12 @@ def _booked(
         shares=_sorted_parts(shares) if shares is not None else {},
     )
     return ledger.model_copy(
-        update={"totals": totals, "choice_money": ordered, "entries": [*ledger.entries, entry]}
+        update={
+            "totals": totals,
+            "choice_money": ordered,
+            "choice_interest": interest,
+            "entries": [*ledger.entries, entry],
+        }
     )
 
 

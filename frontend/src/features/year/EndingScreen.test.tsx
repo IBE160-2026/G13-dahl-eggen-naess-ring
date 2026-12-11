@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { COMPLETED_VIEW, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
@@ -33,7 +33,30 @@ const REAL_WIN: Ending = {
     { id: "debt", label: "Gjeld", sub: null, text: kr("0"), band: null },
   ],
   note: null,
+  choices_heading: "Valgene som betydde mest",
+  choices: [],
 };
+
+// Two choices with v1's words (`backend/tests/test_ending.py` checks the pengegave's line),
+// the second a hollow win's wellbeing entry with no kroner effect.
+const CHOICES: Ending["choices"] = [
+  {
+    id: "choice:1",
+    title: "Pengegaven",
+    amount: -15000,
+    amount_text: `−${kr("15 000")}`,
+    line: `Hadde du valgt «Sett alt på sparekontoen», ville du hatt ${kr("17 270")} mer da du fylte 20.`,
+    tip: "Sett av en del før du handler.",
+  },
+  {
+    id: "rule:free_time",
+    title: "Lite fritid",
+    amount: 0,
+    amount_text: "Trivsel −14",
+    line: "Mange timer med skole og jobb ga lite fritid, og det økte stresset.",
+    tip: null,
+  },
+];
 
 function show(ending: Ending = COMPLETED_VIEW.year!.ending!, onPlayAgain = vi.fn()) {
   render(<EndingScreen view={COMPLETED_VIEW} ending={ending} onPlayAgain={onPlayAgain} />);
@@ -86,6 +109,51 @@ describe("EndingScreen (surface 25)", () => {
     expect(screen.getByText("Brukskontoen var i minus da du fylte 20.")).toBeInTheDocument();
   });
 
+  it("lists the choices that mattered most under their heading, each closed at first", () => {
+    show({ ...REAL_WIN, choices: CHOICES });
+    const section = screen.getByRole("region", { name: "Valgene som betydde mest" });
+    expect(
+      within(section).getByRole("heading", { level: 2, name: "Valgene som betydde mest" }),
+    ).toBeInTheDocument();
+    const rows = section.querySelectorAll("details");
+    expect(rows).toHaveLength(2);
+    expect([...rows].map((row) => row.querySelector("summary")?.textContent)).toEqual([
+      `Pengegaven−${kr("15 000")}`,
+      "Lite fritidTrivsel −14",
+    ]);
+    expect([...rows].every((row) => !row.open)).toBe(true);
+    // The chevron is decoration; the summary's words name the row.
+    expect(rows[0]!.querySelector('[data-icon="chev"]')).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("opens a choice to its line and its tip, and a rule has no tip", async () => {
+    const user = userEvent.setup();
+    show({ ...REAL_WIN, choices: CHOICES });
+    const [gift, rule] = screen.getByRole("region").querySelectorAll("details");
+    await user.click(gift!.querySelector("summary")!);
+    expect(gift!.open).toBe(true);
+    // The amounts keep their no-break spaces, so the paragraphs are compared as written.
+    const texts = [...gift!.querySelectorAll("p")].map((p) => p.textContent);
+    expect(texts).toEqual([CHOICES[0]!.line, "Sett av en del før du handler."]);
+    expect(within(gift!).getByText("Sett av en del før du handler.")).toBeVisible();
+    await user.click(rule!.querySelector("summary")!);
+    expect([...rule!.querySelectorAll("p")].map((p) => p.textContent)).toEqual([CHOICES[1]!.line]);
+  });
+
+  it("shows no choice section when the engine lists none", () => {
+    show(REAL_WIN);
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("shows ci-ferdig's choices as the engine dumped them", () => {
+    const ending = COMPLETED_VIEW.year!.ending!;
+    show(ending);
+    const section = screen.getByRole("region", { name: ending.choices_heading });
+    const summaries = [...section.querySelectorAll("summary")].map((row) => row.textContent);
+    expect(summaries).toEqual(ending.choices.map((c) => `${c.title}${c.amount_text}`));
+  });
+
   it("has «Meny», no tabs, and one live «Spill på nytt» that asks for play again (Story 4.6)", async () => {
     const user = userEvent.setup();
     const onPlayAgain = show(REAL_WIN);
@@ -97,5 +165,23 @@ describe("EndingScreen (surface 25)", () => {
     expect(again).not.toHaveAttribute("aria-disabled");
     await user.click(again);
     expect(onPlayAgain).toHaveBeenCalledOnce();
+  });
+  it("lists the activities month 60's end dropped as «Ble ikke noe av» notes (Story 6.2)", () => {
+    const text = `Kafé med en venn ble ikke noe av. Du manglet 29${NBSP}kr da desember var over.`;
+    const view = {
+      ...COMPLETED_VIEW,
+      plan: {
+        ...COMPLETED_VIEW.plan!,
+        dropped: [{ activity: "A-005", title: "Kafé med en venn", label: "Ble ikke noe av", text }],
+      },
+    };
+    render(<EndingScreen view={view} ending={REAL_WIN} onPlayAgain={vi.fn()} />);
+    const list = screen.getByRole("list", { name: "Aktiviteter som ikke ble noe av" });
+    expect(list.textContent).toBe(`Ble ikke noe av${text}`);
+  });
+
+  it("shows no notes when month 60 dropped nothing", () => {
+    show(REAL_WIN);
+    expect(screen.queryByRole("list", { name: "Aktiviteter som ikke ble noe av" })).toBeNull();
   });
 });

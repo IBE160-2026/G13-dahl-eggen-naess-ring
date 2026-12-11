@@ -2,6 +2,7 @@
 continue stores the ending after rule 13's check, `/hjem`'s `year.ending` shows it, and
 goal 3 is bought through Story 5.4's `take_option`. Balances and the wellbeing months
 before 60 are set on the state directly; month 60's own score comes from the wellbeing step.
+Story 4.5: the ending lists the choices that mattered most with v1's lines and tips.
 """
 
 import uuid
@@ -40,15 +41,15 @@ def real() -> ContentSet:
     return load_content(CONTENT_ROOT, EFFECTS)
 
 
-def _set_up(content: ContentSet, goal: str) -> Any:
+def _set_up(content: ContentSet, goal: str, *, gift: int = 10_000, option: int = 0) -> Any:
     state = new_state(
         KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
-    state = state.model_copy(update={"draws": DrawStore(values={f"1:{pengegave_key()}": 10_000})})
+    state = state.model_copy(update={"draws": DrawStore(values={f"1:{pengegave_key()}": gift})})
     for action in (
         StartAction(type="start", life_goal=goal, library_version="v1"),  # type: ignore[arg-type]
         AvatarChoiceAction(type="avatar_choice", look="look-1"),
-        GiftChoiceAction(type="gift_choice", option=0),
+        GiftChoiceAction(type="gift_choice", option=option),
     ):
         state = apply(state, action, content, SEED, KERNEL)
     return state
@@ -192,3 +193,41 @@ def test_goal_2_names_month_49_with_its_year(real: ContentSet) -> None:
     state = _at(_money(_set_up(real, "debt_free"), current=0, savings=40_000), LAST_MONTH)
     shown = _ending(_continue(state, real), real)
     assert shown.facts[0].label == "Lavest fra januar 2030"
+
+
+# --- the choices that mattered most (Story 4.5) -------------------------------------------
+
+
+def test_a_played_life_lists_the_pengegave_with_v1s_line_and_tip(real: ContentSet) -> None:
+    """FR-39's example: 15 000 kr of a 30 000 kr gift spent instead of saved, from month 1:
+    «… 17 270 kr mer …» (worked example 28's method)."""
+    state = _set_up(real, "save_big", gift=30_000, option=1)
+    state = _at(_money(state, current=0, savings=100_000), LAST_MONTH)
+    shown = _ending(_continue(state, real), real)
+    assert shown.choices_heading == "Valgene som betydde mest"
+    first = shown.choices[0]
+    assert (first.id, first.title, first.amount, first.amount_text) == (
+        "choice:1",
+        "Pengegaven",
+        -15_000,
+        f"−15{NBSP}000{NBSP}kr",
+    )
+    assert first.line == (
+        f"Hadde du valgt «Sett alt på sparekontoen», ville du hatt 17{NBSP}270{NBSP}kr mer "
+        "da du fylte 20."
+    )
+    assert first.tip == "Sett av en del før du handler."
+
+
+def test_goal_3s_experience_is_compared_with_not_taking_it(real: ContentSet) -> None:
+    state = _at(_money(_set_up(real, "experience"), current=0, savings=70_000), 50)
+    state = apply(
+        state, TakeOptionAction(type="take_option", option="experience"), real, SEED, KERNEL
+    )
+    state = _at(_money(state, current=1_000, savings=0), LAST_MONTH)
+    shown = _ending(_continue(state, real), real)
+    (experience,) = [c for c in shown.choices if c.title == "Den store opplevelsen"]
+    assert experience.amount_text == f"−60{NBSP}000{NBSP}kr"
+    assert experience.line.startswith("Hadde du latt være å ta «Den store opplevelsen», ")
+    assert experience.line.endswith("kr mer da du fylte 20.")
+    assert experience.tip == "Det du har igjen etterpå, er bufferen din fram til du fyller 20."

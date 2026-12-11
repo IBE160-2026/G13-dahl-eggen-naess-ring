@@ -36,6 +36,14 @@ refuses by raising `ActionRefused` before it changes anything (AD-13). A plan ac
 (Story 6.1, `ActionRegistration.plan_action`) is refused `plan_changed` before its
 handler when its `plan_version` isn't the state's, and raises `plan_version` by 1 after
 its handler succeeds (#123).
+
+`apply_plan(state, content, kernel)` (Story 6.2, AD-4) is the `continue` phase for the open
+month up to and including the kernel's wellbeing step: the planned activities applied, then
+rule 12 with them, and nothing after it (no December step, no rule 8, no month close). It
+draws nothing (no step in it draws, so its seed is 0). `_continue` runs the same steps, as
+the first part of its `continue` phase. `view()` runs it on a copy while the life is
+active, so the goal card and the wellbeing tile read one after-the-plan state; the copy is
+never stored.
 """
 
 from pydantic import BaseModel
@@ -134,29 +142,51 @@ def _kernel_step(
 
 
 def _phase(
-    state: BaseModel, phase: str, month: int, content: ContentSet, seed: int, kernel: Kernel
+    state: BaseModel,
+    phase: str,
+    month: int,
+    content: ContentSet,
+    seed: int,
+    kernel: Kernel,
+    *,
+    stop_after: str | None = None,
 ) -> BaseModel:
-    """The phase's slots and kernel steps for `month`, in `MONTH_STEPS` order. Each step
-    gets a context of the state it runs on (AD-21)."""
+    """The phase's slots and kernel steps for `month`, in `MONTH_STEPS` order, up to and
+    including the step named `stop_after` when one is given. Each step gets a context of
+    the state it runs on (AD-21)."""
     for step_phase, kind, name in MONTH_STEPS:
         if step_phase != phase:
             continue
         if kind == KERNEL_STEP:
             state = _kernel_step(state, name, _context(state, content, seed, kernel), month, kernel)
-            continue
-        if name == DECEMBER_SLOT and (month - 1) % 12 != 11:
-            continue
-        for step in kernel.slot_steps(name):
-            try:
-                after = step.run(state, _context(state, content, seed, kernel), month)
-            except ActionRefused as refused:
-                raise KernelError(
-                    f"the {name} step of {step.owner!r} refused ({refused.code}); a month "
-                    "step runs after every refusal and must not refuse"
-                ) from refused
-            check_sections(kernel, state, after, step.owner)
-            state = after
+        elif not (name == DECEMBER_SLOT and (month - 1) % 12 != 11):
+            for step in kernel.slot_steps(name):
+                try:
+                    after = step.run(state, _context(state, content, seed, kernel), month)
+                except ActionRefused as refused:
+                    raise KernelError(
+                        f"the {name} step of {step.owner!r} refused ({refused.code}); a month "
+                        "step runs after every refusal and must not refuse"
+                    ) from refused
+                check_sections(kernel, state, after, step.owner)
+                state = after
+        if name == stop_after:
+            break
     return state
+
+
+# `apply_plan` stops after the kernel's wellbeing step (Story 6.2, AD-4).
+PLAN_LAST_STEP = "wellbeing"
+# No step up to the wellbeing step draws, so the copy needs no seed.
+PLAN_SEED = 0
+
+
+def apply_plan(state: BaseModel, content: ContentSet, kernel: Kernel) -> BaseModel:
+    """The open month's `continue` phase up to its wellbeing step (Story 6.2, AD-4): the
+    planned activities applied, then rule 12 with them. Nothing after it runs, and the
+    caller (`view()`) keeps the result as a copy that is never stored."""
+    month = section(state, GameCore).current_month
+    return _phase(state, CONTINUE, month, content, PLAN_SEED, kernel, stop_after=PLAN_LAST_STEP)
 
 
 def _continue(

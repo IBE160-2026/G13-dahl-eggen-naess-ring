@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `wages_and_hours` that cost money (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-430
+version: 1
+kind: ending
+key: tip.wages_and_hours_cost
+placeholders: []
+text: "Sjekk hva timene gir i lønn før du sier ja eller nei."

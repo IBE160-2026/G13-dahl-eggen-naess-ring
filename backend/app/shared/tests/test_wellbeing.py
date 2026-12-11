@@ -6,6 +6,7 @@ The step inside continue is tested in `test_month_loop.py`, and the hub's view p
 """
 
 import uuid
+from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
@@ -27,18 +28,22 @@ from app.shared.engine.wellbeing import (
     MonthWellbeing,
     PartTotals,
     WellbeingSection,
+    activity_effects,
+    activity_shares,
     add,
     apply_month,
     average_from_19,
     band,
     evenings,
     free_time,
+    month_effects,
     month_figures,
     month_inputs,
     rule12,
     school_hours,
     usual,
     weekly_hours,
+    weighted,
     year_average,
 )
 from app.shared.tests.engine_fixtures import WELLBEING_CHANGES, config, content_set
@@ -538,3 +543,159 @@ def test_the_weekly_work_hours_fact_feeds_rule_12() -> None:
     # No fact, or a value of another type, is 0 hours.
     assert month_inputs(state, {}).weekly_hours == 0
     assert month_inputs(state, {"weekly_work_hours": True}).weekly_hours == 0
+
+
+# --- Story 6.2: applied activities ----------------------------------------------------------
+
+
+def _with_activities(state: Any, month: int, *effects: tuple[int, int]) -> Any:
+    for slot, (stress, social) in enumerate(effects, start=1):
+        state, _ = record_choice(
+            state,
+            month=month,
+            event_id=f"A-00{slot}",
+            event_version=1,
+            option=slot,
+            stress=stress,
+            social=social,
+            kind="activity",
+        )
+    return state
+
+
+def test_activity_records_are_rule_12s_activities_not_choice_effects() -> None:
+    kernel = _goal_kernel()
+    state = _with_activities(_state(kernel), 1, (0, 8), (0, 5), (-5, 0))
+    state, _ = record_choice(
+        state, month=1, event_id="E-000", event_version=1, option=0, stress=2, social=0
+    )
+    assert month_effects(state, 1) == [(2, 0)]
+    assert activity_effects(state, 1) == ((0, 8), (0, 5), (-5, 0))
+    assert activity_effects(state, 2) == ()
+    assert month_inputs(state, {}, 1).activities == ((0, 8), (0, 5), (-5, 0))
+    assert month_inputs(state, {}).activities == ()
+
+
+def test_four_evenings_over_the_cap_share_what_rule_12_let_through() -> None:
+    """Review of #389: four activities of social +8 (32) pass only the total cap of 15 to
+    the month, so each record's cause gets its share of 15 (4, 4, 4, 3, the earliest
+    taking the extra points), not its full +8; the shares sum to what the month got."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("weekly_work_hours", 20, lambda state: Fraction(14))
+    kernel = builder.build()
+    state = with_section(_state(kernel), WellbeingSection(stress=30, social=55))
+    state = _with_activities(state, 35, (0, 8), (0, 8), (0, 8), (0, 8))
+    after = apply_month(state, _ctx(kernel, state), 35)
+    own = section(after, WellbeingSection)
+    assert own.months[-1].social == 70
+    shares = [own.choice_totals[f"choice:{seq}"].social for seq in (1, 2, 3, 4)]
+    assert shares == [4, 4, 4, 3]
+    assert sum(shares) == own.months[-1].social - own.social
+
+
+@pytest.mark.parametrize(
+    ("values", "used", "shares"),
+    [
+        ([8, 5], 13, [8, 5]),  # under the caps: each its own effect
+        ([8, 8, 8, 8], 15, [4, 4, 4, 3]),
+        ([12, 3], 13, [10, 3]),  # each capped at 10 first
+        ([-8, -8, -8, -8], -15, [-4, -4, -4, -3]),
+        ([10, -4], 6, [10, -4]),
+        ([8, 8], 0, [0, 0]),  # the part was already at its edge
+        ([0, 0], 0, [0, 0]),
+        ([], 0, []),
+    ],
+)
+def test_activity_shares_sum_to_what_was_used(
+    values: list[int], used: int, shares: list[int]
+) -> None:
+    assert activity_shares(values, used, 10) == shares
+    assert sum(shares) == used
+
+
+def test_worked_example_26_applied_activities_count_for_the_month_only() -> None:
+    """Case a through the step: stress 30, social 55, free time 72 (14 h a week). The
+    month is 20/68 and 74; the usual values that carry over are 25 and 55."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("weekly_work_hours", 20, lambda state: Fraction(14))
+    kernel = builder.build()
+    state = with_section(_state(kernel), WellbeingSection(stress=30, social=55))
+    state = _with_activities(state, 35, (0, 8), (0, 5), (-5, 0))
+    after = apply_month(state, _ctx(kernel, state), 35)
+    own = section(after, WellbeingSection)
+    assert own.months[-1] == MonthWellbeing(month=35, stress=20, free_time=72, social=68, score=74)
+    assert (own.stress, own.social) == (25, 55)
+    # Each activity still adds to its own cause's totals (FR-42).
+    assert own.choice_totals["choice:1"] == PartTotals(stress=0, social=8)
+    assert own.choice_totals["choice:3"] == PartTotals(stress=-5, social=0)
+
+
+# --- rule rows and rule totals (Story 4.5) -------------------------------------------------
+
+
+def _rows(result: Any) -> dict[str, tuple[int, int]]:
+    return {name: (row.stress, row.social) for name, row in result.rows.items()}
+
+
+@pytest.mark.parametrize(
+    ("stress", "social", "inputs", "rows"),
+    [
+        # No rise: the fall, as much as it took.
+        (30, 60, {}, {"fall": (-5, 0)}),
+        (22, 60, {}, {"fall": (-2, 0)}),
+        (20, 60, {}, {}),
+        # Spending moves social life; high spending with debt interest doesn't.
+        (20, 60, {"spending": "low"}, {"spending": (0, -2), "fall": (0, 0)}),
+        (30, 60, {"spending": "high"}, {"spending": (0, 2), "fall": (-5, 0)}),
+        (30, 60, {"spending": "high", "debt_interest": True}, {"debt_interest": (5, 0)}),
+        # Free time under 50: the rise (as far as it went) and the social cost.
+        (30, 60, {"weekly_hours": Fraction(26)}, {"free_time": (5, -5)}),
+        (48, 60, {"weekly_hours": Fraction(26)}, {"free_time": (2, -5)}),
+        (60, 60, {"weekly_hours": Fraction(26)}, {"free_time": (0, -5)}),
+        # Social life under 20, after a choice took it there.
+        (20, 22, {}, {"social_low": (5, 0)}),
+        (30, 60, {"postponed_instalment": True}, {"postponed_instalment": (5, 0)}),
+        (
+            48,
+            60,
+            {"debt_interest": True, "crisis": True},
+            {"debt_interest": (2, 0), "crisis": (10, 0)},
+        ),
+        # Measured after clamping to 0-100 (#388): only what the row moved the part.
+        (98, 60, {"crisis": True}, {"crisis": (2, 0)}),
+        (20, 1, {"spending": "low"}, {"spending": (0, -1), "social_low": (5, 0)}),
+    ],
+)
+def test_rule12_reports_what_each_row_changed(
+    stress: int, social: int, inputs: dict[str, Any], rows: dict[str, tuple[int, int]]
+) -> None:
+    effects = [(0, -5)] if social == 22 else []
+    expected = {name: change for name, change in rows.items() if change != (0, 0)}
+    assert _rows(_run(stress, social, *effects, **inputs)) == expected
+
+
+def test_the_step_adds_the_months_rows_to_the_rule_totals() -> None:
+    """`apply_month` keeps each row's running total by name (FR-36)."""
+    kernel = _spending_kernel("low")
+    state = _state(kernel)
+    state = with_section(state, WellbeingSection(stress=30, social=60))
+    state = apply_month(state, _ctx(kernel, state), 1)
+    state = apply_month(state, _ctx(kernel, state), 2)
+    totals = section(state, WellbeingSection).rule_totals
+    assert totals == {
+        "spending": PartTotals(stress=0, social=-4),
+        "fall": PartTotals(stress=-10, social=0),
+    }
+    # A document from before Story 4.5 has no rule totals.
+    assert WellbeingSection().rule_totals == {}
+
+
+def test_weighted_puts_a_total_on_rule_12s_scale() -> None:
+    """`social × w.social − stress × w.calm`, exact (goal 1: 0.30 and 0.40)."""
+    assert weighted(PartTotals(stress=10, social=0), GOAL_1) == Decimal("-4.00")
+    assert weighted(PartTotals(stress=20, social=-20), GOAL_1) == Decimal("-14.00")
+    assert weighted(PartTotals(stress=0, social=5), GOAL_1) == Decimal("1.50")

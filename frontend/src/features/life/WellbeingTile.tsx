@@ -8,6 +8,10 @@
 // (AD-13). The dots are hidden from screen readers and the word is always there, so
 // nothing rests on colour alone; the bar track is decorative. The tile is not a link, so
 // it has no hover outline. Until Epic 3's bank tile sits beside it, it is full width.
+//
+// Story 6.2 (UX-DR13): the figures are the month's with the planned activities in them, so
+// when the plan moves stress or social life from the usual value, the engine's «Vanligvis
+// 50» sits under that bar (`usual_text`); with no change there is none.
 import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
@@ -75,6 +79,7 @@ export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
                   style={{ width: `${figure.value}%` }}
                 />
               </span>
+              {figure.usual_text && <span className={styles.usual}>{figure.usual_text}</span>}
             </li>
           );
         })}

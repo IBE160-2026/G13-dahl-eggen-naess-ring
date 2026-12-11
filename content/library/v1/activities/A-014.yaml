@@ -1,0 +1,15 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-pizzakveld` (#57). It can be
+# placed only in a month its invitation, M-036, arrived. The price is config's `price_pizza_evening`, cited there.
+# A draft text the group may polish.
+id: A-014
+version: 1
+availability: invitation
+kind: friends
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+price: price_pizza_evening
+card_payable: true
+stress: 0
+social: 5
+name: "Pizzakveld med venner"
+description: "Dere deler en stor pizza og brus to og to."

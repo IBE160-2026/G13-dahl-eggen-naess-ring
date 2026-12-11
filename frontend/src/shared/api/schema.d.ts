@@ -459,6 +459,21 @@ export interface components {
             password: string;
         };
         /**
+         * DroppedView
+         * @description A «Ble ikke noe av» note (UX-DR15, Story 6.2): a planned activity the month's end
+         *     dropped.
+         */
+        DroppedView: {
+            /** Activity */
+            activity: string;
+            /** Title */
+            title: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * EndEarlyAction
          * @description End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month
          *     and can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that
@@ -470,6 +485,24 @@ export interface components {
              * @enum {string}
              */
             type: "end_early";
+        };
+        /**
+         * EndingChoice
+         * @description One of the choices that mattered most (surface 25, Story 4.5).
+         */
+        EndingChoice: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Line */
+            line: string;
+            /** Tip */
+            tip: string | null;
         };
         /**
          * EndingFact
@@ -514,6 +547,10 @@ export interface components {
             facts: components["schemas"]["EndingFact"][];
             /** Note */
             note: string | null;
+            /** Choices Heading */
+            choices_heading: string;
+            /** Choices */
+            choices: components["schemas"]["EndingChoice"][];
         };
         /**
          * EntryView
@@ -1011,7 +1048,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "info" | "offer" | "event";
+            kind: "info" | "offer" | "event" | "invitation";
             /** Sender Name */
             sender_name: string;
             /** Sender Initial */
@@ -1032,6 +1069,8 @@ export interface components {
             /** New */
             new: boolean;
             option?: components["schemas"]["OptionView"] | null;
+            /** Activity */
+            activity?: string | null;
         };
         /**
          * MonthSummaryRow
@@ -1177,6 +1216,8 @@ export interface components {
             placed: boolean;
             /** Locked Reason */
             locked_reason: string | null;
+            /** Invitation */
+            invitation?: string | null;
         };
         /**
          * PlanEveningView
@@ -1193,6 +1234,8 @@ export interface components {
             title: string;
             /** Meta */
             meta: string | null;
+            /** Warning */
+            warning?: string | null;
         };
         /**
          * PlanPart
@@ -1223,6 +1266,11 @@ export interface components {
             not_placed: components["schemas"]["NotPlacedView"][];
             /** Locked Reason */
             locked_reason: string | null;
+            /**
+             * Dropped
+             * @default []
+             */
+            dropped: components["schemas"]["DroppedView"][];
         };
         /** PlayerView */
         PlayerView: {
@@ -1708,6 +1756,8 @@ export interface components {
             band: "good" | "warn" | "bad";
             /** Word */
             word: string;
+            /** Usual Text */
+            usual_text?: string | null;
         };
         /**
          * WellbeingPart

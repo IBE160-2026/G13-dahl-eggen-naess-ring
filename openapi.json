@@ -1254,6 +1254,35 @@
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "DroppedView": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "title",
+          "label",
+          "text"
+        ],
+        "title": "DroppedView",
+        "description": "A «Ble ikke noe av» note (UX-DR15, Story 6.2): a planned activity the month's end\ndropped."
+      },
       "EndEarlyAction": {
         "description": "End an active life before 20 (FR-43, Story 4.6): it is set `ended`, keeps its month\nand can't be resumed. Refused during the setup steps (`wrong_step`) and on a life that\nisn't active (`game_ended`). It has no fields.",
         "properties": {
@@ -1268,6 +1297,52 @@
         ],
         "title": "EndEarlyAction",
         "type": "object"
+      },
+      "EndingChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "amount",
+          "amount_text",
+          "line",
+          "tip"
+        ],
+        "title": "EndingChoice",
+        "description": "One of the choices that mattered most (surface 25, Story 4.5)."
       },
       "EndingFact": {
         "properties": {
@@ -1375,6 +1450,17 @@
               }
             ],
             "title": "Note"
+          },
+          "choices_heading": {
+            "type": "string",
+            "title": "Choices Heading"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/EndingChoice"
+            },
+            "type": "array",
+            "title": "Choices"
           }
         },
         "type": "object",
@@ -1385,7 +1471,9 @@
           "scene",
           "scene_art",
           "facts",
-          "note"
+          "note",
+          "choices_heading",
+          "choices"
         ],
         "title": "EndingView",
         "description": "Surface 25, the ending at 20 (Story 4.4)."
@@ -2763,7 +2851,8 @@
             "enum": [
               "info",
               "offer",
-              "event"
+              "event",
+              "invitation"
             ],
             "title": "Kind"
           },
@@ -2815,6 +2904,17 @@
                 "type": "null"
               }
             ]
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
           }
         },
         "type": "object",
@@ -3178,6 +3278,17 @@
               }
             ],
             "title": "Locked Reason"
+          },
+          "invitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitation"
           }
         },
         "type": "object",
@@ -3229,6 +3340,17 @@
               }
             ],
             "title": "Meta"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
           }
         },
         "type": "object",
@@ -3321,6 +3443,14 @@
               }
             ],
             "title": "Locked Reason"
+          },
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/DroppedView"
+            },
+            "type": "array",
+            "title": "Dropped",
+            "default": []
           }
         },
         "type": "object",
@@ -4574,6 +4704,17 @@
           "word": {
             "type": "string",
             "title": "Word"
+          },
+          "usual_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Text"
           }
         },
         "type": "object",

@@ -310,3 +310,29 @@ describe("Hub, the wage and spending chips and the job sticker (Story 6.3)", () 
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mobil"]);
   });
 });
+
+describe("Hub, «Ble ikke noe av» (Story 6.2)", () => {
+  it("shows a note card for each activity last month's end dropped, under «Denne måneden»", () => {
+    const text = "Kino ble ikke noe av. Du manglet 78\u00a0kr da mars var over.";
+    const view = {
+      ...HUB_VIEW,
+      plan: {
+        ...HUB_VIEW.plan!,
+        dropped: [{ activity: "A-008", title: "Kino", label: "Ble ikke noe av", text }],
+      },
+    };
+    render(<Hub view={view} hub={view.hub!} pendingAction={null} offline={false} chrome={null} />);
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    const list = within(month).getByRole("list", { name: "Aktiviteter som ikke ble noe av" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([`Ble ikke noe av${text}`]);
+  });
+
+  it("shows none when nothing was dropped", () => {
+    show();
+    expect(screen.queryByRole("list", { name: "Aktiviteter som ikke ble noe av" })).toBeNull();
+  });
+});

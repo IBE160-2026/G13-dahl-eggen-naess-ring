@@ -1,5 +1,5 @@
 """The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4;
-the month plans, Story 6.1). Pure."""
+the month plans, Story 6.1; what each month's plan applied and dropped, Story 6.2). Pure."""
 
 from decimal import Decimal
 from typing import Literal
@@ -109,16 +109,53 @@ class NotPlaced(BaseModel):
     missing: int = 0
 
 
+class AppliedActivity(BaseModel):
+    """A planned activity the `planned_activities` step applied when its month ended (Story
+    6.2): the evening, the activity's id and version, what it cost in whole kroner (0 for a
+    free one) and the choice record it made (`choice:<seq>`, FR-36)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    slot: int
+    activity: str
+    version: int
+    cost: int
+    choice_seq: int
+
+
+DroppedReason = Literal["not_available", "missing"]
+
+
+class DroppedActivity(BaseModel):
+    """A planned activity the `planned_activities` step dropped when its month ended (Story
+    6.2, worked example 25 b, «Ble ikke noe av»): it was no longer available (age, flags,
+    an invitation's month, gone from the library), or the current account and savings
+    couldn't pay it, with the kroner missing (0 for the other reason). It cost nothing and
+    changed nothing."""
+
+    model_config = ConfigDict(frozen=True)
+
+    slot: int
+    activity: str
+    version: int
+    reason: DroppedReason
+    missing: int = 0
+
+
 class MonthPlan(BaseModel):
     """The plan of `month` (Story 6.1): its placed activities in evening order, and what the
     last «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.
-    A month with nothing planned has no plan."""
+    A month with nothing planned has no plan. When the month ends (Story 6.2) the
+    `planned_activities` step stores what it applied and what it dropped, in evening order;
+    both are empty until then."""
 
     model_config = ConfigDict(frozen=True)
 
     month: int
     placed: tuple[PlannedActivity, ...] = ()
     not_placed: tuple[NotPlaced, ...] = ()
+    applied: tuple[AppliedActivity, ...] = ()
+    dropped: tuple[DroppedActivity, ...] = ()
 
 
 class WorkSection(BaseModel):

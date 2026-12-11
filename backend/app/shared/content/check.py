@@ -15,7 +15,8 @@ Story 2.5): the kind is in `lists.yaml`, the kernel has its handler, and the par
 validate against the handler's `ParamModel`. The checked event holds the typed params.
 `lists.yaml` itself fails when a listed kind has no handler, or its handler belongs to
 another slice than the one listed. With an empty table every effect fails, so a caller
-that forgets the kernel can't let an effect through.
+that forgets the kernel can't let an effect through. Story 4.5: every mechanism `lists.yaml`
+lists is one of the ten the ending's tips are written for (`MECHANISMS`).
 
 A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.yaml`, and
 its texts are shown as written, so they hold no placeholder. `room_errors` is the
@@ -48,7 +49,14 @@ flags from `lists.yaml`, and as its price an `int` figure of the library's confi
 they hold no placeholder. `activity_errors` is the library-level rule (PRD addendum
 «Activity schema», FR-53): a library with activities has at least 5 basic ones, at least
 2 of them free and general (no flags, ages 15-20), so a player with 0 kr can always plan.
-A library with none loads.
+A library with none loads. An activity's price names an `int` figure whose name starts
+with `price_` (PR #379), so it can't cite another figure by mistake.
+
+An invitation (Story 6.2) is a drawn, repeatable message (the model's rule) that names an
+invitation activity. `invitation_errors` is the library-level rule: its activity exists
+and is an invitation activity, the message's age range lies inside the activity's, its
+required and blocking flags include the activity's (so it never invites to something the
+player can't place), and every invitation activity has an invitation message.
 
 A boomerang pair (Story 5.5, #179) must be reachable on the regular schedule: the opener
 has an active month in its age range from which its longest delay lands by the last
@@ -76,6 +84,7 @@ from app.shared.engine.content_model import (
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
     GOAL_THRESHOLDS,
+    MECHANISMS,
     NO_LK20,
     REQUIRED_TEXT_KEYS,
     Activity,
@@ -316,6 +325,16 @@ def _effect_rule_errors(event: Event) -> list[str]:
             else:
                 seen[key] = j
     return errors
+
+
+def _mechanism_list_errors(lists: Lists) -> list[str]:
+    """Each listed mechanism is one of the ten the ending's tips are written for (FR-42)."""
+    return [
+        f"mechanisms[{index}]: {mechanism!r} isn't one of the ten mechanisms the ending's "
+        f"tips are written for"
+        for index, mechanism in enumerate(lists.mechanisms)
+        if mechanism not in MECHANISMS
+    ]
 
 
 def _effect_kinds_list_errors(lists: Lists, effects: EffectHandlers) -> list[str]:
@@ -999,7 +1018,7 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
     errors = []
     lists = ctx.lists
     if lists is not None:
-        if item.kind not in lists.activity_kinds:
+        if item.kind not in [kind.id for kind in lists.activity_kinds]:
             errors.append(f"kind: {item.kind!r} isn't an activity kind in lists.yaml")
         if item.mechanism not in lists.mechanisms:
             errors.append(f"mechanism: {item.mechanism!r} isn't a mechanism in lists.yaml")
@@ -1013,16 +1032,18 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
                 if name not in lists.flag_names
             ]
     if item.price is not None:
+        value = getattr(ctx.figures, item.price, None) if ctx.figures is not None else None
         if item.price not in ConfigFigures.model_fields:
             errors.append(f"price: {item.price!r} isn't a figure in the config")
-        elif ctx.figures is not None:
-            value = getattr(ctx.figures, item.price).value
-            if isinstance(value, bool) or not isinstance(value, int):
-                errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
-            elif value <= 0:
-                errors.append(
-                    f"price: {item.price!r} must be above 0 kr; a free activity has no price"
-                )
+        elif value is not None and (
+            isinstance(value.value, bool) or not isinstance(value.value, int)
+        ):
+            errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
+        elif not item.price.startswith(PRICE_PREFIX):
+            # A whole-kroner figure that isn't a price, like `start_year` (PR #379).
+            errors.append(f"price: {item.price!r} isn't a price figure (price_…)")
+        elif value is not None and value.value <= 0:
+            errors.append(f"price: {item.price!r} must be above 0 kr; a free activity has no price")
     for where, text in (("name", item.name), ("description", item.description)):
         for token in PLACEHOLDER.findall(text):
             errors.append(
@@ -1032,6 +1053,8 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
     return errors
 
 
+# An activity's price figure is one of the config's prices (PR #379).
+PRICE_PREFIX = "price_"
 # FR-53: the library's basic activities, and the free general ones among them.
 ACTIVITY_MIN_BASIC = 5
 ACTIVITY_MIN_FREE = 2
@@ -1054,6 +1077,54 @@ def activity_errors(activities: Mapping[str, Activity]) -> list[str]:
             f"the library has {len(free)} free basic activities with no flags and age "
             f"15y0m-19y11m; it needs at least {ACTIVITY_MIN_FREE}"
         )
+    return errors
+
+
+def invitation_errors(
+    activities: Mapping[str, Activity], messages: Mapping[str, Message]
+) -> list[str]:
+    """The library-level invitation rule (Story 6.2, FR-53, FR-55): each invitation's
+    activity exists and is an invitation activity, the message's age range lies inside the
+    activity's, and its required and blocking flags include the activity's; every
+    invitation activity has at least one invitation message."""
+    errors = []
+    invited: set[str] = set()
+    for message in messages.values():
+        if message.kind != "invitation" or message.activity is None:
+            continue
+        where = f"{message.id}: activity {message.activity!r}"
+        activity = activities.get(message.activity)
+        if activity is None:
+            errors.append(f"{where} isn't an activity in the library")
+            continue
+        if activity.availability != "invitation":
+            errors.append(f"{where} isn't an invitation activity")
+            continue
+        invited.add(activity.id)
+        arrival = message.arrival
+        if not isinstance(arrival, DrawnArrival):
+            continue
+        if not (
+            activity.age.from_months <= arrival.age.from_months
+            and arrival.age.to_months <= activity.age.to_months
+        ):
+            errors.append(
+                f"{where}: the message's age range {arrival.age.from_}-{arrival.age.to} "
+                f"isn't inside the activity's {activity.age.from_}-{activity.age.to}"
+            )
+        for field_name, own, needed in (
+            ("requires_flags", arrival.requires_flags, activity.requires_flags),
+            ("blocks_flags", arrival.blocks_flags, activity.blocks_flags),
+        ):
+            missing = sorted(set(needed) - set(own))
+            if missing:
+                errors.append(
+                    f"{where}: arrival.{field_name} must include the activity's "
+                    f"({', '.join(missing)})"
+                )
+    for activity in activities.values():
+        if activity.availability == "invitation" and activity.id not in invited:
+            errors.append(f"{activity.id}: an invitation activity needs an invitation message")
     return errors
 
 
@@ -1132,6 +1203,7 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
     elif isinstance(item, Lists):
         errors += _text_errors(item, item)
         errors += _effect_kinds_list_errors(item, ctx.effects)
+        errors += _mechanism_list_errors(item)
     elif isinstance(item, TextItem):
         errors += _text_item_errors(item, ctx.texts)
         errors += _text_errors(item, ctx.lists)

@@ -52,12 +52,16 @@ the goal's measure against its target (goal 1 «Spart», goal 2 «Lavest fra jan
 goal 3 «Tilgjengelig» with whether the experience was bought; the labels are `money`'s
 life-goal texts), ending wellbeing against the trivselsmål with a past-tense status by the
 engine's one band function, and the debt. The texts are the library's `ending` texts.
+Story 4.5 adds the choices that mattered most (`engine/choices.py`): up to three entries
+ranked by their kroner effect, a hollow win's wellbeing entry in third place, each with
+its «if you had chosen differently» line and tip, under the heading `choices_heading`.
 """
 
 from typing import Literal, cast
 
 from pydantic import BaseModel
 
+from app.features.year.engine.choices import EndingChoice, ending_choices
 from app.features.year.engine.ending import EndingKind, EndingRecord, ending_of, goal_result_of
 from app.shared.engine import goals
 from app.shared.engine.content_model import (
@@ -279,6 +283,10 @@ class EndingView(BaseModel):
     facts: list[EndingFact]
     # Names a trigger first true at the end of month 60; else null.
     note: str | None
+    # «Valgene som betydde mest», the heading over `choices` (Story 4.5).
+    choices_heading: str
+    # Up to three choices that mattered most, in order (FR-42); empty with none.
+    choices: list[EndingChoice]
 
 
 class YearPart(BaseModel):
@@ -648,4 +656,14 @@ def _ending(
         scene_art=art,
         facts=facts,
         note=_ending_text(library, f"note.{noted}") if noted is not None else None,
+        choices_heading=_ending_text(library, "choices.heading"),
+        choices=ending_choices(
+            state,
+            library,
+            config,
+            vctx.facts,
+            vctx.effects,
+            vctx.nickname,
+            hollow=record.kind == "hollow_win",
+        ),
     )

@@ -31,8 +31,9 @@ else is a placeholder. `month` is the choice's month name from `format_month`
 event's (the gift or a regular event: its option's text) or an open option taken (Story
 5.4: the item's name, looked up by its id in the playthrough's pinned library, as an
 event's option is; the record's `event_version` isn't checked; Story 6.3: a job with no
-item, the after-school part-time job, by its teaser name). The part is null
-with no playthrough. The BSU comparison line is not built (it is on the cut list).
+item, the after-school part-time job, by its teaser name), or an applied activity
+(Story 6.2 records them: the activity's name, else its kind's name, else its id). The
+part is null with no playthrough. The BSU comparison line is not built (it is on the cut list).
 `explain` imports only `app.shared`.
 """
 
@@ -40,7 +41,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel, model_validator
 
-from app.shared.engine.choices import ChoiceRecord, ChoicesSection
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
@@ -150,7 +151,9 @@ class _Texts:
         """«I januar valgte du «…».»: the choice's month and its option's text, or for an
         open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
         its teaser name (`name.<option>`)."""
-        if record.kind == "option":
+        if record.kind == ACTIVITY_CHOICE:
+            text = self.activity_name(record)
+        elif record.kind == "option":
             item = self.library.options.get(record.event_id)
             if item is not None:
                 text = item.name
@@ -160,6 +163,17 @@ class _Texts:
             option = self.library.event(record.event_id).options[record.option]
             text = render(option.text, _Kept(nickname=self.nickname))
         return self.text("choice", {"month": self.month_name(record.month), "option": text})
+
+    def activity_name(self, record: ChoiceRecord) -> str:
+        """An applied activity (Story 6.2 records them): the activity's name from the
+        pinned library; with no such activity, its kind's name, else the stored id, so
+        «Hvorfor?» never fails on one (#388)."""
+        activity = self.library.activities.get(record.event_id)
+        if activity is not None:
+            return activity.name
+        kinds = self.library.lists.activity_kinds
+        kind = next((k for k in kinds if k.id == record.activity_kind), None)
+        return kind.name if kind is not None else record.event_id
 
     def rule(self, name: str) -> str:
         """The rule's sentence; `{rate}` is filled only for a rule with a rate."""

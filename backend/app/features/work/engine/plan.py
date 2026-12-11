@@ -29,9 +29,15 @@ moves money and none writes wellbeing; the activities are applied when the month
   last repeat listed as not placed counts as placed until the next place or remove).
 
 `not_placed` is set by `repeat_plan` and cleared by the next place or remove.
+
+Story 6.2 adds invitation activities: one can be placed only in a month an invitation for
+it arrived (`invitations_in`: the invitation messages in the kernel's `messages` section
+that arrived in that month, looked up in the pinned library at their stored version), with
+its age and flags as before. The plan is applied when the month ends by the
+`planned_activities` step (`live.py`).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Literal
 
 from pydantic import BaseModel
@@ -46,16 +52,17 @@ from app.features.work.engine.section import (
     WorkSection,
 )
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.content_model import Activity, ConfigVersion, LibraryVersion
+from app.shared.engine.content_model import Activity, ConfigVersion, LibraryVersion, Message
 from app.shared.engine.context import KernelContext
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.ledger import money_for_choices
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import age_in_months
+from app.shared.engine.selection import MessagesSection, age_in_months
 from app.shared.engine.state import GameCore, section, with_section
 from app.shared.engine.wellbeing import evenings, free_time, school_hours
 
 BASIC = "basic"
+INVITATION = "invitation"
 
 
 class PlaceActivityAction(ActionModel):
@@ -118,18 +125,46 @@ def activity_price(activity: Activity, config: ConfigVersion) -> int:
     return value
 
 
-def available(activity: Activity, month: int, facts: Mapping[str, object]) -> bool:
-    """A basic activity that fits the player's age in `month` and the flags set."""
-    return activity.availability == BASIC and activity.fits(
-        age_in_months(month), event_flags_set(facts)
-    )
+def invitations_in(state: BaseModel, library: LibraryVersion, month: int) -> dict[str, Message]:
+    """The invitations that arrived in `month` (Story 6.2), by their activity's id: each
+    invitation message of the kernel's `messages` section from that month, as the pinned
+    library has it at the stored version (one the library lacks is skipped)."""
+    found: dict[str, Message] = {}
+    for arrived in section(state, MessagesSection).arrived:
+        if arrived.month != month:
+            continue
+        message = library.messages.get(arrived.id)
+        if message is None or message.version != arrived.version:
+            continue
+        if message.kind == INVITATION and message.activity is not None:
+            found.setdefault(message.activity, message)
+    return found
+
+
+def available(
+    activity: Activity,
+    month: int,
+    facts: Mapping[str, object],
+    invited: Collection[str] = (),
+) -> bool:
+    """An activity that fits the player's age in `month` and the flags set: a basic one,
+    or an invitation one whose invitation arrived in `month` (its id in `invited`)."""
+    if activity.availability == INVITATION:
+        if activity.id not in invited:
+            return False
+    elif activity.availability != BASIC:
+        return False
+    return activity.fits(age_in_months(month), event_flags_set(facts))
 
 
 def eligible_activities(
-    library: LibraryVersion, month: int, facts: Mapping[str, object]
+    library: LibraryVersion,
+    month: int,
+    facts: Mapping[str, object],
+    invited: Collection[str] = (),
 ) -> list[Activity]:
     """The activities the player can place in `month`, in id order."""
-    return [a for a in library.activities.values() if available(a, month, facts)]
+    return [a for a in library.activities.values() if available(a, month, facts, invited)]
 
 
 def missing_for(state: BaseModel, placed: Sequence[PlannedActivity], cost: int) -> int:
@@ -142,12 +177,6 @@ def missing_for(state: BaseModel, placed: Sequence[PlannedActivity], cost: int) 
         if planned.cost <= left:
             left -= planned.cost
     return max(cost - left, 0)
-
-
-def planned_costs(state: BaseModel) -> tuple[int, ...]:
-    """The fact `planned_costs`: the open month's placed costs in evening order."""
-    month = section(state, GameCore).current_month
-    return tuple(p.cost for p in placed_in(work_section(state), month))
 
 
 # --- the actions -----------------------------------------------------------------------------
@@ -181,7 +210,8 @@ def apply_place_activity[S: BaseModel](
     _set_up(ctx)
     month = section(state, GameCore).current_month
     activity = ctx.content.activities.get(action.activity)
-    if activity is None or not available(activity, month, ctx.facts):
+    invited = invitations_in(state, ctx.content, month)
+    if activity is None or not available(activity, month, ctx.facts, invited):
         raise ActionRefused("invalid_option")
     placed = placed_in(work_section(state), month)
     if any(p.activity == activity.id for p in placed):
@@ -233,11 +263,12 @@ def apply_repeat_plan[S: BaseModel](state: S, action: RepeatPlanAction, ctx: Ker
     repeat = to_repeat(work, month)
     if not repeat or not free_slots(placed, count):
         raise ActionRefused("invalid_option")
+    invited = invitations_in(state, ctx.content, month)
     not_placed: list[NotPlaced] = []
     for earlier in repeat:
         activity = ctx.content.activities.get(earlier.activity)
         free = free_slots(placed, count)
-        if activity is None or not available(activity, month, ctx.facts):
+        if activity is None or not available(activity, month, ctx.facts, invited):
             not_placed.append(NotPlaced(activity=earlier.activity, reason="not_available"))
             continue
         if not free:

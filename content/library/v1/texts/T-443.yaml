@@ -1,0 +1,9 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `unexpected_expenses` that paid off (FR-42). (Story 4.5.) A draft the group may
+# polish.
+id: T-443
+version: 1
+kind: ending
+key: tip.unexpected_expenses_gain
+placeholders: []
+text: "Bufferen gjorde at en uventet utgift ikke veltet planen."

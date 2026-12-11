@@ -8,10 +8,10 @@ game text, and a `SourceText` names where a figure comes from; the fingerprint
 leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
-`lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5) and the
-room layers (Story 8.1), the room states (Story 8.1), the info messages (Story 5.1) with
-their arrivals (Story 5.2), the unexpected expenses with their kinds (Story 3.5), and the
-texts of kinds `start`, `avatar`, `gift`, `event`,
+`lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5), the
+room layers (Story 8.1) and the activity kinds (Story 4.5), the room states (Story 8.1),
+the info messages (Story 5.1) with their arrivals (Story 5.2), the unexpected expenses
+with their kinds (Story 3.5), and the texts of kinds `start`, `avatar`, `gift`, `event`,
 `result`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`, `phone`, `explain`
 and `ending` (`wellbeing` since Story 2.7, `money` since Story 3.1, `year_end` and `teaser`
 since Story 4.1, `recap` since Story 4.3, `phone` since Story 5.1, `ending` since Story
@@ -362,6 +362,14 @@ class ConfigFigures(ContentModel):
     price_swimming_pool: Figure[int]
     price_cafe: Figure[int]
     price_football_training: Figure[int]
+    # The invitation activities' prices (Story 6.2, activity catalogue v1, #57) that no
+    # event cites above.
+    price_club_concert: Figure[int]
+    price_pizza_evening: Figure[int]
+    price_burger: Figure[int]
+    price_football_match: Figure[int]
+    price_escape_room: Figure[int]
+    price_cabin_trip: Figure[int]
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
@@ -387,6 +395,9 @@ class ConfigFigures(ContentModel):
     messages_per_month: Figure[int]
     info_messages_per_month: Figure[int]
     interest_message_threshold: Figure[int]
+    # The most invitations among the month's new messages (Story 6.2, FR-55): 0 up to
+    # `messages_per_month`.
+    invitations_per_month: Figure[int]
     # The BSU deduction (rule 9, Story 3.2): the deposits counted per calendar year, and
     # the share of them deducted from the year's tax. Rule 9's 300 000 kr lifetime cap
     # is left out: five years at the yearly cap can never reach it.
@@ -472,6 +483,8 @@ class ConfigFigures(ContentModel):
             raise ValueError("messages_per_month must be 1 or more")
         if not 0 <= self.info_messages_per_month.value <= self.messages_per_month.value:
             raise ValueError("info_messages_per_month must be 0 up to messages_per_month")
+        if not 0 <= self.invitations_per_month.value <= self.messages_per_month.value:
+            raise ValueError("invitations_per_month must be 0 up to messages_per_month")
         if self.interest_message_threshold.value < 0:
             raise ValueError("interest_message_threshold can't be negative")
         if self.bsu_yearly_cap.value < 1:
@@ -639,6 +652,32 @@ class ListedLook(ContentModel):
     name: Text
 
 
+class ListedActivityKind(ContentModel):
+    """An activity kind (Story 4.5; Story 6.1 fills the list): its id, which an applied
+    activity's choice record names, and the name the ending shows for a group of them
+    (FR-42, «Konserter og arrangementer»)."""
+
+    id: Name
+    name: Text
+
+
+# The ten money mechanisms (PRD glossary «Mechanism»), as `lists.yaml` lists them. The
+# ending's tips are written per mechanism and sign (Story 4.5, FR-42), so the content check
+# wants every listed mechanism to be one of these.
+MECHANISMS: tuple[str, ...] = (
+    "wages_and_hours",
+    "tax",
+    "saving_and_bsu",
+    "fixed_costs",
+    "consumer_loans",
+    "credit_card",
+    "unexpected_expenses",
+    "family_help",
+    "moped_and_licences",
+    "everyday_spending",
+)
+
+
 class ListedEffectKind(ContentModel):
     """An option effect kind and the slice that owns its handler (AD-21, Story 2.5)."""
 
@@ -663,8 +702,9 @@ class Lists(ContentModel):
     room_layers: list[Name] = Field(default=[], max_length=ROOM_MAX_LAYERS)
     # The unexpected expenses' kinds (FR-24, Story 3.5); each expense names one.
     expense_kinds: list[Name] = []
-    # The activities' kinds (FR-42, FR-53, Story 6.1); each activity names one.
-    activity_kinds: list[Name] = []
+    # The activities' kinds (FR-42, FR-53, Story 6.1); each activity names one by its id,
+    # and the ending names a group of applied activities by its kind's name (Story 4.5).
+    activity_kinds: list[ListedActivityKind] = []
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -676,7 +716,7 @@ class Lists(ContentModel):
         _unique(self.placeholders, "placeholder")
         _unique(self.room_layers, "room layer")
         _unique(self.expense_kinds, "expense kind")
-        _unique(self.activity_kinds, "activity kind")
+        _unique([kind.id for kind in self.activity_kinds], "activity kind")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -1162,20 +1202,32 @@ class Message(ContentModel):
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
     in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
-    Invitations come with Story 6.2.
+
+    Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
+    on an invitation), which the player can place in the month it arrived. Its arrival is
+    drawn and not one-off (`once: false`); the selection step keeps it to once per game
+    year. The content check ties it to its activity (`invitation_errors`).
     """
 
     id: MessageId
     version: int = Field(ge=1)
-    kind: Literal["info", "offer"]
+    kind: Literal["info", "offer", "invitation"]
     sender: Name
     text: Text
     arrival: Arrival
+    # The invitation's activity (Story 6.2); None on any other kind.
+    activity: ActivityId | None = None
 
     @model_validator(mode="after")
     def _kind_matches_arrival(self) -> Self:
         if (self.kind == "offer") != isinstance(self.arrival, OfferArrival):
             raise ValueError("kind offer and arrival offer go together")
+        if (self.kind == "invitation") != (self.activity is not None):
+            raise ValueError("an invitation names its activity, and only an invitation does")
+        if self.kind == "invitation" and not (
+            isinstance(self.arrival, DrawnArrival) and not self.arrival.once
+        ):
+            raise ValueError("an invitation is drawn and not one-off (once: false)")
         return self
 
     @property
@@ -1243,15 +1295,17 @@ class Expense(ContentModel):
 # schema»); rule 12 caps a month's activities together (`ActivityLimits`).
 ACTIVITY_EFFECT_LIMIT = 10
 ActivityEffect = Annotated[int, Field(ge=-ACTIVITY_EFFECT_LIMIT, le=ACTIVITY_EFFECT_LIMIT)]
-# Story 6.1 builds the basic activities; invitation activities come with their messages.
-ActivityAvailability = Literal["basic"]
+# Story 6.1 builds the basic activities, Story 6.2 the invitation activities: one of those
+# can be placed only in a month an invitation message for it arrived.
+ActivityAvailability = Literal["basic", "invitation"]
 
 
 class Activity(ContentModel):
     """An activity for the month plan (PRD addendum «Activity schema», FR-53, Story 6.1).
 
     A basic activity is always available to place on a free evening while the player's age
-    in the open month is in `age`, every required flag is set and no blocking one. `kind`
+    in the open month is in `age`, every required flag is set and no blocking one; an
+    invitation activity (Story 6.2) only in a month an invitation for it arrived. `kind`
     is one of `lists.yaml`'s `activity_kinds` (FR-42 groups by it) and `mechanism` one of
     its mechanisms. `price` names an `int` figure of the library's config above 0 kr, so
     every price is config and cited there (AD-7, OQ-17); None is a free activity, which
@@ -1396,10 +1450,55 @@ ENDING_TEXT_KEYS: tuple[str, ...] = (
     "status.bad",
     "note.below_zero",
 )
+# The three choices that mattered most (Story 4.5, FR-42, FR-39): the section's heading;
+# the «if you had chosen differently» lines (money kept, more or less; an open option not
+# taken; an activity group; debt cost; no money difference, with the wellbeing difference
+# after it; the group's wellbeing); a choice's amount when it has no kroner effect; the
+# tips with no own text (a wellbeing-only choice, an activity group, an open option's cost
+# or gain); and the three rule 12 rows a hollow win can name, each with a name and a line.
+# The tips by mechanism and sign follow (`ENDING_TIP_KEYS`).
+ENDING_RULE_ROWS: tuple[str, ...] = ("free_time", "spending", "social_low")
+ENDING_CHOICE_KEYS: tuple[str, ...] = (
+    "choices.heading",
+    "line.more",
+    "line.less",
+    "line.skipped",
+    "line.group",
+    "line.debt",
+    "line.none",
+    "line.wellbeing",
+    "line.group_wellbeing",
+    "amount.wellbeing",
+    "tip.wellbeing",
+    "tip.activities",
+    "tip.cost",
+    "tip.gain",
+    *(f"rule_name.{row}" for row in ENDING_RULE_ROWS),
+    *(f"rule.{row}" for row in ENDING_RULE_ROWS),
+)
+# FR-42's tips, one per mechanism and sign: `cost` for a choice that cost money, `gain`
+# for one that paid off.
+ENDING_TIP_KEYS: tuple[str, ...] = tuple(
+    f"tip.{mechanism}_{sign}" for mechanism in MECHANISMS for sign in ("cost", "gain")
+)
+# Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
+# «… mindre» for an open option that paid and for an activity group that paid.
+ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
     "fact.threshold": frozenset({"threshold"}),
+    "line.more": frozenset({"option", "amount"}),
+    "line.less": frozenset({"option", "amount"}),
+    "line.skipped": frozenset({"option", "amount"}),
+    "line.group": frozenset({"option", "amount"}),
+    "line.group_less": frozenset({"option", "amount"}),
+    "line.skipped_less": frozenset({"option", "amount"}),
+    "line.hollow": frozenset({"points"}),
+    "line.debt": frozenset({"amount"}),
+    "line.wellbeing": frozenset({"option", "points"}),
+    "line.group_wellbeing": frozenset({"points"}),
+    "amount.wellbeing": frozenset({"points"}),
 }
 
 TextKind = Literal[
@@ -1720,8 +1819,10 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
     # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
-    # and the loans' notes).
-    "ending": ENDING_TEXT_KEYS,
+    # and the loans' notes). Story 4.5 adds the three choices that mattered most
+    # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
+    # lines added after review (`ENDING_REVIEW_KEYS`).
+    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1754,8 +1855,10 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # lines their hours (Story 6.4), each key's own set below.
     "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
-    # measured figure is a view field beside the text (AD-13).
-    "ending": frozenset({"amount", "threshold"}),
+    # measured figure is a view field beside the text (AD-13). Story 4.5's lines name the
+    # compared option and fill the engine's amount and wellbeing points (each key's own
+    # set in `ENDING_PLACEHOLDERS`).
+    "ending": frozenset({"amount", "threshold", "option", "points"}),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -1859,7 +1962,10 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         for key in EXPLAIN_SYSTEM_KEYS
     },
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
-    **{("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset()) for key in ENDING_TEXT_KEYS},
+    **{
+        ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
+        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
+    },
 }
 
 

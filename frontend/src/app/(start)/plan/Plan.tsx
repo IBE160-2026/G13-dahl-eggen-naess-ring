@@ -26,6 +26,11 @@
 // remove (or the list's heading from 1100px, where that button is hidden), and to the first
 // evening after a repeat. A refusal is the chrome line. Every figure and game text comes
 // from the view (AD-13); the labels here are UI chrome.
+//
+// Story 6.2: an evening that continue would drop as things stand carries the engine's
+// warning under its cost («Blir ikke noe av: mangler 78 kr.», on the warn tint), and an
+// invitation activity in the list says who invited the player («Invitasjon fra Emma»). The
+// sheet is open only while its evening is empty, so a newer view that filled it closes it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -104,7 +109,10 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
   const stillTrying = pendingAction?.stillTrying ?? false;
   const pending = pendingAction?.action;
   const turnLock = plan.locked_reason;
-  const sheetEvening = plan.evenings.find((evening) => evening.slot === sheetSlot) ?? null;
+  // The sheet is open only while its evening is empty: a newer view that filled it (another
+  // device, or the place itself) closes it (PR #379).
+  const sheetEvening =
+    plan.evenings.find((evening) => evening.slot === sheetSlot && !evening.activity) ?? null;
 
   // Focus after a change, once the new view (and the sheet's close, a child's effect that
   // runs first) is on screen. It waits until its target is there.
@@ -172,7 +180,14 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
     const next = latestPlan();
     if (next) {
       const filled = (p: PlanPart) => p.evenings.filter((e) => e.activity).length;
-      announce(repeatedMessage(next.summary, filled(next) - filled(plan), next.not_placed.length));
+      announce(
+        repeatedMessage(
+          next.summary,
+          filled(next) - filled(plan),
+          next.not_placed.length,
+          next.free,
+        ),
+      );
     }
     focusWhenShown(() => {
       const first = eveningRow("[data-slot]");
@@ -221,6 +236,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
                     <span className={styles.slotText}>
                       <span className={styles.slotTitle}>{evening.title}</span>
                       {evening.meta && <span className={styles.meta}>{evening.meta}</span>}
+                      {evening.warning && <span className={styles.warning}>{evening.warning}</span>}
                     </span>
                     <Button
                       variant="secondary"
@@ -480,6 +496,7 @@ function ActivityRow({ idPrefix, activity, pendingAction, offline, onPlace }: Ac
         <h3 id={titleId} className={styles.activityTitle}>
           {activity.title}
         </h3>
+        {activity.invitation && <p className={styles.invitation}>{activity.invitation}</p>}
         <p className={styles.meta}>{activity.meta}</p>
         <p className={styles.description}>{activity.description}</p>
       </div>

@@ -15,6 +15,15 @@ that is over, or the setup steps.
 
 The `recap.facts` row `work.plan` is «Planlagt» (`recap` `fact.planned`) with «1 av 4 frie
 kvelder». Every figure is formatted here (AD-13).
+
+Story 6.2 reads the after-the-plan copy (`ViewContext.after_plan`, the `planned_activities`
+step run on a copy by `view()`): an evening the copy drops carries its warning («Blir ikke
+noe av: mangler 78 kr.»), and «Aktivitetene koster» is what the copy pays (its `applied`
+costs, the step's evening-order payment). An invitation activity is listed only in the
+month its invitation arrived, with «Invitasjon fra Emma». `dropped` holds the «Ble ikke noe
+av» notes of the month before the open one (or of month 60 on a completed life), which Hjem
+and the ending screen show. The `hub_summary` row `work.evenings` is «Kveldene i <måned>»
+with what last month's applied activities cost and each one in the meta line.
 """
 
 from pydantic import BaseModel
@@ -26,18 +35,30 @@ from app.features.work.engine.plan import (
     activity_price,
     eligible_activities,
     free_slots,
+    invitations_in,
     missing_for,
     month_evenings,
     placed_in,
     plan_for,
     to_repeat,
 )
-from app.features.work.engine.section import NotPlaced, PlannedActivity
-from app.shared.engine.content_model import Activity, ConfigVersion, LibraryVersion
+from app.features.work.engine.section import (
+    AppliedActivity,
+    DroppedActivity,
+    MonthPlan,
+    NotPlaced,
+    PlannedActivity,
+)
+from app.shared.engine.content_model import (
+    Activity,
+    ConfigVersion,
+    LibraryVersion,
+    Message,
+)
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_month, format_points, render
-from app.shared.engine.state import GameCore, section
-from app.shared.engine.view import FactRow
+from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.view import FactRow, MonthSummaryRow
 from app.shared.engine.wellbeing import school_hours
 
 RECAP_TEXTS = "recap"
@@ -69,6 +90,20 @@ RECAP_VALUE = "{placed} av {evenings}"
 LOCKED_ENDED = "Livet er ferdig, så du kan ikke planlegge kveldene."
 LOCKED_SETUP = "Du kan planlegge kveldene når oppstarten er ferdig."
 PLAN_ROW_ID = "work.plan"
+# Story 6.2: what continue will do and did with the plan.
+INVITATION_TEXT = "Invitasjon fra {sender}"
+WARNING_TEXTS = {
+    "missing": "Blir ikke noe av: mangler {amount}.",
+    "not_available": "Blir ikke noe av: kan ikke gjøres nå.",
+}
+DROPPED_LABEL = "Ble ikke noe av"
+DROPPED_TEXTS = {
+    "missing": "{name} ble ikke noe av. Du manglet {amount} da {month} var over.",
+    "not_available": "{name} ble ikke noe av. Den kunne ikke gjøres da {month} var over.",
+}
+EVENINGS_ROW_ID = "work.evenings"
+EVENINGS_META = "{name} {cost}"
+FREE_META = "gratis"
 
 
 class PlanEveningView(BaseModel):
@@ -84,6 +119,9 @@ class PlanEveningView(BaseModel):
     title: str
     # «−129 kr · Sosialt +4 · Stress −1»; null when empty.
     meta: str | None
+    # Why continue will drop the evening's activity as things stand (Story 6.2, the
+    # after-the-plan copy): «Blir ikke noe av: mangler 78 kr.»; else null.
+    warning: str | None = None
 
 
 class PlanActivityView(BaseModel):
@@ -103,6 +141,8 @@ class PlanActivityView(BaseModel):
     # Why it can't be placed: the turn lock, then no free evening, then «Mangler 249 kr»;
     # null when it can be placed (or is placed).
     locked_reason: str | None
+    # «Invitasjon fra Emma» for an invitation activity (Story 6.2); null for a basic one.
+    invitation: str | None = None
 
 
 class NotPlacedView(BaseModel):
@@ -111,6 +151,19 @@ class NotPlacedView(BaseModel):
     activity: str
     title: str
     # «Ingen fri kveld igjen.», «Kan ikke planlegges nå.» or «Mangler 249 kr.».
+    text: str
+
+
+class DroppedView(BaseModel):
+    """A «Ble ikke noe av» note (UX-DR15, Story 6.2): a planned activity the month's end
+    dropped."""
+
+    activity: str
+    # The activity's name, «Kino».
+    title: str
+    # «Ble ikke noe av».
+    label: str
+    # «Kino ble ikke noe av. Du manglet 78 kr da mars var over.»
     text: str
 
 
@@ -137,6 +190,9 @@ class PlanPart(BaseModel):
     not_placed: list[NotPlacedView]
     # The turn lock every control shares; null when the plan can be changed.
     locked_reason: str | None
+    # The «Ble ikke noe av» notes of last month (month 60's on a completed life), in
+    # evening order (Story 6.2).
+    dropped: list[DroppedView] = []
 
 
 def _month(month: int, open_month: int, config: ConfigVersion) -> str:
@@ -174,8 +230,17 @@ def _locked_line(state: BaseModel, month: int) -> str | None:
     return WORK_LINE if works else None
 
 
+def _warning(item: DroppedActivity | None) -> str | None:
+    if item is None:
+        return None
+    return WARNING_TEXTS[item.reason].format(amount=format_kroner(item.missing))
+
+
 def _evening(
-    slot: int, planned: PlannedActivity | None, library: LibraryVersion
+    slot: int,
+    planned: PlannedActivity | None,
+    library: LibraryVersion,
+    drop: DroppedActivity | None,
 ) -> PlanEveningView:
     label = EVENING_LABEL.format(slot=slot)
     if planned is None:
@@ -187,7 +252,61 @@ def _evening(
         activity=activity.id,
         title=activity.name,
         meta=effect_meta(planned.cost, activity.stress, activity.social),
+        warning=_warning(drop),
     )
+
+
+def _sender_name(message: Message, library: LibraryVersion) -> str:
+    for sender in library.lists.senders:
+        if sender.id == message.sender:
+            return sender.name
+    return message.sender
+
+
+def _activity_name(library: LibraryVersion, id: str, version: int) -> str:
+    activity = library.activities.get(id)
+    return activity.name if activity is not None and activity.version == version else id
+
+
+def _dropped(
+    item: DroppedActivity,
+    month: int,
+    open_month: int,
+    library: LibraryVersion,
+    config: ConfigVersion,
+) -> DroppedView:
+    name = _activity_name(library, item.activity, item.version)
+    text = DROPPED_TEXTS[item.reason].format(
+        name=name, amount=format_kroner(item.missing), month=_month(month, open_month, config)
+    )
+    return DroppedView(activity=item.activity, title=name, label=DROPPED_LABEL, text=text)
+
+
+def lived_month(state: BaseModel) -> int | None:
+    """The month whose lived plan the open view looks back on (Story 6.2): the one before
+    the open month (also on a life that ended early: the month it ended in was never
+    lived; review of #389), or month 60 on a completed life; None in month 1."""
+    core = section(state, GameCore)
+    if core.status == "completed":
+        return LAST_MONTH
+    if core.current_month > 1:
+        return core.current_month - 1
+    return None
+
+
+def _lived_plan(state: BaseModel) -> tuple[int, MonthPlan] | None:
+    month = lived_month(state)
+    if month is None:
+        return None
+    plan = plan_for(work_section(state), month)
+    return (month, plan) if plan is not None else None
+
+
+def _after_plan(vctx: ViewContext, month: int) -> MonthPlan | None:
+    """The open month's plan on the after-the-plan copy, or None without a copy."""
+    if vctx.after_plan is None:
+        return None
+    return plan_for(work_section(vctx.after_plan), month)
 
 
 def _activity(
@@ -197,6 +316,7 @@ def _activity(
     free: int,
     config: ConfigVersion,
     turn: str | None,
+    invitation: str | None = None,
 ) -> PlanActivityView:
     cost = activity_price(activity, config)
     is_placed = any(p.activity == activity.id for p in placed)
@@ -216,6 +336,7 @@ def _activity(
         cost=cost,
         placed=is_placed,
         locked_reason=locked,
+        invitation=invitation,
     )
 
 
@@ -244,20 +365,49 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
     by_slot = {p.slot: p for p in placed}
     free = len(free_slots(placed, count))
     turn = _turn_lock(state, vctx)
-    total = sum(p.cost for p in placed)
     plan = plan_for(work, month)
+    # What continue will pay and drop, from the after-the-plan copy (Story 6.2); a month
+    # that already ended (month 60 on a completed life) has its own lists.
+    copy = _after_plan(vctx, month)
+    lived = copy if copy is not None else plan
+    drops: dict[int, DroppedActivity] = {}
+    if lived is not None and (lived.applied or lived.dropped):
+        total = sum(item.cost for item in lived.applied)
+        # «Blir ikke noe av» speaks of the coming continue: only the copy's drops, never
+        # a month already lived (month 60 on a completed life; review of #389).
+        if copy is not None:
+            drops = {item.slot: item for item in copy.dropped}
+    else:
+        total = sum(p.cost for p in placed)
     repeat_text = None
     if free > 0 and to_repeat(work, month):
         repeat_text = REPEAT_TEXT.format(month=_month(month - 1, month, config))
+    invitations = invitations_in(state, library, month)
+    before = _lived_plan(state)
     return PlanPart(
         title=TITLE_TEXT.format(month=_month(month, month, config)),
         summary=SUMMARY_TEXT.format(evenings=evenings_text(count), placed=len(placed)),
-        evenings=[_evening(slot, by_slot.get(slot), library) for slot in range(1, count + 1)],
+        evenings=[
+            _evening(slot, by_slot.get(slot), library, drops.get(slot))
+            for slot in range(1, count + 1)
+        ],
         free=free,
         locked_line=_locked_line(state, month),
         activities=[
-            _activity(activity, state, placed, free, config, turn)
-            for activity in eligible_activities(library, month, vctx.facts)
+            _activity(
+                activity,
+                state,
+                placed,
+                free,
+                config,
+                turn,
+                (
+                    INVITATION_TEXT.format(sender=_sender_name(invitations[activity.id], library))
+                    if activity.id in invitations
+                    else None
+                ),
+            )
+            for activity in eligible_activities(library, month, vctx.facts, invitations)
         ],
         total_label=TOTAL_LABEL,
         total=total,
@@ -267,6 +417,11 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
             [_not_placed(item, library) for item in plan.not_placed] if plan is not None else []
         ),
         locked_reason=turn,
+        dropped=(
+            [_dropped(item, before[0], month, library, config) for item in before[1].dropped]
+            if before is not None
+            else []
+        ),
     )
 
 
@@ -283,4 +438,38 @@ def build_plan_row(vctx: ViewContext) -> FactRow | None:
         id=PLAN_ROW_ID,
         label=label,
         text=RECAP_VALUE.format(placed=placed, evenings=evenings_text(count)),
+    )
+
+
+def _evenings_meta(applied: tuple[AppliedActivity, ...], library: LibraryVersion) -> str:
+    """«Kino −143 kr · Slappe av hjemme gratis», in evening order."""
+    return META_SEPARATOR.join(
+        EVENINGS_META.format(
+            name=_activity_name(library, item.activity, item.version),
+            cost=FREE_META if item.cost == 0 else format_kroner(-item.cost),
+        )
+        for item in sorted(applied, key=lambda item: item.slot)
+    )
+
+
+def build_evenings_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """«Kveldene i mars» in «Hva gikk pengene til?» (UX-DR29, Story 6.2): what last month's
+    applied activities cost (month 60's on a completed life), «Gratis» when nothing cost
+    anything, each one in the meta line; None when that month applied nothing."""
+    state, library, config = vctx.state, vctx.content, vctx.config
+    if state is None or library is None or config is None:
+        return None
+    lived = _lived_plan(state)
+    if lived is None or not lived[1].applied:
+        return None
+    month, plan = lived
+    total = sum(item.cost for item in plan.applied)
+    open_month = section(state, GameCore).current_month
+    return MonthSummaryRow(
+        id=EVENINGS_ROW_ID,
+        title=TITLE_TEXT.format(month=_month(month, open_month, config)),
+        amount=-total,
+        amount_text=format_kroner(-total) if total else FREE_TEXT,
+        meta=_evenings_meta(plan.applied, library),
+        key="out",
     )

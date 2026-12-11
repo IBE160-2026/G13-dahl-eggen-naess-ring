@@ -259,6 +259,12 @@ def test_valid_figures_load() -> None:
             {"messages_per_month": 2, "info_messages_per_month": 3},
             "info_messages_per_month must be 0 up to messages_per_month",
         ),
+        # Story 6.2: invitations fit inside the month's cap.
+        (
+            {"messages_per_month": 2, "invitations_per_month": 3},
+            "invitations_per_month must be 0 up to messages_per_month",
+        ),
+        ({"invitations_per_month": -1}, "invitations_per_month must be 0 up to messages_per_month"),
         ({"interest_message_threshold": -1}, "interest_message_threshold can't be negative"),
         ({"active_months": [1, 7]}, "more than two quiet months"),
         # Without January, November to March are quiet over the turn of the year.

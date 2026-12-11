@@ -1,0 +1,15 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-biltur` (#57). It can be
+# placed only in a month its invitation, M-054, arrived. Free.
+# A draft text the group may polish.
+id: A-022
+version: 1
+availability: invitation
+kind: trips
+mechanism: everyday_spending
+age: {from: 18y0m, to: 19y11m}
+requires_flags: [borrows_car]
+card_payable: false
+stress: -2
+social: 6
+name: "Biltur med venner"
+description: "Du kjører en tur med venner i bilen du låner."

@@ -1,0 +1,15 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-festival-pass` (#57). It can be
+# placed only in a month its invitation, M-034, arrived. The price is config's `price_festival_pass`, cited there.
+# A draft text the group may polish.
+id: A-012
+version: 1
+availability: invitation
+kind: concerts
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+price: price_festival_pass
+card_payable: true
+stress: -2
+social: 10
+name: "Festivalpass, alle dagene"
+description: "Alle dagene på en musikkfestival, med ungdomspass."

@@ -20,6 +20,7 @@ from app.shared.content.loader import ContentLoadError, collect_content, load_co
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
 from app.shared.engine.ledger import SYSTEM_CAUSES
 from app.shared.tests.engine_fixtures import (
+    ACTIVITY_KINDS,
     ENDING_TEXTS,
     EXPLAIN_TEXTS,
     MONEY_TEXTS,
@@ -75,8 +76,9 @@ def test_valid_tree_starts_the_app_with_every_version(
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
     # teaser's 24 (Story 4.1; Story 5.5's boomerang hint), the recap's 8 (Stories 4.3, 5.2
     # and 6.1), the phone's (Story 5.1) and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the
-    # hub's two quiet sentences for one and adds the job view's (`work`), and Story 4.4 the
-    # ending's (`ending`).
+    # hub's two quiet sentences for one and adds the job view's (`work`), Story 4.4 the
+    # ending's (`ending`), and Story 4.5 the ending's three choices with their tips by
+    # mechanism and sign.
     texts = 54 + len(MONEY_TEXTS) + 39 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
@@ -1025,6 +1027,27 @@ def test_a_gift_mechanism_must_be_in_the_lists(tree: Tree) -> None:
     ]
 
 
+def test_a_listed_mechanism_needs_the_endings_tips(tree: Tree) -> None:
+    """Story 4.5: the ending's tips are written for the ten mechanisms (FR-42), so a
+    mechanism outside them fails `lists.yaml`."""
+    tree.library["lists"]["mechanisms"].append("lottery")
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: mechanisms[2]: 'lottery' isn't one of the ten mechanisms the "
+        "ending's tips are written for"
+    ]
+
+
+def test_activity_kinds_load_with_their_names_and_are_unique(tree: Tree) -> None:
+    """Story 6.1 lists the activity kinds and Story 4.5 names a group of them by its kind's
+    name (FR-42)."""
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    kinds = [(k.id, k.name) for k in library.lists.activity_kinds]
+    assert ("concerts", "Konserter og arrangementer") in kinds
+    assert [kind for kind, _ in kinds] == [k["id"] for k in ACTIVITY_KINDS]
+    tree.library["lists"]["activity_kinds"] *= 2
+    assert any("activity kind" in error for error in errors_of(tree))
+
+
 def test_a_year_in_a_gift_result_fails(tree: Tree) -> None:
     _gift(tree)["options"][0]["result"] = "Du sparte alt i 2027."
     errors = errors_of(tree)
@@ -1620,7 +1643,7 @@ def test_an_activitys_schema_is_checked(tree: Tree) -> None:
     items["A-002"]["id"] = "A-02"
     items["A-003"]["card_payable"] = True
     items["A-004"]["social"] = 11
-    items["A-005"]["availability"] = "invitation"
+    items["A-005"]["availability"] = "sometimes"
     items["A-006"]["blocks_flags"] = ["owns_moped"]
     items["A-006"]["requires_flags"] = ["owns_moped"]
     items["A-007"]["name"] = "Trening til 142 kr"
@@ -1662,8 +1685,109 @@ def test_a_library_with_too_few_basic_activities_fails(tree: Tree) -> None:
     ]
 
 
+def test_an_activitys_price_must_be_a_price_figure(tree: Tree) -> None:
+    """PR #379: a whole-kroner figure that isn't a price (`start_year`) isn't a price."""
+    tree.library["activities"]["A-005"]["price"] = "start_year"
+    assert errors_of(tree) == [
+        "library/v1/activities/A-005.yaml: price: 'start_year' isn't a price figure (price_…)"
+    ]
+
+
+# --- invitations (Story 6.2) -----------------------------------------------------------------
+
+
+def _invitation_activity(id: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": id,
+        "version": 1,
+        "availability": "invitation",
+        "kind": "culture",
+        "mechanism": "everyday_spending",
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "price": "price_cinema",
+        "card_payable": True,
+        "stress": -2,
+        "social": 4,
+        "name": "Kino",
+        "description": "En film.",
+    } | extra
+
+
+def _invitation_message(id: str, activity: str, **arrival: Any) -> dict[str, Any]:
+    return {
+        "id": id,
+        "version": 1,
+        "kind": "invitation",
+        "sender": "emma",
+        "text": "Kino?",
+        "activity": activity,
+        "arrival": {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": False}
+        | arrival,
+    }
+
+
+def test_an_invitation_and_its_activity_load(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.activity("A-008").availability == "invitation"
+    assert library.message("M-030").activity == "A-008"
+
+
+def test_an_invitation_activity_needs_an_invitation_message(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: A-008: an invitation activity needs an invitation message"
+    ]
+
+
+def test_an_invitation_names_an_invitation_activity_that_exists(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    tree.library["messages"]["M-031"] = _invitation_message("M-031", "A-404")
+    tree.library["messages"]["M-032"] = _invitation_message("M-032", "A-005")
+    assert errors_of(tree) == [
+        "library/v1/messages: M-031: activity 'A-404' isn't an activity in the library",
+        "library/v1/messages: M-032: activity 'A-005' isn't an invitation activity",
+    ]
+
+
+def test_an_invitations_ages_and_flags_fit_its_activity(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity(
+        "A-008",
+        age={"from": "18y0m", "to": "19y11m"},
+        requires_flags=["lent_money"],
+        blocks_flags=["owns_moped"],
+    )
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: M-030: activity 'A-008': the message's age range "
+        "15y0m-19y11m isn't inside the activity's 18y0m-19y11m",
+        "library/v1/messages: M-030: activity 'A-008': arrival.requires_flags must include "
+        "the activity's (lent_money)",
+        "library/v1/messages: M-030: activity 'A-008': arrival.blocks_flags must include "
+        "the activity's (owns_moped)",
+    ]
+
+
+def test_an_invitation_is_drawn_repeatable_and_names_its_activity(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008", once=True)
+    once = errors_of(tree)
+    assert once[0] == (
+        "library/v1/messages/M-030.yaml: (top): an invitation is drawn and not one-off "
+        "(once: false)"
+    )
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    tree.library["messages"]["M-030"].pop("activity")
+    assert errors_of(tree)[0] == (
+        "library/v1/messages/M-030.yaml: (top): an invitation names its activity, and only an "
+        "invitation does"
+    )
+
+
 def test_an_activity_kind_listed_twice_fails(tree: Tree) -> None:
-    tree.library["lists"]["activity_kinds"].append("sport")
+    tree.library["lists"]["activity_kinds"].append({"id": "sport", "name": "Sport"})
     assert errors_of(tree)[0] == (
         "library/v1/lists.yaml: (top): activity kind 'sport' is listed twice"
     )

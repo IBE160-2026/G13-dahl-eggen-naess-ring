@@ -144,10 +144,10 @@ def test_the_tile_shows_the_open_month_with_bands_words_and_the_threshold(kernel
         "info_label": "Hva er trivselsmålet?",
         "info_title": "Trivselsmålet",
         "info_body": "Målet er 50.",
-        "score": {"value": 80, "band": "good", "word": "Det går bra"},
-        "stress": {"value": 20, "band": "good", "word": "lavt"},
-        "free_time": {"value": 100, "band": "good", "word": "bra"},
-        "social": {"value": 60, "band": "good", "word": "bra"},
+        "score": {"value": 80, "band": "good", "word": "Det går bra", "usual_text": None},
+        "stress": {"value": 20, "band": "good", "word": "lavt", "usual_text": None},
+        "free_time": {"value": 100, "band": "good", "word": "bra", "usual_text": None},
+        "social": {"value": 60, "band": "good", "word": "bra", "usual_text": None},
         "part_labels": {"stress": "Stress", "free_time": "Fritid", "social": "Sosialt"},
         "average": None,
         "footer": "Trivselsmålet er 50.",
@@ -161,9 +161,24 @@ def test_the_tile_bands_stress_on_100_minus_stress_and_keeps_the_raw_value(
     # This life's goal is `experience`, which the fixtures weight 40/30/30 like every goal:
     # 46 + no rise falls to 41 (warn: 59), social 45 (bad), score 0.4×59 + 30 + 13.5 = 67.1.
     tile = _wellbeing(kernel, state)
-    assert tile.stress.model_dump() == {"value": 41, "band": "warn", "word": "middels"}
-    assert tile.social.model_dump() == {"value": 45, "band": "bad", "word": "lite"}
-    assert tile.score.model_dump() == {"value": 67, "band": "good", "word": "Det går bra"}
+    assert tile.stress.model_dump() == {
+        "value": 41,
+        "band": "warn",
+        "word": "middels",
+        "usual_text": None,
+    }
+    assert tile.social.model_dump() == {
+        "value": 45,
+        "band": "bad",
+        "word": "lite",
+        "usual_text": None,
+    }
+    assert tile.score.model_dump() == {
+        "value": 67,
+        "band": "good",
+        "word": "Det går bra",
+        "usual_text": None,
+    }
 
 
 def test_a_choice_moves_the_tile_before_continue(kernel: Kernel) -> None:
@@ -174,6 +189,63 @@ def test_a_choice_moves_the_tile_before_continue(kernel: Kernel) -> None:
     # 24 falls to 20; social 57.
     assert (tile.stress.value, tile.social.value) == (20, 57)
     assert section(state, WellbeingSection) == WellbeingSection()  # computed, not stored
+
+
+def _rest_planned(state: Any, ctx: Any, month: int) -> Any:
+    """A stand-in for `work`'s `planned_activities` step (Story 6.2): «Slappe av hjemme»
+    (stress −5) applied as an `activity` record."""
+    state, _ = record_choice(
+        state,
+        month=month,
+        event_id="A-003",
+        event_version=1,
+        option=1,
+        stress=-5,
+        social=0,
+        kind="activity",
+    )
+    return state
+
+
+def _planned_kernel() -> Kernel:
+    builder = KernelBuilder()
+    builder.add_slice("life")
+    contrib.contribute(builder)
+    builder.add_slice("stub")
+    builder.add_month_step("planned_activities", 10, _rest_planned)
+    return builder.build()
+
+
+def test_the_tile_reads_the_plan_and_says_what_is_usual() -> None:
+    """Story 6.2: with a rest evening (stress −5) planned, the tile reads the view's copy
+    with the plan applied: stress 5 lower than usual, «Vanligvis 41» under it; social and
+    the stored state don't move."""
+    planned = _planned_kernel()
+    started = _started(planned)
+    state = with_section(
+        started,
+        section(started, LifeSection).model_copy(update={"gift_done": True, "look": "look-1"}),
+    )
+    state = with_section(state, WellbeingSection(stress=46, social=45))
+    tile = _wellbeing(planned, state)
+    # 46 falls to 41 (usual), the rest evening takes it to 36 this month.
+    assert (tile.stress.value, tile.stress.usual_text) == (36, "Vanligvis 41")
+    assert (tile.social.value, tile.social.usual_text) == (45, None)
+    assert tile.free_time.usual_text is None and tile.score.usual_text is None
+    assert section(state, WellbeingSection) == WellbeingSection(stress=46, social=45)
+    # During the setup there is no copy, so nothing planned shows.
+    setup = with_section(state, section(state, LifeSection).model_copy(update={"gift_done": False}))
+    assert (
+        _wellbeing(planned, setup).stress.value,
+        _wellbeing(planned, setup).stress.usual_text,
+    ) == (
+        41,
+        None,
+    )
+    # A completed life shows month 60's stored figures and nothing usual.
+    stored = _months(state, {60: 41}, stress=63, free_time=55, social=30)
+    done = _wellbeing(planned, _status(stored, "completed", 60))
+    assert (done.stress.usual_text, done.social.usual_text) == (None, None)
 
 
 @pytest.mark.parametrize(
@@ -227,7 +299,12 @@ def test_the_tile_reads_the_threshold_from_config(kernel: Kernel) -> None:
     assert tile.footer == "Trivselsmålet er 55."
     assert tile.info_body == "Målet er 55."
     # Social life 60 is good at 50 (50 + 10) but only ok at 55 (below 65).
-    assert tile.social.model_dump() == {"value": 60, "band": "warn", "word": "ok"}
+    assert tile.social.model_dump() == {
+        "value": 60,
+        "band": "warn",
+        "word": "ok",
+        "usual_text": None,
+    }
 
 
 def test_the_tile_reads_the_band_offset_from_config(kernel: Kernel) -> None:
