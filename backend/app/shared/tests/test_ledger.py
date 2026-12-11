@@ -1022,5 +1022,9 @@ def test_charged_interest_is_kept_per_choice_beside_its_money() -> None:
     assert book.choice_interest == {cause: 406}
     assert book.choice_money == {cause: -706}
     assert cause_link_errors(state) == []
+    stray = book.model_copy(update={"choice_interest": {**book.choice_interest, "choice:99": 5}})
+    assert cause_link_errors(with_section(state, stray)) == [
+        "ledger.choice_interest: 'choice:99' points to no choice and no rule"
+    ]
     # Interest earned is no debt cost.
     assert LedgerSection().choice_interest == {}

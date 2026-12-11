@@ -3,14 +3,35 @@ title: 'Story 4.5: See the three choices that mattered most'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '5df027d9a2c8dd1b8f890e4ef4d4788f9211ebe4'
-status: 'in-progress'
+status: 'in-review'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-4-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-4-4-reach-one-of-four-endings-at-20.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      The FR-39 line for monthly-cost choices and the gift: a choice between monthly costs ranks by its full total but its line says «Valgene kostet det samme der og da.», and the gift's amount includes interest while its line compares direct effects.
+    evidence: |-
+      ci-ferdig: canteen −29 939 kr and gym −13 262 kr with the «same» line; the gift −9 072 kr with «10 938 kr mer». The intent fixes both («a monthly cost is 0 at the pick»; AD-9 money). FR-39 allows the interest and instalment rules, so monthly cost × active months from stored state would not re-run months. Needs the group's decision and a new intent.
+    location: >-
+      backend/app/features/year/engine/choices.py event_line, _money
+    severity: medium
+  - summary: >-
+      A hollow-win entry with a kroner effect doesn't show the wellbeing reason it holds the place for.
+    evidence: |-
+      Only a 0-kr entry shows «Trivsel −N»; an event choice whose money line applies shows money only (a group adds line.group_wellbeing). FR-42 and the PRD journey («so he can see why») want the reason visible. The intent fixes the amount and line order.
+    location: >-
+      backend/app/features/year/engine/choices.py amount_text, line
+    severity: medium
+  - summary: >-
+      Story 6.2 (built in parallel) records applied activities without ChoiceRecord.activity_kind and adds ChoiceKind activity itself, so after both merge, activities are never grouped and ChoiceKind conflicts.
+    evidence: |-
+      story/6.2-lev-aktivitetene: record_choice(kind="activity", option=slot, …) with no activity_kind; its spec says 4.5 reads the library's activity.kind. 4.5 groups by record.activity_kind and makes lists.activity_kinds [{id, name}]. Whichever merges second must set activity_kind in 6.2's record (or read the library item's kind) and keep the {id, name} list.
+    location: >-
+      backend/app/shared/engine/choices.py ChoiceRecord.activity_kind; backend/app/features/year/engine/choices.py _entries
+    severity: medium
 ---
 
 <intent-contract>
@@ -102,8 +123,46 @@ deferred: []
 - 2026-12-10, out of scope and left as is: `explain`'s choice naming and `wellbeing.month_effects` read every record, so an `activity` record would be named as an event and count as a choice effect; Story 6.2, which writes them, owns both. avgjort uten menneske 2026-12-10
 - 2026-12-10, a gift choice's kroner effect includes the interest its saved part earned (AD-9, `carry_parts`), so ci-ferdig ranks the gift at −9 072 kr while its line compares direct effects only (10 938 kr more with all saved). Both follow the intent. avgjort uten menneske 2026-12-10
 - 2026-12-10, e2e: `frontend/e2e/*.spec.ts` was searched for the ending, month 60, `completed` and «Valgene»; no spec reaches the ending (`new-life.spec.ts` ends a life early, which has no ending), so no e2e expectation changes. avgjort uten menneske 2026-12-10
+- 2026-12-11, the merge with main (#377, #379): Story 6.1 had made `lists.activity_kinds` a list of bare ids, while 4.5 needs the name the ending gives a group (FR-42, «Konserter og arrangementer»). 4.5's `{id, name}` shape is kept, both libraries and both fixture files get a draft name per kind (Venner, Trening og sport, Hvile, Kultur, Konserter og arrangementer, Turer og reiser, Shopping), and 6.1's activity check reads the ids. The alternative, one ending text per kind, would have needed seven more text IDs. Spine and PRD addendum say it. avgjort uten menneske 2026-12-11
+- 2026-12-11, after review: an entry takes the hollow place only when its weighted wellbeing change shows as −1 or lower (rounded half up), so the place never shows «Trivsel 0»; FR-42 in `prd.md` gets an as-built note for the three rule rows, this threshold and the monthly-cost line. avgjort uten menneske 2026-12-11
 
 ## Review Triage Log
+
+### 2026-12-11 — Review pass
+- context: resumed after the building session died (implementation committed at 778ee6d, no earlier triage rows); main merged first (#377, #379, commit 0b5db32), and the reviewed diff was `origin/main..HEAD` with the generated files (`openapi.json`, `schema.d.ts`, `state_schema.json`, view fixtures) left out, since they were regenerated and checked (`api:check`, `test_openapi`, `test_seed`'s staleness test). The step-03 implementation subagent was gone, so the patches were applied in this run.
+- verdicts: 30 findings — high 0, medium 4, low 17, false 9, maybe-false 0
+- findings:
+  - `[false]` `[reject]` (blind) The diff reverts main's newer sprint statuses and deletes the session log `.logs/myggsaa/944-…`. — A two-dot diff against main e213465, which moved on after the review diff's base; against the merge-base the branch changes only the 4-5 line. Main (#387) is merged before push.
+  - `[false]` `[reject]` (blind) The generated files are missing from the diff, and the spec file has uncommitted changes. — Left out of the review diff on purpose; regenerated after the merge and checked by `npm run api:check`, `tests/test_openapi.py` and `tests/test_seed.py` (all pass). The spec was mid-review (status `in-review`).
+  - `[low]` `[patch]` (blind) FR-42 says the hollow place falls back to "the largest system cause, such as crisis months", while the code takes only three rule 12 rows; `prd.md` wasn't updated. — Added an «As built (2026-12-11, Story 4.5)» bullet to FR-42 in `prd.md` (the three rows with texts, the others counted with texts in Epic 7, the −1 threshold and the monthly-cost line). No crisis, debt or postponed row can happen in v1 yet, so players see no difference.
+  - `[medium]` `[defer]` (blind) Amount and line can contradict: monthly-cost choices rank by their full total (canteen −29 939 kr, gym −13 262 kr in ci-ferdig) but their line says «Valgene kostet det samme der og da.»; the gift shows −9 072 kr but «10 938 kr mer». — Real, and exactly what the frozen intent decides («a monthly cost is 0 at the pick»; the kroner effect includes interest, AD-9). Changing it needs a new intent, so it is an intent-level question for the group; this unattended loop doesn't stop for it (coordinator's instruction), and it is deferred with an issue proposal instead of halting.
+  - `[medium]` `[defer]` (blind) A hollow-win entry with a kroner effect never says why it is there: only 0-kr entries show «Trivsel −N», and an event choice's line is about money. — Real for an event choice whose money line applies (a group always adds `line.group_wellbeing`). The intent fixes the amount and the line order, so a fix (always add the wellbeing line in the hollow place) needs a group decision; deferred.
+  - `[false]` `[reject]` (blind) The wellbeing difference compares stored `choice_totals` with the other option's declared stress/social, so anything else booked to the cause skews it. — `wellbeing.add` is called only in `apply_month` with the record's own `stress`/`social` (wellbeing.py:381-385), which are the chosen option's declared values; nothing else books to a choice's wellbeing totals.
+  - `[low]` `[reject]` (blind) `rule_totals` count from month 1 while the hollow win judges months 19–60; the `spending` row nets high against low spending. — The intent defines the totals over the life; a window would add state for a fallback place. Unlikely to change which row is named in a real life.
+  - `[low]` `[reject]` (blind) Spec bookkeeping: status `in-progress`, empty triage log, Change Log deferrals not in `deferred`. — Its fix edits this build's spec; the status and the log are this review's own steps.
+  - `[medium]` `[defer]` (blind) `lists.activity_kinds` changes format while Story 6.2 is built in parallel. — Real: 6.2's branch (`story/6.2-lev-aktivitetene`) adds `ChoiceKind` `activity` itself and records activities without `activity_kind` (its spec says 4.5 should read the library's `activity.kind`), so after both merge an applied activity has no `activity_kind` and is never grouped, and `ChoiceKind` conflicts. Not fixable from this branch without guessing 6.2's final record shape; deferred to whichever of the two merges second.
+  - `[low]` `[reject]` (blind) Untested branches: a gift with no stored amount, an open option with no money, the teaser-name fallback, a negative `line.wellbeing`, a rule tie, the «mindre» sign with v1's words, `rule_totals` through `continue`. — The rule tie is covered by the verification-gap patch below; both signs are tested on the stub kernel (the epic's «a test for each sign»), `rule_totals` build-up is tested in `test_wellbeing.py`; the rest are development-data paths.
+  - `[low]` `[reject]` (blind) The tip uses `mechanisms[0]`, and `tax_*`/`wages_and_hours_*` tips can't be shown. — The intent asks for all 20 texts so every listed mechanism has its tips; unreachable texts cost content only.
+  - `[low]` `[reject]` (blind) The pengegave can't have its own `ending_text`. — The intent gives `ending_text` to event options only; the gift's tip comes from its mechanism (the mockup's text). Adding a field is new public content surface.
+  - `[low]` `[reject]` (blind) `line.none` («Valgene …», plural) reads oddly for an open option with diff ≤ 0 and a gift with no stored amount. — A new text for it would need new text IDs; the gift case is development data only and the open-option case is a job, whose line is rarely opened.
+  - `[low]` `[reject]` (blind) The `epic-4-context.md` rewrite drops details (debt-free rules, loss edge cases, «Nytt liv» gates). — A compiled context file for Epic 4; the details stay in the PRD and epics, which Epic 7 reads.
+  - `[false]` `[reject]` (blind) `_Entry.order` would raise `IndexError` on a rule entry. — Nothing calls `order` on a rule entry: `ranked` sorts only `with_effect` (records) and `min(lowered, …)` (records); the rule entry comes from `_rule_entry` alone.
+  - `[low]` `[reject]` (edge) A hollow-win group of free activities (sum 0) would read «ville du hatt 0 kr mer». — v1's free activities all lower stress or raise social, so a free group can't lower wellbeing; would add a branch for unreachable content.
+  - `[low]` `[patch]` (edge) A hollow entry whose weighted wellbeing is between −0.5 and 0 takes the place and shows «Trivsel 0». — `ranked` and `_rule_entry` now take an entry only when `round_half_up` of its weighted effect is below 0; tests `test_hollow_a_change_that_rounds_to_0_lowered_nothing` (choice and rule row).
+  - `[low]` `[reject]` (edge) The compared option may have been locked when the player chose. — The intent compares by direct effect only; the lock state at the pick isn't stored, so a guard would need new state.
+  - `[low]` `[reject]` (edge) An open option's `tip` or an option's `ending_text` with `{nickname}` would show raw. — No v1 content has a placeholder there, and the phone view shows `item.tip` raw the same way.
+  - `[low]` `[reject]` (edge) An event title or option text with `{amount}`/`{month}` would show raw. — No v1 event title or option uses them; would add rendering for absent content.
+  - `[low]` `[reject]` (edge) Lower-casing the first letter mangles a kind name that starts with an acronym. — The seven v1 kind names start with an ordinary word.
+  - `[false]` `[reject]` (edge) The two-dot diff would revert statuses and delete the log. — Same as the first row: main is merged before push.
+  - `[low]` `[patch]` (verification-gap) The new `ledger.choice_interest` check in `cause_link_errors` has no test that it reports a stray key. — `test_charged_interest_is_kept_per_choice_beside_its_money` now adds `choice:99` and asserts the error string.
+  - `[low]` `[patch]` (verification-gap) Nothing pins the rule-row tie (earlier row in `ENDING_RULE_ROWS` wins). — Added `test_hollow_rule_rows_that_tie_keep_the_earlier_row` (`free_time` and `spending` both −3 → `rule:free_time`).
+  - `[false]` `[reject]` (verification-gap, other) The diff is against main's newer tip, so sprint-status and the log look reverted. — As the first row.
+  - `[false]` `[reject]` (verification-gap, other) The generated files weren't in the reviewed diff. — As the second row.
+  - `[medium]` `[defer]` (intent) Under the player-outcome reading, the two choices ranked highest by kroner in ci-ferdig (monthly costs) get no money line. — Same root cause as the amount/line row above; deferred with it.
+  - `[low]` `[defer]` (intent) The gift's amount (−9 072, with interest) and its line (10 938, direct effects) rest on different bases. — Same root cause; deferred with it.
+  - `[false]` `[reject]` (intent) Generated files were filtered out of the reviewed diff. — As the second row.
+  - `[false]` `[reject]` (intent) Some hunks (sprint-status, the deleted log) aren't 4.5's changes. — As the first row.
+- decisions without a human (2026-12-11): the frozen-block rule says to stop when a review finds the intent itself questionable; the coordinator's instruction for this loop says not to stop, so the two intent-level findings (monthly-cost line, hollow entry's reason) are deferred with issue proposals instead, and neither the intent nor the code was changed for them.
 
 ## Design Notes
 

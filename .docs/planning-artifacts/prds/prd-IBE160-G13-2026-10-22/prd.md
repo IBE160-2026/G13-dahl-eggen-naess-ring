@@ -1295,6 +1295,7 @@ The ending shows how the life went and the three choices that mattered most, ran
 - **Texts:** a choice that cost money gets a tip on how the cost could have been avoided or made smaller. A choice that brought money gets a short line on why it paid off. The texts are general and pre-written (FR-19).
 - **Hollow win:** one of the three is the choice that hurt wellbeing most, by its linked wellbeing changes (FR-36), even if it wouldn't make the top three by kroner. An activity group counts here by its summed wellbeing effect, like any other choice. If it isn't already there, it takes third place. If no choice lowered wellbeing, that place shows the largest system cause instead, such as crisis months, explained from the rules.
 - Only the choices shown can be opened.
+- **As built (2026-12-11, Story 4.5):** the "largest system cause" of the hollow-win place is the rule 12 row whose stress and social totals over the life, weighted by the goal's rule 12 weights, lowered wellbeing most. Only the three rows with texts take part today: free time, spending and low social. The crisis, debt interest and postponed instalment rows are counted, and Epic 7, which makes them happen, adds their texts. A choice or a row takes the place only when its change shows as at least −1 in wellbeing. In the FR-39 line, a monthly cost counts as 0 kr at the pick, so a choice between monthly costs gets «Valgene kostet det samme der og da.» and the wellbeing difference. Activity groups are tested on prepared states until Story 6.2.
 
 #### FR-43: Play again
 

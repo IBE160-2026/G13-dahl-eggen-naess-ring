@@ -367,6 +367,24 @@ def test_hollow_with_no_choice_that_lowered_wellbeing_the_largest_rule_row() -> 
     assert (rule.line, rule.tip) == ("Linje free_time.", None)
 
 
+def test_hollow_rule_rows_that_tie_keep_the_earlier_row() -> None:
+    records, money = _three()
+    # free_time and spending both weigh −3 (0.30 × −10); free_time is listed first.
+    rules = {"free_time": (0, -10), "spending": (0, -10)}
+    state = _state(records[:2], money, rules=rules)
+    assert _ids(_choices(state, hollow=True)) == ["choice:1", "choice:2", "rule:free_time"]
+
+
+def test_hollow_a_change_that_rounds_to_0_lowered_nothing() -> None:
+    records, money = _three()
+    # Social −1 weighs −0.3, which shows as «Trivsel 0»: no choice and no rule takes the place.
+    records.append(rec(4, 30, "E-004", 1, social=-1))
+    state = _state(records[:2] + records[3:], money, wellbeing={4: (0, -1)})
+    state_rules = _state(records[:2], money, rules={"social_low": (0, -1)})
+    assert _ids(_choices(state, hollow=True)) == ["choice:1", "choice:2"]
+    assert _ids(_choices(state_rules, hollow=True)) == ["choice:1", "choice:2"]
+
+
 def test_hollow_with_no_rule_that_lowered_wellbeing_nothing_is_added() -> None:
     records, money = _three()
     state = _state(records[:2], money, rules={"fall": (-80, 0), "spending": (0, 4)})

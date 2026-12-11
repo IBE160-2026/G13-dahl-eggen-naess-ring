@@ -205,7 +205,8 @@ def _rule_entry(state: BaseModel, weights: WellbeingWeights | None) -> _Entry | 
     lowest: _Entry | None = None
     for row in ENDING_RULE_ROWS:
         effect = weighted(totals.get(row, PartTotals()), weights)
-        if effect < 0 and (lowest is None or effect < lowest.wellbeing):
+        # Below 0 as shown («Trivsel −1» or lower), never a «Trivsel 0» in the hollow place.
+        if round_half_up(effect) < 0 and (lowest is None or effect < lowest.wellbeing):
             lowest = _Entry("rule", (), 0, effect, row)
     return lowest
 
@@ -217,7 +218,9 @@ def ranked(state: BaseModel, weights: WellbeingWeights | None, *, hollow: bool) 
     shown = sorted(with_effect, key=lambda e: (-abs(e.effect), e.order))[:SHOWN]
     if not hollow:
         return shown
-    lowered = [entry for entry in entries if entry.wellbeing < 0]
+    # Lowered as shown: a weighted −0.3 rounds to «Trivsel 0» and lowered nothing a player
+    # can see.
+    lowered = [entry for entry in entries if round_half_up(entry.wellbeing) < 0]
     worst = min(lowered, key=lambda e: (e.wellbeing, e.order)) if lowered else None
     if worst is None:
         worst = _rule_entry(state, weights)
