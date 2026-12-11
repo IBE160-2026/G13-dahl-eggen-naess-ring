@@ -69,7 +69,10 @@ from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
     GIFT_MOPED,
+    MOPED_BUY_OPTION,
+    MOPED_GIFT_OPTION,
     MOPED_OPTION,
+    MOPED_SELL_OPTION,
     ConfigVersion,
     DrawnOfferArrival,
     LibraryVersion,
@@ -89,8 +92,9 @@ from app.shared.engine.unlocks import has_closed, has_opened, require_open, row_
 OWNS_MOPED = "owns_moped"
 # Used first, then new: the order of the bank's rows.
 MOPED_MODELS: tuple[MopedModel, ...] = ("used", "new")
-# The buy, the sale and the gift's option index in their choice records (Story 8.4: 2).
-BUY_OPTION, SELL_OPTION, GIFT_OPTION = 0, 1, 2
+# The buy, the sale and the gift's option index in their choice records (shared, so the
+# ending and «Hvorfor?» tell a sale and a gift from a buy; Story 8.4 adds the gift).
+BUY_OPTION, SELL_OPTION, GIFT_OPTION = MOPED_BUY_OPTION, MOPED_SELL_OPTION, MOPED_GIFT_OPTION
 MONTHS_PER_YEAR = 12
 # The parents' insurance share is drawn among this many outcomes (rule 14).
 SHARE_OUTCOMES = 10_000

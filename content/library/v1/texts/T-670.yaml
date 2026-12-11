@@ -1,0 +1,9 @@
+# «Forenklet» D21 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-670
+version: 1
+kind: disclosure
+key: d21
+placeholders: []
+text: "I spillet koster det ingenting å betale ned lånet før tiden, og banken ser bare på lønna di de siste tre månedene."

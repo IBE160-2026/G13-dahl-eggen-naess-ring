@@ -47,6 +47,7 @@ import {
   plain,
   withOption,
   withSpending,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 const NBSP = " ";
@@ -55,6 +56,8 @@ const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
+const markDisclosureSeen =
+  vi.fn<(body: { disclosure_id: string }) => Promise<{ kind: "ok"; data: undefined }>>();
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", async () => {
   const store = await import("@/shared/api/store");
@@ -73,6 +76,7 @@ vi.mock("@/shared/api/client", async () => {
     },
     fetchGame: () => sequenced(getGameAnswer()),
     postAction: (body: GameRequest) => sequenced(postAction(body)),
+    markDisclosureSeen: (body: { disclosure_id: string }) => markDisclosureSeen(body),
   };
 });
 
@@ -129,6 +133,7 @@ afterEach(() => {
   replace.mockReset();
   getGameAnswer.mockReset();
   postAction.mockReset();
+  markDisclosureSeen.mockReset();
   announce.mockReset();
 });
 
@@ -1603,6 +1608,55 @@ describe("/penger, the moped (Story 8.3)", () => {
     }
   });
 
+  /** A sale sent, then the connection lost and the sheet closed with Esc while it waits. */
+  async function closeWhileSelling(user: ReturnType<typeof userEvent.setup>) {
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    onLine.mockRestore();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    return async () => {
+      await act(async () => answer(ok(SOLD)));
+      await waitFor(() => expect(announce).toHaveBeenCalledWith(MOPED_SOLD_MESSAGE));
+      // settle() moves focus in the next frame.
+      await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    };
+  }
+
+  it("a sale that ends after the sheet was closed leaves focus where the player moved it", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => flytt().focus());
+    await finish();
+    expect(flytt()).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+    ).not.toHaveFocus();
+  });
+
+  it("a sale that ends after the sheet was closed, with focus still in the section, moves it to the heading", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => sellButton().focus());
+    await finish();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("a slow sale reads «Prøver fortsatt …» in the sheet, whose «Prøv igjen» resends it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -1648,5 +1702,33 @@ describe("/penger, the moped (Story 8.3)", () => {
     await user.click(sellButton());
     expect(sellButton()).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("/penger, «Forenklet» (Story 9.3)", () => {
+  it("«Skjønner» stores D6: the note goes and focus moves to the (i), with no refetch", async () => {
+    const user = userEvent.setup();
+    markDisclosureSeen.mockResolvedValue({ kind: "ok", data: undefined });
+    await showBank();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Skjønner" }));
+    expect(markDisclosureSeen).toHaveBeenCalledWith({ disclosure_id: "D6" });
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Forenklet: Alle satser" })).toHaveFocus();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows D6 (the rates) as a note under the h1 the first time", async () => {
+    await showBank();
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveAttribute("data-disclosure", "D6");
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D6 is behind the (i) beside the h1", async () => {
+    const h1 = await showBank(envelope(withSeenDisclosures(HUB_VIEW, ["D6"])));
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    const info = screen.getByRole("button", { name: "Forenklet: Alle satser" });
+    expect(info.parentElement).toBe(h1.parentElement);
   });
 });

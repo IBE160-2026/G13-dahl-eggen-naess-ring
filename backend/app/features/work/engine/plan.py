@@ -16,9 +16,12 @@ moves money and none writes wellbeing; the activities are applied when the month
   basic, and fit the player's age in the open month and the flags (`invalid_option`); not
   placed this month already; on `slot` (1-based, «Kveld n») when it is in 1..evenings and
   empty, else on the first free evening, when there is one; and payable (FR-45, FR-53):
-  the placed activities are paid in evening order from `ledger.money_for_choices`, each
-  whole and one that no longer fits skipped, and the new one must fit in what is left (a
-  free one always fits). Its price is resolved from config when it is placed.
+  the placed activities are paid in evening order, each whole and one that no longer fits
+  skipped, and the new one must fit in what is left (a free one always fits). Story 7.2:
+  the check is `ledger.missing_in_order`, the one function the view and continue agree
+  with: a card-payable activity goes on the card while card use is on and it fits whole
+  under what is left of the room, else on the current account and savings (FR-53, FR-45).
+  Its price and whether it is card-payable are stored when it is placed.
 - `remove_activity{slot, plan_version}`: the evening must be in 1..evenings and hold an
   activity. Removing is free while the month is open.
 - `repeat_plan{plan_version}` («Samme kvelder som i <måned>»): last month's placed
@@ -55,7 +58,7 @@ from app.shared.engine.actions import ActionModel
 from app.shared.engine.content_model import Activity, ConfigVersion, LibraryVersion, Message
 from app.shared.engine.context import KernelContext
 from app.shared.engine.facts import event_flags_set
-from app.shared.engine.ledger import money_for_choices
+from app.shared.engine.ledger import CardUse, card_use, missing_in_order
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import MessagesSection, age_in_months
 from app.shared.engine.state import GameCore, section, with_section
@@ -167,16 +170,20 @@ def eligible_activities(
     return [a for a in library.activities.values() if available(a, month, facts, invited)]
 
 
-def missing_for(state: BaseModel, placed: Sequence[PlannedActivity], cost: int) -> int:
+def missing_for(
+    state: BaseModel,
+    placed: Sequence[PlannedActivity],
+    cost: int,
+    card_payable: bool = False,
+    card: CardUse | None = None,
+) -> int:
     """What an activity costing `cost` lacks on top of the placed ones (FR-45, FR-53): the
-    placed ones are paid in evening order from the money for choices, each whole and one
-    that no longer fits skipped; 0 when the new one fits in what is left (a free one always
-    does). The card joins in Epic 7."""
-    left = money_for_choices(state)
-    for planned in sorted(placed, key=lambda p: p.slot):
-        if planned.cost <= left:
-            left -= planned.cost
-    return max(cost - left, 0)
+    placed ones are paid in evening order, each whole and one that no longer fits skipped,
+    then the new one; 0 when it fits in what is left (a free one always does). With `card`
+    (card use on, Story 7.2) a card-payable one goes on the card when it fits whole under
+    what is left of the room, else on the accounts (`ledger.missing_in_order`)."""
+    items = [(p.cost, p.card_payable) for p in sorted(placed, key=lambda p: p.slot)]
+    return missing_in_order(state, [*items, (cost, card_payable)], card)[-1]
 
 
 # --- the actions -----------------------------------------------------------------------------
@@ -226,9 +233,15 @@ def apply_place_activity[S: BaseModel](
     else:
         raise ActionRefused("invalid_option")
     cost = activity_price(activity, ctx.config)
-    if missing_for(state, placed, cost) > 0:
+    if missing_for(state, placed, cost, activity.card_payable, card_use(ctx.facts)) > 0:
         raise ActionRefused("invalid_option")
-    new = PlannedActivity(slot=slot, activity=activity.id, version=activity.version, cost=cost)
+    new = PlannedActivity(
+        slot=slot,
+        activity=activity.id,
+        version=activity.version,
+        cost=cost,
+        card_payable=activity.card_payable,
+    )
     return _with_plan(state, month, (*placed, new))
 
 
@@ -275,11 +288,17 @@ def apply_repeat_plan[S: BaseModel](state: S, action: RepeatPlanAction, ctx: Ker
             not_placed.append(NotPlaced(activity=activity.id, reason="no_evening"))
             continue
         cost = activity_price(activity, ctx.config)
-        missing = missing_for(state, placed, cost)
+        missing = missing_for(state, placed, cost, activity.card_payable, card_use(ctx.facts))
         if missing > 0:
             not_placed.append(NotPlaced(activity=activity.id, reason="missing", missing=missing))
             continue
         placed.append(
-            PlannedActivity(slot=free[0], activity=activity.id, version=activity.version, cost=cost)
+            PlannedActivity(
+                slot=free[0],
+                activity=activity.id,
+                version=activity.version,
+                cost=cost,
+                card_payable=activity.card_payable,
+            )
         )
     return _with_plan(state, month, placed, not_placed)

@@ -11,18 +11,11 @@ context:
 warnings: ['oversized']
 deferred:
   - summary: >-
-      The ending's line for the moped's buy grows the whole choice money (price, insurance and fuel) from the buying month and leaves out the ticket not buying would have cost from 18.
+      The ending's line for the moped's buy has no figure (PR #400 review): the exact one is the price grown from the buying month plus each month's insurance and fuel grown from the month it was paid, less each month's ticket the moped saved (from 18), grown from its month. Its rank still uses AD-9's choice money (price, insurance, fuel), which leaves the saved tickets out.
     evidence: |-
-      year/engine/choices.py open_direct returns choice_money for the moped, and option_line grows it with grown(diff, record.month); the monthly charges aren't in a fact, so the ending can't grow each from its own month as it does for everyday costs. The figure is an approximation, a few per cent high.
+      The ledger keeps only the sum under the buying choice's cause, and the monthly charges and saved tickets aren't in a fact; year can't import belongings' or money's rules (slices-independent). Building it needs belongings to provide the moped's owned months and monthly cost as a fact (or a shared pure rule for insurance, fuel and the ticket), then year grows each month as run_diff does. Until then T-626 names what not buying would have changed without a figure.
     location: >-
-      backend/app/features/year/engine/choices.py:open_direct
-    severity: low
-  - summary: >-
-      A sale is titled with the item's name («Egen moped») and the open-option line («Hadde du latt være å ta …, ville du hatt … mindre») on the ending and in «Hvorfor?», as if it were a purchase.
-    evidence: |-
-      Both buy and sale are choice records of kind option on the item moped (option 0 and 1); explain and the ending don't read the option index. Own titles and lines for a sale need new ending/explain texts and a branch in year and explain.
-    location: >-
-      backend/app/features/belongings/engine/moped.py:apply_sell_moped
+      backend/app/features/year/engine/choices.py:moped_line
     severity: low
   - summary: >-
       Moped insurance and fuel show as the generic «Faste utgifter» in the bank and the month summary, and FR-57's upcoming costs and the event screen's fixed-cost fact don't include them.
@@ -97,9 +90,17 @@ deferred:
 **Acceptance Criteria:**
 - Given v1, when the content check runs, then it passes with the item, the texts and the figures.
 - Given a moped owned, when the hub is shown, then the room's moped layer is `owned`; after a sale in the bank, it is `none` on the next view.
-- Given a sale, when the ending ranks choices, then the sale's choice money is its value and its line names a money difference.
+- Given a sale, when the ending ranks choices, then the sale's choice money is its value, it is titled «Selge mopeden» and its line says what it brought in (PR #400 review; it first named a money difference as an open option's line).
 
 ## Spec Change Log
+
+### 2026-12-11 — PR #400 review (three findings)
+- **[Viktig] The buy's ending figure overstated what not buying would have kept.** `open_direct` returned the buy's whole choice money (price, insurance, fuel) and `option_line` grew it from the buying month, leaving out the tickets not paid. The exact figure needs each month's running cost and saved ticket grown from its own month, which the ending can't reckon: the ledger keeps only the sum, the monthly amounts aren't a fact, and year may not import `belongings`' or `money`'s rules. The more defensible option is no figure until that exists, not an approximate one: the buy's line is T-626 («Uten mopeden hadde du sluppet kjøpet, forsikringen og bensinen, men tatt bussen og betalt billetten selv fra du fylte 18.»), and `open_direct` has no moped branch any more. The rank is unchanged (AD-9's choice money). The deferred item now describes what building it takes.
+- **[Viktig] The sale was named and explained as a buy.** Both are choice records of kind `option` on `moped` (option 0 buy, 1 sale; `MOPED_BUY_OPTION`/`MOPED_SELL_OPTION` now in `content_model.py`, which `belongings` reuses). Year's `title`, `line` and `tip` and explain's `option_name` split on the sale: title and «Hvorfor?» say «Selge mopeden» (T-625, kind `belongings`, key `moped.sale`), the line «Salget ga deg {amount}, og etter det slapp du forsikring og bensin.» (T-627, `line.sold`, the sale's choice money, not grown), the tip T-628 (`tip.moped_sold`). New ending keys `ENDING_MOPED_KEYS` (`line.moped`, `line.sold`, `tip.moped_sold`). T-629 stays free. The deferred item is resolved.
+- **[Nit] A late sale took focus.** A sale that ends after the sheet was closed (offline, Esc while it waits) moved focus to the heading after the player had moved on. `settle()` now moves focus with the sheet closed only if it is still in the section, or on the body (lost with the owned row the sale removed). Two tests.
+
+### 2026-12-11 — Story 9.3 merged: «Forenklet» D8 and D9
+- After merging main (Story 9.3, #399), the `explain` slice's `TRIGGERS` gains D8 and D9 on the bank, where the owned moped's row shows its resale value and the month's entries its running costs (the brief: «The player first owns a moped», «The first moped running cost»). D8 is active while `owns_moped`; D9 while the open month has an entry of part `costs` under a moped buy's cause (a choice record of kind `option` on `moped`, `MOPED_BUY_OPTION`), so from the month after the buy through the sale month: the buying month has only the purchase. Both read only `app.shared` (facts, choices, ledger), as 9.3 asks. They sit after D10 (the licence offer) and before D11 (the card) in the bank's order. Tests: `explain/tests/test_explain.py` (stub kernel) and `tests/test_moped.py` (whole kernel). spec-9-3's open list and the epics' 9.3 «As built» updated. The view fixtures came out unchanged (test-v1 has no moped).
 
 ## Review Triage Log
 
@@ -120,8 +121,8 @@ deferred:
   - `[low]` `[patch]` (blind) Spine's Actions and View parts rows don't name `buy_moped`/`sell_moped` and the part `belongings` — dated notes added.
   - `[low]` `[patch]` (blind) The draw `moped:parents_insurance` isn't in AD-6 — dated note added.
   - `[medium]` `[patch]` (blind) `open_direct`'s fallback also catches `credit_card`/`consumer_loan` (priceless rows Pakke A takes) — the fallback now tests `event_id == MOPED_OPTION`.
-  - `[low]` `[defer]` (blind) The buy's ending figure grows later running costs from the buying month and ignores the ticket — an approximation; exact growth needs the moped's monthly charges as a fact (deferred, frontmatter).
-  - `[low]` `[defer]` (blind) The ending names a sale like a purchase — needs own texts and a branch in year and explain (deferred, frontmatter).
+  - `[low]` `[defer]` (blind) The buy's ending figure grows later running costs from the buying month and ignores the ticket — an approximation; exact growth needs the moped's monthly charges as a fact (deferred, frontmatter). PR #400 review: raised to important; the buy's line now has no figure (Spec Change Log).
+  - `[low]` `[defer]` (blind) The ending names a sale like a purchase — needs own texts and a branch in year and explain (deferred, frontmatter). PR #400 review: resolved with T-625, T-627 and T-628 (Spec Change Log).
   - `[low]` `[patch]` (blind) The buy rows don't say running costs come on top — T-611 and T-613 now say «Forsikring og bensin kommer i tillegg.».
   - `[low]` `[patch]` (blind) Texts contradict config («bensin hver måned», «sommerhalvåret») — reworded to «bensin deler av året» in the item, T-618 and T-619. 8.2's `moped_licence.yaml` tip has the same wording; left to 8.2's open PR to avoid a conflict.
   - `[low]` `[patch]` (blind) «Selg mopeden» does nothing when the view's moped turns null with the sheet open — `sell()` now settles (closes the sheet, focus to the heading).
@@ -153,7 +154,7 @@ deferred:
 
 **Crisis sale moved.** FR-32b's «sell the moped» crisis option needs `credit`'s crisis step, so it moves to Story 7.7 (noted in `epics.md` and the PRD).
 
-**IDs.** T-610 and up (reserved on #294); used T-610–T-624, T-625–T-629 left free. No M, E, U or A ids: the moped expenses U-002–U-005 exist, and no message offers buying.
+**IDs.** T-610 and up (reserved on #294); used T-610–T-628 (T-625–T-628 by the PR #400 review), T-629 left free. No M, E, U or A ids: the moped expenses U-002–U-005 exist, and no message offers buying.
 
 **Figures (draft values from the brief addendum's Rule Set rows).** `price_moped_new` 29 000 («New moped», FINN dealer ads 2026-11-05, sourced), `price_moped_used` 11 645 («Used moped, about 7-8 years old», sourced), `cost_moped_insurance_year` 3 000 («Moped insurance», assumption; monthly = round(year / 12) = 250), `cost_moped_fuel` 186 and `moped_fuel_months` [4..10] («Moped and car fuel use», partly sourced), `moped_depreciation_rate` "0.15" and `moped_value_floor` "0.20" («Moped depreciation and floor», tuning), `moped_parents_insurance_chance` "0.50" and `moped_parents_insurance_share` "0.50" («Parents' share of the moped insurance», tuning). Rates must be 0-1; fuel months distinct 1-12 in order. Resale value = `max(round(start × (1 − rate × months / 12)), round(start × floor))`, months = this month − month got, exact `Decimal`/`Fraction` then `round_half_up`.
 
@@ -163,7 +164,7 @@ deferred:
 
 **Frontend.** Load the `impeccable` skill and follow `DESIGN.md` «Option row» and EXPERIENCE «Open options»: buying is one tap with no sheet; «Selg» opens a sheet like `BsuWithdrawSheet` (heading, value, what changes, confirm, «Avbryt»); on success announce «Mopeden er solgt.» (chrome in `shared/api/messages.ts`) and move focus to the section heading. «Kan kjøpes eller selges» shows when phone's options or the moped rows are non-empty. Search `frontend/e2e` before changing any shared text; add no e2e for now (CI runs e2e; the existing ones must still pass).
 
-**Working place and commands.** Work only in `/Users/saranaess/Documents/IBE160/G13-dahl-eggen-naess-ring/.claude/worktrees/story-8.3` (absolute paths, `cd` in every shell call). Tests use the database `lifemode_b1` (`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode_b1`), only the affected tests, never e2e locally. Regenerate `backend/tests/kernel_order.txt` and `backend/tests/state_schema.json` with `cd backend && uv run python -m tests.test_kernel`; regenerate `openapi.json`, `frontend/src/shared/api/schema.d.ts` and any `ci-*.json` view fixtures as the README's «Tester og sjekker» says. Run the content check (`uv run python -m app.cli content check`) after content changes. Don't commit; the caller commits.
+**Working place and commands.** Work only in `/Users/saranaess/Documents/IBE160/G13-dahl-eggen-naess-ring/.claude/worktrees/story-8.3` (absolute paths, `cd` in every shell call). Tests use the database `lifemode_b1` (`lifemode_b3` for the PR #400 fixes) (`APP_ENV=ci DATABASE_URL=postgresql://lifemode:lifemode@127.0.0.1:5432/lifemode_b1`), only the affected tests, never e2e locally. Regenerate `backend/tests/kernel_order.txt` and `backend/tests/state_schema.json` with `cd backend && uv run python -m tests.test_kernel`; regenerate `openapi.json`, `frontend/src/shared/api/schema.d.ts` and any `ci-*.json` view fixtures as the README's «Tester og sjekker» says. Run the content check (`uv run python -m app.cli content check`) after content changes. Don't commit; the caller commits.
 
 ## Verification
 
@@ -180,8 +181,8 @@ deferred:
 **Files changed.**
 - `backend/app/features/belongings/engine/{moped,moped_view,section}.py`, `contrib.py`, `__init__.py` -- actions, costs step, fact, view part `belongings`, section fields.
 - `backend/app/shared/engine/content_model.py`, `draws.py` -- nine figures and checks, `OWN_ACTION_OPTIONS`, `MOPED_OPTION`, text kind `belongings`; the share's draw key.
-- `backend/app/features/phone/engine/options.py` -- skips the moped like the jobs. `backend/app/features/year/engine/choices.py` -- the moped's ending line uses its choice money.
-- `content/config/{v1,test-v1}/figures.yaml`, `content/library/v1/options/moped.yaml`, texts T-610–T-624 in v1 and test-v1.
+- `backend/app/features/phone/engine/options.py` -- skips the moped like the jobs. `backend/app/features/year/engine/choices.py` and `explain/engine/view.py` -- the moped's own ending lines (a buy's with no figure, a sale's with what it brought in) and the sale's name (PR #400 review).
+- `content/config/{v1,test-v1}/figures.yaml`, `content/library/v1/options/moped.yaml`, texts T-610–T-628 in v1 and test-v1.
 - Frontend: `features/phone/OptionCard.tsx` (optional `action`), `features/belongings/OwnedMoped.tsx` (+ css; owned row and sell sheet), `app/(start)/penger/{OpenOptions,Bank}.tsx`, `shared/api/messages.ts`; tests and fixtures.
 - Tests: `belongings/tests/test_moped.py`, `backend/tests/test_moped.py` (new); updated phone, room, licence, content, kernel and API tests; regenerated `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, `ci-*.json`.
 - Docs: spine (AD-6, AD-16, Actions, Month-step slots, Facts, View parts, Upcoming costs), PRD FR-29, `epics.md` 8.3 note, EXPERIENCE «Open options», DESIGN «Option row», `deferred-work.md`, `sprint-status.yaml` (8.3 → review).

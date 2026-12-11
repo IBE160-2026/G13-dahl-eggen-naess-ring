@@ -21,10 +21,14 @@
 // why it was cut or cancelled). Its offer is one of «Ledige jobber»; after a take focus
 // goes to the summer card. When the next job opens is said whenever the engine says it,
 // also beside the summer offer.
+//
+// Story 9.3: «Forenklet» D12 and D2 once the part-time job has opened, and D13 with the
+// full-time job, one note at a time under the h1, then behind the (i) beside it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { JobOffer, PreviewLines } from "@/features/work/JobOffer";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import {
@@ -35,7 +39,9 @@ import {
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
+import type { PageSession } from "@/shared/api/store";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { DisclosureInfo, DisclosureNote, HeadingRow } from "@/shared/ui/Disclosure/Disclosure";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
@@ -59,9 +65,12 @@ type JobProps = {
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
+  /** The page session: the «Forenklet» disclosures marked as seen in this page (Story 9.3). */
+  session?: PageSession | null;
 };
 
-export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
+export function Job({ view, job, pendingAction, offline, chrome, session = null }: JobProps) {
+  const disclosures = disclosuresFor(view, session, "job");
   const router = useRouter();
   const currentHeading = useRef<HTMLHeadingElement>(null);
   const summerHeading = useRef<HTMLHeadingElement>(null);
@@ -99,8 +108,12 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
         <Link href="/hjem" className={styles.back} aria-label={BACK_LABEL}>
           <Icon name="back" />
         </Link>
-        <h1 tabIndex={-1}>{JOB_TITLE}</h1>
+        <HeadingRow>
+          <h1 tabIndex={-1}>{JOB_TITLE}</h1>
+          <DisclosureInfo disclosures={disclosures} />
+        </HeadingRow>
       </div>
+      <DisclosureNote disclosures={disclosures} />
 
       {(chrome || stillTrying) && (
         <ChromeLine onRetry={stillTrying ? retryNow : undefined}>{chrome}</ChromeLine>

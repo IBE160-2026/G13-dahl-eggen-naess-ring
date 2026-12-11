@@ -29,7 +29,7 @@ from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.draws import DrawStore, moped_insurance_share_key, pengegave_key, store_key
 from app.shared.engine.facts import merged_facts
-from app.shared.engine.ledger import Balance, LedgerSection
+from app.shared.engine.ledger import Balance, LedgerSection, entry_id
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section, with_section
@@ -330,31 +330,77 @@ def test_the_bank_shows_the_value_falling_with_the_months() -> None:
 # --- the ending -----------------------------------------------------------------------------
 
 
-def test_the_ending_ranks_the_sale_by_its_value_with_a_money_line() -> None:
-    """AC 3: the sale's choice money is its value, and its line names a money difference."""
-    sold = _sold_in_40()
+def _ending(state: Any) -> dict[str, Any]:
     content = _content()
-    facts = merged_facts(sold, KERNEL)
     choices = ending_choices(
-        sold,
+        state,
         content.libraries["v1"],
         content.configs["v1"],
-        facts,
+        merged_facts(state, KERNEL),
         KERNEL.effects,
         "Ola",
         hollow=False,
     )
+    return {choice.id: choice for choice in choices}
+
+
+def test_the_ending_names_the_sale_as_a_sale_with_what_it_brought_in() -> None:
+    """AC 3 and the PR #400 review: the sale's choice money is its value, and the ending
+    titles it «Selge mopeden» (T-625), says what it brought in (T-627) and gives its own tip
+    (T-628), not the buy's «Egen moped»."""
+    sold = _sold_in_40()
     sale = section(sold, ChoicesSection).records[-1]
     assert section(sold, LedgerSection).choice_money[f"choice:{sale.seq}"] == 8_152
-    shown = {choice.id: choice for choice in choices}
-    entry = shown[f"choice:{sale.seq}"]
-    assert (entry.title, entry.amount) == ("Egen moped", 8_152)
-    assert entry.line.startswith("Hadde du latt være å ta «Egen moped», ville du hatt ")
-    assert entry.line.endswith(" mindre da du fylte 20.")
-    # The buy is ranked by what owning cost: the price, the insurance and the fuel.
-    buy = shown[_buy_cause(_owned_months()[0])]
+    entry = _ending(sold)[f"choice:{sale.seq}"]
+    assert (entry.title, entry.amount) == ("Selge mopeden", 8_152)
+    assert entry.line == (
+        f"Salget ga deg 8{NBSP}152{NBSP}kr, og etter det slapp du forsikring og bensin."
+    )
+    assert entry.tip == (
+        "Jo før du selger, jo mer får du igjen, fordi mopeden taper seg i verdi hvert år."
+    )
+
+
+def test_the_ending_gives_the_buy_no_grown_figure() -> None:
+    """The PR #400 review: the buy is ranked by what owning cost (the price, the insurance
+    and the fuel), but its line (T-626) has no figure, since growing that sum from the
+    buying month and leaving out the tickets the moped saved would overstate it."""
+    sold = _sold_in_40()
+    buy = _ending(sold)[_buy_cause(_owned_months()[0])]
+    assert buy.title == "Egen moped"
     assert buy.amount < -USED - 6_000
-    assert buy.line.endswith(" mer da du fylte 20.")
+    assert buy.line == (
+        "Uten mopeden hadde du sluppet kjøpet, forsikringen og bensinen, men tatt bussen og "
+        "betalt billetten selv fra du fylte 18."
+    )
+    assert buy.tip == "En moped taper seg i verdi for hvert år du har den."
+
+
+def test_hvorfor_names_the_buy_egen_moped_and_the_sale_selge_mopeden() -> None:
+    """The PR #400 review: «Hvorfor?» on the buy's entry names the item, on the sale's
+    entry the sale (T-625)."""
+    for state, text in ((_bought(), "«Egen moped»"), (_sold_in_40(), "«Selge mopeden»")):
+        entries = section(state, LedgerSection).entries
+        last = entry_id(_month(state), len(entries) - 1)
+        assert entries[-1].cause.startswith("choice:")
+        (explained,) = [e for e in _view(state).explain.entries if e.entry_id == last]
+        assert explained.lines[0].text.endswith(f"valgte du {text}."), explained.lines[0].text
+
+
+def test_forenklet_d8_from_the_buy_and_d9_from_the_first_running_cost() -> None:
+    """Story 9.3's triggers through the whole kernel: D8 on the bank from the buying month,
+    D9 once insurance is charged (month 40 here), neither after the sale's month."""
+
+    def moped_notes(state: Any) -> list[tuple[str, str]]:
+        notes = _view(state).explain.disclosures
+        return [(n.id, n.screen) for n in notes if n.id in {"D8", "D9"}]
+
+    assert moped_notes(_bought()) == [("D8", "bank")]
+    assert moped_notes(_owned_months()[0]) == [("D8", "bank"), ("D9", "bank")]
+    state = _sold_in_40()
+    while _month(state) < 41:
+        state = _next(state)
+    assert moped_notes(state) == []
 
 
 # --- the share draw -------------------------------------------------------------------------

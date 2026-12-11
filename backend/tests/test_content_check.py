@@ -147,6 +147,64 @@ def test_the_nickname_with_no_ending_passes(tree: Tree) -> None:
     assert run_content_check(tree.write(), EFFECTS).errors == []
 
 
+def _disclosure_text(tree: Tree, key: str) -> dict[str, object]:
+    """The tree's `disclosure` text with `key`."""
+    texts = tree.library["texts"].values()
+    return next(t for t in texts if (t["kind"], t["key"]) == ("disclosure", key))
+
+
+def test_a_disclosure_may_name_a_year_and_a_month(tree: Tree) -> None:
+    """Story 9.3 (AD-13): a disclosure names the real dates its figures come from."""
+    _disclosure_text(tree, "d2")["text"] = "Satsen er fra 1. april 2026."
+    assert run_content_check(tree.write(), EFFECTS).errors == []
+
+
+def test_a_disclosure_still_follows_the_other_text_rules(tree: Tree) -> None:
+    """Only the year and month rules skip a disclosure: an amount and a placeholder fail."""
+    item = _disclosure_text(tree, "d2")
+    item["text"] = "Det koster 500 kr i april 2026 for {nickname}."
+    item["placeholders"] = ["nickname"]
+    errors = run_content_check(tree.write(), EFFECTS).errors
+    where = f"library/v1/texts/{item['id']}.yaml"
+    assert errors == [
+        f"{where}: placeholders: kind 'disclosure' can't use {{nickname}} in 'd2' (allowed: none)",
+        f"{where}: text: game text can't write an amount ('500 kr'); "
+        "the engine writes amounts through a placeholder",
+    ]
+
+
+def test_another_kind_still_cant_name_a_year(tree: Tree) -> None:
+    tree.library["texts"]["T-001"]["text"] = "Hei, {nickname}, i 2026"
+    errors = run_content_check(tree.write(), EFFECTS).errors
+    assert [error.split(": ", 2)[1] for error in errors] == ["text"]
+
+
+def test_every_disclosure_must_be_in_exactly_one_group(tree: Tree) -> None:
+    """Story 9.3: «Om tallene» lists all 26, each once."""
+    groups = tree.library["lists"]["disclosure_groups"]
+    groups[0]["items"] = [item for item in groups[0]["items"] if item["id"] != "D3"]
+    groups[1]["items"].append({"id": "D20", "title": "Igjen"})
+    errors = run_content_check(tree.write(), EFFECTS).errors
+    assert errors == [
+        "library/v1/lists.yaml: disclosure_groups: 'D20' is listed 2 times",
+        "library/v1/lists.yaml: disclosure_groups: 'D3' isn't in any group",
+    ]
+
+
+def test_a_library_with_no_disclosure_groups_fails(tree: Tree) -> None:
+    del tree.library["lists"]["disclosure_groups"]
+    errors = run_content_check(tree.write(), EFFECTS).errors
+    assert len(errors) == 26
+    assert errors[0] == "library/v1/lists.yaml: disclosure_groups: 'D1' isn't in any group"
+
+
+def test_a_disclosure_id_outside_d1_d26_fails(tree: Tree) -> None:
+    tree.library["lists"]["disclosure_groups"][1]["items"].append({"id": "D27", "title": "Ny"})
+    errors = run_content_check(tree.write(), EFFECTS).errors
+    assert len(errors) == 1
+    assert errors[0].startswith("library/v1/lists.yaml: disclosure_groups[1].items[13].id: ")
+
+
 def test_events_per_year_count_only_drawable_events(tree: Tree) -> None:
     events = tree.library["events"]
     events["E-001"]["age"] = {"from": "16y0m", "to": "17y11m"}

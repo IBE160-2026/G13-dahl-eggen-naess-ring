@@ -1,0 +1,9 @@
+# «Forenklet» D14 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-663
+version: 1
+kind: disclosure
+key: d14
+placeholders: []
+text: "Tiden i spillet går bare når du spiller. Mens du er borte, kommer det ingen renter, regninger eller hendelser, uansett hvor lenge du er borte."

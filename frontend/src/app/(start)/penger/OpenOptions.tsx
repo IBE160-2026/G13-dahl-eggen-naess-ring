@@ -16,7 +16,10 @@
 // announced; any other answer (a refusal, a save the server gave up, a game changed on
 // another device) closes the sheet too, since its message is the chrome line. The sheet
 // stays mounted after the sale with the moped it was opened for, so it can close and hand
-// focus on. Hidden with no option, no moped row and no moped.
+// focus on. A sale that ends after the sheet was closed (offline it may be, while the sale
+// waits) moves focus only if it is still in the section, or was lost with the row the sale
+// removed: the player who has moved on keeps their place (PR #400 review). Hidden with no
+// option, no moped row and no moped.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { MopedSellSheet, OwnedMopedRow, type OwnedMoped } from "@/features/belongings/OwnedMoped";
@@ -61,6 +64,7 @@ export function OpenOptions({
 }: OpenOptionsProps) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
   const [confirming, setConfirming] = useState(false);
   // The moped the sheet was opened for: it stays mounted after the sale (the view's moped
   // is null by then), so it can close and hand focus on.
@@ -72,6 +76,13 @@ export function OpenOptions({
   function focusHeading() {
     if (heading.current?.isConnected) heading.current.focus();
     else onEmptied?.();
+  }
+
+  /** Whether focus is still the section's, or lost (on the body) with a row that left. */
+  function focusStillHere() {
+    const active = document.activeElement;
+    if (active === null || active === document.body) return true;
+    return card.current?.contains(active) ?? false;
   }
 
   function openConfirm(next: boolean) {
@@ -88,13 +99,16 @@ export function OpenOptions({
     }
   }
 
-  /** After the answer: the sheet closes and focus goes to the heading. */
+  /** After the answer: the sheet closes and focus goes to the heading. With the sheet
+   *  already closed, focus moves only if the player hasn't moved on. */
   function settle() {
     if (confirmingRef.current) {
       focusHeadingOnClose.current = true;
       openConfirm(false);
     } else {
-      requestAnimationFrame(focusHeading);
+      requestAnimationFrame(() => {
+        if (focusStillHere()) focusHeading();
+      });
     }
   }
 
@@ -125,7 +139,7 @@ export function OpenOptions({
   return (
     <>
       {shown && (
-        <section className={styles.card} aria-labelledby="bank-options">
+        <section ref={card} className={styles.card} aria-labelledby="bank-options">
           <h2 id="bank-options" ref={heading} tabIndex={-1} className={styles.heading}>
             {OPEN_OPTIONS_HEADING}
           </h2>

@@ -665,6 +665,103 @@
           }
         }
       }
+    },
+    "/api/disclosures/seen": {
+      "post": {
+        "tags": [
+          "disclosures"
+        ],
+        "summary": "Mark Seen",
+        "description": "Mark a «Forenklet» disclosure as seen for the account (FR-40). Idempotent.",
+        "operationId": "mark_seen_api_disclosures_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`: `disclosure_id` is missing, of another type or not one of `D1`-`D26`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disclosures": {
+      "get": {
+        "tags": [
+          "disclosures"
+        ],
+        "summary": "Get Disclosures",
+        "description": "«Om tallene»: all 26 disclosures from the shown playthrough's library (AD-13).",
+        "operationId": "get_disclosures_api_disclosures_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisclosurePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1208,6 +1305,28 @@
         "title": "CardOfferView",
         "description": "The card before it is taken: in the bank from 18, and under M-070 in its thread."
       },
+      "CardResultView": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeView"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "outcomes"
+        ],
+        "title": "CardResultView",
+        "description": "The card's lines for one result of the open month (surface 13, Story 7.2): paid\nwith the card, or the card declined and the accounts paid."
+      },
       "CardRowView": {
         "properties": {
           "label": {
@@ -1226,6 +1345,54 @@
         ],
         "title": "CardRowView",
         "description": "A key-value row of the card panel."
+      },
+      "CardUseView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "full_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Note"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "on",
+          "sub",
+          "full_note",
+          "locked_reason"
+        ],
+        "title": "CardUseView",
+        "description": "The switch «Bruk kortet» (UX-DR24, Story 7.2): where purchases go."
       },
       "CardView": {
         "properties": {
@@ -1324,6 +1491,16 @@
           },
           "extra": {
             "$ref": "#/components/schemas/ExtraPaymentView"
+          },
+          "use": {
+            "$ref": "#/components/schemas/CardUseView"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CardResultView"
+            },
+            "type": "array",
+            "title": "Results"
           }
         },
         "type": "object",
@@ -1343,7 +1520,9 @@
           "fixed_amount",
           "applies_text",
           "payment_locked_reason",
-          "extra"
+          "extra",
+          "use",
+          "results"
         ],
         "title": "CardView",
         "description": "The card panel (UX-DR24) once the card is taken."
@@ -1633,6 +1812,69 @@
         ],
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
+      },
+      "DisclosurePage": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DisclosurePageGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "DisclosurePage",
+        "description": "«Om tallene» (surface 27): every disclosure, grouped by theme."
+      },
+      "DisclosurePageGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DisclosurePageItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "items"
+        ],
+        "title": "DisclosurePageGroup",
+        "description": "One theme of «Om tallene», with its rows in order."
+      },
+      "DisclosurePageItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "title": "DisclosurePageItem",
+        "description": "One row of «Om tallene»: the D-number, its short title and its text."
       },
       "DroppedView": {
         "properties": {
@@ -2185,6 +2427,53 @@
         "title": "EverydayCostView",
         "description": "A running everyday cost an option started, with «Stopp» (Story 3.3)."
       },
+      "ExplainDisclosure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "plan",
+              "bank",
+              "job",
+              "recap",
+              "ending"
+            ],
+            "title": "Screen"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "seen": {
+            "type": "boolean",
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "screen",
+          "label",
+          "title",
+          "text",
+          "seen"
+        ],
+        "title": "ExplainDisclosure",
+        "description": "One active «Forenklet» disclosure (Story 9.3, UX-DR28)."
+      },
       "ExplainEntry": {
         "properties": {
           "entry_id": {
@@ -2325,16 +2614,24 @@
                 "type": "null"
               }
             ]
+          },
+          "disclosures": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainDisclosure"
+            },
+            "type": "array",
+            "title": "Disclosures"
           }
         },
         "type": "object",
         "required": [
           "results",
           "entries",
-          "event"
+          "event",
+          "disclosures"
         ],
         "title": "ExplainPart",
-        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."
+        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and\nthe disclosures on screen now (Story 9.3)."
       },
       "ExplainResult": {
         "properties": {
@@ -2613,6 +2910,7 @@
                 "repeat_plan": "#/components/schemas/RepeatPlanAction",
                 "sell_moped": "#/components/schemas/SellMopedAction",
                 "set_card_payment": "#/components/schemas/SetCardPaymentAction",
+                "set_card_use": "#/components/schemas/SetCardUseAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
@@ -2669,6 +2967,9 @@
               },
               {
                 "$ref": "#/components/schemas/SetCardPaymentAction"
+              },
+              {
+                "$ref": "#/components/schemas/SetCardUseAction"
               },
               {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
@@ -4983,6 +5284,21 @@
         "title": "SceneView",
         "description": "The mirror's text alternative and its Kalam marker (UX-DR7)."
       },
+      "SeenRequest": {
+        "properties": {
+          "disclosure_id": {
+            "type": "string",
+            "pattern": "^D([1-9]|1[0-9]|2[0-6])$",
+            "title": "Disclosure Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "disclosure_id"
+        ],
+        "title": "SeenRequest",
+        "description": "Required. Strict: a JSON `null`, another type or an id outside `D1`-`D26` is\n`422 invalid_input` with the field."
+      },
       "SellMopedAction": {
         "description": "Sell the moped owned now, for its resale value (FR-29).",
         "properties": {
@@ -5034,6 +5350,26 @@
           "payment"
         ],
         "title": "SetCardPaymentAction",
+        "type": "object"
+      },
+      "SetCardUseAction": {
+        "description": "Turn card use («Bruk kortet») on or off now.",
+        "properties": {
+          "type": {
+            "const": "set_card_use",
+            "title": "Type",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "on"
+        ],
+        "title": "SetCardUseAction",
         "type": "object"
       },
       "SetSpendingLevelAction": {

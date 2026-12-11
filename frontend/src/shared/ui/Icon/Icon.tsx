@@ -94,6 +94,13 @@ const PATHS = {
       <path d="M3 3v5h5M12 8v4l3 2" />
     </>
   ),
+  // The menu's «Om tallene» row (mockup `i-about`, Story 9.3).
+  about: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.6v.2" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

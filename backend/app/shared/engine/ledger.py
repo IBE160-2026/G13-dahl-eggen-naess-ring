@@ -17,7 +17,7 @@ part) from `FLOW_PARTS`:
   entry; it fills a
   negative current account's deficit too, so after a covered payment the current account
   is below 0 only when savings are 0, which `pay` checks. The BSU never pays. The card
-  (Epic 7) comes in front of these rows with its story.
+  comes in front of these rows for a card-payable item (Story 7.2, below).
 - `transfer` moves money between the player's own accounts.
 - `add_interest` adds interest earned to an account (Story 3.1).
 - `withdraw_all` empties an account into the current account (Story 3.2's BSU): the
@@ -27,6 +27,16 @@ part) from `FLOW_PARTS`:
   over its parts (FR-36, worked example 27c), and `pay(row="card")` is FR-45's row «Card
   bill» and «Extra card payment»: covered from savings first, never below 0, taken off the
   current account and the card as `internal/transfer` (`current → card`).
+- Story 7.2 makes the card a payment source (FR-45's card rows): a caller passes `card`
+  (`card_use(facts)`, from `credit`'s facts `card_use_on` and `card_limit`) to `pay` only
+  for a card-payable item. Rows `choice` and `always` then put the whole amount on the card
+  when it fits under the room left (`card_room`: the limit less what the card owes, worked
+  out live, so a second payment in the same step sees the first), else pay the row as
+  before with the entry marked `card_declined`; a purchase is never split. Row `current`
+  (spending, rule 16) puts what fits on the card and the rest on the current account. A
+  card purchase raises the card under the payment's cause, with its own flow class and
+  part (`out` counts when the purchase is made), entry `card → outside`.
+  `missing_for_choice` and `missing_in_order` answer with the card the same way.
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -78,7 +88,7 @@ not a refusal: it raises `LedgerError`. Only `pay(row="always")` may go below 0,
 only once savings are empty.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Literal, NamedTuple
 
@@ -176,6 +186,23 @@ class LedgerError(Exception):
     """A ledger call that can't happen in a correct engine (an overdraw, a bad flow)."""
 
 
+class CardUse(NamedTuple):
+    """The card as a payment source (Story 7.2): card use is on, with this limit in kroner.
+    Built from `credit`'s facts by `card_use`; a caller passes it to `pay` for a
+    card-payable item only."""
+
+    limit: int
+
+
+def card_use(facts: Mapping[str, object]) -> CardUse | None:
+    """The card as a payment source from the facts `card_use_on` and `card_limit`; None
+    while card use is off, with no card, or before `credit` provides the facts."""
+    limit = facts.get("card_limit")
+    if facts.get("card_use_on") is not True or not isinstance(limit, int) or limit <= 0:
+        return None
+    return CardUse(limit=limit)
+
+
 class Balance(BaseModel):
     """One account: its amount and the part of it each cause holds."""
 
@@ -201,6 +228,9 @@ class LedgerEntry(BaseModel):
     # in cause order, 0 kr shares left out; they sum to `amount`. Empty for any other
     # entry, and for one booked before the shares were kept.
     shares: dict[str, int] = {}
+    # Story 7.2: a card-payable payment made while card use was on that didn't fit under
+    # the card's room, so the accounts paid it whole (FR-26: «the card was declined»).
+    card_declined: bool = False
 
 
 def entry_id(month: int, index: int) -> str:
@@ -455,6 +485,25 @@ def receive[S: BaseModel](
     return with_section(state, booked)
 
 
+def card_room(state: BaseModel, card: CardUse | None) -> int:
+    """What the card can still take now (Story 7.2): its limit less what it owes, never
+    below 0 (interest can take the balance above the limit, rule 5); 0 without `card`."""
+    if card is None:
+        return 0
+    return max(card.limit - section(state, LedgerSection).card.amount, 0)
+
+
+def _on_card[S: BaseModel](
+    state: S, amount: int, cause: str, flow_class: FlowClass, part: str
+) -> S:
+    """`amount` bought on the card under `cause`: the card owes it, and the purchase leaves
+    to the outside now (its flow class and part, AD-9: a card purchase counts when made)."""
+    ledger = _ledger(state)
+    ledger = ledger.model_copy(update={"card": _added(ledger.card, amount, cause)})
+    booked = _booked(ledger, amount, cause, flow_class, part, source="card", target=None)
+    return with_section(state, booked)
+
+
 def pay[S: BaseModel](
     state: S,
     amount: int,
@@ -463,6 +512,7 @@ def pay[S: BaseModel](
     flow_class: FlowClass,
     part: str,
     row: PayRow = "current",
+    card: CardUse | None = None,
 ) -> S:
     """Money out of the current account, paid by `cause`, by FR-45's `row`.
 
@@ -477,11 +527,32 @@ def pay[S: BaseModel](
 
     `card` (Story 7.1) pays the card: only as `internal/transfer`, never more than it owes,
     covered and refused like `choice`, and the card is reduced by the same amount, its
-    parts in proportion."""
+    parts in proportion.
+
+    `card` (Story 7.2), given for a card-payable item while card use is on: `choice` and
+    `always` go whole on the card when `amount` fits under `card_room`, else they pay their
+    row with the entry marked `card_declined`; `current` puts what fits on the card and
+    the rest on the current account, never marked."""
     _checked(amount, flow_class, part)
     cause_order(cause)
     if row not in ("current", "choice", "always", "card"):
         raise LedgerError(f"{row!r} isn't a payment row")
+    declined = False
+    if card is not None:
+        if row == "card":
+            raise LedgerError("the card can't pay its own bill")
+        room = card_room(state, card)
+        if row == "current":
+            on_card = min(amount, room)
+            if on_card:
+                state = _on_card(state, on_card, cause, flow_class, part)
+            amount -= on_card
+            if not amount:
+                return state
+        elif amount <= room:
+            return _on_card(state, amount, cause, flow_class, part)
+        else:
+            declined = True
     if row == "card":
         if (flow_class, part) != ("internal", "transfer"):
             raise LedgerError("a card payment is internal/transfer")
@@ -505,6 +576,9 @@ def pay[S: BaseModel](
         target = "card"
     ledger = ledger.model_copy(update=update)
     booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=target)
+    if declined:
+        last = booked.entries[-1].model_copy(update={"card_declined": True})
+        booked = booked.model_copy(update={"entries": [*booked.entries[:-1], last]})
     if row in _COVERED_ROWS and booked.current.amount < 0 < booked.savings.amount:
         raise LedgerError("a covered payment left the current account below 0 with savings left")
     return with_section(state, booked)
@@ -532,16 +606,45 @@ def _covered[S: BaseModel](state: S, amount: int) -> S:
 
 
 def money_for_choices(state: BaseModel) -> int:
-    """What a choice can use (FR-45, #123): the current account plus savings, never
-    counted below 0. The BSU never counts; the card joins in Epic 7."""
+    """What the accounts give a choice (FR-45, #123): the current account plus savings,
+    never counted below 0. The BSU never counts. The card is never in it: the card bill
+    and an extra payment read this, and the card's own check for a card-payable item is in
+    `missing_for_choice` and `missing_in_order` (Story 7.2)."""
     ledger = section(state, LedgerSection)
     return max(ledger.current.amount + ledger.savings.amount, 0)
 
 
-def missing_for_choice(state: BaseModel, cost: int) -> int:
+def missing_for_choice(state: BaseModel, cost: int, *, card: CardUse | None = None) -> int:
     """What a choice costing `cost` lacks (FR-45, #123): 0 when it can be paid, else the
-    kroner for «Mangler … kr». The lock, the text and the refusal all read this."""
+    kroner for «Mangler … kr». The lock, the text and the refusal all read this. With
+    `card` (a card-payable item while card use is on, Story 7.2) it is also 0 when the
+    card takes the whole cost; else the accounts must cover it, as `pay` does."""
+    if card is not None and cost <= card_room(state, card):
+        return 0
     return max(cost - money_for_choices(state), 0)
+
+
+def missing_in_order(
+    state: BaseModel, items: Sequence[tuple[int, bool]], card: CardUse | None
+) -> list[int]:
+    """Each item's missing kroner when `(cost, card_payable)` items are paid one after the
+    other the way `pay` would (FR-45, FR-53, Story 7.2): a card-payable one on the card
+    when it fits whole under what is left of the room, else from what is left of the
+    accounts, else it is skipped and lacks the rest. 0 for one that can be paid (a free
+    one always can). The plan's «Mangler» and its place action read this one function."""
+    room = card_room(state, card)
+    money = money_for_choices(state)
+    missing: list[int] = []
+    for cost, card_payable in items:
+        if card is not None and card_payable and cost <= room:
+            room -= cost
+            missing.append(0)
+        elif cost <= money:
+            money -= cost
+            missing.append(0)
+        else:
+            missing.append(cost - money)
+    return missing
 
 
 def transfer[S: BaseModel](

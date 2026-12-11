@@ -319,7 +319,8 @@ def test_the_gift_sold_gets_its_value_and_the_ticket_comes_back() -> None:
 
 def test_the_ending_names_the_gift_egen_moped_and_counts_its_running_costs() -> None:
     """The gift's record is option 2 on `moped`: «Egen moped», ranked by its choice money,
-    the insurance and fuel charged under it."""
+    the insurance and fuel charged under it, with the gift's own line (T-698), which names no
+    purchase."""
     state = _kept()[0]
     content = _content()
     choices = ending_choices(
@@ -337,6 +338,7 @@ def test_the_ending_names_the_gift_egen_moped_and_counts_its_running_costs() -> 
     assert money == -charged
     entry = {choice.id: choice for choice in choices}[cause]
     assert entry.title == "Egen moped"
+    assert entry.line.startswith("Uten gavemopeden hadde du sluppet forsikringen og bensinen")
 
 
 # --- refusals ----------------------------------------------------------------------------------

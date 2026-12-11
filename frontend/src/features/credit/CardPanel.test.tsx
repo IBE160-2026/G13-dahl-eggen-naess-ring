@@ -85,7 +85,16 @@ const CARD: CardData = {
   applies_text: "Gjelder fra neste regning.",
   payment_locked_reason: null,
   extra: { range: range(1, 2960, 1), locked_reason: null },
+  use: {
+    label: "Bruk kortet",
+    on: false,
+    sub: "Kjøp betales fra kontoene dine.",
+    full_note: null,
+    locked_reason: null,
+  },
+  results: [],
 };
+const USE_ON = "Kjøp som kan betales med kort, går på kortet når det er plass under grensen.";
 
 const credit = (card: Partial<CardData> = {}): CreditPart => ({
   offer: null,
@@ -282,5 +291,102 @@ describe("the card panel", () => {
     expect(pay).toHaveAttribute("aria-disabled", "true");
     expect(pay).toHaveAccessibleDescription("Du skylder ingenting på kortet.");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("starts a new fixed amount at the engine's lowest value now, after the balance grew", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <CardPanel view={VIEW} credit={credit()} pendingAction={null} offline={false} />,
+    );
+    // Purchases on the card in the same visit raise the lowest fixed amount to 400 kr.
+    rerender(
+      <CardPanel
+        view={VIEW}
+        credit={credit({ fixed: range(400, 10000, 100) })}
+        pendingAction={null}
+        offline={false}
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: new RegExp(CARD.choices[2].title) }));
+    expect(screen.getByRole("textbox", { name: "Fast beløp hver måned" })).toHaveValue("400");
+  });
+
+  it("keeps the fixed amount in use when the card already pays one", () => {
+    showCard({
+      choices: CARD.choices.map((choice) => ({ ...choice, current: choice.mode === "fixed" })),
+      fixed_amount: 700,
+    });
+    expect(screen.getByRole("textbox", { name: "Fast beløp hver måned" })).toHaveValue("700");
+  });
+});
+
+describe("«Bruk kortet»", () => {
+  it("is a switch with the engine's sub line, sends the other state and keeps focus", async () => {
+    const user = userEvent.setup();
+    sendAction.mockResolvedValue("sent");
+    snapshot = {
+      refusal: null,
+      envelope: { state: { credit: credit({ use: { ...CARD.use, on: true, sub: USE_ON } }) } },
+    };
+    showCard();
+    const toggle = screen.getByRole("switch", { name: /Bruk kortet/ });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(CARD.use.sub);
+    await user.click(toggle);
+    expect(sendAction).toHaveBeenCalledWith({ type: "set_card_use", on: true }, VIEW);
+    expect(announce).toHaveBeenCalledWith(USE_ON);
+    expect(toggle).toHaveFocus();
+  });
+
+  it("turns card use off when it is on", async () => {
+    const user = userEvent.setup();
+    sendAction.mockResolvedValue("sent");
+    showCard({ use: { ...CARD.use, on: true, sub: USE_ON } });
+    const toggle = screen.getByRole("switch", { name: /Bruk kortet/ });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(sendAction).toHaveBeenCalledWith({ type: "set_card_use", on: false }, VIEW);
+  });
+
+  it("is locked with the engine's reason and sends nothing", async () => {
+    const user = userEvent.setup();
+    const reason = "Livet er ferdig, så du kan ikke gjøre endringer på kortet.";
+    showCard({ use: { ...CARD.use, locked_reason: reason } });
+    const toggle = screen.getByRole("switch", { name: /Bruk kortet/ });
+    expect(toggle).toHaveAttribute("aria-disabled", "true");
+    expect(toggle).toHaveAccessibleDescription(`${CARD.use.sub} ${reason}`);
+    await user.click(toggle);
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("is locked offline", async () => {
+    const user = userEvent.setup();
+    render(<CardPanel view={VIEW} credit={credit()} pendingAction={null} offline />);
+    await user.click(screen.getByRole("switch", { name: /Bruk kortet/ }));
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("shows the engine's note when the card has no room left and describes the switch", () => {
+    const note = "Kortet er fullt. Det tar ingen kjøp før du har betalt ned så det er plass.";
+    showCard({ use: { ...CARD.use, on: true, sub: USE_ON, full_note: note } });
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /Bruk kortet/ })).toHaveAccessibleDescription(
+      `${USE_ON} ${note}`,
+    );
+  });
+
+  it("announces the full note with the sub line when turned on with a full card", async () => {
+    const user = userEvent.setup();
+    const note = "Kortet er fullt. Det tar ingen kjøp før du har betalt ned så det er plass.";
+    sendAction.mockResolvedValue("sent");
+    snapshot = {
+      refusal: null,
+      envelope: {
+        state: { credit: credit({ use: { ...CARD.use, on: true, sub: USE_ON, full_note: note } }) },
+      },
+    };
+    showCard({ use: { ...CARD.use, full_note: note } });
+    await user.click(screen.getByRole("switch", { name: /Bruk kortet/ }));
+    expect(announce).toHaveBeenCalledWith(`${USE_ON} ${note}`);
   });
 });

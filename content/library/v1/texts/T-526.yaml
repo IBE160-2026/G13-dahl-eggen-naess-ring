@@ -1,0 +1,7 @@
+# «Hva gikk pengene til?»: the row title when the card declined an everyday cost this month (FR-26). (Story 7.2.) A draft the group may polish.
+id: T-526
+version: 1
+kind: credit
+key: summary.declined
+placeholders: []
+text: "Kortet ble avvist"

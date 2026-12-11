@@ -73,6 +73,12 @@ or after: `regular_take_months`). The pushed-out months are only reported
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
 right for every nickname the rules allow; texts say «du» or «din» instead.
+
+A disclosure (Story 9.3, FR-40) is a text of kind `disclosure`. It is the one game text
+exempt from the year and month-name rules, since it names the real dates the figures come
+from («satsene for 2026», «fra april til oktober», AD-13); every other rule holds.
+`disclosure_group_errors` is the library-level rule: `lists.yaml`'s `disclosure_groups`
+list each of `DISCLOSURE_IDS` exactly once, so «Om tallene» shows all 26.
 """
 
 import re
@@ -86,6 +92,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
+    DISCLOSURE_IDS,
     EXPENSE_CAUSES,
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
@@ -395,6 +402,8 @@ def _placeholder_name(token: str) -> str:
 
 def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
     listed = set(lists.placeholders) if lists is not None else set()
+    # A disclosure names real dates (Story 9.3, AD-13): only the year and month rules skip it.
+    dated = isinstance(model, TextItem) and model.kind == "disclosure"
     errors = []
     for where, text in game_texts(model):
         for token in PLACEHOLDER.findall(text):
@@ -418,6 +427,8 @@ def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
                 f"(«{genitive.group(0)}»); no ending reads right for every nickname, "
                 "so write «du» or «din» instead"
             )
+        if dated:
+            continue
         if YEAR.search(stripped):
             errors.append(
                 f"{where}: game text can't write a year (a number 1900-2099 counts as one); "
@@ -794,6 +805,20 @@ def missing_text_keys(texts: Mapping[str, TextItem]) -> list[str]:
         for key in keys
         if (kind, key) not in present
     ]
+
+
+def disclosure_group_errors(lists: Lists) -> list[str]:
+    """«Om tallene»'s groups list each of `DISCLOSURE_IDS` exactly once (Story 9.3)."""
+    listed = [item.id for group in lists.disclosure_groups for item in group.items]
+    errors = [
+        f"disclosure_groups: {id!r} is listed {listed.count(id)} times"
+        for id in sorted(set(listed), key=DISCLOSURE_IDS.index)
+        if listed.count(id) > 1
+    ]
+    errors += [
+        f"disclosure_groups: {id!r} isn't in any group" for id in DISCLOSURE_IDS if id not in listed
+    ]
+    return errors
 
 
 def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:

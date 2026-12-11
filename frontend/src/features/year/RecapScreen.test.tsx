@@ -65,3 +65,42 @@ describe("RecapScreen (surface 24)", () => {
     expect(screen.queryByRole("region", { name: "Neste" })).toBeNull();
   });
 });
+
+describe("RecapScreen, «Forenklet» (Story 9.3)", () => {
+  const item = HUB_VIEW.explain!.disclosures.find((d) => d.id === "D14")!;
+
+  it("shows D14 as a note under the lead when /hjem passes it, with no (i)", () => {
+    render(
+      <RecapScreen
+        view={HUB_VIEW}
+        recap={HUB_VIEW.year!.recap!}
+        onContinue={vi.fn()}
+        disclosures={{ screen: item.screen, note: item, seen: [] }}
+      />,
+    );
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveTextContent(item.text);
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D14 is behind the (i) beside the h1", () => {
+    render(
+      <RecapScreen
+        view={HUB_VIEW}
+        recap={HUB_VIEW.year!.recap!}
+        onContinue={vi.fn()}
+        disclosures={{ screen: item.screen, note: null, seen: [{ ...item, seen: true }] }}
+      />,
+    );
+    const h1 = screen.getByRole("heading", { level: 1 });
+    const info = screen.getByRole("button", { name: `Forenklet: ${item.title}` });
+    expect(info.parentElement).toBe(h1.parentElement);
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+  });
+
+  it("shows neither when left out", () => {
+    render(<RecapScreen view={HUB_VIEW} recap={HUB_VIEW.year!.recap!} onContinue={vi.fn()} />);
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+});

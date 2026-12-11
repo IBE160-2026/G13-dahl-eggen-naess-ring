@@ -157,3 +157,7 @@ export function invitationOverText(month: string): string {
 
 /** The name of the list of last month's activities a repeat couldn't place. */
 export const NOT_PLACED_LABEL = "Kom ikke med";
+
+/** «Om tallene» (surface 27, Story 9.3): the menu row, the route's title and its h1. */
+export const ABOUT_NUMBERS_TITLE = "Om tallene";
+export const ABOUT_NUMBERS_HREF = "/om-tallene";

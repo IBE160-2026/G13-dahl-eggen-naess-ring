@@ -1,0 +1,7 @@
+# Surface 17: a transaction the card paid (a purchase, a cost, an activity or spending), shown as a move with no sign, since no account paid it (FR-26). (Story 7.2.) A draft the group may polish.
+id: T-528
+version: 1
+kind: money
+key: entry.on_card
+placeholders: []
+text: "Betalt med kortet"
