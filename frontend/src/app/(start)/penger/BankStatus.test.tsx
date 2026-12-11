@@ -47,6 +47,7 @@ import {
   plain,
   withOption,
   withSpending,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 const NBSP = " ";
@@ -55,6 +56,8 @@ const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
+const markDisclosureSeen =
+  vi.fn<(body: { disclosure_id: string }) => Promise<{ kind: "ok"; data: undefined }>>();
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", async () => {
   const store = await import("@/shared/api/store");
@@ -73,6 +76,7 @@ vi.mock("@/shared/api/client", async () => {
     },
     fetchGame: () => sequenced(getGameAnswer()),
     postAction: (body: GameRequest) => sequenced(postAction(body)),
+    markDisclosureSeen: (body: { disclosure_id: string }) => markDisclosureSeen(body),
   };
 });
 
@@ -129,6 +133,7 @@ afterEach(() => {
   replace.mockReset();
   getGameAnswer.mockReset();
   postAction.mockReset();
+  markDisclosureSeen.mockReset();
   announce.mockReset();
 });
 
@@ -1697,5 +1702,33 @@ describe("/penger, the moped (Story 8.3)", () => {
     await user.click(sellButton());
     expect(sellButton()).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("/penger, «Forenklet» (Story 9.3)", () => {
+  it("«Skjønner» stores D6: the note goes and focus moves to the (i), with no refetch", async () => {
+    const user = userEvent.setup();
+    markDisclosureSeen.mockResolvedValue({ kind: "ok", data: undefined });
+    await showBank();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Skjønner" }));
+    expect(markDisclosureSeen).toHaveBeenCalledWith({ disclosure_id: "D6" });
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Forenklet: Alle satser" })).toHaveFocus();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows D6 (the rates) as a note under the h1 the first time", async () => {
+    await showBank();
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveAttribute("data-disclosure", "D6");
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D6 is behind the (i) beside the h1", async () => {
+    const h1 = await showBank(envelope(withSeenDisclosures(HUB_VIEW, ["D6"])));
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    const info = screen.getByRole("button", { name: "Forenklet: Alle satser" });
+    expect(info.parentElement).toBe(h1.parentElement);
   });
 });

@@ -1,0 +1,9 @@
+# «Forenklet» D20 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-669
+version: 1
+kind: disclosure
+key: d20
+placeholders: []
+text: "I spillet blir en betalingsavtale et nedbetalingslån over 12 måneder med samme rente som kortet, og kortet sperres til lånet er betalt. I virkeligheten avtaler du vilkårene med banken."

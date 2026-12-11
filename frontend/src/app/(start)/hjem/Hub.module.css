@@ -30,6 +30,11 @@
   margin-top: var(--space-5);
 }
 
+/* The «Forenklet» note after the month's section (Story 9.3). */
+.disclosure {
+  margin-top: var(--space-4);
+}
+
 /* The month's chips under the sentence (Story 3.1). */
 .chips {
   display: flex;

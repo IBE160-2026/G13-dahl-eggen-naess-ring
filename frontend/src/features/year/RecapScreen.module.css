@@ -6,8 +6,13 @@
   margin: 0 auto;
 }
 
-.heading {
+/* The h1 and its «Forenklet» (i) (Story 9.3): the row carries the space above. */
+.headingRow {
   margin-top: var(--space-4);
+}
+
+.heading {
+  margin-top: 0;
 }
 
 .lead {

@@ -1,7 +1,8 @@
-"""The `explain` slice's «Hvorfor?» (Story 9.1) and «Tidligere valg» (Story 9.2) on a stub
-kernel, row by row of the specs' matrices. The states are built with the kernel's own
-ledger, choice and result functions; the real kernel, played through the pipeline, is
-`backend/tests/test_explain.py`. A slice's tests never import another slice (AD-21)."""
+"""The `explain` slice's «Hvorfor?» (Story 9.1), «Tidligere valg» (Story 9.2) and «Forenklet»
+disclosures (Story 9.3) on a stub kernel, row by row of the specs' matrices. The states are
+built with the kernel's own ledger, choice and result functions; the real kernel, played
+through the pipeline, is `backend/tests/test_explain.py`. A slice's tests never import
+another slice (AD-21)."""
 
 import uuid
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import pytest
 
 from app.features.explain import contrib
+from app.features.explain.engine.disclosures import TRIGGERS, ExplainDisclosure
 from app.features.explain.engine.view import (
     ExplainLine,
     ExplainNote,
@@ -26,7 +28,8 @@ from app.shared.engine.ledger import LedgerSection, choice_cause, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.results import ResultLine, append_result
 from app.shared.engine.state import GameCore, new_state, section, with_section
-from app.shared.engine.view import view
+from app.shared.engine.view import HUB_SUMMARY, MonthSummaryRow, view
+from app.shared.engine.wellbeing import add as add_wellbeing
 from app.shared.tests.engine_fixtures import content_set, with_event
 
 INTEREST = system_cause("savings_interest")
@@ -174,7 +177,8 @@ def test_no_playthrough_no_part() -> None:
 def test_an_empty_month_has_no_explanation() -> None:
     state = _started()
     state = with_section(state, section(state, LedgerSection).model_copy(update={"entries": []}))
-    assert _explain(state) == ExplainPart(results=[], entries=[], event=None)
+    part = _explain(state)
+    assert (part.results, part.entries, part.event) == ([], [], None)
 
 
 def test_a_gift_result_names_the_choice_then_each_account_and_the_wellbeing() -> None:
@@ -650,3 +654,212 @@ def test_every_note_names_a_record_that_exists() -> None:
         for r in section(state, ChoicesSection).records
     }
     assert all(note.label == LABEL_EARLIER and note.text in sentences for note in notes)
+
+
+# --- «Forenklet» (Story 9.3) -----------------------------------------------------------------
+
+
+def _summary_row(vctx: Any) -> MonthSummaryRow | None:
+    return MonthSummaryRow(
+        id="money.spending", title="Hverdag", amount=-500, amount_text="−500 kr", meta=None
+    )
+
+
+def _disclosure_kernel(*, has_bsu: bool = False, bsu_closed: bool = False, summary: bool = False):
+    """The stub kernel with the BSU facts set and, when `summary`, one month-summary row."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("avatar_done", 11, lambda state: True)
+    builder.add_fact("gift_done", 12, lambda state: True)
+    builder.add_slice("money")
+    builder.add_fact("has_bsu", 20, lambda state: has_bsu)
+    builder.add_fact("bsu_closed", 21, lambda state: bsu_closed)
+    if summary:
+        builder.add_row(HUB_SUMMARY, 10, _summary_row)
+    builder.add_slice("explain")
+    contrib.contribute(builder)
+    return builder.build()
+
+
+def _disclosures(
+    state: Any, kernel: Kernel = KERNEL, seen: frozenset[str] = frozenset()
+) -> list[ExplainDisclosure]:
+    shown = view(
+        state,
+        content_set(),
+        kernel,
+        nickname="Ola",
+        start_versions=("v1", "v1"),
+        seen_disclosure_ids=seen,
+    )
+    part = shown.explain  # type: ignore[attr-defined]
+    assert isinstance(part, ExplainPart)
+    return part.disclosures
+
+
+def _ids(items: list[ExplainDisclosure]) -> list[str]:
+    return [item.id for item in items]
+
+
+def _status(state: Any, status: str) -> Any:
+    return with_section(state, section(state, GameCore).model_copy(update={"status": status}))
+
+
+def test_a_new_life_shows_the_first_sessions_disclosures_in_table_order() -> None:
+    items = _disclosures(_started())
+    assert [(item.id, item.screen) for item in items] == [
+        ("D17", "hub"),
+        ("D26", "plan"),
+        ("D6", "bank"),
+        ("D14", "recap"),
+    ]
+    first = items[0]
+    assert (first.label, first.title, first.text, first.seen) == (
+        "Forenklet",
+        "Tittel D17",
+        "Forenklet D17.",
+        False,
+    )
+
+
+def test_seen_comes_from_the_accounts_record() -> None:
+    items = _disclosures(_started(), seen=frozenset({"D26", "D4"}))
+    assert {item.id: item.seen for item in items} == {
+        "D17": False,
+        "D26": True,
+        "D6": False,
+        "D14": False,
+    }
+
+
+def test_no_playthrough_has_no_disclosures() -> None:
+    shown = view(
+        None,
+        content_set(),
+        KERNEL,
+        nickname="Ola",
+        start_versions=("v1", "v1"),
+        seen_disclosure_ids=frozenset({"D26"}),
+    )
+    assert shown.explain is None  # type: ignore[attr-defined]
+
+
+def test_the_month_summary_and_a_wellbeing_change_show_on_the_hub() -> None:
+    state = _started()
+    assert "D23" not in _ids(_disclosures(state))
+    assert "D23" in _ids(_disclosures(state, _disclosure_kernel(summary=True)))
+    assert "D16" not in _ids(_disclosures(state))
+    changed = add_wellbeing(state, "stress", 2, choice_cause(1))
+    hub = [item.id for item in _disclosures(changed, _disclosure_kernel(summary=True))]
+    assert hub[:3] == ["D17", "D23", "D16"]
+
+
+def test_a_wellbeing_total_of_zero_isnt_a_change() -> None:
+    state = add_wellbeing(_started(), "stress", 0, choice_cause(1))
+    assert "D16" not in _ids(_disclosures(state))
+
+
+def test_the_bsu_disclosures_follow_the_bsu() -> None:
+    state = _started()
+    assert not {"D24", "D3", "D22"} & set(_ids(_disclosures(state)))
+    opened = _ids(_disclosures(state, _disclosure_kernel(has_bsu=True)))
+    assert [id for id in opened if id in {"D24", "D3", "D22"}] == ["D24", "D3"]
+    book = section(state, LedgerSection)
+    with_money = with_section(state, book.model_copy(update={"bsu": ledger.Balance(amount=500)}))
+    deposited = _ids(_disclosures(with_money, _disclosure_kernel(has_bsu=True)))
+    assert [id for id in deposited if id in {"D24", "D3", "D22"}] == ["D24", "D3", "D22"]
+    closed = _ids(_disclosures(state, _disclosure_kernel(bsu_closed=True)))
+    assert [id for id in closed if id in {"D24", "D3", "D22"}] == ["D24", "D22"]
+
+
+def test_the_automatic_transfer_and_a_negative_balance_show_on_the_bank() -> None:
+    state = _started()
+    state = ledger.receive(state, 1000, cause=GIFT, flow_class="in", part="other")
+    state = ledger.transfer(
+        state,
+        1000,
+        source="current",
+        target="savings",
+        cause=TRANSFER,
+        flow_class="internal",
+        part="transfer",
+    )
+    assert not {"D18", "D19"} & set(_ids(_disclosures(state)))
+    covered = ledger.transfer(
+        state,
+        300,
+        source="savings",
+        target="current",
+        cause=system_cause("savings_cover"),
+        flow_class="internal",
+        part="transfer",
+    )
+    assert "D18" in _ids(_disclosures(covered))
+    book = section(state, LedgerSection)
+    minus = with_section(state, book.model_copy(update={"current": ledger.Balance(amount=-1)}))
+    assert "D19" in _ids(_disclosures(minus))
+
+
+def test_the_first_wage_and_tax_show_in_any_later_month() -> None:
+    state = _started()
+    assert not {"D25", "D1"} & set(_ids(_disclosures(state)))
+    paid = ledger.receive(state, 4000, cause=system_cause("wage"), flow_class="in", part="wage")
+    assert "D25" in _ids(_disclosures(paid))
+    assert "D1" not in _ids(_disclosures(paid))
+    # Closed, the wage still counts: the closed months' totals are read too.
+    later = _at(ledger.close_month(paid, 1), 2)
+    assert section(later, LedgerSection).totals == {}
+    assert "D25" in _ids(_disclosures(later))
+    taxed = ledger.pay(later, 300, cause=system_cause("tax"), flow_class="tax", part="tax")
+    bank = [item.id for item in _disclosures(taxed) if item.screen == "bank"]
+    assert bank == ["D6", "D25", "D1"]
+
+
+def test_the_jobs_disclosures_follow_the_unlock_table() -> None:
+    state = _started()
+    assert not {"D12", "D2", "D13"} & set(_ids(_disclosures(state)))
+    job = [item.id for item in _disclosures(_at(state, 3)) if item.screen == "job"]
+    assert job == ["D12", "D2"]
+    # The full-time job is offered in month 54, before it starts in 55.
+    job = [item.id for item in _disclosures(_at(state, 54)) if item.screen == "job"]
+    assert job == ["D12", "D2", "D13"]
+
+
+def test_the_licence_offer_and_the_card_follow_the_unlock_table() -> None:
+    state = _started()
+    assert not {"D10", "D11"} & set(_ids(_disclosures(state)))
+    # The moped licence is offered in month 13 (Story 8.2).
+    assert not {"D10", "D11"} & set(_ids(_disclosures(_at(state, 12))))
+    bank = [item.id for item in _disclosures(_at(state, 13)) if item.id in {"D10", "D11"}]
+    assert bank == ["D10"]
+    # The card opens in month 37 (Story 7.1), before its offer message in 39.
+    assert "D11" not in _ids(_disclosures(_at(state, 36)))
+    opened = [item for item in _disclosures(_at(state, 37)) if item.id in {"D10", "D11"}]
+    assert [(item.id, item.screen) for item in opened] == [("D10", "bank"), ("D11", "bank")]
+
+
+def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> None:
+    state = _status(_started(), "completed")
+    ids = _ids(_disclosures(state))
+    assert "D15" in ids
+    assert not {"D17", "D26"} & set(ids)
+    ended = _ids(_disclosures(_status(_started(), "ended")))
+    assert "D15" not in ended
+
+
+def test_the_trigger_table_lists_each_disclosure_once_on_one_of_six_screens() -> None:
+    ids = [id for id, _, _ in TRIGGERS]
+    assert len(ids) == len(set(ids))
+    assert {screen for _, screen, _ in TRIGGERS} == {
+        "hub",
+        "plan",
+        "bank",
+        "job",
+        "recap",
+        "ending",
+    }
+    # Later stories of Epics 7 and 8 add these with their mechanisms (8.3: D8 and D9).
+    later = {"D4", "D5", "D7", "D8", "D9", "D20", "D21"}
+    assert not later & set(ids)
+    assert len(ids) + len(later) == 26
