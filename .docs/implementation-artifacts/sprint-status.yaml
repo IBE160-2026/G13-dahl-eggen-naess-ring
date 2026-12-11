@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 11:09
+last_updated: 12-11-2026 14:28
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -87,23 +87,23 @@ development_status:
   5-5-meet-follow-ups-to-my-earlier-choices: done
   epic-5-retrospective: done
 
-  epic-6: in-progress
+  epic-6: done
   6-1-plan-my-free-evenings: done
   6-2-live-my-planned-activities-when-the-month-ends: done
   6-3-get-a-job-and-earn-a-wage: done
   6-4-work-a-summer-job: done
   6-5-pay-tax-on-my-wages: done
-  6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts: review
-  6-7-take-one-off-shifts: review
+  6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts: done
+  6-7-take-one-off-shifts: done
   epic-6-retrospective: optional
 
   epic-7: in-progress
-  7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: review
-  7-2-use-the-card-for-purchases: review
+  7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: done
+  7-2-use-the-card-for-purchases: done
   7-3-take-a-consumer-loan: backlog
-  7-4-ask-my-family-for-help: review
+  7-4-ask-my-family-for-help: done
   7-5-know-before-i-continue-whether-a-crisis-is-coming: backlog
-  7-6-get-a-card-warning: review
+  7-6-get-a-card-warning: done
   7-7-get-through-a-crisis-month: backlog
   7-8-split-my-card-debt-into-a-payment-plan: backlog
   epic-7-retrospective: optional
