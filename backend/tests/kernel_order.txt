@@ -39,6 +39,7 @@ action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
 action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
+action place_shift owner=work plan_action app.features.work.engine.shifts.apply_place_shift
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
 action remove_activity owner=work plan_action app.features.work.engine.plan.apply_remove_activity
 action repeat_plan owner=work plan_action app.features.work.engine.plan.apply_repeat_plan
@@ -116,6 +117,7 @@ effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
 month_step income order=10 owner=work app.features.work.engine.income.apply_income
 month_step income order=20 owner=work app.features.work.engine.offers.apply_employer_offers
+month_step income order=30 owner=work app.features.work.engine.shifts.apply_one_off_shifts
 month open slot tax
 month_step tax order=10 owner=work app.features.work.engine.tax.apply_tax
 month open slot fixed_costs

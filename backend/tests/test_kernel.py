@@ -26,6 +26,7 @@ from app.features.phone.engine.options import option_state
 from app.features.work.engine.section import (
     ExtraShifts,
     Job,
+    ShiftOffer,
     WageRecord,
     WorkOffer,
     WorkSection,
@@ -212,6 +213,11 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         {"type": "answer_work_offer", "offer": "hours", "answer": "yes"},
     ),
     "end_extra_shifts": ([LOOK, PC, TAKE_PART_TIME], {"type": "end_extra_shifts"}),
+    # Story 6.7: placing a prepared one-off shift with a prepared job running in month 1.
+    "place_shift": (
+        [LOOK, PC],
+        {"type": "place_shift", "shift": "evening_shift", "plan_version": 0},
+    ),
     # Story 7.1: the card in month 37 with a steady wage, and a payment change and an
     # extra payment on a card that owes 1 000 kr (`PREPARED_STATE`).
     "take_card": ([LOOK, PC], {"type": "take_card", "payment": {"mode": "full"}}),
@@ -259,6 +265,13 @@ SHIFTS = ExtraShifts(start_month=4, end_month=6, hours=Decimal(2), offered_month
 PREPARED_WORK = {
     "answer_work_offer": {"offers": (HOURS_OFFER,)},
     "end_extra_shifts": {"extra_shifts": (SHIFTS,)},
+    # Story 6.7: a job running in month 1 and a shift offered then.
+    "place_shift": {
+        "jobs": (
+            Job(option="part_time_job", weekly_hours=Decimal(10), start_month=1, choice_seq=0),
+        ),
+        "shift_offers": (ShiftOffer(month=1, shift="evening_shift", hours=Decimal(4)),),
+    },
 }
 # The content a member needs beyond the fixtures': an open option to take (Story 5.4), and
 # the moped's item with no condition, so no licence is needed (Story 8.3).

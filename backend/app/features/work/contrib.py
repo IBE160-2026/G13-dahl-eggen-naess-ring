@@ -29,6 +29,12 @@ Story 6.6 adds hours requests, the employer's offers and extra shifts: the actio
 step `employer_offers` (20 in the `income` slot, after the income step, before the
 selection step), two message proposers (31 the answer to an hours request, 32 the extra
 shifts, after `phone`'s offers at 30) and the effect handler `extra_shifts`. No new fact.
+
+Story 6.7 adds one-off shifts: the plan action `place_shift` (`plan_action=True`) and the
+month step `one_off_shifts` (30 in the `income` slot, after `employer_offers`), which draws
+the month's shifts. The income step pays them the month after. No new fact or proposer:
+the shifts are the `work` slice's own draw (AD-6), so fact orders 73-79 and message
+proposer orders 33-39 stay free.
 """
 
 from app.features.work.engine.facts import (
@@ -79,6 +85,11 @@ from app.features.work.engine.plan_view import (
     build_plan_row,
 )
 from app.features.work.engine.section import WorkSection
+from app.features.work.engine.shifts import (
+    PlaceShiftAction,
+    apply_one_off_shifts,
+    apply_place_shift,
+)
 from app.features.work.engine.tax import apply_tax
 from app.features.work.engine.view import (
     JobPart,
@@ -118,6 +129,8 @@ EVENINGS_ROW_ORDER = 40
 EMPLOYER_OFFERS_ORDER = 20
 HOURS_ANSWER_PROPOSER_ORDER = 31
 EXTRA_SHIFTS_PROPOSER_ORDER = 32
+# Story 6.7: one-off shifts.
+ONE_OFF_SHIFTS_ORDER = 30
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -133,11 +146,15 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(
         RepeatPlanAction, apply_repeat_plan, starts_next_month=False, plan_action=True
     )
+    builder.add_action(
+        PlaceShiftAction, apply_place_shift, starts_next_month=False, plan_action=True
+    )
     builder.add_action(AskHoursAction, apply_ask_hours, starts_next_month=True)
     builder.add_action(AnswerWorkOfferAction, apply_answer_work_offer, starts_next_month=True)
     builder.add_action(EndExtraShiftsAction, apply_end_extra_shifts, starts_next_month=True)
     builder.add_month_step("income", INCOME_ORDER, apply_income)
     builder.add_month_step("income", EMPLOYER_OFFERS_ORDER, apply_employer_offers)
+    builder.add_month_step("income", ONE_OFF_SHIFTS_ORDER, apply_one_off_shifts)
     builder.add_selection_proposer("message", HOURS_ANSWER_PROPOSER_ORDER, propose_hours_answer)
     builder.add_selection_proposer("message", EXTRA_SHIFTS_PROPOSER_ORDER, propose_extra_shifts)
     builder.add_effect_handler(

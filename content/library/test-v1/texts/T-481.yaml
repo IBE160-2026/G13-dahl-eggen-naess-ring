@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the short label of an interest share for the system cause
+# `one_off_shift`: the part of savings that came from one-off shifts. (Story 6.7.) A draft
+# the group may polish.
+id: T-481
+version: 1
+kind: explain
+key: share.one_off_shift
+placeholders: []
+text: "Enkeltvakter"

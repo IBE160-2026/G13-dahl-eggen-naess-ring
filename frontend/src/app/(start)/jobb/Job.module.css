@@ -133,3 +133,53 @@
 .next {
   color: var(--color-ink-muted);
 }
+
+/* Story 6.7: this month's one-off shifts (DESIGN «One-off shift row»): name and «4 t · +546
+   kr lønn i desember» on the left, a small secondary «Til planen» or the chip «I planen»
+   on the right, a hairline between rows. */
+.shifts {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.shift:last-child {
+  border-bottom: 0;
+}
+
+.toPlan {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-button-family);
+  font-size: 15px;
+  font-weight: var(--font-button-weight);
+  text-decoration: none;
+}
+
+.inPlan {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-paper);
+  font-weight: 700;
+  font-size: 14px;
+}

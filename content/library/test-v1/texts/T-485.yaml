@@ -1,0 +1,8 @@
+# Surfaces 15 and 16: the name of the one-off shift `campaign_shift` (FR-47). (Story 6.7.)
+# A draft the group may polish.
+id: T-485
+version: 1
+kind: work
+key: shift.campaign_shift
+placeholders: []
+text: "Kampanjevakt"

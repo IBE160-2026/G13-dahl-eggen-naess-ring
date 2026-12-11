@@ -114,6 +114,13 @@ def extra_shift_month_key() -> str:
     return "extra_shifts:month"
 
 
+def one_off_shift_key(slot: int) -> str:
+    """The `work` slice's draw of the one-off shift in the month's `slot` (0 first) among
+    the shifts offered at the player's age not drawn yet, sorted by id (Story 6.7, FR-47):
+    one key per slot, so the draws are without replacement; the draw stores the index."""
+    return f"one_off_shift:{slot}"
+
+
 def moped_insurance_share_key() -> str:
     """The `belongings` slice's draw of whether the parents pay part of the moped insurance
     (rule 14), among 10 000 outcomes, stored at the month the player gets the first moped;

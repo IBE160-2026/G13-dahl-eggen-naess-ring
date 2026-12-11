@@ -1,0 +1,9 @@
+# «Hvorfor?» (surface 14): the rule text for the pay of one-off shifts, paid with the wage
+# the month after the shifts were worked (FR-47, rules 1 and 10). (Story 6.7.) A draft the
+# group may polish.
+id: T-480
+version: 1
+kind: explain
+key: system.one_off_shift
+placeholders: []
+text: "Lønna for enkeltvaktene du tok forrige måned: timene ganger timelønna for alderen din den måneden du jobbet. Den kommer sammen med lønna måneden etter."

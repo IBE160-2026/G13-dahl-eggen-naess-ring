@@ -3213,6 +3213,7 @@
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "pay_card": "#/components/schemas/PayCardAction",
                 "place_activity": "#/components/schemas/PlaceActivityAction",
+                "place_shift": "#/components/schemas/PlaceShiftAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
                 "remove_activity": "#/components/schemas/RemoveActivityAction",
                 "repeat_plan": "#/components/schemas/RepeatPlanAction",
@@ -3272,6 +3273,9 @@
               },
               {
                 "$ref": "#/components/schemas/PlaceActivityAction"
+              },
+              {
+                "$ref": "#/components/schemas/PlaceShiftAction"
               },
               {
                 "$ref": "#/components/schemas/QuitJobAction"
@@ -3896,6 +3900,16 @@
           "dot": {
             "type": "boolean",
             "title": "Dot"
+          },
+          "shifts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobShiftsView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3953,6 +3967,57 @@
         ],
         "title": "JobPreviewView",
         "description": "What next month is like with a change (FR-47): kroner left after spending each\nmonth, next month's free evenings, and a warning when its free time is low."
+      },
+      "JobShiftView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "placed": {
+            "type": "boolean",
+            "title": "Placed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "meta",
+          "placed"
+        ],
+        "title": "JobShiftView",
+        "description": "One of this month's one-off shifts in the job view (Story 6.7)."
+      },
+      "JobShiftsView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JobShiftView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "items"
+        ],
+        "title": "JobShiftsView",
+        "description": "This month's one-off shifts (FR-47, FR-56, Story 6.7)."
       },
       "LifeGoalCardView": {
         "properties": {
@@ -4843,6 +4908,43 @@
         "title": "PlaceActivityAction",
         "type": "object"
       },
+      "PlaceShiftAction": {
+        "description": "Place this month's one-off shift `shift` on evening `slot` (1-based), or on the first\nfree one without it.",
+        "properties": {
+          "type": {
+            "const": "place_shift",
+            "title": "Type",
+            "type": "string"
+          },
+          "shift": {
+            "title": "Shift",
+            "type": "string"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Slot"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "shift",
+          "plan_version"
+        ],
+        "title": "PlaceShiftAction",
+        "type": "object"
+      },
       "PlanActivityView": {
         "properties": {
           "id": {
@@ -4956,6 +5058,17 @@
               }
             ],
             "title": "Warning"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
           }
         },
         "type": "object",
@@ -5056,6 +5169,14 @@
             "type": "array",
             "title": "Dropped",
             "default": []
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/PlanShiftView"
+            },
+            "type": "array",
+            "title": "Shifts",
+            "default": []
           }
         },
         "type": "object",
@@ -5075,6 +5196,52 @@
         ],
         "title": "PlanPart",
         "description": "The month plan (surface 15)."
+      },
+      "PlanShiftView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "pay": {
+            "type": "integer",
+            "title": "Pay"
+          },
+          "placed": {
+            "type": "boolean",
+            "title": "Placed"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "meta",
+          "pay",
+          "placed",
+          "locked_reason"
+        ],
+        "title": "PlanShiftView",
+        "description": "One of this month's one-off shifts in the Jobb filter (FR-47, Story 6.7)."
       },
       "PlayerView": {
         "properties": {

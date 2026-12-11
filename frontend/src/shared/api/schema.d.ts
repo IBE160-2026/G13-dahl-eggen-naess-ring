@@ -1238,7 +1238,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1447,6 +1447,7 @@ export interface components {
             employer_offers: components["schemas"]["WorkOfferView"][];
             /** Dot */
             dot: boolean;
+            shifts?: components["schemas"]["JobShiftsView"] | null;
         };
         /**
          * JobPreviewView
@@ -1464,6 +1465,30 @@ export interface components {
             evenings_text: string;
             /** Warning */
             warning: string | null;
+        };
+        /**
+         * JobShiftView
+         * @description One of this month's one-off shifts in the job view (Story 6.7).
+         */
+        JobShiftView: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Meta */
+            meta: string;
+            /** Placed */
+            placed: boolean;
+        };
+        /**
+         * JobShiftsView
+         * @description This month's one-off shifts (FR-47, FR-56, Story 6.7).
+         */
+        JobShiftsView: {
+            /** Heading */
+            heading: string;
+            /** Items */
+            items: components["schemas"]["JobShiftView"][];
         };
         /**
          * LifeGoalCardView
@@ -1818,6 +1843,27 @@ export interface components {
             plan_version: number;
         };
         /**
+         * PlaceShiftAction
+         * @description Place this month's one-off shift `shift` on evening `slot` (1-based), or on the first
+         *     free one without it.
+         */
+        PlaceShiftAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "place_shift";
+            /** Shift */
+            shift: string;
+            /**
+             * Slot
+             * @default null
+             */
+            slot: number | null;
+            /** Plan Version */
+            plan_version: number;
+        };
+        /**
          * PlanActivityView
          * @description A basic activity the player can place this month (FR-53).
          */
@@ -1858,6 +1904,8 @@ export interface components {
             meta: string | null;
             /** Warning */
             warning?: string | null;
+            /** Shift */
+            shift?: string | null;
         };
         /**
          * PlanPart
@@ -1893,6 +1941,29 @@ export interface components {
              * @default []
              */
             dropped: components["schemas"]["DroppedView"][];
+            /**
+             * Shifts
+             * @default []
+             */
+            shifts: components["schemas"]["PlanShiftView"][];
+        };
+        /**
+         * PlanShiftView
+         * @description One of this month's one-off shifts in the Jobb filter (FR-47, Story 6.7).
+         */
+        PlanShiftView: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Meta */
+            meta: string;
+            /** Pay */
+            pay: number;
+            /** Placed */
+            placed: boolean;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /** PlayerView */
         PlayerView: {

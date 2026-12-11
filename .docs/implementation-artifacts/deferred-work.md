@@ -532,3 +532,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
   summary: The ending's line for a moped bought has no kroner figure (T-626). The exact figure is the price grown from the buying month plus each month's insurance and fuel grown from the month paid, less each month's ticket the moped saved from 18, grown from its month. The buy's rank still uses AD-9's choice money, which leaves the saved tickets out.
   evidence: PR #400 review, 2026-12-11: the first version grew the whole choice money from the buying month and ignored the tickets (about 11 750 kr of running costs grown from month 13, about 10 000 kr of tickets left out, for a moped kept 13-60). The ledger keeps only the sum per cause, and year can't import `belongings`' or `money`'s rules; building it needs a fact with the moped's owned months and monthly cost (or a shared pure rule), then a `run_diff`-like walk. The sale's own name, line and tip were fixed in the same review (T-625, T-627, T-628).
+- source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
+  summary: A placed one-off shift writes no choice record, so its pay is booked under the system cause `one_off_shift`, not the shift's own `choice:<seq>` (spine AD-9 lists placed one-off shifts among the choices). A choice record of its own needs a kind that `explain` and `year` can name (`option_name`, `library.event()` read event and option records), outside the `work` slice; the same holds for Story 6.6's hours and extra-shift answers.
+  evidence: Spec 6.7 Design Notes; epics Story 6.7 «linked to the shift as its cause».
+- source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
+  summary: The one-off shifts are config rows (`id`, `hours`, `from_age`, `to_age`) with names as `work` texts, not `library/shifts/` items: no version, flags, source per shift or short description (PRD addendum «One-off shift schema»). A library folder needs the shared content loader and check.
+  evidence: Spec 6.7 Design Notes; PRD addendum note of 2026-12-11.
+- source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
+  summary: Shift names (T-482-T-485), the explain texts (T-480, T-481), the view lines («Vakter du kan ta i <måned>», «For mange timer: …») and the shift lengths and count per month are drafts and tuning values for the group; T-486-T-489 stay reserved on #294, unused.
+  evidence: Spec 6.7 «Texts».

@@ -34,9 +34,16 @@
 //
 // Story 9.3: «Forenklet» D26 (the evenings) as a note under the summary the first time, then
 // behind the (i) beside the h1 (`disclosuresFor`, `DisclosureNote`, `DisclosureInfo`).
+//
+// Story 6.7 (FR-47, FR-52): the Jobb filter lists this month's one-off shifts (the engine's
+// `plan.shifts`), each with its name, «6,5 t · +906 kr lønn i januar» and «+ Legg til»
+// (`place_shift`), the check once placed, or the engine's lock; with none it says there is
+// no job yet, or no shifts this month. A shift's evening is filled like an activity's (its
+// name, hours and pay) with the round × (`remove_activity`). /plan#jobb (from /jobb's «Til
+// planen») opens with Jobb pressed.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import type { GameAction, PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
@@ -77,7 +84,17 @@ export const EVENINGS_LABEL = "Kveldene";
 
 type PlanPart = NonNullable<PlayerView["plan"]>;
 type ActivityView = PlanPart["activities"][number];
+type ShiftView = PlanPart["shifts"][number];
+/** What the add list places: an activity or a one-off shift (Story 6.7). */
+type Placeable = { kind: "activity"; id: string } | { kind: "shift"; id: string };
 type Filter = "leisure" | "work";
+
+function subscribeToHash(changed: () => void): () => void {
+  window.addEventListener("hashchange", changed);
+  return () => window.removeEventListener("hashchange", changed);
+}
+const readHash = () => window.location.hash;
+const noHash = () => "";
 
 /** The id of the turn lock's line, which every locked control points at. */
 const LOCK_ID = "plan-lock";
@@ -108,7 +125,13 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
   const root = useRef<HTMLDivElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef<(() => boolean) | null>(null);
-  const [filter, setFilter] = useState<Filter>("leisure");
+  // /plan#jobb (from /jobb's «Til planen», Story 6.7) opens with the Jobb filter pressed
+  // until the player picks one. The hash is read as an external store: after a client
+  // navigation the router writes the new URL in the commit, after this first render, and
+  // React reads the hash again then.
+  const hash = useSyncExternalStore(subscribeToHash, readHash, noHash);
+  const [chosen, setFilter] = useState<Filter | null>(null);
+  const filter: Filter = chosen ?? (hash === "#jobb" ? "work" : "leisure");
   const [sheetSlot, setSheetSlot] = useState<number | null>(null);
   // Bumped when a focus target is set: the new view may already be on screen by then.
   const [focusTick, setFocusTick] = useState(0);
@@ -119,7 +142,9 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
   // The sheet is open only while its evening is empty: a newer view that filled it (another
   // device, or the place itself) closes it (PR #379).
   const sheetEvening =
-    plan.evenings.find((evening) => evening.slot === sheetSlot && !evening.activity) ?? null;
+    plan.evenings.find(
+      (evening) => evening.slot === sheetSlot && !evening.activity && !evening.shift,
+    ) ?? null;
 
   // Focus after a change, once the new view (and the sheet's close, a child's effect that
   // runs first) is on screen. It waits until its target is there.
@@ -148,19 +173,20 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
     return outcome === "sent";
   }
 
-  async function place(activity: string, slot: number | null) {
+  async function place(item: Placeable, slot: number | null) {
     if (saving || offline || turnLock) return;
-    const sent = await send({
-      type: "place_activity",
-      activity,
-      slot,
-      plan_version: view.plan_version,
-    });
+    const action: GameAction =
+      item.kind === "shift"
+        ? { type: "place_shift", shift: item.id, slot, plan_version: view.plan_version }
+        : { type: "place_activity", activity: item.id, slot, plan_version: view.plan_version };
+    const sent = await send(action);
     if (!sent) return;
-    const evening = latestPlan()?.evenings.find((e) => e.activity === activity);
+    const filled = (e: PlanPart["evenings"][number]) =>
+      item.kind === "shift" ? e.shift === item.id : e.activity === item.id;
+    const evening = latestPlan()?.evenings.find(filled);
     if (evening) announce(activityPlacedMessage(evening.title, evening.label));
     focusWhenShown(() => {
-      const row = eveningRow(`[data-activity="${activity}"]`);
+      const row = eveningRow(`[data-${item.kind}="${item.id}"]`);
       row?.focus();
       return row !== null;
     });
@@ -186,7 +212,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
     if (!sent) return;
     const next = latestPlan();
     if (next) {
-      const filled = (p: PlanPart) => p.evenings.filter((e) => e.activity).length;
+      const filled = (p: PlanPart) => p.evenings.filter((e) => e.activity || e.shift).length;
       announce(
         repeatedMessage(
           next.summary,
@@ -233,7 +259,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
         <div className={styles.evenings}>
           <ul className={styles.slots} aria-label={EVENINGS_LABEL}>
             {plan.evenings.map((evening) => {
-              if (evening.activity) {
+              if (evening.activity || evening.shift) {
                 const removing =
                   pending?.type === "remove_activity" && pending.slot === evening.slot;
                 return (
@@ -242,7 +268,8 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
                     className={`${styles.slot} ${styles.filled}`}
                     tabIndex={-1}
                     data-slot={evening.slot}
-                    data-activity={evening.activity}
+                    data-activity={evening.activity ?? undefined}
+                    data-shift={evening.shift ?? undefined}
                   >
                     <span className={styles.label}>{evening.label}</span>
                     <span className={styles.slotText}>
@@ -354,7 +381,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
             onFilter={setFilter}
             pendingAction={pendingAction}
             offline={offline}
-            onPlace={(activity) => void place(activity, null)}
+            onPlace={(item) => void place(item, null)}
           />
         </section>
       </div>
@@ -364,9 +391,13 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
         onClose={() => setSheetSlot(null)}
         title={sheetEvening?.label ?? ""}
         lockedBy={
-          pending?.type === "place_activity" && !offline
-            ? `plan-sheet-add-${pending.activity}`
-            : undefined
+          offline
+            ? undefined
+            : pending?.type === "place_activity"
+              ? `plan-sheet-add-${pending.activity}`
+              : pending?.type === "place_shift"
+                ? `plan-sheet-shift-add-${pending.shift}`
+                : undefined
         }
       >
         {sheetEvening && (
@@ -378,7 +409,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome, session = nul
             onFilter={setFilter}
             pendingAction={pendingAction}
             offline={offline}
-            onPlace={(activity) => void place(activity, sheetEvening.slot)}
+            onPlace={(item) => void place(item, sheetEvening.slot)}
           />
         )}
       </Sheet>
@@ -394,11 +425,12 @@ type AddListProps = {
   onFilter: (filter: Filter) => void;
   pendingAction: PendingAction | null;
   offline: boolean;
-  onPlace: (activity: string) => void;
+  onPlace: (item: Placeable) => void;
 };
 
-/** The add list (EXPERIENCE «Add list»): the two filters, then the activities or the Jobb
- *  line. The same list beside the evenings and in the sheet. */
+/** The add list (EXPERIENCE «Add list»): the two filters, then the activities, or this
+ *  month's one-off shifts or the Jobb line. The same list beside the evenings and in the
+ *  sheet. */
 function AddList({
   idPrefix,
   view,
@@ -442,6 +474,20 @@ function AddList({
             />
           ))}
         </ul>
+      ) : plan.shifts.length > 0 ? (
+        <ul className={styles.activities}>
+          {plan.shifts.map((shift) => (
+            <ActivityRow
+              key={shift.id}
+              idPrefix={`${idPrefix}-shift`}
+              activity={shift}
+              kind="shift"
+              pendingAction={pendingAction}
+              offline={offline}
+              onPlace={onPlace}
+            />
+          ))}
+        </ul>
       ) : (
         <p className={styles.none}>{view.job?.current ? NO_SHIFTS : NO_JOB_YET}</p>
       )}
@@ -451,18 +497,33 @@ function AddList({
 
 type ActivityRowProps = {
   idPrefix: string;
-  activity: ActivityView;
+  /** An activity, or a one-off shift (`kind` "shift", Story 6.7), which has no kind,
+   *  description or invitation. */
+  activity: ActivityView | ShiftView;
+  kind?: Placeable["kind"];
   pendingAction: PendingAction | null;
   offline: boolean;
-  onPlace: (activity: string) => void;
+  onPlace: (item: Placeable) => void;
 };
 
-function ActivityRow({ idPrefix, activity, pendingAction, offline, onPlace }: ActivityRowProps) {
+function ActivityRow({
+  idPrefix,
+  activity,
+  kind = "activity",
+  pendingAction,
+  offline,
+  onPlace,
+}: ActivityRowProps) {
   const titleId = `${idPrefix}-${activity.id}`;
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const pending = pendingAction?.action;
-  const placing = pending?.type === "place_activity" && pending.activity === activity.id;
+  const placing =
+    kind === "shift"
+      ? pending?.type === "place_shift" && pending.shift === activity.id
+      : pending?.type === "place_activity" && pending.activity === activity.id;
+  const invitation = "invitation" in activity ? activity.invitation : null;
+  const description = "description" in activity ? activity.description : null;
   let control;
   if (activity.placed) {
     control = (
@@ -485,7 +546,7 @@ function ActivityRow({ idPrefix, activity, pendingAction, offline, onPlace }: Ac
         saving={placing}
         locked={offline || (saving && !placing)}
         aria-describedby={offline ? `${titleId} ${OFFLINE_BAR_ID}` : titleId}
-        onClick={() => onPlace(activity.id)}
+        onClick={() => onPlace({ kind, id: activity.id })}
       >
         {placing ? (
           stillTrying ? (
@@ -508,9 +569,9 @@ function ActivityRow({ idPrefix, activity, pendingAction, offline, onPlace }: Ac
         <h3 id={titleId} className={styles.activityTitle}>
           {activity.title}
         </h3>
-        {activity.invitation && <p className={styles.invitation}>{activity.invitation}</p>}
+        {invitation && <p className={styles.invitation}>{invitation}</p>}
         <p className={styles.meta}>{activity.meta}</p>
-        <p className={styles.description}>{activity.description}</p>
+        {description && <p className={styles.description}>{description}</p>}
       </div>
       <div className={styles.activityControl}>{control}</div>
     </li>
