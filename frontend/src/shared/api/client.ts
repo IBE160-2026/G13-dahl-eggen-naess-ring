@@ -22,6 +22,9 @@ export type ChangePasswordBody = components["schemas"]["ChangePasswordRequest"];
 export type ResetRequestBody = components["schemas"]["ResetRequest"];
 export type ResetRequested = components["schemas"]["ResetRequested"];
 export type ResetCompleteBody = components["schemas"]["ResetComplete"];
+export type SeenBody = components["schemas"]["SeenRequest"];
+/** «Om tallene» (surface 27, Story 9.3): every disclosure, grouped by theme. */
+export type DisclosurePage = components["schemas"]["DisclosurePage"];
 /** Who gives the player a reset link: an email, or the team in the playtest (AD-11). */
 export type ResetBy = ResetRequested["reset_by"];
 
@@ -178,6 +181,19 @@ export function logOut(): Promise<ApiResult<undefined>> {
 /** `DELETE /api/sessions`: log every device of the player out, this one included. */
 export function logOutEverywhere(): Promise<ApiResult<undefined>> {
   return send((signal) => api().DELETE("/api/sessions", { signal }));
+}
+
+/** `POST /api/disclosures/seen`: mark a «Forenklet» disclosure as seen for the account
+ *  (FR-40, Story 9.3). Idempotent on the server, but never retried here: after a lost
+ *  answer the caller fetches `GET /api/game` once (AD-18). Only ./disclosures.ts calls it. */
+export function markDisclosureSeen(body: SeenBody): Promise<ApiResult<undefined>> {
+  return send((signal) => api().POST("/api/disclosures/seen", { body, signal }));
+}
+
+/** `GET /api/disclosures`: «Om tallene»'s 26 texts from the shown playthrough's library (AD-13).
+ *  A plain read: the page keeps the answer in its own state, never in the store. */
+export function getDisclosures(signal?: AbortSignal): Promise<ApiResult<DisclosurePage>> {
+  return send((inner) => api().GET("/api/disclosures", { signal: inner }), signal);
 }
 
 /** `POST /api/password-reset`: ask for a reset link. Always `200 {reset_by}`, the same for

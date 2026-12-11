@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the sell sheet's heading. A draft the group may polish.
+id: T-621
+version: 1
+kind: belongings
+key: sheet.heading
+placeholders: []
+text: "Selge mopeden?"

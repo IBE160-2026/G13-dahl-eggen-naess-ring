@@ -9,6 +9,7 @@ import {
   AMOUNT_TOO_LARGE_MESSAGE,
   costStoppedMessage,
   optionTakenMessage,
+  MOPED_SOLD_MESSAGE,
   MOVED_MESSAGE,
   NOT_MOVED_MESSAGE,
   OFFLINE_MESSAGE,
@@ -33,16 +34,20 @@ import {
   LAST_MONTH_LOCK,
   LAST_MONTH_VIEW,
   LATE_COSTS,
+  MOPED_OFFERS,
+  OWNED_MOPED,
   SPENDING_TEXTS,
   bank,
   envelope,
   kr,
   withBsu,
   withCosts,
+  withMoped,
   withNewRows,
   plain,
   withOption,
   withSpending,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 const NBSP = " ";
@@ -51,6 +56,8 @@ const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
+const markDisclosureSeen =
+  vi.fn<(body: { disclosure_id: string }) => Promise<{ kind: "ok"; data: undefined }>>();
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", async () => {
   const store = await import("@/shared/api/store");
@@ -69,6 +76,7 @@ vi.mock("@/shared/api/client", async () => {
     },
     fetchGame: () => sequenced(getGameAnswer()),
     postAction: (body: GameRequest) => sequenced(postAction(body)),
+    markDisclosureSeen: (body: { disclosure_id: string }) => markDisclosureSeen(body),
   };
 });
 
@@ -125,6 +133,7 @@ afterEach(() => {
   replace.mockReset();
   getGameAnswer.mockReset();
   postAction.mockReset();
+  markDisclosureSeen.mockReset();
   announce.mockReset();
 });
 
@@ -1449,5 +1458,277 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { level: 2, name: "Januar" })).toHaveFocus(),
     );
+  });
+});
+
+describe("/penger, the moped (Story 8.3)", () => {
+  const region = () => within(screen.getByRole("region", { name: "Kan kjøpes eller selges" }));
+  const BOUGHT: PlayerView = {
+    ...withMoped(HUB_VIEW, [], OWNED_MOPED),
+    state_version: HUB_VIEW.state_version + 1,
+  };
+  const SOLD: PlayerView = {
+    ...withMoped(HUB_VIEW, MOPED_OFFERS),
+    state_version: HUB_VIEW.state_version + 2,
+  };
+  const ok = (state: PlayerView): GameApiResult => ({
+    kind: "ok",
+    data: envelope(state, { result: { result_id: null, replayed: false } }),
+  });
+  const sellButton = () => region().getByRole("button", { name: "Selg Mopeden din" });
+
+  it("shows the two moped rows in «Kan kjøpes eller selges», used first", async () => {
+    await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
+    const rows = region().getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Brukt moped");
+    expect(rows[0]).toHaveTextContent(plain(MOPED_OFFERS[0].price_text));
+    const locked = within(rows[1]).getByRole("button", { name: "Kjøp Ny moped" });
+    expect(locked).toHaveAttribute("aria-disabled", "true");
+    expect(locked).toHaveAccessibleDescription(MOPED_OFFERS[1].status_text!);
+  });
+
+  it("«Kjøp» sends buy_moped with the model and the owned moped takes the rows' place", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(ok(BOUGHT));
+    await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
+    await user.click(region().getByRole("button", { name: "Kjøp Brukt moped" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "buy_moped", model: "used" });
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(optionTakenMessage("Brukt moped")));
+    const [row] = region()
+      .getAllByRole("listitem")
+      .filter((li) => li.dataset.option === "moped");
+    expect(row).toHaveTextContent("Mopeden din");
+    expect(row).toHaveTextContent("Verdi nå");
+    expect(row).toHaveTextContent(plain(OWNED_MOPED.value_text));
+    expect(row).toHaveTextContent(plain(OWNED_MOPED.sub[1]));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("while a moped buy saves, «Flytt» keeps its label and is locked, not «Lagrer …»", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
+    await user.type(field(), "100");
+    await user.click(region().getByRole("button", { name: "Kjøp Brukt moped" }));
+    expect(postAction).toHaveBeenCalledOnce();
+    expect(flytt()).toHaveTextContent("Flytt");
+    expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Lagrer …" })).toBeNull();
+    await user.click(flytt());
+    expect(postAction).toHaveBeenCalledOnce();
+    await act(async () => answer(ok(BOUGHT)));
+    expect(flytt()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("«Selg» asks once in a sheet with the value and what changes, safe first", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog", { name: "Selge mopeden?" }));
+    expect(sheet.getByText(plain(OWNED_MOPED.sheet_value))).toBeInTheDocument();
+    expect(sheet.getByText(OWNED_MOPED.sheet_changes)).toBeInTheDocument();
+    const buttons = sheet.getAllByRole("button").filter((b) => b.textContent !== "");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Avbryt", "Selg mopeden"]);
+    await user.click(sheet.getByRole("button", { name: "Avbryt" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(postAction).not.toHaveBeenCalled();
+    expect(sellButton()).toHaveFocus();
+  });
+
+  it("a confirmed sale: «Lagrer …», then the sheet closes, focus on the heading, the sale announced", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "sell_moped" });
+    const saving = sheet.getByRole("button", { name: "Lagrer …" });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    await act(async () => answer(ok(SOLD)));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(announce).toHaveBeenCalledWith(MOPED_SOLD_MESSAGE);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+      ).toHaveFocus(),
+    );
+    expect(region().queryByRole("button", { name: "Selg Mopeden din" })).toBeNull();
+    expect(region().getByRole("button", { name: "Kjøp Brukt moped" })).toBeInTheDocument();
+  });
+
+  it("offline, the sheet's «Selg mopeden» is locked by the offline bar, and × and Esc still close it", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const confirm = sheet.getByRole("button", { name: "Selg mopeden" });
+      expect(confirm).toHaveAttribute("aria-disabled", "true");
+      expect(confirm).toHaveAccessibleDescription(OFFLINE_MESSAGE);
+      await user.click(confirm);
+      expect(postAction).not.toHaveBeenCalled();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      onLine.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+    }
+    // × closes it too: open it again online, go offline, close with ×.
+    await user.click(sellButton());
+    const again = within(await screen.findByRole("dialog"));
+    const offlineAgain = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const close = again.getByRole("button", { name: "Lukk" });
+      expect(close).not.toHaveAttribute("aria-disabled");
+      await user.click(close);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      offlineAgain.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+    }
+  });
+
+  /** A sale sent, then the connection lost and the sheet closed with Esc while it waits. */
+  async function closeWhileSelling(user: ReturnType<typeof userEvent.setup>) {
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    onLine.mockRestore();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    return async () => {
+      await act(async () => answer(ok(SOLD)));
+      await waitFor(() => expect(announce).toHaveBeenCalledWith(MOPED_SOLD_MESSAGE));
+      // settle() moves focus in the next frame.
+      await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    };
+  }
+
+  it("a sale that ends after the sheet was closed leaves focus where the player moved it", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => flytt().focus());
+    await finish();
+    expect(flytt()).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+    ).not.toHaveFocus();
+  });
+
+  it("a sale that ends after the sheet was closed, with focus still in the section, moves it to the heading", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => sellButton().focus());
+    await finish();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("a slow sale reads «Prøver fortsatt …» in the sheet, whose «Prøv igjen» resends it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      await showBank(envelope(BOUGHT));
+      await user.click(sellButton());
+      const sheet = within(await screen.findByRole("dialog"));
+      await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+      expect(sheet.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(sheet.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+      const close = sheet.getByRole("button", { name: "Lukk" });
+      expect(close).toHaveAttribute("aria-disabled", "true");
+      await user.keyboard("{Escape}");
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({ type: "sell_moped" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a refused sale closes the sheet and shows the server's message", async () => {
+    const user = userEvent.setup();
+    const message = "Det valget kan du ikke ta nå.";
+    postAction.mockResolvedValue(refused("invalid_option", SOLD, message));
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(message, { selector: "p" })).toBeInTheDocument();
+    expect(announce).not.toHaveBeenCalledWith(MOPED_SOLD_MESSAGE);
+  });
+
+  it("a finished life locks «Selg» and opens nothing", async () => {
+    const user = userEvent.setup();
+    await showBank(envelope(withMoped(HUB_VIEW, [], { ...OWNED_MOPED, locked: true })));
+    await user.click(sellButton());
+    expect(sellButton()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("/penger, «Forenklet» (Story 9.3)", () => {
+  it("«Skjønner» stores D6: the note goes and focus moves to the (i), with no refetch", async () => {
+    const user = userEvent.setup();
+    markDisclosureSeen.mockResolvedValue({ kind: "ok", data: undefined });
+    await showBank();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Skjønner" }));
+    expect(markDisclosureSeen).toHaveBeenCalledWith({ disclosure_id: "D6" });
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Forenklet: Alle satser" })).toHaveFocus();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows D6 (the rates) as a note under the h1 the first time", async () => {
+    await showBank();
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveAttribute("data-disclosure", "D6");
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D6 is behind the (i) beside the h1", async () => {
+    const h1 = await showBank(envelope(withSeenDisclosures(HUB_VIEW, ["D6"])));
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    const info = screen.getByRole("button", { name: "Forenklet: Alle satser" });
+    expect(info.parentElement).toBe(h1.parentElement);
   });
 });

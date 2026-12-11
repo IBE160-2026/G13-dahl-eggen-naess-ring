@@ -25,6 +25,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel
 
+from app.features.life.engine.effects import MoneyParams
 from app.features.life.engine.event import month_event
 from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
@@ -32,7 +33,8 @@ from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeG
 from app.shared.engine.context import ViewContext
 from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
 from app.shared.engine.format import format_kroner, render
-from app.shared.engine.ledger import LedgerSection, missing_for_choice
+from app.shared.engine.goals import debt as total_debt
+from app.shared.engine.ledger import LedgerSection, card_use, missing_for_choice
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import SceneView
 from app.shared.engine.wellbeing import (
@@ -297,8 +299,11 @@ def _option_view(vctx: ViewContext, index: int, option: Option) -> EventOptionVi
     else:
         amount, text = money, format_kroner(money)
     locked = not option_possible(vctx.state, refs, vctx.effects, vctx)
-    # The same ledger function the `money` effect's `possible` reads (#123).
-    missing = missing_for_choice(vctx.state, option_cost(refs, vctx.effects))
+    # The same ledger function, with the same card, the `money` effect's `possible`
+    # reads (#123; the card for a card-payable cost while card use is on, Story 7.2).
+    payable = any(isinstance(effect, MoneyParams) and effect.card_payable for effect in params)
+    card = card_use(vctx.facts) if payable else None
+    missing = missing_for_choice(vctx.state, option_cost(refs, vctx.effects), card=card)
     missing_text = None
     if locked and missing > 0:
         missing_text = _event_text(library, "missing", {"amount": format_kroner(missing)})
@@ -325,11 +330,13 @@ def build_event(vctx: ViewContext) -> EventPart | None:
     # 3.3).
     fixed = int(vctx.facts["fixed_costs"]) + int(vctx.facts["own_bills"])  # type: ignore[call-overload]
     per_month = _event_text(library, "per_month", {"amount": format_kroner(-fixed)})
-    # Debt is 0 until Epic 7 brings the card and loans.
+    # The debt is the one definition `goals.debt` gives (the card from Story 7.1, which
+    # purchases raise from Story 7.2; the loans join with their stories), what is owed.
+    debt = total_debt(vctx.state)
     facts = [
         ("current", book.current.amount, format_kroner(book.current.amount)),
         ("savings", book.savings.amount, format_kroner(book.savings.amount)),
-        ("debt", 0, format_kroner(0)),
+        ("debt", debt, format_kroner(debt)),
         ("fixed", -fixed, per_month),
     ]
     nickname = _Kept(nickname=vctx.nickname)

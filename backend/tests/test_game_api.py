@@ -36,6 +36,7 @@ from tests.helpers import (
     avatar_body,
     bsu_deposit_body,
     bsu_withdraw_body,
+    buy_moped_body,
     continue_body,
     end_early_body,
     event_body,
@@ -43,6 +44,8 @@ from tests.helpers import (
     plan_body,
     prepare_event,
     quit_job_body,
+    sell_moped_body,
+    set_savings,
     sign_up,
     sign_up_body,
     spending_level_body,
@@ -1678,12 +1681,31 @@ def _valid_quit_job(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return quit_job_body(taken["playthrough_id"], 3)
 
 
-def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
-    """The moped (an open option of the API content, Story 5.4) in month 13. A job is
-    taken with `take_job` (Story 6.3), so `take_option` refuses the part-time job."""
+def _month_13_with_money(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Month 13 open, with 30 000 kr on savings whatever the gift was."""
     gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
     state = _play_to(client, gifted, 13)
-    return take_option_body(state["playthrough_id"], "moped", month=13)
+    set_savings(sql, state["playthrough_id"], 30_000)
+    return state
+
+
+def _valid_take_option(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """The moped licence (an open option of the API content, Story 5.4) in month 13. A job
+    is taken with `take_job` (Story 6.3) and the moped with `buy_moped` (Story 8.3), so
+    `take_option` refuses both."""
+    state = _month_13_with_money(client, sql)
+    return take_option_body(state["playthrough_id"], "moped_licence", month=13)
+
+
+def _valid_buy_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 8.3: a used moped in month 13 (the API content's item needs no licence)."""
+    state = _month_13_with_money(client, sql)
+    return buy_moped_body(state["playthrough_id"], "used", month=13)
+
+
+def _valid_sell_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    bought = client.post(ACTIONS, json=_valid_buy_moped(client, sql)).json()["state"]
+    return sell_moped_body(bought["playthrough_id"], month=13)
 
 
 def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
@@ -1728,6 +1750,12 @@ def _valid_pay_card(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(state["playthrough_id"], {"type": "pay_card", "amount": 100}, 37)
 
 
+def _valid_set_card_use(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.2: «Bruk kortet» on, on the card taken in month 37."""
+    state = _with_card(client, sql)
+    return plan_body(state["playthrough_id"], {"type": "set_card_use", "on": True}, 37)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1767,6 +1795,8 @@ VALID_ACTIONS = {
     "take_job": _valid_take_job,
     "quit_job": _valid_quit_job,
     "take_option": _valid_take_option,
+    "buy_moped": _valid_buy_moped,
+    "sell_moped": _valid_sell_moped,
     "end_early": _valid_end_early,
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,
@@ -1774,6 +1804,7 @@ VALID_ACTIONS = {
     "take_card": _valid_take_card,
     "set_card_payment": _valid_set_card_payment,
     "pay_card": _valid_pay_card,
+    "set_card_use": _valid_set_card_use,
 }
 
 

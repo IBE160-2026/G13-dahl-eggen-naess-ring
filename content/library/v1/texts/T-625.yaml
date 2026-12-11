@@ -1,0 +1,8 @@
+# The moped (Story 8.3, PR #400 review): a sale's name, where «Hvorfor?» says «I mars valgte
+# du «…».» and the ending titles the choice. A draft the group may polish.
+id: T-625
+version: 1
+kind: belongings
+key: moped.sale
+placeholders: []
+text: "Selge mopeden"

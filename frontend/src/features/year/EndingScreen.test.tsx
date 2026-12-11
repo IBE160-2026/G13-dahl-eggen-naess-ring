@@ -185,3 +185,48 @@ describe("EndingScreen (surface 25)", () => {
     expect(screen.queryByRole("list", { name: "Aktiviteter som ikke ble noe av" })).toBeNull();
   });
 });
+
+describe("EndingScreen, «Forenklet» (Story 9.3)", () => {
+  const item = COMPLETED_VIEW.explain!.disclosures.find((d) => d.id === "D15")!;
+
+  it("shows D15 as a note under the lead when /hjem passes it, with no (i)", () => {
+    render(
+      <EndingScreen
+        view={COMPLETED_VIEW}
+        ending={COMPLETED_VIEW.year!.ending!}
+        onPlayAgain={vi.fn()}
+        disclosures={{ screen: item.screen, note: item, seen: [] }}
+      />,
+    );
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveTextContent(item.text);
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D15 is behind the (i) beside the h1", () => {
+    render(
+      <EndingScreen
+        view={COMPLETED_VIEW}
+        ending={COMPLETED_VIEW.year!.ending!}
+        onPlayAgain={vi.fn()}
+        disclosures={{ screen: item.screen, note: null, seen: [{ ...item, seen: true }] }}
+      />,
+    );
+    const h1 = screen.getByRole("heading", { level: 1 });
+    const info = screen.getByRole("button", { name: `Forenklet: ${item.title}` });
+    expect(info.parentElement).toBe(h1.parentElement);
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+  });
+
+  it("shows neither when left out", () => {
+    render(
+      <EndingScreen
+        view={COMPLETED_VIEW}
+        ending={COMPLETED_VIEW.year!.ending!}
+        onPlayAgain={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+});

@@ -186,6 +186,12 @@ function loggedOut(): void {
   for (const listener of loggedOutListeners) listener();
 }
 
+/** A non-game request found the session gone (a `401`, Story 9.3's disclosure): the same
+ *  reset and the onLoggedOut listeners, so the screen goes to the login page. */
+export function sessionEnded(): void {
+  loggedOut();
+}
+
 /** Calls `listener` when a game request finds the session gone, after reset(). /hjem uses
  *  it to go to the login page also when no screen is waiting on the request. */
 export function onLoggedOut(listener: () => void): () => void {

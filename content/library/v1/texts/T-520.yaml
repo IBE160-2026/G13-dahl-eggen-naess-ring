@@ -1,0 +1,7 @@
+# The card panel's switch (UX-DR24): where purchases go. (Story 7.2.) A draft the group may polish.
+id: T-520
+version: 1
+kind: credit
+key: use.label
+placeholders: []
+text: "Bruk kortet"

@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the owned moped's bought line; the price is the engine's. A draft the group may polish.
+id: T-617
+version: 1
+kind: belongings
+key: moped.bought
+placeholders: [amount]
+text: "Kjøpt for {amount}."

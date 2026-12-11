@@ -6,6 +6,11 @@ licence item's effect, applied by `phone`'s `take_option`) and the fact
 `has_moped_licence` (order 90). Section order 50 and fact orders 75-89 are left to the
 `credit` slice. Orders are unique within each point; `backend/tests/kernel_order.txt`
 lists them.
+
+Story 8.3 adds the moped: the actions `buy_moped` and `sell_moped` (both take effect now),
+the moped's insurance and fuel in the `fixed_costs` slot at order 20 (after `money`'s bills
+at 10; 11-19 stay free), the fact `owns_moped` (order 91, after 8.2's 90) and the view part
+`belongings` (the bank's moped rows and the moped owned).
 """
 
 from app.features.belongings.engine.licences import (
@@ -16,16 +21,34 @@ from app.features.belongings.engine.licences import (
     licence_possible,
     provide_has_moped_licence,
 )
+from app.features.belongings.engine.moped import (
+    OWNS_MOPED,
+    BuyMopedAction,
+    SellMopedAction,
+    apply_buy_moped,
+    apply_moped_costs,
+    apply_sell_moped,
+    provide_owns_moped,
+)
+from app.features.belongings.engine.moped_view import BelongingsPart, build_belongings
 from app.features.belongings.engine.section import BelongingsSection
 from app.features.belongings.engine.view import RoomPart, build_room
 from app.shared.engine.kernel import KernelBuilder
 
 SECTION_ORDER = 70
 HAS_MOPED_LICENCE_FACT_ORDER = 90
+# Story 8.3: the moped.
+MOPED_COSTS_ORDER = 20
+OWNS_MOPED_FACT_ORDER = 91
 
 
 def contribute(builder: KernelBuilder) -> None:
     builder.add_state_section("belongings", BelongingsSection, SECTION_ORDER)
+    builder.add_action(BuyMopedAction, apply_buy_moped, starts_next_month=False)
+    builder.add_action(SellMopedAction, apply_sell_moped, starts_next_month=False)
     builder.add_effect_handler(LICENCE, LicenceParams, licence_possible, apply_licence)
+    builder.add_month_step("fixed_costs", MOPED_COSTS_ORDER, apply_moped_costs)
     builder.add_fact(HAS_MOPED_LICENCE, HAS_MOPED_LICENCE_FACT_ORDER, provide_has_moped_licence)
+    builder.add_fact(OWNS_MOPED, OWNS_MOPED_FACT_ORDER, provide_owns_moped)
     builder.add_view_part("room", RoomPart, build_room)
+    builder.add_view_part("belongings", BelongingsPart, build_belongings)

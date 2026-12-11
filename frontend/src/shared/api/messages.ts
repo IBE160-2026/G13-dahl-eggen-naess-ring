@@ -84,6 +84,8 @@ export const OPEN_OPTIONS_HEADING = "Kan kjøpes eller selges";
 export function optionTakenMessage(name: string): string {
   return `${name} er kjøpt.`;
 }
+/** Announced after the moped is sold from the bank (Story 8.3). */
+export const MOPED_SOLD_MESSAGE = "Mopeden er solgt.";
 
 // The month plan's chrome (Story 6.1; EXPERIENCE word table, «Add list», «No job»). The
 // evenings, the activities, their cost and effect, the locks and the totals come from the
@@ -153,3 +155,7 @@ export function invitationOverText(month: string): string {
 
 /** The name of the list of last month's activities a repeat couldn't place. */
 export const NOT_PLACED_LABEL = "Kom ikke med";
+
+/** «Om tallene» (surface 27, Story 9.3): the menu row, the route's title and its h1. */
+export const ABOUT_NUMBERS_TITLE = "Om tallene";
+export const ABOUT_NUMBERS_HREF = "/om-tallene";

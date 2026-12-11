@@ -50,6 +50,7 @@ from pydantic import (
 )
 from pydantic.fields import FieldInfo
 
+from app.shared.engine.format import render
 from app.shared.engine.ledger import SYSTEM_CAUSES
 
 # --- text markers -----------------------------------------------------------------
@@ -125,6 +126,11 @@ LookId = Annotated[str, StringConstraints(pattern=r"^look-[1-6]$")]
 LOOK_COUNT = 6
 Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
 NO_LK20 = "none"
+# A «Forenklet» disclosure (FR-40, Story 9.3): its D-number from the brief's addendum,
+# `D1`-`D26`. The id keeps its meaning across library versions, since the account's seen
+# record (`seen_disclosures`) stores it.
+DisclosureId = Annotated[str, StringConstraints(pattern=r"^D([1-9]|1[0-9]|2[0-6])$")]
+DISCLOSURE_IDS: tuple[str, ...] = tuple(f"D{n}" for n in range(1, 27))
 
 MIN_AGE_MONTHS = 15 * 12
 MAX_AGE_MONTHS = 19 * 12 + 11
@@ -243,6 +249,12 @@ WorkOption = Literal["part_time_job", "part_time_job_after_school", "full_time_j
 WORK_OPTIONS: tuple[WorkOption, ...] = get_args(WorkOption)
 SUMMER_JOB: WorkOption = "summer_job"
 assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= set(UNLOCK_OPTIONS)
+# Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
+# rule 14 gives it two prices (new and used) and an FR-18 row has one.
+MOPED_OPTION: UnlockOption = "moped"
+# The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
+# which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review).
+MOPED_BUY_OPTION, MOPED_SELL_OPTION = 0, 1
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -460,6 +472,21 @@ class ConfigFigures(ContentModel):
     price_moped_licence_lessons: Figure[int]
     price_moped_licence_course: Figure[int]
     price_moped_licence_fees: Figure[int]
+    # The moped (rule 14, Story 8.3), after the licence's parts as in `figures.yaml`: the two
+    # prices (new and used, the start value), the yearly insurance (charged monthly as
+    # `round(year / 12)`), the fuel in each of `moped_fuel_months` (calendar months 1-12),
+    # the yearly depreciation and the floor as shares of the start value, and the parents'
+    # insurance share: drawn once at the first moped with `moped_parents_insurance_chance`,
+    # they then pay `moped_parents_insurance_share` of it. `_moped_ok` checks the ranges.
+    price_moped_new: Figure[int]
+    price_moped_used: Figure[int]
+    cost_moped_insurance_year: Figure[int]
+    cost_moped_fuel: Figure[int]
+    moped_fuel_months: Figure[list[int]]
+    moped_depreciation_rate: Figure[Rate]
+    moped_value_floor: Figure[Rate]
+    moped_parents_insurance_chance: Figure[Rate]
+    moped_parents_insurance_share: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -527,6 +554,7 @@ class ConfigFigures(ContentModel):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
         self._licence_parts_ok()
+        self._moped_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -642,6 +670,24 @@ class ConfigFigures(ContentModel):
                 f"(parts {parts}, price_moped_licence {self.price_moped_licence.value})"
             )
 
+    def _moped_ok(self) -> None:
+        """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
+        distinct calendar months 1-12 in order, and its rates shares from 0 to 1."""
+        for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
+        months = self.moped_fuel_months.value
+        if months != sorted(set(months)) or not all(1 <= m <= 12 for m in months):
+            raise ValueError("moped_fuel_months must be distinct calendar months 1-12, in order")
+        for name in (
+            "moped_depreciation_rate",
+            "moped_value_floor",
+            "moped_parents_insurance_chance",
+            "moped_parents_insurance_share",
+        ):
+            if not 0 <= getattr(self, name).value <= 1:
+                raise ValueError(f"{name} must be a share from 0 to 1")
+
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
         _unique([row.option for row in rows], "unlock option")
@@ -731,6 +777,21 @@ MECHANISMS: tuple[str, ...] = (
 )
 
 
+class ListedDisclosure(ContentModel):
+    """One row of «Om tallene» (Story 9.3): a disclosure's id and its short title
+    («Skatt»); the text itself is `texts/` kind `disclosure`, key `d<n>`."""
+
+    id: DisclosureId
+    title: Text
+
+
+class DisclosureGroup(ContentModel):
+    """One theme of «Om tallene» (surface 27, UX-DR39): its name and its rows in order."""
+
+    name: Text
+    items: list[ListedDisclosure]
+
+
 class ListedEffectKind(ContentModel):
     """An option effect kind and the slice that owns its handler (AD-21, Story 2.5)."""
 
@@ -758,6 +819,9 @@ class Lists(ContentModel):
     # The activities' kinds (FR-42, FR-53, Story 6.1); each activity names one by its id,
     # and the ending names a group of applied activities by its kind's name (Story 4.5).
     activity_kinds: list[ListedActivityKind] = []
+    # «Om tallene»'s themes and each disclosure's short title (FR-40, Story 9.3), display
+    # names like `senders`; the content check wants each of `DISCLOSURE_IDS` listed once.
+    disclosure_groups: list[DisclosureGroup] = []
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -770,6 +834,7 @@ class Lists(ContentModel):
         _unique(self.room_layers, "room layer")
         _unique(self.expense_kinds, "expense kind")
         _unique([kind.id for kind in self.activity_kinds], "activity kind")
+        _unique([group.name for group in self.disclosure_groups], "disclosure group")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -1545,6 +1610,10 @@ ENDING_TIP_KEYS: tuple[str, ...] = tuple(
 # Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
 # «… mindre» for an open option that paid and for an activity group that paid.
 ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
+# The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
+# buying would have kept needs each running cost grown from its month and the tickets not
+# paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
+ENDING_MOPED_KEYS: tuple[str, ...] = ("line.moped", "line.sold", "tip.moped_sold")
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
@@ -1554,6 +1623,7 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.skipped": frozenset({"option", "amount"}),
     "line.group": frozenset({"option", "amount"}),
     "line.group_less": frozenset({"option", "amount"}),
+    "line.sold": frozenset({"amount"}),
     "line.skipped_less": frozenset({"option", "amount"}),
     "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
@@ -1578,6 +1648,8 @@ TextKind = Literal[
     "explain",
     "work",
     "ending",
+    "belongings",
+    "disclosure",
     "credit",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -1611,12 +1683,18 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_charged",
     # Story 7.1: the card bill and an extra card payment, a move onto the card.
     "to_card",
+    # Story 7.2: a purchase, cost, activity or spending paid with the card: no account
+    # moved, so it is not money out of them.
+    "on_card",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
 # card row's limit word, the panel's rows, the three payment choices with their meanings,
 # the overdue mark, the note that a change applies from the next bill, and the locked
 # reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+# Story 7.2 adds card use: the switch's label and its sub lines (on, off), the note when the
+# card has no room left, the result screen's lines (paid with the card, declined) and the
+# month summary's row of declined payments.
 CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "teaching",
     "cost.full_limit",
@@ -1636,6 +1714,14 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "locked.no_steady_wage",
     "locked.no_balance",
     "locked.no_money",
+    "use.label",
+    "use.on",
+    "use.off",
+    "use.full",
+    "result.on_card",
+    "result.declined",
+    "summary.declined",
+    "summary.declined_meta",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
@@ -1725,6 +1811,9 @@ WORK_SUMMER_PLACEHOLDERS: dict[str, frozenset[str]] = {
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 # The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
 MONEY_UNEXPECTED_KEYS: tuple[str, ...] = ("summary.unexpected",)
+# The month summary's costs row (Story 7.2): the word after a cost the card paid, no
+# placeholder.
+MONEY_CARD_KEYS: tuple[str, ...] = ("summary.on_card",)
 
 # An open option's statuses (Story 5.4), each with the placeholders its view fills: the
 # kroner it lacks, and the last month it could be taken.
@@ -1732,6 +1821,31 @@ PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "option.missing": frozenset({"amount"}),
     "option.taken": frozenset(),
     "option.expired": frozenset({"month"}),
+}
+
+# The moped in the bank (Story 8.3, rule 14), each with the placeholders its view fills:
+# the two buy rows' names and descriptions, a row's missing kroner, the owned moped's row
+# (its name, the value's label, the bought line with the price, the insurance line with the
+# player's monthly insurance, or with the parents paying part of it), «Selg», and the sell
+# sheet (its heading, the value the player gets, what changes, the confirm button).
+BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "moped.used": frozenset(),
+    "moped.used_sub": frozenset(),
+    "moped.new": frozenset(),
+    "moped.new_sub": frozenset(),
+    "moped.missing": frozenset({"amount"}),
+    "moped.owned": frozenset(),
+    "moped.value": frozenset(),
+    "moped.bought": frozenset({"amount"}),
+    "moped.costs": frozenset({"amount"}),
+    "moped.costs_shared": frozenset({"amount"}),
+    "moped.sell": frozenset(),
+    "sheet.heading": frozenset(),
+    "sheet.value": frozenset({"amount"}),
+    "sheet.changes": frozenset(),
+    "sheet.confirm": frozenset(),
+    # A sale's name in «Hvorfor?» and the ending (PR #400 review).
+    "moped.sale": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
@@ -1756,6 +1870,30 @@ EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     *EXPLAIN_SYSTEM_KEYS,
     *EXPLAIN_SHARE_KEYS,
 )
+# «Forenklet» (FR-40, Story 9.3): the note's label and one text per disclosure, `d1`-`d26`
+# (the D-number in lower case, as a key must be).
+DISCLOSURE_LABEL_KEY = "label"
+DISCLOSURE_TEXT_KEYS: tuple[str, ...] = (
+    DISCLOSURE_LABEL_KEY,
+    *(id.lower() for id in DISCLOSURE_IDS),
+)
+
+
+def disclosure_key(disclosure_id: str) -> str:
+    """The text key of disclosure `D26`: `d26`."""
+    return disclosure_id.lower()
+
+
+def disclosure_text(library: "LibraryVersion", disclosure_id: str) -> str:
+    """Disclosure `disclosure_id`'s text from `library`, rendered (it takes no placeholder)."""
+    return render(library.text("disclosure", disclosure_key(disclosure_id)).text, {})
+
+
+def disclosure_label(library: "LibraryVersion") -> str:
+    """The disclosures' label from `library` («Forenklet»), rendered."""
+    return render(library.text("disclosure", DISCLOSURE_LABEL_KEY).text, {})
+
+
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -1854,6 +1992,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
         *MONEY_UNEXPECTED_KEYS,
+        *MONEY_CARD_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
         *MONEY_CHIP_KEYS,
     ),
@@ -1917,7 +2056,20 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`).
-    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
+    "ending": (
+        *ENDING_TEXT_KEYS,
+        *ENDING_CHOICE_KEYS,
+        *ENDING_TIP_KEYS,
+        *ENDING_REVIEW_KEYS,
+        *ENDING_MOPED_KEYS,
+    ),
+    # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
+    "belongings": tuple(BELONGINGS_PLACEHOLDERS),
+    # The «Forenklet» notes (UX-DR28) and «Om tallene» (surface 27, Story 9.3): the note's
+    # label and the 26 disclosures, copied from the brief without its leading «Forenklet: ».
+    # The only game texts exempt from the year and month-name rules: they name the real
+    # dates the figures come from (AD-13).
+    "disclosure": DISCLOSURE_TEXT_KEYS,
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1956,6 +2108,11 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # compared option and fill the engine's amount and wellbeing points (each key's own
     # set in `ENDING_PLACEHOLDERS`).
     "ending": frozenset({"amount", "threshold", "option", "points"}),
+    # The moped's price, value and monthly insurance, filled by `format_kroner` (each key's
+    # own set in `BELONGINGS_PLACEHOLDERS`).
+    "belongings": frozenset().union(*BELONGINGS_PLACEHOLDERS.values()),
+    # Shown as written: in the view and on «Om tallene» alike (Story 9.3).
+    "disclosure": frozenset(),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -2029,6 +2186,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *MONEY_SPENDING_KEYS,
             *MONEY_COVER_KEYS,
             *MONEY_UNEXPECTED_KEYS,
+            *MONEY_CARD_KEYS,
             *MONEY_CHIP_KEYS,
         )
     },
@@ -2062,8 +2220,15 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
     **{
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
-        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
+        for key in (
+            *ENDING_TEXT_KEYS,
+            *ENDING_CHOICE_KEYS,
+            *ENDING_TIP_KEYS,
+            *ENDING_REVIEW_KEYS,
+            *ENDING_MOPED_KEYS,
+        )
     },
+    **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},
 }
 
 

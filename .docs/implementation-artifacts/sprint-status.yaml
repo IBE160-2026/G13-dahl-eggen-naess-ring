@@ -99,7 +99,7 @@ development_status:
 
   epic-7: in-progress
   7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: review
-  7-2-use-the-card-for-purchases: backlog
+  7-2-use-the-card-for-purchases: review
   7-3-take-a-consumer-loan: backlog
   7-4-ask-my-family-for-help: backlog
   7-5-know-before-i-continue-whether-a-crisis-is-coming: backlog
@@ -111,7 +111,7 @@ development_status:
   epic-8: in-progress
   8-1-see-my-belongings-in-the-room: done
   8-2-take-the-moped-licence: review
-  8-3-buy-own-and-sell-a-moped: backlog
+  8-3-buy-own-and-sell-a-moped: review
   8-4-get-a-moped-as-a-gift: backlog
   8-5-get-the-car-licence-and-borrow-the-car: backlog
   8-6-play-the-events-of-year-1-age-15: backlog
@@ -125,7 +125,7 @@ development_status:
   epic-9: in-progress
   9-1-ask-why-something-changed: done
   9-2-see-when-an-earlier-choice-comes-back: review
-  9-3-read-what-the-game-simplifies: backlog
+  9-3-read-what-the-game-simplifies: review
   9-4-see-what-s-coming-next-month: backlog
   9-5-pin-a-savings-target-and-see-this-year-s-activity-spend: backlog
   epic-9-retrospective: optional

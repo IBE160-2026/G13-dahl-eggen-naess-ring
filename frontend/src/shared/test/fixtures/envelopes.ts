@@ -146,6 +146,18 @@ export function withNewRows(view: PlayerView, rows: PhoneRow[]): PlayerView {
   return { ...view, phone: { ...view.phone!, rows } };
 }
 
+/** `view` with the «Forenklet» disclosures `ids` seen by the account (Story 9.3). */
+export function withSeenDisclosures(view: PlayerView, ids: readonly string[]): PlayerView {
+  const explain = view.explain!;
+  return {
+    ...view,
+    explain: {
+      ...explain,
+      disclosures: explain.disclosures.map((d) => ({ ...d, seen: ids.includes(d.id) })),
+    },
+  };
+}
+
 // Open options (Story 5.4). The CI users play test-v1, which has no open option, so the
 // dumped views list none: these are the shapes the engine's `OptionView` takes for goal 3's
 // experience (v1's texts), by status.
@@ -205,6 +217,70 @@ export function withOption(
   listed: OpenOption[] = [thread],
 ): PlayerView {
   return { ...view, phone: { ...view.phone!, rows: [offerRow(thread)], options: listed } };
+}
+
+// The moped in the bank (Story 8.3). test-v1 has no moped item, so the dumped views have
+// no rows: these are the engine's shapes in v1's texts, month 16 with the licence.
+type BelongingsPart = NonNullable<PlayerView["belongings"]>;
+export type MopedOffer = BelongingsPart["moped_offers"][number];
+export type OwnedMopedView = NonNullable<BelongingsPart["moped"]>;
+const MOPED_TIP = "En moped taper seg i verdi for hvert år du har den.";
+export const MOPED_OFFERS: MopedOffer[] = [
+  {
+    option: "moped",
+    model: "used",
+    name: "Brukt moped",
+    description:
+      "Rundt sju-åtte år gammel, fra en privat selger. Forsikring og bensin kommer i tillegg.",
+    tip: MOPED_TIP,
+    price: 11645,
+    price_text: `11\u00a0645\u00a0kr`,
+    status: "available",
+    status_text: null,
+    action_label: "Kjøp",
+    locked: false,
+  },
+  {
+    option: "moped",
+    model: "new",
+    name: "Ny moped",
+    description: "Helt ny, rett fra butikken. Forsikring og bensin kommer i tillegg.",
+    tip: MOPED_TIP,
+    price: 29000,
+    price_text: `29\u00a0000\u00a0kr`,
+    status: "missing_money",
+    status_text: `Mangler 9\u00a0000\u00a0kr`,
+    action_label: "Kjøp",
+    locked: true,
+  },
+];
+/** The used moped bought in month 16, in month 40: worth 8 152 kr. */
+export const OWNED_MOPED: OwnedMopedView = {
+  model: "used",
+  name: "Mopeden din",
+  value: 8152,
+  value_text: `8\u00a0152\u00a0kr`,
+  value_label: "Verdi nå",
+  sub: [
+    `Kjøpt for 11\u00a0645\u00a0kr.`,
+    `Forsikring 250\u00a0kr i måneden, og bensin deler av året.`,
+  ],
+  action_label: "Selg",
+  locked: false,
+  sheet_heading: "Selge mopeden?",
+  sheet_value: `Du får 8\u00a0152\u00a0kr nå.`,
+  sheet_changes:
+    "Fra neste måned slipper du forsikring og bensin, og du tar bussen igjen. Mopeden " +
+    "forsvinner fra rommet ditt.",
+  sheet_confirm: "Selg mopeden",
+};
+/** A view whose bank has the moped's rows, or the moped owned. */
+export function withMoped(
+  view: PlayerView,
+  offers: MopedOffer[],
+  moped: OwnedMopedView | null = null,
+): PlayerView {
+  return { ...view, belongings: { moped_offers: offers, moped } };
 }
 
 type BankPart = NonNullable<PlayerView["bank"]>;

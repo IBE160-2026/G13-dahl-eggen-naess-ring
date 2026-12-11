@@ -709,6 +709,74 @@ price_moped_licence_fees:
   seen: 2026-05-01
   status: sourced
 
+# --- the moped (rule 14, FR-29, FR-23, Story 8.3) ------------------------------------
+# The two prices are the start value the resale value falls from; insurance is charged
+# monthly as round(year / 12), fuel in the calendar months listed; the parents' share is
+# drawn once, at the first moped.
+
+price_moped_new:
+  value: 29000
+  rule_set_row: New moped
+  source: "Dealer ads on FINN for 2026 models, seen 2026-11-05"
+  seen: 2026-11-05
+  status: sourced
+
+price_moped_used:
+  value: 11645
+  rule_set_row: Used moped, about 7-8 years old
+  source: "Median of 31 FINN scooter ads (asking prices, not sale prices), models 2018-2019, middle half NOK 8,145-17,645, probably including the NOK 645 transfer fee from Skatteetaten (research prices-oq3-oq17-2026-11-12)"
+  seen: 2026-11-12
+  status: sourced
+
+cost_moped_insurance_year:
+  value: 3000
+  rule_set_row: Moped insurance
+  source: "[ASSUMPTION] Within the published figures for young riders (delkasko under 25 «from NOK 2,500», insurio.no; «often NOK 2,000-3,000», Førerkortet.no; 2026-05-09); the team settled on this flat figure for version one (PRD OQ-3; #29 closed 2026-11-13). Charged as round(3,000 / 12) = NOK 250 a month"
+  seen: 2026-11-13
+  status: assumption
+
+cost_moped_fuel:
+  value: 186
+  rule_set_row: Moped and car fuel use
+  source: "Moped 3.0 l/100 km × 300 km a month = 9 l (NOK 186): fuel use from Spritmonitor owner logs and Statens vegvesen (2026-08-17), 2,100 km a year between FINN odometer readings and TØI 2138/2026 (research prices-oq3-oq17-2026-11-12; #43)"
+  seen: 2026-11-29
+  status: partly_sourced
+
+moped_fuel_months:
+  value: [4, 5, 6, 7, 8, 9, 10]
+  rule_set_row: Moped and car fuel use
+  source: "Rule 14: moped fuel in April-October, NOK 0 in November-March (#29, 2026-11-13)"
+  seen: 2026-11-13
+  status: partly_sourced
+
+moped_depreciation_rate:
+  value: "0.15"
+  rule_set_row: Moped depreciation and floor
+  source: "[ASSUMPTION] Tuning value; research found no Norwegian resale figures (PRD OQ-8)"
+  seen: 2026-11-05
+  status: tuning
+
+moped_value_floor:
+  value: "0.20"
+  rule_set_row: Moped depreciation and floor
+  source: "[ASSUMPTION] Tuning value; research found no Norwegian resale figures (PRD OQ-8)"
+  seen: 2026-11-05
+  status: tuning
+
+moped_parents_insurance_chance:
+  value: "0.50"
+  rule_set_row: Parents' share of the moped insurance
+  source: "Game design, tuning [ASSUMPTION]: drawn once, when the player gets the first moped (rule 14); on the cut list (PRD §4.4)"
+  seen: 2026-11-05
+  status: tuning
+
+moped_parents_insurance_share:
+  value: "0.50"
+  rule_set_row: Parents' share of the moped insurance
+  source: "Game design, tuning [ASSUMPTION]: the parents pay half, so the player pays NOK 125 a month instead of NOK 250 (rule 14); on the cut list (PRD §4.4)"
+  seen: 2026-11-05
+  status: tuning
+
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------
 # Not Rule Set rows: PRD FR-17 sets them as configuration.
 

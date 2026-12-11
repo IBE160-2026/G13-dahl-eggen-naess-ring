@@ -8,27 +8,41 @@ expense, before savings interest); the facts `has_card` and `card_minimum_missed
 (100-101, the slice's range 100-119); the `credit` view part; and the seed user
 «nesten-18». The card offer message (M-070) comes through `phone`'s offer proposer, which
 proposes every offer message of a due FR-18 row, so the slice has no proposer of its own.
+Story 7.2 adds card use: `set_card_use` (now), the facts `card_use_on` and `card_limit`
+(102-103), which `ledger.pay` reads through `ledger.card_use`, and the month summary's row
+«Kortet ble avvist» (`hub_summary` order 100, after every other slice's rows).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
 from app.features.credit.engine.card import (
     PayCardAction,
     SetCardPaymentAction,
+    SetCardUseAction,
     TakeCardAction,
     apply_pay_card,
     apply_set_card_payment,
+    apply_set_card_use,
     apply_take_card,
 )
-from app.features.credit.engine.facts import card_minimum_missed_months, has_card
+from app.features.credit.engine.facts import (
+    card_limit,
+    card_minimum_missed_months,
+    card_use_on,
+    has_card,
+)
 from app.features.credit.engine.section import CreditSection
-from app.features.credit.engine.view import CreditPart, build_credit
+from app.features.credit.engine.view import CreditPart, build_credit, build_declined_row
 from app.features.credit.seeds import SCENARIOS
 from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.view import HUB_SUMMARY
 
 SECTION_ORDER = 50
 CARD_BILL_ORDER = 10
 HAS_CARD_FACT_ORDER = 100
 MISSED_MONTHS_FACT_ORDER = 101
+CARD_USE_FACT_ORDER = 102
+CARD_LIMIT_FACT_ORDER = 103
+DECLINED_ROW_ORDER = 100
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -36,11 +50,15 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(TakeCardAction, apply_take_card, starts_next_month=False)
     builder.add_action(SetCardPaymentAction, apply_set_card_payment, starts_next_month=True)
     builder.add_action(PayCardAction, apply_pay_card, starts_next_month=False)
+    builder.add_action(SetCardUseAction, apply_set_card_use, starts_next_month=False)
     builder.add_month_step("debt", CARD_BILL_ORDER, apply_card_bill)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months
     )
+    builder.add_fact("card_use_on", CARD_USE_FACT_ORDER, card_use_on)
+    builder.add_fact("card_limit", CARD_LIMIT_FACT_ORDER, card_limit)
     builder.add_view_part("credit", CreditPart, build_credit)
+    builder.add_row(HUB_SUMMARY, DECLINED_ROW_ORDER, build_declined_row)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

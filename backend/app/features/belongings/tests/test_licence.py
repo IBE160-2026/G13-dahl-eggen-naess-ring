@@ -128,7 +128,10 @@ def test_the_slice_registers_the_section_the_kind_and_the_fact() -> None:
     assert kernel.effect_table[LICENCE].owner == "belongings"
     assert kernel.effect_table[LICENCE].param_model is LicenceParams
     assert kernel.section_owner("belongings") == "belongings"
-    assert [f.name for f in kernel.facts if f.owner == "belongings"] == [HAS_MOPED_LICENCE]
+    assert [f.name for f in kernel.facts if f.owner == "belongings"] == [
+        HAS_MOPED_LICENCE,
+        "owns_moped",
+    ]
 
 
 # --- the room -----------------------------------------------------------------------------
