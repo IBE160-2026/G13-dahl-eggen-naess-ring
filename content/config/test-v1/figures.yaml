@@ -827,6 +827,13 @@ gift_moped_chance:
   seen: 2026-12-11
   status: tuning
 
+check_min_invitations_per_year:
+  value: 6
+  rule_set_row: "None: content check minimum, PRD FR-17 (invitations per in-game year)"
+  source: "PRD FR-17: every in-game year has at least 6 invitations whose age range covers it (Story 8.11)"
+  seen: 2026-12-11
+  status: settled
+
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------
 # Not Rule Set rows: PRD FR-17 sets them as configuration.
 

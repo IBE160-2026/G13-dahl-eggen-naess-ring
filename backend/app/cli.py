@@ -12,7 +12,11 @@
 - `python -m app.cli reset-link <email>`: print a one-time reset link for the user
   (FR-3, NFR-11). The team uses it in the playtest, where no email is sent. Neither the
   address nor the link is ever logged (NFR-3).
-- `python -m app.cli content check [--root <path>]`: the content check (FR-58, AD-7).
+- `python -m app.cli content check [--root <path>] [--no-runs]`: the content check (FR-58,
+  AD-7): the item check and the library gates on every version, then the seeded runs on
+  each candidate library (`app.seeded_runs`, Story 8.11), built here with
+  `build_kernel()` since they need every slice's registrations. `--no-runs` leaves the
+  runs out. It prints one report and the time it took, and exits 1 iff a gate fails.
 - `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
   for the manifest of a version being frozen (AD-7).
 - `python -m app.cli clear-game-data [--yes]`: delete every playthrough, action log row and
@@ -60,6 +64,7 @@ from app.features.account.validation import is_valid_email, normalize_email
 from app.features.life.seeds import seed_facts
 from app.main import create_app
 from app.registry import build_kernel
+from app.seeded_runs import library_runs
 from app.settings import Settings, get_settings
 from app.shared.api.auth import create_session, hash_password
 from app.shared.api.errors import AppError
@@ -231,10 +236,17 @@ def reset_link(raw_email: str) -> int:
     return 0
 
 
-def content_check(root: Path) -> int:
-    report = run_content_check(root, build_kernel().effect_table)
+def content_check(root: Path, *, runs: bool = True) -> int:
+    """The item check and the library gates on every version, then, unless `runs` is
+    false, the seeded runs on each candidate library with every slice's registrations
+    (Story 8.11, AD-21); one report, exit 1 iff it isn't ok."""
+    started = time.perf_counter()
+    kernel = build_kernel()
+    played = library_runs(kernel) if runs else None
+    report = run_content_check(root, kernel.effect_table, played)
     for line in report.lines():
         print(line)
+    print(f"content check took {time.perf_counter() - started:.1f} s")
     return 0 if report.ok else 1
 
 
@@ -613,6 +625,12 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sub = content_commands.add_parser(name, help=summary)
         sub.add_argument("--root", type=Path, default=CONTENT_ROOT)
+        if name == "check":
+            sub.add_argument(
+                "--no-runs",
+                action="store_true",
+                help="the item check and the library gates only, no seeded runs",
+            )
 
     clear = commands.add_parser(
         "clear-game-data", help="delete every playthrough, action log row and seen disclosure"
@@ -656,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
         return reset_link(args.email)
     if args.command == "content":
         if args.content_command == "check":
-            return content_check(args.root)
+            return content_check(args.root, runs=not args.no_runs)
         return content_fingerprint(args.root)
     return openapi(args.output)
 
