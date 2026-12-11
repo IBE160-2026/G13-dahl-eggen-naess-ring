@@ -25,6 +25,7 @@ section work order=40 owner=work
 section credit order=50 owner=credit
 section year order=60 owner=year
 section belongings order=70 owner=belongings
+action answer_card_warning owner=credit app.features.credit.engine.warning.apply_answer_card_warning
 action answer_work_offer owner=work starts_next_month app.features.work.engine.offers.apply_answer_work_offer
 action ask_hours owner=work starts_next_month app.features.work.engine.offers.apply_ask_hours
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
@@ -145,6 +146,7 @@ month after_last kernel_step goal_check
 month after_last slot ending
 month_step ending order=10 owner=year app.features.year.engine.ending.store_ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
+selection_proposer card_warning order=100 owner=credit app.features.credit.engine.warning.propose_card_warning
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer follow_up order=10 owner=phone app.features.phone.engine.follow_ups.propose_follow_ups
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages

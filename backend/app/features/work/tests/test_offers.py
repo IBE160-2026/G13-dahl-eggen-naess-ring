@@ -436,9 +436,23 @@ def test_an_extra_shift_yes_takes_only_the_room_left() -> None:
     """June (30): 36 h → 38 h said yes to leaves 2 h of the 4 h offered."""
     state = _with_job(30, "36", start=20)
     state = _with_work(state, offers=(_offer(weekly_hours=Decimal(38)), _extra_offer()))
-    yes = _apply(_apply(state, _answer("hours", "yes")), _answer("extra_shifts", "yes"))
+    hours_yes = _apply(state, _answer("hours", "yes"))
+    # The open card already shows what a yes gives now: 2 h, 40 h a week with them.
+    open_card = next(c for c in _view(hours_yes).job.employer_offers if c.kind == "extra_shifts")
+    assert open_card.status == "open"
+    assert open_card.terms.startswith("2 t ekstra i uka") and open_card.terms.endswith("40 t i uka")
+    yes = _apply(hours_yes, _answer("extra_shifts", "yes"))
     (shifts,) = _work(yes).extra_shifts
     assert (shifts.start_month, shifts.end_month, shifts.hours) == (31, 33, Decimal(2))
+    # The answer is stored on the terms taken, so the card shows the hours paid.
+    answered = next(o for o in _work(yes).offers if o.kind == "extra_shifts")
+    assert (answered.answer, answered.extra_hours, answered.weekly_hours) == (
+        "yes",
+        Decimal(2),
+        Decimal(40),
+    )
+    card = next(c for c in _view(yes).job.employer_offers if c.kind == "extra_shifts")
+    assert card.terms.startswith("2 t ekstra i uka") and card.terms.endswith("40 t i uka")
 
 
 def test_answering_refuses_wrong_step_and_an_offer_that_never_came() -> None:
@@ -590,6 +604,11 @@ def test_quitting_cancels_the_request_lapses_the_offer_and_ends_the_shifts() -> 
     assert work.offers == (open_.model_copy(update={"lapsed": True}),)
     assert work.extra_shifts == (running.model_copy(update={"end_month": 30, "ended": True}),)
     assert _refused(quit_, _answer("hours")) == "offer_not_open"
+    (card,) = _view(quit_).job.employer_offers
+    assert (card.status, card.status_text) == (
+        "expired",
+        "Tilbudet falt bort da du sluttet i jobben.",
+    )
     # A request asked this month is cancelled: no answer comes next month.
     asked = _apply(_with_job(29), _ask("more"))
     gone = _apply(asked, QUIT)
@@ -607,6 +626,32 @@ def test_the_full_time_job_replacing_the_part_time_job_winds_down_too() -> None:
     work = _work(state)
     assert work.requests[-1].cancelled
     assert work.extra_shifts == (running.model_copy(update={"end_month": 54, "ended": True}),)
+
+
+def test_quitting_the_full_time_job_before_it_starts_puts_the_wind_down_back() -> None:
+    """Taking the full-time job in June (54) winds the part-time job's request, offer and
+    extra shifts down; quitting it again in June is an undo: they come back with the job."""
+    running = ExtraShifts(start_month=53, end_month=56, hours=Decimal(2), offered_month=52)
+    state = _with_work(_with_job(54, "10", start=20), extra_shifts=(running,))
+    state = _with_work(state, offers=(_offer(month=54),))
+    asked = _work(state).model_copy(
+        update={"requests": (HoursRequest(month=54, direction="more"),)}
+    )
+    state = with_section(state, asked)
+    before = _work(state)
+    taken = _apply(state, TakeJobAction(type="take_job", option="full_time_job"))
+    assert _work(taken).extra_shifts[0].ended and _work(taken).offers[0].lapsed
+    undone = _work(_apply(taken, QUIT))
+    assert undone.jobs == before.jobs
+    assert (undone.requests, undone.offers, undone.extra_shifts) == (
+        before.requests,
+        before.offers,
+        before.extra_shifts,
+    )
+    assert undone.wound_down is None
+    # A real quit still winds down.
+    quit_ = _work(_apply(state, QUIT))
+    assert quit_.requests[0].cancelled and quit_.extra_shifts[0].ended
 
 
 # --- the effect -------------------------------------------------------------------------

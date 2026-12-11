@@ -3,7 +3,8 @@
 The month's event is the item stored in the kernel's `selection` section (AD-8); Story
 2.6's selection step writes it, and until then tests prepare it. The handler refuses
 before it changes anything: `wrong_step` while a setup step (the look or the gift) is
-still open, `already_chosen` when no event waits for a choice (it was made, or the
+still open or the month's event is the card warning (Story 7.6, answered with its own
+action), `already_chosen` when no event waits for a choice (it was made, or the
 month has none), and `invalid_option` for an index outside the list (no negative
 indexing) or an option that isn't possible now: every effect's `possible` must hold on
 the state before the option, so an option whose cost the current account and savings
@@ -28,7 +29,7 @@ from app.shared.engine.effects import apply_effects, option_possible
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import append_result
-from app.shared.engine.selection import open_event
+from app.shared.engine.selection import CARD_WARNING, open_event
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.view import pending_for
 
@@ -43,9 +44,11 @@ class EventChoiceAction(ActionModel):
 
 
 def month_event(state: BaseModel, library: LibraryVersion) -> Event | None:
-    """The month's event while it waits for a choice, from the pinned library."""
+    """The month's event while it waits for a choice, from the pinned library. None when
+    the month's event is the card warning (Story 7.6), which is `credit`'s and no library
+    event; any other id missing from the pinned library still fails loudly."""
     stored = open_event(state)
-    if stored is None:
+    if stored is None or stored.id == CARD_WARNING:
         return None
     event = library.event(stored.id)
     if not isinstance(event, Event):
@@ -62,8 +65,11 @@ def apply_event_choice[S: BaseModel](state: S, action: EventChoiceAction, ctx: K
         raise ActionRefused("already_chosen")
     stored = open_event(state)
     event = month_event(state, ctx.content)
-    if stored is None or event is None:
+    if stored is None:
         raise ValueError("pending is event, so the month holds an open event")
+    if event is None:
+        # The month's event is another slice's, the card warning (Story 7.6).
+        raise ActionRefused("wrong_step")
     index = action.option
     if not 0 <= index < len(event.options):
         raise ActionRefused("invalid_option")

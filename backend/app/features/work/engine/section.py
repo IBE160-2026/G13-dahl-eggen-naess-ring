@@ -271,6 +271,19 @@ class ShiftOffer(BaseModel):
     hours: Decimal
 
 
+class WoundDown(BaseModel):
+    """The hours requests, offers and extra shifts as they stood before the job taken with
+    `choice_seq` replaced the one held and wound them down (Story 6.6). Quitting that job
+    before it starts is an undo: the replaced job is held again and these come back."""
+
+    model_config = ConfigDict(frozen=True)
+
+    choice_seq: int
+    requests: tuple[HoursRequest, ...] = ()
+    offers: tuple[WorkOffer, ...] = ()
+    extra_shifts: tuple[ExtraShifts, ...] = ()
+
+
 class WorkSection(BaseModel):
     """The jobs taken, oldest first, every wage paid and every tax charged, oldest first,
     the summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest
@@ -290,3 +303,4 @@ class WorkSection(BaseModel):
     offers: tuple[WorkOffer, ...] = ()
     extra_shifts: tuple[ExtraShifts, ...] = ()
     shift_offers: tuple[ShiftOffer, ...] = ()
+    wound_down: WoundDown | None = None

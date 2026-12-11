@@ -1,0 +1,7 @@
+# The card warning's facts card: what is owed after this month's bill. (Story 7.6.) A draft the group may polish.
+id: T-534
+version: 1
+kind: credit
+key: warning.row_left
+placeholders: []
+text: "Du skylder nå"

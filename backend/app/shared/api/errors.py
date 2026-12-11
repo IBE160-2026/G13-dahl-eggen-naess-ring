@@ -7,10 +7,9 @@ the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_
 `422 invalid_option`, the money actions' `422 amount_not_whole`, `amount_not_positive`,
 `amount_out_of_range` and `bsu_cap_used`, the BSU's `409 bsu_closed` and `no_bsu`, and the
 everyday cost stop's `409 cost_not_running` and `cost_bound`, the job's `409 job_held`
-and `no_job`, and the hours and extra shifts' `409 request_pending`, `offer_not_open` and
-`no_extra_shifts`) and is null otherwise;
-and `no_job`, and the card's `409 card_held`, `no_steady_wage` and `no_card` and `422
-amount_not_in_steps`) and is null otherwise;
+and `no_job`, the hours and extra shifts' `409 request_pending`, `offer_not_open` and
+`no_extra_shifts`, and the card's `409 card_held`, `no_steady_wage` and `no_card` and
+`422 amount_not_in_steps`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with

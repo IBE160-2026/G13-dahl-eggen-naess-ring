@@ -112,8 +112,8 @@ test("an hours offer is answered in its thread, and extra shifts are ended", asy
   const thread = page.getByRole("region", { name: "Flere timer" });
   await expect(thread).toBeVisible();
   await thread.getByRole("button", { name: "Ja takk" }).click();
-  const status = page.getByText("Du sa ja takk.");
-  await expect(status).toBeFocused();
+  // «Du sa ja takk.» shows twice on the thread page (CI: strict mode), so check the focused one.
+  await expect(page.locator(":focus")).toHaveText("Du sa ja takk.");
   await expect(thread.getByRole("button", { name: "Ja takk" })).toHaveCount(0);
   await expect(tabs(page).getByRole("link", { name: "Jobb", exact: true })).toBeVisible();
 

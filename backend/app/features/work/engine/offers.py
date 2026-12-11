@@ -256,6 +256,22 @@ def extra_room(work: WorkSection, month: int, config: ConfigVersion) -> Decimal 
     return room if room > 0 else None
 
 
+def room_terms(
+    work: WorkSection, offer: WorkOffer, month: int, config: ConfigVersion
+) -> WorkOffer | None:
+    """The extra-shift `offer` as a yes in `month` would give it now: its hours capped by
+    the room left under rule 10 (a yes to more hours this month can have used some), and
+    the weekly hours with them; None with no room."""
+    room = extra_room(work, month, config)
+    job = held(work)
+    if room is None or job is None:
+        return None
+    hours = min(offer.extra_hours, room)
+    return offer.model_copy(
+        update={"extra_hours": hours, "weekly_hours": job.setting_in(month + 1) + hours}
+    )
+
+
 def accepted(work: WorkSection, offer: WorkOffer, month: int) -> WorkSection:
     """`work` with a yes to `offer` in `month`: the held job's hours from next month, or the
     extra shifts from next month. The view's previews read it too."""
@@ -464,15 +480,16 @@ def apply_answer_work_offer[S: BaseModel](
     offer = open_offer(work, action.offer, month)
     if offer is None or (offer.kind == HOURS and held(work) is None):
         raise ActionRefused("offer_not_open")
+    taken = offer
     if action.answer == "yes":
-        taken = offer
         if offer.kind == EXTRA:
-            room = extra_room(work, month, ctx.config)
-            if room is None:
+            capped = room_terms(work, offer, month, ctx.config)
+            if capped is None:
                 raise ActionRefused("invalid_option")
-            taken = offer.model_copy(update={"extra_hours": min(offer.extra_hours, room)})
+            taken = capped
         work = accepted(work, taken, month)
-    answered = offer.model_copy(update={"answer": action.answer})
+    # The answer is stored on the terms taken, so the card and M-064 show the hours paid.
+    answered = taken.model_copy(update={"answer": action.answer})
     offers = tuple(answered if other == offer else other for other in work.offers)
     return with_section(state, work.model_copy(update={"offers": offers}))
 

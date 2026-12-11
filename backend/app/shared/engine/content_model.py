@@ -1828,6 +1828,19 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "result.declined",
     "summary.declined",
     "summary.declined_meta",
+    # The card warning (Story 7.6, FR-31): the two reasons as the heading, the line under
+    # it, the facts card's two own rows, the (i) on «det minste» and its sheet, and the
+    # three options.
+    "warning.couldnt",
+    "warning.chose",
+    "warning.teaching",
+    "warning.row_bill",
+    "warning.row_left",
+    "warning.info_label",
+    "warning.info",
+    "warning.pay_full",
+    "warning.use_off",
+    "warning.nothing",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
