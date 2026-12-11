@@ -533,10 +533,10 @@ export function Bank({
         {direction.kind === "bsu_deposit" && bank.bsu_note && (
           <p className={styles.note}>{bank.bsu_note}</p>
         )}
-        {(chrome || (stillTrying && !withdrawing)) && (
+        {(chrome || (stillTrying && !withdrawing && !borrowing)) && (
           <ChromeLine
             className={styles.chromeGap}
-            onRetry={stillTrying && !withdrawing ? retryNow : undefined}
+            onRetry={stillTrying && !withdrawing && !borrowing ? retryNow : undefined}
           >
             {chrome}
           </ChromeLine>
@@ -580,6 +580,7 @@ export function Bank({
           pendingAction={pendingAction}
           offline={offline}
           savingId={savingId}
+          stillTrying={borrowing && stillTrying}
         />
       )}
 
