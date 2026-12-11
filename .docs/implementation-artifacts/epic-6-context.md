@@ -4,12 +4,12 @@
 
 ## Goal
 
-Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42, paid in July: months 19, 31 and 43) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice, the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It provides the wage facts that spending, the BSU deduction, the card, the loan and rule 8 read. Status: 6.3 (job and wage), 6.4 (summer job), 6.5 (tax) and 6.1 (the month plan) are built. The `work` slice, `/jobb`, the `income` and `tax` steps, the wage and tax facts and the summer job (taken with `take_job`, paid in July under the shared cap, M-022 and its item) exist. (Story 6.1) The activities (A-001–A-007), `/plan` with place, remove and «Samme kvelder som i <måned>», `plan_version` on the plan actions, the fact `planned_costs` and the recap's «Planlagt» exist too; the plan isn't applied at continue yet (6.2). Hours offers and shifts don't exist yet.
+Give the player work and free time. They take a part-time job (from month 3), a summer job (offered in months 18, 30 and 42, paid in July: months 19, 31 and 43) and a full-time job (offered in month 54, starting in month 55). They earn Virke/HK wages, pay tax under rule 3, ask for more or fewer hours, take extra shifts and one-off shifts, and place activities on the month's free evenings in `/plan`. The epic builds the `work` slice, the job view (`/jobb`, surface 16) and the month plan (`/plan`, surface 15). It provides the wage facts that spending, the BSU deduction, the card, the loan and rule 8 read. Status: 6.3 (job and wage), 6.4 (summer job), 6.5 (tax), 6.1 (the month plan) and 6.2 (living the plan) are built. The `work` slice, `/jobb`, the `income` and `tax` steps, the wage and tax facts and the summer job (taken with `take_job`, paid in July under the shared cap, M-022 and its item) exist. (Story 6.1) The activities (A-001–A-007), `/plan` with place, remove and «Samme kvelder som i <måned>», `plan_version` on the plan actions, the fact `planned_costs` and the recap's «Planlagt» exist too; (Story 6.2) The plan is lived at continue by the `planned_activities` step (applied as `activity` choice records paid `out/activities`, or dropped with «Ble ikke noe av»), rule 12 counts the activities for the month only, the view's after-the-plan copy (`pipeline.apply_plan`, `ViewContext.after_plan`) feeds the goal card, the tile's «Vanligvis n» and the plan's warnings, and the 15 invitation activities (A-008–A-022) come by invitation messages (M-030–M-039, M-050–M-054); `planned_costs` is gone. Hours offers and shifts don't exist yet.
 
 ## Stories
 
 - Story 6.1: Plan my free evenings (built)
-- Story 6.2: Live my planned activities when the month ends
+- Story 6.2: Live my planned activities when the month ends (built)
 - Story 6.3: Get a job and earn a wage (built)
 - Story 6.4: Work a summer job (built)
 - Story 6.5: Pay tax on my wages (built)
@@ -66,7 +66,7 @@ Give the player work and free time. They take a part-time job (from month 3), a 
 ## Technical Decisions
 
 - **Slice (AD-21):** the code goes in `features/work/` (backend and frontend) and imports no other slice. Every registration updates `backend/tests/kernel_order.txt`.
-  - Month steps: `income` (10) pays the job running this month (`start_month`..`end_month`) under `system:wage`. `tax` (10, right after it) books the rise in the year's tax. `planned_activities` (continue phase, before `wellbeing`) belongs to 6.2.
+  - Month steps: `income` (10) pays the job running this month (`start_month`..`end_month`) under `system:wage`. `tax` (10, right after it) books the rise in the year's tax. `planned_activities` (10, continue phase, before the kernel's `wellbeing` step; Story 6.2) applies or drops each placed activity.
   - State: `Job{option, weekly_hours, start_month, end_month, choice_seq}`, `WageRecord{month, amount, paid_twelfths}` and `TaxRecord{month, amount}` in `work.taxes`.
 - **Taking jobs:**
   - `take_job{option}` and `quit_job{}` are `starts_next_month=True`.
@@ -90,7 +90,7 @@ Give the player work and free time. They take a part-time job (from month 3), a 
 - **Exact money (AD-6):** amounts are `int` kroner, and rates and hours are `Decimal` or twelfths. Round only as listed above, plus rounding down for the cap and the evening count. Every game figure is config.
 - **`plan_version` and `apply_plan` (AD-4):**
   - `plan_version` is raised by place, remove and «same as last month», and reset when a month opens. A mismatch is `409 plan_changed`.
-  - The view runs `apply_plan` on a copy to get the after-the-plan figures. The bank's goal card then uses that copy.
+  - The view runs `apply_plan` on a copy to get the after-the-plan figures. The bank's goal card then uses that copy. (Story 6.2) `apply_plan` is the continue phase up to the wellbeing step (no December step, no rule 8); `view()` passes the copy as `ViewContext.after_plan`.
 - **Selection (AD-8):** one step decides the month's messages and shifts. Proposers never draw. The `Message` model ties kind `offer` to an FR-18 `offer` arrival, and 6.6 widens it.
 - **View (AD-13):**
   - The backend formats every string. Previews (kroner left after spending, next month's evenings, the warning below 50 free time) are view statuses.
@@ -128,12 +128,12 @@ Give the player work and free time. They take a part-time job (from month 3), a 
 
 ## Cross-Story Dependencies
 
-- **Order:** 6.3, 6.4, 6.5 and 6.1 are done.
+- **Order:** 6.3, 6.4, 6.5, 6.1 and 6.2 are done.
   - 6.6 and 6.7 build on the job model. 6.4's cut uses extra shifts that 6.6 builds, so prepared states stand in for now; 6.6 adds extra shifts to the cut and the warning before a change would cut a taken summer job.
   - 6.1 needs catalogue #57 and comes before 6.2. 6.7 places shifts through 6.1's plan.
 - **Open work for these stories:**
   - 6.6: quitting and the replacement must end extra shifts, cancel the pending request and lapse an open offer. 6.6 also adds tax to the previews.
-  - 6.2: `apply_plan` at continue, which replaces 6.1's after-the-plan copy in `money`'s goal card (it pays `planned_costs` on a copy), month 60's read of it, and December's activities on the year end.
+  - 6.2 is built; left open from it: December's activities on the year end (they show in /aaret's December totals), FR-58's invitations report (8.11) and the playtest's CM-4 counts.
   - The examiner users take no job (#368, a decision for the group).
 - **Earlier epics:**
   - the ledger and savings cover (3.4), spending and the BSU December step (3.2, 3.3)
@@ -144,4 +144,4 @@ Give the player work and free time. They take a part-time job (from month 3), a 
   - Epic 7 reads the steady wage and the average (card, loan, rule 8), card-paid activities (7.2) and the crisis shift option (7.7).
   - Epic 8 offers extra shifts from events.
 
-<!-- Refreshed 2026-12-10 at the start of Story 6.4, after Stories 6.3 and 6.5. -->
+<!-- Refreshed 2026-12-10 at the start of Story 6.4, after Stories 6.3 and 6.5; updated by Story 6.2. -->

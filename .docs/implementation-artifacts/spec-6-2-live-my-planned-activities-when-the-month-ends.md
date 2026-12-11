@@ -87,7 +87,7 @@ deferred: []
 - [x] goldens.
 - [x] frontend -- tile, invitation thread, Hjem notes, ending list, plan lines; Vitest.
 - [x] PR #379 review fixes (coordinator, 2026-12-10): (1) `plan_view.py` `build_plan`: «Aktivitetene koster» sums only what the after-plan copy pays (the `applied` costs in `vctx.after_plan`'s plan, the same evening-order payment loop), and an evening the copy drops gets `warning`; (2) `frontend/src/shared/api/messages.ts` `repeatedMessage`: «Planen er fylt ut.» only when `free` is 0 after the repeat, else a neutral lead («Aktivitetene fra forrige måned er lagt inn.»); (3) `frontend/src/app/(start)/plan/Plan.tsx`: the sheet counts as open only while its evening's `activity` is null (a newer view that filled it closes it); (4) `backend/app/shared/content/check.py` `_activity_errors`: an activity's `price` must name an `int` figure whose name starts with `price_`. Each with a test.
-- [ ] docs -- spine (AD-4, AD-16, AD-21 notes), EXPERIENCE, epics «As built», `epic-6-context.md`, `deferred-work.md`, `sprint-status.yaml` (`review`).
+- [x] docs -- spine (AD-4, AD-16, AD-21 notes), EXPERIENCE, epics «As built», `epic-6-context.md`, `deferred-work.md`, `sprint-status.yaml` (`review`).
 
 **Acceptance Criteria:**
 - Given a planned «Kafé med en venn» and 500 kr, when the player continues, then the next month's hub summary row `work.evenings` reads «Kveldene i <måned>» with «−129 kr», and the step's `out/activities` entry has the cause `choice:<seq>` whose «Hvorfor?» line (`explain_entry`) is «I <måned> valgte du «Kafé med en venn».».
@@ -95,6 +95,11 @@ deferred: []
 - Given a planned activity that can't be paid at continue, then the next month's Hjem shows a «Ble ikke noe av» note naming it.
 
 ## Spec Change Log
+
+- 2026-12-11, implementation (resumed run). **The note cards are a shared UI component:** `frontend/src/shared/ui/NoteCards/` (DESIGN «Note card (dropped)») with `droppedNotes(view)`, used by Hjem (`Hub.tsx`, under «Denne måneden») and the ending (`EndingScreen.tsx`, before «Spill på nytt»). Why: `features/year` may not import `features/work` (AD-21), and both read only the shared `PlayerView`'s `plan.dropped`. The lists are named «Aktiviteter som ikke ble noe av» (chrome, `DROPPED_NOTES_LABEL`).
+- 2026-12-11, implementation. **`InvitationAnswer` lives in `features/work/`** and is passed to `Thread` as `answer` by `PhoneStatus`, as the spec's Design Notes say. «Legg i planen» is locked by the plan's turn lock first, then the activity's own `locked_reason`. «Nei takk» is a link to `/mobil`. An invitation whose month is over, or (rarely) whose activity isn't in the open month's list, reads «Invitasjonen gjaldt bare i <måned>.» (the second case is listed in `deferred-work.md`).
+- 2026-12-11, implementation. **The activity price check's order (PR #379 fix 4):** not a config figure, then not whole kroner, then not named `price_…`, then not above 0. Why: an `int` figure that isn't a price (`start_year`) gets the new error while a non-`int` one keeps its own, so both stay tested.
+- 2026-12-11, implementation. **The first acceptance criterion runs on v1 in `backend/tests/test_explain.py`:** the copy's `out/activities` entry is checked with `explain_entry` (the open month's «Hvorfor?» only explains the open month's entries, and the entry is booked in the month that closes), then next month's `work.evenings` row after continue.
 
 ## Review Triage Log
 

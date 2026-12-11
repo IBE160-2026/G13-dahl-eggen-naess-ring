@@ -227,7 +227,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 
 - source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
   summary: Money booked in December's continue phase (slots `planned_activities` and `december_bsu`) falls in no year end, since the year end shows before continue and the next one sums from month 13.
-  evidence: The slots have no handlers yet (`backend/tests/kernel_order.txt`). Stories 6.1 and 6.5 should decide whether the year end shows it as expected, as the spine does for the BSU deduction. Story 6.5 (2026-12-10): tax is charged in the open phase, so it is in the year end's figures; the December BSU deduction, now real with tax, is shown as expected by the BSU line («… kommer inn på brukskontoen når du fortsetter») and counts in December's closed totals (/aaret), so 6.5 adds nothing more. The activities part stays with 6.1.
+  evidence: The slots have no handlers yet (`backend/tests/kernel_order.txt`). Stories 6.1 and 6.5 should decide whether the year end shows it as expected, as the spine does for the BSU deduction. Story 6.5 (2026-12-10): tax is charged in the open phase, so it is in the year end's figures; the December BSU deduction, now real with tax, is shown as expected by the BSU line («… kommer inn på brukskontoen når du fortsetter») and counts in December's closed totals (/aaret), so 6.5 adds nothing more. The activities part stays with 6.1. Story 6.2 (2026-12-10): December's applied activities are paid at December's continue and count in December's closed totals (/aaret), but the year end, which shows before that continue, has no line for them; its drops show on January's Hjem after the year end. Still open: whether the year end shows December's planned activities as expected.
 
 - source_spec: `.docs/implementation-artifacts/spec-4-1-close-the-year-in-december.md`
   summary: The config `unlock_table` holds only each FR-18 row's opening month and age, not its offer-message month, the summer job's repeat months (30, 42) or the experience's closing month (56).
@@ -442,6 +442,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
   summary: For Story 6.2: the plan is not applied at continue yet (payment, drops with notes, the wellbeing effect, «Vanligvis n», invitations). Until then `money`'s goal card builds the after-the-plan copy itself from the fact `planned_costs` (`ledger.pay(row="choice")` on a copy, each cost only if it fits, cause `choice:0`); 6.2's `apply_plan` on the copy replaces it.
   evidence: Spec 6.1 «Never» and «Fact `planned_costs`».
+  note: 2026-12-10, resolved by Story 6.2: the `planned_activities` step applies the plan at continue, `pipeline.apply_plan` runs it on the view's copy (`ViewContext.after_plan`), and `planned_costs` and `money.after_plan` are gone.
 - source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
   summary: Deferred from 6.1: the hub sticker «Planlegg n kvelder», D26's first-plan disclosure, the playtest's CM-4 counts, one-off shifts in the Jobb filter (6.7) and card-paid activities (Epic 7). The activity names and descriptions (A-001–A-007) and the plan's chrome lines are drafts for the group.
   evidence: Spec 6.1 «Never».
@@ -454,9 +455,25 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
   summary: For Story 6.2: a placed activity that later spending no longer covers still counts in «Aktivitetene koster», while the goal card's copy skips it; 6.2's month-end drop can mark it.
   evidence: `missing_for` and `after_plan` skip one that no longer fits; `PlanPart.total` sums every placed cost.
+  note: 2026-12-10, resolved by Story 6.2 (PR #379 review fix): «Aktivitetene koster» is what the after-the-plan copy pays, and an evening the copy drops carries its warning.
 - source_spec: `.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md`
   summary: From 6.1's review: A-006 says «med binding» but is paid once for one evening, and A-007 says «del av årsavgiften» with its price from a senior fee; the group checks the wording and the price sources (#57).
   evidence: `content/library/v1/activities/A-006.yaml`, `A-007.yaml` and `content/config/v1/figures.yaml`.
+
+## Deferred from: spec-6-2-live-my-planned-activities-when-the-month-ends.md (2026-12-10)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
+  summary: Deferred from 6.2: card-paid activities (7.2), one-off shifts (6.7), FR-58's invitations-per-year report and its seeded-run gate (8.11), and the playtest record's CM-4 counts and `invitation_applied` (#299). The 15 invitation activities (A-008–A-022), their messages (M-030–M-039, M-050–M-054) and the new chrome lines («Blir ikke noe av: …», «… ble ikke noe av. Du manglet …», «Invitasjon fra …», «Kveldene i <måned>») are drafts for the group; T-320–T-339 stay reserved on #294, unused.
+  evidence: Spec 6.2 «Never» and «Content (v1 only)».
+- source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
+  summary: No browser test of an invitation's thread or the «Ble ikke noe av» note cards: `test-v1` has no invitations (so the CI seeds keep their messages), and no seed user leaves a planned activity unpaid, so e2e can't reach them; they run in jsdom component tests only.
+  evidence: Spec 6.2 «Never: invitations in `test-v1`»; Playwright isn't run locally.
+- source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
+  summary: The after-the-plan copy stops after the wellbeing step (no December step, no rule 8), so in December the goal card doesn't include the BSU deduction and the trigger status reads the state, not the copy.
+  evidence: Spec 6.2 «`apply_plan` (kernel)»: the December step on the copy would mark the goal card «Etter planlagte aktiviteter» in every December with no plan; the spine's AD-4 note says so. A later change could run it and compare only the plan's own effect.
+- source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
+  summary: An invitation thread in its own month whose activity isn't in the plan's list (a flag cleared after it arrived) reads «Invitasjonen gjaldt bare i <måned>.», which is not the reason.
+  evidence: `frontend/src/features/work/InvitationAnswer.tsx`; the content check keeps the message's age and flags inside the activity's, so only a flag change within the month reaches it.
 
 ## Deferred from: spec-5-5-meet-follow-ups-to-my-earlier-choices.md (2026-12-10)
 
