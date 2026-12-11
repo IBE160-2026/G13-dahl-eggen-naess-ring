@@ -28,7 +28,7 @@ from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
-from app.shared.engine.content_model import ContentSet
+from app.shared.engine.content_model import ContentSet, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
@@ -285,7 +285,9 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
 
 def test_every_effect_handler_writes_only_its_owners_section() -> None:
     """Every effect of the fixtures' regular events, one after another, on a state past
-    the gift: each kind's `apply` writes only its owner's section (AD-21)."""
+    the gift: each kind's `apply` writes only its owner's section (AD-21). Story 8.2's
+    `licence` is only an open option's effect in v1 (the fixtures have no moped licence
+    item), so it is added as v1's item writes it."""
     kernel = build_kernel()
     content = content_set()
     library = content.libraries["v1"]
@@ -299,6 +301,7 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         for option in event.options
         for ref in option.effects
     ]
+    refs.append(EffectRef.model_validate({"kind": "licence", "licence": "moped"}))
     assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
     ctx = KernelContext(
         content=library,

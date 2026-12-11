@@ -84,8 +84,15 @@ PRICES: dict[str, int] = {
     "price_gaming_pc": 18495,
 }
 
-# The licence prices the FR-18 table cites, as in config v1 (Story 4.1).
-LICENCE_PRICES: dict[str, int] = {"price_moped_licence": 12000, "price_car_licence": 32500}
+# The licence prices the FR-18 table cites, as in config v1 (Story 4.1), and the moped
+# licence's three parts, which must add up to its price (Story 8.2).
+LICENCE_PRICES: dict[str, int] = {
+    "price_moped_licence": 12000,
+    "price_car_licence": 32500,
+    "price_moped_licence_lessons": 5400,
+    "price_moped_licence_course": 5400,
+    "price_moped_licence_fees": 1200,
+}
 
 # The basic activities' prices, as in config v1 (Story 6.1).
 ACTIVITY_PRICES: dict[str, int] = {

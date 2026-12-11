@@ -57,6 +57,7 @@ ranked by their kroner effect, a hollow win's wellbeing entry in third place, ea
 its «if you had chosen differently» line and tip, under the heading `choices_heading`.
 """
 
+from collections.abc import Mapping
 from typing import Literal, cast
 
 from pydantic import BaseModel
@@ -388,13 +389,22 @@ def _life(month: int) -> list[LifeYear]:
 
 
 def _unlocks(
-    library: LibraryVersion, config: ConfigVersion, month: int, goal: LifeGoal | None
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+    goal: LifeGoal | None,
+    facts: Mapping[str, object],
 ) -> list[YearUnlock]:
     shown = []
     for row in unlock_rows(config, goal):
         # A row past its last month (the experience after 56, Story 5.4) leaves the list:
         # a yellow post-it means «not yet» (UX-DR31), and an open one would mislead.
         if has_closed(row, month):
+            continue
+        # So does an option the player holds (its `held_flag` is set, the moped licence
+        # once taken, Story 8.2): the note would show it as still to come.
+        item = library.options.get(row.option)
+        if item is not None and item.held_flag is not None and facts.get(item.held_flag):
             continue
         price = config.figures.unlock_price(row)
         shown.append(
@@ -428,7 +438,7 @@ def build_year(vctx: ViewContext) -> YearPart | None:
         months=months,
         so_far=_so_far(state, month, months),
         life=_life(month),
-        unlocks=_unlocks(library, config, month, goal),
+        unlocks=_unlocks(library, config, month, goal, vctx.facts),
     )
 
 
