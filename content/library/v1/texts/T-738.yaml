@@ -1,0 +1,7 @@
+# The line after the true triggers in month 60 when none of them held at the end of month 59: it gives no loss, and the summary names it (FR-41, review of #430). (Story 7.5.) A draft the group may polish.
+id: T-738
+version: 1
+kind: crisis
+key: line.final
+placeholders: []
+text: "Det gir ikke tap, men det står i oppsummeringen når livet er slutt."

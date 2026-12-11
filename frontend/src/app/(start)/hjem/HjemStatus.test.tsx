@@ -961,7 +961,17 @@ describe("/hjem, the game root", () => {
     // FR-49: month 60's «Denne måneden» says continuing ends this life.
     expect(screen.getByRole("region", { name: "Denne måneden" })).toHaveTextContent(LAST_SUMMARY);
 
+    // ci-siste's life is below 0 at the end of months 59 and 60 (Story 7.5): the hub
+    // repeats the crisis check, and the CTA asks first with month 60's text.
+    expect(document.getElementById("crisis-check")).toHaveTextContent(
+      LAST_MONTH_VIEW.crisis!.check!.heading,
+    );
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    expect(
+      await screen.findByRole("dialog", { name: LAST_MONTH_VIEW.continue_warning_text! }),
+    ).toBeInTheDocument();
+    expect(postAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Fortsett likevel" }));
     expect(postAction.mock.calls[0][0]).toMatchObject({ month: 60 });
     // The ending is a full-screen gate: focus on its h1, its title, its heading announced.
     const ending = COMPLETED_VIEW.year!.ending!;
@@ -1041,6 +1051,7 @@ describe("/hjem, the game root", () => {
     const arrivals = () => announce.mock.calls.filter(([m]) => String(m).includes("Ny melding"));
     expect(arrivals()).toEqual([[`Hjem, desember. Ny melding fra ${NEW_COPY.sender_name}.`]]);
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    await user.click(await screen.findByRole("button", { name: "Fortsett likevel" }));
     const heading = COMPLETED_VIEW.year!.ending!.heading;
     await screen.findByRole("heading", { level: 1, name: heading });
     expect(announce).toHaveBeenLastCalledWith(heading);
@@ -1097,6 +1108,7 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, desember");
     expect(screen.getByText(SAVED_LINE)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    await user.click(await screen.findByRole("button", { name: "Fortsett likevel" }));
     await screen.findByRole("heading", { level: 1, name: COMPLETED_VIEW.year!.ending!.heading });
     expect(screen.queryByText(SAVED_LINE)).toBeNull();
   });

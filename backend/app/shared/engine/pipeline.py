@@ -198,6 +198,15 @@ def apply_plan(state: BaseModel, content: ContentSet, kernel: Kernel) -> BaseMod
     return _phase(state, CONTINUE, month, content, PLAN_SEED, kernel, stop_after=PLAN_LAST_STEP)
 
 
+def apply_plan_to_bsu(state: BaseModel, content: ContentSet, kernel: Kernel) -> BaseModel:
+    """The open month's `continue` phase up to and including the December BSU deduction
+    (Story 7.5): `apply_plan`'s copy, then the deduction in a December month. `view()` runs
+    rule 8's crisis check on it in December, since the month-end trigger record follows the
+    deduction. Never stored."""
+    month = section(state, GameCore).current_month
+    return _phase(state, CONTINUE, month, content, PLAN_SEED, kernel, stop_after=DECEMBER_SLOT)
+
+
 def upcoming_costs(state: BaseModel, content: ContentSet, kernel: Kernel) -> tuple[Upcoming, ...]:
     """Next month's known costs (FR-57): every provider's rows, in order; () unless the
     life is active and the open month is before the last."""

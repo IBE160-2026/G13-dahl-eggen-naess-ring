@@ -1,0 +1,7 @@
+# The note in «Denne måneden» when a due crisis month was skipped at its opening recheck (FR-32a, worked example 10). (Story 7.5.) A draft the group may polish.
+id: T-736
+version: 1
+kind: crisis
+key: skipped
+placeholders: []
+text: "Ingen krise likevel: det var i orden igjen da måneden startet."

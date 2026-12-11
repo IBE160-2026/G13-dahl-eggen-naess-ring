@@ -1,0 +1,59 @@
+/* The crisis check (DESIGN «Crisis check», `components.status-row`; mockup `.st-row`): a
+   soft status-colour band with a 10px dot, a bold line and one sentence in ink. */
+.band {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.band[data-tone="good"] {
+  background: var(--color-status-good-soft);
+}
+
+.band[data-tone="bad"] {
+  background: var(--color-status-bad-soft);
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: var(--radius-full);
+}
+
+.band[data-tone="good"] .dot {
+  background: var(--color-status-good);
+}
+
+.band[data-tone="bad"] .dot {
+  background: var(--color-status-bad);
+}
+
+.text {
+  margin: 0;
+}
+
+/* The bold line on its own row, the sentence under it. */
+.heading {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* The confirm sheet before continuing (Story 7.5): the sentence, then the two buttons,
+   the safe one first (as the BSU withdrawal's sheet). */
+.sheetText {
+  margin: 0;
+}
+
+.sheetButtons {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

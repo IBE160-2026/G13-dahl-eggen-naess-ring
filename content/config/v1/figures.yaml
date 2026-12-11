@@ -407,6 +407,33 @@ one_off_shifts_per_month:
   seen: 2026-12-11
   status: tuning
 
+# --- rule 8's crisis (FR-32a, Story 7.5) ----------------------------------------------
+# Placed here, after the personfradrag and before the card, so Story 7.5's keys don't meet
+# other stories'. After a crisis month no new one starts for the cooldown's months (month
+# 60 excepted). The debt trigger is net debt above the larger of the multiplier × the
+# 3-month average wage and the floor; Story 7.3's loan cap reuses the multiplier.
+
+crisis_cooldown_months:
+  value: 2
+  rule_set_row: Crisis cooldown
+  source: "Game design, tuning (Rule Set v1 «Crisis cooldown»: 2 months; PRD FR-32a)"
+  seen: 2026-12-11
+  status: tuning
+
+crisis_debt_floor:
+  value: 5000
+  rule_set_row: Crisis debt floor
+  source: "Game design; the bottom of the first-card limit range (Rule Set v1 «Crisis debt floor»: NOK 5,000; rule 8)"
+  seen: 2026-12-11
+  status: tuning
+
+debt_wage_multiplier:
+  value: 3
+  rule_set_row: Debt and loan multiplier
+  source: "Game design, rule 8 (Rule Set v1 «Debt and loan multiplier»: 3 × the 3-month average wage; PRD FR-25)"
+  seen: 2026-12-11
+  status: tuning
+
 # --- the credit card (rule 5, FR-26, Story 7.1) --------------------------------------
 # The limit is copied onto the card when it is taken, so it stays fixed for the
 # playthrough. Each bill not paid in full charges balance × rate / 12 first; the minimum is

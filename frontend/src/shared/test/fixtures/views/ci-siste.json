@@ -235,6 +235,8 @@
     "next_month_name": null,
     "year": 2030
   },
+  "continue_warning": "month_60",
+  "continue_warning_text": "Spillet slutter med gjeld hvis du fortsetter nå",
   "credit": {
     "card": null,
     "family": null,
@@ -314,6 +316,19 @@
       "teaching": "Et kredittkort er et lån. Betaler du hele regningen hver måned, koster det ingenting. Betaler du mindre, får du renter på alt du skylder.",
       "tip": null
     }
+  },
+  "crisis": {
+    "check": {
+      "heading": "Spillet slutter med gjeld hvis du fortsetter nå",
+      "month": null,
+      "sentence": "Brukskontoen er i minus. Det gjaldt også da forrige måned sluttet. Gjelder det fortsatt når denne måneden slutter, ender spillet med gjeld.",
+      "status": "last",
+      "tone": "bad",
+      "triggers": [
+        "below_zero"
+      ]
+    },
+    "skipped": null
   },
   "event": null,
   "explain": {

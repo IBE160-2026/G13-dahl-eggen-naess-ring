@@ -2071,6 +2071,104 @@
         "title": "CreditPart",
         "description": "The card: its offer before it is taken, the panel after; both None before 18."
       },
+      "CrisisCheckView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "paid",
+              "now",
+              "later",
+              "last",
+              "final"
+            ],
+            "title": "Status"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "bad"
+            ],
+            "title": "Tone"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "triggers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ]
+            },
+            "type": "array",
+            "title": "Triggers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "tone",
+          "heading",
+          "sentence",
+          "month",
+          "triggers"
+        ],
+        "title": "CrisisCheckView",
+        "description": "The crisis check's status row (UX-DR26): at the top of the bank, and on Hjem above\nthe CTA unless the status is `none` or `paid`."
+      },
+      "CrisisPart": {
+        "properties": {
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrisisCheckView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "skipped"
+        ],
+        "title": "CrisisPart",
+        "description": "Rule 8's crisis check (Story 7.5): the band, and the note when the open month's due\ncrisis was skipped at its opening recheck."
+      },
       "CurrentJobView": {
         "properties": {
           "option": {
@@ -6012,6 +6110,27 @@
             ],
             "title": "Last Action At"
           },
+          "continue_warning": {
+            "type": "string",
+            "enum": [
+              "none",
+              "trigger",
+              "month_59",
+              "month_60"
+            ],
+            "title": "Continue Warning"
+          },
+          "continue_warning_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continue Warning Text"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -6046,6 +6165,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CreditPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crisis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrisisPart"
               },
               {
                 "type": "null"
@@ -6177,10 +6306,13 @@
           "no_effect_actions",
           "year_end",
           "last_action_at",
+          "continue_warning",
+          "continue_warning_text",
           "avatar",
           "bank",
           "belongings",
           "credit",
+          "crisis",
           "event",
           "explain",
           "gift",

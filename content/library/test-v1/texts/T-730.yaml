@@ -1,0 +1,7 @@
+# The crisis check's line in month 60 when the trigger was true at the end of month 59 too (FR-41). (Story 7.5.) A draft the group may polish.
+id: T-730
+version: 1
+kind: crisis
+key: line.month_60
+placeholders: []
+text: "Det gjaldt også da forrige måned sluttet. Gjelder det fortsatt når denne måneden slutter, ender spillet med gjeld."

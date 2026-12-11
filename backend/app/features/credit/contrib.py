@@ -20,6 +20,9 @@ slot (order 20, after the card bill: a bill short of money charges interest, a p
 family instalment only stress), the facts `has_family_loan` (104) and
 `family_instalment_postponed` (105), and the month summary's rows «Avdrag til mamma» (101)
 and the postponed instalment's line (102).
+Story 7.5 adds rule 8's crisis check: the fact `net_debt_excl_family` (120, which
+`triggers.py`'s debt trigger reads), the opening recheck in the `crisis_recheck` slot
+(order 10) and the view part `crisis` (the band and the skipped note).
 Story 7.3 adds the consumer loan: `take_loan` and `pay_loan` (both now), its interest in the
 `debt` slot at order 5 (before the card bill: every interest before any instalment or
 bill, the spine's rule 1) and its instalment at order 30 (after the card bill and the
@@ -39,6 +42,12 @@ from app.features.credit.engine.card import (
     apply_set_card_payment,
     apply_set_card_use,
     apply_take_card,
+)
+from app.features.credit.engine.crisis import (
+    CrisisPart,
+    apply_crisis_recheck,
+    build_crisis,
+    net_debt_excl_family,
 )
 from app.features.credit.engine.facts import (
     card_limit,
@@ -101,6 +110,8 @@ HAS_FAMILY_LOAN_FACT_ORDER = 104
 POSTPONED_FACT_ORDER = 105
 INSTALMENT_ROW_ORDER = 101
 POSTPONED_ROW_ORDER = 102
+NET_DEBT_FACT_ORDER = 120
+CRISIS_RECHECK_ORDER = 10
 LOAN_INTEREST_ORDER = 5
 LOAN_INSTALMENT_ORDER = 30
 HAS_CONSUMER_LOAN_FACT_ORDER = 106
@@ -146,5 +157,8 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("credit", CreditPart, build_credit)
     builder.add_row(HUB_SUMMARY, DECLINED_ROW_ORDER, build_declined_row)
     builder.add_selection_proposer(CARD_WARNING, CARD_WARNING_PROPOSER_ORDER, propose_card_warning)
+    builder.add_fact("net_debt_excl_family", NET_DEBT_FACT_ORDER, net_debt_excl_family)
+    builder.add_month_step("crisis_recheck", CRISIS_RECHECK_ORDER, apply_crisis_recheck)
+    builder.add_view_part("crisis", CrisisPart, build_crisis)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

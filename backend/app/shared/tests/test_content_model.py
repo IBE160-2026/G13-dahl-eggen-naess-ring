@@ -400,6 +400,11 @@ def test_valid_figures_load() -> None:
         ({"family_help_part_share": "1"}, "family_help_part_share must be a share"),
         ({"family_loan_months": 1}, "family_loan_months must be 2-12"),
         ({"family_loan_months": 13}, "family_loan_months must be 2-12"),
+        # Story 7.5: rule 8's crisis figures.
+        ({"crisis_cooldown_months": -1}, "crisis_cooldown_months must be 0-12"),
+        ({"crisis_cooldown_months": 13}, "crisis_cooldown_months must be 0-12"),
+        ({"crisis_debt_floor": -1}, "crisis_debt_floor can't be negative"),
+        ({"debt_wage_multiplier": 0}, "debt_wage_multiplier must be 1 or more"),
         # Story 7.3: the consumer loan's figures (rule 4, FR-25).
         ({"consumer_loan_rate": "1"}, "consumer_loan_rate must be a share"),
         ({"consumer_loan_rate": "-0.1"}, "consumer_loan_rate must be a share"),

@@ -777,6 +777,41 @@ export interface components {
             loan?: components["schemas"]["LoanPartView"] | null;
         };
         /**
+         * CrisisCheckView
+         * @description The crisis check's status row (UX-DR26): at the top of the bank, and on Hjem above
+         *     the CTA unless the status is `none` or `paid`.
+         */
+        CrisisCheckView: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "paid" | "now" | "later" | "last" | "final";
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "bad";
+            /** Heading */
+            heading: string;
+            /** Sentence */
+            sentence: string;
+            /** Month */
+            month: number | null;
+            /** Triggers */
+            triggers: ("below_zero" | "missed_minimum" | "debt")[];
+        };
+        /**
+         * CrisisPart
+         * @description Rule 8's crisis check (Story 7.5): the band, and the note when the open month's due
+         *     crisis was skipped at its opening recheck.
+         */
+        CrisisPart: {
+            check: components["schemas"]["CrisisCheckView"] | null;
+            /** Skipped */
+            skipped: string | null;
+        };
+        /**
          * CurrentJobView
          * @description The job held, or the one ending this month (UX-DR19).
          */
@@ -2219,10 +2254,18 @@ export interface components {
             year_end: boolean;
             /** Last Action At */
             last_action_at: string | null;
+            /**
+             * Continue Warning
+             * @enum {string}
+             */
+            continue_warning: "none" | "trigger" | "month_59" | "month_60";
+            /** Continue Warning Text */
+            continue_warning_text: string | null;
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
             belongings: components["schemas"]["BelongingsPart"] | null;
             credit: components["schemas"]["CreditPart"] | null;
+            crisis: components["schemas"]["CrisisPart"] | null;
             event: components["schemas"]["EventPart"] | null;
             explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;

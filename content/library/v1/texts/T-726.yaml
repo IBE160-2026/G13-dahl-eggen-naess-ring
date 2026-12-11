@@ -1,0 +1,7 @@
+# The crisis check's sentence for rule 8's missed-minimum trigger. (Story 7.5.) A draft the group may polish.
+id: T-726
+version: 1
+kind: crisis
+key: trigger.missed_minimum
+placeholders: []
+text: "Det minste på kortet er ikke betalt to måneder på rad."

@@ -235,6 +235,8 @@
     "next_month_name": null,
     "year": 2030
   },
+  "continue_warning": "none",
+  "continue_warning_text": null,
   "credit": {
     "card": null,
     "family": null,
@@ -315,6 +317,7 @@
       "tip": null
     }
   },
+  "crisis": null,
   "event": null,
   "explain": {
     "disclosures": [

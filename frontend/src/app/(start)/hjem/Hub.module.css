@@ -86,3 +86,8 @@
 .summary {
   margin-top: var(--space-2);
 }
+
+/* The crisis check above the CTA when something would start a crisis (Story 7.5). */
+.crisis {
+  margin-top: var(--space-4);
+}

@@ -61,10 +61,14 @@
 // Story 9.4: «Hva kommer neste måned» (`UpcomingCosts`, the `explain` part's next-month costs)
 // after `credit`'s panels (the card, then Story 7.4's family loan), a closed row that opens in
 // place.
+// Story 7.5: the crisis check (`CrisisBand`, UX-DR26) on top, under the heading row: the
+// engine's status after the planned payments, «Ingen krise på vei» or what would start a
+// crisis month. Paying what is overdue on the card moves focus to it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CardPanel } from "@/features/credit/CardPanel";
+import { CrisisBand } from "@/features/credit/CrisisBand";
 import { FamilyLoanPanel } from "@/features/credit/FamilyLoanPanel";
 import { LoanPanel } from "@/features/credit/LoanPanel";
 import { disclosuresFor } from "@/features/explain/disclosures";
@@ -374,6 +378,7 @@ export function Bank({
           <DisclosureInfo disclosures={disclosures} />
         </HeadingRow>
       </div>
+      {view.crisis?.check && <CrisisBand check={view.crisis.check} />}
       <DisclosureNote disclosures={disclosures} />
 
       <section className={styles.card} aria-labelledby={ACCOUNTS_HEADING_ID}>

@@ -2194,6 +2194,8 @@ So that I can fix it first (FR-32a, FR-49).
 **When** the view builds `continue_warning`
 **Then** it carries the month 60 text (a trigger still true gives the loss ending), since only the two month-ends count (rule 8, Story 4.4, #123)
 
+(Changed 2026-12-11, spec 7.5: the after-action hooks (the recheck after money actions and rule 8's money-in order) and the continue guard move to Story 7.7, since they only matter inside a crisis month's steps; this story registers the opening recheck in the month-step slot `crisis_recheck` instead. The `crisis_skipped` note is a field of the `crisis` view part, `crisis.skipped`, not a results entry, because the results render library events. The texts are a `crisis` kind of their own, T-720-T-736.)
+
 ### Story 7.6: Get a card warning
 
 **Tier:** Core
@@ -2249,6 +2251,8 @@ So that I learn to handle a money crisis (FR-32b, FR-32c).
 **And** when no crisis event fits the most urgent trigger and my age, an event for the next most urgent trigger is used, then a general crisis event, and the content check reports the gap
 
 (Changed 2026-12-11, spec 8.3: this story also adds the crisis option «sell the moped» (FR-32b), moved here from Story 8.3: `belongings` registers its crisis-option provider in its own slice, at the moped's resale value (rule 14), reusing 8.3's sale; Touches gains `belongings`.)
+
+(Changed 2026-12-11, spec 7.5: Extension points gain the after-action hooks moved from Story 7.5, the trigger recheck after money actions and rule 8's money-in order. The crisis month is `triggers.crisis_in(state, month)` (a `CrisisMonth` with the triggers true at its opening recheck), which Story 7.5 keeps in the kernel section `triggers`.)
 
 ### Story 7.8: Split my card debt into a payment plan
 

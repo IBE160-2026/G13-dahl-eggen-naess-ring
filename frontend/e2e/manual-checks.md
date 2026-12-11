@@ -70,3 +70,23 @@ on the `story/3.2-bsu` stack (`374ec97`).
 | NFR-2: screen reader: the cap left is read with the field, a cut deposit's note is announced, and after the withdrawal focus is on «Kontoene dine» and «BSU-en er tatt ut: X kr» is read | macOS, VoiceOver          | Partly: the sheets' body text (figures, intro) is not read when a sheet opens, only the heading and the buttons. `Sheet` has `aria-labelledby` but no `aria-describedby` (#323) | 2026-12-09 | Sara H Naess |
 | NFR-2: 320 px at 200 % zoom: «Til BSU» takes its own row in the segmented control without cutting text, and the sheet's two figures and buttons fit                                      | macOS, 320 px, 200 % zoom | Pass for layout; with the keyboard the focus ring is drawn away from the focused button (#324)                                                                                  | 2026-12-09 | Sara H Naess |
 | Year end with a BSU: the expected deduction line under the money chips reads «Forventet BSU-fradrag: …» with the reason                                                                  | macOS                     | Pass: «Forventet BSU-fradrag: 0 kr. Du har ingen skatt å redusere, …»                                                                                                           | 2026-12-09 | Sara H Naess |
+
+## Story 7.5: the crisis check before continuing
+
+No Playwright spec: the compose stack has no seeded users, and no path the specs play
+through the API reaches a rule 8 trigger in reasonable time (every money action stops at
+0 kr, so below zero needs months of charges with no wage; the card paths keep a steady
+wage). Story 7.7 adds the seeded user «in debt with a crisis due», which an e2e spec can use.
+Vitest covers the band, the sheet and the focus move; the backend covers the cadence on the
+real kernel (`backend/tests/test_crisis_check.py`). By hand, on a local stack with the test
+players: `siste-maned@lifemode.test` is in month 60 with the current account below 0 at the
+end of month 59 too, so the bank and Hjem show «Spillet slutter med gjeld hvis du fortsetter
+nå», and «Se hvordan det gikk» opens the confirm sheet.
+
+| Check                                                                                | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------ | ------------- | ------ | ---- | --- |
+| `/penger`: the band on top, its words read once, the dot and colour only repeat them |               |        |      |     |
+| `/hjem`: the band above the CTA; the CTA opens the sheet, «Til banken» first         |               |        |      |     |
+| Sheet: Esc and × close it with focus back on the CTA; «Til banken» opens `/penger`   |               |        |      |     |
+| «Fortsett likevel» goes on to the ending; offline it is locked, described by the bar |               |        |      |     |
+| NFR-2: screen reader reads the sheet's title and the sentence when it opens          |               |        |      |     |

@@ -1,0 +1,7 @@
+# The crisis check's sentence for rule 8's below-zero trigger. (Story 7.5.) A draft the group may polish.
+id: T-725
+version: 1
+kind: crisis
+key: trigger.below_zero
+placeholders: []
+text: "Brukskontoen er i minus."

@@ -1,0 +1,7 @@
+# The crisis check's heading in month 60 when a trigger is true now that wasn't at the end of month 59: no crisis comes and it gives no loss, but it holds (FR-41, review of #430). (Story 7.5.) A draft the group may polish.
+id: T-737
+version: 1
+kind: crisis
+key: check.final
+placeholders: []
+text: "Ingen krise, men dette gjelder nå"

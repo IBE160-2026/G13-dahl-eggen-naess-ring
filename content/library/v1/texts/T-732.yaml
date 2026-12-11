@@ -1,0 +1,7 @@
+# The crisis check's sentence when the overdue card amount was paid (EXPERIENCE «Crisis check»). (Story 7.5.) A draft the group may polish.
+id: T-732
+version: 1
+kind: crisis
+key: sentence.paid
+placeholders: []
+text: "Det som ikke var betalt på kortet, er betalt nå."

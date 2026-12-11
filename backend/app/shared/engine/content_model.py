@@ -502,6 +502,13 @@ class ConfigFigures(ContentModel):
     minstefradrag_rate: Figure[Rate]
     minstefradrag_max: Figure[int]
     personfradrag: Figure[int]
+    # Rule 8's crisis (Story 7.5; Rule Set «Crisis cooldown», «Crisis debt floor», «Debt and
+    # loan multiplier»): the months after a crisis month in which no new one starts (month
+    # 60 excepted), the debt trigger's floor in kroner, and the multiplier of the 3-month
+    # average wage for the debt line (Story 7.3's loan cap reuses it).
+    crisis_cooldown_months: Figure[int]
+    crisis_debt_floor: Figure[int]
+    debt_wage_multiplier: Figure[int]
     # The credit card (rule 5, FR-26, Story 7.1): the limit, fixed for the playthrough
     # (NOK 5,000-10,000), the yearly rate, the minimum's share of the balance and its
     # floor, and the fixed payment's step.
@@ -623,6 +630,7 @@ class ConfigFigures(ContentModel):
         self._tax_ok()
         self._card_ok()
         self._family_ok()
+        self._crisis_ok()
         self._loan_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
@@ -774,6 +782,16 @@ class ConfigFigures(ContentModel):
             raise ValueError("family_help_part_share must be a share above 0 and below 1")
         if not 2 <= self.family_loan_months.value <= 12:
             raise ValueError("family_loan_months must be 2-12")
+
+    def _crisis_ok(self) -> None:
+        """Story 7.5 (rule 8): the cooldown is 0-12 months, the debt floor 0 kr or more, and
+        the wage multiplier 1 or more."""
+        if not 0 <= self.crisis_cooldown_months.value <= 12:
+            raise ValueError("crisis_cooldown_months must be 0-12")
+        if self.crisis_debt_floor.value < 0:
+            raise ValueError("crisis_debt_floor can't be negative")
+        if self.debt_wage_multiplier.value < 1:
+            raise ValueError("debt_wage_multiplier must be 1 or more")
 
     def _loan_ok(self) -> None:
         """Story 7.3: the loan's rate is a share from 0 up to 1, its terms are months in
@@ -1885,6 +1903,7 @@ TextKind = Literal[
     "belongings",
     "disclosure",
     "credit",
+    "crisis",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -2012,6 +2031,34 @@ CREDIT_FAMILY_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "family.lend_part": frozenset({"amount"}),
     "family.gift": frozenset({"amount"}),
 }
+# Rule 8's crisis check (Story 7.5, FR-32a, FR-49, UX-DR26), its own kind so Story 7.3's
+# `credit` keys never meet these: the band's heading by status (`check.*`), a sentence per
+# true trigger (`trigger.*`), the line after them in a cooldown, in month 59 and in month 60
+# (`line.*`), the sentences with no trigger to name (`sentence.*`), the confirm sheet's
+# title by `continue_warning` (`warning.*`) and the note when the opening recheck skipped
+# the month's crisis. The month is a placeholder, never typed (AD-13).
+CRISIS_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "check.none": frozenset(),
+    "check.paid": frozenset(),
+    "check.now": frozenset({"month"}),
+    "check.later": frozenset({"month"}),
+    "check.last": frozenset(),
+    "check.final": frozenset(),
+    "trigger.below_zero": frozenset(),
+    "trigger.missed_minimum": frozenset(),
+    "trigger.debt": frozenset(),
+    "line.cooldown": frozenset(),
+    "line.month_59": frozenset({"month"}),
+    "line.month_60": frozenset(),
+    "line.final": frozenset(),
+    "sentence.none": frozenset(),
+    "sentence.paid": frozenset(),
+    "warning.trigger": frozenset({"month"}),
+    "warning.month_59": frozenset({"month"}),
+    "warning.month_60": frozenset(),
+    "skipped": frozenset(),
+}
+CRISIS_TEXT_KEYS: tuple[str, ...] = tuple(CRISIS_PLACEHOLDERS)
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
 # left) and locked reasons, the note after a cut deposit, the withdrawal's sentence, and
@@ -2369,6 +2416,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS, *WORK_SUMMER_PLACEHOLDERS),
     # The card panel and the card offer (Story 7.1).
     "credit": CREDIT_TEXT_KEYS,
+    # Rule 8's crisis check (Story 7.5): the band, the confirm sheet and the skipped note.
+    "crisis": CRISIS_TEXT_KEYS,
     # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
@@ -2424,6 +2473,8 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # The card's figures are view fields beside the texts (AD-13, Story 7.1); family's
     # answers name the kroner lent or given (Story 7.4, each key's own set below).
     "credit": frozenset().union(*CREDIT_FAMILY_PLACEHOLDERS.values()),
+    # Only the month a crisis can start, by name (Story 7.5, each key's own set below).
+    "crisis": frozenset().union(*CRISIS_PLACEHOLDERS.values()),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13). Story 4.5's lines name the
     # compared option and fill the engine's amount and wellbeing points (each key's own
@@ -2441,6 +2492,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         ("credit", key): CREDIT_FAMILY_PLACEHOLDERS.get(key, frozenset())
         for key in CREDIT_TEXT_KEYS
     },
+    **{("crisis", key): keys for key, keys in CRISIS_PLACEHOLDERS.items()},
     ("avatar", "heading"): frozenset(),
     ("avatar", "scene_alt"): frozenset({"nickname"}),
     ("gift", "option_saved"): frozenset({"amount"}),

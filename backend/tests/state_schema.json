@@ -547,6 +547,33 @@
         "title": "CreditSection",
         "type": "object"
       },
+      "CrisisMonth": {
+        "description": "A crisis month (Story 7.5): the month it is, and the triggers true at its opening\nrecheck, in rule 8's order. Its cooldown runs from `month`.",
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "true": {
+            "default": [],
+            "items": {
+              "enum": [
+                "below_zero",
+                "missed_minimum",
+                "debt"
+              ],
+              "type": "string"
+            },
+            "title": "True",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "CrisisMonth",
+        "type": "object"
+      },
       "DrawStore": {
         "description": "The kernel section `draws`: each drawn result by `\"<month>:<key>\"`.",
         "properties": {
@@ -2356,6 +2383,17 @@
       "TriggersSection": {
         "description": "The kernel section `triggers` (Story 4.4). Every field has a default, so a document\nstored before it loads with an empty section.",
         "properties": {
+          "crisis": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CrisisMonth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "latest": {
             "anyOf": [
               {
@@ -2377,6 +2415,18 @@
               }
             ],
             "default": null
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Skipped"
           }
         },
         "title": "TriggersSection",

@@ -23,6 +23,7 @@ from app.shared.tests.engine_fixtures import (
     ACTIVITY_KINDS,
     BELONGINGS_TEXTS,
     CREDIT_TEXTS,
+    CRISIS_TEXTS,
     DISCLOSURE_TEXTS,
     ENDING_TEXTS,
     EXPLAIN_TEXTS,
@@ -82,10 +83,11 @@ def test_valid_tree_starts_the_app_with_every_version(
     # hub's two quiet sentences for one and adds the job view's (`work`), Story 4.4 the
     # ending's (`ending`), and Story 4.5 the ending's three choices with their tips by
     # mechanism and sign. Story 7.1 adds the card's (`credit`), Story 8.3 the moped's in the
-    # bank (`belongings`), Story 9.3 the disclosures' (`disclosure`).
+    # bank (`belongings`), Story 9.3 the disclosures' (`disclosure`), Story 7.5 the crisis
+    # check's (`crisis`).
     texts = 54 + len(MONEY_TEXTS) + 39 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS) + len(CREDIT_TEXTS) + len(BELONGINGS_TEXTS)
-    texts += len(DISCLOSURE_TEXTS)
+    texts += len(DISCLOSURE_TEXTS) + len(CRISIS_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
     assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
     assert list(library.activities) == [f"A-00{n}" for n in range(1, 8)]
