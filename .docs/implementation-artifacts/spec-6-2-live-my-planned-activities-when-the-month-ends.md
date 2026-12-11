@@ -4,14 +4,35 @@ type: 'feature'
 created: '2026-12-10'
 baseline_commit: '54ca8792b32e000e09073cdc6a81a4b743ee924d'
 baseline_revision: '54ca8792b32e000e09073cdc6a81a4b743ee924d'
-status: 'in-review'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-6-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-6-1-plan-my-free-evenings.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      Needs a human decision: invitations fill invitations_per_month (2) every month while eligible ones remain, so v1's invitations arrive in the first half of each game year.
+    evidence: |-
+      The PRD's FR-55 says «0-2 a month are drawn» and gates on more than 2 months a year with no eligible invitation; the frozen matrix row «2 eligible invitations, no bank → both arrive» is the fill-to-the-cap behaviour, so code and frozen block agree and neither was changed (retro A2). Listed in deferred-work.md.
+    location: >-
+      backend/app/shared/engine/selection.py:select_messages
+    severity: medium
+  - summary: >-
+      The content check doesn't fail a library below FR-17's invitation minimums (12-20 invitation activities, 6 per game year).
+    evidence: |-
+      invitation_errors checks links, ages and flags only; v1 meets the minimums today. Belongs with 8.11's content gates; listed in deferred-work.md.
+    location: >-
+      backend/app/shared/content/check.py
+    severity: medium
+  - summary: >-
+      An applied activity's «Hvorfor?» line is never visible in the bank: open_month empties the entries, as for every month-end entry.
+    evidence: |-
+      Pre-existing ledger design (ledger.open_month); the acceptance criterion is checked at explain_entry on the copy. The Hjem row «Kveldene i <måned>» shows what was paid. Listed in deferred-work.md.
+    location: >-
+      backend/app/shared/engine/ledger.py:open_month
+    severity: medium
 ---
 
 <intent-contract>
@@ -103,6 +124,41 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-11 — Review pass
+- verdicts: 30 findings — high 0, medium 3, low 20, false 7, maybe-false 0
+- note: the run was resumed after a dead session; the caller's brief («DU SKAL IKKE STOPPE») means no finding halts the loop: a frozen-block disagreement is logged as needing a human and left as it is.
+- findings:
+  - `[low]` `[patch]` Intent alignment: no test shows the tile and the goal card reading one copy built by `work`'s real step — added `backend/tests/test_after_plan.py` (v1, real kernel: A-003 then A-005 placed, tile −5/−6 and +4 with «Vanligvis n», goal card «Etter planlagte aktiviteter» 9 871 kr in the same view).
+  - `[low]` `[patch]` Intent alignment: matrix row «Tile» tested only through a stand-in step — same test as above.
+  - `[false]` `[reject]` Intent alignment: «422 invalid_option» for a next-month invited place is tested at the engine refusal only — the HTTP mapping of `invalid_option` is generic and already tested in `tests/test_game_api.py`; no new code path.
+  - `[low]` `[reject]` Intent alignment: no test draws an invitation and then places it — selection, the proposer (now tested) and placement are each tested; a chained test adds no new path.
+  - `[false]` `[reject]` Intent alignment: «once per game year» is per message id, not per activity — the intent says «an invitation message is eligible only if it hasn't arrived in the same game year».
+  - `[low]` `[reject]` Intent alignment: the thread shows «gjaldt bare i» in its own month when the activity isn't listed — only a flag change within the month reaches it; already in deferred-work.md; the fix needs a new line and branch.
+  - `[false]` `[reject]` Intent alignment: the plan total from the copy goes beyond the contract — it is the spec's task «PR #379 review fixes» (1).
+  - `[false]` `[reject]` Intent alignment: the copy is gated on `gift_done` — the spec's Design Notes say so.
+  - `[low]` `[patch]` Verification gap: no test that `propose_drawn_messages` proposes an invitation as category `invitation` — added `test_an_invitation_is_proposed_as_a_drawn_invitation_candidate` in `phone/tests/test_proposers.py`.
+  - `[low]` `[patch]` Verification gap: `apply_repeat_plan` with an invitation activity untested — added `test_a_repeat_places_an_invitation_activity_only_when_invited_again` (not invited → `not_available`; invited again → placed).
+  - `[low]` `[patch]` Verification gap (other): the proposer's docstrings still say every drawn message is `info` — both docstrings fixed.
+  - `[false]` `[reject]` Edge case: an `activity` record the pinned library lacks crashes «Hvorfor?» — the step records only activities found at their stored version in the playthrough's pinned library; after merging #388 the branch uses 4.5's `activity_name`, which falls back anyway.
+  - `[low]` `[reject]` Edge case: a placed activity the copy drops as `not_available` still counts in another activity's «Mangler» lock — needs a flag cleared mid-month while another activity is being placed; the fix adds eligibility to `missing_for` and the place check.
+  - `[low]` `[reject]` Edge case: a «Gratis» evenings row carries the `out` key — the key marks the row's category (spending), not the sign; a free row still belongs there.
+  - `[low]` `[reject]` Edge case: invitation thread in its own month without its activity — same as the intent-alignment row above.
+  - `[low]` `[reject]` Edge case: `sheetSlot` isn't reset when a newer view fills the evening, so emptying it later reopens the sheet — needs a second device filling and then emptying the same evening while the sheet's page stays open; the fix adds an effect.
+  - `[medium]` `[defer]` Edge case: the activity's «Hvorfor?» line is never visible because `open_month` empties the entries — pre-existing ledger design for every month-end entry; the AC checks `explain_entry`; deferred (frontmatter, deferred-work.md).
+  - `[medium]` `[defer]` Blind: invitations fill the cap every month until the year's pool runs out, against FR-55's «0-2 a month» and its gate — the frozen matrix row «2 eligible → both arrive» says fill to the cap, so frozen block and code agree; blocked on a human decision, neither changed (retro A2); deferred.
+  - `[medium]` `[defer]` Blind: the content check doesn't enforce FR-17's invitation minimums — the gates belong to 8.11 (FR-58); v1 meets them; deferred.
+  - `[false]` `[reject]` Blind: the spec's bookkeeping (status, deferred, triage log) disagrees with the PR — the reviewed diff was mid-run; finalization sets them.
+  - `[low]` `[patch]` Blind: the branch is behind main and conflicts in sprint-status.yaml — main merged twice (#387 and #388), 6-1 kept `done` from main, 6-2 `review`.
+  - `[false]` `[reject]` Blind: worked example 26 case b untested — `test_the_activities_count_in_rule_12_for_their_month_only` is parametrized over a and b.
+  - `[low]` `[patch]` Blind: nothing backs «no step in apply_plan draws» — added `test_apply_plan_draws_nothing` (draws patched to raise; the copy's draw store equals the state's).
+  - `[low]` `[reject]` Blind: `view()` runs `apply_plan` on every view and an error there fails the view — the intent's design (the tile reads the copy's month figures even with nothing planned); a step that errors would fail continue too.
+  - `[low]` `[patch]` Blind: the `invitations_per_month` range check is untested — two cases added to the config error table in `app/shared/tests/test_content_model.py`.
+  - `[low]` `[patch]` Blind: repeat with an invitation activity untested — same test as the verification-gap row.
+  - `[low]` `[patch]` Blind: «Vanligvis n» hard-codes 12px/600 — `.usual` uses the caption tokens.
+  - `[low]` `[reject]` Blind: «Invitasjonen gjaldt bare i <måned>» has no year and is built in the frontend — the phone's rows already name months without a year, and the frontend holds the plan's other chrome templates; a year-old invitation is rare.
+  - `[low]` `[patch]` Blind: the string "activity" is repeated in three places — one `ACTIVITY_CHOICE` beside `ChoiceKind`, used everywhere (kept through the #388 merge).
+  - `[low]` `[reject]` Blind: `NoteCards` holds `droppedNotes(view)` and `InvitationAnswer` borrows `Job.module.css` — both are in the shared view's shape or the same slice; no caller diverges.
+
 ## Design Notes
 
 - `view()` can't import `pipeline` at module level (`kernel` imports `view`): import `apply_plan` inside `view()`. Build the copy only for an active life past the setup (`gift_done`); otherwise `after_plan` is None and readers use the state.
@@ -121,3 +177,19 @@ deferred: []
 - `cd backend && uv run pytest tests/test_kernel.py tests/test_content_check.py tests/test_content_loader.py tests/test_openapi.py tests/test_game_api.py tests/test_seed.py tests/test_recap.py` (scratch DB) -- pass
 - `cd backend && uv run python -m app.cli content check` -- 0 errors
 - `cd frontend && npm run api:check && npm run typecheck && npm run lint && npm run format:check && npx vitest run` -- pass
+
+## Auto Run Result
+
+Status: done (resumed run, 2026-12-11)
+
+**Summary:** planned activities are lived at continue (`work`'s `planned_activities` step: recheck, pay `out/activities` on the `choice` row, `activity` choice records with `activity_kind`, drops with reasons), count in rule 12 for their month only, and the view runs `pipeline.apply_plan` on a copy that the tile («Vanligvis n»), the goal card and the plan read. Invitations are a message kind with an activity (v1: A-008–A-022, M-030–M-039, M-050–M-054). Frontend: «Vanligvis n», the invitation thread («Legg i planen» / «Nei takk»), «Ble ikke noe av» notes on Hjem and the ending, the plan's warning and invitation lines. PR #379's four review fixes are in. Main was merged three times (#379, #387, #388); the #388 merge reconciles with Story 4.5: one `ChoiceKind` «activity» (`ACTIVITY_CHOICE`), `activity_kind` filled on every lived activity, 4.5's `activity_name` in «Hvorfor?», `lists.activity_kinds` kept as `{id, name}`, and a test that two lived cafés become the ending's `group:friends`.
+
+**Files (main groups):** `backend/app/shared/engine/{choices,wellbeing,pipeline,context,view,selection,content_model,facts}.py` (kernel); `backend/app/shared/content/{check,loader}.py`; `backend/app/features/work/engine/{live (new),plan,plan_view,section,facts}.py`, `work/contrib.py`; `money`, `life`, `explain`, `phone` views; content v1 activities/messages and both configs; tests (`work/tests/test_live.py`, `tests/test_after_plan.py` new, and others); goldens (`openapi.json`, `schema.d.ts`, view fixtures, `state_schema.json`, `kernel_order.txt`); frontend (`WellbeingTile`, `features/work/InvitationAnswer.tsx` new, `shared/ui/NoteCards/` new, `PhoneStatus`, `Hub`, `EndingScreen`, `Plan`, `shared/api/messages.ts`); docs (spine, EXPERIENCE, epics, epic-6-context, deferred-work, sprint-status 6-2 `review`).
+
+**Review:** 30 findings. Patched 11 rows (all `low`; 9 entries). Deferred 3 (`medium`: invitation spread needs a human decision; FR-17 invitation minimums; «Hvorfor?» for month-end entries). Rejected 16 (7 `false`, 9 `low`), each with its reason in the triage log.
+
+**Follow-up review recommended:** false (no `high` patched, no `medium` patched).
+
+**Verification:** ruff check and format, lint-imports (4 contracts kept), `app` tests + `tests/test_after_plan.py` + `test_boundaries` (1788 passed); DB-backed set on scratch DB `lifemode_s62` (test_kernel, test_schema, test_content_check, test_content_loader, test_openapi, test_game_api, test_seed, test_recap, test_explain, test_ending, test_goals, test_after_plan, test_messages, test_replay, test_year_end: 517 passed), scratch DBs dropped; `content check` 0 errors; frontend api:check, typecheck, lint, format:check, Vitest 835 passed. Playwright not run (CI); no e2e spec contains the changed texts.
+
+**Residual risks:** invitations cluster in the first half of each game year (needs a human decision); `test-v1` has no invitations, so the thread and note cards are tested in jsdom only; the year end has no line for December's planned activities; the new texts are drafts for the group.
