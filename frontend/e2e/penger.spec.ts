@@ -1,19 +1,22 @@
 // Surface 17 «Banken» and the interest chip (spec 3.1), in all three browsers against the
-// compose stack: sign up, pick a goal and a look, save the whole pengegave and close its
-// result. The Penger tab opens /penger: the accounts, January's transactions and the
+// compose stack. The bank test plays on a copy of the seeded life `ci-resultat`
+// (`copySeededLife`, #339): January, with half the pengegave (9 500 kr) in savings. Its test
+// content has no unexpected expenses, so February's interest is the same in every run. The
+// Penger tab opens /penger: the accounts, January's transactions and the
 // transfer. The current account is empty, so the transfer starts on «Til brukskontoen»;
 // an amount above the savings is refused at the field with the engine's range and keeps
 // what was typed, and 1 000 kr moves, clears the field and keeps its focus, with the newest
-// row first. E-004 «Skjermen sprakk» is then stored as the month's event: under the event
-// gate the bank stays reachable, 1 500 kr more is moved, and the 2 500 kr repair is
-// pickable.
-// After the event, «Fortsett til februar» credits the savings interest: «Denne måneden»
+// row first. «Fortsett til februar» credits the savings interest: «Denne måneden»
 // shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
 // amount. The bank and the hub with the chip and the sheet are checked at every width with
 // axe, for horizontal scroll and for the one live region. Each bank row has its «Hvorfor?»
 // (Story 9.1): the move is explained by its rule, and February's interest by its rule and
 // the January choice that put the money in savings, with the same amount as the row; the
 // bank is checked again with the interest's explanation open.
+//
+// Under the event gate (#339), on a copy of the seeded life `ci-hendelse`: the bank stays
+// reachable while April's E-004 «Skjermen sprakk» waits, 2 500 kr is moved to the current
+// account, and the 2 500 kr repair is pickable and paid from it.
 //
 // The BSU (spec 3.2): 6 000 kr back to the current account, then «Til BSU» puts 2 000 kr
 // in and opens the BSU row and «Ta ut hele BSU-en». With the year's deposits set to 26 000
@@ -23,10 +26,10 @@
 // «Til BSU» with «BSU-en er avsluttet.». The bank and the sheet are checked at every width.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  copySeededLife,
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
-  prepareEvent,
   setBsuDeposited,
   waitForAnimations,
   watchRequests,
@@ -70,6 +73,17 @@ async function throughTheGift(page: Page): Promise<string> {
   return email;
 }
 
+/** Signs up and gets a copy of the life of the seeded user `seeded`, shown on /hjem. */
+async function withSeededLife(page: Page, seeded: string): Promise<void> {
+  const email = uniqueEmail();
+  const signUp = await page.request.post("/api/account", {
+    data: { email, password: "riktig hest batteri", nickname: "Mak", stay_logged_in: false },
+  });
+  expect(signUp.status()).toBe(204);
+  copySeededLife(email, seeded);
+  await page.goto("/hjem");
+}
+
 /** A bank row's own line (key, text, amount), without the «Hvorfor?» under it. */
 function rowLine(row: Locator): Locator {
   return row.locator(":scope > div").first();
@@ -80,14 +94,15 @@ function kroner(text: string): number {
   return Number(text.replace(/[^\d]/g, ""));
 }
 
-test("the bank moves money, refuses at the field, works under the event gate, and the hub shows the interest", async ({
+test("the bank moves money, refuses at the field, and the hub shows the interest", async ({
   page,
   baseURL,
 }) => {
-  // Five gates, three surfaces at four widths with axe, and a reload.
+  // Three surfaces at four widths with axe.
   test.slow();
   const requests = watchRequests(page, baseURL!);
-  const email = await throughTheGift(page);
+  await withSeededLife(page, "ci-resultat");
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
 
   // Hjem shows the tabs: only the built areas (Mobil since Story 5.1, Jobb since 6.3, Plan
   // since 6.1), never an unbuilt one.
@@ -100,13 +115,15 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
   await expect(page).toHaveTitle("Banken · LifeMode");
   const accounts = page.getByRole("region", { name: "Kontoene dine" }).getByRole("listitem");
-  await expect(accounts).toHaveText([/^Brukskonto.*0 kr$/, /^Sparekonto.*kr$/]);
-  const savings = kroner((await accounts.nth(1).textContent())!.replace(/^.*året/, ""));
-  expect(savings).toBeGreaterThan(5000);
+  const savings = 9500;
+  await expect(accounts).toHaveText([/^Brukskonto.*\D0\s+kr$/, /^Sparekonto.*\D9\s+500\s+kr$/]);
+  // Newest first: what was spent, what was saved, then the pengegave.
   const month = page.getByRole("region", { name: "Januar" });
-  await expect(rowLine(month.getByRole("listitem").first())).toContainText(
+  await expect(month.getByRole("listitem")).toContainText([
+    "Kjøp",
     "Flyttet til sparekontoen",
-  );
+    "Penger inn",
+  ]);
 
   const toCurrent = page.getByRole("button", { name: "Til brukskontoen" });
   await expect(toCurrent).toHaveAttribute("aria-pressed", "true");
@@ -160,30 +177,9 @@ test("the bank moves money, refuses at the field, works under the event gate, an
     page.locator(`[id="${await moveWhy.getAttribute("aria-controls")}"]`).getByRole("listitem"),
   ).toHaveText(["Du flyttet pengene selv mellom kontoene dine."]);
 
-  // The month's event waits: the bank is still reachable, 1 500 kr more is moved to the
-  // current account, and the repair is pickable.
-  prepareEvent(email, "E-004");
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
-  await expect(page).toHaveURL(/\/penger$/);
-  // Both accounts hold money now, so the bank starts on the first direction again.
-  await expect(page.getByRole("button", { name: "Til sparekontoen" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await toCurrent.click();
-  await field.fill("1500");
-  await page.getByRole("button", { name: "Flytt" }).click();
-  await expect(field).toHaveValue("");
-  await expect(accounts.first()).toHaveText(/2 500 kr$/);
   await tabs.getByRole("link", { name: "Hjem" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeFocused();
-  const repair = page.getByRole("button", { name: /Reparere skjermen nå/ });
-  await expect(repair).not.toHaveAttribute("aria-disabled");
-  await page.getByRole("button", { name: /Leve med sprekkene/ }).click();
-  await page.getByRole("button", { name: "Fortsett" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
-  // January opened before the gift: no savings then, so no interest chip.
+  // January opened before anything was saved, so no interest chip.
   const thisMonth = page.getByRole("region", { name: "Denne måneden" });
   await expect(thisMonth.getByRole("button")).toHaveCount(0);
 
@@ -204,7 +200,7 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(lines).toHaveCount(4);
   await expect(lines.nth(1)).toHaveText(`× 2,87${NBSP}%`);
   await expect(lines.nth(2)).toHaveText("÷ 12 måneder");
-  const basis = savings - 2500;
+  const basis = savings - 1000;
   expect(kroner((await lines.nth(0).textContent())!)).toBe(basis);
   // «=» when basis × 2,87 % ÷ 12 is whole kroner, else «≈» (UX-DR16).
   const sign = (basis * 287) % 120_000 === 0 ? "=" : "≈";
@@ -234,7 +230,7 @@ test("the bank moves money, refuses at the field, works under the event gate, an
     page.locator(`[id="${await why.getAttribute("aria-controls")}"]`).getByRole("listitem"),
   ).toHaveText([
     `Banken betaler 2,87${NBSP}% rente i året på pengene på sparekontoen. Hver måned får du en tolvdel.`,
-    `I januar valgte du «Sett alt på sparekontoen»., +${earned}${NBSP}kr`,
+    `I januar valgte du «Spar halvparten, bruk resten»., +${earned}${NBSP}kr`,
   ]);
   await checkEveryWidth(page);
   await page.setViewportSize({ width: 390, height: 800 });
@@ -242,6 +238,51 @@ test("the bank moves money, refuses at the field, works under the event gate, an
   await expect(why).toHaveAttribute("aria-expanded", "false");
   await expect(why).toBeFocused();
 
+  expect(requests.offOrigin).toEqual([]);
+});
+
+test("the bank is reachable under the event gate, and moved money pays the event's option", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchRequests(page, baseURL!);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await withSeededLife(page, "ci-hendelse");
+  const event = page.getByRole("heading", { level: 1, name: "Hva gjør du?" });
+  await expect(event).toBeFocused();
+
+  // The tabs lead from the gate to the bank, and a reload stays there.
+  const tabs = page.getByRole("navigation", { name: "Hovedmeny" }).locator("visible=true");
+  await tabs.getByRole("link", { name: "Penger" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Banken" })).toBeFocused();
+  await expect(page).toHaveURL(/\/penger$/);
+
+  const accounts = page.getByRole("region", { name: "Kontoene dine" }).getByRole("listitem");
+  const field = page.getByRole("textbox", { name: "Beløp å flytte" });
+  await expect(accounts).toHaveText([/^Brukskonto.*\D0\s+kr$/, /^Sparekonto.*9\s+569\s+kr$/]);
+  await field.fill("2500");
+  await page.getByRole("button", { name: "Flytt" }).click();
+  await expect(field).toHaveValue("");
+  await expect(accounts).toHaveText([/2\s+500\s+kr$/, /7\s+069\s+kr$/]);
+  // Both accounts hold money now, so the bank starts on the first direction again.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Til sparekontoen" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  // The event still waits, and the repair takes the money that was moved.
+  await tabs.getByRole("link", { name: "Hjem" }).click();
+  await expect(event).toBeFocused();
+  const repair = page.getByRole("button", { name: /Reparere skjermen nå/ });
+  await expect(repair).not.toHaveAttribute("aria-disabled");
+  await repair.click();
+  await page.getByRole("button", { name: "Fortsett" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeFocused();
+  await tabs.getByRole("link", { name: "Penger" }).click();
+  await expect(accounts).toHaveText([/^Brukskonto.*\D0\s+kr$/, /7\s+069\s+kr$/]);
   expect(requests.offOrigin).toEqual([]);
 });
 

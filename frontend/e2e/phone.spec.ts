@@ -1,7 +1,7 @@
 // The phone (spec 5.1): surfaces 09 (toast), 10 (inbox) and 11 (thread), in all three
 // browsers against the compose stack. Month 1 gets no drawn messages, and from month 2
 // the selection step (Story 5.2) draws them, so the test fixes each month's messages with
-// `prepareMessages` (psql, as `prepareEvent`). Sign up, pick a goal and a
+// `prepareMessages` (psql, as `copySeededLife`). Sign up, pick a goal and a
 // look, save the whole pengegave and close its result; under the start gates /mobil sends
 // the player to /hjem. January's hub has nothing new: the sticker reads «Mobil». Two
 // messages are stored for January and the page reloaded: below 1100 px the toast comes
