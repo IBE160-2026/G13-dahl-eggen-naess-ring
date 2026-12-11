@@ -44,6 +44,7 @@ from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import debt
 from app.shared.engine.ledger import Balance, LedgerSection, choice_cause, system_cause
+from app.shared.engine.pipeline import upcoming_costs
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, load_state, section, with_section
 from app.shared.engine.view import view
@@ -516,3 +517,50 @@ def test_loan_cap_refusals_with_two_failing_conditions() -> None:
         ),
     )
     assert _refused(held, _take(5000)) == "loan_held"
+
+
+# --- next month's upcoming costs (Story 9.4) ---------------------------------------------
+
+
+def _upcoming(state: Any) -> list[Any]:
+    return [
+        row
+        for row in upcoming_costs(state, content_set(), KERNEL)
+        if getattr(row, "key", None) == "credit.consumer_loan"
+    ]
+
+
+def _booked_instalment(state: Any) -> int:
+    entries = section(state, LedgerSection).entries
+    return sum(
+        entry.amount
+        for entry in entries
+        if entry.cause == LOAN_CAUSE and entry.target == "consumer_loan"
+    )
+
+
+def test_the_next_instalment_is_an_upcoming_cost_equal_to_what_the_next_month_books() -> None:
+    state = _taken(40, 20000, 12)
+    (row,) = _upcoming(state)
+    assert (row.amount, row.cause, row.flow_class, row.part) == (
+        1805,
+        LOAN_CAUSE,
+        "internal",
+        "transfer",
+    )
+    # The engine fixtures name every credit text «Kort <key>».
+    assert row.text == "Kort summary.loan_instalment"
+    state = _continue(state)
+    assert _booked_instalment(state) == 1805
+    for _ in range(10):
+        state = _continue(state)
+    # Month 51: the term's last instalment is what is left with its interest.
+    (row,) = _upcoming(state)
+    assert row.amount == 1808
+    state = _continue(state)
+    assert _booked_instalment(state) == 1808
+    assert _upcoming(state) == []
+
+
+def test_no_upcoming_loan_cost_without_a_loan() -> None:
+    assert _upcoming(_started(40, average=AVERAGE_HIGH)) == []

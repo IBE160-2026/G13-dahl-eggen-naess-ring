@@ -371,7 +371,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 
 - source_spec: `.docs/implementation-artifacts/spec-3-5-meet-unexpected-expenses.md`
   summary: For Story 9.4 (FR-57 upcoming costs): a planned unexpected expense is drawn ahead of its month but is meant to be unexpected, so 9.4 must decide whether it is listed among next month's known costs.
-  evidence: Review of Story 3.5, 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an `out/unexpected` charge not listed breaks it, and listing it removes the surprise FR-24 teaches. Settled by 9.4 leaving `out/unexpected` out of that test, or by a UX decision to list it.
+  evidence: Review of Story 3.5, 2026-12-10 (blind hunter). The spine's upcoming-costs row wants a test that the costs listed in month M equal those charged when M+1 opens; an `out/unexpected` charge not listed breaks it, and listing it removes the surprise FR-24 teaches. Settled by 9.4 leaving `out/unexpected` out of that test, or by a UX decision to list it. (2026-12-11, Story 9.4) Resolved: the unexpected expense is not listed, and the test compares only `out/costs` and `tax/tax`, so `out/unexpected` is left out.
 
 ## Deferred from: spec-5-4-take-options-that-stay-open-including-the-big-experience.md (2026-12-10)
 
@@ -518,7 +518,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Selling the moped as a crisis option (FR-32b) is built with the crisis months in Story 7.7; 8.3 sells it from the bank only.
   evidence: Spec 8.3 «Never» and «Crisis sale moved»; noted in `epics.md` and PRD FR-29.
 - source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
-  summary: The moped's insurance and fuel are booked `out/costs` under the buying choice's cause, so the bank shows them as the generic fixed-cost row, not «Mopedforsikring»/«Bensin». FR-57's upcoming costs and the event screen's fixed-cost fact don't list them either. Own system causes and explain texts need `ledger.SYSTEM_CAUSES` (Pakke A).
+  summary: The moped's insurance and fuel are booked `out/costs` under the buying choice's cause, so the bank shows them as the generic fixed-cost row, not «Mopedforsikring»/«Bensin». FR-57's upcoming costs and the event screen's fixed-cost fact don't list them either. Own system causes and explain texts need `ledger.SYSTEM_CAUSES` (Pakke A). (2026-12-11, Story 9.4) The FR-57 half is resolved: «Hva kommer neste måned» lists them as «Mopedforsikring» and «Bensin til mopeden» (T-684, T-685). The bank row's label and the event screen's fact stay open.
   evidence: Spec 8.3 «Running costs under the buying choice's cause».
 - source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
   summary: A moped bought and sold in the same month returns its full price (0 months of depreciation) and costs nothing; rule 14 says nothing about it. A rule (e.g. no sale in the buying month, or a dealer margin) is for the group to decide. (2026-12-11, Story 8.4) The gift-moped half is resolved in PR #405's review: a gift moped can't be sold in the month it was taken (`can_sell`, `invalid_option`; «Selg» locked with T-699). The bought-moped half stays open for the group.
@@ -541,3 +541,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
   summary: Shift names (T-482-T-485), the explain texts (T-480, T-481), the view lines («Vakter du kan ta i <måned>», «For mange timer: …») and the shift lengths and count per month are drafts and tuning values for the group; T-486-T-489 stay reserved on #294, unused.
   evidence: Spec 6.7 «Texts».
+
+## Deferred from: spec-9-4-see-what-s-coming-next-month.md (2026-12-11)
+
+- source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
+  summary: Texts T-680-T-686 (explain `upcoming.*`, belongings `upcoming.moped_*`; T-686 `upcoming.ended` added in the review of #421) and the chrome «Hva kommer neste måned» are drafts for the group; T-687-T-689 stay reserved on #294, unused.
+  evidence: Spec 9.4 «Text IDs».
+- source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
+  summary: The spending note shows while the fact `has_job` is true (a job held runs next month). A summer job or one-off shifts paid next month without a job held give spending too, but no note. (2026-12-11, review of #421) Resolved: `work`'s provider adds `UpcomingWage` (next month's wage after tax from its own income and tax steps), and the note follows it; the seeded runs check it against M+1's `wage_after_tax`.
+  evidence: `features/explain/engine/upcoming.py`; `explain` reads only facts, and no fact says whether next month pays a wage.
+- source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
+  summary: Half of 9.4's acceptance criterion is still open: the card shown as its current balance, and the consumer-loan, payment-plan and family-loan instalments. 7.1, 7.2 and 7.6 already built the card, but `credit` registers no upcoming-cost provider. Its next-month bill and interest aren't listed either. Pakke A (Epic 7) registers them at orders 50-59, as the note in `epics.md` says.
+  evidence: The 9.4 intent forbids touching `features/credit/`. `backend/tests/test_upcoming.py`'s `COMPARED` covers only `out/costs` and `tax/tax`, so it can't catch a credit row that's missing. Raised in review of 9.4, 2026-12-11 (blind hunter, edge-case hunter, intent audit).

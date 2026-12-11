@@ -18,6 +18,7 @@ import {
   TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { UPCOMING_LABEL } from "@/features/explain/UpcomingCosts";
 import { WHY_LABEL } from "@/shared/ui/Why/Why";
 import {
   BANK,
@@ -172,12 +173,15 @@ describe("/penger, the bank", () => {
     expect(screen.getByRole("link", { name: "Tilbake til Hjem" })).toHaveAttribute("href", "/hjem");
   });
 
-  it("shows the life goal right after the accounts, and no card with no goal (Story 3.6)", async () => {
+  it("shows the life goal after the accounts and «Hva kommer neste måned», and no card with no goal (Stories 3.6, 9.4)", async () => {
     const { unmount } = await showBankRendered();
     const goal = BANK.life_goal!;
     const card = screen.getByRole("region", { name: goal.heading });
     const accounts = screen.getByRole("region", { name: "Kontoene dine" });
-    expect(accounts.nextElementSibling).toBe(card);
+    // With no credit card, the closed row comes right after the accounts (Story 9.4).
+    const upcoming = screen.getByRole("button", { name: UPCOMING_LABEL }).parentElement;
+    expect(accounts.nextElementSibling).toBe(upcoming);
+    expect(upcoming?.nextElementSibling).toBe(card);
     expect(within(card).getByRole("progressbar", { name: goal.heading })).toHaveAttribute(
       "aria-valuenow",
       String(goal.percent),

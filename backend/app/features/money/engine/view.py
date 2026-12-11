@@ -641,9 +641,12 @@ class _Kept(dict[str, str]):
         return "{" + key + "}"
 
 
-def _cost_title(state: BaseModel, library: LibraryVersion, cause: str, nickname: str) -> str | None:
+def cost_title(
+    state: BaseModel, library: LibraryVersion, cause: str, nickname: str | None
+) -> str | None:
     """The title of the event whose choice `cause` (`choice:<seq>`) started a cost; None
-    when there is no such choice or the library lacks the event."""
+    when there is no such choice or the library lacks the event. With no `nickname` (an
+    upcoming-cost provider has none, Story 9.4) a `{nickname}` is left as written."""
     kind, _, rest = cause.partition(":")
     if kind != CHOICE or not rest.isdigit():
         return None
@@ -655,14 +658,14 @@ def _cost_title(state: BaseModel, library: LibraryVersion, cause: str, nickname:
         title = library.event(record.event_id).title
     except ContentIdMissing:
         return None
-    return render(title, _Kept(nickname=nickname))
+    return render(title, _Kept(nickname=nickname) if nickname is not None else _Kept())
 
 
 def _cost_name(state: BaseModel, library: LibraryVersion, entry: LedgerEntry, nickname: str) -> str:
     """A cost entry's name in the month summary: the mobile, the ticket, or the event."""
     if entry.cause in COST_KINDS:
         return _entry_text(library, entry, "out")
-    title = _cost_title(state, library, entry.cause, nickname)
+    title = cost_title(state, library, entry.cause, nickname)
     return title if title is not None else _entry_text(library, entry, "out")
 
 
@@ -734,7 +737,7 @@ def _everyday_costs(
     return [
         EverydayCostView(
             id=cost.id,
-            title=_cost_title(state, library, cost.id, vctx.nickname) or fallback,
+            title=cost_title(state, library, cost.id, vctx.nickname) or fallback,
             amount=cost.amount,
             amount_text=format_kroner(cost.amount),
             stop_locked_reason=_stop_locked_reason(cost, month, start_year, turn),

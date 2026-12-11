@@ -116,6 +116,7 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "month_steps",
         "continue_guards",
         "selection_proposers",
+        "upcoming_providers",
         "rows",
     }
     ordered = {

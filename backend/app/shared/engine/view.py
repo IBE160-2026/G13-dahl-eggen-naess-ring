@@ -53,6 +53,11 @@ The plan (Story 6.2, AD-4): while the life is active and past the setup, `view()
 `pipeline.apply_plan` once on a copy of the state (the open month's planned activities
 applied, then rule 12's step) and passes it on as `ViewContext.after_plan`, so the goal
 card, the wellbeing tile and the plan read one after-the-plan state. It is never stored.
+
+Next month's known costs (Story 9.4, FR-57): with a playthrough, `view()` runs
+`pipeline.upcoming_costs` once (the kernel's upcoming-cost providers, on the stored state)
+and passes the list on as `ViewContext.upcoming_costs`; `explain` builds the bank's row
+from it.
 """
 
 import uuid
@@ -88,6 +93,7 @@ from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import next_unlock
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.wellbeing import Band
 
 if TYPE_CHECKING:
@@ -681,11 +687,14 @@ def view(
         start_config = content.configs[start_versions[1]]
     pending = pending_for(core, facts, state)
     after_plan = None
-    if state is not None and core is not None and core.status == "active" and facts["gift_done"]:
+    upcoming: tuple[Upcoming, ...] = ()
+    if state is not None and core is not None:
         # `kernel` imports this module, and `pipeline` imports `kernel` (Story 6.2).
-        from app.shared.engine.pipeline import apply_plan
+        from app.shared.engine.pipeline import apply_plan, upcoming_costs
 
-        after_plan = apply_plan(state, content, kernel)
+        if core.status == "active" and facts["gift_done"]:
+            after_plan = apply_plan(state, content, kernel)
+        upcoming = upcoming_costs(state, content, kernel)
     vctx = ViewContext(
         state=state,
         content=library,
@@ -699,6 +708,7 @@ def view(
         last_action_at=last_action_at,
         after_plan=after_plan,
         seen_disclosure_ids=seen_disclosure_ids,
+        upcoming_costs=upcoming,
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).

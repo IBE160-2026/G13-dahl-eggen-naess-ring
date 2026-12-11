@@ -1,6 +1,10 @@
 """The `money` slice's registrations into the kernel (AD-21, Stories 3.1-3.5 and 6.3).
 
 Orders are unique within each point; `backend/tests/kernel_order.txt` lists them.
+
+Story 9.4 adds two upcoming-cost providers (FR-57): the bills from 18 at 20 (after `work`'s
+tax at 10, before `belongings`' moped at 30) and the everyday costs at 40. 50-59 are left
+for `credit`.
 """
 
 from app.features.money.engine.bsu import (
@@ -27,6 +31,7 @@ from app.features.money.engine.spending import (
 )
 from app.features.money.engine.transfer import TransferAction, apply_transfer
 from app.features.money.engine.unexpected import apply_unexpected_expense
+from app.features.money.engine.upcoming import upcoming_bills, upcoming_everyday_costs
 from app.features.money.engine.view import (
     BankPart,
     build_bank,
@@ -73,6 +78,9 @@ UNEXPECTED_ROW_ORDER = 22
 # the interest chip (30), and the level next month spends at, which the job view reads.
 SPENDING_CHIP_ROW_ORDER = 20
 NEXT_SPENDING_LEVEL_FACT_ORDER = 56
+# Story 9.4: next month's known costs.
+UPCOMING_BILLS_ORDER = 20
+UPCOMING_EVERYDAY_COSTS_ORDER = 40
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -108,3 +116,5 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(HUB_SUMMARY, COVER_ROW_ORDER, build_cover_row)
     builder.add_row(HUB_SUMMARY, BILLS_ROW_ORDER, build_bills_row)
     builder.add_row(YEAR_END_MONEY, DEDUCTION_ROW_ORDER, build_deduction_row)
+    builder.add_upcoming_costs(UPCOMING_BILLS_ORDER, upcoming_bills)
+    builder.add_upcoming_costs(UPCOMING_EVERYDAY_COSTS_ORDER, upcoming_everyday_costs)

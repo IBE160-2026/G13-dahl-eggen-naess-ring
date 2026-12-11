@@ -1,0 +1,8 @@
+# The bank's «Hva kommer neste måned» (Story 9.4, FR-57, UX-DR23): the label of the total of next month's charges; the kroner are a view field beside it.
+# A draft the group may polish.
+id: T-680
+version: 1
+kind: explain
+key: upcoming.total
+placeholders: []
+text: "Sum neste måned"

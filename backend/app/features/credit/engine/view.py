@@ -109,6 +109,7 @@ from app.features.credit.engine.loan import (
     loan_interest,
     loan_left,
     monthly_rate,
+    next_instalment,
     quote,
 )
 from app.features.credit.engine.loan import PAYOFF_MIN as LOAN_PAYOFF_MIN
@@ -927,16 +928,6 @@ def _loan_month(state: BaseModel, month: int) -> tuple[int, int]:
     return (record.interest, record.instalment) if record is not None else (0, 0)
 
 
-def _next_instalment(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
-    """The next instalment as the next month's debt step will charge it, if nothing is paid
-    early before then: the payment, or what is left with that month's interest."""
-    month = section(state, GameCore).current_month + 1
-    rate = monthly_rate(config)
-    left = loan_left(state)
-    after = left + loan_interest(left, rate)
-    return instalment_due(after, loan.payment, is_last(loan, month))
-
-
 def _instalments_left(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
     """How many instalments are left: the months until nothing is left, paying the payment
     each month and the rest in the term's last."""
@@ -979,7 +970,7 @@ def _loan_current(
         rows += [
             CardRowView(
                 label=_text(library, "loan.row_next"),
-                value=format_kroner(_next_instalment(state, config, loan)),
+                value=format_kroner(next_instalment(state, config, loan)),
             ),
             CardRowView(
                 label=_text(library, "loan.row_left"),

@@ -9,9 +9,11 @@
 // rows do: money out is red, a move between the player's own accounts (the automatic
 // transfer) is muted. Every text and amount is the engine's (AD-13). With no row there is
 // nothing to say, so nothing shows.
-import { useId, useState } from "react";
+//
+// Story 9.4: the closed row itself is the shared `ClosedRow`, which the bank's «Hva kommer
+// neste måned» uses too.
 import type { PlayerView } from "@/shared/api/client";
-import { Icon } from "@/shared/ui/Icon/Icon";
+import { ClosedRow, closedRowClasses as line } from "@/shared/ui/ClosedRow/ClosedRow";
 import styles from "./Hub.module.css";
 
 export const SUMMARY_LABEL = "Hva gikk pengene til?";
@@ -19,43 +21,27 @@ export const SUMMARY_LABEL = "Hva gikk pengene til?";
 type Row = NonNullable<PlayerView["hub"]>["month_summary"][number];
 
 export function MonthSummary({ rows }: { rows: readonly Row[] }) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
   if (rows.length === 0) return null;
   return (
-    <div className={styles.summary}>
-      <button
-        type="button"
-        className={styles.summaryToggle}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((shown) => !shown)}
-      >
-        <span>{SUMMARY_LABEL}</span>
-        <span className={styles.summaryChev} aria-hidden="true">
-          <Icon name="chev" size="sm" />
-        </span>
-      </button>
-      <div id={panelId} className={styles.summaryPanel} hidden={!open}>
-        <ul className={styles.summaryRows}>
-          {rows.map((row) =>
-            row.amount_text === null ? (
-              <li key={row.id} className={styles.summaryLine}>
-                {row.title}
-              </li>
-            ) : (
-              <li key={row.id} className={styles.summaryRow}>
-                <div className={styles.summaryRowLine}>
-                  <span className={styles.summaryKey} data-key={row.key} aria-hidden="true" />
-                  <span className={styles.summaryTitle}>{row.title}</span>
-                  <span className={styles.summaryAmount}>{row.amount_text}</span>
-                </div>
-                {row.meta && <p className={styles.summaryMeta}>{row.meta}</p>}
-              </li>
-            ),
-          )}
-        </ul>
-      </div>
-    </div>
+    <ClosedRow label={SUMMARY_LABEL} className={styles.summary}>
+      <ul className={line.list}>
+        {rows.map((row) =>
+          row.amount_text === null ? (
+            <li key={row.id} className={line.text}>
+              {row.title}
+            </li>
+          ) : (
+            <li key={row.id} className={line.item}>
+              <div className={line.line}>
+                <span className={line.key} data-key={row.key} aria-hidden="true" />
+                <span className={line.title}>{row.title}</span>
+                <span className={line.amount}>{row.amount_text}</span>
+              </div>
+              {row.meta && <p className={line.meta}>{row.meta}</p>}
+            </li>
+          ),
+        )}
+      </ul>
+    </ClosedRow>
   );
 }

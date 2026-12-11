@@ -25,7 +25,8 @@ Story 7.3 adds the consumer loan: `take_loan` and `pay_loan` (both now), its int
 bill, the spine's rule 1) and its instalment at order 30 (after the card bill and the
 family loan's instalment), the fact `has_consumer_loan` (106, the derived flag), and the
 month summary's row «Avdrag på forbrukslånet» (103). Its quote is the read-only
-`GET /api/game/quote` in `credit/api.py`, which `main.py` mounts.
+`GET /api/game/quote` in `credit/api.py`, which `main.py` mounts. Since Story 9.4 is on
+main, the loan's next instalment is an upcoming cost (order 50, after every cost provider).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -68,6 +69,7 @@ from app.features.credit.engine.loan import (
     has_consumer_loan,
 )
 from app.features.credit.engine.section import CreditSection
+from app.features.credit.engine.upcoming import upcoming_loan
 from app.features.credit.engine.view import (
     CreditPart,
     build_credit,
@@ -104,6 +106,9 @@ LOAN_INSTALMENT_ORDER = 30
 HAS_CONSUMER_LOAN_FACT_ORDER = 106
 LOAN_INSTALMENT_ROW_ORDER = 103
 
+# Story 9.4's upcoming costs: the loan's next instalment, after every cost provider.
+UPCOMING_LOAN_ORDER = 50
+
 
 def contribute(builder: KernelBuilder) -> None:
     builder.add_state_section("credit", CreditSection, SECTION_ORDER)
@@ -131,6 +136,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_month_step("debt", LOAN_INSTALMENT_ORDER, apply_loan_instalment)
     builder.add_fact("has_consumer_loan", HAS_CONSUMER_LOAN_FACT_ORDER, has_consumer_loan)
     builder.add_row(HUB_SUMMARY, LOAN_INSTALMENT_ROW_ORDER, build_loan_instalment_row)
+    builder.add_upcoming_costs(UPCOMING_LOAN_ORDER, upcoming_loan)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months

@@ -295,6 +295,16 @@ def loan_left(state: BaseModel) -> int:
     return section(state, LedgerSection).consumer_loan.amount
 
 
+def next_instalment(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
+    """The instalment the next month's debt step will charge if nothing is paid early
+    before then: the payment, or what is left with that month's interest. The bank's
+    «Neste avdrag» and next month's upcoming costs (Story 9.4) both read it."""
+    month = section(state, GameCore).current_month + 1
+    left = loan_left(state)
+    after = left + loan_interest(left, monthly_rate(config))
+    return instalment_due(after, loan.payment, is_last(loan, month))
+
+
 def _due(state: BaseModel, month: int) -> ConsumerLoan | None:
     """The loan when `month`'s debt step charges it: taken before `month`, with something
     left."""

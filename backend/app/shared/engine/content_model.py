@@ -2150,6 +2150,10 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "gift.owned": frozenset(),
     # Why «Selg» is locked for a gift moped in the month it was taken (review of #405).
     "moped.sell_later": frozenset(),
+    # Next month's moped costs in the bank's «Hva kommer neste måned» (Story 9.4, FR-57);
+    # the kroner are a view field beside the text.
+    "upcoming.moped_insurance": frozenset(),
+    "upcoming.moped_fuel": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
@@ -2164,6 +2168,17 @@ EXPLAIN_RATE_KEYS: frozenset[str] = frozenset(
 # «Tidligere valg» (Story 9.2): the note's label and its sentence naming the earlier
 # choice's month and option.
 EXPLAIN_EARLIER_KEYS: tuple[str, ...] = ("earlier.label", "earlier")
+# «Hva kommer neste måned» (Story 9.4, FR-57): the total's label, the note that spending
+# comes on top while there is a wage, the empty list, and month 60's line (FR-49). Every
+# amount is a view field beside the text (AD-13).
+EXPLAIN_UPCOMING_KEYS: tuple[str, ...] = (
+    "upcoming.total",
+    "upcoming.note",
+    "upcoming.empty",
+    "upcoming.last_month",
+    # A life ended early (review of #421).
+    "upcoming.ended",
+)
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",
     "rest",
@@ -2171,6 +2186,7 @@ EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "account.savings",
     "wellbeing",
     *EXPLAIN_EARLIER_KEYS,
+    *EXPLAIN_UPCOMING_KEYS,
     *EXPLAIN_SYSTEM_KEYS,
     *EXPLAIN_SHARE_KEYS,
 )
@@ -2518,7 +2534,14 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("explain", "earlier"): frozenset({"month", "option"}),
     **{
         ("explain", key): frozenset()
-        for key in ("rest", "account.current", "account.savings", "wellbeing", "earlier.label")
+        for key in (
+            "rest",
+            "account.current",
+            "account.savings",
+            "wellbeing",
+            "earlier.label",
+            *EXPLAIN_UPCOMING_KEYS,
+        )
     },
     # Only the rules with a rate in config name one: savings and BSU interest (the yearly
     # rate) and the BSU deduction (its share of the year's deposits, Story 3.2).

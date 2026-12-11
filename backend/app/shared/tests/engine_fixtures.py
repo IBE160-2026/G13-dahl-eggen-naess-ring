@@ -478,6 +478,12 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "wellbeing", "Valget endret trivselen."),
     ("explain", "earlier.label", "Tidligere valg"),
     ("explain", "earlier", "Du valgte «{option}» i {month}."),
+    # «Hva kommer neste måned» (Story 9.4), in v1's wording.
+    ("explain", "upcoming.total", "Sum neste måned"),
+    ("explain", "upcoming.note", "Hverdagsforbruket kommer i tillegg. Det er en del av lønna di."),
+    ("explain", "upcoming.empty", "Ingen kjente kostnader neste måned."),
+    ("explain", "upcoming.last_month", "Dette er siste måned. Det kommer ingen flere kostnader."),
+    ("explain", "upcoming.ended", "Livet er avsluttet, så det kommer ingen flere kostnader."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS
@@ -592,6 +598,9 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
     ("belongings", "gift.expired", "Tilbudet varte ut {month}."),
     ("belongings", "gift.owned", "Du har allerede en moped."),
     ("belongings", "moped.sell_later", "Du kan selge gavemopeden fra neste måned."),
+    # Next month's moped costs (Story 9.4).
+    ("belongings", "upcoming.moped_insurance", "Mopedforsikring"),
+    ("belongings", "upcoming.moped_fuel", "Bensin til mopeden"),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.

@@ -15,6 +15,9 @@ at 10; 11-19 stay free), the fact `owns_moped` (order 91, after 8.2's 90) and th
 Story 8.4 adds the action `take_gift_moped` (takes effect now) and the gift card in the view
 part `belongings`. The offer itself is the selection step's drawn offer, which `phone`'s
 drawn proposer proposes, so the slice registers no proposer.
+
+Story 9.4 adds the moped's upcoming costs (FR-57) at order 30, after `money`'s bills (20)
+and before its everyday costs (40), in the fixed-cost step's order.
 """
 
 from app.features.belongings.engine.licences import (
@@ -38,6 +41,7 @@ from app.features.belongings.engine.moped import (
 )
 from app.features.belongings.engine.moped_view import BelongingsPart, build_belongings
 from app.features.belongings.engine.section import BelongingsSection
+from app.features.belongings.engine.upcoming import upcoming_moped_costs
 from app.features.belongings.engine.view import RoomPart, build_room
 from app.shared.engine.kernel import KernelBuilder
 
@@ -46,6 +50,8 @@ HAS_MOPED_LICENCE_FACT_ORDER = 90
 # Story 8.3: the moped.
 MOPED_COSTS_ORDER = 20
 OWNS_MOPED_FACT_ORDER = 91
+# Story 9.4: the moped's insurance and fuel next month.
+UPCOMING_MOPED_ORDER = 30
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -59,3 +65,4 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact(OWNS_MOPED, OWNS_MOPED_FACT_ORDER, provide_owns_moped)
     builder.add_view_part("room", RoomPart, build_room)
     builder.add_view_part("belongings", BelongingsPart, build_belongings)
+    builder.add_upcoming_costs(UPCOMING_MOPED_ORDER, upcoming_moped_costs)
