@@ -181,6 +181,14 @@ def test_after_buying_the_room_shows_the_card_the_bank_drops_it_and_the_thread_r
     assert (option.status, option.status_text, option.locked) == ("taken", "Kjøpt.", True)
 
 
+def test_after_buying_the_year_page_drops_the_licence_post_it() -> None:
+    """/aaret's unlock list leaves out an option the player holds (code review of #397)."""
+    state = _with_money(_month_13(), current=20_000, savings=0)
+    assert "moped_licence" in [row.option for row in _view(state).year.unlocks]
+    after = _take(state)
+    assert "moped_licence" not in [row.option for row in _view(after).year.unlocks]
+
+
 # --- Too early ------------------------------------------------------------------------------
 
 
