@@ -2497,6 +2497,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **Then** the tip is general, pre-written, ignorable, has no game effect and is never personal advice (FR-19)
 **And** all text is plain Norwegian a 15-year-old understands, options read as actions, nothing scolds, and there is no tobacco or alcohol (NFR-8); each event is approved by PR review
 
+**As built (2026-12-11, spec 8.9):** 16 regular events E-320-E-335 and three info messages M-260-M-262, drafts for the group's approval. Of the 16: 8 are flag-free, cover the year and aren't follow-ups (E-322, E-324, E-328, E-329, E-330, E-332, E-334, E-335; three of them open a boomerang pair, `pay_later`, `selling_speaker` and `cabin_trip`, from the option the seeded reference runs take); 3 are those pairs' follow-ups (E-323, E-331, E-333), each with a free way out; 4 need `has_job`, `has_card` or `owns_moped` (E-320, E-321, E-325, E-327; E-321 is the first event to give Story 6.6's extra shifts); and E-326 (the russedress) is 18y8m-19y3m, ordered in Vg3 before russetiden in the spring of year 5 (Rule Set worked example 7). E-334 is blocked by `has_car_licence`. With them every mechanism has an event from 18, and the LK20 report covers all four codes (MAT05-04 for the card and loan events). New prices are dated citations in the events' `source`, not config figures (a figure needs `ConfigFigures`, shared code). No crisis events (Story 7.7 wasn't merged; they are 8.10's), no new invitation activities (15 of at most 20 already, 15 invitations at 18) and no new unexpected expenses (a new figure each).
+
 ### Story 8.10: Play the events of year 5 (age 19)
 
 **Tier:** Core; events beyond the minimum of 40 can be cut, invitations can be cut to their minimum, and tips are Extension (FR-19)
@@ -2506,6 +2508,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 As a player aged 19,
 I want varied events written for my age,
 So that this year of my life feels different (FR-17, FR-19, NFR-8).
+
+**Note (Story 8.9, 2026-12-11):** Story 7.7 wasn't merged when 8.9 was built, so 8.9 wrote no crisis events. This story writes the crisis events for years 4 and 5: at least one per rule 8 trigger at each age it can occur, each with an option to ask family and one to ignore the crisis (PRD addendum «Crisis event schema»).
 
 **Acceptance Criteria:**
 
