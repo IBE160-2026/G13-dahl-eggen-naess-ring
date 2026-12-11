@@ -1,0 +1,46 @@
+# Story 8.7 (draft, NFR-8): the ticket pair's follow-up. Every option clears
+# `paid_unknown_seller`. E-240 can make it due in months 15-28; its age runs to 17y11m
+# (month 36), which leaves room for a push-out.
+id: E-241
+version: 1
+type: regular
+title: Billetten kom aldri
+text: >-
+  Billetten du betalte for, kom aldri. Selgeren svarer ikke lenger, og profilen er
+  slettet. Pengene er borte.
+mechanisms: [everyday_spending]
+age: {from: 16y2m, to: 17y11m}
+requires_flags: [paid_unknown_seller]
+boomerang:
+  pair: ticket_scam
+  role: follow_up
+teaching_point: Svindel bør meldes til politiet, selv om pengene sjelden kommer tilbake. Det gjør det lettere å stoppe dem som lurer andre.
+lk20: [SAK01-01]
+options:
+  - text: Anmelde svindelen til politiet
+    effects:
+      - kind: flag_clear
+        flag: paid_unknown_seller
+        text: Du har anmeldt svindelen.
+    stress: -2
+    social: -1
+    result: Du anmeldte svindelen.
+    marker: Anmeldt
+  - text: Advare andre på kjøp-og-salg-siden
+    effects:
+      - kind: flag_clear
+        flag: paid_unknown_seller
+        text: Du har advart andre mot selgeren.
+    stress: 1
+    social: 2
+    result: Du advarte andre mot selgeren.
+    marker: Advarte
+  - text: Legge det bak deg
+    effects:
+      - kind: flag_clear
+        flag: paid_unknown_seller
+        text: Du har lagt billetten bak deg.
+    stress: -1
+    social: 0
+    result: Du la det bak deg.
+    marker: Videre

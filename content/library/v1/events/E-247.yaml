@@ -1,0 +1,36 @@
+# Story 8.7 (draft, NFR-8): one Saturday's work, paid with or without a contract
+# (`pay_extra_help_day`); a one-off pay, no job, so not a wage the tax or the job view
+# reads. Under the frikort limit the pay is the same either way.
+id: E-247
+version: 1
+type: regular
+title: Jobb uten kontrakt
+text: >-
+  En butikk i nærheten trenger ekstrahjelp en lørdag. Sjefen vil betale deg kontant uten
+  kontrakt, men du kan også be om kontrakt og lønn på konto.
+mechanisms: [wages_and_hours, tax]
+age: {from: 16y0m, to: 16y11m}
+teaching_point: Med kontrakt og lønnsslipp er du forsikret og får feriepenger. Tjener du lite i løpet av året, har du frikort og betaler ikke skatt.
+lk20: [SAF01-05]
+source:
+  - param: pay_extra_help_day
+options:
+  - text: Be om kontrakt og lønn på konto
+    effects:
+      - {kind: money, amount: 1045}
+    stress: -1
+    social: 0
+    result: Du jobbet med kontrakt.
+    marker: Kontrakt
+  - text: Ta imot kontanter uten kontrakt
+    effects:
+      - {kind: money, amount: 1045}
+    stress: 1
+    social: 1
+    result: Du jobbet for kontanter.
+    marker: Kontanter
+  - text: Takke nei og ha lørdagen fri
+    stress: -2
+    social: 1
+    result: Du takket nei og hadde lørdagen fri.
+    marker: Fri

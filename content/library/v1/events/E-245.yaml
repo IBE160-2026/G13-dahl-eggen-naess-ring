@@ -1,0 +1,33 @@
+# Story 8.7 (draft, NFR-8): clothes you don't use; selling them brings a little money in
+# (`price_used_clothes_sold`), and the two other options cost nothing.
+id: E-245
+version: 1
+type: regular
+title: Klær du ikke bruker
+text: >-
+  Skapet er fullt av klær du har vokst fra eller aldri bruker. Noen av dem er nesten
+  som nye.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 16y11m}
+teaching_point: Det du ikke bruker, kan bli penger for deg eller glede for noen andre.
+lk20: [MAT01-06]
+source:
+  - param: price_used_clothes_sold
+options:
+  - text: Ta bilder og selge klærne på nett
+    effects:
+      - {kind: money, amount: 400}
+    stress: 2
+    social: 0
+    result: Du solgte klærne på nett.
+    marker: Solgt
+  - text: Gi dem til en bruktbutikk
+    stress: -1
+    social: 1
+    result: Du ga klærne til en bruktbutikk.
+    marker: Gitt bort
+  - text: Bytte klær med vennene dine
+    stress: 0
+    social: 3
+    result: Du byttet klær med vennene dine.
+    marker: Byttet
