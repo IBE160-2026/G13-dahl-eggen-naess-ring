@@ -167,6 +167,24 @@
   },
   "event": null,
   "explain": {
+    "disclosures": [
+      {
+        "id": "D6",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Alle satser og beløp er 2026-tall. De holdes faste gjennom hele spillet, selv om spillet varer fra du er 15 til du er 20.",
+        "title": "Alle satser"
+      },
+      {
+        "id": "D14",
+        "label": "Forenklet",
+        "screen": "recap",
+        "seen": false,
+        "text": "Tiden i spillet går bare når du spiller. Mens du er borte, kommer det ingen renter, regninger eller hendelser, uansett hvor lenge du er borte.",
+        "title": "Pauser"
+      }
+    ],
     "entries": [
       {
         "earlier": null,

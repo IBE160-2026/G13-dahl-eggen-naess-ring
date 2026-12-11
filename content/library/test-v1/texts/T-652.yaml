@@ -1,0 +1,9 @@
+# «Forenklet» D3 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-652
+version: 1
+kind: disclosure
+key: d3
+placeholders: []
+text: "BSU-renta i spillet er gjennomsnittet for norske banker i august 2026 (SSB). Noen banker gir mer, og renta endrer seg over tid."

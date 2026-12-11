@@ -47,10 +47,14 @@
 // Story 7.1: the credit card (`credit`'s `CardPanel`) right after the accounts: its offer
 // from 18, then the card panel. The card's amount refusals show at its own fields, so the
 // transfer's field shows an amount refusal only when «Flytt» sent the refused action.
+// Story 9.3: the bank's «Forenklet» disclosures (the rates, the BSU, the automatic transfer,
+// a negative balance, the first wage and tax), one note at a time under the h1, then behind
+// the (i) beside it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CardPanel } from "@/features/credit/CardPanel";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
@@ -68,11 +72,12 @@ import {
   SAVING_MESSAGE,
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
-import { getSnapshot } from "@/shared/api/store";
+import { getSnapshot, type PageSession } from "@/shared/api/store";
 import { AccountRow, accountListClass } from "@/shared/ui/AccountRow/AccountRow";
 import { AmountField, parseAmount } from "@/shared/ui/AmountField/AmountField";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { DisclosureInfo, DisclosureNote, HeadingRow } from "@/shared/ui/Disclosure/Disclosure";
 import { Icon, type IconName } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
@@ -127,6 +132,8 @@ type BankProps = {
   offline: boolean;
   chrome: string | null;
   refusal: Refusal | null;
+  /** The page session: the «Forenklet» disclosures marked as seen in this page (Story 9.3). */
+  session?: PageSession | null;
 };
 
 /** The first direction with money to move, else the first. */
@@ -149,8 +156,10 @@ export function Bank({
   offline,
   chrome,
   refusal,
+  session = null,
 }: BankProps) {
   const router = useRouter();
+  const disclosures = disclosuresFor(view, session, "bank");
   const [selected, setSelected] = useState<DirectionId>(() => firstOpen(bank.directions));
   const [value, setValue] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
@@ -336,8 +345,12 @@ export function Bank({
         <Link href="/hjem" className={styles.back} aria-label={BACK_LABEL}>
           <Icon name="back" />
         </Link>
-        <h1 tabIndex={-1}>{BANK_TITLE}</h1>
+        <HeadingRow>
+          <h1 tabIndex={-1}>{BANK_TITLE}</h1>
+          <DisclosureInfo disclosures={disclosures} />
+        </HeadingRow>
       </div>
+      <DisclosureNote disclosures={disclosures} />
 
       <section className={styles.card} aria-labelledby={ACCOUNTS_HEADING_ID}>
         <h2 id={ACCOUNTS_HEADING_ID} ref={accountsHeading} tabIndex={-1} className={styles.heading}>
