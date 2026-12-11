@@ -152,6 +152,17 @@ deferred:
   - `[low]` `[patch]` Blind: the string "activity" is repeated in three places — one `ACTIVITY_CHOICE` beside `ChoiceKind`, used everywhere (kept through the #388 merge).
   - `[low]` `[reject]` Blind: `NoteCards` holds `droppedNotes(view)` and `InvitationAnswer` borrows `Job.module.css` — both are in the shared view's shape or the same slice; no caller diverges.
 
+### 2026-12-11 — /code-review på #389
+- verdicts: 6 findings — high 0, medium 2, low 3, false 1, maybe-false 0
+- note: findings from the coordinator's /code-review of PR #389, fixed on the branch without a human; the coordinator asked for the FR-55 change to the frozen matrix row, since the PRD goes before the spec for what the game does (CLAUDE.md).
+- findings:
+  - `[false]` `[reject]` Plan.tsx: the sheet keeps `sheetSlot` after a newer view fills its evening, so it would reopen when the evening is emptied — the `Sheet` calls `onClose` when its parent sets `open=false`, and `onClose` sets `sheetSlot` to null, so it can't reopen. A render-time reset was tried and showed no difference (the test passes without it), so the code is unchanged; the regression is now covered in `Plan.test.tsx` («an open sheet closes when a newer view fills its evening»: the evening emptied again leaves the sheet closed).
+  - `[medium]` `[patch]` wellbeing.py `apply_month`: each `activity` record added its full effect to its cause's totals while rule 12 let only the capped sum through, so 4.5's ranking overstated activities — new `activity_shares`: each applied activity gets its share of what the month actually got (month value − usual, after clamping), in proportion to its effect capped at ±10, whole points by largest remainder (earliest first, by size for a fall), summing exactly; tests: four evenings of +8 → 4, 4, 4, 3; a share table; WE 26 b's arena now 7 (8, 5, 4 = 17 through a cap of 15).
+  - `[low]` `[patch]` plan_view.py `build_plan`: a completed life showed «Blir ikke noe av …» (future tense) on month 60's evenings — the warnings come only from `vctx.after_plan`, never from a month already lived; test updated.
+  - `[low]` `[patch]` InvitationAnswer.tsx: «Invitasjonen gjaldt bare i <måned>.» showed in its own month when the activity was missing from the list — that line is now for `!current` only; in its own month the thread gives the plan's `locked_reason`, else «Du kan ikke legge denne i planen nå.» (`INVITATION_UNAVAILABLE`); test in `PhoneStatus.test.tsx`; EXPERIENCE surface 11 updated; the deferred-work item is removed.
+  - `[low]` `[patch]` plan_view.py `lived_month`: None for an ended life — it now returns `current_month − 1` from month 2 for any life that isn't completed; test «month 1 has no notes and an ended life keeps last month's».
+  - `[medium]` `[patch]` selection.py: invitations filled `invitations_per_month` every month and clustered in the first half of the game year, against PRD FR-55 «0-2 a month are drawn» — the month's count is drawn from 0 to `invitations_per_month` (draw key `selection:invitations`, stored like every draw, AD-6), only in a month with an eligible drawn invitation, so `test-v1` and the CI seeds keep their draws (test_seed passes unchanged). The frozen matrix row «Invitation draw» is changed with date and reason; spine (AD-21 note) and epics «As built» say so; the deferred item is removed from the frontmatter and `deferred-work.md`. Tests: counts 0/1/2, a stored count that spreads over 12 seeded months, no count drawn without an invitation.
+
 ## Design Notes
 
 - `view()` can't import `pipeline` at module level (`kernel` imports `view`): import `apply_plan` inside `view()`. Build the copy only for an active life past the setup (`gift_done`); otherwise `after_plan` is None and readers use the state.
@@ -181,7 +192,7 @@ Status: done (resumed run, 2026-12-11)
 
 **Review:** 30 findings. Patched 11 rows (all `low`; 9 entries). Deferred 3 (`medium`: invitation spread needs a human decision; FR-17 invitation minimums; «Hvorfor?» for month-end entries). Rejected 16 (7 `false`, 9 `low`), each with its reason in the triage log.
 
-**Follow-up review recommended:** false (no `high` patched, no `medium` patched).
+**Follow-up review recommended:** false (no `high` patched, no `medium` patched). The /code-review of #389 (2026-12-11) then patched two `medium` (activity shares in the cause totals, the drawn invitation count) and three `low`; one finding was false (see the triage log).
 
 **Verification:** ruff check and format, lint-imports (4 contracts kept), `app` tests + `tests/test_after_plan.py` + `test_boundaries` (1788 passed); DB-backed set on scratch DB `lifemode_s62` (test_kernel, test_schema, test_content_check, test_content_loader, test_openapi, test_game_api, test_seed, test_recap, test_explain, test_ending, test_goals, test_after_plan, test_messages, test_replay, test_year_end: 517 passed), scratch DBs dropped; `content check` 0 errors; frontend api:check, typecheck, lint, format:check, Vitest 835 passed. Playwright not run (CI); no e2e spec contains the changed texts.
 
