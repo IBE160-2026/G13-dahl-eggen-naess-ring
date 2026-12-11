@@ -1,6 +1,6 @@
 // Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3), and the helpers
 // that write game state behind the app's back (`copySeededLife`, #339;
-// `prepareMessages`, Story 5.1).
+// `prepareEvent`, Story 2.5; `prepareMessages`, Story 5.1).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -140,6 +140,19 @@ function expectFreshSeededLife(seeded: string): void {
       "EVERY life in the database, also your own: docker compose exec backend sh -c " +
       '"python -m app.cli clear-game-data && python -m app.cli seed" (README, «Testspillere»).',
   );
+}
+
+/** Stores `eventId` as the current month's event in the playthrough of the user with
+ *  `email`, in AD-8's stored-item shape as the selection step (Story 2.6) stores a drawn
+ *  one. Only for an event or option that `test-v1` lacks, such as asking family for help
+ *  (Story 7.4): the engine never draws one in month 1, and a v1 text change can break the
+ *  test. Every other test uses `copySeededLife` (#339), whose notes on psql hold here too. */
+export function prepareEvent(email: string, eventId: string, version = 1): void {
+  const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
+      'month', (p.state->'core'->>'current_month')::int,
+      'event', jsonb_build_object('source', 'library', 'id', :'event_id', 'version', :'version'::int)))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+  runPsql(sql, { email, event_id: eventId, version: String(version) });
 }
 
 /** A message as the kernel's `messages` section stores it (Story 5.2): AD-8's stored-item
