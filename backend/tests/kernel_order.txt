@@ -40,6 +40,7 @@ action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
 action pay_family_loan owner=credit app.features.credit.engine.family.apply_pay_family_loan
+action pay_loan owner=credit app.features.credit.engine.loan.apply_pay_loan
 action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
 action place_shift owner=work plan_action app.features.work.engine.shifts.apply_place_shift
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
@@ -54,6 +55,7 @@ action stop_cost owner=life starts_next_month app.features.life.engine.costs.app
 action take_card owner=credit app.features.credit.engine.card.apply_take_card
 action take_gift_moped owner=belongings app.features.belongings.engine.moped.apply_take_gift_moped
 action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
+action take_loan owner=credit app.features.credit.engine.loan.apply_take_loan
 action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
 start_hook order=20 owner=life app.features.life.engine.start.on_start
@@ -88,6 +90,7 @@ fact card_use_on order=102 owner=credit
 fact card_limit order=103 owner=credit
 fact has_family_loan order=104 owner=credit
 fact family_instalment_postponed order=105 owner=credit
+fact has_consumer_loan order=106 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
@@ -134,8 +137,10 @@ month_step everyday_costs order=20 owner=money app.features.money.engine.spendin
 month open slot unexpected_expense
 month_step unexpected_expense order=10 owner=money app.features.money.engine.unexpected.apply_unexpected_expense
 month open slot debt
+month_step debt order=5 owner=credit app.features.credit.engine.loan.apply_loan_interest
 month_step debt order=10 owner=credit app.features.credit.engine.bill.apply_card_bill
 month_step debt order=20 owner=credit app.features.credit.engine.family.apply_family_instalment
+month_step debt order=30 owner=credit app.features.credit.engine.loan.apply_loan_instalment
 month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
 month_step savings_interest order=20 owner=money app.features.money.engine.bsu.apply_bsu_interest
@@ -177,6 +182,7 @@ row hub_summary order=40 owner=work app.features.work.engine.plan_view.build_eve
 row hub_summary order=100 owner=credit app.features.credit.engine.view.build_declined_row
 row hub_summary order=101 owner=credit app.features.credit.engine.view.build_instalment_row
 row hub_summary order=102 owner=credit app.features.credit.engine.view.build_postponed_row
+row hub_summary order=103 owner=credit app.features.credit.engine.view.build_loan_instalment_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow

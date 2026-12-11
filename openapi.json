@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan; `loan_held`: a consumer loan is running; `loan_cap_too_low`: the most the player can borrow is below the smallest loan; `no_loan`: there is no consumer loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan; `loan_held`: a consumer loan is running; `loan_cap_too_low`: the most the player can borrow is below the smallest loan; `no_loan`: there is no consumer loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -659,6 +659,108 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GameErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/quote": {
+      "get": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Get Quote",
+        "description": "What a consumer loan of `amount` kroner over `term` months costs (FR-25).\nRead-only: it writes nothing.",
+        "operationId": "get_quote_api_game_quote_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "const": "loan",
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Amount"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Term"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no playthrough.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`game_ended`: the life is over; `wrong_step`: the setup steps are open; `loan_held`: a consumer loan is running; `no_steady_wage`: no wage in each of the last three months; `loan_cap_too_low`: the most the player can borrow is below the smallest loan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_option`: the loan isn't open (before 18, or months 59-60); `invalid_input`: a missing or bad parameter, a term not in the list, or an amount outside the smallest loan to the cap or not in whole steps.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
@@ -1953,6 +2055,16 @@
                 "type": "null"
               }
             ]
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPartView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2470,6 +2582,9 @@
           "no_card",
           "amount_not_in_steps",
           "no_family_loan",
+          "loan_held",
+          "loan_cap_too_low",
+          "no_loan",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -3365,6 +3480,7 @@
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "pay_card": "#/components/schemas/PayCardAction",
                 "pay_family_loan": "#/components/schemas/PayFamilyLoanAction",
+                "pay_loan": "#/components/schemas/PayLoanAction",
                 "place_activity": "#/components/schemas/PlaceActivityAction",
                 "place_shift": "#/components/schemas/PlaceShiftAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
@@ -3379,6 +3495,7 @@
                 "take_card": "#/components/schemas/TakeCardAction",
                 "take_gift_moped": "#/components/schemas/TakeGiftMopedAction",
                 "take_job": "#/components/schemas/TakeJobAction",
+                "take_loan": "#/components/schemas/TakeLoanAction",
                 "take_option": "#/components/schemas/TakeOptionAction",
                 "transfer": "#/components/schemas/TransferAction"
               },
@@ -3431,6 +3548,9 @@
                 "$ref": "#/components/schemas/PayFamilyLoanAction"
               },
               {
+                "$ref": "#/components/schemas/PayLoanAction"
+              },
+              {
                 "$ref": "#/components/schemas/PlaceActivityAction"
               },
               {
@@ -3471,6 +3591,9 @@
               },
               {
                 "$ref": "#/components/schemas/TakeJobAction"
+              },
+              {
+                "$ref": "#/components/schemas/TakeLoanAction"
               },
               {
                 "$ref": "#/components/schemas/TakeOptionAction"
@@ -4337,6 +4460,268 @@
         "title": "LifeYear",
         "description": "One age of the life bar: the months played at it, counting the open month."
       },
+      "LoanCurrentView": {
+        "properties": {
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "left": {
+            "type": "integer",
+            "title": "Left"
+          },
+          "left_text": {
+            "type": "string",
+            "title": "Left Text"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "payoff_label": {
+            "type": "string",
+            "title": "Payoff Label"
+          },
+          "payoff": {
+            "$ref": "#/components/schemas/ExtraPaymentView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sub",
+          "left",
+          "left_text",
+          "rows",
+          "payoff_label",
+          "payoff"
+        ],
+        "title": "LoanCurrentView",
+        "description": "The consumer loan running (FR-25, FR-45, rule 4)."
+      },
+      "LoanOfferView": {
+        "properties": {
+          "teaching": {
+            "type": "string",
+            "title": "Teaching"
+          },
+          "tip": {
+            "type": "string",
+            "title": "Tip"
+          },
+          "max_label": {
+            "type": "string",
+            "title": "Max Label"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "max_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Text"
+          },
+          "rate_text": {
+            "type": "string",
+            "title": "Rate Text"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTermView"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/LoanQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountRangeView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teaching",
+          "tip",
+          "max_label",
+          "max",
+          "max_text",
+          "rate_text",
+          "terms",
+          "quotes",
+          "range",
+          "locked_reason"
+        ],
+        "title": "LoanOfferView",
+        "description": "The consumer loan before it is taken (FR-25, UX-DR25): what can be borrowed and what\nit costs for each term, or why no loan can be taken now."
+      },
+      "LoanPartView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanOfferView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanCurrentView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "offer",
+          "current"
+        ],
+        "title": "LoanPartView",
+        "description": "The consumer loan in the bank from 18 (Story 7.3): its offer, or the loan running."
+      },
+      "LoanQuote": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          },
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "term_text": {
+            "type": "string",
+            "title": "Term Text"
+          },
+          "rate_text": {
+            "type": "string",
+            "title": "Rate Text"
+          },
+          "monthly": {
+            "type": "integer",
+            "title": "Monthly"
+          },
+          "monthly_text": {
+            "type": "string",
+            "title": "Monthly Text"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last"
+          },
+          "last_text": {
+            "type": "string",
+            "title": "Last Text"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_text": {
+            "type": "string",
+            "title": "Total Text"
+          },
+          "cost": {
+            "type": "integer",
+            "title": "Cost"
+          },
+          "cost_text": {
+            "type": "string",
+            "title": "Cost Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "amount_text",
+          "term",
+          "term_text",
+          "rate_text",
+          "monthly",
+          "monthly_text",
+          "last",
+          "last_text",
+          "total",
+          "total_text",
+          "cost",
+          "cost_text"
+        ],
+        "title": "LoanQuote",
+        "description": "What a consumer loan of `amount` kroner over `term` months costs (FR-25, UX-DR25):\nthe engine's figures as raw kroner and as formatted strings (AD-13). `monthly` is every\ninstalment but the last; `total` is all the instalments; `cost` is the interest, what\nis paid back above the amount."
+      },
+      "LoanTermView": {
+        "properties": {
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "text"
+        ],
+        "title": "LoanTermView",
+        "description": "One of the sheet's term toggles (UX-DR25): the months, and «12 måneder»."
+      },
       "LogInRequest": {
         "properties": {
           "email": {
@@ -4974,6 +5359,33 @@
           "amount"
         ],
         "title": "PayFamilyLoanAction",
+        "type": "object"
+      },
+      "PayLoanAction": {
+        "description": "Pay `amount` kroner of the consumer loan back now.",
+        "properties": {
+          "type": {
+            "const": "pay_loan",
+            "title": "Type",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "type",
+          "amount"
+        ],
+        "title": "PayLoanAction",
         "type": "object"
       },
       "PaymentChoiceView": {
@@ -5723,6 +6135,25 @@
         ],
         "title": "QuitJobAction",
         "type": "object"
+      },
+      "QuoteAnswer": {
+        "properties": {
+          "quote": {
+            "$ref": "#/components/schemas/LoanQuote"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quote",
+          "server_time"
+        ],
+        "title": "QuoteAnswer",
+        "description": "A loan quote (FR-25): the engine's figures, and when the server made it."
       },
       "RecapHave": {
         "properties": {
@@ -6516,6 +6947,38 @@
           "option"
         ],
         "title": "TakeJobAction",
+        "type": "object"
+      },
+      "TakeLoanAction": {
+        "description": "Take a consumer loan of `amount` kroner over `term` months now.",
+        "properties": {
+          "type": {
+            "const": "take_loan",
+            "title": "Type",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          },
+          "term": {
+            "title": "Term",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "amount",
+          "term"
+        ],
+        "title": "TakeLoanAction",
         "type": "object"
       },
       "TakeOptionAction": {

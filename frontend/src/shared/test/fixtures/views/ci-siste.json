@@ -238,6 +238,35 @@
   "credit": {
     "card": null,
     "family": null,
+    "loan": {
+      "current": null,
+      "name": "Forbrukslån",
+      "offer": {
+        "locked_reason": "Du kan ikke ta opp lån de to siste månedene.",
+        "max": null,
+        "max_label": "Du kan låne opptil",
+        "max_text": null,
+        "quotes": [],
+        "range": null,
+        "rate_text": "15 %",
+        "teaching": "Et forbrukslån betaler du tilbake med like store betalinger hver måned. I starten går mest til renter, så lånet krymper sakte. Renta gjør at du betaler tilbake mer enn du lånte.",
+        "terms": [
+          {
+            "term": 12,
+            "text": "12 måneder"
+          },
+          {
+            "term": 24,
+            "text": "24 måneder"
+          },
+          {
+            "term": 36,
+            "text": "36 måneder"
+          }
+        ],
+        "tip": "Lån bare til noe du trenger, og velg kortest tid du klarer å betale. Jo lengre tid, jo mer koster lånet."
+      }
+    },
     "offer": {
       "action_label": "Kredittkort",
       "choices": [

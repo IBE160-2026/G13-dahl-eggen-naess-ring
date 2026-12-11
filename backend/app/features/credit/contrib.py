@@ -20,6 +20,12 @@ slot (order 20, after the card bill: a bill short of money charges interest, a p
 family instalment only stress), the facts `has_family_loan` (104) and
 `family_instalment_postponed` (105), and the month summary's rows «Avdrag til mamma» (101)
 and the postponed instalment's line (102).
+Story 7.3 adds the consumer loan: `take_loan` and `pay_loan` (both now), its interest in the
+`debt` slot at order 5 (before the card bill: every interest before any instalment or
+bill, the spine's rule 1) and its instalment at order 30 (after the card bill and the
+family loan's instalment), the fact `has_consumer_loan` (106, the derived flag), and the
+month summary's row «Avdrag på forbrukslånet» (103). Its quote is the read-only
+`GET /api/game/quote` in `credit/api.py`, which `main.py` mounts.
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -52,12 +58,22 @@ from app.features.credit.engine.family import (
     family_instalment_postponed,
     has_family_loan,
 )
+from app.features.credit.engine.loan import (
+    PayLoanAction,
+    TakeLoanAction,
+    apply_loan_instalment,
+    apply_loan_interest,
+    apply_pay_loan,
+    apply_take_loan,
+    has_consumer_loan,
+)
 from app.features.credit.engine.section import CreditSection
 from app.features.credit.engine.view import (
     CreditPart,
     build_credit,
     build_declined_row,
     build_instalment_row,
+    build_loan_instalment_row,
     build_postponed_row,
 )
 from app.features.credit.engine.warning import (
@@ -83,6 +99,10 @@ HAS_FAMILY_LOAN_FACT_ORDER = 104
 POSTPONED_FACT_ORDER = 105
 INSTALMENT_ROW_ORDER = 101
 POSTPONED_ROW_ORDER = 102
+LOAN_INTEREST_ORDER = 5
+LOAN_INSTALMENT_ORDER = 30
+HAS_CONSUMER_LOAN_FACT_ORDER = 106
+LOAN_INSTALMENT_ROW_ORDER = 103
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -105,6 +125,12 @@ def contribute(builder: KernelBuilder) -> None:
     )
     builder.add_row(HUB_SUMMARY, INSTALMENT_ROW_ORDER, build_instalment_row)
     builder.add_row(HUB_SUMMARY, POSTPONED_ROW_ORDER, build_postponed_row)
+    builder.add_action(TakeLoanAction, apply_take_loan, starts_next_month=False)
+    builder.add_action(PayLoanAction, apply_pay_loan, starts_next_month=False)
+    builder.add_month_step("debt", LOAN_INTEREST_ORDER, apply_loan_interest)
+    builder.add_month_step("debt", LOAN_INSTALMENT_ORDER, apply_loan_instalment)
+    builder.add_fact("has_consumer_loan", HAS_CONSUMER_LOAN_FACT_ORDER, has_consumer_loan)
+    builder.add_row(HUB_SUMMARY, LOAN_INSTALMENT_ROW_ORDER, build_loan_instalment_row)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months

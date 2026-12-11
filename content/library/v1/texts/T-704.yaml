@@ -1,0 +1,7 @@
+# Why the consumer loan can't be taken: months 59-60 (rule 6). (Story 7.3.) A draft the group may polish.
+id: T-704
+version: 1
+kind: credit
+key: consumer.locked_last_months
+placeholders: []
+text: "Du kan ikke ta opp lån de to siste månedene."

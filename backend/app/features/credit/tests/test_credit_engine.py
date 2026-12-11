@@ -9,6 +9,7 @@ first at 18, when the card's row opens.
 
 import uuid
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 import pytest
@@ -56,6 +57,8 @@ class Stub(BaseModel):
     model_config = ConfigDict(frozen=True)
     gift_done: bool = True
     wage: int | None = 8000
+    # The 3-month average wage (Story 7.3's loan cap), whole kroner.
+    average: int = 0
 
 
 def _kernel() -> Kernel:
@@ -67,6 +70,7 @@ def _kernel() -> Kernel:
     builder.add_fact("gift_done", 90, lambda state: section(state, Stub).gift_done)
     builder.add_fact("life_goal", 91, lambda state: "save_big")
     builder.add_fact("steady_monthly_wage", 92, lambda state: section(state, Stub).wage)
+    builder.add_fact("average_wage_3m", 93, lambda state: Fraction(section(state, Stub).average))
     return builder.build()
 
 

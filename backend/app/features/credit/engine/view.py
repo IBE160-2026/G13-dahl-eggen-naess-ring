@@ -52,6 +52,27 @@ money. In the card warning, `ask_family`'s sub line is the stored answer once as
 `build_postponed_row` are the month summary's rows «Avdrag til mamma» (the instalment the
 open month paid) and the line when it moved to the end of the loan.
 
+Story 7.3 adds `loan` (FR-25, FR-45, FR-48, UX-DR25, UX-DR44), null before the FR-18 row
+`consumer_loan` opens (month 37), so `/penger` shows nothing of it before 18. It names the
+loan and holds one of two things:
+
+- `offer` while no loan runs: the teaching point and tip (FR-19), the label and the most
+  the player can borrow, the yearly rate, the terms, the engine's quote for each term at
+  that most (amount, rate, monthly, last, total and cost; `loan.quote`), and the amount's
+  range (the smallest loan to the cap, in steps). Why no loan can be taken comes from the
+  one eligibility function `loan.loan_cap`, as the take action and the quote route refuse:
+  months 59-60, no steady wage, a cap below the smallest loan, or the turn lock; then the
+  most, the range and the quotes are empty.
+- `current` while a loan runs: what is left as a signed amount, the rows «Rente per år»,
+  «Neste avdrag» (the next instalment: the payment, or what is left with this month's
+  interest when that is less or it is the term's last), «Avdrag igjen» and «Rente denne
+  måneden» (the open month's interest, 0 kr with none), and the early payoff's range: 1 kr
+  to the lower of what is left and what the accounts hold, locked with «Du har ingen
+  penger å betale med.» or the turn lock.
+
+`build_loan_instalment_row` is the month summary's row «Avdrag på forbrukslånet» with the
+instalment the open month charged.
+
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
 library texts with no placeholders but family's answers (their kroner), and the ranges'
 hint and error are engine constants as the bank's transfer has them. `locked` is the turn
@@ -79,12 +100,28 @@ from app.features.credit.engine.family import (
     payoff_max,
     stored_answer,
 )
+from app.features.credit.engine.loan import (
+    CONSUMER_LOAN,
+    LoanQuote,
+    instalment_due,
+    is_last,
+    loan_cap,
+    loan_interest,
+    loan_left,
+    monthly_rate,
+    quote,
+)
+from app.features.credit.engine.loan import PAYOFF_MIN as LOAN_PAYOFF_MIN
+from app.features.credit.engine.loan import PAYOFF_STEP as LOAN_PAYOFF_STEP
+from app.features.credit.engine.loan import months_text as loan_months_text
+from app.features.credit.engine.loan import payoff_max as loan_payoff_max
 from app.features.credit.engine.rules import Payoff, fixed_min, minimum_only
 from app.features.credit.engine.section import (
     MONEY_ANSWERS,
     Card,
     CardBill,
     CardMode,
+    ConsumerLoan,
     FamilyAnswer,
     FamilyLoan,
 )
@@ -102,10 +139,11 @@ from app.shared.engine.content_model import ConfigVersion, Event, LibraryVersion
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_percent, format_signed_kroner, render
 from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
-from app.shared.engine.unlocks import is_open
+from app.shared.engine.unlocks import has_opened, is_open, row_for
 from app.shared.engine.view import MonthSummaryRow, OutcomeView
 
 CREDIT_TEXTS = "credit"
@@ -114,16 +152,30 @@ DECLINED_ROW_ID = "credit.declined"
 # The month summary's family-loan rows (Story 7.4).
 INSTALMENT_ROW_ID = "credit.family_instalment"
 POSTPONED_ROW_ID = "credit.family_postponed"
+# The month summary's consumer-loan row (Story 7.3).
+LOAN_INSTALMENT_ROW_ID = "credit.loan_instalment"
 TEASER_TEXTS = "teaser"
 MODES: tuple[CardMode, ...] = ("full", "minimum", "fixed")
 
 RANGE_HINT = "Fra {min} til {max}"
 FIXED_HINT = "Fra {min} til {max}, i hele hundrelapper"
 RANGE_ERROR = "Velg et beløp fra {min} til {max}."
+# The loan amount's range, in steps of config's `consumer_loan_step` («1 000 kr»).
+LOAN_HINT = "Fra {min} til {max}, i steg på {step}"
+LOAN_ERROR = "Velg et beløp fra {min} til {max}, i steg på {step}."
 FIXED_ERROR = "Velg et beløp fra {min} til {max}, i hele hundrelapper."
 PAYOFF_TEXT = "{months}, {total} i alt, {interest} i renter"
 LOCKED_ENDED = "Livet er ferdig, så du kan ikke gjøre endringer på kortet."
 LOCKED_SETUP = "Du kan få kredittkort når oppstarten er ferdig."
+LOAN_LOCKED_ENDED = "Livet er ferdig, så du kan ikke låne eller betale ned lånet."
+LOAN_LOCKED_SETUP = "Du kan låne når oppstarten er ferdig."
+# Why no loan can be taken, by `loan_cap`'s refusal (Story 7.3): a `credit` text, or the
+# setup's engine line. `loan_held` never shows: the running loan replaces the offer.
+LOAN_LOCKED_TEXTS: dict[str, str] = {
+    "invalid_option": "consumer.locked_last_months",
+    "no_steady_wage": "consumer.locked_no_steady_wage",
+    "loan_cap_too_low": "consumer.locked_cap_too_low",
+}
 LOCKED_LAST_MONTH = (
     "Siste måned. Endringer her gjelder fra neste regning, så de får ingen virkning."
 )
@@ -323,6 +375,56 @@ class FamilyView(BaseModel):
     results: list[CardResultView]
 
 
+class LoanTermView(BaseModel):
+    """One of the sheet's term toggles (UX-DR25): the months, and «12 måneder»."""
+
+    term: int
+    text: str
+
+
+class LoanOfferView(BaseModel):
+    """The consumer loan before it is taken (FR-25, UX-DR25): what can be borrowed and what
+    it costs for each term, or why no loan can be taken now."""
+
+    teaching: str
+    tip: str
+    # «Du kan låne opptil», and the most the player can borrow; None while locked.
+    max_label: str
+    max: int | None
+    max_text: str | None
+    # The yearly rate, «15 %».
+    rate_text: str
+    terms: list[LoanTermView]
+    # The engine's quote for each term at the most, in `terms` order; empty while locked.
+    quotes: list[LoanQuote]
+    # The amount field's range: the smallest loan to the most, in steps; None while locked.
+    range: AmountRangeView | None
+    # Why no loan can be taken now; None while one can.
+    locked_reason: str | None
+
+
+class LoanCurrentView(BaseModel):
+    """The consumer loan running (FR-25, FR-45, rule 4)."""
+
+    sub: str
+    # What is left, raw kroner, and as a signed amount («−18 457 kr»).
+    left: int
+    left_text: str
+    # «Rente per år», «Neste avdrag», «Avdrag igjen» and «Rente denne måneden».
+    rows: list[CardRowView]
+    # «Betal ned lånet».
+    payoff_label: str
+    payoff: ExtraPaymentView
+
+
+class LoanPartView(BaseModel):
+    """The consumer loan in the bank from 18 (Story 7.3): its offer, or the loan running."""
+
+    name: str
+    offer: LoanOfferView | None
+    current: LoanCurrentView | None
+
+
 class CreditPart(BaseModel):
     """The card: its offer before it is taken, the panel after; both None before 18."""
 
@@ -330,6 +432,8 @@ class CreditPart(BaseModel):
     card: CardView | None = None
     # Family help and the family loan (Story 7.4); null with nothing to show.
     family: FamilyView | None = None
+    # The consumer loan (Story 7.3); null before the FR-18 row `consumer_loan` opens.
+    loan: LoanPartView | None = None
 
 
 def _text(library: LibraryVersion, key: str) -> str:
@@ -766,17 +870,190 @@ def _open_warning(
     return _warning(state, vctx, library, config, bill, month)
 
 
+# --- the consumer loan (Story 7.3) ------------------------------------------------------------
+
+
+def _loan_turn_lock(state: BaseModel, vctx: ViewContext) -> str | None:
+    core = section(state, GameCore)
+    if core.status != "active":
+        return LOAN_LOCKED_ENDED
+    if not vctx.facts["gift_done"]:
+        return LOAN_LOCKED_SETUP
+    return None
+
+
+def _loan_offer(
+    state: BaseModel, vctx: ViewContext, library: LibraryVersion, config: ConfigVersion
+) -> LoanOfferView:
+    figures = config.figures
+    terms = figures.consumer_loan_terms.value
+    step = figures.consumer_loan_step.value
+    step_text = format_kroner(step)
+    locked = _loan_turn_lock(state, vctx)
+    cap: int | None = None
+    if locked is None:
+        try:
+            cap = loan_cap(state, config, vctx.facts)
+        except ActionRefused as refused:
+            key = LOAN_LOCKED_TEXTS.get(refused.code)
+            locked = _text(library, key) if key is not None else LOAN_LOCKED_SETUP
+    return LoanOfferView(
+        teaching=_text(library, "consumer.teaching"),
+        tip=_text(library, "consumer.tip"),
+        max_label=_text(library, "consumer.max"),
+        max=cap,
+        max_text=format_kroner(cap) if cap is not None else None,
+        rate_text=format_percent(figures.consumer_loan_rate.value),
+        terms=[LoanTermView(term=term, text=loan_months_text(term)) for term in terms],
+        quotes=[quote(config, cap, term) for term in terms] if cap is not None else [],
+        range=(
+            _range(
+                figures.consumer_loan_min.value,
+                cap,
+                step,
+                LOAN_HINT.replace("{step}", step_text),
+                LOAN_ERROR.replace("{step}", step_text),
+            )
+            if cap is not None
+            else None
+        ),
+        locked_reason=locked,
+    )
+
+
+def _loan_month(state: BaseModel, month: int) -> tuple[int, int]:
+    """The open month's loan interest and instalment (0 and 0 with none)."""
+    record = next((r for r in credit_section(state).loan_months if r.month == month), None)
+    return (record.interest, record.instalment) if record is not None else (0, 0)
+
+
+def _next_instalment(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
+    """The next instalment as the next month's debt step will charge it, if nothing is paid
+    early before then: the payment, or what is left with that month's interest."""
+    month = section(state, GameCore).current_month + 1
+    rate = monthly_rate(config)
+    left = loan_left(state)
+    after = left + loan_interest(left, rate)
+    return instalment_due(after, loan.payment, is_last(loan, month))
+
+
+def _instalments_left(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
+    """How many instalments are left: the months until nothing is left, paying the payment
+    each month and the rest in the term's last."""
+    month = section(state, GameCore).current_month
+    rate = monthly_rate(config)
+    balance = loan_left(state)
+    count = 0
+    while balance > 0:
+        month += 1
+        count += 1
+        after = balance + loan_interest(balance, rate)
+        balance = after - instalment_due(after, loan.payment, is_last(loan, month))
+    return count
+
+
+def _loan_current(
+    state: BaseModel,
+    vctx: ViewContext,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    loan: ConsumerLoan,
+) -> LoanCurrentView:
+    left = loan_left(state)
+    month = section(state, GameCore).current_month
+    # The open month's record belongs to this loan only after the month it was taken: a loan
+    # paid off and taken again this month has had no interest yet.
+    interest = _loan_month(state, month)[0] if month > loan.taken_month else 0
+    locked = _loan_turn_lock(state, vctx)
+    if locked is None and ledger.money_for_choices(state) <= 0:
+        locked = _text(library, "locked.no_money")
+    high = loan_payoff_max(state)
+    rows = [
+        CardRowView(
+            label=_text(library, "row.rate"),
+            value=format_percent(config.figures.consumer_loan_rate.value),
+        ),
+    ]
+    # In the last month no instalment comes: what is left is debt at 20 (worked example 18g).
+    if month < LAST_MONTH:
+        rows += [
+            CardRowView(
+                label=_text(library, "loan.row_next"),
+                value=format_kroner(_next_instalment(state, config, loan)),
+            ),
+            CardRowView(
+                label=_text(library, "loan.row_left"),
+                value=str(_instalments_left(state, config, loan)),
+            ),
+        ]
+    rows.append(CardRowView(label=_text(library, "row.interest"), value=format_kroner(interest)))
+    return LoanCurrentView(
+        sub=_text(library, "consumer.sub"),
+        left=left,
+        left_text=format_signed_kroner(-left) if left else format_kroner(0),
+        rows=rows,
+        payoff_label=_text(library, "consumer.payoff"),
+        payoff=ExtraPaymentView(
+            range=_range(
+                LOAN_PAYOFF_MIN,
+                max(high, LOAN_PAYOFF_MIN),
+                LOAN_PAYOFF_STEP,
+                RANGE_HINT,
+                RANGE_ERROR,
+            ),
+            locked_reason=locked,
+        ),
+    )
+
+
+def _loan(
+    state: BaseModel, vctx: ViewContext, library: LibraryVersion, config: ConfigVersion
+) -> LoanPartView | None:
+    """The loan's part: None before its FR-18 row opens (and with no row for the goal)."""
+    loan = credit_section(state).loan
+    month = section(state, GameCore).current_month
+    goal = cast("LifeGoal | None", vctx.facts.get("life_goal"))
+    row = row_for(config, CONSUMER_LOAN, goal)
+    if loan is None and (row is None or not has_opened(row, month)):
+        return None
+    name = library.text(TEASER_TEXTS, f"name.{CONSUMER_LOAN}").text
+    if loan is not None:
+        current = _loan_current(state, vctx, library, config, loan)
+        return LoanPartView(name=name, offer=None, current=current)
+    return LoanPartView(name=name, offer=_loan_offer(state, vctx, library, config), current=None)
+
+
+def build_loan_instalment_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """«Avdrag på forbrukslånet» with the instalment the open month charged (Story 7.3): a
+    move from the accounts to the loan, so unsigned and muted like the other move rows."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    _, amount = _loan_month(state, section(state, GameCore).current_month)
+    if not amount:
+        return None
+    return MonthSummaryRow(
+        id=LOAN_INSTALMENT_ROW_ID,
+        title=_text(library, "summary.loan_instalment"),
+        amount=amount,
+        amount_text=format_kroner(amount),
+        meta=None,
+        key="move",
+    )
+
+
 def build_credit(vctx: ViewContext) -> CreditPart | None:
     """The card's offer or panel; null with no playthrough."""
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
         return None
     family = _family(state, vctx, library)
+    loan = _loan(state, vctx, library, config)
     card = credit_section(state).card
     if card is not None:
-        return CreditPart(card=_card(state, vctx, library, config, card), family=family)
+        return CreditPart(card=_card(state, vctx, library, config, card), family=family, loan=loan)
     month = section(state, GameCore).current_month
     goal = cast("LifeGoal | None", vctx.facts.get("life_goal"))
     if not is_open(config, CREDIT_CARD, month, goal):
-        return CreditPart(family=family)
-    return CreditPart(offer=_offer(state, vctx, library, config), family=family)
+        return CreditPart(family=family, loan=loan)
+    return CreditPart(offer=_offer(state, vctx, library, config), family=family, loan=loan)
