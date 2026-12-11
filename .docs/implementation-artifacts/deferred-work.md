@@ -491,6 +491,27 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Reserve an order range for kernel state sections (for example slices from 20) and have `add_state_section` refuse a slice order inside it.
   evidence: Review of Story 5.5, 2026-12-10 (blind hunter). The kernel's `follow_ups` (10) made three test kernels move their sections from 10 to 15; 7.6/7.7's kernel sections would meet the same.
 
+## Deferred from: spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md (2026-12-11)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: A yes to an hours offer or to extra shifts makes no choice record, and the extra wage is booked under `system:wage` with the job's own, so FR-42's three choices and «Hvorfor?» can't name «Ja takk til ekstravakter» as the cause of the extra pay.
+  evidence: Spec 6.6 «Never: choice records»; the spine's AD-9 note (2026-12-11). A later story could give an accepted offer its own sequence number and split the wage's cause parts.
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: Extra shifts offered by an event option (the effect kind `extra_shifts` is registered and tested, but no event content uses it), and one-off shifts (6.7).
+  evidence: Spec 6.6 «Never: event content using extra_shifts, one-off shifts»; Epic 8 writes the events.
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: `extra_shift_chance` (0.5) is a tuning value, and the texts of M-060–M-064 and the job view's new lines are drafts for the group.
+  evidence: `content/config/{v1,test-v1}/figures.yaml` (status tuning); no rule in the brief's addendum fixes how often the employer offers extra shifts.
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: `frontend/e2e/work-offers.spec.ts` and `uv run mypy app` were not run locally (Playwright needs the compose stack; mypy isn't a dev dependency of the backend); CI runs the e2e test.
+  evidence: Implementation of Story 6.6, 2026-12-11.
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. Tune it at the playtest (or redraw the month among the months that qualify).
+  evidence: Review of Story 6.6, 2026-12-11. `offers.py` module docstring; `_drawn_month` draws the month once per year at its first month.
+- source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
+  summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them.
+  evidence: Review of Story 6.6, 2026-12-11. `EmployerArrival` in `content_model.py`; `offers.py` module docstring.
+
 ## Deferred from: spec-8-3-buy-own-and-sell-a-moped.md (2026-12-11)
 
 - source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`

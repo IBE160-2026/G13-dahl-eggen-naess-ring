@@ -1,0 +1,11 @@
+# The employer's yes to a request for more hours (FR-47, FR-55; Story 6.6): the hours it
+# adds, the weekly hours it gives and the month it starts.
+# Triggered by the `work` slice, outside the message cap and never carried. The figures are
+# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
+# group may polish.
+id: M-060
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Du spurte om flere timer. Vi kan gi deg {hours} mer i uka fra {start}, så du får {weekly} i uka. Vil du det?"
+arrival: {type: employer, answer: hours_more}

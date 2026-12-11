@@ -23,6 +23,12 @@ the kernel's wellbeing step) applies or drops each placed activity, and the mont
 summary's «Kveldene i <måned>» row (40, after money's bills line at 30) lists what last
 month's evenings cost. 6.1's fact `planned_costs` is gone: the view's after-the-plan copy
 (`pipeline.apply_plan`) runs the step itself.
+
+Story 6.6 adds hours requests, the employer's offers and extra shifts: the actions
+`ask_hours`, `answer_work_offer` and `end_extra_shifts` (all from next month), the month
+step `employer_offers` (20 in the `income` slot, after the income step, before the
+selection step), two message proposers (31 the answer to an hours request, 32 the extra
+shifts, after `phone`'s offers at 30) and the effect handler `extra_shifts`. No new fact.
 """
 
 from app.features.work.engine.facts import (
@@ -43,6 +49,21 @@ from app.features.work.engine.jobs import (
     apply_take_job,
 )
 from app.features.work.engine.live import apply_planned_activities
+from app.features.work.engine.offers import (
+    EXTRA_SHIFTS,
+    AnswerWorkOfferAction,
+    AskHoursAction,
+    EndExtraShiftsAction,
+    ExtraShiftsParams,
+    apply_answer_work_offer,
+    apply_ask_hours,
+    apply_employer_offers,
+    apply_end_extra_shifts,
+    apply_extra_shifts,
+    extra_shifts_possible,
+    propose_extra_shifts,
+    propose_hours_answer,
+)
 from app.features.work.engine.plan import (
     PlaceActivityAction,
     RemoveActivityAction,
@@ -93,6 +114,10 @@ PLAN_ROW_ORDER = 40
 # Story 6.2: living the plan.
 PLANNED_ACTIVITIES_ORDER = 10
 EVENINGS_ROW_ORDER = 40
+# Story 6.6: hours offers and extra shifts.
+EMPLOYER_OFFERS_ORDER = 20
+HOURS_ANSWER_PROPOSER_ORDER = 31
+EXTRA_SHIFTS_PROPOSER_ORDER = 32
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -108,7 +133,16 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(
         RepeatPlanAction, apply_repeat_plan, starts_next_month=False, plan_action=True
     )
+    builder.add_action(AskHoursAction, apply_ask_hours, starts_next_month=True)
+    builder.add_action(AnswerWorkOfferAction, apply_answer_work_offer, starts_next_month=True)
+    builder.add_action(EndExtraShiftsAction, apply_end_extra_shifts, starts_next_month=True)
     builder.add_month_step("income", INCOME_ORDER, apply_income)
+    builder.add_month_step("income", EMPLOYER_OFFERS_ORDER, apply_employer_offers)
+    builder.add_selection_proposer("message", HOURS_ANSWER_PROPOSER_ORDER, propose_hours_answer)
+    builder.add_selection_proposer("message", EXTRA_SHIFTS_PROPOSER_ORDER, propose_extra_shifts)
+    builder.add_effect_handler(
+        EXTRA_SHIFTS, ExtraShiftsParams, extra_shifts_possible, apply_extra_shifts
+    )
     builder.add_month_step("tax", TAX_ORDER, apply_tax)
     builder.add_month_step("planned_activities", PLANNED_ACTIVITIES_ORDER, apply_planned_activities)
     builder.add_fact("has_job", HAS_JOB_FACT_ORDER, has_job)

@@ -11,13 +11,17 @@ running, cut to the twelfths the monthly cap leaves after the job's (`summer.py`
 it). Each pay is rounded on its own and the two are added: one `receive` of the sum and
 one `WageRecord` with the sum and both jobs' twelfths, so every reader of wages (rules 3,
 8, 12 and 16) sees both. The summer job keeps the twelfths it got and its pay.
+
+Story 6.6: the job is paid for its weekly hours in the month (`hours.weekly_in`): its
+setting there, raised or lowered by an hours offer, plus the extra shifts running then,
+at most the weekly limit. The summer job's room is cut beside them.
 """
 
 from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.features.work.engine.hours import monthly_pay, paid_twelfths
+from app.features.work.engine.hours import monthly_pay, paid_twelfths, weekly_in
 from app.features.work.engine.jobs import running_job, work_section
 from app.features.work.engine.section import WageRecord
 from app.features.work.engine.summer import (
@@ -43,8 +47,9 @@ def apply_income[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
         summer = None
     if job is None and summer is None:
         return state
-    paid = paid_twelfths(job.weekly_hours, month, ctx.config) if job is not None else Decimal(0)
-    amount = monthly_pay(job.weekly_hours, month, ctx.config) if job is not None else 0
+    weekly = weekly_in(work, job, month, ctx.config)
+    paid = paid_twelfths(weekly, month, ctx.config) if job is not None else Decimal(0)
+    amount = monthly_pay(weekly, month, ctx.config) if job is not None else 0
     summers = work.summer_jobs
     if summer is not None:
         got = summer_twelfths(summer.hours, room_twelfths(work, month, ctx.config))

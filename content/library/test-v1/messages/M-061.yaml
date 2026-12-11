@@ -1,0 +1,11 @@
+# The employer's yes to a request for fewer hours (FR-47, FR-55; Story 6.6): the hours
+# it removes, the weekly hours it gives and the month it starts.
+# Triggered by the `work` slice, outside the message cap and never carried. The figures are
+# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
+# group may polish.
+id: M-061
+version: 1
+kind: offer
+sender: boss
+text: "Hei {nickname}! Du spurte om færre timer. Vi kan ta bort {hours} i uka fra {start}, så du får {weekly} i uka. Passer det?"
+arrival: {type: employer, answer: hours_fewer}

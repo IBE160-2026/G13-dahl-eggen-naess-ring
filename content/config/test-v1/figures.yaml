@@ -345,6 +345,47 @@ personfradrag:
   seen: 2026-12-10
   status: sourced
 
+# --- hours offers and extra shifts (rule 10, FR-47, FR-55, Story 6.6) ---------------
+# Placed here, after the personfradrag, so Story 6.6's keys don't meet other stories'.
+# An hours offer moves the weekly hours by the step, stopping at rule 10's limit and at
+# the floor. The employer's extra shifts add their hours a week for their months, and are
+# offered with the chance per in-game year (a share).
+
+hours_offer_step:
+  value: "2"
+  rule_set_row: Hours offers
+  source: "Game design (PRD FR-47, Rule Set «Hours offers»: 2 h a week more or fewer per offer; #123)"
+  seen: 2026-12-11
+  status: tuning
+
+hours_floor:
+  value: "4"
+  rule_set_row: Hours offers
+  source: "Game design (PRD FR-47, Rule Set «Hours offers»: never below 4 h a week; #123)"
+  seen: 2026-12-11
+  status: tuning
+
+extra_shift_hours:
+  value: "4"
+  rule_set_row: Employer extra-shift offers
+  source: "Game design (PRD FR-47, Rule Set «Employer extra-shift offers»: default +4 h a week)"
+  seen: 2026-12-11
+  status: tuning
+
+extra_shift_months:
+  value: 3
+  rule_set_row: Employer extra-shift offers
+  source: "Game design (PRD FR-47, Rule Set «Employer extra-shift offers»: default 3 months)"
+  seen: 2026-12-11
+  status: tuning
+
+extra_shift_chance:
+  value: "0.5"
+  rule_set_row: Employer extra-shift offers
+  source: "Game design (PRD FR-55, OQ-8, Rule Set «Employer extra-shift offers»: a chance per in-game year, a tuning value)"
+  seen: 2026-12-11
+  status: tuning
+
 # --- the credit card (rule 5, FR-26, Story 7.1) --------------------------------------
 # The limit is copied onto the card when it is taken, so it stays fixed for the
 # playthrough. Each bill not paid in full charges balance × rate / 12 first; the minimum is
@@ -385,6 +426,8 @@ card_fixed_step:
   source: "Rule Set rule 5 and PRD FR-26: a fixed amount is set in steps of NOK 100"
   seen: 2026-12-11
   status: settled
+
+# --- tax, continued (rule 3, Story 6.5) ----------------------------------------------
 
 income_tax_rate:
   value: "0.22"

@@ -379,11 +379,11 @@ def test_in_june_the_quit_and_job_previews_count_the_summer_job_taken() -> None:
     )
     summer = _work(taken).summer_jobs[0]
     # A 30 h week leaves 516 twelfths (43 h): 18 122 + 5 994; a 40 h week leaves none.
-    assert preview(Decimal(30), 18, CONFIG, "normal", summer).left == (18_122 + 5_994) - round(
-        Decimal("0.75") * (18_122 + 5_994)
-    )
-    assert preview(Decimal(40), 18, CONFIG, "normal", summer) == preview(
-        Decimal(40), 18, CONFIG, "normal"
+    assert preview(Decimal(30), 18, CONFIG, "normal", taken, summer).left == (
+        18_122 + 5_994
+    ) - round(Decimal("0.75") * (18_122 + 5_994))
+    assert preview(Decimal(40), 18, CONFIG, "normal", taken, summer) == preview(
+        Decimal(40), 18, CONFIG, "normal", taken
     )
 
 
