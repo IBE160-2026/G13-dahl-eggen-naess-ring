@@ -1,0 +1,7 @@
+# The month summary's line when the family-loan instalment couldn't be paid in full and moved to the end (rule 4, rule 12). (Story 7.4.) A draft the group may polish.
+id: T-553
+version: 1
+kind: credit
+key: summary.postponed
+placeholders: []
+text: "Avdraget til mamma er flyttet til slutten av lånet"

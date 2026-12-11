@@ -31,7 +31,13 @@ from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
 from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeGoal, Option
 from app.shared.engine.context import ViewContext
-from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
+from app.shared.engine.effects import (
+    handler_for,
+    option_cost,
+    option_possible,
+    own_action,
+    typed_params,
+)
 from app.shared.engine.format import format_kroner, render
 from app.shared.engine.goals import debt as total_debt
 from app.shared.engine.ledger import LedgerSection, card_use, missing_for_choice
@@ -164,6 +170,9 @@ class EventOptionView(BaseModel):
     # «Mangler 2 500 kr» when the current account and savings together can't cover the
     # cost (`ledger.missing_for_choice`, Story 3.4), else null.
     missing_text: str | None
+    # The action that answers this option in place of `event_choice` (Story 7.4: family
+    # help is asked with `ask_family{option}`), else null.
+    action: Literal["ask_family"] | None = None
 
 
 class EventPart(BaseModel):
@@ -314,6 +323,7 @@ def _option_view(vctx: ViewContext, index: int, option: Option) -> EventOptionVi
         amount_text=text,
         locked=locked,
         missing_text=missing_text,
+        action="ask_family" if own_action(refs, vctx.effects) == "ask_family" else None,
     )
 
 

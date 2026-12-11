@@ -1,0 +1,7 @@
+# The card warning's option: ask family for help with what the bill left owed (FR-27, FR-31). (Story 7.4.) A draft the group may polish.
+id: T-540
+version: 1
+kind: credit
+key: family.ask
+placeholders: []
+text: "Spør mamma om hjelp"

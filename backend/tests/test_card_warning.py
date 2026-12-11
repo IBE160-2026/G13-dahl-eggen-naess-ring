@@ -120,7 +120,7 @@ def test_the_warning_makes_a_quiet_month_active() -> None:
     assert shown.event is None
     warning = shown.credit.card.warning
     assert warning is not None and warning.reason == "couldnt"
-    assert [option.option for option in warning.options] == ["nothing"]
+    assert [option.option for option in warning.options] == ["ask_family", "nothing"]
     # The month's interest was charged before it, and the next bill comes after it.
     assert section(state, CreditSection).bills[-1].interest > 0
 

@@ -71,14 +71,16 @@ def _invariant(state: BaseModel) -> None:
     assert book.current.amount >= 0 or book.savings.amount == 0, (
         f"month {book.month}: current {book.current.amount} with savings {book.savings.amount}"
     )
-    for balance in (book.current, book.savings, book.bsu, book.card):
+    for balance in (book.current, book.savings, book.bsu, book.card, book.family_loan):
         assert sum(balance.parts.values()) == max(balance.amount, 0)
     assert cause_link_errors(state) == []
     net = sum(_net(closed.totals) for closed in book.closed)
     if not book.closed or book.closed[-1].month != book.month:
         net += _net(book.totals)
-    # Story 7.1: the card is owed, so it counts against the balances (AD-9's identity).
-    assert book.current.amount + book.savings.amount + book.bsu.amount - book.card.amount == net
+    # Story 7.1: the card is owed, so it counts against the balances (AD-9's identity);
+    # Story 7.4: so is the family loan.
+    owed = book.card.amount + book.family_loan.amount
+    assert book.current.amount + book.savings.amount + book.bsu.amount - owed == net
 
 
 def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:

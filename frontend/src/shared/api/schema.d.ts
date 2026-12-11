@@ -309,7 +309,7 @@ export interface components {
              * Option
              * @enum {string}
              */
-            option: "pay_full" | "use_off" | "nothing";
+            option: "pay_full" | "use_off" | "nothing" | "ask_family";
         };
         /**
          * AnswerWorkOfferAction
@@ -331,6 +331,19 @@ export interface components {
              * @enum {string}
              */
             answer: "yes" | "no";
+        };
+        /**
+         * AskFamilyAction
+         * @description Ask family for help with the month's event's option at index `option`.
+         */
+        AskFamilyAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ask_family";
+            /** Option */
+            option: number;
         };
         /**
          * AskHoursAction
@@ -624,7 +637,7 @@ export interface components {
              * Option
              * @enum {string}
              */
-            option: "pay_full" | "use_off" | "nothing";
+            option: "pay_full" | "use_off" | "nothing" | "ask_family";
             /** Text */
             text: string;
             /** Sub */
@@ -739,6 +752,7 @@ export interface components {
         CreditPart: {
             offer?: components["schemas"]["CardOfferView"] | null;
             card?: components["schemas"]["CardView"] | null;
+            family?: components["schemas"]["FamilyView"] | null;
         };
         /**
          * CurrentJobView
@@ -944,7 +958,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "request_pending" | "offer_not_open" | "no_extra_shifts" | "card_held" | "no_steady_wage" | "no_card" | "amount_not_in_steps" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "request_pending" | "offer_not_open" | "no_extra_shifts" | "card_held" | "no_steady_wage" | "no_card" | "amount_not_in_steps" | "no_family_loan" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -1001,6 +1015,8 @@ export interface components {
             locked: boolean;
             /** Missing Text */
             missing_text: string | null;
+            /** Action */
+            action?: "ask_family" | null;
         };
         /**
          * EventPart
@@ -1183,6 +1199,49 @@ export interface components {
             text: string;
         };
         /**
+         * FamilyAnswerView
+         * @description Family's answer under the option it was asked about, while the event stays open.
+         */
+        FamilyAnswerView: {
+            /** Event Id */
+            event_id: string;
+            /** Option */
+            option: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * FamilyLoanView
+         * @description The family loan in the bank (Story 7.4, FR-27, FR-45).
+         */
+        FamilyLoanView: {
+            /** Name */
+            name: string;
+            /** Sub */
+            sub: string;
+            /** Left */
+            left: number;
+            /** Left Text */
+            left_text: string;
+            /** Rows */
+            rows: components["schemas"]["CardRowView"][];
+            /** Payoff Label */
+            payoff_label: string;
+            payoff: components["schemas"]["ExtraPaymentView"];
+        };
+        /**
+         * FamilyView
+         * @description Family help (Story 7.4): the loan running, the open event's answers, and the lines
+         *     of results whose choice took family's money.
+         */
+        FamilyView: {
+            loan: components["schemas"]["FamilyLoanView"] | null;
+            /** Answers */
+            answers: components["schemas"]["FamilyAnswerView"][];
+            /** Results */
+            results: components["schemas"]["CardResultView"][];
+        };
+        /**
          * FieldCode
          * @enum {string}
          */
@@ -1257,7 +1316,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1802,6 +1861,19 @@ export interface components {
              * @enum {string}
              */
             type: "pay_card";
+            /** Amount */
+            amount: number;
+        };
+        /**
+         * PayFamilyLoanAction
+         * @description Pay `amount` kroner of the family loan back now.
+         */
+        PayFamilyLoanAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pay_family_loan";
             /** Amount */
             amount: number;
         };
@@ -3272,7 +3344,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3332,7 +3404,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan. */
             409: {
                 headers: {
                     [name: string]: unknown;

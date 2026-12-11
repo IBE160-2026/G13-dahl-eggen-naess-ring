@@ -46,7 +46,13 @@ def keeps_a_job(goal: LifeGoal, until_month: int) -> SeedRule:
         if shown.pending == "setup_gift":
             return {"type": "gift_choice", "option": shown.gift.options[0].option}
         if shown.pending == "event":
-            free = [option.option for option in shown.event.options if not option.locked]
+            free = [
+                option.option
+                for option in shown.event.options
+                # Story 7.4: an option with its own action (asking family) is never
+                # sent as `event_choice`.
+                if not option.locked and option.action is None
+            ]
             if not free:
                 raise ValueError(f"every option of event {shown.event.event_id} is locked")
             return {"type": "event_choice", "option": free[0]}

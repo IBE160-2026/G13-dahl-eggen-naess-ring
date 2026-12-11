@@ -74,7 +74,7 @@ from app.shared.engine.content_model import (
     UnlockRow,
 )
 from app.shared.engine.context import KernelContext
-from app.shared.engine.effects import apply_effects, option_possible
+from app.shared.engine.effects import apply_effects, option_possible, own_action
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.format import format_kroner, format_month, render
 from app.shared.engine.refusals import ActionRefused
@@ -288,6 +288,10 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if shown is None or shown.status != "available":
         raise ActionRefused("invalid_option")
     if not option_possible(state, item.effects, ctx.effects, ctx):
+        raise ActionRefused("invalid_option")
+    # Story 7.4: an effect answered by its own action (asking family) belongs to an event's
+    # option, never to an open option.
+    if own_action(item.effects, ctx.effects) is not None:
         raise ActionRefused("invalid_option")
 
     # Every refusal is above; the writes follow.

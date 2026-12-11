@@ -400,6 +400,9 @@ MOVE_KINDS: dict[tuple[EntryAccount | None, EntryAccount | None], str] = {
     ("bsu", "current"): "from_bsu",
     # Story 7.1: the card bill and an extra card payment.
     ("current", "card"): "to_card",
+    # Story 7.4: a family loan paid out, and an instalment or an early payoff on it.
+    ("family_loan", "current"): "from_family",
+    ("current", "family_loan"): "to_family",
 }
 
 

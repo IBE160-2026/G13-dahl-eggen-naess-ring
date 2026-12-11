@@ -168,6 +168,7 @@
   },
   "credit": {
     "card": null,
+    "family": null,
     "offer": null
   },
   "event": {
@@ -201,6 +202,7 @@
     "heading": "Hva gjør du?",
     "options": [
       {
+        "action": null,
         "amount": -2500,
         "amount_text": "−2 500 kr",
         "locked": false,
@@ -209,6 +211,7 @@
         "text": "Reparere skjermen nå"
       },
       {
+        "action": null,
         "amount": 0,
         "amount_text": "0 kr",
         "locked": false,

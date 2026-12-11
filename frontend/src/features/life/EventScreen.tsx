@@ -16,13 +16,21 @@
 // «Tidligere valg» (UX-DR15, Story 9.2) sits under the event's text when the event is a
 // follow-up of an earlier choice (`earlier`): `life` can't import `explain`, so the route
 // looks it up and passes it in.
+//
+// Story 7.4 (FR-27): an option whose `action` is `ask_family` sends credit's `ask_family`
+// in place of `event_choice`. An answer with money makes it the month's choice (the result
+// follows); with none the event stays open and family's answer (`notes`, by option, from
+// `credit`'s part: the route passes it in) is a meta line under the option, read through
+// its `aria-describedby` and announced.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
+import { getSnapshot } from "@/shared/api/store";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
+import { announce } from "@/shared/ui/LiveRegion/announce";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { PastChoiceNote, type PastChoice } from "@/shared/ui/PastChoiceNote/PastChoiceNote";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
@@ -41,6 +49,10 @@ type EventScreenProps = {
   room?: SceneRoom | null;
   /** The «Tidligere valg» note naming the choice that brought a follow-up, or none. */
   earlier?: PastChoice | null;
+  /** Story 7.4: family's answer under the option it was asked about, by option index. */
+  notes?: Readonly<Record<number, string>>;
+  /** Reads the answers again after a send (the route's lookup on the new view). */
+  notesAfter?: (view: PlayerView) => Readonly<Record<number, string>>;
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
@@ -51,20 +63,29 @@ export function EventScreen({
   event,
   room,
   earlier,
+  notes = {},
+  notesAfter,
   pendingAction,
   offline,
   chrome,
 }: EventScreenProps) {
   const router = useRouter();
   const action = pendingAction?.action;
-  const saving = action?.type === "event_choice" ? action.option : null;
+  const saving =
+    action?.type === "event_choice" || action?.type === "ask_family" ? action.option : null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const locked = pendingAction !== null || offline;
 
-  async function choose(option: number) {
+  async function choose(option: number, asks: boolean) {
     if (locked) return;
-    const outcome = await sendAction({ type: "event_choice", option }, view);
+    const type = asks ? "ask_family" : "event_choice";
+    const outcome = await sendAction({ type, option }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
+    if (outcome !== "sent" || !asks) return;
+    // Still open (no money): say family's answer.
+    const now = getSnapshot().envelope?.state;
+    const answer = now?.event && notesAfter ? notesAfter(now)[option] : undefined;
+    if (answer) announce(answer);
   }
 
   return (
@@ -102,9 +123,9 @@ export function EventScreen({
             stillTrying={stillTrying}
             locked={locked}
             unavailable={option.locked}
-            reason={option.locked ? option.missing_text : null}
+            reason={option.locked ? option.missing_text : (notes[option.option] ?? null)}
             describedBy={offline ? OFFLINE_BAR_ID : null}
-            onChoose={() => void choose(option.option)}
+            onChoose={() => void choose(option.option, option.action === "ask_family")}
           />
         ))}
       </EventOptions>

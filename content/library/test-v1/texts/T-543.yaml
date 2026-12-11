@@ -1,0 +1,7 @@
+# Family's answer: a gift of part of what was asked for (FR-27); the amount is the engine's. (Story 7.4.) A draft the group may polish.
+id: T-543
+version: 1
+kind: credit
+key: family.gift
+placeholders: [amount]
+text: "Mamma gir deg {amount}. Det trenger du ikke betale tilbake."

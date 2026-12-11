@@ -20,7 +20,14 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from app.features.credit.engine.section import Card, CardBill, CardPayment, CreditSection
+from app.features.credit.engine.section import (
+    Card,
+    CardBill,
+    CardPayment,
+    CreditSection,
+    FamilyAnswer,
+    FamilyLoan,
+)
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
 from app.features.work.engine.section import (
@@ -61,8 +68,10 @@ from app.shared.engine.state import (
 )
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
+    FAMILY_EVENT_ID,
     config,
     content_set,
+    family_content_set,
     gift_moped_message,
     offer_message,
     open_option,
@@ -226,10 +235,14 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "pay_card": ([LOOK, PC], {"type": "pay_card", "amount": 100}),
     "set_card_use": ([LOOK, PC], {"type": "set_card_use", "on": True}),
     "answer_card_warning": ([LOOK, PC], {"type": "answer_card_warning", "option": "pay_full"}),
+    # Story 7.4: asking family in the fixtures' family event, and paying 100 kr of a family
+    # loan back (`PREPARED_STATE`).
+    "ask_family": ([LOOK, PC], {"type": "ask_family", "option": 2}),
+    "pay_family_loan": ([LOOK, PC], {"type": "pay_family_loan", "amount": 100}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
-PREPARED_EVENT = {"event_choice": "E-006"}
+PREPARED_EVENT = {"event_choice": "E-006", "ask_family": FAMILY_EVENT_ID}
 # The month's event stored before the earlier actions, for a member that needs it chosen.
 PREPARED_BEFORE = {"stop_cost": "E-001"}
 # The open month moved on after the earlier actions, for a member that needs it: a cost
@@ -288,6 +301,7 @@ def _with_gift_offer(library: LibraryVersion) -> LibraryVersion:
 
 
 PREPARED_CONTENT = {
+    "ask_family": family_content_set,
     "take_option": lambda: ContentSet(
         configs={"v1": config()},
         libraries={"v1": fixture_library(options={"consumer_loan": LOAN})},
@@ -351,6 +365,26 @@ def _warning_month(state: BaseModel) -> BaseModel:
     return with_section(state, SelectionSection(month=37, event=warning))
 
 
+def _family_loan(state: BaseModel) -> BaseModel:
+    """A family loan of 1 000 kr taken in month 1, paid back over 2 months (Story 7.4)."""
+    book = section(state, LedgerSection)
+    owed = Balance(amount=1000, parts={"choice:1": 1000})
+    state = with_section(state, book.model_copy(update={"family_loan": owed}))
+    loan = FamilyLoan(taken_month=1, amount=1000, instalments=(500, 500))
+    return with_section(state, CreditSection(family_loan=loan))
+
+
+def _family_answer(state: BaseModel) -> BaseModel:
+    """The fixtures' family event open with a stored loan answer, so the `family_help`
+    effect has money to move (Story 7.4: only `ask_family` applies it, after asking)."""
+    month = section(state, GameCore).current_month
+    state = with_event(state, FAMILY_EVENT_ID)
+    answer = FamilyAnswer(
+        month=month, source=FAMILY_EVENT_ID, need=500, months=2, kind="lend_all", amount=500
+    )
+    return with_section(state, CreditSection(family_answers=(answer,)))
+
+
 # The state a member needs after the earlier actions (Story 7.1).
 PREPARED_STATE = {
     "take_card": lambda state: _card_month(state, card=False),
@@ -358,6 +392,7 @@ PREPARED_STATE = {
     "pay_card": lambda state: _card_month(state, card=True),
     "set_card_use": lambda state: _card_month(state, card=True),
     "answer_card_warning": _warning_month,
+    "pay_family_loan": _family_loan,
     "take_gift_moped": _gift_arrived,
 }
 
@@ -437,6 +472,8 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         jobs=(Job(option="part_time_job", weekly_hours=Decimal(10), start_month=1, choice_seq=1),),
     )
     refs.append(EffectRef.model_validate({"kind": "licence", "licence": "moped"}))
+    # Story 7.4: family help moves the stored answer's money, so one is prepared first.
+    refs.append(EffectRef.model_validate({"kind": "family_help", "amount": 500, "months": 2}))
     assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
     ctx = KernelContext(
         content=library,
@@ -449,6 +486,8 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
     for ref in refs:
         handler = kernel.effect_table[ref.kind]
         params = handler.param_model.model_validate(ref.params)
+        if ref.kind == "family_help":
+            state = _family_answer(state)
         after = handler.apply(state, params, "choice:1", ctx)
         check_sections(kernel, state, after, handler.owner)
         state = after

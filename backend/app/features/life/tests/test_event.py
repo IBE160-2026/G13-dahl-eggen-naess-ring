@@ -110,6 +110,7 @@ def test_the_event_screen_shows_the_event_facts_and_options(kernel: Kernel) -> N
                 "amount_text": "−2 500 kr",
                 "locked": False,
                 "missing_text": None,
+                "action": None,
             },
             {
                 "option": 1,
@@ -118,6 +119,7 @@ def test_the_event_screen_shows_the_event_facts_and_options(kernel: Kernel) -> N
                 "amount_text": "0 kr",
                 "locked": False,
                 "missing_text": None,
+                "action": None,
             },
         ],
     }

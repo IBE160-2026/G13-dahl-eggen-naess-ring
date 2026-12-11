@@ -365,6 +365,30 @@ def test_a_card_payment_is_listed_as_paid_on_the_card() -> None:
     )
 
 
+def test_family_money_is_listed_as_lent_and_paid_back() -> None:
+    """Story 7.4: a family loan's payout goes from the loan to the current account and an
+    instalment back; the bank lists them as `from_family` and `to_family`."""
+    cause = ledger.system_cause("family")
+    state = ledger.lend(_started(current=0), 500, debt="family_loan", cause=cause)
+    newest = _view(state).bank.entries[0]
+    assert (newest.key, newest.kind, newest.text, newest.amount) == (
+        "move",
+        "from_family",
+        "Post from_family",
+        500,
+    )
+    state = ledger.pay(
+        state, 200, cause=cause, flow_class="internal", part="transfer", row="family_loan"
+    )
+    newest = _view(state).bank.entries[0]
+    assert (newest.key, newest.kind, newest.text, newest.amount) == (
+        "move",
+        "to_family",
+        "Post to_family",
+        200,
+    )
+
+
 def test_every_ledger_part_has_an_entry_text() -> None:
     """A part without its `entry.<class>_<part>` text would break the bank for every
     player; a transfer gets its text from its direction instead."""
