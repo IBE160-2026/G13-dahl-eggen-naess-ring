@@ -1,0 +1,7 @@
+# The note when the card has no room left under its limit (rule 5: interest can take the balance above it). (Story 7.2.) A draft the group may polish.
+id: T-523
+version: 1
+kind: credit
+key: use.full
+placeholders: []
+text: "Kortet er fullt. Det tar ingen kjøp før du har betalt ned så det er plass under grensen igjen."

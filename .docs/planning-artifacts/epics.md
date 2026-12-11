@@ -2059,7 +2059,7 @@ So that I learn what a card really costs (FR-26, FR-19).
 **Tier:** Core
 
 **Slice:** `shared` (the card as a payment source in `ledger.pay()`) + `credit`
-**Extension points:** facts (provides `card_use_on` and `card_room_left`, read by `ledger.pay()`)
+**Extension points:** facts (provides `card_use_on` and `card_limit`, read by `ledger.pay()`; as built 2026-12-11, `card_limit` replaces `card_room_left`, since a step's facts are merged once and a room fact would be stale after the step's first card payment, so `pay()` works the room out live), view rows (`hub_summary`: «Kortet ble avvist»)
 
 As a player with a card,
 I want to choose whether purchases go on the card,

@@ -447,6 +447,17 @@ export interface components {
             locked_reason: string | null;
         };
         /**
+         * CardResultView
+         * @description The card's lines for one result of the open month (surface 13, Story 7.2): paid
+         *     with the card, or the card declined and the accounts paid.
+         */
+        CardResultView: {
+            /** Result Id */
+            result_id: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["OutcomeView"][];
+        };
+        /**
          * CardRowView
          * @description A key-value row of the card panel.
          */
@@ -455,6 +466,22 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /**
+         * CardUseView
+         * @description The switch «Bruk kortet» (UX-DR24, Story 7.2): where purchases go.
+         */
+        CardUseView: {
+            /** Label */
+            label: string;
+            /** On */
+            on: boolean;
+            /** Sub */
+            sub: string;
+            /** Full Note */
+            full_note: string | null;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * CardView
@@ -491,6 +518,9 @@ export interface components {
             /** Payment Locked Reason */
             payment_locked_reason: string | null;
             extra: components["schemas"]["ExtraPaymentView"];
+            use: components["schemas"]["CardUseView"];
+            /** Results */
+            results: components["schemas"]["CardResultView"][];
         };
         /**
          * ChangePasswordRequest
@@ -1036,7 +1066,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1797,6 +1827,19 @@ export interface components {
             type: "set_card_payment";
             /** Payment */
             payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
+        };
+        /**
+         * SetCardUseAction
+         * @description Turn card use («Bruk kortet») on or off now.
+         */
+        SetCardUseAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_card_use";
+            /** On */
+            on: boolean;
         };
         /**
          * SetSpendingLevelAction

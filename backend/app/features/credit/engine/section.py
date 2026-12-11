@@ -29,7 +29,9 @@ class Card(BaseModel):
     """The card taken (FR-26, rule 5): the month it was taken in, its limit in kroner, how
     its bill is paid (a change applies from the next bill: the open month's has run), the
     overdue amount (the minimums not paid, still owed first), how many bills in a row
-    missed their minimum, and the choice record taking it made (`choice:<seq>`, FR-48)."""
+    missed their minimum, the choice record taking it made (`choice:<seq>`, FR-48), and
+    whether card use («Bruk kortet», Story 7.2) is on: off when the card is taken, so the
+    player decides when purchases go on it; a card from before Story 7.2 loads with it off."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -39,6 +41,7 @@ class Card(BaseModel):
     overdue: int = 0
     missed_months: int = 0
     choice_seq: int
+    use_on: bool = False
 
 
 class CardBill(BaseModel):

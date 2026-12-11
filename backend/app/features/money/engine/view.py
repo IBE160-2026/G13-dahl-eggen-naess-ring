@@ -411,7 +411,10 @@ def _is_cover(entry: LedgerEntry) -> bool:
 def entry_kind(entry: LedgerEntry) -> str:
     """The `entry.<kind>` text of a ledger entry: the automatic transfer from savings by
     its cause, any other move by its direction, BSU interest by the account it lands on,
-    the mobile and the ticket by their cause."""
+    the mobile and the ticket by their cause, and anything the card paid as «on_card»
+    (Story 7.2)."""
+    if entry.source == "card":
+        return "on_card"
     if (entry.flow_class, entry.part) == ("out", "costs") and entry.cause in COST_KINDS:
         return COST_KINDS[entry.cause]
     if _is_cover(entry):
@@ -447,8 +450,10 @@ def _entry_view(
     library: LibraryVersion, entry: LedgerEntry, id: str, unexpected: str | None = None
 ) -> EntryView:
     """The entry's row; an `out/unexpected` entry is named `unexpected`, the open month's
-    expense, when given (Story 3.5)."""
-    if entry.flow_class == "internal":
+    expense, when given (Story 3.5). A payment the card made moved no account: it is a
+    move with no sign, «Betalt med kortet» (Story 7.2), so the rows add up to what the
+    accounts did."""
+    if entry.flow_class == "internal" or entry.source == "card":
         return EntryView(
             id=id,
             key="move",
@@ -972,19 +977,26 @@ def build_spending_row(vctx: ViewContext) -> MonthSummaryRow | None:
 
 
 def build_costs_row(vctx: ViewContext) -> MonthSummaryRow | None:
-    """The open month's costs, with their names; none when nothing was charged."""
+    """The open month's costs, with their names; none when nothing was charged. A cost the
+    card paid is named with «på kortet» and left out of the amount, which is what the
+    accounts paid (Story 7.2)."""
     state, library = vctx.state, vctx.content
     if state is None or library is None:
         return None
     entries = [
         entry
         for entry in section(state, LedgerSection).entries
-        if (entry.flow_class, entry.part) == ("out", "costs")
+        if (entry.flow_class, entry.part) == ("out", "costs") and entry.amount > 0
     ]
-    total = sum(entry.amount for entry in entries)
-    if total <= 0:
+    if not entries:
         return None
-    names = [_cost_name(state, library, entry, vctx.nickname) for entry in entries]
+    total = sum(entry.amount for entry in entries if entry.source != "card")
+    on_card = _text(library, "summary.on_card")
+    names = [
+        _cost_name(state, library, entry, vctx.nickname)
+        + (f" {on_card}" if entry.source == "card" else "")
+        for entry in entries
+    ]
     return MonthSummaryRow(
         id=COSTS_ROW_ID,
         title=_text(library, "entry.out_costs"),

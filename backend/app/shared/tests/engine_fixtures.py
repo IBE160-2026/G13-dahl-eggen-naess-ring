@@ -324,6 +324,7 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "summary.bills", "Nå betaler du regningene selv."),
     # The automatic transfer's summary line (Story 3.4).
     ("money", "summary.cover", "Brukskontoen hadde ikke nok."),
+    ("money", "summary.on_card", "på kortet"),
     # The unexpected expense's summary line (Story 3.5).
     ("money", "summary.unexpected", "Slikt skjer."),
     # The life-goal card (Story 3.6).
