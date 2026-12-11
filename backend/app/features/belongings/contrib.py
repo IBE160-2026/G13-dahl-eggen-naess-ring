@@ -11,6 +11,10 @@ Story 8.3 adds the moped: the actions `buy_moped` and `sell_moped` (both take ef
 the moped's insurance and fuel in the `fixed_costs` slot at order 20 (after `money`'s bills
 at 10; 11-19 stay free), the fact `owns_moped` (order 91, after 8.2's 90) and the view part
 `belongings` (the bank's moped rows and the moped owned).
+
+Story 8.4 adds the action `take_gift_moped` (takes effect now) and the gift card in the view
+part `belongings`. The offer itself is the selection step's drawn offer, which `phone`'s
+drawn proposer proposes, so the slice registers no proposer.
 """
 
 from app.features.belongings.engine.licences import (
@@ -25,9 +29,11 @@ from app.features.belongings.engine.moped import (
     OWNS_MOPED,
     BuyMopedAction,
     SellMopedAction,
+    TakeGiftMopedAction,
     apply_buy_moped,
     apply_moped_costs,
     apply_sell_moped,
+    apply_take_gift_moped,
     provide_owns_moped,
 )
 from app.features.belongings.engine.moped_view import BelongingsPart, build_belongings
@@ -46,6 +52,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_state_section("belongings", BelongingsSection, SECTION_ORDER)
     builder.add_action(BuyMopedAction, apply_buy_moped, starts_next_month=False)
     builder.add_action(SellMopedAction, apply_sell_moped, starts_next_month=False)
+    builder.add_action(TakeGiftMopedAction, apply_take_gift_moped, starts_next_month=False)
     builder.add_effect_handler(LICENCE, LicenceParams, licence_possible, apply_licence)
     builder.add_month_step("fixed_costs", MOPED_COSTS_ORDER, apply_moped_costs)
     builder.add_fact(HAS_MOPED_LICENCE, HAS_MOPED_LICENCE_FACT_ORDER, provide_has_moped_licence)

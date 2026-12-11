@@ -6,7 +6,9 @@ section. The phone reads only facts and kernel sections.
 
 - `propose_drawn_messages`: every message of the pinned library with a drawn arrival, in
   id order, as a drawn candidate of its kind's category: `info`, or `invitation` (Story
-  6.2). The step keeps the ones whose age, flags and one-off rule fit.
+  6.2). The step keeps the ones whose age, flags and one-off rule fit. Story 8.4: also
+  every drawn offer (arrival `drawn_offer`), as a drawn candidate of category `offer`; the
+  step decides with its year draw whether it comes this month.
 - `propose_bank_messages`: the triggered bank messages.
   - Goal 1's thresholds (only for `life_goal == save_big`): a threshold `t` is passed
     when `net_savings × 100 ≥ t × goal_target_save_big`, on exact amounts. Every
@@ -34,6 +36,7 @@ from app.features.phone.engine.options import option_state
 from app.shared.engine.content_model import (
     GOAL_THRESHOLDS,
     DrawnArrival,
+    DrawnOfferArrival,
     GoalThresholdArrival,
     LibraryVersion,
     LifeGoal,
@@ -61,11 +64,12 @@ def propose_drawn_messages(
     state: BaseModel, ctx: KernelContext, month: int
 ) -> list[MessageCandidate]:
     """Every drawn message, in id order, as a drawn candidate of its kind's category
-    (`info`, or `invitation`, Story 6.2)."""
+    (`info`, or `invitation`, Story 6.2), and every drawn offer as a drawn `offer` candidate
+    (Story 8.4)."""
     return [
         _candidate(message, category=message.kind, drawn=True)
         for message in ctx.content.messages.values()
-        if isinstance(message.arrival, DrawnArrival)
+        if isinstance(message.arrival, DrawnArrival | DrawnOfferArrival)
     ]
 
 

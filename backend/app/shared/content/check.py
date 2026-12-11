@@ -31,7 +31,9 @@ A message (Story 5.1) names a sender from `lists.yaml`. Its text uses `{nickname
 arrivals), and a drawn message's flags are listed. An offer message (Story 5.3) names an
 FR-18 row of the library's config that has offer months, and its blocking flags are
 listed. `message_errors` is the library-level rule: exactly one message per goal 1
-threshold, one savings-interest message, and at most one offer message per option.
+threshold, one savings-interest message, and at most one offer message per option. A drawn
+offer (Story 8.4) lists its flags, names a `Rate` figure from 0 to 1 as its chance, and is
+the only message of its offer kind.
 
 An open option (Story 5.4) is keyed by its FR-18 option name, has FR-48's rule (the
 model's), reads only derived flags (its held flag and its conditions), types its effects
@@ -82,6 +84,7 @@ list each of `DISCLOSURE_IDS` exactly once, so «Om tallene» shows all 26.
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from itertools import combinations
 from types import MappingProxyType
 from typing import Any, Literal
@@ -90,6 +93,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
     DISCLOSURE_IDS,
+    DRAWN_OFFER_ITEMS,
     EXPENSE_CAUSES,
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
@@ -102,6 +106,7 @@ from app.shared.engine.content_model import (
     ConfigFigures,
     ConfigManifest,
     DrawnArrival,
+    DrawnOfferArrival,
     EffectParams,
     EffectRef,
     Event,
@@ -837,9 +842,10 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
 
 
 def _arrival_flags(item: Message) -> list[tuple[str, list[str]]]:
-    """The flags a message's arrival reads, by field: a drawn one's and an offer's."""
+    """The flags a message's arrival reads, by field: a drawn one's, an offer's and a drawn
+    offer's (Story 8.4)."""
     arrival = item.arrival
-    if isinstance(arrival, DrawnArrival):
+    if isinstance(arrival, DrawnArrival | DrawnOfferArrival):
         return [
             ("arrival.requires_flags", arrival.requires_flags),
             ("arrival.blocks_flags", arrival.blocks_flags),
@@ -857,6 +863,22 @@ def _offer_row_errors(item: Message, figures: ConfigFigures) -> list[str]:
     if option in offered_options(figures.unlock_table.value):
         return []
     return [f"arrival.option: {option!r} has no offer months in the config's unlock_table"]
+
+
+def _chance_errors(item: Message, figures: ConfigFigures) -> list[str]:
+    """A drawn offer's chance names a `Rate` figure of the config from 0 to 1 (Story 8.4)."""
+    arrival = item.arrival
+    if not isinstance(arrival, DrawnOfferArrival):
+        return []
+    figure = getattr(figures, arrival.chance, None)
+    if arrival.chance not in ConfigFigures.model_fields or figure is None:
+        return [f"arrival.chance: {arrival.chance!r} isn't a figure in the config"]
+    value = figure.value
+    if not isinstance(value, Decimal):
+        return [f"arrival.chance: {arrival.chance!r} isn't a rate figure"]
+    if not 0 <= value <= 1:
+        return [f"arrival.chance: {arrival.chance!r} must be from 0 to 1"]
+    return []
 
 
 def _message_errors(
@@ -877,6 +899,7 @@ def _message_errors(
             ]
     if figures is not None:
         errors += _offer_row_errors(item, figures)
+        errors += _chance_errors(item, figures)
     allowed = item.allowed_placeholders
     listed = set(lists.placeholders) if lists is not None else None
     for token in PLACEHOLDER.findall(item.text):
@@ -895,7 +918,8 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     """The library-level message rule (Story 5.2): exactly one bank message per goal 1
     threshold and exactly one savings-interest message, so the triggers always have a
     text. Story 5.3: at most one offer message per option, so an offer month never sends
-    two. That every offer row has its message is the content check's offer gate."""
+    two. That every offer row has its message is the content check's offer gate. Story
+    8.4: at most one drawn offer per offer kind, so the slice that answers it finds one."""
     errors = []
     for threshold in GOAL_THRESHOLDS:
         ids = sorted(
@@ -927,6 +951,16 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
         if len(ids) > 1:
             errors.append(
                 f"offer {option}: needs at most one message, found {len(ids)} "
+                f"({', '.join(sorted(ids))})"
+            )
+    by_kind: dict[str, list[str]] = {}
+    for message in messages.values():
+        if isinstance(message.arrival, DrawnOfferArrival):
+            by_kind.setdefault(message.arrival.offer, []).append(message.id)
+    for kind, ids in sorted(by_kind.items()):
+        if len(ids) > 1:
+            errors.append(
+                f"drawn_offer {kind}: needs at most one message, found {len(ids)} "
                 f"({', '.join(sorted(ids))})"
             )
     return errors
@@ -1005,7 +1039,9 @@ def option_errors(
     options: Mapping[str, OpenOption], messages: Mapping[str, Message]
 ) -> dict[str, list[str]]:
     """The library-level open-option rule (Story 5.4), by message id: an offer message
-    points to an open option, so its option has an item in `options/`."""
+    points to an open option, so its option has an item in `options/`. Story 8.4 (review of
+    #405): a drawn offer needs the item of what it gives (`DRAWN_OFFER_ITEMS`, the gift
+    moped's `moped`), whose condition and texts its card reads."""
     errors: dict[str, list[str]] = {}
     for message in messages.values():
         arrival = message.arrival
@@ -1013,6 +1049,12 @@ def option_errors(
             errors[message.id] = [
                 f"arrival.option: {arrival.option!r} has no open option in options/"
             ]
+        if isinstance(arrival, DrawnOfferArrival):
+            item = DRAWN_OFFER_ITEMS[arrival.offer]
+            if item not in options:
+                errors[message.id] = [
+                    f"arrival.offer: {arrival.offer!r} needs the open option {item!r} in options/"
+                ]
     return errors
 
 
