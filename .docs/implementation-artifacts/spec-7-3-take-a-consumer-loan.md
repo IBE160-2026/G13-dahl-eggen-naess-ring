@@ -2,7 +2,7 @@
 title: 'Story 7.3: Take a consumer loan'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_revision: '3d6a3e148d28f168299f3a889eba516d306b3af0'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -99,6 +99,7 @@ Cites: FR-25, FR-45, FR-48, FR-19, FR-39 (debt interest share), NFR-4, NFR-7, AD
 
 - 2026-12-11 (implementation): the cap subtracts the card only; there is no payment plan on `main` yet, so Story 7.8 adds it to `other_debt` in `credit/engine/loan.py`. The spine's 409 table (AD-13) gains `loan_held`, `loan_cap_too_low` and `no_loan`, and its quote paragraph names the route's order before `invalid_input`. `no_steady_wage`'s message now names both the card and the loan, since `take_loan` gives the same code. Text keys may have only two segments (content check), so the lock texts are `consumer.locked_*`. The repo has no mypy; `ruff`, `ruff format`, `lint-imports` and `content check` ran instead.
 - 2026-12-11 (review): the running loan's payoff has its own heading `consumer.payoff` (T-714, «Betal ned forbrukslånet») and field label, since a family loan can run beside it on /penger; the teaching text (T-700) describes an annuity (equal payments, interest first), not equal instalments; in month 60 the running loan shows no «Neste avdrag» or «Avdrag igjen», since none comes.
+- 2026-12-11 (merge of main): Story 9.4's upcoming costs are on main, so the loan's next instalment is an upcoming cost (`upcoming_loan`, order 50). The spine said each `credit` instalment provider adds its (flow class, part) to `tests/test_upcoming.py`'s compared pairs; `internal/transfer` is also what savings cover, the card bill and the family loan book, and no catalogue run takes a loan, so `credit/tests/test_loan.py` compares the listed instalment with the one M+1 books instead. The spine row records it.
 
 ## Review Triage Log
 
@@ -145,7 +146,7 @@ Cites: FR-25, FR-45, FR-48, FR-19, FR-39 (debt interest share), NFR-4, NFR-7, AD
 ## Design Notes
 
 - **Orders:** interest at `debt` 5 (spine: every interest before any instalment or bill), instalment at 30. Facts: `has_consumer_loan` 106. Rows: `hub_summary` 103.
-- **Kernel extension point not needed.** Upcoming costs (Story 9.4) has no registration point on `origin/main` (checked 2026-12-11): open point for 9.4 to list the loan's next instalment.
+- **Kernel extension point not needed.** Upcoming costs (Story 9.4) had no registration point when the build started; 9.4 landed on `origin/main` during the build (#421), so after merging main the loan registers `upcoming_loan` (`credit/engine/upcoming.py`, order 50) with `kernel.add_upcoming_costs`, reading `loan.next_instalment` like «Neste avdrag».
 - **For Story 7.5:** the debt trigger's net debt must add `LedgerSection.consumer_loan`.
 - **Disclosures D5/D21** are explain-slice triggers (not touched here): open point.
 - **Offer message (month 49, M-130):** left out: no AC asks for it, and an item would need `phone` (`OWN_ACTION_OPTIONS`) and `PhoneStatus.tsx`. Open point.
@@ -157,3 +158,31 @@ Cites: FR-25, FR-45, FR-48, FR-19, FR-39 (debt interest share), NFR-4, NFR-7, AD
 - `cd backend && uv run pytest app/features/credit tests/test_loan_quote.py tests/test_kernel.py tests/test_savings_cover.py app/shared/tests -q` -- pass
 - `cd backend && uv run ruff check . && uv run ruff format --check . && uv run lint-imports` -- clean (the repo has no mypy)
 - `cd frontend && npx vitest run src/features/credit && npm run -s typecheck && npm run -s lint` -- pass
+
+## Auto Run Result
+
+Status: done
+
+**Summary:** the consumer loan in the `credit` slice (FR-25, Extension): one rule module (`credit/engine/loan.py`: eligibility and cap, annuity schedule and quote, `take_loan`, `pay_loan`, the two debt steps, `has_consumer_loan`, `next_instalment`), a third ledger debt `consumer_loan` with rows `consumer_loan_instalment` (charged even below 0) and `consumer_loan` (payoff), the view's `credit.loan` (offer with a quote per term, or the running loan), the read-only `GET /api/game/quote` (`credit/api.py`), the bank's `LoanPanel` with the UX-DR25 sheet, and the loan's next instalment as an upcoming cost (Story 9.4, merged during the build).
+
+**Files changed (main ones):**
+- `backend/app/features/credit/engine/loan.py` (new) -- the loan's rules, actions, debt steps and fact.
+- `backend/app/features/credit/engine/upcoming.py` (new) -- the loan's upcoming cost.
+- `backend/app/features/credit/api.py` (new), `backend/app/main.py` -- the quote route.
+- `backend/app/features/credit/engine/{section,view}.py`, `contrib.py` -- state, view part, registrations.
+- `backend/app/shared/engine/{ledger,goals,causes,content_model,refusals}.py`, `shared/api/{errors,game}.py` -- the debt balance, rows, causes, figures, text keys, refusal codes.
+- `backend/app/features/money/engine/view.py` -- bank entry kinds `from_loan` and `to_loan`.
+- `content/config/{v1,test-v1}/figures.yaml`, `content/library/{v1,test-v1}/texts/T-700…T-714` -- figures and texts.
+- `frontend/src/features/credit/LoanPanel.tsx` (+ test, CSS), `frontend/src/app/(start)/penger/Bank.tsx`, `frontend/src/shared/api/client.ts` -- the bank's loan section and `getLoanQuote`.
+- `frontend/e2e/forbrukslan.spec.ts` (new) -- e2e (runs in CI only).
+- Tests: `credit/tests/test_loan.py`, `tests/test_loan_quote.py`, kernel/API member tables, ledger, money, upcoming order.
+- Regenerated: `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts`, view fixtures.
+- Docs: spine AD-9 (the loan in the ledger), AD-13 (codes, quote order), AD-21 upcoming-costs row.
+
+**Review findings:** 36 findings (high 4, medium 11, low 12, false 9). Patched: 24 entries (4 high, 9 medium, 11 low, grouped to 18 fixes). Deferred: 1 (offer message M-130, D5/D21, the 7.5 trigger share; outside this slice). Rejected: 11 (9 descriptive intent rows; spec-only fixes; the rate-1 claim; the plumbing fixtures; the PRD/UX locked-state reading), each with its reason in the triage log.
+
+**Follow-up review recommended:** false. This pass patched 4 high entries, but they share two root causes in `LoanPanel.tsx` (the second live region and the stale amount on «Ta lånet»), both now covered by vitest; no unverified risk can be named beyond the e2e, which runs in CI. Patched counts: high 4, medium 9, low 11.
+
+**Verification:** backend pytest on credit, `app/shared/tests`, `test_kernel`, `test_savings_cover`, `test_loan_quote`, `test_upcoming`, `test_seed`, `test_openapi`, `test_content_check` (1 050 passed after the merge); `ruff check`, `ruff format --check`, `lint-imports` (5 kept) clean; frontend vitest on `features/credit`, `features/explain` and `/penger` (163 passed), `typecheck`, `lint`, `prettier --check`, `api:check` clean. Playwright not run locally.
+
+**Residual risks:** `frontend/e2e/forbrukslan.spec.ts` has never run (CI only). Story 7.5's net-debt trigger must add `LedgerSection.consumer_loan`, and Story 7.8's payment plan must join `loan.other_debt`.
