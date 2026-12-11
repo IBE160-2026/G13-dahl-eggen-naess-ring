@@ -13,12 +13,27 @@ import pytest
 from app import cli
 from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check import EffectHandlers
-from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
+from app.shared.content.check_runner import (
+    GAME_AGES,
+    GATE_KINDS,
+    OFFER_GATE,
+    WAIVABLE_GATES,
+    GateResult,
+    invitation_year_gate,
+    run_content_check,
+    year_gate,
+)
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentIdMissing, EffectParams, OfferArrival
 from app.shared.engine.kernel import EffectHandler
-from app.shared.tests.engine_fixtures import UNLOCK_TABLE, WORK_VALUES, expected_gift_options
+from app.shared.tests.engine_fixtures import (
+    UNLOCK_TABLE,
+    WORK_VALUES,
+    expected_gift_options,
+    flag_set,
+    money,
+)
 from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
 
 
@@ -33,13 +48,21 @@ def test_valid_tree_passes_and_size_gates_only_warn(
     for figure in ("check_min_regular_events", "check_min_boomerang_pairs"):
         tree.configs["v1"]["figures"][figure]["value"] = 50
     root = tree.write()
-    assert cli.main(["content", "check", "--root", str(root)]) == 0
+    assert cli.main(["content", "check", "--root", str(root), "--no-runs"]) == 0
     out = capsys.readouterr().out
-    assert "WARN  library/v1: regular events: 3 (minimum 50)" in out
-    assert "WARN  library/v1: boomerang pairs: 1 (minimum 50)" in out
+    assert "WARN  library/v1: regular events [regular_events]: 3 (minimum 50)" in out
+    assert "WARN  library/v1: boomerang pairs [boomerang_pairs]: 1 (minimum 50)" in out
     # Story 5.3: the fixture table has 8 rows with offer months and no offer message.
-    assert "WARN  library/v1: offer rows with a message: 0 (minimum 8)" in out
-    assert "content check passed: 0 schema errors, 0 failed gates, 3 warnings" in out
+    assert "WARN  library/v1: offer rows with a message [offer_messages]: 0 (minimum 8)" in out
+    # Story 8.11: the tree has no invitation, and no event of `fixed_costs`.
+    assert "WARN  library/v1: invitation activities [invitation_activities]: 0 (minimum 12)" in out
+    assert "WARN  library/v1: invitations at age 15 [invitations_per_year]: 0 (minimum 1)" in out
+    assert (
+        "WARN  library/v1: mechanisms before and after 18 [mechanisms_around_18]: 1 (minimum 2); "
+        "missing: fixed_costs (before 18 and from 18)"
+    ) in out
+    assert "content check passed: 0 schema errors, 0 failed gates, 10 warnings" in out
+    assert "content check took " in out
 
 
 def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
@@ -51,9 +74,10 @@ def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", "regular events")
-    assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (3, 50, False, True)
+    assert (gate.actual, gate.limit, gate.passed, gate.blocking) == (3, 50, False, True)
+    assert (gate.id, gate.kind, gate.status) == ("regular_events", "size", "FAIL")
     assert not report.ok
-    assert cli.main(["content", "check", "--root", str(tree.root)]) == 1
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
 
 
 def _offer(id: str, option: str) -> dict[str, object]:
@@ -70,7 +94,7 @@ def test_the_offer_gate_counts_rows_with_an_offer_message(tree: Tree) -> None:
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", OFFER_GATE)
-    assert (gate.actual, gate.minimum, gate.passed, gate.blocking) == (2, 8, False, False)
+    assert (gate.actual, gate.limit, gate.passed, gate.blocking) == (2, 8, False, False)
     assert report.ok
 
 
@@ -84,8 +108,8 @@ def test_the_offer_gate_fails_once_the_library_is_frozen(tree: Tree) -> None:
     tree.configs["v1"]["figures"]["check_min_boomerang_pairs"]["value"] = 1
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
-    failed = [g.gate for g in report.gates if not g.passed]
-    assert failed == [OFFER_GATE]
+    gate = report.gate("v1", OFFER_GATE)
+    assert (gate.id, gate.kind, gate.failed) == ("offer_messages", "minimum", True)
     assert not report.ok
 
 
@@ -96,12 +120,12 @@ def test_the_offer_gate_passes_when_every_offer_row_has_its_message(tree: Tree) 
         tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
     tree.library["options"] = open_options(*offered)
     gate = run_content_check(tree.write(), EFFECTS).gate("v1", OFFER_GATE)
-    assert (gate.actual, gate.minimum, gate.passed) == (8, 8, True)
+    assert (gate.actual, gate.limit, gate.passed) == (8, 8, True)
 
 
 def test_schema_error_fails_the_check(tree: Tree, capsys: pytest.CaptureFixture[str]) -> None:
     tree.configs["v1"]["figures"]["wellbeing_threshold"]["value"] = 0.4
-    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 1
     out = capsys.readouterr().out
     assert "ERROR config/v1/figures.yaml: wellbeing_threshold.value: 0.4 is a float" in out
 
@@ -110,7 +134,7 @@ def test_a_room_layer_with_two_matching_states_fails_the_check(
     tree: Tree, capsys: pytest.CaptureFixture[str]
 ) -> None:
     tree.library["room"]["R-002"]["requires"] = []
-    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 1
     out = capsys.readouterr().out
     assert (
         "ERROR library/v1/room: room layer 'moped': with no flags set, 2 (R-001, R-002) of "
@@ -126,7 +150,7 @@ def test_a_nickname_with_a_genitive_ending_fails_the_check(
     tree.library["texts"]["T-001"]["text"] = f"Hei, {{nickname}}{ending} liv"
     tree.library["messages"]["M-001"]["text"] = f"Det er {{nickname}}{ending} tur."
     tree.library["events"]["E-001"]["options"][1]["text"] = f"{{nickname}}{ending} valg"
-    assert cli.main(["content", "check", "--root", str(tree.write())]) == 1
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 1
     out = capsys.readouterr().out
     genitive = (
         f"the nickname can't take a genitive ending («{{nickname}}{ending}»); no ending "
@@ -178,7 +202,7 @@ def test_a_follow_up_whose_age_misses_a_month_its_opener_can_bring_it_fails(
         "library/v1/events/E-003.yaml: age: 16y0m-19y11m misses month(s) 7, 10, where it "
         "can arrive after its opener E-002"
     ]
-    assert cli.main(["content", "check", "--root", str(tree.root)]) == 1
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
     assert "ERROR library/v1/events/E-003.yaml: age: 16y0m-19y11m" in capsys.readouterr().out
 
 
@@ -206,12 +230,16 @@ def test_the_check_notes_pushed_out_months_and_lk20_without_failing(
 ) -> None:
     report = run_content_check(tree.write(), EFFECTS)
     # A follow-up that fits every month it may be pushed to gets no note.
-    assert report.notes == [
-        "library/v1: LK20 aims covered: 1 of 2 (MAT01-06); not covered: SAF01-05",
+    assert report.notes == []
+    # Story 8.11 (#378): the LK20 report counts the gift event too (E-000 has SAF01-05).
+    assert report.reports == ["library/v1: LK20 aims covered: 2 of 2 (MAT01-06, SAF01-05)"]
+    tree.library["events"]["E-000"]["lk20"] = ["MAT01-06"]
+    assert run_content_check(tree.write(), EFFECTS).reports == [
+        "library/v1: LK20 aims covered: 1 of 2 (MAT01-06); not covered: SAF01-05"
     ]
     # Ending at 19y9m (month 58) it fits every regular month, but not 59 or 60.
     tree.library["events"]["E-003"]["age"] = {"from": "15y0m", "to": "19y9m"}
-    assert cli.main(["content", "check", "--root", str(tree.write())]) == 0
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 0
     out = capsys.readouterr().out
     assert "NOTE  library/v1: follow-up E-003: if pushed out, its age range drops it in 59, 60" in (
         out
@@ -244,12 +272,20 @@ def test_repo_content_passes_the_content_check() -> None:
     # (M-022), Story 7.1 the card's (M-070) and Story 8.2 the moped licence's (M-080):
     # 6 of 8 rows have one. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (6, 8, False)
+    assert (offers.actual, offers.limit, offers.blocking) == (6, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
     # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
-    # it may be pushed to (no note), and the notes report the LK20 aims without failing.
+    # it may be pushed to (no note), and the check reports the LK20 aims without failing.
     assert not any("follow-up E-007" in note for note in report.notes)
-    assert any(note.startswith("library/v1: LK20 aims covered: ") for note in report.notes)
+    assert any(line.startswith("library/v1: LK20 aims covered: ") for line in report.reports)
+    # Story 8.11: v1's 15 invitation activities (Story 6.2) pass FR-17's 12, and every
+    # in-game year has at least 6 invitations covering it; test-v1 has none and warns.
+    assert report.gate("v1", "invitation activities").passed
+    for age in GAME_AGES:
+        assert report.gate("v1", invitation_year_gate(age)).passed, age
+    assert not report.gate("test-v1", "invitation activities").passed
+    # No run gate without the runs (`test_seeded_runs.py` plays them).
+    assert not any(gate.id == "open_options" for gate in report.gates)
 
     content = load_content(CONTENT_ROOT, EFFECTS)
     assert {"v1", "test-v1"} <= set(content.configs)
@@ -542,10 +578,11 @@ def test_an_open_options_effects_are_typed_and_change_only_content_flags(tree: T
         "library/v1/options/experience.yaml: effects[2]: a second effect on the flag "
         "lent_money (effects[1] has it); an option has one",
     ]
+    # #378: an unknown kind names the list it's missing from, not the kernel's handler.
     tree.library["options"]["experience"]["effects"] = [{"kind": "teleport"}]
     assert _option_errors(tree) == [
-        "library/v1/options/experience.yaml: effects[0].kind: 'teleport' has no effect "
-        "handler in the kernel"
+        "library/v1/options/experience.yaml: effects[0].kind: 'teleport' isn't an effect "
+        "kind in lists.yaml"
     ]
 
 
@@ -736,3 +773,278 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
         assert library.text("belongings", "sheet.changes").placeholders == []
         assert library.text("phone", "option.missing").placeholders == ["amount"]
         assert library.text("phone", "option.expired").placeholders == ["month"]
+
+
+# --- Story 8.11: gate kinds, waivers and the new library gates --------------------------
+
+
+def _freeze(tree: Tree, *waived: str) -> None:
+    """The library frozen with `waived` in its manifest and the fingerprint it then has."""
+    manifest = tree.library["manifest"]
+    manifest["frozen"] = True
+    manifest["waived_gates"] = list(waived)
+    manifest.pop("fingerprint", None)
+    manifest["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints["library/v1"]
+
+
+def _small_minimums(tree: Tree) -> None:
+    """Minimums the tree meets but for its offer messages, invitations and mechanisms."""
+    figures = tree.configs["v1"]["figures"]
+    for name in ("check_min_regular_events", "check_min_events_per_year"):
+        figures[name]["value"] = 1
+
+
+def test_a_gate_has_an_id_and_a_kind_and_only_the_open_option_gate_blocks_unfrozen() -> None:
+    assert WAIVABLE_GATES == {
+        "regular_events",
+        "events_per_year",
+        "boomerang_pairs",
+        "follow_ups_per_run",
+        "mechanisms_around_18",
+        "invitation_activities",
+        "invitations_per_year",
+        "months_without_invitation",
+        "random_pair_overlap",
+        "same_seed_follow_up",
+    }
+    assert set(GATE_KINDS) - WAIVABLE_GATES == {
+        "offer_messages",
+        "open_options",
+        "goal_reachability",
+        "hollow_win",
+        "months_without_event",
+    }
+
+    def gate(
+        gate_id: str,
+        actual: int,
+        limit: int,
+        *,
+        frozen: bool = False,
+        waived: bool = False,
+        at_most: bool = False,
+        skipped: str | None = None,
+        stopped: str | None = None,
+    ) -> GateResult:
+        kind = GATE_KINDS[gate_id]
+        return GateResult(
+            "v1", gate_id, gate_id, actual, limit, kind, frozen, waived, at_most, skipped, stopped
+        )
+
+    assert gate("open_options", 1, 0, at_most=True).status == "FAIL"
+    assert gate("goal_reachability", 1, 0, at_most=True).status == "WARN"
+    assert gate("goal_reachability", 1, 0, at_most=True, frozen=True).status == "FAIL"
+    assert gate("months_without_event", 1, 1, at_most=True).passed
+    assert not gate("months_without_event", 2, 1, at_most=True).passed
+    skipped = gate("hollow_win", 0, 49, at_most=True, skipped="needs 40 h")
+    assert (skipped.passed, skipped.status) == (False, "SKIP")
+    assert gate("hollow_win", 0, 49, at_most=True, skipped="x", frozen=True).status == "FAIL"
+    assert skipped.line() == "SKIP  library/v1: hollow_win: skipped: needs 40 h"
+    stopped = gate("follow_ups_per_run", 5, 3, stopped="reference (goal 1): month 4: X")
+    assert (stopped.passed, stopped.status) == (False, "WARN")
+    waived = gate("regular_events", 3, 40, frozen=True, waived=True)
+    assert (waived.blocking, waived.status) == (False, "WARN")
+    assert waived.line().endswith("(waived)")
+
+
+def test_a_frozen_library_fails_every_failing_gate_but_a_waived_one(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _small_minimums(tree)
+    _freeze(tree)
+    report = run_content_check(tree.write(), EFFECTS)
+    failed = {g.id for g in report.gates if g.failed}
+    assert failed == {
+        "offer_messages",
+        "invitation_activities",
+        "invitations_per_year",
+        "mechanisms_around_18",
+    }
+    _freeze(tree, "invitation_activities", "invitations_per_year", "mechanisms_around_18")
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    assert {g.id for g in report.gates if g.failed} == {"offer_messages"}
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
+    out = capsys.readouterr().out
+    assert (
+        "WARN  library/v1: invitation activities [invitation_activities]: 0 (minimum 12) (waived)"
+    ) in out
+    assert "FAIL  library/v1: offer rows with a message [offer_messages]: 0 (minimum 8)" in out
+
+
+def test_a_waived_size_gate_lets_a_frozen_library_pass(tree: Tree) -> None:
+    _small_minimums(tree)
+    table = tree.configs["v1"]["figures"]["unlock_table"]["value"]
+    offered = [row["option"] for row in table if row.get("offers")]
+    for index, option in enumerate(offered, start=10):
+        tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
+    tree.library["options"] = open_options(*offered)
+    _freeze(tree, "invitation_activities", "invitations_per_year", "mechanisms_around_18")
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    assert report.ok
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 0
+
+
+def test_the_check_refuses_a_waiver_of_the_playtest_minimum(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _freeze(tree, "goal_reachability", "open_options")
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == [
+        "library/v1/manifest.yaml: waived_gates: 'goal_reachability' can't be waived; it is "
+        "part of the playtest minimum (minimum)",
+        "library/v1/manifest.yaml: waived_gates: 'open_options' can't be waived; it is part "
+        "of the playtest minimum (open_option)",
+    ]
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
+    assert "ERROR library/v1/manifest.yaml: waived_gates: 'goal_reachability'" in (
+        capsys.readouterr().out
+    )
+
+
+def test_the_check_refuses_an_unknown_waiver_naming_the_known_ones(tree: Tree) -> None:
+    _freeze(tree, "nope")
+    [error] = run_content_check(tree.write(), EFFECTS).errors
+    assert error.startswith(
+        "library/v1/manifest.yaml: waived_gates: 'nope' isn't a gate of the content check "
+        "(it can waive: boomerang_pairs, events_per_year, follow_ups_per_run, "
+    )
+    assert "same_seed_follow_up" in error
+
+
+def test_the_check_refuses_a_waiver_in_an_unfrozen_library(tree: Tree) -> None:
+    """AD-7: only the freeze PR adds waivers."""
+    tree.library["manifest"]["waived_gates"] = ["regular_events"]
+    assert run_content_check(tree.write(), EFFECTS).errors == [
+        "library/v1/manifest.yaml: waived_gates: only a frozen library may waive gates; the "
+        "freeze PR adds them (AD-7)"
+    ]
+    _freeze(tree, "regular_events")
+    assert run_content_check(tree.write(), EFFECTS).errors == []
+
+
+def test_a_gate_listed_twice_in_waived_gates_is_a_schema_error(tree: Tree) -> None:
+    tree.library["manifest"]["waived_gates"] = ["regular_events", "regular_events"]
+    [error] = run_content_check(tree.write(), EFFECTS).errors
+    assert "waived gate 'regular_events' is listed twice" in error
+
+
+def test_waived_gates_are_in_the_fingerprint(tree: Tree) -> None:
+    before = collect_content(tree.write(), EFFECTS).fingerprints["library/v1"]
+    tree.library["manifest"]["waived_gates"] = ["regular_events"]
+    assert collect_content(tree.write(), EFFECTS).fingerprints["library/v1"] != before
+
+
+def test_events_per_year_count_an_opener_only_in_a_year_it_can_be_drawn_in(tree: Tree) -> None:
+    """#378: with delay 2-12 the opener E-002 lands by 58 only from months up to 46, so
+    it counts in 15-18 and not in 19, though its age range covers 19."""
+    tree.library["events"]["E-002"]["boomerang"]["delay"] = {"min": 2, "max": 12}
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    counts = {age: report.gate("v1", year_gate(age)).actual for age in GAME_AGES}
+    assert counts == {15: 2, 16: 2, 17: 2, 18: 2, 19: 1}
+
+
+def test_a_follow_up_blocked_by_a_flag_its_opener_sets_fails(tree: Tree) -> None:
+    """#386: «Låne bort» sets `lent_money` and `other_flag`; a follow-up that blocks
+    `other_flag` would always be dropped."""
+    tree.library["events"]["E-002"]["options"][0] = {
+        **tree.library["events"]["E-002"]["options"][0],
+        "effects": [
+            money(-100),
+            flag_set("lent_money", "Emma skylder deg penger."),
+            flag_set("other_flag", "Noe annet."),
+        ],
+    }
+    tree.library["events"]["E-003"]["blocks_flags"] = ["other_flag"]
+    assert run_content_check(tree.write(), EFFECTS).errors == [
+        "library/v1/events/E-003.yaml: blocks_flags: 'other_flag' is set by the option of its "
+        "opener E-002 that opens it, so the follow-up would always be dropped"
+    ]
+    # A blocking flag only another option sets is fine.
+    tree.library["events"]["E-002"]["options"][1]["effects"] = [flag_set("other_flag", "Nei.")]
+    tree.library["events"]["E-002"]["options"][0]["effects"] = [
+        money(-100),
+        flag_set("lent_money", "Emma skylder deg penger."),
+    ]
+    assert run_content_check(tree.write(), EFFECTS).errors == []
+
+
+def _invitation_activity(id: str, **extra: object) -> dict[str, object]:
+    return {
+        "id": id,
+        "version": 1,
+        "availability": "invitation",
+        "kind": "culture",
+        "mechanism": "everyday_spending",
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "price": "price_cinema",
+        "card_payable": True,
+        "stress": -2,
+        "social": 4,
+        "name": "Kino",
+        "description": "En film.",
+    } | extra
+
+
+def _invitation(id: str, activity: str, age: dict[str, str]) -> dict[str, object]:
+    return {
+        "id": id,
+        "version": 1,
+        "kind": "invitation",
+        "sender": "emma",
+        "text": "Kino?",
+        "activity": activity,
+        "arrival": {"type": "drawn", "age": age, "once": False},
+    }
+
+
+def test_the_invitation_gates_count_activities_and_invitations_covering_each_year(
+    tree: Tree,
+) -> None:
+    """#392: FR-17's 12 invitation activities, and per year the invitations whose age
+    range covers it (config `check_min_invitations_per_year`, 2 here)."""
+    tree.configs["v1"]["figures"]["check_min_invitations_per_year"]["value"] = 2
+    every = {"from": "15y0m", "to": "19y11m"}
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["activities"]["A-009"] = _invitation_activity(
+        "A-009", age={"from": "18y0m", "to": "19y11m"}
+    )
+    tree.library["messages"]["M-030"] = _invitation("M-030", "A-008", every)
+    tree.library["messages"]["M-031"] = _invitation(
+        "M-031", "A-009", {"from": "18y0m", "to": "19y11m"}
+    )
+    # Starts mid-year at 17: covers 18 and 19, not 17.
+    tree.library["messages"]["M-032"] = _invitation(
+        "M-032", "A-008", {"from": "17y6m", "to": "19y11m"}
+    )
+    report = run_content_check(tree.write(), EFFECTS)
+    assert report.errors == []
+    activities = report.gate("v1", "invitation activities")
+    assert (activities.id, activities.actual, activities.limit) == ("invitation_activities", 2, 12)
+    counts = {age: report.gate("v1", invitation_year_gate(age)).actual for age in GAME_AGES}
+    assert counts == {15: 1, 16: 1, 17: 1, 18: 3, 19: 3}
+    assert [age for age in GAME_AGES if report.gate("v1", invitation_year_gate(age)).passed] == [
+        18,
+        19,
+    ]
+
+
+@pytest.mark.parametrize("adult", ["credit_card", "consumer_loans"])
+def test_the_mechanism_gate_wants_an_event_before_and_from_18(tree: Tree, adult: str) -> None:
+    lists = tree.library["lists"]
+    lists["mechanisms"] = ["everyday_spending", "fixed_costs", adult]
+    events = tree.library["events"]
+    events["E-004"] = event(
+        "E-004", mechanisms=["fixed_costs"], age={"from": "18y0m", "to": "19y11m"}
+    )
+    events["E-005"] = event("E-005", mechanisms=[adult], age={"from": "18y0m", "to": "19y11m"})
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", "mechanisms_around_18")
+    # everyday_spending: E-001 covers both sides; fixed_costs: only from 18; the card and
+    # the loan: their FR-18 rows open at 18, so from 18 is enough («where its rules allow
+    # it»).
+    assert (gate.actual, gate.limit, gate.passed) == (2, 3, False)
+    assert gate.detail == "missing: fixed_costs (before 18)"
+    events["E-004"]["age"] = {"from": "17y0m", "to": "18y5m"}
+    assert run_content_check(tree.write(), EFFECTS).gate("v1", "mechanisms_around_18").passed

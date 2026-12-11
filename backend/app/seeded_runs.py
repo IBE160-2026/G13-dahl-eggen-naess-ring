@@ -1,0 +1,1012 @@
+"""The content check's seeded runs (FR-58, FR-9b, Story 8.11, AD-7, AD-21).
+
+Each run plays a whole life on a candidate (play) library, purely and in memory: a new
+state, then `pipeline.apply` and `view` after every action, as `persistence/game.py`
+does, with no database. A policy (`Policy`) reads only the player view, the way the seed
+rules do (`life/seeds.py`), so this module imports `shared` and no slice; the kernel comes
+from `cli.py`'s `registry.build_kernel()`, the composition root (AD-21). It isn't in
+`shared/content`: only the item check lives there, and the runs need every slice's
+registrations.
+
+The runs are deterministic: fixed seeds, and each random choice from
+`random.Random(f"{seed}:{run}")` here in the shell, never in an engine. A run that raises
+(a policy action refused, or a `pending` no policy answers, such as a crisis before Story
+7.7) is caught: the gates that read it report «the run stopped» and the check goes on. At
+each hub every option the view shows takeable (the open options, the mopeds, the jobs) is
+applied on the side, the run's state unchanged; a refusal is FR-48's open-option failure,
+recorded once per month and option, and so is a policy's own take the engine refuses.
+A run that needs an action the kernel lacks is `skipped` with the reason, never invented
+around the missing action.
+
+The catalogue (FR-9b, worked examples 17b, 20 and 21), per library:
+
+- the reference run (example 20): the pengegave of `pengegave_min` saved, the three summer
+  jobs, the part-time job taken in month 19 (from 20), full-time taken in 54 (from 55),
+  normal spending, the surplus moved to savings each month, and for goal 3 the experience
+  taken in month 56; the second reference run adds the free basic activities and the
+  cheapest paid basic one once a month;
+- the careless runs a, a3, a4, a5, b, d and e of example 21 (a2 needs 40 h: skipped);
+- 4 random-choice pairs and 3 same-seed pairs (first against last unlocked option);
+- a NOK 0 run (the gift spent, no job, no saving), runs with 1-4 free activities, run 21c;
+- example 17b's money chaser (the hollow-win run) and its boundary runs, skipped until the
+  jobs allow 12, 25, 26 and 40 h a week (Story 6.6).
+
+Goals 1 and 2 are read from one run with goal 1, since no policy depends on the goal;
+goal 3 needs its own run, since only the experience goal is offered the experience.
+"""
+
+import random
+import uuid
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from fractions import Fraction
+from typing import Any, Literal
+
+from pydantic import BaseModel, TypeAdapter
+
+from app.shared.content.check import FOLLOW_UPS_PER_RUN_MIN
+from app.shared.content.check_runner import GAME_AGES, GateResult, RunResults, make_gate
+from app.shared.engine.choices import event_records
+from app.shared.engine.content_model import (
+    ContentSet,
+    DrawnArrival,
+    LibraryVersion,
+    LifeGoal,
+    SpendingLevel,
+)
+from app.shared.engine.facts import event_flags_set, merged_facts
+from app.shared.engine.follow_ups import (
+    FollowUpsSection,
+    ScheduledFollowUp,
+    is_active,
+    opener_drawable,
+)
+from app.shared.engine.goals import (
+    DEBT_FREE,
+    SAVE_BIG,
+    available_money,
+    buffer_measure,
+    check,
+    debt,
+    goal_result,
+    net_savings,
+)
+from app.shared.engine.kernel import Kernel
+from app.shared.engine.ledger import year_of
+from app.shared.engine.pipeline import apply
+from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.selection import (
+    MessagesSection,
+    SelectionSection,
+    event_eligible,
+    message_eligible,
+    seen_events,
+)
+from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section
+from app.shared.engine.view import view
+from app.shared.engine.wellbeing import average_from_19
+
+# The playthrough ids of the runs: uuid5 under it, so a run is the same every time.
+RUN_NAMESPACE = uuid.UUID("5eed8011-0000-4000-8000-000000000811")
+NICKNAME = "Test"
+# The reference seed is the first from here whose pengegave is `pengegave_min`, so the
+# gift is example 20's NOK 10,000; the careless runs and the reports' runs use it too.
+REFERENCE_SEED_FROM = 20_261_211
+# The seeds of the random-choice pairs (two per pair) and of the same-seed pairs.
+RANDOM_PAIR_SEEDS = (
+    (20_261_301, 20_261_302),
+    (20_261_303, 20_261_304),
+    (20_261_305, 20_261_306),
+    (20_261_307, 20_261_308),
+)
+SAME_SEED_SEEDS = (20_261_401, 20_261_402, 20_261_403)
+# A life takes a few actions a month; a run still active after this many is stuck.
+MAX_ACTIONS = 3_000
+# How many seeds the reference seed's search tries before it gives up.
+SEED_SEARCH_LIMIT = 500
+
+# FR-46b: at most one active month per run with no eligible event.
+MONTHS_WITHOUT_EVENT_MAX = 1
+# FR-55: at most 2 months a game year with no eligible invitation.
+MONTHS_WITHOUT_INVITATION_MAX = 2
+# FR-33: a hollow-win run's ending wellbeing stays below 50 (49 shown).
+HOLLOW_WIN_MAX = 49
+# FR-43: a random-choice pair shares at most two-thirds of its regular events.
+SHARED_MAX = Fraction(2, 3)
+
+# The actions a run needs that the kernel lacks (Story 6.6: hours offers).
+HOURS_MISSING = (
+    "needs set weekly hours (12, 25, 26 and 40 h); the jobs offer only their fixed hours "
+    "until Story 6.6"
+)
+A2_MISSING = "needs the full-time job at 40 h; the jobs offer only 37.5 h until Story 6.6"
+
+GiftChoice = Literal["save_all", "spend"]
+EventChoice = Literal["free_first", "first", "last", "random"]
+GOAL_1: LifeGoal = "save_big"
+GOAL_3: LifeGoal = "experience"
+
+
+class RunStopped(Exception):
+    """The run can't go on: a `pending` no policy answers."""
+
+
+@dataclass(frozen=True)
+class Policy:
+    """A run's choices, every field explicit (FR-9b). A pure function of the view plays it."""
+
+    # The pengegave: the largest amount saved, or the most spent.
+    gift: GiftChoice
+    # The summer job in each offer month the job view shows it.
+    summer_jobs: bool
+    # The month the part-time job is taken (19: it runs from 20), or None for none.
+    part_time_month: int | None
+    # The month the full-time job is taken (54: it runs from 55), or None for none.
+    full_time_month: int | None
+    # The spending level by month: (from month, level), the first from month 1; each is set
+    # the month before it applies (rule 16).
+    spending: tuple[tuple[int, SpendingLevel], ...]
+    # The surplus moved to savings at each month's choice step (the `to_savings` max).
+    to_savings: bool
+    # Free basic activities placed each month, up to this many evenings.
+    free_activities: int
+    # The cheapest paid basic activity, once a month.
+    paid_activity: bool
+    # The month the experience is taken when the view shows it available (goal 3), or None.
+    experience_month: int | None
+    # An event: the first unlocked option with amount 0 (else the first unlocked one), the
+    # first or the last unlocked option, or a random unlocked one.
+    events: EventChoice
+
+    def level_for(self, month: int) -> SpendingLevel:
+        level: SpendingLevel = self.spending[0][1]
+        for start, chosen in self.spending:
+            if start <= month:
+                level = chosen
+        return level
+
+
+REFERENCE = Policy(
+    gift="save_all",
+    summer_jobs=True,
+    part_time_month=19,
+    full_time_month=54,
+    spending=((1, "normal"),),
+    to_savings=True,
+    free_activities=0,
+    paid_activity=False,
+    experience_month=None,
+    events="free_first",
+)
+SECOND_REFERENCE = replace(REFERENCE, free_activities=4, paid_activity=True)
+CARELESS_A = replace(REFERENCE, gift="spend", spending=((1, "high"), (55, "low")))
+CARELESS: Mapping[str, Policy] = {
+    "a": CARELESS_A,
+    "a3": replace(CARELESS_A, spending=((1, "high"), (53, "low"))),
+    "a4": replace(CARELESS_A, gift="save_all"),
+    "a5": replace(CARELESS_A, spending=((1, "high"), (49, "low"))),
+    "b": replace(REFERENCE, spending=((1, "high"),)),
+    "d": replace(REFERENCE, gift="spend", part_time_month=None, spending=((1, "low"),)),
+    "e": replace(
+        REFERENCE,
+        gift="spend",
+        summer_jobs=False,
+        part_time_month=None,
+        spending=((1, "normal"), (55, "low")),
+    ),
+}
+RUN_21C = replace(REFERENCE, spending=((1, "low"),))
+NOK_0 = replace(
+    REFERENCE,
+    gift="spend",
+    summer_jobs=False,
+    part_time_month=None,
+    full_time_month=None,
+    to_savings=False,
+)
+EXPERIENCE_MONTH = 56
+
+
+def goal_3(policy: Policy) -> Policy:
+    """The policy's goal 3 run: the experience taken in month 56 when it's available."""
+    return replace(policy, experience_month=EXPERIENCE_MONTH)
+
+
+@dataclass(frozen=True)
+class RunSpec:
+    name: str
+    goal: LifeGoal
+    seed: int
+    policy: Policy
+    # Why the kernel can't play it yet, or None.
+    skipped: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.name} (goal {'3' if self.goal == GOAL_3 else '1'})"
+
+
+@dataclass(frozen=True)
+class MonthRecord:
+    """What a month held when it opened."""
+
+    month: int
+    active: bool
+    event: str | None
+    invitations: int
+    invitation_eligible: bool
+
+
+@dataclass
+class RunRecord:
+    spec: RunSpec
+    months: list[MonthRecord] = field(default_factory=list)
+    # Unseen eligible regular events at each game year's last active month, by age.
+    left: dict[int, int] = field(default_factory=dict)
+    # Each event met: (month, event id, how many unlocked options have amount 0).
+    events_met: list[tuple[int, str, int]] = field(default_factory=list)
+    # Each take the engine refused though the view showed it takeable (FR-48).
+    refused: list[str] = field(default_factory=list)
+    # The (month, option) pairs the hub probe already applied on the side (FR-48).
+    probed: set[tuple[int, str]] = field(default_factory=set)
+    # The jobs, options and spending levels taken, as (month, action type, what).
+    taken: list[tuple[int, str, str]] = field(default_factory=list)
+    error: str | None = None
+    completed: bool = False
+    net_savings: int = 0
+    buffer: int = 0
+    debt: int = 0
+    available: int = 0
+    goal_1: bool = False
+    goal_2: bool = False
+    goal_reached: bool = False
+    wellbeing: int | None = None
+    ending: str | None = None
+    follow_ups: list[ScheduledFollowUp] = field(default_factory=list)
+    regular_events: frozenset[str] = frozenset()
+
+    @property
+    def played(self) -> bool:
+        return self.spec.skipped is None
+
+    @property
+    def arrived_follow_ups(self) -> frozenset[str]:
+        return frozenset(item.id for item in self.follow_ups if item.status == "arrived")
+
+
+# --- the policies: pure functions of the view ------------------------------------------------
+
+
+def _gift_option(policy: Policy, gift: Any) -> int:
+    options = gift.options
+    if policy.gift == "save_all":
+        return max(options, key=lambda o: o.amount).option
+    return min(options, key=lambda o: o.amount).option
+
+
+def _event_option(policy: Policy, event: Any, rng: random.Random) -> int:
+    unlocked = [o for o in event.options if not o.locked]
+    if not unlocked:
+        raise RunStopped(f"every option of event {event.event_id} is locked")
+    if policy.events == "first":
+        return unlocked[0].option
+    if policy.events == "last":
+        return unlocked[-1].option
+    if policy.events == "random":
+        return rng.choice(unlocked).option
+    free = [o for o in unlocked if o.amount == 0]
+    return (free or unlocked)[0].option
+
+
+def _job_offer(shown: Any, option: str) -> Any | None:
+    job = shown.job
+    if job is None:
+        return None
+    return next((o for o in job.offers if o.option == option and o.locked_reason is None), None)
+
+
+def _job_wanted(policy: Policy, month: int) -> list[str]:
+    wanted = []
+    if policy.summer_jobs:
+        wanted.append("summer_job")
+    if month == policy.part_time_month:
+        wanted += ["part_time_job_after_school", "part_time_job"]
+    if month == policy.full_time_month:
+        wanted.append("full_time_job")
+    return wanted
+
+
+def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
+    """The next thing the policy does in the open month, or None when it is done."""
+    if "jobs" not in done:
+        for option in _job_wanted(policy, month):
+            if _job_offer(shown, option) is not None:
+                done.add("jobs")
+                return {"type": "take_job", "option": option}
+        done.add("jobs")
+    if "experience" not in done:
+        done.add("experience")
+        if month == policy.experience_month:
+            offered = next((o for o in shown.phone.options if o.option == "experience"), None)
+            if offered is not None and not offered.locked:
+                return {"type": "take_option", "option": "experience"}
+    if "spending" not in done:
+        done.add("spending")
+        spending = shown.bank.spending
+        wanted = policy.level_for(month + 1)
+        current = next(level.level for level in spending.levels if level.current)
+        chosen = next((level.level for level in spending.levels if level.chosen), current)
+        if spending.locked_reason is None and chosen != wanted:
+            return {"type": "set_spending_level", "level": wanted}
+    plan = shown.plan
+    if plan is not None:
+        basic = [a for a in plan.activities if a.invitation is None]
+        if policy.paid_activity and "paid" not in done:
+            done.add("paid")
+            paid = [a for a in basic if a.cost > 0 and not a.placed and a.locked_reason is None]
+            if paid:
+                cheapest = min(paid, key=lambda a: (a.cost, a.id))
+                return _place(shown, cheapest.id)
+        placed_free = sum(1 for a in basic if a.cost == 0 and a.placed)
+        if placed_free < policy.free_activities and "free" not in done:
+            free = [a for a in basic if a.cost == 0 and not a.placed and a.locked_reason is None]
+            if free:
+                return _place(shown, free[0].id)
+            done.add("free")
+    if policy.to_savings and "savings" not in done:
+        done.add("savings")
+        direction = next((d for d in shown.bank.directions if d.id == "to_savings"), None)
+        if direction is not None and direction.locked_reason is None and direction.max > 0:
+            return {"type": "transfer", "source": "current", "amount": direction.max}
+    return None
+
+
+def _place(shown: Any, activity: str) -> dict[str, Any]:
+    return {"type": "place_activity", "activity": activity, "plan_version": shown.plan_version}
+
+
+def next_action(policy: Policy, shown: Any, done: set[str], rng: random.Random) -> dict[str, Any]:
+    """The policy's next action on the view `shown`; `done` holds what it did this month."""
+    if shown.pending == "setup_avatar":
+        return {"type": "avatar_choice", "look": shown.avatar.looks[0].id}
+    if shown.pending == "setup_gift":
+        return {"type": "gift_choice", "option": _gift_option(policy, shown.gift)}
+    if shown.pending == "event":
+        return {"type": "event_choice", "option": _event_option(policy, shown.event, rng)}
+    if shown.pending != "none":
+        raise RunStopped(f"no policy answers pending {shown.pending!r}")
+    action = _month_action(policy, shown, shown.calendar.month, done)
+    return action or {"type": "continue", "plan_version": shown.plan_version}
+
+
+# --- the driver ------------------------------------------------------------------------------
+
+TAKES = frozenset({"take_job", "take_option"})
+# The actions a record logs, with the field that says what was taken.
+LOGGED: Mapping[str, str] = {
+    "take_job": "option",
+    "take_option": "option",
+    "set_spending_level": "level",
+    "gift_choice": "option",
+}
+
+
+@dataclass(frozen=True)
+class Game:
+    """What every run of a library plays with."""
+
+    content: ContentSet
+    library: LibraryVersion
+    kernel: Kernel
+    adapter: TypeAdapter[Any]
+
+    @property
+    def versions(self) -> tuple[str, str]:
+        return self.library.name, self.library.manifest.config
+
+    def show(self, state: BaseModel) -> Any:
+        return view(
+            state, self.content, self.kernel, nickname=NICKNAME, start_versions=self.versions
+        )
+
+    def apply(self, state: BaseModel, action: Mapping[str, Any], seed: int) -> BaseModel:
+        return apply(state, self.adapter.validate_python(action), self.content, seed, self.kernel)
+
+    def start(self, name: str, goal: LifeGoal, seed: int) -> BaseModel:
+        state = new_state(
+            self.kernel,
+            playthrough_id=uuid.uuid5(RUN_NAMESPACE, f"{self.library.name}/{name}/{seed}"),
+            config_version=self.library.manifest.config,
+            library_version=self.library.name,
+        )
+        start = {"type": "start", "life_goal": goal, "library_version": self.library.name}
+        return self.apply(state, start, seed)
+
+
+def _invitation_eligible(game: Game, state: BaseModel, month: int, flags: frozenset[str]) -> bool:
+    """An invitation arrived in `month`, or one that hasn't arrived this game year is
+    eligible (`message_eligible`)."""
+    arrived = section(state, MessagesSection).arrived
+    messages = game.library.messages
+    if any(
+        m.month == month and m.id in messages and messages[m.id].kind == "invitation"
+        for m in arrived
+    ):
+        return True
+    ids = frozenset(m.id for m in arrived)
+    this_year = frozenset(m.id for m in arrived if year_of(m.month) == year_of(month))
+    return any(
+        message.kind == "invitation"
+        and isinstance(message.arrival, DrawnArrival)
+        and message_eligible(message, month, flags, ids, this_year)
+        for message in messages.values()
+    )
+
+
+def _unseen_eligible(game: Game, state: BaseModel, month: int, flags: frozenset[str]) -> int:
+    """The regular events still drawable in `month` after its own event (FR-46b)."""
+    seen = seen_events(state)
+    selected = section(state, SelectionSection).event
+    figures = game.content.configs[game.library.manifest.config].figures
+    return sum(
+        1
+        for event in game.library.regular_events
+        if not event.is_follow_up
+        and opener_drawable(event, month, figures)
+        and event_eligible(event, month, flags, seen)
+        and (selected is None or selected.id != event.id)
+    )
+
+
+def _last_active_months(game: Game) -> Mapping[int, int]:
+    """Each game year's last active month."""
+    figures = game.content.configs[game.library.manifest.config].figures
+    last: dict[int, int] = {}
+    for month in range(1, LAST_MONTH + 1):
+        if is_active(figures, month):
+            last[year_of(month)] = month
+    return last
+
+
+def _record_month(game: Game, state: BaseModel, record: RunRecord, last: Mapping[int, int]) -> None:
+    core = section(state, GameCore)
+    if core.status != "active":
+        return
+    month = core.current_month
+    figures = game.content.configs[game.library.manifest.config].figures
+    flags = event_flags_set(merged_facts(state, game.kernel))
+    selection = section(state, SelectionSection)
+    event = selection.event.id if selection.event is not None and selection.month == month else None
+    messages = game.library.messages
+    invitations = sum(
+        1
+        for m in section(state, MessagesSection).arrived
+        if m.month == month and m.id in messages and messages[m.id].kind == "invitation"
+    )
+    record.months.append(
+        MonthRecord(
+            month=month,
+            active=is_active(figures, month),
+            event=event,
+            invitations=invitations,
+            invitation_eligible=_invitation_eligible(game, state, month, flags),
+        )
+    )
+    if last.get(year_of(month)) == month:
+        record.left[GAME_AGES[0] + year_of(month)] = _unseen_eligible(game, state, month, flags)
+
+
+def _reached(game: Game, state: BaseModel, goal: LifeGoal) -> bool:
+    """Rule 13's check (`goals.check`) for `goal`, whatever goal the run has."""
+    facts = {**merged_facts(state, game.kernel), "life_goal": goal}
+    result = check(state, facts, game.content.configs[game.library.manifest.config])
+    return result is not None and result.reached
+
+
+def _finish(game: Game, state: BaseModel, record: RunRecord) -> None:
+    record.completed = section(state, GameCore).status == "completed"
+    record.net_savings = net_savings(state)
+    record.buffer = buffer_measure(state)
+    record.debt = debt(state)
+    record.available = available_money(state)
+    record.goal_1 = _reached(game, state, SAVE_BIG)
+    record.goal_2 = _reached(game, state, DEBT_FREE)
+    result = goal_result(state)
+    record.goal_reached = result is not None and result.reached
+    record.wellbeing = average_from_19(state)
+    ending = merged_facts(state, game.kernel)["ending"]
+    record.ending = str(ending) if ending is not None else None
+    record.follow_ups = list(section(state, FollowUpsSection).items)
+    regular = {event.id for event in game.library.regular_events}
+    record.regular_events = frozenset(
+        r.event_id for r in event_records(state) if r.event_id in regular
+    )
+
+
+def _reason(exc: Exception) -> str:
+    if isinstance(exc, ActionRefused):
+        return f"{type(exc).__name__} {exc.code}"
+    return f"{type(exc).__name__} {exc}"
+
+
+def _refuse(record: RunRecord, month: int, option: str, code: str) -> None:
+    """Record an open-option failure once per month and option (FR-48)."""
+    item = f"month {month}: {option} ({code})"
+    if item not in record.refused:
+        record.refused.append(item)
+
+
+def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
+    """Every option the hub `shown` shows takeable, with the action that takes it: the open
+    options (`phone.options`), the mopeds (`belongings.moped_offers`) and the jobs."""
+    takes: list[tuple[str, dict[str, Any]]] = []
+    phone = getattr(shown, "phone", None)
+    if phone is not None:
+        takes += [
+            (o.option, {"type": "take_option", "option": o.option})
+            for o in phone.options
+            if not o.locked
+        ]
+    belongings = getattr(shown, "belongings", None)
+    if belongings is not None:
+        takes += [
+            (f"{o.option} ({o.model})", {"type": "buy_moped", "model": o.model})
+            for o in belongings.moped_offers
+            if not o.locked
+        ]
+    job = getattr(shown, "job", None)
+    if job is not None:
+        takes += [
+            (o.option, {"type": "take_job", "option": o.option})
+            for o in job.offers
+            if o.locked_reason is None
+        ]
+    return takes
+
+
+def _probe(game: Game, state: BaseModel, shown: Any, seed: int, record: RunRecord) -> None:
+    """FR-48 at a hub: apply each option the view shows takeable on the side (`apply` is
+    pure, so the run's state is unchanged); a refusal is an open-option failure."""
+    month = shown.calendar.month
+    for name, action in _takeable(shown):
+        key = (month, name)
+        if key in record.probed:
+            continue
+        record.probed.add(key)
+        try:
+            game.apply(state, action, seed)
+        except ActionRefused as refused:
+            _refuse(record, month, name, refused.code)
+        except Exception as exc:  # an engine error on a takeable option fails FR-48 too
+            _refuse(record, month, name, _reason(exc))
+
+
+def play(game: Game, spec: RunSpec) -> RunRecord:
+    """One seeded life, every error caught into the record (`the run stopped`)."""
+    record = RunRecord(spec)
+    if spec.skipped is not None:
+        return record
+    rng = random.Random(f"{spec.seed}:{spec.name}")
+    state: BaseModel | None = None
+    try:
+        last = _last_active_months(game)
+        state = game.start(spec.name, spec.goal, spec.seed)
+        _record_month(game, state, record, last)
+        done: set[str] = set()
+        for _ in range(MAX_ACTIONS):
+            if section(state, GameCore).status != "active":
+                break
+            shown = game.show(state)
+            month = shown.calendar.month
+            if shown.pending == "none":
+                _probe(game, state, shown, spec.seed, record)
+            action = next_action(spec.policy, shown, done, rng)
+            if action["type"] == "event_choice":
+                free = sum(1 for o in shown.event.options if o.amount == 0 and not o.locked)
+                record.events_met.append((month, shown.event.event_id, free))
+            try:
+                state = game.apply(state, action, spec.seed)
+            except ActionRefused as refused:
+                if action["type"] not in TAKES:
+                    raise
+                # FR-48: the view showed it takeable and the engine refused it.
+                _refuse(record, month, action["option"], refused.code)
+                continue
+            if action["type"] in LOGGED:
+                record.taken.append((month, action["type"], str(action[LOGGED[action["type"]]])))
+            if action["type"] == "continue":
+                done = set()
+                _record_month(game, state, record, last)
+        if section(state, GameCore).status == "active":
+            raise RunStopped(f"still active after {MAX_ACTIONS} actions")
+        _finish(game, state, record)
+    except Exception as exc:  # any error stops this run, never the check (AD-7)
+        month = section(state, GameCore).current_month if state is not None else 1
+        record.error = f"month {month}: {_reason(exc)}"
+    return record
+
+
+def reference_seed(game: Game) -> int:
+    """The first seed from `REFERENCE_SEED_FROM` whose pengegave is `pengegave_min`, read
+    from the gift's view after the start and the look."""
+    figures = game.content.configs[game.library.manifest.config].figures
+    low = figures.pengegave_min.value
+    for seed in range(REFERENCE_SEED_FROM, REFERENCE_SEED_FROM + SEED_SEARCH_LIMIT):
+        state = game.start("seed", GOAL_1, seed)
+        shown = game.show(state)
+        if shown.pending == "setup_avatar":
+            state = game.apply(
+                state, {"type": "avatar_choice", "look": shown.avatar.looks[0].id}, seed
+            )
+            shown = game.show(state)
+        if shown.gift is not None and shown.gift.amount == low:
+            return seed
+    raise RunStopped(f"no seed from {REFERENCE_SEED_FROM} draws a pengegave of {low}")
+
+
+# --- the catalogue ---------------------------------------------------------------------------
+
+SLOTS = (1, 2, 3, 4)
+
+
+def catalogue(seed: int) -> list[RunSpec]:
+    """Every run of a library, with the reference seed `seed` (Design notes, Story 8.11)."""
+    runs = [
+        RunSpec("reference", GOAL_1, seed, REFERENCE),
+        RunSpec("reference", GOAL_3, seed, goal_3(REFERENCE)),
+        RunSpec("second reference", GOAL_1, seed, SECOND_REFERENCE),
+        RunSpec("second reference", GOAL_3, seed, goal_3(SECOND_REFERENCE)),
+    ]
+    for name, policy in CARELESS.items():
+        runs += [
+            RunSpec(f"careless {name}", GOAL_1, seed, policy),
+            RunSpec(f"careless {name}", GOAL_3, seed, goal_3(policy)),
+        ]
+    runs.append(RunSpec("careless a2", GOAL_1, seed, CARELESS_A, skipped=A2_MISSING))
+    for index, pair in enumerate(RANDOM_PAIR_SEEDS, start=1):
+        for side, pair_seed in zip("ab", pair, strict=True):
+            policy = replace(REFERENCE, events="random")
+            runs.append(RunSpec(f"random {index}{side}", GOAL_1, pair_seed, policy))
+    for index, pair_seed in enumerate(SAME_SEED_SEEDS, start=1):
+        runs += [
+            RunSpec(
+                f"same seed {index} first", GOAL_1, pair_seed, replace(REFERENCE, events="first")
+            ),
+            RunSpec(
+                f"same seed {index} last", GOAL_1, pair_seed, replace(REFERENCE, events="last")
+            ),
+        ]
+    runs.append(RunSpec("NOK 0", GOAL_1, seed, NOK_0))
+    runs += [
+        RunSpec(f"{slots} slots", GOAL_1, seed, replace(REFERENCE, free_activities=slots))
+        for slots in SLOTS
+    ]
+    runs += [
+        RunSpec("21c", GOAL_1, seed, RUN_21C),
+        RunSpec("21c", GOAL_3, seed, goal_3(RUN_21C)),
+        RunSpec("hollow win (17b)", GOAL_1, seed, REFERENCE, skipped=HOURS_MISSING),
+    ]
+    return runs
+
+
+# --- the gates and reports -------------------------------------------------------------------
+
+
+def _stopped(records: Sequence[RunRecord]) -> str | None:
+    stopped = [f"{r.spec.key}: {r.error}" for r in records if r.error is not None]
+    return "; ".join(stopped) if stopped else None
+
+
+def _empty_active_months(record: RunRecord) -> list[int]:
+    return [m.month for m in record.months if m.active and m.event is None]
+
+
+def _no_invitation_months(record: RunRecord) -> dict[int, list[int]]:
+    """By age, the months of that game year with no eligible invitation."""
+    by_age: dict[int, list[int]] = {}
+    for m in record.months:
+        if not m.invitation_eligible:
+            by_age.setdefault(GAME_AGES[0] + year_of(m.month), []).append(m.month)
+    return by_age
+
+
+def _goal_misses(by_key: Mapping[str, RunRecord]) -> list[str]:
+    """Each goal a run of FR-9b misses (the reference and second reference runs) or
+    reaches (a careless run). A skipped or stopped run is reported apart."""
+    misses = []
+
+    def want(key: str, goal: str, got: bool, expected: bool) -> None:
+        record = by_key[key]
+        if record.played and record.error is None and got != expected:
+            misses.append(f"{record.spec.name}: {goal} {'reached' if got else 'missed'}")
+
+    for name in ("reference", "second reference"):
+        record = by_key[f"{name} (goal 1)"]
+        want(record.spec.key, "goal 1", record.goal_1, True)
+        want(record.spec.key, "goal 2", record.goal_2, True)
+    want("reference (goal 3)", "goal 3", by_key["reference (goal 3)"].goal_reached, True)
+    for careless in CARELESS:
+        record = by_key[f"careless {careless} (goal 1)"]
+        want(record.spec.key, "goal 1", record.goal_1, False)
+        want(record.spec.key, "goal 2", record.goal_2, False)
+        key = f"careless {careless} (goal 3)"
+        want(key, "goal 3", by_key[key].goal_reached, False)
+    return misses
+
+
+def _goal_records(records: Sequence[RunRecord]) -> list[RunRecord]:
+    """The runs goal reachability reads: the two reference runs and the careless ones."""
+    names = {"reference", "second reference", *(f"careless {c}" for c in CARELESS)}
+    return [r for r in records if r.spec.name in names or r.spec.name == "careless a2"]
+
+
+def _kr(amount: int) -> str:
+    return f"NOK {amount:,}"
+
+
+def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
+    library = game.library
+    by_key = {r.spec.key: r for r in records}
+    played = [r for r in records if r.played]
+    whole = [r for r in played if r.error is None]
+    gates = []
+
+    goal_records = _goal_records(records)
+    misses = _goal_misses(by_key)
+    skipped = [r.spec.key for r in goal_records if not r.played]
+    detail = "; ".join(misses) if misses else None
+    if skipped:
+        detail = "; ".join([*misses, f"not played: {', '.join(skipped)} ({A2_MISSING})"])
+    gates.append(
+        make_gate(
+            library,
+            "goal_reachability",
+            len(misses),
+            0,
+            at_most=True,
+            stopped=_stopped(goal_records),
+            detail=detail,
+        )
+    )
+
+    gates.append(
+        make_gate(library, "hollow_win", 0, HOLLOW_WIN_MAX, at_most=True, skipped=HOURS_MISSING)
+    )
+
+    worst = max(whole, key=lambda r: len(_empty_active_months(r)), default=None)
+    empty = _empty_active_months(worst) if worst is not None else []
+    gates.append(
+        make_gate(
+            library,
+            "months_without_event",
+            len(empty),
+            MONTHS_WITHOUT_EVENT_MAX,
+            at_most=True,
+            stopped=_stopped(played),
+            detail=(
+                f"most in {worst.spec.key}: months {', '.join(map(str, empty))}"
+                if worst is not None and empty
+                else None
+            ),
+        )
+    )
+
+    most, where = 0, None
+    for record in whole:
+        for age, months in sorted(_no_invitation_months(record).items()):
+            if len(months) > most:
+                most, where = (
+                    len(months),
+                    f"{record.spec.key} at {age}: months {', '.join(map(str, months))}",
+                )
+    gates.append(
+        make_gate(
+            library,
+            "months_without_invitation",
+            most,
+            MONTHS_WITHOUT_INVITATION_MAX,
+            at_most=True,
+            stopped=_stopped(played),
+            detail=f"most in {where}" if where else None,
+        )
+    )
+
+    arrived = [len(r.arrived_follow_ups) for r in whole]
+    average = Fraction(sum(arrived), len(arrived)) if arrived else Fraction(0)
+    gates.append(
+        make_gate(
+            library,
+            "follow_ups_per_run",
+            average,
+            FOLLOW_UPS_PER_RUN_MIN,
+            stopped=_stopped(played),
+            detail=f"over {len(arrived)} runs",
+        )
+    )
+
+    over, worst_pair, worst_share = 0, None, Fraction(0)
+    random_records = [r for r in played if r.spec.name.startswith("random ")]
+    for index in range(1, len(RANDOM_PAIR_SEEDS) + 1):
+        a, b = by_key[f"random {index}a (goal 1)"], by_key[f"random {index}b (goal 1)"]
+        if a.error is not None or b.error is not None:
+            continue
+        shared = len(a.regular_events & b.regular_events)
+        smallest = min(len(a.regular_events), len(b.regular_events))
+        if smallest and Fraction(shared, smallest) > SHARED_MAX:
+            over += 1
+            if Fraction(shared, smallest) > worst_share:
+                worst_share = Fraction(shared, smallest)
+                worst_pair = f"most: pair {index} shares {shared} of {smallest}"
+    gates.append(
+        make_gate(
+            library,
+            "random_pair_overlap",
+            over,
+            0,
+            at_most=True,
+            stopped=_stopped(random_records),
+            detail=f"pairs sharing more than two-thirds of their regular events; {worst_pair}"
+            if worst_pair
+            else None,
+        )
+    )
+
+    same, same_records = [], [r for r in played if r.spec.name.startswith("same seed ")]
+    for index in range(1, len(SAME_SEED_SEEDS) + 1):
+        first = by_key[f"same seed {index} first (goal 1)"]
+        last = by_key[f"same seed {index} last (goal 1)"]
+        if (
+            first.error is None
+            and last.error is None
+            and first.arrived_follow_ups == last.arrived_follow_ups
+        ):
+            same.append(str(index))
+    gates.append(
+        make_gate(
+            library,
+            "same_seed_follow_up",
+            len(same),
+            0,
+            at_most=True,
+            stopped=_stopped(same_records),
+            detail=f"pairs with the same follow-ups: {', '.join(same)}" if same else None,
+        )
+    )
+
+    refused = [f"{r.spec.key}: {item}" for r in played for item in r.refused]
+    gates.append(
+        make_gate(
+            library,
+            "open_options",
+            len(refused),
+            0,
+            at_most=True,
+            detail="; ".join(refused) if refused else None,
+        )
+    )
+    return gates
+
+
+def _met(reached: bool) -> str:
+    return "reached" if reached else "missed"
+
+
+def _goals_text(goal_1: RunRecord, goal_3_run: RunRecord | None) -> str:
+    if goal_1.error is not None:
+        return f"the run stopped: {goal_1.error}"
+    parts = [
+        f"goal 1 {_met(goal_1.goal_1)} (net savings {_kr(goal_1.net_savings)})",
+        f"goal 2 {_met(goal_1.goal_2)} "
+        f"(lowest available from 49 {_kr(goal_1.buffer)}, debt {_kr(goal_1.debt)})",
+    ]
+    if goal_3_run is not None:
+        if goal_3_run.error is not None:
+            parts.append(f"goal 3: the run stopped: {goal_3_run.error}")
+        else:
+            parts.append(
+                f"goal 3 {_met(goal_3_run.goal_reached)} "
+                f"(available at 20 {_kr(goal_3_run.available)})"
+            )
+    parts.append(f"ending wellbeing {goal_1.wellbeing}")
+    return ", ".join(parts)
+
+
+def run_reports(game: Game, records: Sequence[RunRecord]) -> list[str]:
+    where = f"library/{game.library.name}"
+    by_key = {r.spec.key: r for r in records}
+    whole = [r for r in records if r.played and r.error is None]
+    reports = []
+
+    for name, label in (
+        ("reference", "reference run, no activities"),
+        ("second reference", "second reference run, free activities and the cheapest paid one"),
+    ):
+        text = _goals_text(by_key[f"{name} (goal 1)"], by_key[f"{name} (goal 3)"])
+        reports.append(f"{where}: {label}: {text}")
+    careless = [
+        f"{c} {_kr(by_key[f'careless {c} (goal 1)'].net_savings)}"
+        if by_key[f"careless {c} (goal 1)"].error is None
+        else f"{c} stopped"
+        for c in CARELESS
+    ]
+    reports.append(
+        f"{where}: careless runs (worked example 21), net savings at 20: {', '.join(careless)}"
+    )
+
+    nok_0 = by_key["NOK 0 (goal 1)"]
+    before_18 = [free for month, _, free in nok_0.events_met if month <= 36]
+    two_free = sum(1 for free in before_18 if free >= 2)
+    share = f" ({round(100 * two_free / len(before_18))} %)" if before_18 else ""
+    stopped = f"; the run stopped: {nok_0.error}" if nok_0.error else ""
+    reports.append(
+        f"{where}: free-option share before 18 (NOK 0 run): {two_free} of {len(before_18)} "
+        f"events met have two unlocked options with no cost{share} (FR-17: at least half)"
+        f"{stopped}"
+    )
+
+    left = {
+        age: min((r.left[age] for r in whole if age in r.left), default=None) for age in GAME_AGES
+    }
+    reports.append(
+        f"{where}: drawn events left at each game year's last active month (least over the "
+        f"runs): {', '.join(f'{age}: {count}' for age, count in left.items())}"
+    )
+
+    dropped = Counter(
+        (item.id, item.reason) for r in whole for item in r.follow_ups if item.status == "dropped"
+    )
+    shown = ", ".join(f"{id} {reason} ×{count}" for (id, reason), count in sorted(dropped.items()))
+    reports.append(f"{where}: dropped follow-ups (FR-46c): {shown or 'none'}")
+
+    slots = []
+    for count in SLOTS:
+        record = by_key[f"{count} slots (goal 1)"]
+        slots.append(f"{count}: {record.wellbeing if record.error is None else 'stopped'}")
+    reports.append(
+        f"{where}: ending wellbeing with 1-4 free activities a month: {', '.join(slots)}"
+    )
+
+    per_year = []
+    for age in GAME_AGES:
+        counts = [
+            sum(m.invitations for m in r.months if GAME_AGES[0] + year_of(m.month) == age)
+            for r in whole
+        ]
+        if counts:
+            per_year.append(f"{age}: {min(counts)} / {sum(counts) / len(counts):.1f}")
+    reports.append(
+        f"{where}: invitations arrived per game year (least / average over the runs): "
+        f"{', '.join(per_year) or 'no run'}"
+    )
+
+    reports.append(
+        f"{where}: run 21c (low spending, the gift kept): "
+        f"{_goals_text(by_key['21c (goal 1)'], by_key['21c (goal 3)'])}"
+    )
+    reports.append(
+        f"{where}: worked example 17b's money chaser and boundary runs: not playable yet "
+        f"({HOURS_MISSING})"
+    )
+    return reports
+
+
+def seeded_runs(content: ContentSet, library: LibraryVersion, kernel: Kernel) -> RunResults:
+    """Every run of the catalogue on `library`, with its gates and reports."""
+    game = Game(content, library, kernel, TypeAdapter(kernel.action_type))
+    try:
+        seed = reference_seed(game)
+    except Exception as exc:  # no reference seed: every run reports it (AD-7)
+        error = f"the reference seed search: {_reason(exc)}"
+        records = [
+            RunRecord(spec, error=None if spec.skipped else error)
+            for spec in catalogue(REFERENCE_SEED_FROM)
+        ]
+    else:
+        records = [play(game, spec) for spec in catalogue(seed)]
+    return RunResults(run_gates(game, records), run_reports(game, records))
+
+
+def library_runs(kernel: Kernel) -> Callable[[ContentSet, LibraryVersion], RunResults]:
+    """The content check's `runs` for `kernel` (`check_runner.LibraryRuns`)."""
+    return lambda content, library: seeded_runs(content, library, kernel)
