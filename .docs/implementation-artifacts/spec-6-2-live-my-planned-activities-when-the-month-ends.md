@@ -56,7 +56,7 @@ deferred: []
 
 ## Code Map
 
-**Where to work:** worktree `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.claude\worktrees\story-6.2` (branch `story/6.2-lev-aktivitetene`), absolute paths only. DB-backed tests use the scratch DB `postgresql://lifemode:lifemode@127.0.0.1:55432/lifemode_s62` (`APP_ENV=ci`), dropped after. Don't run the whole backend suite; Playwright runs in CI only. Create it with `docker exec lifemode-db-1 psql -U lifemode -d postgres -c "create database lifemode_s62"` and drop it the same way at the end; touch no other database. Don't commit (the build loop commits). `test_playtest_export` fails on Windows (#340) and is known. Regenerate goldens with `uv run python -m app.cli openapi --output ../openapi.json`, `npm run api:types`, the seed dump in `tests/test_seed.py` (`REGEN`) and the kernel/state goldens as `tests/test_kernel.py` and `tests/test_schema.py` say; regenerate only what CI checks and only when it changed. Playwright isn't run locally: search `frontend/e2e/*.spec.ts` for texts and figures this story changes and update them.
+**Where to work:** worktree `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.claude\worktrees\story-6.2` (branch `story/6.2-lev-aktivitetene`), absolute paths only. DB-backed tests use the scratch DB `postgresql://lifemode:lifemode@127.0.0.1:55432/lifemode_s62` (`APP_ENV=ci`), dropped after. Don't run the whole backend suite; Playwright runs in CI only. Create it with `docker exec lifemode-db-1 psql -U lifemode -d postgres -c "create database lifemode_s62"` and drop it the same way at the end; touch no other database. If Docker isn't up, run `docker start lifemode-db-1` (Docker Desktop may need a minute); if the DB still can't be reached, skip the DB-backed tests and say so (CI runs them). Commit after each finished task in Tasks & Acceptance with a message starting `Story 6.2: ` (short Norwegian description) and tick the task's box in the same commit, so work survives a dead session (resumed run, 2026-12-11: the first session died with the work uncommitted; it is now in commit `81639e5` and main is merged in `3042d5f`). `test_playtest_export` fails on Windows (#340) and is known. Regenerate goldens with `uv run python -m app.cli openapi --output ../openapi.json`, `npm run api:types`, the seed dump in `tests/test_seed.py` (`REGEN`) and the kernel/state goldens as `tests/test_kernel.py` and `tests/test_schema.py` say; regenerate only what CI checks and only when it changed. Playwright isn't run locally: search `frontend/e2e/*.spec.ts` for texts and figures this story changes and update them.
 
 - `backend/app/shared/engine/choices.py` -- `ChoiceKind` + `activity`.
 - `backend/app/shared/engine/wellbeing.py` -- `month_effects` (event/option only), `activity_effects`, `month_figures` feeds `MonthInputs.activities`.
@@ -79,11 +79,11 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] kernel: choices, wellbeing, pipeline `apply_plan`, view copy, context -- tests for WE 26 and the copy.
-- [ ] content model + check + selection + configs + fixtures -- invitations and prices; check and selection tests.
-- [ ] `features/work/**` -- step, availability, records, view fields, summary row, contrib; `test_live.py` for every matrix row.
-- [ ] money, life, explain, phone views -- copy, tile, activity cause text, invitation rows.
-- [ ] content v1 -- A-008–A-022, the 15 messages.
+- [x] kernel: choices, wellbeing, pipeline `apply_plan`, view copy, context -- tests for WE 26 and the copy.
+- [x] content model + check + selection + configs + fixtures -- invitations and prices; check and selection tests.
+- [x] `features/work/**` -- step, availability, records, view fields, summary row, contrib; `test_live.py` for every matrix row.
+- [x] money, life, explain, phone views -- copy, tile, activity cause text, invitation rows.
+- [x] content v1 -- A-008–A-022, the 15 messages.
 - [ ] goldens.
 - [ ] frontend -- tile, invitation thread, Hjem notes, ending list, plan lines; Vitest.
 - [ ] PR #379 review fixes (coordinator, 2026-12-10): (1) `plan_view.py` `build_plan`: «Aktivitetene koster» sums only what the after-plan copy pays (the `applied` costs in `vctx.after_plan`'s plan, the same evening-order payment loop), and an evening the copy drops gets `warning`; (2) `frontend/src/shared/api/messages.ts` `repeatedMessage`: «Planen er fylt ut.» only when `free` is 0 after the repeat, else a neutral lead («Aktivitetene fra forrige måned er lagt inn.»); (3) `frontend/src/app/(start)/plan/Plan.tsx`: the sheet counts as open only while its evening's `activity` is null (a newer view that filled it closes it); (4) `backend/app/shared/content/check.py` `_activity_errors`: an activity's `price` must name an `int` figure whose name starts with `price_`. Each with a test.
