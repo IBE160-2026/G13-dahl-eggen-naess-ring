@@ -241,10 +241,10 @@ PREPARED_MONTH_BEFORE = {
     "quit_job": 3,
     "buy_moped": 13,
     "sell_moped": 13,
+    "take_gift_moped": 13,
     "ask_hours": 3,
     "answer_work_offer": 3,
     "end_extra_shifts": 3,
-    "take_gift_moped": 13,
 }
 
 

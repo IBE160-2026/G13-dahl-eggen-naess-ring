@@ -537,6 +537,9 @@ class ConfigFigures(ContentModel):
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
     # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
     gift_moped_chance: Figure[Rate]
+    # The content check's minimum of invitations whose age range covers each in-game year
+    # (FR-17, Story 8.11); right after the moped's figures, as in `figures.yaml`.
+    check_min_invitations_per_year: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -808,6 +811,15 @@ class LibraryManifest(ContentModel):
     config: Annotated[str, StringConstraints(pattern=r"^(test-)?v[1-9][0-9]*$")]
     frozen: bool
     fingerprint: str | None = None
+    # The content check's size and variety gates that report instead of fail for this
+    # frozen version (AD-7, Story 8.11). Only the freeze PR adds them, and they are in the
+    # fingerprint; the check refuses an unknown id and a playtest-minimum gate.
+    waived_gates: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.waived_gates, "waived gate")
+        return self
 
 
 SenderKind = Literal["friend", "family", "employer", "bank"]
@@ -1389,24 +1401,6 @@ class OfferArrival(ContentModel):
         return self
 
 
-# The employer's offers (Story 6.6, FR-47, FR-55): the answer to an hours request (more,
-# fewer, or no at the limit or the floor) and the drawn extra shifts.
-EmployerAnswer = Literal[
-    "hours_more", "hours_fewer", "hours_at_limit", "hours_at_floor", "extra_shifts"
-]
-EMPLOYER_ANSWERS: tuple[EmployerAnswer, ...] = get_args(EmployerAnswer)
-
-
-class EmployerArrival(ContentModel):
-    """An offer from the employer (Story 6.6): triggered by the `work` slice when the
-    month's offer is the answer to last month's hours request (`hours_more`,
-    `hours_fewer`, or a no: `hours_at_limit`, `hours_at_floor`), or the drawn extra
-    shifts (`extra_shifts`). Like an FR-18 offer it is outside the cap and never carried."""
-
-    type: Literal["employer"]
-    answer: EmployerAnswer
-
-
 # The drawn offers (Story 8.4): what a drawn offer gives, which the slice that answers it
 # finds it by. 6.6's extra shifts can add their own kind.
 DrawnOfferKind = Literal["gift_moped"]
@@ -1439,6 +1433,24 @@ class DrawnOfferArrival(ContentModel):
         return self
 
 
+# The employer's offers (Story 6.6, FR-47, FR-55): the answer to an hours request (more,
+# fewer, or no at the limit or the floor) and the drawn extra shifts.
+EmployerAnswer = Literal[
+    "hours_more", "hours_fewer", "hours_at_limit", "hours_at_floor", "extra_shifts"
+]
+EMPLOYER_ANSWERS: tuple[EmployerAnswer, ...] = get_args(EmployerAnswer)
+
+
+class EmployerArrival(ContentModel):
+    """An offer from the employer (Story 6.6): triggered by the `work` slice when the
+    month's offer is the answer to last month's hours request (`hours_more`,
+    `hours_fewer`, or a no: `hours_at_limit`, `hours_at_floor`), or the drawn extra
+    shifts (`extra_shifts`). Like an FR-18 offer it is outside the cap and never carried."""
+
+    type: Literal["employer"]
+    answer: EmployerAnswer
+
+
 Arrival = Annotated[
     DrawnArrival
     | GoalThresholdArrival
@@ -1448,7 +1460,7 @@ Arrival = Annotated[
     | DrawnOfferArrival,
     Field(discriminator="type"),
 ]
-# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers,
+# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers and
 # Story 8.4's drawn offers).
 OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (OfferArrival, EmployerArrival, DrawnOfferArrival)
 # The placeholders a message's text may use: the two the view fills in, and the ones its
@@ -1498,8 +1510,8 @@ class Message(ContentModel):
     def _kind_matches_arrival(self) -> Self:
         if (self.kind == "offer") != isinstance(self.arrival, OFFER_ARRIVALS):
             raise ValueError(
-                "kind offer and arrival offer go together, as kind offer and arrival drawn_offer do"
-                " (or kind offer and arrival employer)"
+                "kind offer and arrival offer go together, as kind offer and arrival "
+                "drawn_offer do (or kind offer and arrival employer)"
             )
         if (self.kind == "invitation") != (self.activity is not None):
             raise ValueError("an invitation names its activity, and only an invitation does")

@@ -127,20 +127,6 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
         />
       );
     }
-    if (row?.kind === "offer" && !row.option && view.job) {
-      const work = view.job.employer_offers.find((o) => o.message_key === row.key);
-      if (work) {
-        return (
-          <WorkOfferCard
-            view={view}
-            offer={work}
-            pendingAction={pendingAction}
-            offline={offline}
-            headingId="thread-work-offer"
-          />
-        );
-      }
-    }
     if (row?.drawn_offer === GIFT_MOPED) {
       // Story 8.4: the gift card from `belongings`, or a line when the view has none.
       const gift = view.belongings?.gift;
@@ -154,6 +140,20 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
           {OFFER_CLOSED}
         </p>
       );
+    }
+    if (row?.kind === "offer" && !row.option && view.job) {
+      const work = view.job.employer_offers.find((o) => o.message_key === row.key);
+      if (work) {
+        return (
+          <WorkOfferCard
+            view={view}
+            offer={work}
+            pendingAction={pendingAction}
+            offline={offline}
+            headingId="thread-work-offer"
+          />
+        );
+      }
     }
     const option = row?.option?.option;
     if (row && option === CREDIT_CARD && view.credit) {
