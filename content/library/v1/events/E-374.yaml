@@ -8,7 +8,7 @@ type: crisis
 trigger: debt
 title: Gjelden vokser
 text: >-
-  Du skylder mer enn lønna di klarer å betale ned på en stund. Hver måned kommer det renter på toppen.
+  Gjelden har blitt større enn du klarer å betale ned med det du tjener. Hver måned kommer det renter på toppen.
 mechanisms: [credit_card, consumer_loans]
 age: {from: 18y0m, to: 19y11m}
 teaching_point: Jo raskere du betaler ned dyr gjeld, jo mindre betaler du i renter til sammen.

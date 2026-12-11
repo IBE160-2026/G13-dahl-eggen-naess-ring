@@ -11,7 +11,7 @@ text: >-
   Du har ikke klart å betale det minste på kortregningen. Det som ligger igjen på kortet, får renter hver måned.
 mechanisms: [credit_card]
 age: {from: 18y0m, to: 19y11m}
-teaching_point: Betal minst det minste på kortet hver måned. Da slipper du at gjelden vokser med renter.
+teaching_point: Betal minst det minste hver måned, så det ikke hoper seg opp. Betaler du hele regningen, slipper du renter.
 lk20: [MAT05-04]
 steps:
   - "Det som må betales for å komme ut av krisen, er {owed}. Hva vil du gjøre?"
@@ -29,4 +29,4 @@ engine_options:
 endings:
   solved: Det minste på kortet er betalt.
   ignored: Du lot det være denne gangen. Det som ikke er betalt, får renter, og det kan komme en ny krise senere.
-  used_up: Du har brukt de tre valgene denne måneden. Kortregningen er ikke betalt ennå, men du har gjort det du kunne.
+  used_up: Du har brukt de tre valgene denne måneden. Noe er fortsatt ikke betalt, men du har gjort det du kunne.

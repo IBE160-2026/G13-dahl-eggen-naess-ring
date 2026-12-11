@@ -1,5 +1,6 @@
-# Year 5 (age 19), Story 8.10: no tax is withheld under the frikort (rule 3, T-433), so
-# the text names no deduction (/code-review of PR #460). Approved by the content lead (SE, #249, 2026-12-11).
+# Year 5 (age 19), Story 8.10: no tax is withheld until the year's income passes the
+# frikort (rule 3, T-433), so the text names no deduction, which a player with little
+# income never has (/code-review of PR #460). Approved by the content lead (SE, #249, 2026-12-11).
 id: E-371
 version: 1
 type: regular

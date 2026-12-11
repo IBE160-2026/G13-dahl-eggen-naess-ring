@@ -6,9 +6,9 @@ id: E-372
 version: 1
 type: crisis
 trigger: below_zero
-title: Kontoen gikk i minus igjen
+title: Kontoen er under null
 text: >-
-  Denne måneden gikk det mer penger ut enn inn, og brukskontoen er under null. Regningene trekkes uansett, så minuset må dekkes.
+  Det har gått mer penger ut enn inn, og brukskontoen er under null. Regningene trekkes uansett, så minuset må dekkes.
 mechanisms: [fixed_costs, everyday_spending]
 age: {from: 18y0m, to: 19y11m}
 teaching_point: Når du vet hva de faste regningene koster, er det lettere å se hva du har igjen å bruke.

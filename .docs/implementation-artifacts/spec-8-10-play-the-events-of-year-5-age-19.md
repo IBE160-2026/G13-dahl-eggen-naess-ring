@@ -39,7 +39,7 @@ Cites: FR-17, FR-19, FR-46b, NFR-4, NFR-8; AD-7, AD-13, AD-16. No UX-DR (content
 
 **Mechanisms.** everyday_spending (E-360, E-363-E-366, E-368, E-369), unexpected_expenses (E-361, E-362), saving_and_bsu (E-366), wages_and_hours (E-367, E-371), tax (E-367, E-370, E-371). Every mechanism already had an event from 18 (Story 8.9).
 
-**Crisis events (added after /code-review).** E-372 «Kontoen gikk i minus igjen» (`below_zero`), E-373 «Kortregningen er ikke betalt» (`missed_minimum`), E-374 «Gjelden vokser» (`debt`), all 18y0m-19y11m, beside 7.7's starters E-130-E-132: the crisis proposer picks the one seen longest ago, so a second crisis reads differently. The engine options' texts are the starters' word for word, so an action keeps its name.
+**Crisis events (added after /code-review).** E-372 «Kontoen er under null» (`below_zero`), E-373 «Kortregningen er ikke betalt» (`missed_minimum`), E-374 «Gjelden vokser» (`debt`), all 18y0m-19y11m, beside 7.7's starters E-130-E-132: the crisis proposer picks the one seen longest ago, so a second crisis reads differently. The engine options' texts are the starters' word for word, so an action keeps its name.
 
 **Sources checked 2026-12-11.** Forbrukerkjøpsloven § 27 (regjeringen.no, Prop. 49 LS (2022-2023), ch. 9; Høyesterett HR-2007-01592-A), and Skatteetaten «Lønn for arbeid i hjemmet» (up to NOK 6,000 a year from one household is tax-free).
 
@@ -63,3 +63,13 @@ Cites: FR-17, FR-19, FR-46b, NFR-4, NFR-8; AD-7, AD-13, AD-16. No UX-DR (content
   - `[low]` `[patch]` E-367 paid a day at the 16-year-old rate — 7.5 h × 195.04 = NOK 1,463 with the calculation cited.
   - `[low]` `[patch]` E-366 and E-368 cite figures meant for younger buyers — noted in their comments.
   - `[low]` `[patch]` E-360 paid Amir by card — not card-payable, and the test pins the three friend payments.
+
+### 2026-12-11 — second /code-review (D4, PR #460, head 5dc9a4dd)
+- verdicts: 6 findings — high 1, medium 2, low 2, nit 1; all patched (E-132's «lønna di», the same as E-374's, is 7.7's starter and left to its owner)
+- findings:
+  - `[high]` `[patch]` E-373's teaching point said paying the minimum stops interest; rule 5 charges interest on the whole balance unless it is paid in full — «Betal minst det minste hver måned, så det ikke hoper seg opp. Betaler du hele regningen, slipper du renter.»
+  - `[medium]` `[patch]` E-372's title «… igjen» could show on a first crisis (the proposer draws among unseen events) — «Kontoen er under null».
+  - `[medium]` `[patch]` E-373's `used_up` named the card bill when only the debt trigger may remain — «Noe er fortsatt ikke betalt …».
+  - `[low]` `[patch]` E-372 «Denne måneden gikk det mer …» is false for a carried deficit (worked example 10) — «Det har gått mer …», as E-130.
+  - `[low]` `[patch]` E-374 «lønna di» assumes a wage; the debt trigger also fires with none (example 9d) — «med det du tjener».
+  - `[nit]` `[patch]` E-371's comment said no tax is withheld under the frikort, without «until the year's income passes it».
