@@ -433,6 +433,8 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "account.current", "Bruk"),
     ("explain", "account.savings", "Spar"),
     ("explain", "wellbeing", "Valget endret trivselen."),
+    ("explain", "earlier.label", "Tidligere valg"),
+    ("explain", "earlier", "Du valgte «{option}» i {month}."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS

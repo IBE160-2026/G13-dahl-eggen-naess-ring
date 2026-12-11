@@ -782,13 +782,23 @@ export interface components {
         };
         /**
          * ExplainEntry
-         * @description «Hvorfor?» on one bank entry (surface 17).
+         * @description «Hvorfor?» on one bank entry (surface 17), and its «Tidligere valg» note.
          */
         ExplainEntry: {
             /** Entry Id */
             entry_id: string;
             /** Lines */
             lines: components["schemas"]["ExplainLine"][];
+            earlier: components["schemas"]["ExplainNote"] | null;
+        };
+        /**
+         * ExplainEvent
+         * @description The event gate's «Tidligere valg» note (surface 12, Story 9.2).
+         */
+        ExplainEvent: {
+            /** Event Id */
+            event_id: string;
+            earlier: components["schemas"]["ExplainNote"] | null;
         };
         /**
          * ExplainLine
@@ -803,24 +813,37 @@ export interface components {
             amount_text: string | null;
         };
         /**
+         * ExplainNote
+         * @description «Tidligere valg» (Story 9.2, UX-DR15): the label and the sentence, apart, so a
+         *     screen reader reads «Tidligere valg: <sentence>».
+         */
+        ExplainNote: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * ExplainPart
-         * @description Every explanation of the open month (Story 9.1).
+         * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2).
          */
         ExplainPart: {
             /** Results */
             results: components["schemas"]["ExplainResult"][];
             /** Entries */
             entries: components["schemas"]["ExplainEntry"][];
+            event: components["schemas"]["ExplainEvent"] | null;
         };
         /**
          * ExplainResult
-         * @description «Hvorfor?» on one result (surface 13).
+         * @description «Hvorfor?» on one result (surface 13), and its «Tidligere valg» note.
          */
         ExplainResult: {
             /** Result Id */
             result_id: string;
             /** Lines */
             lines: components["schemas"]["ExplainLine"][];
+            earlier: components["schemas"]["ExplainNote"] | null;
         };
         /**
          * ExtraPaymentView

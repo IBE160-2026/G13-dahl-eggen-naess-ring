@@ -284,6 +284,7 @@
   "explain": {
     "entries": [
       {
+        "earlier": null,
         "entry_id": "60-1",
         "lines": [
           {
@@ -294,6 +295,7 @@
         ]
       },
       {
+        "earlier": null,
         "entry_id": "60-2",
         "lines": [
           {
@@ -304,6 +306,10 @@
         ]
       },
       {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Kjøpe lunsj i kantina tre dager i uka» i januar 2027."
+        },
         "entry_id": "60-3",
         "lines": [
           {
@@ -314,6 +320,10 @@
         ]
       },
       {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Ta Premium» i juli 2027."
+        },
         "entry_id": "60-4",
         "lines": [
           {
@@ -324,6 +334,10 @@
         ]
       },
       {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Binde deg for et år og betale mindre hver måned» i oktober 2027."
+        },
         "entry_id": "60-5",
         "lines": [
           {
@@ -334,6 +348,10 @@
         ]
       },
       {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Skaffe deg et eget abonnement» i april 2028."
+        },
         "entry_id": "60-6",
         "lines": [
           {
@@ -344,6 +362,7 @@
         ]
       }
     ],
+    "event": null,
     "results": []
   },
   "gift": null,

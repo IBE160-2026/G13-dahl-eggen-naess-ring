@@ -16,6 +16,11 @@
   margin-top: var(--space-3);
 }
 
+/* «Tidligere valg» between the chips and «Hvorfor?» (mockup line 865). */
+.note {
+  margin-top: var(--space-4);
+}
+
 .outcomes {
   display: grid;
   gap: var(--space-2);

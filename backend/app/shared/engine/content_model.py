@@ -1711,12 +1711,16 @@ EXPLAIN_SHARE_KEYS: tuple[str, ...] = tuple(f"share.{name}" for name in sorted(S
 EXPLAIN_RATE_KEYS: frozenset[str] = frozenset(
     {"system.savings_interest", "system.bsu_interest", "system.bsu_deduction"}
 )
+# «Tidligere valg» (Story 9.2): the note's label and its sentence naming the earlier
+# choice's month and option.
+EXPLAIN_EARLIER_KEYS: tuple[str, ...] = ("earlier.label", "earlier")
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",
     "rest",
     "account.current",
     "account.savings",
     "wellbeing",
+    *EXPLAIN_EARLIER_KEYS,
     *EXPLAIN_SYSTEM_KEYS,
     *EXPLAIN_SHARE_KEYS,
 )
@@ -2012,9 +2016,10 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("recap", "fact.planned"): frozenset(),
     ("recap", "continue"): frozenset({"month"}),
     ("explain", "choice"): frozenset({"month", "option"}),
+    ("explain", "earlier"): frozenset({"month", "option"}),
     **{
         ("explain", key): frozenset()
-        for key in ("rest", "account.current", "account.savings", "wellbeing")
+        for key in ("rest", "account.current", "account.savings", "wellbeing", "earlier.label")
     },
     # Only the rules with a rate in config name one: savings and BSU interest (the yearly
     # rate) and the BSU deduction (its share of the year's deposits, Story 3.2).

@@ -547,6 +547,48 @@ describe("/hjem, the game root", () => {
     await expectHub(EVENT_DONE_VIEW.hub!.heading);
   });
 
+  it("a follow-up's gate and its result show the engine's «Tidligere valg» note (Story 9.2)", async () => {
+    const user = userEvent.setup();
+    const note = { label: "Tidligere valg", text: "Du valgte «Låne Jonas pengene» i mai." };
+    const read = "Tidligere valg: Du valgte «Låne Jonas pengene» i mai.";
+    const event = EVENT_VIEW.event!;
+    const gate: PlayerView = {
+      ...EVENT_VIEW,
+      explain: { ...EVENT_VIEW.explain!, event: { event_id: event.event_id, earlier: note } },
+    };
+    const done: PlayerView = {
+      ...EVENT_DONE_VIEW,
+      explain: {
+        ...EVENT_DONE_VIEW.explain!,
+        results: EVENT_DONE_VIEW.explain!.results.map((entry) =>
+          entry.result_id === EVENT_RESULT_ID ? { ...entry, earlier: note } : entry,
+        ),
+      },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(gate) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(done, { result: { result_id: EVENT_RESULT_ID, replayed: false } }),
+    });
+    const { container } = render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    const notes = () => [...container.querySelectorAll("[data-note='past-choice']")];
+    expect(notes().map((item) => item.textContent)).toEqual([read]);
+    // Shown with the screen, never announced.
+    expect(announce).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Leve med sprekkene/ }));
+    await screen.findByRole("heading", { level: 1, name: "Du lever med sprekkene." });
+    expect(notes().map((item) => item.textContent)).toEqual([read]);
+    expect(announce.mock.calls.flat()).not.toContain(read);
+  });
+
+  it("a drawn event and its result show no «Tidligere valg» note", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });
+    const { container } = render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    expect(container.querySelector("[data-note='past-choice']")).toBeNull();
+  });
+
   it("fills the event's and the result's scenes with the view's room (Story 8.1)", async () => {
     const user = userEvent.setup();
     const owned = { layer: "moped", state: "owned", picture: "moped" };

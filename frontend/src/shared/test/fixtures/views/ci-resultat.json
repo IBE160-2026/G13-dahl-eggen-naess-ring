@@ -185,6 +185,7 @@
   "explain": {
     "entries": [
       {
+        "earlier": null,
         "entry_id": "1-1",
         "lines": [
           {
@@ -195,6 +196,7 @@
         ]
       },
       {
+        "earlier": null,
         "entry_id": "1-2",
         "lines": [
           {
@@ -205,6 +207,7 @@
         ]
       },
       {
+        "earlier": null,
         "entry_id": "1-3",
         "lines": [
           {
@@ -215,8 +218,10 @@
         ]
       }
     ],
+    "event": null,
     "results": [
       {
+        "earlier": null,
         "lines": [
           {
             "amount": null,

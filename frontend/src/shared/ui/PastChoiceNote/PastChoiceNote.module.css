@@ -1,0 +1,93 @@
+/* DESIGN «Past-choice note» (mockup `.note`, lines 261-263): paper, a 32px round cobalt
+   icon with a white glyph, the cobalt label at 13px/800 over the sentence at 14px/600. */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+}
+
+.body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.label {
+  color: var(--color-cobalt);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+/* Visually hidden, still read: the «: » between the label and the sentence. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The bank row's form (Story 9.2): no card, a 20px icon, then «label: sentence» inline at
+   13px, so the note reads as part of the row above it. */
+.compact {
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+}
+
+.compact .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.compact .icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.compact .body {
+  display: block;
+  padding-top: 1px;
+}
+
+/* The «: » shows here, since the label and the sentence share one line. */
+.compact .hidden {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+@media (forced-colors: active) {
+  .icon {
+    border: 1px solid CanvasText;
+  }
+}
