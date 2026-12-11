@@ -1,0 +1,39 @@
+# Year 4 (age 18), Story 8.9: the russedress, ordered in Vg3 before russetiden in the
+# spring of year 5 (Rule Set worked example 7: Vg3 is months 44-54), so 18y8m-19y3m; it
+# doesn't cover a whole year. A draft the group may polish (NFR-8).
+id: E-326
+version: 1
+type: regular
+title: Russedressen
+text: >-
+  Russetiden nærmer seg, og nesten alle i klassen bestiller russedress. Noen kjøper en
+  brukt dress fra eldre russ.
+mechanisms: [everyday_spending]
+age: {from: 18y8m, to: 19y3m}
+teaching_point: Brukt kan være like bra som nytt og koste mye mindre.
+lk20: [SAK01-01]
+source:
+  - citation: "New russedress about NOK 1,000-2,000 (unworn ones listed on finn.no); the brand's own price for a new dress NOK 1,999, as one seller quotes it"
+    seen: 2026-12-11
+  - citation: "A used russedress, size S, listed at NOK 600 on finn.no"
+    seen: 2026-12-11
+options:
+  - text: Bestille en ny russedress
+    effects:
+      - {kind: money, amount: -1999, card_payable: true}
+    stress: -1
+    social: 5
+    result: Du bestilte en ny russedress.
+    marker: Ny dress
+  - text: Kjøpe en brukt dress på nett
+    effects:
+      - {kind: money, amount: -600, card_payable: true}
+    stress: 0
+    social: 4
+    result: Du kjøpte en brukt russedress.
+    marker: Brukt dress
+  - text: Droppe dressen og være med på det som er gratis
+    stress: 1
+    social: -2
+    result: Du droppet russedressen.
+    marker: Uten dress
