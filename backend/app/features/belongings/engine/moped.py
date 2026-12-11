@@ -3,8 +3,8 @@ AD-21; Story 8.3): buying, owning and selling one. Pure.
 
 **Buying.** Rule 14 has two prices (new and used), and an FR-18 row has one, so the moped
 is bought with the slice's own action `buy_moped{model}`, not `phone`'s `take_option`
-(which leaves it out, as it leaves out the jobs: `OWN_ACTION_OPTIONS`). It is paid like an
-open option all the same: a choice record of kind `option` (`event_id` the item's id
+(which leaves it out, as it leaves out the jobs and the card: `OWN_ACTION_OPTIONS`). It
+is paid like an open option all the same: a choice record of kind `option` (`event_id` the item's id
 `moped`, its version, option 0), and the price from the current account with savings
 covering the rest (`ledger.pay`, row `choice`, part `purchases`), never the card. The item
 `options/moped.yaml` gives the texts, the condition (the moped licence) and the

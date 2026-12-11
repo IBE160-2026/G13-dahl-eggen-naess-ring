@@ -1,0 +1,77 @@
+"""The `credit` slice's seed user (Story 7.1, NFR-6, AD-21 «CLI, jobs, seeds»). Pure.
+
+«nesten-18» is an examiner user: it plays a rule on the newest library, as Story 2.9's
+examiner users do (the first thing a player could do: the first look, the first gift
+option, the first event option that isn't locked, then continue), but takes the
+part-time job as soon as the job view offers it and keeps it, so every month from 4 pays
+a wage. It stops at month 36, December of the year it turns 17: one continue from 18
+with a steady wage (rule 8), the card's row open (month 37) and no card yet.
+`tests/test_seed.py` asserts its targets in CI, and the pure replay
+(`tests/test_savings_cover.py`) checks them with no database; `credit`'s tests play it on
+and take the card in month 37. The rule is the slice's own (AD-21: no slice imports
+another), and it reads only the player view.
+"""
+
+from typing import Any
+
+from pydantic import BaseModel
+
+from app.shared.engine.content_model import LifeGoal
+from app.shared.engine.kernel import SeedRule, SeedScenario
+
+# The examiner users' seed (Story 2.9's, so the lives are comparable).
+EXAMINER_SEED = 20_261_207
+# The month the user stops in: December, 17 years old.
+STOP_MONTH = 36
+PART_TIME_JOB = "part_time_job"
+
+
+def keeps_a_job(goal: LifeGoal, until_month: int) -> SeedRule:
+    """The first thing a player could do, but the part-time job is taken when the job view
+    offers it unlocked and no job is held (FR-47). It stops (None) once the open month is
+    `until_month`, or the life isn't active."""
+
+    def rule(view: BaseModel) -> dict[str, Any] | None:
+        shown: Any = view
+        if shown.status == "none":
+            return {
+                "type": "start",
+                "life_goal": goal,
+                "library_version": shown.start.library_version,
+            }
+        if shown.status != "active" or shown.calendar.month == until_month:
+            return None
+        if shown.pending == "setup_avatar":
+            return {"type": "avatar_choice", "look": shown.avatar.looks[0].id}
+        if shown.pending == "setup_gift":
+            return {"type": "gift_choice", "option": shown.gift.options[0].option}
+        if shown.pending == "event":
+            free = [option.option for option in shown.event.options if not option.locked]
+            if not free:
+                raise ValueError(f"every option of event {shown.event.event_id} is locked")
+            return {"type": "event_choice", "option": free[0]}
+        job = shown.job
+        if (
+            job is not None
+            and job.current is None
+            and any(
+                offer.option == PART_TIME_JOB and offer.locked_reason is None
+                for offer in job.offers
+            )
+        ):
+            return {"type": "take_job", "option": PART_TIME_JOB}
+        return {"type": "continue", "plan_version": shown.plan_version}
+
+    return rule
+
+
+SCENARIOS: tuple[SeedScenario, ...] = (
+    SeedScenario(
+        name="nesten-18",
+        seed=EXAMINER_SEED,
+        rule=keeps_a_job("save_big", STOP_MONTH),
+        targets={"month": STOP_MONTH, "status": "active", "pending": "none"},
+        ranges={"age": (17, 17), "balance": (None, None), "savings": (0, None)},
+        nickname="Emil",
+    ),
+)

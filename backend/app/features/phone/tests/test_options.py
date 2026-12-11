@@ -101,11 +101,14 @@ OFFER = offer_message("M-040", "experience")
 # content flag when it is taken.
 MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
 LOAN = open_option("consumer_loan", "one_at_a_time", held_flag="has_consumer_loan")
-CARD = open_option(
-    "credit_card",
-    "one_card",
+# A licence that needs a job (Story 7.1: the card is taken with `credit`'s `take_card`, so
+# the conditions and the once-per-playthrough rule are tried on the car licence).
+NEEDS_JOB = open_option(
+    "car_licence",
+    "once",
     requires=[{"flag": "has_job", "missing": "Du trenger en jobb først."}],
 )
+CARD = open_option("credit_card", "one_card", held_flag="has_card")
 PART_TIME = open_option("part_time_job", "one_at_a_time", held_flag="has_job")
 CAR_LICENCE = open_option(
     "car_licence", effects=[{"kind": "flag_set", "flag": "drives", "text": "Du kan kjøre."}]
@@ -340,8 +343,17 @@ def test_the_setup_open_is_wrong_step() -> None:
 
 
 def test_an_option_with_no_item_is_refused() -> None:
-    """The card is open from 37 for every goal, but the library has no item for it."""
-    assert _refused(_state(40, offer_in=None), "credit_card") == "invalid_option"
+    """The consumer loan is open from 37 for every goal, but the library has no item for it."""
+    assert _refused(_state(40, offer_in=None), "consumer_loan") == "invalid_option"
+
+
+def test_the_card_is_never_taken_here() -> None:
+    """Story 7.1: the card is taken with `credit`'s `take_card`, which picks how its bill is
+    paid; `take_option` refuses it and the bank's list leaves it out."""
+    content = _content(credit_card=CARD)
+    state = _state(39, goal="save_big", flags=("has_job",), offer_in=None)
+    assert _refused(state, "credit_card", content) == "invalid_option"
+    assert _listed(_phone(state, content), "credit_card") is None
 
 
 # --- one at a time, blocked, effects ---------------------------------------------------------
@@ -435,21 +447,21 @@ def test_the_experiences_offer_isnt_proposed_once_it_is_bought() -> None:
 
 
 def test_a_missing_condition_is_blocked_with_its_line_and_refused() -> None:
-    content = _content(credit_card=CARD)
+    content = _content(car_licence=NEEDS_JOB)
     state = _state(39, goal="save_big", offer_in=None)
-    listed = _listed(_phone(state, content), "credit_card")
+    listed = _listed(_phone(state, content), "car_licence")
     assert listed is not None
     assert (listed.status, listed.status_text) == ("blocked", "Du trenger en jobb først.")
-    assert _refused(state, "credit_card", content) == "invalid_option"
+    assert _refused(state, "car_licence", content) == "invalid_option"
     working = _state(39, goal="save_big", flags=("has_job",), offer_in=None)
-    assert _take(working, "credit_card", content) is not None
+    assert _take(working, "car_licence", content) is not None
 
 
-def test_a_card_taken_once_is_spent_for_the_playthrough() -> None:
-    content = _content(credit_card=CARD)
-    state = _take(_state(39, goal="save_big", flags=("has_job",)), "credit_card", content)
-    assert _listed(_phone(state, content), "credit_card") is None
-    assert _refused(state, "credit_card", content) == "invalid_option"
+def test_an_option_taken_once_is_spent_for_the_playthrough() -> None:
+    content = _content(car_licence=NEEDS_JOB)
+    state = _take(_state(39, goal="save_big", flags=("has_job",)), "car_licence", content)
+    assert _listed(_phone(state, content), "car_licence") is None
+    assert _refused(state, "car_licence", content) == "invalid_option"
 
 
 def test_an_options_effects_apply_under_the_choices_cause() -> None:

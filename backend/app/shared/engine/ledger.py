@@ -22,6 +22,11 @@ part) from `FLOW_PARTS`:
 - `add_interest` adds interest earned to an account (Story 3.1).
 - `withdraw_all` empties an account into the current account (Story 3.2's BSU): the
   clawback leaves first as `out/bsu_deduction`, then the rest moves with its parts.
+- Story 7.1 adds the card, a debt balance (`Debt`): its amount is what is owed, with cause
+  parts like any balance. `charge_interest` books `interest/charged` that raises it, split
+  over its parts (FR-36, worked example 27c), and `pay(row="card")` is FR-45's row «Card
+  bill» and «Extra card payment»: covered from savings first, never below 0, taken off the
+  current account and the card as `internal/transfer` (`current → card`).
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -85,6 +90,12 @@ from app.shared.engine.state import section, with_section
 FlowClass = Literal["in", "out", "tax", "interest", "internal"]
 # Story 3.2 adds the BSU: it holds deposits and its interest, never pays for anything.
 Account = Literal["current", "savings", "bsu"]
+# Story 7.1: the balances the player owes. The card is the first; the loans and the
+# payment plan join with their stories. Its own type, so `Account` (the bank's rows and
+# the transfer's directions) doesn't change.
+Debt = Literal["card"]
+# What a ledger entry's money left or reached.
+EntryAccount = Account | Debt
 
 # Every flow class and its parts (AD-9, #116). The calling step picks one pair.
 FLOW_PARTS: Mapping[FlowClass, frozenset[str]] = MappingProxyType(
@@ -137,6 +148,11 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "unexpected_expense",
         "wage",
         "tax",
+        # Story 7.1: the card's interest, the bill the debt step pays, and an extra
+        # payment (rule 5).
+        "card_interest",
+        "card_bill",
+        "card_payment",
     }
 )
 
@@ -146,9 +162,13 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
 # account and savings together can't cover it. `always` (fixed and everyday costs, Story
 # 3.3; unexpected expenses, Story 3.5) is covered from savings as far as they reach, then
 # charged even below 0.
-PayRow = Literal["current", "choice", "always"]
+# `card` (Story 7.1, the card bill and an extra card payment) is covered from savings like
+# `choice` and raises when they can't cover it, or when it is more than the card owes; it
+# moves the money onto the card, `internal/transfer`, so the current account never goes
+# below 0.
+PayRow = Literal["current", "choice", "always", "card"]
 # The rows savings cover (Story 3.4).
-_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always"})
+_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always", "card"})
 SAVINGS_COVER = "savings_cover"
 
 
@@ -174,8 +194,8 @@ class LedgerEntry(BaseModel):
     flow_class: FlowClass
     part: str
     amount: int
-    source: Account | None
-    target: Account | None
+    source: EntryAccount | None
+    target: EntryAccount | None
     cause: str
     # The cause shares of an amount split over a balance's parts (interest, Story 9.1),
     # in cause order, 0 kr shares left out; they sum to `amount`. Empty for any other
@@ -207,6 +227,8 @@ class LedgerSection(BaseModel):
     savings: Balance = Balance()
     # The BSU (Story 3.2); a document from before it has none, so it starts at 0.
     bsu: Balance = Balance()
+    # The card balance owed (Story 7.1), 0 or more; a document from before it has none.
+    card: Balance = Balance()
     # The open month; 0 before the start opens month 1.
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
@@ -352,8 +374,8 @@ def _booked(
     flow_class: FlowClass,
     part: str,
     *,
-    source: Account | None,
-    target: Account | None,
+    source: EntryAccount | None,
+    target: EntryAccount | None,
     shares: Mapping[str, int] | None = None,
 ) -> LedgerSection:
     """The month totals, the choice money and the entries after one call. `shares` are
@@ -451,12 +473,22 @@ def pay[S: BaseModel](
     deficit. Then `choice` pays, raising (before anything moves) when the current account
     and savings together can't cover it, and `always` is charged even below 0 (Story
     3.3). A covered row that leaves the current account below 0 while savings hold money
-    is a bug, so every payment checks it."""
+    is a bug, so every payment checks it.
+
+    `card` (Story 7.1) pays the card: only as `internal/transfer`, never more than it owes,
+    covered and refused like `choice`, and the card is reduced by the same amount, its
+    parts in proportion."""
     _checked(amount, flow_class, part)
     cause_order(cause)
-    if row not in ("current", "choice", "always"):
+    if row not in ("current", "choice", "always", "card"):
         raise LedgerError(f"{row!r} isn't a payment row")
-    if row == "choice" and missing_for_choice(state, amount):
+    if row == "card":
+        if (flow_class, part) != ("internal", "transfer"):
+            raise LedgerError("a card payment is internal/transfer")
+        if amount > _ledger(state).card.amount:
+            owed = _ledger(state).card.amount
+            raise LedgerError(f"can't pay {amount} on a card that owes {owed}")
+    if row in ("choice", "card") and missing_for_choice(state, amount):
         raise LedgerError(
             f"can't pay {amount} from {money_for_choices(state)} on the current account and savings"
         )
@@ -466,8 +498,13 @@ def pay[S: BaseModel](
     current = (
         _charged(ledger.current, amount) if row == "always" else _reduced(ledger.current, amount)
     )
-    ledger = ledger.model_copy(update={"current": current})
-    booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=None)
+    update: dict[str, Balance] = {"current": current}
+    target: Debt | None = None
+    if row == "card":
+        update["card"] = _reduced(ledger.card, amount)
+        target = "card"
+    ledger = ledger.model_copy(update=update)
+    booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=target)
     if row in _COVERED_ROWS and booked.current.amount < 0 < booked.savings.amount:
         raise LedgerError("a covered payment left the current account below 0 with savings left")
     return with_section(state, booked)
@@ -547,6 +584,24 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause
     ledger = ledger.model_copy(update={account: _added_parts(balance, shares)})
     booked = _booked(
         ledger, amount, cause, "interest", "earned", source=None, target=account, shares=shares
+    )
+    return with_section(state, booked)
+
+
+def charge_interest[S: BaseModel](state: S, amount: int, *, debt: Debt, cause: str) -> S:
+    """Interest charged on `debt` (rule 2, rule 5, Story 7.1): `interest/charged`, raising
+    what is owed, split over its parts in proportion by largest remainder (AD-9, worked
+    example 27c), so each choice's share counts in its money total and `choice_interest`.
+    The caller names the rule as `cause` (`system:card_interest`)."""
+    _checked(amount, "interest", "charged")
+    ledger = _ledger(state)
+    balance: Balance = getattr(ledger, debt)
+    if balance.amount <= 0:
+        raise LedgerError(f"no interest on a debt of {balance.amount}")
+    shares = _shares(balance, amount)
+    ledger = ledger.model_copy(update={debt: _added_parts(balance, shares)})
+    booked = _booked(
+        ledger, amount, cause, "interest", "charged", source=None, target=debt, shares=shares
     )
     return with_section(state, booked)
 

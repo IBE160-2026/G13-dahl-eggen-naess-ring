@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind the card bill (system cause `card_bill`, rule 5). (Story 7.1.) A draft the group may polish.
+id: T-511
+version: 1
+kind: explain
+key: system.card_bill
+placeholders: []
+text: "Kortregningen betales hver måned slik du har valgt. Pengene tas fra brukskontoen, og fra sparekontoen hvis brukskontoen ikke har nok."

@@ -32,6 +32,7 @@ from app.shared.tests.engine_fixtures import (
     ACTIVITY_PRICES,
     AVATAR_TEXTS,
     BELONGINGS_TEXTS,
+    CREDIT_TEXTS,
     EFFECT_KINDS,
     ENDING_TEXTS,
     EVENT_TEXTS,
@@ -275,6 +276,7 @@ def texts() -> dict[str, dict[str, Any]]:
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
     rows += BELONGINGS_TEXTS
+    rows += CREDIT_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)
         for index, (kind, key, value) in enumerate(rows, start=1)

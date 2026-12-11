@@ -45,9 +45,14 @@
 // view's `phone.options`, locked like «Flytt». Story 8.3 adds the moped's rows and the moped
 // owned with «Selg» and its sheet, from the view's `belongings` part; while the sale saves,
 // its confirm button says why the bank's controls are locked.
+//
+// Story 7.1: the credit card (`credit`'s `CardPanel`) right after the accounts: its offer
+// from 18, then the card panel. The card's amount refusals show at its own fields, so the
+// transfer's field shows an amount refusal only when «Flytt» sent the refused action.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CardPanel } from "@/features/credit/CardPanel";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
@@ -153,6 +158,8 @@ export function Bank({
   const [value, setValue] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // The last amount action was the transfer's (not the card's): its refusal is this field's.
+  const [moveSent, setMoveSent] = useState(false);
   // The withdrawal the sheet was opened for: it stays mounted after the BSU closes, so it
   // can close and hand focus on (the view's `bsu_withdraw` is null by then).
   const [opened, setOpened] = useState<BankPart["bsu_withdraw"]>(null);
@@ -172,6 +179,9 @@ export function Bank({
     pendingAction?.action.type === "set_spending_level" ||
     pendingAction?.action.type === "stop_cost" ||
     pendingAction?.action.type === "take_option" ||
+    pendingAction?.action.type === "take_card" ||
+    pendingAction?.action.type === "set_card_payment" ||
+    pendingAction?.action.type === "pay_card" ||
     pendingAction?.action.type === "buy_moped" ||
     selling;
   const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
@@ -202,7 +212,7 @@ export function Bank({
   }, []);
 
   const refused =
-    refusal && AMOUNT_REFUSALS.has(refusal.code)
+    refusal && moveSent && AMOUNT_REFUSALS.has(refusal.code)
       ? refusal.code === "amount_out_of_range"
         ? direction.range_error
         : refusal.message
@@ -283,6 +293,7 @@ export function Bank({
       return;
     }
     setClientError(null);
+    setMoveSent(true);
     const sent = value;
     const sentDirection = direction;
     const outcome = await sendAction(actionFor(sentDirection, parsed.amount), view);
@@ -392,6 +403,16 @@ export function Bank({
           />
         )}
       </section>
+
+      {view.credit && (
+        <CardPanel
+          view={view}
+          credit={view.credit}
+          pendingAction={pendingAction}
+          offline={offline}
+          onSend={() => setMoveSent(false)}
+        />
+      )}
 
       {bank.life_goal && <LifeGoal goal={bank.life_goal} />}
 
