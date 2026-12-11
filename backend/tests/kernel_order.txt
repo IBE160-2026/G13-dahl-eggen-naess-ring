@@ -173,7 +173,9 @@ upcoming_costs order=10 owner=work app.features.work.engine.upcoming.upcoming_ta
 upcoming_costs order=20 owner=money app.features.money.engine.upcoming.upcoming_bills
 upcoming_costs order=30 owner=belongings app.features.belongings.engine.upcoming.upcoming_moped_costs
 upcoming_costs order=40 owner=money app.features.money.engine.upcoming.upcoming_everyday_costs
-upcoming_costs order=50 owner=credit app.features.credit.engine.upcoming.upcoming_loan
+upcoming_costs order=50 owner=credit app.features.credit.engine.upcoming.upcoming_family
+upcoming_costs order=51 owner=credit app.features.credit.engine.upcoming.upcoming_loan
+upcoming_costs order=59 owner=credit app.features.credit.engine.upcoming.upcoming_card
 row_slot hub_month HubChipView
 row hub_month order=10 owner=work app.features.work.engine.view.build_wage_chip
 row hub_month order=20 owner=money app.features.money.engine.view.build_spending_chip
