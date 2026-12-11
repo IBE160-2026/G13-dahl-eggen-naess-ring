@@ -552,9 +552,10 @@ def _card_payment(offer: Any) -> dict[str, Any]:
 
 def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
     """Every option the hub `shown` shows takeable, with the action that takes it: the open
-    options (`phone.options`), the mopeds (`belongings.moped_offers`), the jobs and the
-    credit card (`credit.offer`, with its first payment choice). A later offer view (the
-    consumer loan, Story 7.3) is added here when it exists."""
+    options (`phone.options`), the mopeds (`belongings.moped_offers`), the gift moped
+    (`belongings.gift`, Story 8.4), the jobs and the credit card (`credit.offer`, with its
+    first payment choice). A later offer view (the consumer loan, Story 7.3) is added here
+    when it exists."""
     takes: list[tuple[str, dict[str, Any]]] = []
     phone = getattr(shown, "phone", None)
     if phone is not None:
@@ -570,6 +571,9 @@ def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
             for o in belongings.moped_offers
             if not o.locked
         ]
+        gift = getattr(belongings, "gift", None)
+        if gift is not None and not gift.locked:
+            takes.append(("gift_moped", {"type": "take_gift_moped"}))
     job = getattr(shown, "job", None)
     if job is not None:
         takes += [

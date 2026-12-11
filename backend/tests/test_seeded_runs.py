@@ -362,6 +362,16 @@ def test_the_card_offer_is_takeable_with_its_first_payment_choice() -> None:
     assert _takeable(_hub(40, credit=_View(offer=None))) == []
 
 
+def test_the_gift_moped_is_takeable_while_its_card_isnt_locked() -> None:
+    def belongings(locked: bool) -> Any:
+        return _View(moped_offers=[], gift=_View(locked=locked))
+
+    assert _takeable(_hub(16, belongings=belongings(False))) == [
+        ("gift_moped", {"type": "take_gift_moped"})
+    ]
+    assert _takeable(_hub(16, belongings=belongings(True))) == []
+
+
 def test_the_probe_tries_the_mopeds_from_the_state_after_the_licence() -> None:
     """Item 3 of #407's review: no policy takes the licence, so the mopeds it unlocks are
     probed from the state after it, once per game year."""
