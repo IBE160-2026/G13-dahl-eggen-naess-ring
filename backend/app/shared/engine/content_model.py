@@ -255,6 +255,9 @@ assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= 
 # Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
 # rule 14 gives it two prices (new and used) and an FR-18 row has one.
 MOPED_OPTION: UnlockOption = "moped"
+# Goal 3's big experience (FR-48, Story 5.4), whose ending line names the goal (D1 in the
+# Epic 4 retro).
+EXPERIENCE_OPTION: UnlockOption = "experience"
 # The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
 # which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review), and
 # option 2 a gift moped taken (Story 8.4), which the ending explains without a purchase.
@@ -1830,7 +1833,7 @@ ENDING_TEXT_KEYS: tuple[str, ...] = (
 # The three choices that mattered most (Story 4.5, FR-42, FR-39): the section's heading;
 # the «if you had chosen differently» lines (money kept, more or less; an open option not
 # taken; an activity group; debt cost; no money difference, with the wellbeing difference
-# after it; the group's wellbeing); a choice's amount when it has no kroner effect; the
+# after it); a choice's amount when it has no kroner effect; the
 # tips with no own text (a wellbeing-only choice, an activity group, an open option's cost
 # or gain); and the three rule 12 rows a hollow win can name, each with a name and a line.
 # The tips by mechanism and sign follow (`ENDING_TIP_KEYS`).
@@ -1844,7 +1847,6 @@ ENDING_CHOICE_KEYS: tuple[str, ...] = (
     "line.debt",
     "line.none",
     "line.wellbeing",
-    "line.group_wellbeing",
     "amount.wellbeing",
     "tip.wellbeing",
     "tip.activities",
@@ -1861,6 +1863,15 @@ ENDING_TIP_KEYS: tuple[str, ...] = tuple(
 # Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
 # «… mindre» for an open option that paid and for an activity group that paid.
 ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
+# Added by the Epic 4 retro (D1, D3, 2026-12-11): the group's wellbeing as a direction, up
+# or down, in place of a sum over five years that isn't on the 0-100 scale the player knows
+# (it replaced `line.group_wellbeing` with its `{points}`), and the sentence after the
+# experience's line when it is the life goal, since not taking it misses the goal.
+ENDING_RETRO_KEYS: tuple[str, ...] = (
+    "line.group_wellbeing_up",
+    "line.group_wellbeing_down",
+    "line.experience_goal",
+)
 # The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
 # buying would have kept needs each running cost grown from its month and the tickets not
 # paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
@@ -1885,7 +1896,6 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
     "line.wellbeing": frozenset({"option", "points"}),
-    "line.group_wellbeing": frozenset({"points"}),
     "amount.wellbeing": frozenset({"points"}),
 }
 
@@ -2429,13 +2439,15 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
-    # lines added after review (`ENDING_REVIEW_KEYS`).
+    # lines added after review (`ENDING_REVIEW_KEYS`); the Epic 4 retro its own
+    # (`ENDING_RETRO_KEYS`).
     "ending": (
         *ENDING_TEXT_KEYS,
         *ENDING_CHOICE_KEYS,
         *ENDING_TIP_KEYS,
         *ENDING_REVIEW_KEYS,
         *ENDING_MOPED_KEYS,
+        *ENDING_RETRO_KEYS,
     ),
     # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
     "belongings": tuple(BELONGINGS_PLACEHOLDERS),
@@ -2615,6 +2627,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *ENDING_TIP_KEYS,
             *ENDING_REVIEW_KEYS,
             *ENDING_MOPED_KEYS,
+            *ENDING_RETRO_KEYS,
         )
     },
     **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},

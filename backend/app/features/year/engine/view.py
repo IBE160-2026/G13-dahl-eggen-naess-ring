@@ -26,7 +26,9 @@ the ledger's `year_totals` with the month it counts from when an earlier month i
 the month it opens has come (`opens_at`, Story 5.3: the earlier of its month and its
 first offer month, as the teaser reads it); a row past its last month (`has_closed`, Story
 5.4: the experience after 56) leaves the list. A month's figures are in, out, tax, interest
-earned and interest charged, each raw and as a signed text from `format_signed_kroner`.
+earned and interest charged, each raw and as a signed text (`signed`: from
+`format_signed_kroner`, but «0 kr» with no «+» at 0, D3 in the Epic 4 retro); the year
+end's chips name their amount the same way.
 Out (the chart's «Ut» and the year end's «kr ut») is the flow classes `out` and `tax`,
 since in is the gross wage; `tax` is also given on its own.
 After month 60 the life is completed and month 60 is closed, so everything is game year 5.
@@ -311,8 +313,14 @@ def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = Non
     return render(library.text(YEAR_END_TEXTS, key).text, params or {})
 
 
+def signed(amount: int) -> str:
+    """A flow with its sign, and «0 kr» at 0: nothing came in or went out, so no «+0 kr»
+    (D3 in the Epic 4 retro, #291)."""
+    return format_signed_kroner(amount) if amount else format_kroner(amount)
+
+
 def _chip(library: LibraryVersion, kind: YearChipKind, amount: int) -> YearChip:
-    text = _text(library, f"chip.{kind}", {"amount": format_kroner(amount)})
+    text = _text(library, f"chip.{kind}", {"amount": signed(amount)})
     return YearChip(kind=kind, amount=amount, text=text)
 
 
@@ -323,7 +331,7 @@ LIFE_AGES = 5
 
 
 def _figure(amount: int) -> YearFigure:
-    return YearFigure(amount=amount, text=format_signed_kroner(amount))
+    return YearFigure(amount=amount, text=signed(amount))
 
 
 def money_out(totals: dict[str, dict[str, int]]) -> int:

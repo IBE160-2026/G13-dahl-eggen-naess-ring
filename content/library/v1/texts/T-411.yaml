@@ -1,6 +1,6 @@
 # Surface 25, the ending: the «if you had chosen differently» line when the compared
 # option kept more money (FR-39): the engine writes the option and the amount, grown
-# with savings interest to 20. (Story 4.5.) A draft the group may polish.
+# with savings interest to 20. (Story 4.5.) Approved by the group in the Epic 4 retro (D3, #291).
 id: T-411
 version: 1
 kind: ending

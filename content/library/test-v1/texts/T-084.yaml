@@ -1,7 +1,8 @@
-# Surface 23, the year end (Story 4.1): the interest earned this year, shown only when above 0. A draft the group may polish.
+# Surface 23, the year end (Story 4.1): the interest earned this year, shown only when above 0; the
+# engine signs the amount (D3 in the Epic 4 retro). A draft the group may polish.
 id: T-084
 version: 1
 kind: year_end
 key: chip.interest
 placeholders: [amount]
-text: "+{amount} i rente"
+text: "{amount} i rente"
