@@ -51,6 +51,10 @@
 // composed here. Its title is its heading and its key holds the month, so the answer moves
 // focus to the hub's h1.
 //
+// Story 7.4: the event gate gets family's answers under the option asked about
+// (`familyNotesFor`, from `credit`'s part), and a result gets family's line for money taken
+// with the card's lines (`cardOutcomesFor`).
+//
 // Story 4.4: a completed life shows the ending (surface 25), a full-screen gate right after
 // the start screens: no tabs, its title is its heading and its key is `ending`, so the
 // completing continue moves focus to its h1 and announces the heading. After the ending a
@@ -73,7 +77,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CardWarning } from "@/features/credit/CardWarning";
-import { cardOutcomesFor } from "@/features/credit/results";
+import { cardOutcomesFor, familyNotesFor } from "@/features/credit/results";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
@@ -296,6 +300,8 @@ export function HjemStatus() {
             event={monthEvent}
             room={view.room}
             earlier={earlierForEvent(view, monthEvent.event_id)}
+            notes={familyNotesFor(view, monthEvent.event_id)}
+            notesAfter={(now) => familyNotesFor(now, monthEvent.event_id)}
             {...state}
           />
         ) : gate === "event" && cardWarning ? (

@@ -1,0 +1,7 @@
+# Surface 17: paying the family loan off early, with no fee (FR-45). (Story 7.4.) A draft the group may polish.
+id: T-551
+version: 1
+kind: credit
+key: loan.payoff
+placeholders: []
+text: "Betal ned lånet"

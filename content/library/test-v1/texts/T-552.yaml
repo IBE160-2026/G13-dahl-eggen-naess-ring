@@ -1,0 +1,7 @@
+# The month summary's row: the family-loan instalment paid this month (rule 4). (Story 7.4.) A draft the group may polish.
+id: T-552
+version: 1
+kind: credit
+key: summary.instalment
+placeholders: []
+text: "Avdrag til mamma"

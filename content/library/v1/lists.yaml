@@ -130,6 +130,10 @@ effect_kinds:
   # Story 8.2: `{kind: licence, licence: moped}`, the moped licence item's effect. It sets
   # no flag itself: `belongings` stores the licence, and `has_moped_licence` follows.
   - {kind: licence, owner: belongings}
+  # Story 7.4: `{kind: family_help, amount, months}`, asking family for help (FR-27). The
+  # option is answered by `ask_family`; family's drawn answer decides whether it is the
+  # month's choice.
+  - {kind: family_help, owner: credit}
 
 # The room's layers, one per belonging (FR-34, Story 8.1), at most six, in the order
 # the room's text alternative names them. Each layer's states are in `room/`, and the

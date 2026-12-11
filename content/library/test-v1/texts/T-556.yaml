@@ -1,0 +1,7 @@
+# Surface 17: a family-loan instalment or an early payoff (rule 4, FR-45). (Story 7.4.) A draft the group may polish.
+id: T-556
+version: 1
+kind: money
+key: entry.to_family
+placeholders: []
+text: "Betalt tilbake til mamma"

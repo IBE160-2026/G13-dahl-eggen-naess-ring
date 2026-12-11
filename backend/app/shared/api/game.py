@@ -106,7 +106,8 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "`request_pending`: an hours request or offer is already open; "
             "`offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra "
             "shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage "
-            "in each of the last three months; `no_card`: there is no card.",
+            "in each of the last three months; `no_card`: there is no card; "
+            "`no_family_loan`: there is no family loan.",
         },
         422: {
             "model": error_type,

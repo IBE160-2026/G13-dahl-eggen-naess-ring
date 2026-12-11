@@ -27,6 +27,7 @@ section year order=60 owner=year
 section belongings order=70 owner=belongings
 action answer_card_warning owner=credit app.features.credit.engine.warning.apply_answer_card_warning
 action answer_work_offer owner=work starts_next_month app.features.work.engine.offers.apply_answer_work_offer
+action ask_family owner=credit app.features.credit.engine.family.apply_ask_family
 action ask_hours owner=work starts_next_month app.features.work.engine.offers.apply_ask_hours
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
@@ -38,6 +39,7 @@ action end_extra_shifts owner=work starts_next_month app.features.work.engine.of
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
+action pay_family_loan owner=credit app.features.credit.engine.family.apply_pay_family_loan
 action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
 action place_shift owner=work plan_action app.features.work.engine.shifts.apply_place_shift
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
@@ -84,6 +86,8 @@ fact has_card order=100 owner=credit
 fact card_minimum_missed_months order=101 owner=credit
 fact card_use_on order=102 owner=credit
 fact card_limit order=103 owner=credit
+fact has_family_loan order=104 owner=credit
+fact family_instalment_postponed order=105 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
@@ -109,6 +113,7 @@ on_action order=10 owner=playtest app.features.playtest.records.on_action
 extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
 effect_handler extra_shifts owner=work ExtraShiftsParams
+effect_handler family_help owner=credit FamilyHelpParams
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
 effect_handler licence owner=belongings LicenceParams
@@ -130,6 +135,7 @@ month open slot unexpected_expense
 month_step unexpected_expense order=10 owner=money app.features.money.engine.unexpected.apply_unexpected_expense
 month open slot debt
 month_step debt order=10 owner=credit app.features.credit.engine.bill.apply_card_bill
+month_step debt order=20 owner=credit app.features.credit.engine.family.apply_family_instalment
 month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
 month_step savings_interest order=20 owner=money app.features.money.engine.bsu.apply_bsu_interest
@@ -169,6 +175,8 @@ row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row hub_summary order=40 owner=work app.features.work.engine.plan_view.build_evenings_row
 row hub_summary order=100 owner=credit app.features.credit.engine.view.build_declined_row
+row hub_summary order=101 owner=credit app.features.credit.engine.view.build_instalment_row
+row hub_summary order=102 owner=credit app.features.credit.engine.view.build_postponed_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow
