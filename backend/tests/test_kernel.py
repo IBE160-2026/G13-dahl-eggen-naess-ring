@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
+from app.features.credit.engine.section import Card, CardPayment, CreditSection
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
 from app.features.work.engine.section import (
@@ -195,6 +196,11 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         {"type": "answer_work_offer", "offer": "hours", "answer": "yes"},
     ),
     "end_extra_shifts": ([LOOK, PC, TAKE_PART_TIME], {"type": "end_extra_shifts"}),
+    # Story 7.1: the card in month 37 with a steady wage, and a payment change and an
+    # extra payment on a card that owes 1 000 kr (`PREPARED_STATE`).
+    "take_card": ([LOOK, PC], {"type": "take_card", "payment": {"mode": "full"}}),
+    "set_card_payment": ([LOOK, PC], {"type": "set_card_payment", "payment": {"mode": "minimum"}}),
+    "pay_card": ([LOOK, PC], {"type": "pay_card", "amount": 100}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -244,6 +250,31 @@ PREPARED_CONTENT = {
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 
 
+def _card_month(state: BaseModel, *, card: bool) -> BaseModel:
+    """Month 37 with a wage in months 35-37 (a steady wage, rule 8), 5 000 kr on the
+    current account, and with `card` a card taken in month 37 that owes 1 000 kr."""
+    core = section(state, GameCore)
+    state = with_section(state, core.model_copy(update={"current_month": 37}))
+    wages = tuple(WageRecord(month=m, amount=8000) for m in (35, 36, 37))
+    state = with_section(state, WorkSection(wages=wages))
+    book = section(state, LedgerSection)
+    current = Balance(amount=5000, parts={"system:wage": 5000})
+    owed = Balance(amount=1000, parts={"system:card_interest": 1000}) if card else Balance()
+    state = with_section(state, book.model_copy(update={"current": current, "card": owed}))
+    if card:
+        taken = Card(taken_month=37, limit=10000, payment=CardPayment(mode="full"), choice_seq=1)
+        state = with_section(state, CreditSection(card=taken))
+    return state
+
+
+# The state a member needs after the earlier actions (Story 7.1).
+PREPARED_STATE = {
+    "take_card": lambda state: _card_month(state, card=False),
+    "set_card_payment": lambda state: _card_month(state, card=True),
+    "pay_card": lambda state: _card_month(state, card=True),
+}
+
+
 def _started(kernel: Kernel, content: ContentSet) -> BaseModel:
     state = new_state(
         kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
@@ -278,6 +309,8 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             state = with_section(state, core.model_copy(update={"current_month": month}))
         if registration.type in PREPARED_WORK:
             state = _with_work(state, **PREPARED_WORK[registration.type])
+        if registration.type in PREPARED_STATE:
+            state = PREPARED_STATE[registration.type](state)
         action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],
@@ -295,8 +328,9 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
 def test_every_effect_handler_writes_only_its_owners_section() -> None:
     """Every effect of the fixtures' regular events, one after another, on a state past
     the gift: each kind's `apply` writes only its owner's section (AD-21). Story 6.6's
-    `extra_shifts` is in no fixture event (Epic 8's content uses it): it runs last, with a
-    part-time job held."""
+    `extra_shifts` is in no fixture event (Epic 8's content uses it): it runs with a
+    part-time job held. Story 8.2's `licence` is only an open option's effect in v1 (the
+    fixtures have no moped licence item), so it is added as v1's item writes it."""
     kernel = build_kernel()
     content = content_set()
     library = content.libraries["v1"]
@@ -315,6 +349,7 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         state,
         jobs=(Job(option="part_time_job", weekly_hours=Decimal(10), start_month=1, choice_seq=1),),
     )
+    refs.append(EffectRef.model_validate({"kind": "licence", "licence": "moped"}))
     assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
     ctx = KernelContext(
         content=library,

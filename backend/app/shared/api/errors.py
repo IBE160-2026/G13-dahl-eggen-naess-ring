@@ -9,6 +9,8 @@ the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_
 everyday cost stop's `409 cost_not_running` and `cost_bound`, the job's `409 job_held`
 and `no_job`, and the hours and extra shifts' `409 request_pending`, `offer_not_open` and
 `no_extra_shifts`) and is null otherwise;
+and `no_job`, and the card's `409 card_held`, `no_steady_wage` and `no_card` and `422
+amount_not_in_steps`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -61,6 +63,10 @@ class ErrorCode(StrEnum):
     request_pending = "request_pending"
     offer_not_open = "offer_not_open"
     no_extra_shifts = "no_extra_shifts"
+    card_held = "card_held"
+    no_steady_wage = "no_steady_wage"
+    no_card = "no_card"
+    amount_not_in_steps = "amount_not_in_steps"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -125,6 +131,11 @@ MESSAGES: dict[ErrorCode, str] = {
     ),
     ErrorCode.offer_not_open: "Tilbudet er ikke åpent nå.",
     ErrorCode.no_extra_shifts: "Du har ingen ekstravakter som kan avsluttes.",
+    # Story 7.1 (rule 5, FR-26): the card. The steps refusal shows at the amount field.
+    ErrorCode.card_held: "Du har allerede fått et kredittkort.",
+    ErrorCode.no_steady_wage: "Du trenger fast lønn de siste tre månedene for å få kredittkort.",
+    ErrorCode.no_card: "Du har ikke kredittkort.",
+    ErrorCode.amount_not_in_steps: "Velg et beløp i hele hundrelapper.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.

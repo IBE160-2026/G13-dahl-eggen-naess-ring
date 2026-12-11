@@ -1,0 +1,7 @@
+# «Hvorfor?»: the short label of a share held by an extra card payment. (Story 7.1.) A draft the group may polish.
+id: T-514
+version: 1
+kind: explain
+key: share.card_payment
+placeholders: []
+text: "Ekstra på kortet"

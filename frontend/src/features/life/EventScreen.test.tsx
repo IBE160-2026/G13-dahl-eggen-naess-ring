@@ -46,6 +46,7 @@ function show(
     pendingAction?: PendingAction | null;
     offline?: boolean;
     chrome?: string | null;
+    earlier?: { label: string; text: string } | null;
   } = {},
 ) {
   const view = props.view ?? EVENT_VIEW;
@@ -58,12 +59,28 @@ function show(
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}
         chrome={props.chrome ?? null}
+        earlier={props.earlier ?? null}
       />
     </>,
   );
 }
 
 describe("the event screen", () => {
+  it("shows «Tidligere valg» under the event's text for a follow-up (Story 9.2)", () => {
+    const earlier = { label: "Tidligere valg", text: "Du valgte «Låne Jonas pengene» i mai." };
+    const { container } = show({ earlier });
+    const note = container.querySelector("[data-note='past-choice']")!;
+    expect(note.textContent).toBe("Tidligere valg: Du valgte «Låne Jonas pengene» i mai.");
+    const text = screen.getByText(EVENT.text);
+    expect(text.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.closest("[aria-live]")).toBeNull();
+  });
+
+  it("shows no note for an event that isn't a follow-up", () => {
+    const { container } = show();
+    expect(container.querySelector("[data-note='past-choice']")).toBeNull();
+  });
+
   it("shows the dimmed mirror, the heading, the text and the four facts from the view", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeVisible();

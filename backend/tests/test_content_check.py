@@ -6,15 +6,18 @@ is a property of library v1, so the content check, not a worked example, asserts
 """
 
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
 from app import cli
 from app.features.life.engine.gift import eligible_gift_options
+from app.shared.content.check import EffectHandlers
 from app.shared.content.check_runner import GAME_AGES, OFFER_GATE, run_content_check, year_gate
 from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.engine.content_model import ContentIdMissing, OfferArrival
+from app.shared.engine.content_model import ContentIdMissing, EffectParams, OfferArrival
+from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import UNLOCK_TABLE, WORK_VALUES, expected_gift_options
 from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
 
@@ -238,9 +241,10 @@ def test_repo_content_passes_the_content_check() -> None:
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
     # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
     # and full-time jobs' (M-020, M-021, with their items), Story 6.4 the summer job's
-    # (M-022): 4 of 8 rows have one. test-v1 has none (its seeds stay).
+    # (M-022), Story 7.1 the card's (M-070) and Story 8.2 the moped licence's (M-080):
+    # 6 of 8 rows have one. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (4, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (6, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
     # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
     # it may be pushed to (no note), and the notes report the LK20 aims without failing.
@@ -545,6 +549,68 @@ def test_an_open_options_effects_are_typed_and_change_only_content_flags(tree: T
     ]
 
 
+class _DerivedParams(EffectParams):
+    """A typed belonging effect as a slice writes one (Story 8.2): content names `x`; the
+    derived flags its handler changes are code, named by `derived_flags_changed()`."""
+
+    x: int = 0
+
+    def derived_flags_changed(self) -> frozenset[str]:
+        return frozenset({"has_moped_licence", "lent_money", "has_mopd_licence"})
+
+
+def _with_derived_kind(tree: Tree) -> EffectHandlers:
+    """The real handlers, and `derived` owned by `belongings`, listed in `lists.yaml` with
+    the derived flag `has_moped_licence`."""
+    tree.library["lists"]["flags"].append({"name": "has_moped_licence", "derived": True})
+    tree.library["lists"]["effect_kinds"].append({"kind": "derived", "owner": "belongings"})
+    handler = EffectHandler(
+        "derived", "belongings", _DerivedParams, lambda *a: True, lambda *a: a[0]
+    )
+    return MappingProxyType({**EFFECTS, "derived": handler})
+
+
+def test_derived_flags_changed_names_only_derived_flags(tree: Tree) -> None:
+    """Story 8.2: each flag an effect's `derived_flags_changed()` names must be a derived flag
+    in `lists.yaml`, in an event's options and an open option's effects alike, so a typo in
+    code fails the check as a content typo does. The derived one passes."""
+    effects = _with_derived_kind(tree)
+    tree.library["events"]["E-001"]["options"][1]["effects"] = [{"kind": "derived"}]
+    tree.library["options"] = open_options("moped_licence")
+    tree.library["options"]["moped_licence"]["effects"] = [{"kind": "derived", "x": 1}]
+    assert collect_content(tree.write(), effects).errors == [
+        "library/v1/events/E-001.yaml: options[1].effects[0].derived_flags_changed: "
+        "'has_mopd_licence' isn't a flag in lists.yaml",
+        "library/v1/events/E-001.yaml: options[1].effects[0].derived_flags_changed: "
+        "'lent_money' isn't a derived flag; derived_flags_changed() names only the derived "
+        "flags its handler changes (AD-16)",
+        "library/v1/options/moped_licence.yaml: effects[0].derived_flags_changed: "
+        "'has_mopd_licence' isn't a flag in lists.yaml",
+        "library/v1/options/moped_licence.yaml: effects[0].derived_flags_changed: "
+        "'lent_money' isn't a derived flag; derived_flags_changed() names only the derived "
+        "flags its handler changes (AD-16)",
+    ]
+
+
+def test_the_licence_effect_passes_the_check_but_content_still_cant_set_its_flag(
+    tree: Tree,
+) -> None:
+    """Story 8.2: `{kind: licence, licence: moped}` changes `has_moped_licence` through its
+    handler, which the check allows; `flag_set` on it is still refused (AD-16)."""
+    tree.library["lists"]["flags"].append({"name": "has_moped_licence", "derived": True})
+    tree.library["lists"]["effect_kinds"].append({"kind": "licence", "owner": "belongings"})
+    tree.library["options"] = open_options("moped_licence")
+    tree.library["options"]["moped_licence"]["effects"] = [{"kind": "licence", "licence": "moped"}]
+    assert _option_errors(tree) == []
+    tree.library["options"]["moped_licence"]["effects"] = [
+        {"kind": "flag_set", "flag": "has_moped_licence", "text": "Du har lappen."}
+    ]
+    assert _option_errors(tree) == [
+        "library/v1/options/moped_licence.yaml: effects[0].flag: 'has_moped_licence' is a "
+        "derived flag; content may require or block it, never set or clear it (AD-16)",
+    ]
+
+
 def test_an_open_options_effects_cant_pay_or_cost_money(tree: Tree) -> None:
     """The price is the FR-18 row's: an effect that pays or costs at the pick is refused, so
     the view's status and the action's payment can't disagree."""
@@ -596,10 +662,42 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     neither, only the option statuses' texts. Story 6.3 adds the part-time and full-time
     jobs' items, held by `has_job` and `has_full_time_job` with their own held line. Story
     6.4 adds the summer job's, held by `has_summer_job` until its July is paid, and its offer
-    M-022 with no blocking flag, so it arrives even when the cap is full (FR-55)."""
+    M-022 with no blocking flag, so it arrives even when the cap is full (FR-55). Story 8.2
+    adds the moped licence, once, held by `has_moped_licence`, with the effect `licence`
+    and its offer M-080 from Mamma, blocked once the licence is held."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
-    assert sorted(v1.options) == ["experience", "full_time_job", "part_time_job", "summer_job"]
+    assert sorted(v1.options) == [
+        "credit_card",
+        "experience",
+        "full_time_job",
+        "moped_licence",
+        "part_time_job",
+        "summer_job",
+    ]
+    # Story 7.1: the card, one per playthrough and held by `has_card`; its offer M-070 from
+    # the bank, blocked once a card is held.
+    card = v1.option("credit_card")
+    assert (card.rule, card.held_flag) == ("one_card", "has_card")
+    card_offer = v1.message("M-070")
+    assert (card_offer.kind, card_offer.sender) == ("offer", "bank")
+    assert card_offer.arrival == OfferArrival(
+        type="offer", option="credit_card", blocks_flags=["has_card"]
+    )
+    licence = v1.option("moped_licence")
+    assert (licence.rule, licence.held_flag, licence.name) == (
+        "once",
+        "has_moped_licence",
+        "Mopedlappen",
+    )
+    assert [
+        (ref.kind, ref.typed and ref.typed.derived_flags_changed()) for ref in licence.effects
+    ] == [("licence", frozenset({"has_moped_licence"}))]
+    licence_offer = v1.message("M-080")
+    assert (licence_offer.kind, licence_offer.sender) == ("offer", "family")
+    assert licence_offer.arrival == OfferArrival(
+        type="offer", option="moped_licence", blocks_flags=["has_moped_licence"]
+    )
     summer = v1.option("summer_job")
     assert (summer.rule, summer.held_flag, summer.held) == (
         "one_at_a_time",

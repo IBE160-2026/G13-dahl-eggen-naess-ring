@@ -144,13 +144,31 @@ def _check(state: Any) -> GoalResult:
 # --- the measures ----------------------------------------------------------------------------
 
 
-def test_the_measures_read_balances_and_debt_is_0_until_epic_7() -> None:
+def test_the_measures_read_balances_and_debt_is_0_with_no_card() -> None:
     state = _money(_started(), current=1_000, savings=2_000, bsu=7_000)
     assert debt(state) == 0
     assert available_money(state) == 3_000
     # BSU counts in net savings (matrix «BSU counts»), not in available money.
     assert net_savings(state) == 10_000
     assert _progress(state).measure == 10_000
+
+
+def _owing(state: Any, amount: int) -> Any:
+    book = section(state, LedgerSection)
+    card = Balance(amount=amount, parts={"system:card_interest": amount})
+    return with_section(state, book.model_copy(update={"card": card}))
+
+
+def test_the_card_is_debt_and_keeps_debt_free_from_being_reached() -> None:
+    """Story 7.1: what the card owes is debt (rule 13), so it lowers available money and
+    net savings, and debt free isn't reached while the card owes anything."""
+    state = _owing(_money(_started("debt_free"), current=40_000, savings=2_000), 3_000)
+    assert debt(state) == 3_000
+    assert available_money(state) == 39_000
+    assert net_savings(state) == 39_000
+    result = _check(state)
+    assert (result.debt, result.reached) == (3_000, False)
+    assert _check(_owing(state, 0)).reached is True
 
 
 def test_a_negative_current_account_counts_as_it_is() -> None:

@@ -37,6 +37,7 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    CREDIT_TEXT_KEYS,
     ENDING_RULE_ROWS,
     ENDING_TIP_KEYS,
     EXPLAIN_SHARE_KEYS,
@@ -83,8 +84,15 @@ PRICES: dict[str, int] = {
     "price_gaming_pc": 18495,
 }
 
-# The licence prices the FR-18 table cites, as in config v1 (Story 4.1).
-LICENCE_PRICES: dict[str, int] = {"price_moped_licence": 12000, "price_car_licence": 32500}
+# The licence prices the FR-18 table cites, as in config v1 (Story 4.1), and the moped
+# licence's three parts, which must add up to its price (Story 8.2).
+LICENCE_PRICES: dict[str, int] = {
+    "price_moped_licence": 12000,
+    "price_car_licence": 32500,
+    "price_moped_licence_lessons": 5400,
+    "price_moped_licence_course": 5400,
+    "price_moped_licence_fees": 1200,
+}
 
 # The basic activities' prices, as in config v1 (Story 6.1).
 ACTIVITY_PRICES: dict[str, int] = {
@@ -376,6 +384,11 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
 ]
 
 # (kind, key, text) of the ending (surface 25, Story 4.4), test wording.
+# The card's texts (Story 7.1): no placeholders, every figure is a view field.
+CREDIT_TEXTS: list[tuple[str, str, str]] = [
+    ("credit", key, f"Kort {key}") for key in CREDIT_TEXT_KEYS
+]
+
 ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "heading.loss", "Tap"),
     ("ending", "heading.real_win", "Ekte seier"),
@@ -427,6 +440,8 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "account.current", "Bruk"),
     ("explain", "account.savings", "Spar"),
     ("explain", "wellbeing", "Valget endret trivselen."),
+    ("explain", "earlier.label", "Tidligere valg"),
+    ("explain", "earlier", "Du valgte «{option}» i {month}."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS
@@ -982,6 +997,12 @@ WORK_VALUES: dict[str, Any] = {
     "extra_shift_hours": "4",
     "extra_shift_months": 3,
     "extra_shift_chance": "0.5",
+    # The credit card (Story 7.1, rule 5), as in config v1.
+    "card_limit": 10000,
+    "card_interest_rate": "0.226",
+    "card_minimum_rate": "0.035",
+    "card_minimum_floor": 300,
+    "card_fixed_step": 100,
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",
@@ -1071,6 +1092,7 @@ def library(
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
+    rows += CREDIT_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

@@ -1,5 +1,6 @@
 slice account
 slice belongings
+slice credit
 slice explain
 slice life
 slice money
@@ -21,7 +22,9 @@ section follow_ups order=10 owner=kernel
 section life order=20 owner=life
 section money order=30 owner=money
 section work order=40 owner=work
+section credit order=50 owner=credit
 section year order=60 owner=year
+section belongings order=70 owner=belongings
 action answer_work_offer owner=work starts_next_month app.features.work.engine.offers.apply_answer_work_offer
 action ask_hours owner=work starts_next_month app.features.work.engine.offers.apply_ask_hours
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
@@ -32,13 +35,16 @@ action end_early owner=kernel
 action end_extra_shifts owner=work starts_next_month app.features.work.engine.offers.apply_end_extra_shifts
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
+action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
 action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
 action remove_activity owner=work plan_action app.features.work.engine.plan.apply_remove_activity
 action repeat_plan owner=work plan_action app.features.work.engine.plan.apply_repeat_plan
+action set_card_payment owner=credit starts_next_month app.features.credit.engine.card.apply_set_card_payment
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
+action take_card owner=credit app.features.credit.engine.card.apply_take_card
 action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
 action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
@@ -66,8 +72,12 @@ fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
 fact has_summer_job order=72 owner=work
 fact ending order=80 owner=year
+fact has_moped_licence order=90 owner=belongings
+fact has_card order=100 owner=credit
+fact card_minimum_missed_months order=101 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
+view_part credit owner=credit CreditPart
 view_part event owner=life EventPart
 view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
@@ -91,6 +101,7 @@ cli_command playtest owner=playtest
 effect_handler extra_shifts owner=work ExtraShiftsParams
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
+effect_handler licence owner=belongings LicenceParams
 effect_handler money owner=life MoneyParams
 effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
@@ -106,6 +117,7 @@ month_step everyday_costs order=20 owner=money app.features.money.engine.spendin
 month open slot unexpected_expense
 month_step unexpected_expense order=10 owner=money app.features.money.engine.unexpected.apply_unexpected_expense
 month open slot debt
+month_step debt order=10 owner=credit app.features.credit.engine.bill.apply_card_bill
 month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
 month_step savings_interest order=20 owner=money app.features.money.engine.bsu.apply_bsu_interest
@@ -153,6 +165,7 @@ row recap.facts order=10 owner=year app.features.year.engine.view.build_where_ro
 row recap.facts order=20 owner=year app.features.year.engine.view.build_current_row
 row recap.facts order=30 owner=phone app.features.phone.engine.view.build_messages_row
 row recap.facts order=40 owner=work app.features.work.engine.plan_view.build_plan_row
+seed_scenario nesten-18 owner=credit
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life

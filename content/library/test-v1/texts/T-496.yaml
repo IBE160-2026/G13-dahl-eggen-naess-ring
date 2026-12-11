@@ -1,0 +1,6 @@
+# The card panel's row: how long and how much interest if only the minimum is paid (FR-26). (Story 7.1.) A draft the group may polish.
+id: T-496
+version: 1
+kind: credit
+key: row.minimum_cost
+text: "Betaler du bare det minste"

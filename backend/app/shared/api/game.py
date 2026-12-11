@@ -105,13 +105,14 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "is already held; `no_job`: there is no job to quit or ask for hours in; "
             "`request_pending`: an hours request or offer is already open; "
             "`offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra "
-            "shifts to end.",
+            "shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage "
+            "in each of the last three months; `no_card`: there is no card.",
         },
         422: {
             "model": error_type,
             "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, "
             "or a money action's amount: `amount_not_whole`, `amount_not_positive`, "
-            "`amount_out_of_range`, `bsu_cap_used`.",
+            "`amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`.",
         },
         500: {
             "model": error_type,

@@ -1,4 +1,5 @@
-"""The `explain` slice's view part (FR-36, FR-38, AD-9, AD-13, Story 9.1): «Hvorfor?». Pure.
+"""The `explain` slice's view part (FR-36, FR-37, FR-38, AD-9, AD-13): «Hvorfor?» (Story 9.1)
+and «Tidligere valg» (Story 9.2). Pure.
 
 `explain` carries one explanation for every result and every bank entry of the open
 month, keyed by the result's id and the entry's `ledger.entry_id`, so the frontend only
@@ -34,16 +35,29 @@ event's option is; the record's `event_version` isn't checked; Story 6.3: a job 
 item, the after-school part-time job, by its teaser name), or an applied activity
 (Story 6.2 records them: the activity's name, else its kind's name, else its id). The
 part is null with no playthrough. The BSU comparison line is not built (it is on the cut list).
+
+«Tidligere valg» (FR-37, UX-DR15, Story 9.2) is a note, a label (`earlier.label`) and one
+sentence (`earlier`: «Du valgte «{option}» i {month}.», `option` and `month` as above),
+on a result, a bank entry or the event gate whose effect traces back to an earlier
+choice (`earlier_record`): a choice record from a month before the open month, or, for
+a choice this month that answers a boomerang follow-up that arrived this month (Story
+5.5), the opener's record, which the stored `follow_ups` item names by its event and the
+month it was opened in. A bank entry traces back only through its own `choice:<seq>`
+cause: a `system:` cause, interest among them, gets no note (its shares are «Hvorfor?»'s).
+The event gate's note (`event`, set while `pending` is `event`) names the opener of the
+month's event when that event is a follow-up that arrived this month. A note names only a
+record that exists, so with no opener record there is none (F10).
 `explain` imports only `app.shared`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, model_validator
 
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.context import ViewContext
+from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
 from app.shared.engine.ledger import (
     CHOICE,
@@ -54,6 +68,7 @@ from app.shared.engine.ledger import (
     entry_id,
 )
 from app.shared.engine.results import ResultEntry, ResultsSection
+from app.shared.engine.selection import open_event
 from app.shared.engine.state import section
 
 EXPLAIN_TEXTS = "explain"
@@ -79,30 +94,56 @@ class ExplainLine(BaseModel):
         return self
 
 
+class ExplainNote(BaseModel):
+    """«Tidligere valg» (Story 9.2, UX-DR15): the label and the sentence, apart, so a
+    screen reader reads «Tidligere valg: <sentence>»."""
+
+    # «Tidligere valg».
+    label: str
+    # «Du valgte «Låne Jonas pengene» i mai.»
+    text: str
+
+
 class ExplainResult(BaseModel):
-    """«Hvorfor?» on one result (surface 13)."""
+    """«Hvorfor?» on one result (surface 13), and its «Tidligere valg» note."""
 
     # The `ResultView.id` it belongs to.
     result_id: str
     lines: list[ExplainLine]
+    # Non-null when the result traces back to an earlier choice (a follow-up's answer).
+    earlier: ExplainNote | None
 
 
 class ExplainEntry(BaseModel):
-    """«Hvorfor?» on one bank entry (surface 17)."""
+    """«Hvorfor?» on one bank entry (surface 17), and its «Tidligere valg» note."""
 
     # The `EntryView.id` it belongs to (`ledger.entry_id`).
     entry_id: str
     lines: list[ExplainLine]
+    # Non-null when the entry's own `choice:<seq>` cause traces back to an earlier choice.
+    earlier: ExplainNote | None
+
+
+class ExplainEvent(BaseModel):
+    """The event gate's «Tidligere valg» note (surface 12, Story 9.2)."""
+
+    # The `EventPart.event_id` it belongs to: the month's event.
+    event_id: str
+    # Non-null when the month's event is a follow-up that arrived this month and its
+    # opener's record exists.
+    earlier: ExplainNote | None
 
 
 class ExplainPart(BaseModel):
-    """Every explanation of the open month (Story 9.1)."""
+    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."""
 
     # One per entry in the view's `results`, in the same order.
     results: list[ExplainResult]
     # One per ledger entry of the open month, oldest first (the bank lists them newest
     # first, by `entry_id`).
     entries: list[ExplainEntry]
+    # Set while `pending` is `event`, else null.
+    event: ExplainEvent | None
 
 
 def top_shares(shares: Mapping[str, int], n: int = TOP_SHARES) -> tuple[list[tuple[str, int]], int]:
@@ -130,6 +171,7 @@ class _Texts:
         records: Mapping[int, ChoiceRecord],
         nickname: str,
         month: int,
+        follow_ups: Sequence[ScheduledFollowUp] = (),
     ) -> None:
         self.library = library
         self.config = config
@@ -137,6 +179,10 @@ class _Texts:
         self.nickname = nickname
         # The open month, whose calendar year a choice's month is compared with.
         self.month = month
+        # The follow-ups that arrived in the open month (Story 5.5), by their event's id.
+        self.arrived = {
+            item.id: item for item in follow_ups if item.status == "arrived" and item.month == month
+        }
 
     def text(self, key: str, params: Mapping[str, str] | None = None) -> str:
         return render(self.library.text(EXPLAIN_TEXTS, key).text, params or {})
@@ -147,22 +193,66 @@ class _Texts:
         start_year = self.config.figures.start_year.value
         return format_month(month, open_month=self.month, start_year=start_year)
 
-    def choice(self, record: ChoiceRecord) -> str:
-        """«I januar valgte du «…».»: the choice's month and its option's text, or for an
-        open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
-        its teaser name (`name.<option>`)."""
+    def option_name(self, record: ChoiceRecord) -> str:
+        """The name of what was chosen: an event's option's text, an open option taken
+        (Story 5.4) by the item's name, a job with no item (Story 6.3) by its teaser name
+        (`name.<option>`), an applied activity by `activity_name`."""
         if record.kind == ACTIVITY_CHOICE:
-            text = self.activity_name(record)
-        elif record.kind == "option":
+            return self.activity_name(record)
+        if record.kind == "option":
             item = self.library.options.get(record.event_id)
             if item is not None:
-                text = item.name
-            else:
-                text = render(self.library.text(TEASER_TEXTS, f"name.{record.event_id}").text, {})
-        else:
-            option = self.library.event(record.event_id).options[record.option]
-            text = render(option.text, _Kept(nickname=self.nickname))
-        return self.text("choice", {"month": self.month_name(record.month), "option": text})
+                return item.name
+            return render(self.library.text(TEASER_TEXTS, f"name.{record.event_id}").text, {})
+        option = self.library.event(record.event_id).options[record.option]
+        return render(option.text, _Kept(nickname=self.nickname))
+
+    def choice(self, record: ChoiceRecord) -> str:
+        """«I januar valgte du «…».»: the choice's month and `option_name`."""
+        params = {"month": self.month_name(record.month), "option": self.option_name(record)}
+        return self.text("choice", params)
+
+    def opener(self, event_id: str) -> ChoiceRecord | None:
+        """The opener's record of the follow-up `event_id` when it arrived this month: the
+        event record the stored item names by its opener's id and the month it was opened
+        in; None when it didn't arrive this month or no such record exists."""
+        item = self.arrived.get(event_id)
+        if item is None:
+            return None
+        return next(
+            (
+                record
+                for record in self.records.values()
+                if record.kind == "event"
+                and record.event_id == item.opener
+                and record.month == item.opened
+            ),
+            None,
+        )
+
+    def earlier_record(self, record: ChoiceRecord) -> ChoiceRecord | None:
+        """The earlier choice `record` traces back to (Story 9.2): the record itself when
+        it is from a month before the open month; for an event choice this month that
+        answers a follow-up that arrived this month, the opener's record; else None."""
+        if record.month < self.month:
+            return record
+        if record.kind == "event" and record.month == self.month:
+            return self.opener(record.event_id)
+        return None
+
+    def note(self, record: ChoiceRecord | None) -> ExplainNote | None:
+        """«Tidligere valg: Du valgte «…» i mars.» for the earlier choice `record`."""
+        if record is None:
+            return None
+        params = {"month": self.month_name(record.month), "option": self.option_name(record)}
+        return ExplainNote(text=self.text("earlier", params), label=self.text("earlier.label"))
+
+    def cause_note(self, cause: str) -> ExplainNote | None:
+        """The note of an entry with `cause`: only a `choice:<seq>` traces back."""
+        kind, rest = self._parts(cause)
+        if kind != CHOICE:
+            return None
+        return self.note(self.earlier_record(self.records[int(rest)]))
 
     def activity_name(self, record: ChoiceRecord) -> str:
         """An applied activity (Story 6.2 records them): the activity's name from the
@@ -246,6 +336,16 @@ def explain_entry(entry: LedgerEntry, texts: _Texts) -> list[ExplainLine]:
     return lines
 
 
+def explain_event(vctx: ViewContext, texts: _Texts) -> ExplainEvent | None:
+    """The event gate's note, while `pending` is `event` (the gate shows only then)."""
+    if vctx.pending != "event" or vctx.state is None:
+        return None
+    stored = open_event(vctx.state)
+    if stored is None:
+        return None
+    return ExplainEvent(event_id=stored.id, earlier=texts.note(texts.opener(stored.id)))
+
+
 def build_explain(vctx: ViewContext) -> ExplainPart | None:
     """Null with no playthrough."""
     state, library, config = vctx.state, vctx.content, vctx.config
@@ -253,14 +353,24 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
         return None
     records = {record.seq: record for record in section(state, ChoicesSection).records}
     book = section(state, LedgerSection)
-    texts = _Texts(library, config, records, vctx.nickname, book.month)
+    follow_ups = section(state, FollowUpsSection).items
+    texts = _Texts(library, config, records, vctx.nickname, book.month, follow_ups)
     return ExplainPart(
         results=[
-            ExplainResult(result_id=entry.id, lines=explain_result(entry, texts))
+            ExplainResult(
+                result_id=entry.id,
+                lines=explain_result(entry, texts),
+                earlier=texts.note(texts.earlier_record(texts.records[entry.choice])),
+            )
             for entry in section(state, ResultsSection).entries
         ],
         entries=[
-            ExplainEntry(entry_id=entry_id(book.month, index), lines=explain_entry(entry, texts))
+            ExplainEntry(
+                entry_id=entry_id(book.month, index),
+                lines=explain_entry(entry, texts),
+                earlier=texts.cause_note(entry.cause),
+            )
             for index, entry in enumerate(book.entries)
         ],
+        event=explain_event(vctx, texts),
     )

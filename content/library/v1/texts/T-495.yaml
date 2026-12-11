@@ -1,0 +1,6 @@
+# The card panel's row: this month's interest in kroner. (Story 7.1.) A draft the group may polish.
+id: T-495
+version: 1
+kind: credit
+key: row.interest
+text: "Rente denne måneden"

@@ -1,7 +1,7 @@
-"""«Hvorfor?» (FR-36, FR-38, Story 9.1) on the real kernel, played through the pipeline:
-the `explain` part has one explanation for every result and every bank row, under the
-same ids, and every choice it names is in the playthrough (F10). The slice's own matrix
-is `app/features/explain/tests/test_explain.py`.
+"""«Hvorfor?» (FR-36, FR-38, Story 9.1) and «Tidligere valg» (FR-37, Story 9.2) on the
+real kernel, played through the pipeline: the `explain` part has one explanation for every
+result and every bank row, under the same ids, and every choice it names is in the
+playthrough (F10). The slice's own matrix is `app/features/explain/tests/test_explain.py`.
 """
 
 import uuid
@@ -11,6 +11,7 @@ import pytest
 
 from app.features.explain.engine.view import _Texts, explain_entry
 from app.features.life.engine.avatar import AvatarChoiceAction
+from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.money.engine.transfer import TransferAction
 from app.features.work.engine.plan import PlaceActivityAction
@@ -27,7 +28,7 @@ from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.pipeline import apply, apply_plan
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.tests.engine_fixtures import content_set, with_event
 from tests.content_fixtures import EFFECTS
 
 SEED = 424242
@@ -194,3 +195,38 @@ def test_an_applied_activity_is_its_choice_and_last_months_evening_row(kernel: K
     shown = view(state, real, kernel, nickname="Ola", start_versions=("v1", "v1"))
     (row,) = [r for r in shown.hub.month_summary if r.id == "work.evenings"]
     assert (row.title, row.amount_text) == (f"Kveldene i {name}", f"−129{NBSP}kr")
+
+
+def _continue(kernel: Kernel, state: Any) -> Any:
+    version = section(state, GameCore).plan_version
+    action = ContinueAction(type="continue", plan_version=version)
+    return apply(state, action, content_set(), SEED, kernel)
+
+
+def test_a_monthly_cost_charged_the_month_after_its_choice_has_the_note(kernel: Kernel) -> None:
+    """Story 9.2: «Ta Premium» (139 kr a month) chosen in February is charged in March under
+    the choice's cause; that bank row has the «Tidligere valg» note naming February, the
+    choice's own result in February has none, and the bank's ids still match."""
+    state = _continue(kernel, _past_gift(kernel))
+    state = with_event(state, "E-001")
+    choose = EventChoiceAction(type="event_choice", option=0)
+    state = apply(state, choose, content_set(), SEED, kernel)
+    shown = _view(kernel, state)
+    assert [result.earlier for result in shown.explain.results] == [None]
+    assert all(entry.earlier is None for entry in shown.explain.entries)
+    (seq,) = [r.seq for r in section(state, ChoicesSection).records if r.event_id == "E-001"]
+
+    state = _continue(kernel, state)
+    assert section(state, GameCore).current_month == 3
+    assert cause_link_errors(state) == []
+    book = section(state, LedgerSection)
+    (index,) = [i for i, e in enumerate(book.entries) if e.cause == f"choice:{seq}"]
+    assert book.entries[index].amount == 139
+    shown = _view(kernel, state)
+    _ids_match(shown)
+    notes = {entry.entry_id: entry.earlier for entry in shown.explain.entries}
+    note = notes.pop(shown.explain.entries[index].entry_id)
+    assert note is not None
+    assert (note.label, note.text) == ("Tidligere valg", "Du valgte «Ta Premium» i februar.")
+    # Every other row of March (interest, the rules) has none.
+    assert all(note is None for note in notes.values())

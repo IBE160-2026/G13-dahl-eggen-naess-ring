@@ -18,6 +18,7 @@ import {
   envelope,
   withOption,
 } from "@/shared/test/fixtures/envelopes";
+import ciSiste from "@/shared/test/fixtures/views/ci-siste.json";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -113,6 +114,51 @@ describe("/mobil/[id], an offer's thread (Story 5.4)", () => {
     await waitFor(() =>
       expect(screen.getByText("Kjøpt.").closest("[tabindex='-1']")).toHaveFocus(),
     );
+  });
+});
+
+describe("/mobil/[id], the card offer's thread (Story 7.1)", () => {
+  type Credit = NonNullable<PlayerView["credit"]>;
+  // The engine's offer (ci-siste), unlocked as with a steady wage.
+  const OFFER = { ...(ciSiste as PlayerView).credit!.offer!, locked_reason: null };
+  const CARD_OPTION = {
+    ...EXPERIENCE.available,
+    option: "credit_card",
+    name: "Kredittkort",
+  } as typeof EXPERIENCE.available;
+  const withCredit = (credit: Credit): PlayerView => ({
+    ...withOption(HUB_VIEW, CARD_OPTION, []),
+    credit,
+  });
+
+  it("answers M-070 with the card offer, and «Ta kortet» sends take_card", async () => {
+    const user = userEvent.setup();
+    const before = withCredit({ offer: OFFER, card: null });
+    const after = {
+      ...withCredit({ offer: null, card: {} as NonNullable<Credit["card"]> }),
+      state_version: before.state_version + 1,
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(before) });
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(after) });
+    render(<PhoneStatus messageKey="m44-0" />);
+    expect(await screen.findByText(OFFER.teaching)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: OFFER.action_label }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: { type: "take_card", payment: { mode: "full" } },
+    });
+    await waitFor(() =>
+      expect(screen.getByText("Du har kredittkort.").closest("[tabindex='-1']")).toHaveFocus(),
+    );
+  });
+
+  it("says the offer isn't open before 18", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withCredit({ offer: null, card: null })),
+    });
+    render(<PhoneStatus messageKey="m44-0" />);
+    expect(await screen.findByText("Tilbudet er ikke åpent nå.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: OFFER.action_label })).toBeNull();
   });
 });
 
