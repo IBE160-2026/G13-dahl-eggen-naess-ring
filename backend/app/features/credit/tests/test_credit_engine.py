@@ -545,6 +545,9 @@ def test_the_view_locks_the_payment_choice_in_month_60_and_in_the_setup() -> Non
     setup = _view(_with_card(_started(37, current=5000, gift_done=False), 3000, MINIMUM)).card
     assert setup.payment_locked_reason == LOCKED_SETUP
     assert setup.extra.locked_reason == LOCKED_SETUP
+    # «Bruk kortet» has the turn lock only (Story 7.2): open in month 60, locked in setup.
+    assert last.use.locked_reason is None
+    assert setup.use.locked_reason == LOCKED_SETUP
     assert _view(_started(37, gift_done=False)).offer.locked_reason == LOCKED_SETUP
 
 

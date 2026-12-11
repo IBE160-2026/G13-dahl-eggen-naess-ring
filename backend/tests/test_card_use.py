@@ -22,7 +22,7 @@ from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.life.engine.section import LifeSection, RecurringCost
 from app.features.money.engine.spending import apply_spending
-from app.features.work.engine.plan import PlaceActivityAction
+from app.features.work.engine.plan import PlaceActivityAction, RepeatPlanAction
 from app.features.work.engine.section import WorkSection
 from app.registry import build_kernel
 from app.shared.engine.actions import ContinueAction, StartAction
@@ -149,6 +149,8 @@ def test_an_event_purchase_that_doesnt_fit_is_paid_whole_from_the_accounts_and_d
     assert book.card.amount == 8000
     assert book.current.amount + book.savings.amount == 3000 - REPAIR
     assert _result_lines(state) == [DECLINED]
+    # The result screen says it; the month summary's row is for everyday costs only.
+    assert all(row.id != "credit.declined" for row in _view(state).hub.month_summary)
 
 
 def test_an_event_purchase_that_fits_nowhere_is_locked_and_refused() -> None:
@@ -203,6 +205,22 @@ def test_a_card_payable_monthly_cost_goes_on_the_card_and_one_that_doesnt_fit_is
     rows = {row.id: row for row in _view(full).hub.month_summary}
     assert rows["credit.declined"].title == "Kort summary.declined"
     assert rows["credit.declined"].amount is None
+
+
+def test_a_second_card_payment_in_the_same_step_sees_the_room_the_first_one_left() -> None:
+    # Why the facts are the switch and the limit, not the room left (Story 7.2): two
+    # card-payable costs of 139 kr in one month opening, 200 kr of room. The first goes on
+    # the card, the second no longer fits and is paid whole from the accounts.
+    state = _with_card(current=0, savings=20000, owed=LIMIT - 200)
+    cost = RecurringCost(
+        amount=139, card_payable=True, binding_months=0, cause="choice:1", from_month=MONTH
+    )
+    state = with_section(state, LifeSection(costs=[cost, cost]))
+    lived = _continue(state)
+    costs = [e for e in _book(lived).entries if e.part == "costs" and e.amount == 139]
+    paid = [(e.source, e.card_declined) for e in costs]
+    assert paid == [("card", False), ("current", True)]
+    assert section(lived, CreditSection).bills[-1].balance == LIMIT - 200 + 139
 
 
 # --- spending (rule 16) ----------------------------------------------------------------------
@@ -271,3 +289,18 @@ def test_an_activity_that_doesnt_fit_on_the_card_is_paid_whole_from_the_accounts
     assert section(lived, LedgerSection).closed[-1].totals["out"]["activities"] == CAFE_PRICE
     applied = section(lived, WorkSection).plans[0].applied
     assert [a.activity for a in applied] == [CAFE]
+
+
+def test_repeating_the_plan_with_no_money_puts_a_card_payable_activity_on_the_card() -> None:
+    # «Samme kvelder som i <måned>» reads the same check as placing (FR-53): the café of
+    # month 41 again in month 42, with the accounts empty and room on the card.
+    lived = _continue(_place(_with_card(current=5000), CAFE))
+    book = _book(lived)
+    empty = _balance(0)
+    lived = with_section(lived, book.model_copy(update={"current": empty, "savings": empty}))
+    plan = section(lived, GameCore).plan_version
+    lived = _apply(lived, RepeatPlanAction(type="repeat_plan", plan_version=plan))
+    placed = section(lived, WorkSection).plans[-1].placed
+    assert [(a.activity, a.card_payable) for a in placed] == [(CAFE, True)]
+    # Continuing pays it on the card: month 43's bill finds the café.
+    assert section(_continue(lived), CreditSection).bills[-1].balance == CAFE_PRICE

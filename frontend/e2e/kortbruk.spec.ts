@@ -33,6 +33,7 @@ type Shown = {
     current: unknown;
     offers: { option: string; locked_reason: string | null }[];
   } | null;
+  credit: { card: { rows: { value: string }[] } | null } | null;
 };
 
 function uniqueEmail(): string {
@@ -131,7 +132,7 @@ test("«Bruk kortet» puts the month's spending on the card", async ({ page, bas
   const toggle = panel.getByRole("switch", { name: /Bruk kortet/ });
   // Off when the card is taken: purchases are paid from the accounts.
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(toggle).toHaveAccessibleDescription(/fra brukskontoen og sparekontoen/);
+  await expect(toggle).toHaveAccessibleDescription(/fra kontoene dine/);
   await expect(panel.getByText("Du skylder ingenting på kortet.")).toBeVisible();
 
   await toggle.click();
@@ -148,7 +149,9 @@ test("«Bruk kortet» puts the month's spending on the card", async ({ page, bas
 
   // One more month: the spending goes on the card, and the bill pays only the minimum.
   shown = await current(page.request);
-  await act(page.request, shown, { type: "continue", plan_version: shown.plan_version });
+  shown = await act(page.request, shown, { type: "continue", plan_version: shown.plan_version });
+  // The card's first row is what it owes against the limit: no longer 0 kr.
+  expect(shown.credit?.card?.rows[0]?.value).not.toMatch(/^0\skr\sav/);
   await page.reload();
   const after = page.getByRole("region", { name: "Kredittkort" });
   await expect(after.getByRole("heading", { level: 3, name: "Betal ekstra" })).toBeVisible();

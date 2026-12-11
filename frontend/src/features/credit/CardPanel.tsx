@@ -199,8 +199,11 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
     if (saving || offline) return;
     const outcome = await send({ type: "set_card_use", on });
     if (outcome !== "sent") return;
-    const sub = getSnapshot().envelope?.state.credit?.card?.use.sub;
-    if (sub) announce(sub);
+    // The new sub line, and the full note with it when the card has no room (the review
+    // of Story 7.2: «on» alone would say purchases go on a card that takes none).
+    const use = getSnapshot().envelope?.state.credit?.card?.use;
+    const said = [use?.sub, on ? use?.full_note : null].filter(Boolean).join(" ");
+    if (said) announce(said);
   }
 
   async function payOverdue() {

@@ -4,4 +4,4 @@ version: 1
 kind: credit
 key: use.on
 placeholders: []
-text: "Kjøp går på kortet når de får plass under grensen."
+text: "Kjøp som kan betales med kort, går på kortet når det er plass under grensen."

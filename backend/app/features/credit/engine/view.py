@@ -27,8 +27,8 @@ the turn lock; `results` names, for each of the open month's results whose choic
 the card or whose card-payable purchase the card declined, the line the result screen adds
 to its outcome list (as the room adds its line). Both live in `card`, so nothing changes
 before a card is held. `build_declined_row` is the month summary's row «Kortet ble avvist»
-when a card-payable payment the card couldn't take was paid from the accounts this month
-(an everyday cost or an activity; FR-26, FR-45).
+when a card-payable everyday cost the card couldn't take was paid from the accounts this
+month (FR-26, FR-45); an event purchase says it on its result screen instead.
 
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
 library texts with no placeholders, and the ranges' hint and error are engine constants
@@ -325,12 +325,16 @@ def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
 
 
 def build_declined_row(vctx: ViewContext) -> MonthSummaryRow | None:
-    """«Kortet ble avvist» in the month summary when the card declined a card-payable cost
-    or activity this month and the accounts paid it; none otherwise."""
+    """«Kortet ble avvist» in the month summary when the card declined a card-payable
+    everyday cost this month and the accounts paid it; none otherwise. An event purchase
+    says it on its result screen instead (`_results`). A planned activity is paid in the
+    continue that closes its month, so its entry is gone when the next month opens: the
+    row can't show it (an open point of Story 7.2)."""
     state, library = vctx.state, vctx.content
     if state is None or library is None:
         return None
-    if not any(entry.card_declined for entry in section(state, LedgerSection).entries):
+    entries = section(state, LedgerSection).entries
+    if not any(entry.card_declined and entry.part == "costs" for entry in entries):
         return None
     return MonthSummaryRow(
         id=DECLINED_ROW_ID,

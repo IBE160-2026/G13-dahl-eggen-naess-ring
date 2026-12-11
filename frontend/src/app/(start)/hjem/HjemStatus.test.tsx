@@ -658,6 +658,36 @@ describe("/hjem, the game root", () => {
     expect(items.at(-1)).toHaveTextContent(cracked);
   });
 
+  it("a purchase on the card ends the result's outcome list with the card's line (Story 7.2)", async () => {
+    const user = userEvent.setup();
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(EVENT_VIEW) });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: "Hva gjør du?" });
+    const onCard = "Betalt med kortet.";
+    // Only the card's results matter here; the rest of the card part is the bank's.
+    const card = {
+      results: [{ result_id: EVENT_RESULT_ID, outcomes: [{ direction: "same", text: onCard }] }],
+    } as unknown as NonNullable<NonNullable<PlayerView["credit"]>["card"]>;
+    const done: PlayerView = {
+      ...EVENT_DONE_VIEW,
+      credit: { ...EVENT_DONE_VIEW.credit!, card },
+    };
+    await user.click(screen.getByRole("button", { name: /Leve med sprekkene/ }));
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(done, { result: { result_id: EVENT_RESULT_ID, replayed: false } }),
+      }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Du lever med sprekkene." });
+    const items = within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.at(-1)).toHaveTextContent(onCard);
+  });
+
   it("a refusal on the event shows the server's message under the options", async () => {
     const message = "Det valget finnes ikke her. Velg et av alternativene du ser.";
     getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });

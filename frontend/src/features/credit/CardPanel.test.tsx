@@ -88,13 +88,13 @@ const CARD: CardData = {
   use: {
     label: "Bruk kortet",
     on: false,
-    sub: "Kjøp betales fra brukskontoen og sparekontoen.",
+    sub: "Kjøp betales fra kontoene dine.",
     full_note: null,
     locked_reason: null,
   },
   results: [],
 };
-const USE_ON = "Kjøp går på kortet når de får plass under grensen.";
+const USE_ON = "Kjøp som kan betales med kort, går på kortet når det er plass under grensen.";
 
 const credit = (card: Partial<CardData> = {}): CreditPart => ({
   offer: null,
@@ -366,9 +366,27 @@ describe("«Bruk kortet»", () => {
     expect(sendAction).not.toHaveBeenCalled();
   });
 
-  it("shows the engine's note when the card has no room left", () => {
+  it("shows the engine's note when the card has no room left and describes the switch", () => {
     const note = "Kortet er fullt. Det tar ingen kjøp før du har betalt ned så det er plass.";
     showCard({ use: { ...CARD.use, on: true, sub: USE_ON, full_note: note } });
     expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /Bruk kortet/ })).toHaveAccessibleDescription(
+      `${USE_ON} ${note}`,
+    );
+  });
+
+  it("announces the full note with the sub line when turned on with a full card", async () => {
+    const user = userEvent.setup();
+    const note = "Kortet er fullt. Det tar ingen kjøp før du har betalt ned så det er plass.";
+    sendAction.mockResolvedValue("sent");
+    snapshot = {
+      refusal: null,
+      envelope: {
+        state: { credit: credit({ use: { ...CARD.use, on: true, sub: USE_ON, full_note: note } }) },
+      },
+    };
+    showCard({ use: { ...CARD.use, full_note: note } });
+    await user.click(screen.getByRole("switch", { name: /Bruk kortet/ }));
+    expect(announce).toHaveBeenCalledWith(`${USE_ON} ${note}`);
   });
 });

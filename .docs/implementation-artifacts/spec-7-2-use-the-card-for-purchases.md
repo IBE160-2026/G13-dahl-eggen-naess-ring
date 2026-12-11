@@ -2,7 +2,7 @@
 title: 'Story 7.2: Use the card for purchases'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-progress'
+status: 'done'
 baseline_revision: 'cedbe33f4d1f9fcf8ed5dd42ed0b5f6e5c1df5bc'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -10,7 +10,42 @@ context:
   - '{project-root}/.docs/implementation-artifacts/epic-7-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-7-1-get-a-credit-card-and-choose-how-to-pay-the-bill.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      A planned activity the card declines is never shown as «Kortet ble avvist».
+    evidence: |-
+      Activities are paid in the continue that closes month M, and ledger.open_month(M+1) empties the open month's entries before the player sees the hub, so build_declined_row can't find the card_declined entry (probe: room 100, café 129, rows were money.costs and work.evenings). Showing it needs the work slice to keep on_card/declined on AppliedActivity and the month summary to read it (a new path across slices). The docs now say only declined everyday costs show.
+    location: >-
+      backend/app/features/credit/engine/view.py build_declined_row; backend/app/features/work/engine/live.py
+    severity: medium
+  - summary: >-
+      Nothing in the month summary says that spending, an everyday cost or an activity went on the card.
+    evidence: |-
+      Only an event purchase gets a result line («Betalt med kortet.»). Spending (rule 16), card-paid costs and activities raise the card balance silently; the costs and evenings rows show them as money out with no card marker. The story's ACs don't ask for it; a UX decision for the group.
+    location: >-
+      hub_summary rows (money.costs, money.spending, work.evenings)
+    severity: medium
+  - summary: >-
+      The plan's goal progress («Etter planlagte aktiviteter») doesn't say that card-paid activities add card debt.
+    evidence: |-
+      The after-the-plan figure reads current account plus savings, so a card-paid activity doesn't lower it and nothing says the debt grows instead (FR-49, FR-57). EXPERIENCE's savings-target row is silent on it.
+    location: >-
+      backend/app/features/work/engine/plan_view.py
+    severity: medium
+  - summary: >-
+      minimum_only pays at least interest + 1 kr in the panel's projection, while bill.py charges the raw minimum.
+    evidence: |-
+      The #398 fix the coordinator asked for keeps the projection finite, but with a config where the rounded minimum equals the rounded interest the real minimum-only bill never pays off while the panel says it does. v1's figures never reach it (worked examples 4 and 12 unchanged). One shared rule in minimum() or a margin in _card_ok would remove the gap; that changes rule 5's bill, so it is the group's call.
+    location: >-
+      backend/app/features/credit/engine/rules.py minimum_only; backend/app/features/credit/engine/bill.py:84
+    severity: low
+  - summary: >-
+      The event screen's «Gjeld» is still hardcoded to 0 kr while the card can owe money.
+    evidence: |-
+      life/engine/view.py:328-332 has ("debt", 0, format_kroner(0)) with the comment "Debt is 0 until Epic 7 brings the card and loans". Story 7.2 is the first story where purchases make the card owe, so the line is wrong whenever the card holds a balance. Pre-existing placeholder, outside this story's slices (life is only passed the card here).
+    location: >-
+      backend/app/features/life/engine/view.py:328
+    severity: medium
 ---
 
 <intent-contract>
@@ -97,6 +132,40 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-11 — Review pass
+- verdicts: 30 findings — high 0, medium 11, low 17, false 2, maybe-false 0
+- findings:
+  - `[medium]` `[defer]` (intent) A declined activity never reaches the month summary row, though EXPERIENCE and the docstring said so — verified by a probe: open_month empties the entries first. Docs, docstring and T-526's comment now say everyday costs only; showing activities is deferred (needs a work → summary path).
+  - `[low]` `[patch]` (intent) The spine said continue agrees "through" missing_in_order, but live.py uses missing_for_choice + pay — reworded: continue pays in the same order with the same card.
+  - `[low]` `[patch]` (intent) No browser test covers the AC scenarios — the ACs run on the real kernel in tests/test_card_use.py; the e2e now also checks through the API that the card owes after a month.
+  - `[low]` `[patch]` (intent) The PRD's FR-45 table still splits a card-payable cost and lists open options as card-payable — the two rows now say a cost goes on the card whole or is declined, and that no open option is card-payable (dated, Story 7.2).
+  - `[medium]` `[defer]` (edge) Activity decline never shown in the summary — same root and route as the first row.
+  - `[low]` `[patch]` (edge) The row also shows for a declined event purchase, which its result screen already says — build_declined_row now reads only `part == "costs"` entries; a test asserts no row after a declined event purchase.
+  - `[false]` `[reject]` (edge) Two card-payable money effects in one option — MoneyParams.exclusive_key is "money", so the content check allows one money effect per option, and a monthly cost is not paid at the pick.
+  - `[low]` `[patch]` (edge) The event option's «Mangler» ignores the card — life/engine/view.py passes card_use(vctx.facts) for a card-payable money effect, as money_possible does.
+  - `[low]` `[defer]` (edge) bill.py charges the true minimum while the projection pays interest + 1 — real only for configs v1 never has; deferred to the group (changes rule 5's bill).
+  - `[low]` `[patch]` (edge) The e2e places no activity though the Tasks said so — the e2e now asserts the card's used row is above 0 kr after the month; placing an activity in the browser is left out (the plan view's activities vary by draw; the kernel tests cover the activity path).
+  - `[medium]` `[defer]` (edge) Duplicate of the activity decline — same route.
+  - `[medium]` `[defer]` (blind) A declined activity never reaches «Kortet ble avvist» — same root as the first row.
+  - `[medium]` `[defer]` (blind) Nothing says when spending, a cost or an activity went on the card — real; outside the ACs, a UX decision; deferred.
+  - `[low]` `[patch]` (blind) build_declined_row fires on event purchases too; no item or amount — filtered to everyday costs (above). Naming the item is rejected as low: one row with a fixed meta is what the story asked for.
+  - `[low]` `[defer]` (blind) The minimum_only fix makes the panel disagree with the bill — same as the bill.py row above.
+  - `[low]` `[reject]` (blind) The 7.1 / #398 fixes are mixed into a Story 7.2 commit — the coordinator asked for them on this branch with a «Story 7.2:» commit and a note in this spec (see Auto Run Result); the trace is kept here.
+  - `[false]` `[reject]` (blind) One option with two card-payable cost effects can crash — the content check's exclusive key "money" allows one money effect per option; a monthly_cost is paid by everyday costs, never at the pick.
+  - `[low]` `[patch]` (blind) The event option's «Mangler» ignores the card — patched (above). The part about «Mangler» pointing at the accounts when paying down the card would help is rejected as low: FR-45 defines the missing amount from the accounts, and a purchase is never split.
+  - `[medium]` `[patch]` (blind) The full note isn't read by screen readers and the «on» announcement misleads on a full card — UseSwitch adds the note's id to aria-describedby, and toggleUse announces the note with the sub line when turning on; two CardPanel tests.
+  - `[low]` `[patch]` (blind) The e2e doesn't do what the spec planned — same as the e2e row above.
+  - `[low]` `[patch]` (blind) The reason for `card_limit` over `card_room_left` is untested on the real kernel — new test: two card-payable costs in one month opening, 200 kr room; the first goes on the card, the second is declined.
+  - `[medium]` `[defer]` (blind) The plan's goal progress hides card-paid activities — real; deferred.
+  - `[low]` `[reject]` (blind) The minimum_only test is weak — the bug was a run to the guard; the test asserts termination well under the old bound and that v1's worked examples are unchanged. A month-by-month bill comparison would test the deferred bill gap, not this fix.
+  - `[low]` `[patch]` (blind) T-521 and T-522 say more than the engine does — T-521 «Kjøp som kan betales med kort, går på kortet når det er plass under grensen.», T-522 «Kjøp betales fra kontoene dine.» (both libraries, tests and e2e).
+  - `[medium]` `[patch]` (gap) repeat_plan with the card has no test — new test: café repeated with empty accounts is placed with card_payable and paid on the card.
+  - `[medium]` `[patch]` (gap) The result screen's card line isn't tested where HjemStatus passes it — new HjemStatus test: the outcome list ends with «Betalt med kortet.».
+  - `[low]` `[patch]` (gap) The switch's turn lock isn't asserted — the lock test now asserts `use.locked_reason` (open in month 60, LOCKED_SETUP in the setup).
+  - `[medium]` `[defer]` (gap, other) A declined activity never shows the row — same root as the first row.
+  - `[low]` `[patch]` (gap, other) A declined event purchase shows the row too — same patch as the filter above.
+  - `[medium]` `[defer]` (gap, other) The event screen's «Gjeld» is hardcoded 0 — pre-existing placeholder from before Epic 7; deferred.
+
 ## Design Notes
 
 `pay()` decides card or accounts, and `missing_in_order` mirrors exactly that decision on numbers (card if `cost ≤ room`, else accounts if `cost ≤ money`), so a plan check and continue never disagree. Example: room 400, money 0, plan [concert 400 card, cinema 129 not card] → [0, 129].
@@ -107,3 +176,36 @@ deferred: []
 - `cd backend && uv run pytest app/features/credit app/shared/tests/test_ledger.py app/features/life app/features/money app/features/work tests/test_kernel.py tests/test_savings_cover.py` -- pass
 - `cd backend && uv run ruff check && uv run ruff format --check && uv run lint-imports --no-cache && uv run python -m app.cli content check` -- pass
 - `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test -- credit ResultView hjem` -- pass
+
+## Auto Run Result
+
+**Summary.** The card is a payment source inside `ledger.pay()` for card-payable items while «Bruk kortet» is on (facts `card_use_on` 102 and `card_limit` 103). Event purchases, card-payable everyday costs and activities go on the card whole when they fit and are otherwise paid whole from the accounts and marked `card_declined`; spending goes on the card as far as it fits and the rest from the current account (rule 16). The plan's check, its place and repeat actions and continue read the same card (`missing_in_order`, `missing_for_choice`). `credit.card` has the switch (`use`) and the result lines (`results`); the month summary has «Kortet ble avvist» for a declined everyday cost. Texts T-520–T-527 (T-528 and T-529 unused).
+
+**Also on this branch, by the coordinator's request (review of #398, Story 7.1):** `rules.minimum_only` pays at least the interest + 1 kr a month (no 600-month guard any more), with a test; `CardPanel` lifts the fixed amount to the current `fixed.min` when «Fast beløp» is picked and the card isn't on fixed already, with tests. Both are in the Story 7.2 commits as asked.
+
+**Files changed.**
+- `backend/app/shared/engine/ledger.py` -- `CardUse`, `card_use`, `card_room`, `pay(card=)`, `missing_for_choice(card=)`, `missing_in_order`, `LedgerEntry.card_declined`.
+- `backend/app/shared/engine/{facts,content_model}.py` -- the two facts, the eight text keys.
+- `backend/app/features/credit/**` -- `use_on`, `set_card_use`, facts, `CardUseView`, `CardResultView`, `build_declined_row` (costs only), registrations; `rules.minimum_only` (#398).
+- `backend/app/features/life/engine/{effects,view}.py` -- the money effect and its «Mangler» pass the card.
+- `backend/app/features/money/engine/{costs,spending}.py` -- card-payable costs and spending on the card.
+- `backend/app/features/work/engine/{section,plan,plan_view,live}.py` -- `card_payable` on planned activities, the plan's check and continue with the card.
+- `backend/tests/{test_card_use,test_kernel,test_game_api}.py`, `kernel_order.txt`, `state_schema.json`, `app/shared/tests/test_ledger_card.py`, `app/features/credit/tests/test_credit_engine.py` -- tests and golden files.
+- `content/library/{v1,test-v1}/texts/T-520..T-527.yaml` -- texts.
+- `frontend/src/features/credit/{UseSwitch,CardPanel,results}.tsx|ts` + css + tests, `shared/ui/ResultView/ResultView.tsx`, `app/(start)/hjem/HjemStatus.tsx` + test -- the switch, the result lines; the fixed-amount lift (#398).
+- `frontend/e2e/kortbruk.spec.ts` -- new e2e.
+- `openapi.json`, `frontend/src/shared/api/schema.d.ts` -- regenerated.
+- Spine (AD-9, facts, actions), `prd.md` (FR-45 table), `epics.md`, `EXPERIENCE.md`, `epic-7-context.md`, `sprint-status.yaml`.
+
+**Review.** 30 findings (high 0, medium 11, low 17, false 2). Patched: 3 medium entries (screen-reader full note, repeat_plan test, HjemStatus test) and the low ones listed in the triage log. Deferred: 5 items in the frontmatter (declined activity not shown, no card marker in the month summary, the plan's goal progress, the projection vs the bill in degenerate configs, the event screen's «Gjeld» 0). Rejected: the 7.1 fixes in a 7.2 commit (coordinator's request), the weak minimum test, «Mangler» toward paying down the card, naming the declined item, and two false findings (two money effects per option).
+
+**Follow-up review:** `false`. Three medium entries were patched, but they are tests and an aria/announcement wiring that its own tests cover; no specific unverified risk can be named.
+
+**Verification.**
+- Backend: ruff check and format, lint-imports (4 kept), content check (0 errors) pass. Pure tests 2 377 passed, 0 failed (DB tests error without a DB, as expected). The DB tests touched (`test_game_api`, `test_openapi`, `test_seed`, `test_content_loader`, `test_refusals`, `test_schema`) ran on a private DB (`lifemode_s72`): 417 passed, the one failure (`VALID_ACTIONS` lacking `set_card_use`) fixed and rerun green.
+- Frontend: typecheck, lint, stylelint, format:check, api:check pass; vitest 881 passed. Playwright runs in CI only.
+
+**Process notes.** Step 3 was implemented in the build session itself rather than by a sub-agent, to avoid a stalled hand-off. The review ran as four parallel reviewers (blind, edge case, intent alignment, verification gap).
+
+**Residual risks.** A declined planned activity is paid silently (the accounts pay, nothing says the card declined). The e2e checks the card balance through the API and the switch in the browser, not an activity placement.
+
