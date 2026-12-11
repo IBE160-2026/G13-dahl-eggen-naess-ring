@@ -29,6 +29,7 @@ from app.shared.engine.wellbeing import (
     PartTotals,
     WellbeingSection,
     activity_effects,
+    activity_shares,
     add,
     apply_month,
     average_from_19,
@@ -573,6 +574,45 @@ def test_activity_records_are_rule_12s_activities_not_choice_effects() -> None:
     assert activity_effects(state, 2) == ()
     assert month_inputs(state, {}, 1).activities == ((0, 8), (0, 5), (-5, 0))
     assert month_inputs(state, {}).activities == ()
+
+
+def test_four_evenings_over_the_cap_share_what_rule_12_let_through() -> None:
+    """Review of #389: four activities of social +8 (32) pass only the total cap of 15 to
+    the month, so each record's cause gets its share of 15 (4, 4, 4, 3, the earliest
+    taking the extra points), not its full +8; the shares sum to what the month got."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("weekly_work_hours", 20, lambda state: Fraction(14))
+    kernel = builder.build()
+    state = with_section(_state(kernel), WellbeingSection(stress=30, social=55))
+    state = _with_activities(state, 35, (0, 8), (0, 8), (0, 8), (0, 8))
+    after = apply_month(state, _ctx(kernel, state), 35)
+    own = section(after, WellbeingSection)
+    assert own.months[-1].social == 70
+    shares = [own.choice_totals[f"choice:{seq}"].social for seq in (1, 2, 3, 4)]
+    assert shares == [4, 4, 4, 3]
+    assert sum(shares) == own.months[-1].social - own.social
+
+
+@pytest.mark.parametrize(
+    ("values", "used", "shares"),
+    [
+        ([8, 5], 13, [8, 5]),  # under the caps: each its own effect
+        ([8, 8, 8, 8], 15, [4, 4, 4, 3]),
+        ([12, 3], 13, [10, 3]),  # each capped at 10 first
+        ([-8, -8, -8, -8], -15, [-4, -4, -4, -3]),
+        ([10, -4], 6, [10, -4]),
+        ([8, 8], 0, [0, 0]),  # the part was already at its edge
+        ([0, 0], 0, [0, 0]),
+        ([], 0, []),
+    ],
+)
+def test_activity_shares_sum_to_what_was_used(
+    values: list[int], used: int, shares: list[int]
+) -> None:
+    assert activity_shares(values, used, 10) == shares
+    assert sum(shares) == used
 
 
 def test_worked_example_26_applied_activities_count_for_the_month_only() -> None:

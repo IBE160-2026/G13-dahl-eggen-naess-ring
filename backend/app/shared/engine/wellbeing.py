@@ -49,6 +49,7 @@ which is which, so `add()` needs no scope. The view runs the step on a copy of t
 (`pipeline.apply_plan`), so the tile reads the copy's stored month and usual values.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -412,12 +413,48 @@ def apply_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
         ),
     )
     state = _with_rule_rows(state, figures.rows)
-    for record in section(state, ChoicesSection).records:
-        if record.month != month:
-            continue
-        state = add(state, "stress", record.stress, choice_cause(record.seq))
-        state = add(state, "social", record.social, choice_cause(record.seq))
+    records = [r for r in section(state, ChoicesSection).records if r.month == month]
+    activities = [r for r in records if r.kind == ACTIVITY_CHOICE]
+    each = ctx.config.figures.wellbeing_activity_limits.value.each
+    # An applied activity adds only its share of what rule 12's caps let through (#389).
+    stress_shares = activity_shares(
+        [r.stress for r in activities], figures.stress - figures.usual_stress, each
+    )
+    social_shares = activity_shares(
+        [r.social for r in activities], figures.social - figures.usual_social, each
+    )
+    shares = {
+        r.seq: (stress, social)
+        for r, stress, social in zip(activities, stress_shares, social_shares, strict=True)
+    }
+    for record in records:
+        stress, social = shares.get(record.seq, (record.stress, record.social))
+        state = add(state, "stress", stress, choice_cause(record.seq))
+        state = add(state, "social", social, choice_cause(record.seq))
     return state
+
+
+def activity_shares(values: Sequence[int], used: int, each: int) -> list[int]:
+    """Each applied activity's share of `used`, the change rule 12's activity caps let
+    through to the month (its month value minus the usual one, after clamping), in
+    proportion to its effect capped at `each` (review of #389). Whole points: each share
+    is rounded down (by size) and the points left go to the largest remainders, earliest
+    first, so
+    the shares always sum to `used`. Under the caps every share is its own capped effect."""
+    if used < 0:
+        # Rounded by size, as a positive change is, so the earliest still get the extra.
+        return [-share for share in activity_shares([-v for v in values], -used, each)]
+    capped = [_clamp(value, -each, each) for value in values]
+    total = sum(capped)
+    if total == 0:
+        return [0 for _ in capped]
+    exact = [Fraction(used * value, total) for value in capped]
+    floors = [math.floor(share) for share in exact]
+    left = used - sum(floors)
+    order = sorted(range(len(exact)), key=lambda i: (-(exact[i] - floors[i]), i))
+    for i in order[:left]:
+        floors[i] += 1
+    return floors
 
 
 def _with_rule_rows[S: BaseModel](state: S, rows: Mapping[str, PartTotals]) -> S:

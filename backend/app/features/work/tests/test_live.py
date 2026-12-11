@@ -356,11 +356,11 @@ def test_a_dropped_activity_never_refuses_continue() -> None:
 
 
 @pytest.mark.parametrize(
-    ("third", "cost", "month_parts", "score"),
-    [(REST, 0, (20, 68), 74), (GAMING, 0, (23, 70), 73)],
+    ("third", "cost", "month_parts", "score", "arena_social"),
+    [(REST, 0, (20, 68), 74, 8), (GAMING, 0, (23, 70), 73, 7)],
 )
 def test_the_activities_count_in_rule_12_for_their_month_only(
-    third: str, cost: int, month_parts: tuple[int, int], score: int
+    third: str, cost: int, month_parts: tuple[int, int], score: int, arena_social: int
 ) -> None:
     """Worked example 26 a and b: stress 30 and social 55 at the start, 14 h a week (free
     time 72), weights 40/30/30. The month's stress and social include the capped
@@ -377,8 +377,9 @@ def test_the_activities_count_in_rule_12_for_their_month_only(
     )
     own = section(after, WellbeingSection)
     assert (own.stress, own.social) == (25, 55)
-    # Each activity's effect still goes to its own cause's totals (FR-42).
-    assert own.choice_totals["choice:1"].social == 8
+    # Each activity's effect goes to its own cause's totals (FR-42): in b the social
+    # effects (8, 5, 4 = 17) pass only the cap of 15, so each gets its share (7, 4, 4).
+    assert own.choice_totals["choice:1"].social == arena_social
     assert own.choice_totals["choice:3"].stress == (-5 if third == REST else -2)
 
 
