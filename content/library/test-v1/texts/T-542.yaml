@@ -1,0 +1,7 @@
+# Family's answer: a loan of part of what was asked for (FR-27); the amount is the engine's. (Story 7.4.) A draft the group may polish.
+id: T-542
+version: 1
+kind: credit
+key: family.lend_part
+placeholders: [amount]
+text: "Mamma kan ikke låne deg alt, men hun låner deg {amount}. Du betaler henne tilbake litt hver måned, fra neste måned."

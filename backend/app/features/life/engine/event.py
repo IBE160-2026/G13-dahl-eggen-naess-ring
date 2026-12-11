@@ -10,7 +10,9 @@ indexing) or an option that isn't possible now: every effect's `possible` must h
 the state before the option, so an option whose cost the current account and savings
 together can't cover is refused (FR-45, Story 3.4; the view shows it locked with the
 missing amount, from the same `ledger.missing_for_choice`). A cost savings can cover is
-paid with an automatic transfer from savings in front of it.
+paid with an automatic transfer from savings in front of it. An option with an effect that
+names its own action (Story 7.4: family help, answered by `credit`'s `ask_family`) is
+refused `invalid_option` here.
 
 Then it records the choice with the option's wellbeing (applied from Story 2.7),
 applies the option's effects in content order under the choice's cause (AD-9, AD-21),
@@ -25,7 +27,7 @@ from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import Event, LibraryVersion
 from app.shared.engine.context import KernelContext
-from app.shared.engine.effects import apply_effects, option_possible
+from app.shared.engine.effects import apply_effects, option_possible, own_action
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import append_result
@@ -74,6 +76,8 @@ def apply_event_choice[S: BaseModel](state: S, action: EventChoiceAction, ctx: K
     if not 0 <= index < len(event.options):
         raise ActionRefused("invalid_option")
     option = event.options[index]
+    if own_action(option.effects, ctx.effects) is not None:
+        raise ActionRefused("invalid_option")
     if not option_possible(state, option.effects, ctx.effects, ctx):
         raise ActionRefused("invalid_option")
 

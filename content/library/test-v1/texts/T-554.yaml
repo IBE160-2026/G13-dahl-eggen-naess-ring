@@ -1,0 +1,7 @@
+# The month summary's line under the postponed instalment (rule 4). (Story 7.4.) A draft the group may polish.
+id: T-554
+version: 1
+kind: credit
+key: summary.postponed_meta
+placeholders: []
+text: "Det var ikke nok penger på kontoene til hele avdraget."

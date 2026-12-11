@@ -5,7 +5,7 @@ title: Skjermen sprakk
 text: >-
   Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men
   den virker fortsatt.
-mechanisms: [unexpected_expenses]
+mechanisms: [unexpected_expenses, family_help]
 age: {from: 15y0m, to: 19y11m}
 teaching_point: En buffer på sparekontoen gjør en uventet regning mindre skummel.
 lk20: [SAK01-01]
@@ -25,3 +25,13 @@ options:
     social: -1
     result: Du lever med sprekkene.
     marker: Sprukket
+  # Story 7.4 (FR-27): ask family for the repair. Family's drawn answer decides: a loan of
+  # all or part of it, a gift of part of it, or advice or a no, which leaves the event open
+  # for the two options above.
+  - text: Spør mamma om hjelp
+    effects:
+      - {kind: family_help, amount: 2500, months: 6}
+    stress: -1
+    social: 0
+    result: Du spurte mamma om hjelp.
+    marker: Mamma hjalp

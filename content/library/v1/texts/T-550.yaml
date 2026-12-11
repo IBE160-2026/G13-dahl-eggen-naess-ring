@@ -1,0 +1,7 @@
+# Surface 17: how many instalments are left on the family loan; the number is the engine's. (Story 7.4.) A draft the group may polish.
+id: T-550
+version: 1
+kind: credit
+key: loan.row_left
+placeholders: []
+text: "Avdrag igjen"

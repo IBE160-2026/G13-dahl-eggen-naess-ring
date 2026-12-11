@@ -1,0 +1,7 @@
+# Surface 17: the family loan row's sub line: 0 % interest (rule 4). (Story 7.4.) A draft the group may polish.
+id: T-548
+version: 1
+kind: credit
+key: loan.sub
+placeholders: []
+text: "Ingen rente"

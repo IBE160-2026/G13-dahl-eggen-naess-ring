@@ -168,6 +168,7 @@
   },
   "credit": {
     "card": null,
+    "family": null,
     "offer": null
   },
   "event": null,

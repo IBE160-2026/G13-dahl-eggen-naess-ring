@@ -14,6 +14,12 @@ Story 7.2 adds card use: `set_card_use` (now), the facts `card_use_on` and `card
 Story 7.6 adds the card warning: its selection proposer (kind `card_warning`, order 100,
 the slice's range from 100; the kind is first in `EVENT_ORDER`, so it takes the month's
 event) and `answer_card_warning` (now). It adds no fact.
+Story 7.4 adds family help: the effect kind `family_help` (`lists.yaml` names `credit`),
+`ask_family` and `pay_family_loan` (both now), the family loan's instalment in the `debt`
+slot (order 20, after the card bill: a bill short of money charges interest, a postponed
+family instalment only stress), the facts `has_family_loan` (104) and
+`family_instalment_postponed` (105), and the month summary's rows «Avdrag til mamma» (101)
+and the postponed instalment's line (102).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -33,8 +39,27 @@ from app.features.credit.engine.facts import (
     card_use_on,
     has_card,
 )
+from app.features.credit.engine.family import (
+    FAMILY_HELP,
+    AskFamilyAction,
+    FamilyHelpParams,
+    PayFamilyLoanAction,
+    apply_ask_family,
+    apply_family_help,
+    apply_family_instalment,
+    apply_pay_family_loan,
+    family_help_possible,
+    family_instalment_postponed,
+    has_family_loan,
+)
 from app.features.credit.engine.section import CreditSection
-from app.features.credit.engine.view import CreditPart, build_credit, build_declined_row
+from app.features.credit.engine.view import (
+    CreditPart,
+    build_credit,
+    build_declined_row,
+    build_instalment_row,
+    build_postponed_row,
+)
 from app.features.credit.engine.warning import (
     AnswerCardWarningAction,
     apply_answer_card_warning,
@@ -53,6 +78,11 @@ CARD_USE_FACT_ORDER = 102
 CARD_LIMIT_FACT_ORDER = 103
 DECLINED_ROW_ORDER = 100
 CARD_WARNING_PROPOSER_ORDER = 100
+FAMILY_INSTALMENT_ORDER = 20
+HAS_FAMILY_LOAN_FACT_ORDER = 104
+POSTPONED_FACT_ORDER = 105
+INSTALMENT_ROW_ORDER = 101
+POSTPONED_ROW_ORDER = 102
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -63,6 +93,18 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(SetCardUseAction, apply_set_card_use, starts_next_month=False)
     builder.add_action(AnswerCardWarningAction, apply_answer_card_warning, starts_next_month=False)
     builder.add_month_step("debt", CARD_BILL_ORDER, apply_card_bill)
+    builder.add_month_step("debt", FAMILY_INSTALMENT_ORDER, apply_family_instalment)
+    builder.add_action(AskFamilyAction, apply_ask_family, starts_next_month=False)
+    builder.add_action(PayFamilyLoanAction, apply_pay_family_loan, starts_next_month=False)
+    builder.add_effect_handler(
+        FAMILY_HELP, FamilyHelpParams, family_help_possible, apply_family_help
+    )
+    builder.add_fact("has_family_loan", HAS_FAMILY_LOAN_FACT_ORDER, has_family_loan)
+    builder.add_fact(
+        "family_instalment_postponed", POSTPONED_FACT_ORDER, family_instalment_postponed
+    )
+    builder.add_row(HUB_SUMMARY, INSTALMENT_ROW_ORDER, build_instalment_row)
+    builder.add_row(HUB_SUMMARY, POSTPONED_ROW_ORDER, build_postponed_row)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months

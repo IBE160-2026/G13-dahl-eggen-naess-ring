@@ -442,7 +442,7 @@
         "type": "object"
       },
       "CreditSection": {
-        "description": "The card (None until it is taken) and its bills, oldest first. Every field has a\ndefault, so a document from before Story 7.1 loads with no upgrade step (AD-21).",
+        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4). Every field has a default, so a\ndocument from before Story 7.1 or 7.4 loads with no upgrade step (AD-21).",
         "properties": {
           "bills": {
             "default": [],
@@ -456,6 +456,33 @@
             "anyOf": [
               {
                 "$ref": "#/$defs/Card"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "family_answers": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/FamilyAnswer"
+            },
+            "title": "Family Answers",
+            "type": "array"
+          },
+          "family_instalments": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/FamilyInstalment"
+            },
+            "title": "Family Instalments",
+            "type": "array"
+          },
+          "family_loan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FamilyLoan"
               },
               {
                 "type": "null"
@@ -627,6 +654,109 @@
           "offered_month"
         ],
         "title": "ExtraShifts",
+        "type": "object"
+      },
+      "FamilyAnswer": {
+        "description": "Family's answer when the player asked for help in `month` from `source` (an event's\ncontent id, or `card_warning`), stored the first time (FR-27): what was asked for and\nover how many months, the answer, the kroner lent or given (0 for advice, no and\nowed), and whether that money has moved (asking again moves none).",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "lend_all",
+              "lend_part",
+              "gift",
+              "advice",
+              "no",
+              "owed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "months": {
+            "title": "Months",
+            "type": "integer"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "taken": {
+            "default": false,
+            "title": "Taken",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "source",
+          "need",
+          "months",
+          "kind"
+        ],
+        "title": "FamilyAnswer",
+        "type": "object"
+      },
+      "FamilyInstalment": {
+        "description": "What the debt step did with the family loan's instalment when `month` opened: the\ninstalment, and whether it was paid (else it moved to the end of the loan).",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "amount",
+          "paid"
+        ],
+        "title": "FamilyInstalment",
+        "type": "object"
+      },
+      "FamilyLoan": {
+        "description": "The family loan running (rule 4, FR-27): the month it was taken in (its first\ninstalment is the next month's), the kroner lent, and the instalments left in the order\nthey come. A postponed instalment moves to the end; an early payoff takes from the end.\nWhat the ledger's `family_loan` owes is always their sum.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "instalments": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Instalments",
+            "type": "array"
+          },
+          "taken_month": {
+            "title": "Taken Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken_month",
+          "amount",
+          "instalments"
+        ],
+        "title": "FamilyLoan",
         "type": "object"
       },
       "FollowUpsSection": {
@@ -1042,7 +1172,10 @@
                 "type": "string"
               },
               {
-                "const": "card",
+                "enum": [
+                  "card",
+                  "family_loan"
+                ],
                 "type": "string"
               },
               {
@@ -1062,7 +1195,10 @@
                 "type": "string"
               },
               {
-                "const": "card",
+                "enum": [
+                  "card",
+                  "family_loan"
+                ],
                 "type": "string"
               },
               {
@@ -1138,6 +1274,13 @@
             },
             "title": "Entries",
             "type": "array"
+          },
+          "family_loan": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
           },
           "month": {
             "default": 0,

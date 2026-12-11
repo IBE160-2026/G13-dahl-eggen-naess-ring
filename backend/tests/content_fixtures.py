@@ -221,6 +221,25 @@ def event(id: str, **extra: Any) -> dict[str, Any]:
     return base | extra
 
 
+FAMILY_HELP_KIND = {"kind": "family_help", "owner": "credit"}
+
+
+def family_event() -> dict[str, Any]:
+    """Story 7.4: E-090, asking family for a cited price (4 120 kr over 6 months) beside a
+    free option. It needs a flag no option sets, so it is never drawn and the other tests'
+    draws don't change; a test stores it as the month's event. The API's tree adds it with
+    the effect kind `FAMILY_HELP_KIND`."""
+    return event(
+        "E-090",
+        requires_flags=["other_flag"],
+        source=[{"param": "price_clothes_wardrobe"}],
+        options=[
+            option("La være"),
+            option("Spør mamma", {"kind": "family_help", "amount": 4120, "months": 6}),
+        ],
+    )
+
+
 def events() -> dict[str, dict[str, Any]]:
     return {
         "E-000": gift_event(),

@@ -34,7 +34,7 @@ def _view(**fields: Any) -> Any:
 
 
 def _option(option: int, locked: bool) -> Any:
-    return SimpleNamespace(option=option, locked=locked)
+    return SimpleNamespace(option=option, locked=locked, action=None)
 
 
 RULE = first_free_option("debt_free", 4)

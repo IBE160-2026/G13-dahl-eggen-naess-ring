@@ -151,6 +151,9 @@ FigureStatus = Literal["sourced", "assumption", "tuning", "partly_sourced", "set
 LifeGoal = Literal["save_big", "debt_free", "experience"]
 # Rule 16's spending levels (Story 3.3): low, normal (the default) and high.
 SpendingLevel = Literal["low", "normal", "high"]
+# Family's answers when the player asks for help (FR-27, Story 7.4): lend all of what is
+# asked, lend part of it, give part of it, only advice, or no.
+FamilyHelpKind = Literal["lend_all", "lend_part", "gift", "advice", "no"]
 
 
 class Figure[T](ContentModel):
@@ -507,6 +510,13 @@ class ConfigFigures(ContentModel):
     card_minimum_rate: Figure[Rate]
     card_minimum_floor: Figure[int]
     card_fixed_step: Figure[int]
+    # Family help (rule 4, FR-27, Story 7.4): how the 100 outcomes of the answer's draw
+    # are shared out over family's answers, the share of what is asked that a part loan or
+    # a gift is, and the instalments of a family loan asked for outside an event (the card
+    # warning, and later a crisis), where no option sets them.
+    family_help_odds: Figure[dict[FamilyHelpKind, int]]
+    family_help_part_share: Figure[Rate]
+    family_loan_months: Figure[int]
     income_tax_rate: Figure[Rate]
     trinnskatt_threshold: Figure[int]
     trinnskatt_rate: Figure[Rate]
@@ -604,6 +614,7 @@ class ConfigFigures(ContentModel):
         self._offers_ok()
         self._tax_ok()
         self._card_ok()
+        self._family_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -740,6 +751,20 @@ class ConfigFigures(ContentModel):
             raise ValueError("card_fixed_step must be 100 (the texts say whole hundreds)")
         if self.card_limit.value % self.card_fixed_step.value:
             raise ValueError("card_limit must be a whole number of card_fixed_step")
+
+    def _family_ok(self) -> None:
+        """Story 7.4: the answer's odds name every answer once, are 0 or more and add up
+        to the draw's 100 outcomes; the part share is above 0 and below 1 (a part is less
+        than all); a family loan runs 2-12 months (PRD addendum «Option fields»)."""
+        odds = self.family_help_odds.value
+        if set(odds) != set(get_args(FamilyHelpKind)):
+            raise ValueError("family_help_odds needs one entry per family answer")
+        if min(odds.values()) < 0 or sum(odds.values()) != 100:
+            raise ValueError("family_help_odds must be 0 or more and add up to 100")
+        if not 0 < self.family_help_part_share.value < 1:
+            raise ValueError("family_help_part_share must be a share above 0 and below 1")
+        if not 2 <= self.family_loan_months.value <= 12:
+            raise ValueError("family_loan_months must be 2-12")
 
     def _licence_parts_ok(self) -> None:
         """Story 8.2 (FR-28): the moped licence's three parts add up to its price, the
@@ -1101,6 +1126,13 @@ class EffectParams(ContentModel):
         """The line's own text from content (a flag change's), if it has one."""
         return None
 
+    def own_action(self) -> str | None:
+        """The action that answers an option with this effect in place of `event_choice`
+        (Story 7.4: `ask_family` for family help, whose answer decides whether the option
+        is the month's real choice). `life` refuses such an option in `event_choice` and
+        names the action in the event view, so the screen sends it instead."""
+        return None
+
 
 class EffectRef(ContentModel):
     """One typed effect of an option: its kind and its params (AD-21).
@@ -1156,8 +1188,13 @@ class Option(ContentModel):
 
     @property
     def is_free(self) -> bool:
-        """No effect costs money, at the pick or a month (FR-17). Needs typed effects."""
+        """No effect costs money, at the pick or a month (FR-17), and the option is chosen
+        with `event_choice`: an option answered by its own action (Story 7.4: asking family,
+        which may say no and leave the event open) is never the event's free way out. Needs
+        typed effects."""
         typed = self.typed_effects or []
+        if any(effect.own_action() is not None for effect in typed):
+            return False
         return all(effect.cost() == 0 and effect.monthly_cost() == 0 for effect in typed)
 
     @property
@@ -1857,6 +1894,9 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     # Story 7.2: a purchase, cost, activity or spending paid with the card: no account
     # moved, so it is not money out of them.
     "on_card",
+    # Story 7.4: a family loan paid out, and an instalment or an early payoff on it.
+    "from_family",
+    "to_family",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
@@ -1906,7 +1946,29 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "warning.pay_full",
     "warning.use_off",
     "warning.nothing",
+    # Family help (Story 7.4, FR-27): the warning's option «Spør mamma om hjelp», the bank's
+    # family-loan row (its name, sub line, two rows and the payoff's label), and the month
+    # summary's instalment row and the line when an instalment moved to the end of the loan.
+    "family.ask",
+    "loan.name",
+    "loan.sub",
+    "loan.row_next",
+    "loan.row_left",
+    "loan.payoff",
+    "summary.instalment",
+    "summary.postponed",
+    "summary.postponed_meta",
+    # Family's answers (Story 7.4), the amount filled in by the view
+    # (`CREDIT_FAMILY_PLACEHOLDERS`).
+    *(f"family.{kind}" for kind in ("lend_all", "lend_part", "gift", "advice", "no", "owed")),
 )
+# The family answers that name the kroner lent or given (Story 7.4); the other credit texts
+# have no placeholder.
+CREDIT_FAMILY_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "family.lend_all": frozenset({"amount"}),
+    "family.lend_part": frozenset({"amount"}),
+    "family.gift": frozenset({"amount"}),
+}
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
 # left) and locked reasons, the note after a cut deposit, the withdrawal's sentence, and
@@ -2300,8 +2362,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
     # lines their hours (Story 6.4), each key's own set below.
     "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
-    # The card's figures are view fields beside the texts (AD-13, Story 7.1).
-    "credit": frozenset(),
+    # The card's figures are view fields beside the texts (AD-13, Story 7.1); family's
+    # answers name the kroner lent or given (Story 7.4, each key's own set below).
+    "credit": frozenset().union(*CREDIT_FAMILY_PLACEHOLDERS.values()),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13). Story 4.5's lines name the
     # compared option and fill the engine's amount and wellbeing points (each key's own
@@ -2315,6 +2378,10 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
+    **{
+        ("credit", key): CREDIT_FAMILY_PLACEHOLDERS.get(key, frozenset())
+        for key in CREDIT_TEXT_KEYS
+    },
     ("avatar", "heading"): frozenset(),
     ("avatar", "scene_alt"): frozenset({"nickname"}),
     ("gift", "option_saved"): frozenset({"amount"}),

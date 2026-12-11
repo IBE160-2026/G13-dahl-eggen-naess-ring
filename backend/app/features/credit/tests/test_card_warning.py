@@ -167,21 +167,24 @@ def test_options_only_when_possible() -> None:
     chose = _example_7b()
     bill = open_warning(chose)
     assert bill is not None
-    assert options(chose, bill, 38) == ["pay_full", "nothing"]
+    # Asking family is offered while the card owes something (Story 7.4), before «do
+    # nothing».
+    assert options(chose, bill, 38) == ["pay_full", "ask_family", "nothing"]
     # Card use on adds turning it off.
     credit = _credit(chose)
     assert credit.card is not None
     used = with_section(
         chose, credit.model_copy(update={"card": credit.card.model_copy(update={"use_on": True})})
     )
-    assert options(used, bill, 38) == ["pay_full", "use_off", "nothing"]
-    # Month 60: a new payment choice would apply from a bill that never comes.
+    assert options(used, bill, 38) == ["pay_full", "use_off", "ask_family", "nothing"]
+    # Month 60: a new payment choice would apply from a bill that never comes, and a
+    # family loan's instalments would never start (review of #409).
     assert options(used, bill, LAST_MONTH) == ["use_off", "nothing"]
     # «Couldn't pay» never offers paying the whole bill.
     couldnt = _example_7()
     couldnt_bill = open_warning(couldnt)
     assert couldnt_bill is not None
-    assert options(couldnt, couldnt_bill, 38) == ["nothing"]
+    assert options(couldnt, couldnt_bill, 38) == ["ask_family", "nothing"]
 
 
 # --- the answer ---------------------------------------------------------------------------
@@ -268,7 +271,8 @@ def test_the_view_shows_example_7s_figures_and_reason() -> None:
         "Kort warning.info",
     )
     assert [(o.option, o.text, o.sub) for o in warning.options] == [
-        ("nothing", "Kort warning.nothing", None)
+        ("ask_family", "Kort family.ask", None),
+        ("nothing", "Kort warning.nothing", None),
     ]
     assert warning.marker == "Ola"
 
@@ -282,6 +286,7 @@ def test_the_view_shows_example_7b_with_paying_the_whole_bill() -> None:
     )
     assert [(o.option, o.sub) for o in warning.options] == [
         ("pay_full", "Kort applies"),
+        ("ask_family", None),
         ("nothing", None),
     ]
 

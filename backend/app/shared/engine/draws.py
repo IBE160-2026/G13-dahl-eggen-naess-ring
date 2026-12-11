@@ -137,6 +137,14 @@ def drawn_offer_key(message_id: str) -> str:
     return f"drawn_offer:{message_id}"
 
 
+def family_help_key(source: str) -> str:
+    """The `credit` slice's draw of family's answer when the player asks for help in
+    `source` (an event's content id, or `card_warning`), stored at the month it is asked in,
+    among 100 outcomes that config's `family_help_odds` share out (Story 7.4, FR-27): one
+    answer per event or crisis month, so asking again reads it back."""
+    return f"family_help:{source}"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

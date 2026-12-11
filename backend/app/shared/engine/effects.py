@@ -51,6 +51,16 @@ def option_possible(
     return True
 
 
+def own_action(refs: Sequence[EffectRef], effects: EffectTable) -> str | None:
+    """The action that answers an option with these effects in place of `event_choice`
+    (Story 7.4: `ask_family`), or None (`EffectParams.own_action`)."""
+    for ref in refs:
+        action = typed_params(handler_for(effects, ref), ref).own_action()
+        if action is not None:
+            return action
+    return None
+
+
 def option_cost(refs: Sequence[EffectRef], effects: EffectTable) -> int:
     """What the pick itself pays, over every effect (never negative)."""
     return sum(typed_params(handler_for(effects, ref), ref).cost() for ref in refs)
