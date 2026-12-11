@@ -491,6 +491,9 @@ class ConfigFigures(ContentModel):
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
     # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
     gift_moped_chance: Figure[Rate]
+    # The content check's minimum of invitations whose age range covers each in-game year
+    # (FR-17, Story 8.11); right after the moped's figures, as in `figures.yaml`.
+    check_min_invitations_per_year: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -729,6 +732,15 @@ class LibraryManifest(ContentModel):
     config: Annotated[str, StringConstraints(pattern=r"^(test-)?v[1-9][0-9]*$")]
     frozen: bool
     fingerprint: str | None = None
+    # The content check's size and variety gates that report instead of fail for this
+    # frozen version (AD-7, Story 8.11). Only the freeze PR adds them, and they are in the
+    # fingerprint; the check refuses an unknown id and a playtest-minimum gate.
+    waived_gates: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.waived_gates, "waived gate")
+        return self
 
 
 SenderKind = Literal["friend", "family", "employer", "bank"]

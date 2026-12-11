@@ -80,6 +80,13 @@ source_modules = ["app.shared"]
 forbidden_modules = ["app.features"]
 
 [[tool.importlinter.contracts]]
+id = "seeded-runs-no-slices"
+name = "The seeded runs import no slice (they get the kernel from cli.py)"
+type = "forbidden"
+source_modules = ["app.seeded_runs"]
+forbidden_modules = ["app.features"]
+
+[[tool.importlinter.contracts]]
 id = "engine-no-shell"
 name = "Engines import no shell"
 type = "forbidden"

@@ -120,6 +120,7 @@ _VALUES: dict[str, Any] = {
     "invitations_per_month": 2,
     "unexpected_expenses_per_year": 1,
     **WORK_VALUES,
+    "check_min_invitations_per_year": 1,
     "check_min_regular_events": 2,
     "check_min_events_per_year": 1,
     "check_min_boomerang_pairs": 1,

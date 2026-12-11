@@ -37,9 +37,10 @@ the only message of its offer kind.
 
 An open option (Story 5.4) is keyed by its FR-18 option name, has FR-48's rule (the
 model's), reads only derived flags (its held flag and its conditions), types its effects
-through the kernel's handlers as an event's option does, has a row in the config's FR-18
-table, and shows its texts as written. `option_errors` is the library-level rule: every
-offer message's option has an item.
+through the kernel's handlers as an event's option does (an effect kind not in
+`lists.yaml` is named as such before its handler is looked up, #378), has a row in the
+config's FR-18 table, and shows its texts as written. `option_errors` is the library-level
+rule: every offer message's option has an item.
 
 An unexpected expense (Story 3.5) names a kind from `lists.yaml`'s `expense_kinds`, flags
 from `lists.yaml`, an `int` figure of the library's config as its amount, and a system
@@ -68,7 +69,10 @@ has an active month in its age range from which its longest delay lands by the l
 active month (`opener_months`), and the follow-up's age range covers every month its
 opener can make it due in (each such opener month × each delay, the first active month at
 or after: `regular_take_months`). The pushed-out months are only reported
-(`check_runner.follow_up_notes`).
+(`check_runner.follow_up_notes`), and so is a follow-up that blocks a flag the option of
+its opener that opens it sets (Story 8.11, #386: `check_runner.blocked_follow_up_notes`). The
+library gates, the seeded runs and their minimums (`INVITATION_ACTIVITIES_MIN`,
+`FOLLOW_UPS_PER_RUN_MIN`) are `check_runner`'s and `app.seeded_runs`'.
 
 Every game text, in every item, falls under the nickname-genitive rule (FR-54): the
 nickname placeholder directly followed by «s», «'» or «’» fails, since no ending reads
@@ -315,6 +319,16 @@ def _effect_kind_errors(event: Event, lists: Lists) -> list[str]:
         f"options[{i}].effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml"
         for i, option in enumerate(event.options)
         for j, ref in enumerate(option.effects)
+        if ref.kind not in listed
+    ]
+
+
+def _option_kind_errors(item: OpenOption, lists: Lists) -> list[str]:
+    """An open option's effect kinds are in `lists.yaml` (Story 5.4)."""
+    listed = {k.kind for k in lists.effect_kinds}
+    return [
+        f"effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml"
+        for j, ref in enumerate(item.effects)
         if ref.kind not in listed
     ]
 
@@ -696,13 +710,26 @@ def _boomerang_errors(event: Event, events: Mapping[str, Event | GiftEvent]) -> 
     return []
 
 
-def opener_months(opener: Event, figures: ConfigFigures) -> list[int]:
+def option_flags(option: Option) -> frozenset[str]:
+    """The flags an event option's typed effects set (an untyped effect sets none)."""
+    return frozenset(
+        flag
+        for effect in option.effects
+        if effect.typed is not None
+        for flag in effect.typed.flags_set()
+    )
+
+
+def opener_months(opener: Event, figures: ConfigFigures, age: int | None = None) -> list[int]:
     """The active months an opener can be drawn in by its age range, its longest delay
-    landing by the last active month (Story 5.5); its flags aren't read."""
+    landing by the last active month (Story 5.5); its flags aren't read. With `age`, only
+    the months of that in-game year (Story 8.11, #378: the size gate per year counts an
+    opener only in a year it can be drawn in)."""
     return [
         month
         for month in range(1, LAST_MONTH + 1)
         if is_active(figures, month)
+        and (age is None or age_in_months(month) // 12 == age)
         and opener.age.from_months <= age_in_months(month) <= opener.age.to_months
         and opener_drawable(opener, month, figures)
     ]
@@ -987,10 +1014,7 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
                     f"{where}: {flag!r} isn't a derived flag; an open option reads facts only "
                     "(AD-16)"
                 )
-        listed = {k.kind for k in lists.effect_kinds}
         for j, ref in enumerate(item.effects):
-            if ref.kind not in listed:
-                errors.append(f"effects[{j}].kind: {ref.kind!r} isn't an effect kind in lists.yaml")
             if ref.typed is not None:
                 errors += _derived_changed_errors(
                     f"effects[{j}].derived_flags_changed", ref.typed, lists
@@ -1222,6 +1246,12 @@ def invitation_errors(
     return errors
 
 
+# FR-17's invitation activities (Story 8.11: the content check's library gate; at most 20
+# is a target, not a gate) and FR-17's follow-ups met per seeded playthrough on average.
+INVITATION_ACTIVITIES_MIN = 12
+FOLLOW_UPS_PER_RUN_MIN = 3
+
+
 # A layer's flags are few (three in v1), so trying every combination is cheap; this bound
 # keeps a content slip from making the check explode.
 ROOM_MAX_LAYER_FLAGS = 10
@@ -1314,6 +1344,12 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _activity_errors(item, ctx)
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, OpenOption):
+        # The kind is in `lists.yaml` before its handler is looked up, as for an event's
+        # options, so an unknown kind names the list it's missing from (#378).
+        if ctx.lists is not None:
+            errors += _option_kind_errors(item, ctx.lists)
+        if errors:
+            return None, errors
         item, errors = typed_option_effects(item, ctx.effects)
         if errors:
             return None, errors
