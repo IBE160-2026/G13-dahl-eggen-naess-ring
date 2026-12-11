@@ -166,4 +166,22 @@ describe("EndingScreen (surface 25)", () => {
     await user.click(again);
     expect(onPlayAgain).toHaveBeenCalledOnce();
   });
+  it("lists the activities month 60's end dropped as «Ble ikke noe av» notes (Story 6.2)", () => {
+    const text = `Kafé med en venn ble ikke noe av. Du manglet 29${NBSP}kr da desember var over.`;
+    const view = {
+      ...COMPLETED_VIEW,
+      plan: {
+        ...COMPLETED_VIEW.plan!,
+        dropped: [{ activity: "A-005", title: "Kafé med en venn", label: "Ble ikke noe av", text }],
+      },
+    };
+    render(<EndingScreen view={view} ending={REAL_WIN} onPlayAgain={vi.fn()} />);
+    const list = screen.getByRole("list", { name: "Aktiviteter som ikke ble noe av" });
+    expect(list.textContent).toBe(`Ble ikke noe av${text}`);
+  });
+
+  it("shows no notes when month 60 dropped nothing", () => {
+    show(REAL_WIN);
+    expect(screen.queryByRole("list", { name: "Aktiviteter som ikke ble noe av" })).toBeNull();
+  });
 });

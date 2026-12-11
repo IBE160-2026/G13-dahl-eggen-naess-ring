@@ -397,6 +397,7 @@
     "options": [],
     "rows": [
       {
+        "activity": null,
         "key": "m37-6",
         "kind": "info",
         "month": 37,
@@ -410,6 +411,7 @@
         "text": "Nå som du er 18, skriver du under på avtaler selv. Spør meg hvis du lurer på noe."
       },
       {
+        "activity": null,
         "key": "e28-E-002",
         "kind": "event",
         "month": 28,
@@ -423,6 +425,7 @@
         "text": "Har du sett siste episode? Vi må snakke om slutten!"
       },
       {
+        "activity": null,
         "key": "e25-E-005",
         "kind": "event",
         "month": 25,
@@ -436,6 +439,7 @@
         "text": "Festival? Alle skal! Dagspass eller alle dagene, du bestemmer."
       },
       {
+        "activity": null,
         "key": "m18-5",
         "kind": "info",
         "month": 18,
@@ -449,6 +453,7 @@
         "text": "Jeg har fått sommerjobb på kafeen! Det er visst plass til flere."
       },
       {
+        "activity": null,
         "key": "e16-E-010",
         "kind": "event",
         "month": 16,
@@ -462,6 +467,7 @@
         "text": "Bowling på lørdag? Eller kino, hvis du heller vil det."
       },
       {
+        "activity": null,
         "key": "e10-E-009",
         "kind": "event",
         "month": 10,
@@ -475,6 +481,7 @@
         "text": "Salg overalt i byen! Blir du med etter skolen?"
       },
       {
+        "activity": null,
         "key": "e7-E-006",
         "kind": "event",
         "month": 7,
@@ -488,6 +495,7 @@
         "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
       },
       {
+        "activity": null,
         "key": "m5-4",
         "kind": "info",
         "month": 5,
@@ -501,6 +509,7 @@
         "text": "Hei Mak! Så du at kantina har pizza på fredag?"
       },
       {
+        "activity": null,
         "key": "m4-2",
         "kind": "info",
         "month": 4,
@@ -514,6 +523,7 @@
         "text": "Sparingen din har gitt deg 69 kr i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
       },
       {
+        "activity": null,
         "key": "m4-3",
         "kind": "info",
         "month": 4,
@@ -527,6 +537,7 @@
         "text": "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."
       },
       {
+        "activity": null,
         "key": "m3-1",
         "kind": "info",
         "month": 3,
@@ -540,6 +551,7 @@
         "text": "Vi betaler mobilen din til du fyller 18."
       },
       {
+        "activity": null,
         "key": "m2-0",
         "kind": "info",
         "month": 2,
@@ -560,6 +572,7 @@
         "cost": 0,
         "description": "Dere er hjemme hos en av dere og prater, ser en serie eller lager mat sammen.",
         "id": "A-001",
+        "invitation": null,
         "kind": "friends",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Sosialt +4",
@@ -570,6 +583,7 @@
         "cost": 0,
         "description": "En tur i skogen eller en løpetur rundt i nabolaget.",
         "id": "A-002",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Sosialt +1 · Stress −3",
@@ -580,6 +594,7 @@
         "cost": 0,
         "description": "En rolig kveld hjemme uten planer.",
         "id": "A-003",
+        "invitation": null,
         "kind": "rest",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Stress −5",
@@ -590,6 +605,7 @@
         "cost": 129,
         "description": "En kaffe latte og en kanelbolle med en venn.",
         "id": "A-005",
+        "invitation": null,
         "kind": "friends",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "−129 kr · Sosialt +4 · Stress −1",
@@ -600,6 +616,7 @@
         "cost": 349,
         "description": "Et månedskort på treningssenteret, med binding.",
         "id": "A-006",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "−349 kr · Sosialt +1 · Stress −4",
@@ -610,6 +627,7 @@
         "cost": 142,
         "description": "Trening med laget i idrettslaget, betalt som en del av årsavgiften.",
         "id": "A-007",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
         "meta": "−142 kr · Sosialt +3 · Stress −3",
@@ -617,34 +635,39 @@
         "title": "Fotballtrening i idrettslaget"
       }
     ],
+    "dropped": [],
     "evenings": [
       {
         "activity": null,
         "label": "Kveld 1",
         "meta": null,
         "slot": 1,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 2",
         "meta": null,
         "slot": 2,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 3",
         "meta": null,
         "slot": 3,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 4",
         "meta": null,
         "slot": 4,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       }
     ],
     "free": 4,
@@ -715,12 +738,14 @@
   "wellbeing": {
     "average": {
       "band": "good",
+      "usual_text": null,
       "value": 89,
       "word": "Det går bra"
     },
     "footer": "Snittet ditt er 89. Trivselsmålet er 50.",
     "free_time": {
       "band": "good",
+      "usual_text": null,
       "value": 100,
       "word": "bra"
     },
@@ -735,16 +760,19 @@
     },
     "score": {
       "band": "good",
+      "usual_text": null,
       "value": 89,
       "word": "Det går bra"
     },
     "social": {
       "band": "good",
+      "usual_text": null,
       "value": 78,
       "word": "bra"
     },
     "stress": {
       "band": "good",
+      "usual_text": null,
       "value": 10,
       "word": "lavt"
     }

@@ -116,13 +116,39 @@ export function eveningEmptyMessage(evening: string): string {
   return `${evening} er tom igjen.`;
 }
 /** Announced after «Samme kvelder som i <måned>»: whether any of last month's activities
- *  were placed, the plan's summary, and how many didn't fit. */
-export function repeatedMessage(summary: string, placed: number, notPlaced: number): string {
-  const lead = placed > 0 ? "Planen er fylt ut." : "Ingen av aktivitetene kom med.";
+ *  were placed («Planen er fylt ut.» only when no free evening is left, PR #379), the
+ *  plan's summary, and how many didn't fit. */
+export function repeatedMessage(
+  summary: string,
+  placed: number,
+  notPlaced: number,
+  free: number,
+): string {
+  const lead =
+    placed === 0
+      ? "Ingen av aktivitetene kom med."
+      : free === 0
+        ? "Planen er fylt ut."
+        : "Aktivitetene fra forrige måned er lagt inn.";
   if (notPlaced === 0 || placed === 0) return `${lead} ${summary}.`;
   const rest =
     notPlaced === 1 ? "1 aktivitet kom ikke med" : `${notPlaced} aktiviteter kom ikke med`;
   return `${lead} ${summary}. ${rest}.`;
+}
+
+/** The name of the list of «Ble ikke noe av» notes on Hjem and the ending (Story 6.2). */
+export const DROPPED_NOTES_LABEL = "Aktiviteter som ikke ble noe av";
+/** An invitation's two actions in its thread, and the line once it is placed (Story 6.2,
+ *  UX-DR17). «Nei takk» only goes back to the inbox. */
+export const INVITATION_PLACE = "Legg i planen";
+export const INVITATION_DECLINE = "Nei takk";
+export const INVITATION_PLACED = "Lagt i planen.";
+/** An invitation in its own month whose activity can't be placed now (a flag changed since
+ *  it arrived, or no plan), when the plan gives no reason of its own (review of #389). */
+export const INVITATION_UNAVAILABLE = "Du kan ikke legge denne i planen nå.";
+/** An invitation after its month: «Invitasjonen gjaldt bare i mars.» */
+export function invitationOverText(month: string): string {
+  return `Invitasjonen gjaldt bare i ${month}.`;
 }
 
 /** The name of the list of last month's activities a repeat couldn't place. */

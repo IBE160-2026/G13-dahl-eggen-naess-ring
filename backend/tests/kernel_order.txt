@@ -62,7 +62,6 @@ fact average_wage_3m order=69 owner=work
 fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
 fact has_summer_job order=72 owner=work
-fact planned_costs order=73 owner=work
 fact ending order=80 owner=year
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
@@ -108,6 +107,7 @@ month_step savings_interest order=20 owner=money app.features.money.engine.bsu.a
 month open slot crisis_recheck
 month open kernel_step selection
 month continue slot planned_activities
+month_step planned_activities order=10 owner=work app.features.work.engine.live.apply_planned_activities
 month continue kernel_step wellbeing
 month continue slot december_bsu
 month_step december_bsu order=10 owner=money app.features.money.engine.bsu.apply_december_bsu
@@ -135,6 +135,7 @@ row hub_summary order=20 owner=money app.features.money.engine.view.build_costs_
 row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpected_row
 row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_row
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
+row hub_summary order=40 owner=work app.features.work.engine.plan_view.build_evenings_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow

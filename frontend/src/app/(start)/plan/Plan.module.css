@@ -112,6 +112,16 @@
   font-weight: 700;
 }
 
+/* Why continue would drop the evening's activity (Story 6.2): the warn tint, never coral. */
+.warning {
+  justify-self: start;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-status-warn-soft);
+  font-size: 14px;
+}
+
 .emptyTitle {
   color: var(--color-ink-muted);
 }
@@ -227,6 +237,12 @@
 
 .activityTitle {
   font-size: 16px;
+}
+
+/* «Invitasjon fra Emma» (Story 6.2). */
+.invitation {
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .description {

@@ -9,20 +9,26 @@ from typing import Any
 
 import pytest
 
+from app.features.explain.engine.view import _Texts, explain_entry
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.money.engine.transfer import TransferAction
+from app.features.work.engine.plan import PlaceActivityAction
 from app.registry import build_kernel
+from app.shared.content.loader import load_content
+from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
+from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.draws import DrawStore, pengegave_key
-from app.shared.engine.format import NBSP
+from app.shared.engine.format import NBSP, format_month
 from app.shared.engine.kernel import Kernel
-from app.shared.engine.ledger import LedgerSection
-from app.shared.engine.pipeline import apply
+from app.shared.engine.ledger import Balance, LedgerSection
+from app.shared.engine.pipeline import apply, apply_plan
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import content_set
+from tests.content_fixtures import EFFECTS
 
 SEED = 424242
 
@@ -133,3 +139,58 @@ def test_a_transfer_row_is_explained_by_its_rule(kernel: Kernel) -> None:
     newest = shown.bank.entries[0]
     rows = {entry.entry_id: entry.lines for entry in shown.explain.entries}
     assert [line.text for line in rows[newest.id]] == ["Regel system.transfer."]
+
+
+def test_an_applied_activity_is_its_choice_and_last_months_evening_row(kernel: Kernel) -> None:
+    """Story 6.2's first acceptance criterion on v1: «Kafé med en venn» planned with 500 kr.
+    The step's `out/activities` entry is booked under its `activity` record's cause, whose
+    «Hvorfor?» line names the activity; next month's «Hva gikk pengene til?» lists the
+    evening as «Kveldene i <måned>» with −129 kr."""
+    real = load_content(CONTENT_ROOT, EFFECTS)
+    state = new_state(
+        kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
+    )
+    state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": 500}))
+    for action in (
+        StartAction(type="start", life_goal="save_big", library_version="v1"),
+        AvatarChoiceAction(type="avatar_choice", look="look-1"),
+        GiftChoiceAction(type="gift_choice", option=0),
+    ):
+        state = apply(state, action, real, SEED, kernel)
+    book = section(state, LedgerSection)
+    state = with_section(
+        state,
+        book.model_copy(
+            update={
+                "current": Balance(amount=500, parts={"system:pengegave": 500}),
+                "savings": Balance(amount=0),
+            }
+        ),
+    )
+    version = section(state, GameCore).plan_version
+    place = PlaceActivityAction(type="place_activity", activity="A-005", plan_version=version)
+    state = apply(state, place, real, SEED, kernel)
+    month = section(state, GameCore).current_month
+    library, config = real.libraries["v1"], real.configs["v1"]
+    name = format_month(month, open_month=month, start_year=config.figures.start_year.value)
+
+    # The step on the view's copy, as continue runs it: the entry and its «Hvorfor?» line.
+    copy = apply_plan(state, real, kernel)
+    (entry,) = [e for e in section(copy, LedgerSection).entries if e.part == "activities"]
+    assert (entry.flow_class, entry.amount) == ("out", 129)
+    records = {r.seq: r for r in section(copy, ChoicesSection).records}
+    record = records[int(entry.cause.removeprefix("choice:"))]
+    assert (record.kind, record.event_id) == ("activity", "A-005")
+    texts = _Texts(library, config, records, "Ola", month)
+    assert explain_entry(entry, texts)[0].text == f"I {name} valgte du «Kafé med en venn»."
+
+    state = apply(
+        state,
+        ContinueAction(type="continue", plan_version=section(state, GameCore).plan_version),
+        real,
+        SEED,
+        kernel,
+    )
+    shown = view(state, real, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    (row,) = [r for r in shown.hub.month_summary if r.id == "work.evenings"]
+    assert (row.title, row.amount_text) == (f"Kveldene i {name}", f"−129{NBSP}kr")

@@ -1,0 +1,14 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-gamingkveld` (#57). It can be
+# placed only in a month its invitation, M-053, arrived. Free.
+# A draft text the group may polish.
+id: A-021
+version: 1
+availability: invitation
+kind: friends
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -2
+social: 4
+name: "Gamingkveld hos en venn"
+description: "Dere spiller hos en venn som har konsollen."

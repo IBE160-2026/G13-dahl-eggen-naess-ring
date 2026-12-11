@@ -237,6 +237,7 @@
     "options": [],
     "rows": [
       {
+        "activity": null,
         "key": "m2-0",
         "kind": "info",
         "month": 2,
@@ -257,6 +258,7 @@
         "cost": 0,
         "description": "Dere er hjemme hos en av dere og prater, ser en serie eller lager mat sammen.",
         "id": "A-001",
+        "invitation": null,
         "kind": "friends",
         "locked_reason": null,
         "meta": "Gratis · Sosialt +4",
@@ -267,6 +269,7 @@
         "cost": 0,
         "description": "En tur i skogen eller en løpetur rundt i nabolaget.",
         "id": "A-002",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": null,
         "meta": "Gratis · Sosialt +1 · Stress −3",
@@ -277,6 +280,7 @@
         "cost": 0,
         "description": "En rolig kveld hjemme uten planer.",
         "id": "A-003",
+        "invitation": null,
         "kind": "rest",
         "locked_reason": null,
         "meta": "Gratis · Stress −5",
@@ -287,6 +291,7 @@
         "cost": 40,
         "description": "Noen runder i bassenget i svømmehallen, med ungdomsbillett.",
         "id": "A-004",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": null,
         "meta": "−40 kr · Sosialt +2 · Stress −3",
@@ -297,6 +302,7 @@
         "cost": 129,
         "description": "En kaffe latte og en kanelbolle med en venn.",
         "id": "A-005",
+        "invitation": null,
         "kind": "friends",
         "locked_reason": null,
         "meta": "−129 kr · Sosialt +4 · Stress −1",
@@ -307,6 +313,7 @@
         "cost": 349,
         "description": "Et månedskort på treningssenteret, med binding.",
         "id": "A-006",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": null,
         "meta": "−349 kr · Sosialt +1 · Stress −4",
@@ -317,6 +324,7 @@
         "cost": 142,
         "description": "Trening med laget i idrettslaget, betalt som en del av årsavgiften.",
         "id": "A-007",
+        "invitation": null,
         "kind": "sport",
         "locked_reason": null,
         "meta": "−142 kr · Sosialt +3 · Stress −3",
@@ -324,34 +332,39 @@
         "title": "Fotballtrening i idrettslaget"
       }
     ],
+    "dropped": [],
     "evenings": [
       {
         "activity": null,
         "label": "Kveld 1",
         "meta": null,
         "slot": 1,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 2",
         "meta": null,
         "slot": 2,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 3",
         "meta": null,
         "slot": 3,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       },
       {
         "activity": null,
         "label": "Kveld 4",
         "meta": null,
         "slot": 4,
-        "title": "Tom"
+        "title": "Tom",
+        "warning": null
       }
     ],
     "free": 4,
@@ -397,6 +410,7 @@
     "footer": "Trivselsmålet er 50.",
     "free_time": {
       "band": "good",
+      "usual_text": null,
       "value": 100,
       "word": "bra"
     },
@@ -411,16 +425,19 @@
     },
     "score": {
       "band": "good",
+      "usual_text": null,
       "value": 81,
       "word": "Det går bra"
     },
     "social": {
       "band": "good",
+      "usual_text": null,
       "value": 62,
       "word": "bra"
     },
     "stress": {
       "band": "good",
+      "usual_text": null,
       "value": 20,
       "word": "lavt"
     }

@@ -1,6 +1,7 @@
 """The selection step's message half (FR-55, AD-6, AD-8, Story 5.2) on stub proposers,
 row by row of the spec's I/O matrix: eligibility, the cap and fill order, the draws, the
-carry and the append-only store. Story 5.3 adds offers, outside the cap. The phone's
+carry and the append-only store. Story 5.3 adds offers, outside the cap; Story 6.2
+invitations, at most `invitations_per_month` and once per game year. The phone's
 proposers are tested in its slice; the 60-month playthrough on the real kernel in
 `backend/tests/test_messages.py`.
 """
@@ -13,7 +14,13 @@ import pytest
 
 from app.shared.engine.content_model import LibraryVersion, Message
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import Draws, DrawStore, message_slot_key, store_key
+from app.shared.engine.draws import (
+    Draws,
+    DrawStore,
+    invitation_count_key,
+    message_slot_key,
+    store_key,
+)
 from app.shared.engine.facts import default_facts
 from app.shared.engine.kernel import KernelBuilder
 from app.shared.engine.selection import (
@@ -49,6 +56,8 @@ def _library(**extra: dict[str, Any]) -> LibraryVersion:
 
 
 def _ctx(lib: LibraryVersion | None = None, flags: frozenset[str] = frozenset(), **figures: Any):
+    # A smaller cap keeps the invitations' share inside it (Story 6.2's config rule).
+    figures.setdefault("invitations_per_month", min(2, figures.get("messages_per_month", 3)))
     facts = dict(default_facts()) | {"content_flags": flags}
     return KernelContext(
         content=lib or library(),
@@ -345,3 +354,117 @@ def test_an_offer_needs_an_offer_arrival_and_the_offer_category() -> None:
     assert [c.id for c in eligible_messages(_state(), _ctx(lib), MONTH, [_offer("M-041")])] == [
         "M-041"
     ]
+
+
+# --- invitations (Story 6.2) -------------------------------------------------------------------
+
+INVITATIONS = ("M-050", "M-051", "M-052")
+
+
+def _invitations_library() -> LibraryVersion:
+    """The engine fixtures' library with three invitations (kind `invitation`, drawn, not
+    one-off), each naming an invitation activity of the same id's number."""
+    base = library()
+    added = {
+        id: Message.model_validate(
+            {
+                "id": id,
+                "version": 1,
+                "kind": "invitation",
+                "sender": "emma",
+                "text": "Bli med?",
+                "arrival": drawn(once=False),
+                "activity": f"A-1{id[-2:]}",
+            }
+        )
+        for id in INVITATIONS
+    }
+    return base.model_copy(update={"messages": {**base.messages, **added}})
+
+
+def _invitation(id: str) -> MessageCandidate:
+    return MessageCandidate(id=id, version=1, category="invitation", drawn=True)
+
+
+def _counted(state: Any, count: int, month: int = MONTH) -> Any:
+    """The state with `month`'s invitation count already drawn (AD-6: a stored draw)."""
+    values = dict(section(state, DrawStore).values)
+    values[store_key(month, invitation_count_key())] = count
+    return with_section(state, DrawStore(values=values))
+
+
+@pytest.mark.parametrize(("count", "arrive"), [(0, 0), (1, 1), (2, 2)])
+def test_the_month_draws_how_many_invitations_from_0_to_the_cap(count: int, arrive: int) -> None:
+    """Review of #389 (PRD FR-55 «0-2 a month are drawn»): two eligible invitations and no
+    bank; the month's drawn count decides how many arrive."""
+    ctx = _ctx(_invitations_library())
+    state = _select(_counted(_state(), count), ctx, _invitation("M-050"), _invitation("M-051"))
+    assert len(_arrived_ids(state)) == arrive
+
+
+def test_the_invitation_count_is_a_stored_draw_and_spreads_over_the_months() -> None:
+    """The count is drawn from 0..`invitations_per_month` and stored (AD-6); over a year of
+    seeded months it isn't the cap every month. A month with no eligible invitation draws
+    no count, so a library without invitations (`test-v1`) keeps its draws."""
+    ctx = _ctx(_invitations_library())
+    counts = []
+    for month in range(1, 13):
+        state = _select(_state(), ctx, _invitation("M-050"), _invitation("M-051"), month=month)
+        stored = section(state, DrawStore).values[store_key(month, invitation_count_key())]
+        assert 0 <= stored <= 2
+        assert len(_arrived_ids(state, month)) == stored
+        counts.append(stored)
+    assert set(counts) != {2}
+    plain = _select(_state(), ctx, _info("M-001"))
+    assert store_key(MONTH, invitation_count_key()) not in section(plain, DrawStore).values
+
+
+def test_invitations_per_month_caps_them_and_info_takes_what_is_left() -> None:
+    """Three eligible invitations and an info message, cap 3, the month's count drawn as
+    2: two invitations (the config's share), then the info message in the last slot."""
+    ctx = _ctx(_invitations_library())
+    state = _select(
+        _counted(_state(), 2), ctx, *(_invitation(id) for id in INVITATIONS), _info("M-001")
+    )
+    ids = _arrived_ids(state)
+    assert len(ids) == 3
+    assert len([id for id in ids if id in INVITATIONS]) == 2
+    assert ids[2] == "M-001"
+    none = _select(
+        _state(), _ctx(_invitations_library(), invitations_per_month=0), _invitation("M-050")
+    )
+    assert _arrived_ids(none) == []
+
+
+def test_invitations_come_after_the_bank() -> None:
+    ctx = _ctx(_invitations_library(), messages_per_month=2)
+    state = _select(
+        _counted(_state(), 2), ctx, _invitation("M-050"), _invitation("M-051"), _bank("M-003")
+    )
+    ids = _arrived_ids(state)
+    assert ids[0] == "M-003"
+    assert ids[1] in {"M-050", "M-051"}
+
+
+def test_an_invitation_comes_at_most_once_per_game_year() -> None:
+    """Months 2 and 5 are both in game year 1, month 13 is in year 2: an invitation that
+    arrived in month 2 isn't eligible again until the next game year."""
+    ctx = _ctx(_invitations_library())
+    state = _state("M-050")
+    assert eligible_messages(state, ctx, MONTH, [_invitation("M-050")]) == []
+    assert eligible_messages(state, ctx, 12, [_invitation("M-050")]) == []
+    assert [c.id for c in eligible_messages(state, ctx, 13, [_invitation("M-050")])] == ["M-050"]
+
+
+def test_invitations_that_arrived_are_not_drawn_again_that_year() -> None:
+    ctx = _ctx(_invitations_library())
+    state = _select(_counted(_state(), 2), ctx, _invitation("M-050"), _invitation("M-051"))
+    assert sorted(_arrived_ids(state)) == ["M-050", "M-051"]
+    again = _select(
+        _counted(state, 2, MONTH + 1),
+        ctx,
+        _invitation("M-050"),
+        _invitation("M-051"),
+        month=MONTH + 1,
+    )
+    assert _arrived_ids(again, MONTH + 1) == []

@@ -1,6 +1,6 @@
 """The month plan (Story 6.1, FR-45, FR-52, FR-53, rule 12, NFR-7, #123): the free evenings,
-placing, removing and repeating activities with `plan_version`, the paying check, the fact
-`planned_costs`, the `plan` view part and the recap's row, row by row of the spec's I/O
+placing, removing and repeating activities with `plan_version`, the paying check, the
+`plan` view part and the recap's row, row by row of the spec's I/O
 matrix, on a test kernel.
 
 The test kernel is `work` and a stub slice with the setup, the life goal and next month's
@@ -18,7 +18,6 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.features.work import contrib
-from app.features.work.engine.facts import planned_costs
 from app.features.work.engine.plan import (
     PlaceActivityAction,
     RemoveActivityAction,
@@ -100,9 +99,14 @@ def _at(state: Any, month: int) -> Any:
     return with_section(state, book.model_copy(update={"month": month}))
 
 
+def _balance(amount: int) -> Balance:
+    """A prepared balance whose parts sum to it, so the view's copy can pay from it."""
+    return Balance(amount=amount, parts={"system:wage": amount} if amount > 0 else {})
+
+
 def _money(state: Any, current: int, savings: int = 0) -> Any:
     book = section(state, LedgerSection)
-    update = {"current": Balance(amount=current), "savings": Balance(amount=savings)}
+    update = {"current": _balance(current), "savings": _balance(savings)}
     return with_section(state, book.model_copy(update=update))
 
 
@@ -505,14 +509,7 @@ def test_a_life_that_is_over_is_game_ended_before_the_plan_version() -> None:
     assert _plan(ended).locked_reason == "Livet er ferdig, så du kan ikke planlegge kveldene."
 
 
-# --- the fact and the recap ----------------------------------------------------------------------
-
-
-def test_planned_costs_are_the_placed_costs_in_evening_order() -> None:
-    state = _place(_place(_place(_started(20, current=1000), GYM, slot=3), CAFE), REST)
-    assert planned_costs(state) == (129, 0, 349)
-    assert merged_facts(state, KERNEL)["planned_costs"] == (129, 0, 349)
-    assert planned_costs(_started()) == ()
+# --- the recap ----------------------------------------------------------------------
 
 
 def _recap(state: Any) -> list[tuple[str, str]]:

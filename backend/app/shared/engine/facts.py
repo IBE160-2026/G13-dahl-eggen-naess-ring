@@ -100,10 +100,6 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # deduction is limited to it. Provided by `work` (Story 6.5): the tax charged in
         # the open month's game year so far, the year's tax once December's step has run.
         "tax_this_year": FactDeclaration("tax_this_year", "int", 0),
-        # The open month's planned activities' costs in whole kroner, in evening order (0
-        # for a free one), provided by `work` (Story 6.1); `money`'s goal card pays them on
-        # a copy for the after-the-plan figure (FR-9c, AD-4).
-        "planned_costs": FactDeclaration("planned_costs", "tuple[int, ...]", ()),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

@@ -29,7 +29,8 @@ its text needs (AD-13), and an optional `group` and `rank`. The step:
 - adds last month's carried bank messages before this month's bank candidates, and drops a
   carried one when a candidate in its `group` has a higher `rank` (a higher threshold);
 - fills config's `messages_per_month` in order bank, invitations, info, with at most
-  `info_messages_per_month` info messages. Triggered candidates of a category come first in
+  `invitations_per_month` invitations (Story 6.2) and `info_messages_per_month` info
+  messages. Triggered candidates of a category come first in
   proposal order; drawn ones are drawn without replacement, one draw key per slot
   (`message_slot_key`), each among the category's remaining eligible ones sorted by id;
 - carries the bank messages that didn't fit to next month and drops the rest.
@@ -50,6 +51,15 @@ in the kernel section `follow_ups` (`follow_ups.py`), then picks the month's eve
 `EVENT_ORDER`: a follow-up due by now that fits, else the drawn event. A month a
 follow-up took gets no drawn event. The drawn pool never holds a follow-up (FR-46b «never
 drawn at random»), nor an opener whose longest delay lands past the last active month.
+
+Story 6.2 adds invitations (FR-55, kind `invitation`, a drawn message that names an
+invitation activity). An invitation is eligible only when it hasn't arrived in the same
+game year (`ledger.year_of`), so it comes at most once a year, and config's
+`invitations_per_month` caps them inside the month's cap, after the bank's and before
+info, and the month's count is drawn first from 0 up to that cap (`invitation_count_key`,
+review of #389: FR-55 «0-2 a month are drawn»), only in a month with an eligible one. The
+`work` slice reads which invitations arrived in the open month: an invitation
+activity can be placed only then.
 """
 
 from collections.abc import Callable, Sequence
@@ -60,7 +70,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferArrival
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import message_slot_key, selection_key
+from app.shared.engine.draws import invitation_count_key, message_slot_key, selection_key
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.follow_ups import (
     FollowUpCandidate,
@@ -69,6 +79,7 @@ from app.shared.engine.follow_ups import (
     schedule,
     take_follow_up,
 )
+from app.shared.engine.ledger import year_of
 from app.shared.engine.state import GameCore, age_in_months, section, with_section
 
 # The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages,
@@ -107,6 +118,7 @@ MessageCategory = Literal["offer", "bank", "invitation", "info"]
 # FR-55's fill order under the cap. An offer (Story 5.3) is outside it: it always arrives.
 FILL_ORDER: tuple[MessageCategory, ...] = ("bank", "invitation", "info")
 OFFER: MessageCategory = "offer"
+INVITATION: MessageCategory = "invitation"
 
 
 class MessageCandidate(StoredItem):
@@ -214,13 +226,20 @@ def is_active_month(month: int, ctx: KernelContext) -> bool:
 
 
 def message_eligible(
-    message: Message, month: int, flags: frozenset[str], arrived: frozenset[str]
+    message: Message,
+    month: int,
+    flags: frozenset[str],
+    arrived: frozenset[str],
+    arrived_this_year: frozenset[str] = frozenset(),
 ) -> bool:
     """FR-55: a drawn message's age in range, every required flag set, no blocking flag
-    set, and a one-off message not arrived before. An offer (Story 5.3) only when no
+    set, a one-off message not arrived before, and an invitation (Story 6.2) not arrived
+    in `month`'s game year (`arrived_this_year`). An offer (Story 5.3) only when no
     blocking flag is set. A bank message is always eligible: its proposer decided it is
     due."""
     arrival = message.arrival
+    if message.kind == INVITATION and message.id in arrived_this_year:
+        return False
     if isinstance(arrival, OfferArrival):
         return not any(flag in flags for flag in arrival.blocks_flags)
     if not isinstance(arrival, DrawnArrival):
@@ -242,7 +261,10 @@ def eligible_messages(
     candidate only with a drawn arrival, and an offer candidate only with an offer arrival
     (and the other way round)."""
     flags = event_flags_set(ctx.facts)
-    arrived = frozenset(message.id for message in section(state, MessagesSection).arrived)
+    stored = section(state, MessagesSection).arrived
+    arrived = frozenset(message.id for message in stored)
+    year = year_of(month)
+    this_year = frozenset(message.id for message in stored if year_of(message.month) == year)
     kept: dict[str, MessageCandidate] = {}
     for candidate in candidates:
         message = ctx.content.messages.get(candidate.id)
@@ -252,7 +274,7 @@ def eligible_messages(
             continue
         if (candidate.category == OFFER) != isinstance(message.arrival, OfferArrival):
             continue
-        if message_eligible(message, month, flags, arrived):
+        if message_eligible(message, month, flags, arrived, this_year):
             kept[candidate.id] = candidate
     return list(kept.values())
 
@@ -289,6 +311,19 @@ def _draw_slot[S: BaseModel](
     return state, ordered[index]
 
 
+def _invitation_count[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tuple[S, int]:
+    """How many invitations `month` may get: drawn from 0 to `invitations_per_month`
+    (FR-55 «0-2 a month are drawn»), stored like every draw (AD-6), so they spread over
+    the year instead of filling the cap until the year's pool runs out (review of #389)."""
+    most = ctx.config.figures.invitations_per_month.value
+    state, count = ctx.draws.draw(state, month, invitation_count_key(), most + 1)
+    if not 0 <= count <= most:
+        raise SelectionError(
+            f"month {month}'s stored invitation count {count} is outside 0..{most}"
+        )
+    return state, count
+
+
 def select_messages[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
@@ -317,6 +352,11 @@ def select_messages[S: BaseModel](
         room = cap - len(chosen)
         if category == "info":
             room = min(room, figures.info_messages_per_month.value)
+        elif category == INVITATION:
+            room = min(room, figures.invitations_per_month.value)
+            if room > 0 and any(c.drawn for c in by_category[category]):
+                state, count = _invitation_count(state, ctx, month)
+                room = min(room, count)
         triggered = [c for c in by_category[category] if not c.drawn]
         drawn = [c for c in by_category[category] if c.drawn]
         taken = triggered[: max(room, 0)]

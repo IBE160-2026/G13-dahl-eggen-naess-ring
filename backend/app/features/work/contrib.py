@@ -15,9 +15,14 @@ flag `has_summer_job` (72) holds its item, and July's note when it was cut or ca
 a line in the month summary (6, after the tax row).
 
 Story 6.1 adds the month plan: the three plan actions (`plan_action=True`, so the pipeline
-checks and raises `plan_version`), the fact `planned_costs` (73), which `money`'s goal card
-pays on a copy, the `plan` view part (`/plan`) and the recap's «Planlagt» row (40, after
-`phone`'s messages at 30).
+checks and raises `plan_version`), the `plan` view part (`/plan`) and the recap's «Planlagt»
+row (40, after `phone`'s messages at 30).
+
+Story 6.2 lives the plan: the `planned_activities` step (10, the slot's only step, before
+the kernel's wellbeing step) applies or drops each placed activity, and the month
+summary's «Kveldene i <måned>» row (40, after money's bills line at 30) lists what last
+month's evenings cost. 6.1's fact `planned_costs` is gone: the view's after-the-plan copy
+(`pipeline.apply_plan`) runs the step itself.
 """
 
 from app.features.work.engine.facts import (
@@ -25,7 +30,6 @@ from app.features.work.engine.facts import (
     has_full_time_job,
     has_job,
     has_summer_job,
-    planned_costs,
     steady_monthly_wage,
     tax_this_year,
     wage_after_tax,
@@ -38,6 +42,7 @@ from app.features.work.engine.jobs import (
     apply_quit_job,
     apply_take_job,
 )
+from app.features.work.engine.live import apply_planned_activities
 from app.features.work.engine.plan import (
     PlaceActivityAction,
     RemoveActivityAction,
@@ -46,7 +51,12 @@ from app.features.work.engine.plan import (
     apply_remove_activity,
     apply_repeat_plan,
 )
-from app.features.work.engine.plan_view import PlanPart, build_plan, build_plan_row
+from app.features.work.engine.plan_view import (
+    PlanPart,
+    build_evenings_row,
+    build_plan,
+    build_plan_row,
+)
 from app.features.work.engine.section import WorkSection
 from app.features.work.engine.tax import apply_tax
 from app.features.work.engine.view import (
@@ -79,8 +89,10 @@ TAX_YEAR_ROW_ORDER = 5
 HAS_SUMMER_JOB_FACT_ORDER = 72
 SUMMER_ROW_ORDER = 6
 # Story 6.1: the month plan.
-PLANNED_COSTS_FACT_ORDER = 73
 PLAN_ROW_ORDER = 40
+# Story 6.2: living the plan.
+PLANNED_ACTIVITIES_ORDER = 10
+EVENINGS_ROW_ORDER = 40
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -98,6 +110,7 @@ def contribute(builder: KernelBuilder) -> None:
     )
     builder.add_month_step("income", INCOME_ORDER, apply_income)
     builder.add_month_step("tax", TAX_ORDER, apply_tax)
+    builder.add_month_step("planned_activities", PLANNED_ACTIVITIES_ORDER, apply_planned_activities)
     builder.add_fact("has_job", HAS_JOB_FACT_ORDER, has_job)
     builder.add_fact("has_full_time_job", HAS_FULL_TIME_JOB_FACT_ORDER, has_full_time_job)
     builder.add_fact("wage_after_tax", WAGE_AFTER_TAX_FACT_ORDER, wage_after_tax)
@@ -106,11 +119,11 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("steady_monthly_wage", STEADY_WAGE_FACT_ORDER, steady_monthly_wage)
     builder.add_fact("tax_this_year", TAX_THIS_YEAR_FACT_ORDER, tax_this_year)
     builder.add_fact("has_summer_job", HAS_SUMMER_JOB_FACT_ORDER, has_summer_job)
-    builder.add_fact("planned_costs", PLANNED_COSTS_FACT_ORDER, planned_costs)
     builder.add_view_part("job", JobPart, build_job)
     builder.add_view_part("plan", PlanPart, build_plan)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)
     builder.add_row(HUB_SUMMARY, TAX_ROW_ORDER, build_tax_row)
     builder.add_row(HUB_SUMMARY, SUMMER_ROW_ORDER, build_summer_row)
+    builder.add_row(HUB_SUMMARY, EVENINGS_ROW_ORDER, build_evenings_row)
     builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)
     builder.add_row(RECAP_FACTS, PLAN_ROW_ORDER, build_plan_row)

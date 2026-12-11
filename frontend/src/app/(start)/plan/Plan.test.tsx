@@ -4,7 +4,7 @@
 // a stale plan, and the gates that send the player to /hjem. The client's calls are mocked
 // as in Job.test.tsx. jsdom applies no CSS, so both the sheet's opener and the list beside
 // the evenings are in the document here.
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
@@ -278,10 +278,80 @@ describe("/plan (surface 15)", () => {
       return strong!;
     });
     expect(note.parentElement).toHaveTextContent("Treningssenter, én måned Mangler 78 kr.");
+    // Free evenings are left, so the plan isn't «fylt ut» (PR #379).
     expect(announce).toHaveBeenCalledWith(
-      "Planen er fylt ut. 4 frie kvelder · 1 planlagt. 1 aktivitet kom ikke med.",
+      "Aktivitetene fra forrige måned er lagt inn. 4 frie kvelder · 1 planlagt. 1 aktivitet kom ikke med.",
     );
     await waitFor(() => expect(evenings().getAllByRole("listitem")[0]).toHaveFocus());
+  });
+
+  it("a repeat that fills every free evening says the plan is filled", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(
+      answered(withCafe(1, { summary: "1 fri kveld · 1 planlagt", free: 0 })),
+    );
+    await showPlan({ ...APRIL, plan: { ...PLAN, repeat_text: "Samme kvelder som i mars" } });
+    await user.click(screen.getByRole("button", { name: "Samme kvelder som i mars" }));
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith("Planen er fylt ut. 1 fri kveld · 1 planlagt."),
+    );
+  });
+
+  it("an open sheet closes when a newer view fills its evening", async () => {
+    const user = userEvent.setup();
+    await showPlan();
+    await user.click(evenings().getByRole("button", { name: "Legg til, Kveld 2" }));
+    await screen.findByRole("dialog", { name: "Kveld 2" });
+    // Another device placed Kafé on Kveld 2; this view arrives while the sheet is open.
+    const store = await import("@/shared/api/store");
+    act(() => {
+      store.acceptEnvelope(envelope(withCafe(2)), store.nextSeq());
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(evenings().getAllByRole("listitem")[1]).toHaveTextContent(CAFE.title);
+    // Review of #389: the evening emptied again (another device removed it) doesn't
+    // reopen the sheet by itself: the Sheet's onClose (a parent setting open=false) has
+    // already forgotten its evening.
+    act(() => {
+      store.acceptEnvelope(
+        envelope({
+          ...APRIL,
+          state_version: APRIL.state_version + 2,
+          plan_version: APRIL.plan_version + 2,
+        }),
+        store.nextSeq(),
+      );
+    });
+    await waitFor(() =>
+      expect(evenings().getByRole("button", { name: "Legg til, Kveld 2" })).toBeInTheDocument(),
+    );
+    await expect(screen.findByRole("dialog", {}, { timeout: 300 })).rejects.toThrow();
+  });
+
+  it("an evening continue would drop warns, and an invitation says who sent it", async () => {
+    const warning = "Blir ikke noe av: mangler 78 kr.";
+    const view = withCafe(1, {
+      evenings: withCafe(1).plan!.evenings.map((evening) =>
+        evening.slot === 1 ? { ...evening, warning } : evening,
+      ),
+      activities: [
+        ...withCafe(1).plan!.activities,
+        {
+          ...CAFE,
+          id: "A-008",
+          title: "Kino",
+          placed: false,
+          invitation: "Invitasjon fra Ida",
+        },
+      ],
+    });
+    await showPlan(view);
+    expect(evenings().getAllByRole("listitem")[0]).toHaveTextContent(
+      `Kveld 1${CAFE.title}${plain(CAFE.meta)}${warning}`,
+    );
+    expect(sideList().getByText("Invitasjon fra Ida")).toBeInTheDocument();
+    // A basic activity has no invitation line.
+    expect(sideList().getAllByText(/^Invitasjon fra/)).toHaveLength(1);
   });
 
   it("a repeat that placed nothing says so and names the list of what didn't fit", async () => {

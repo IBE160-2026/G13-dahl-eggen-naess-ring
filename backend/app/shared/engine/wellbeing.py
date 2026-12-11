@@ -27,7 +27,7 @@ choice cause, so it never goes through `add()` (AD-9). Story 6.3 adds the weekly
 hours, the fact `weekly_work_hours` (`work`: the open month's paid hours, exact), and
 `evenings`, rule 12's free time as free evenings (Rule Set «Activity slots»), which the job
 view's previews and Story 6.1's plan read. Until the stories that bring them, a postponed
-instalment, a crisis and activities are off.
+instalment and a crisis are off.
 
 Story 4.5: `rule12` also reports what each of its rows changed (`Rule12Result.rows`, by
 row name: `spending`, `debt_interest`, `free_time`, `social_low`, `postponed_instalment`,
@@ -38,8 +38,18 @@ the ending can link a wellbeing change to a rule (FR-36) and name
 the largest one in a hollow win with no choice that lowered wellbeing (FR-42).
 `weighted` turns a stress and social total into points on rule 12's score with the goal's
 weights, exact, so choices and rules compare on one scale.
+
+Story 6.2 applies the planned activities: the `planned_activities` step (`work`) records
+each applied one as a choice of kind `activity`. `month_effects` leaves those records out
+(they are no choice effect), and `month_figures` passes their effects as
+`MonthInputs.activities`, so rule 12's capped sum (config `wellbeing_activity_limits`)
+counts them for the month only and the usual values never include them. `apply_month`
+still adds every record's effect to its cause's totals (FR-42). The record's kind says
+which is which, so `add()` needs no scope. The view runs the step on a copy of the state
+(`pipeline.apply_plan`), so the tile reads the copy's stored month and usual values.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -48,7 +58,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoicesSection
 from app.shared.engine.content_model import (
     GRUNNSKOLE_LAST,
     ActivityLimits,
@@ -295,9 +305,25 @@ def weighted(totals: PartTotals, weights: WellbeingWeights) -> Decimal:
 
 
 def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
-    """The (stress, social) effect of each choice recorded in `month`, in order."""
+    """The (stress, social) effect of each choice recorded in `month`, in order; an
+    applied activity's record isn't a choice effect (`activity_effects`)."""
     records = section(state, ChoicesSection).records
-    return [(record.stress, record.social) for record in records if record.month == month]
+    return [
+        (record.stress, record.social)
+        for record in records
+        if record.month == month and record.kind != ACTIVITY_CHOICE
+    ]
+
+
+def activity_effects(state: BaseModel, month: int) -> tuple[tuple[int, int], ...]:
+    """The (stress, social) effect of each activity applied in `month` (Story 6.2), in
+    order: rule 12's `MonthInputs.activities`, which count for the month only."""
+    records = section(state, ChoicesSection).records
+    return tuple(
+        (record.stress, record.social)
+        for record in records
+        if record.month == month and record.kind == ACTIVITY_CHOICE
+    )
 
 
 def evenings(free: int, config: ConfigVersion) -> int:
@@ -309,12 +335,16 @@ def evenings(free: int, config: ConfigVersion) -> int:
     return _clamp(count, 1, figures.evenings_max.value)
 
 
-def month_inputs(state: BaseModel, facts: Mapping[str, object]) -> MonthInputs:
+def month_inputs(
+    state: BaseModel, facts: Mapping[str, object], month: int | None = None
+) -> MonthInputs:
     """Rule 12's inputs that are built so far: the open month's spending level and whether
-    it booked debt interest (Story 3.3), and its weekly work hours (Story 6.3)."""
+    it booked debt interest (Story 3.3), its weekly work hours (Story 6.3), and the
+    activities applied in `month` (Story 6.2; none without a month)."""
     spending = facts.get("spending_this_month")
     hours = facts.get("weekly_work_hours")
     return MonthInputs(
+        activities=activity_effects(state, month) if month is not None else (),
         weekly_hours=(
             Fraction(hours)
             if isinstance(hours, (int, Fraction)) and not isinstance(hours, bool)
@@ -330,7 +360,7 @@ def month_figures(
 ) -> Rule12Result | None:
     """Rule 12 for `month` on `state` with the inputs built so far; None with no life
     goal (no weights). The spending row reads `spending_this_month` and the open month's
-    debt interest (Story 3.3)."""
+    debt interest (Story 3.3); the activities are the ones applied in `month` (Story 6.2)."""
     goal = facts.get("life_goal")
     if goal is None:
         return None
@@ -339,7 +369,7 @@ def month_figures(
         stress=stress,
         social=social,
         school=school_hours(month),
-        inputs=month_inputs(state, facts),
+        inputs=month_inputs(state, facts, month),
         effects=month_effects(state, month),
         weights=weights_for(config, goal),  # type: ignore[arg-type]
         changes=config.figures.wellbeing_changes.value,
@@ -383,12 +413,48 @@ def apply_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
         ),
     )
     state = _with_rule_rows(state, figures.rows)
-    for record in section(state, ChoicesSection).records:
-        if record.month != month:
-            continue
-        state = add(state, "stress", record.stress, choice_cause(record.seq))
-        state = add(state, "social", record.social, choice_cause(record.seq))
+    records = [r for r in section(state, ChoicesSection).records if r.month == month]
+    activities = [r for r in records if r.kind == ACTIVITY_CHOICE]
+    each = ctx.config.figures.wellbeing_activity_limits.value.each
+    # An applied activity adds only its share of what rule 12's caps let through (#389).
+    stress_shares = activity_shares(
+        [r.stress for r in activities], figures.stress - figures.usual_stress, each
+    )
+    social_shares = activity_shares(
+        [r.social for r in activities], figures.social - figures.usual_social, each
+    )
+    shares = {
+        r.seq: (stress, social)
+        for r, stress, social in zip(activities, stress_shares, social_shares, strict=True)
+    }
+    for record in records:
+        stress, social = shares.get(record.seq, (record.stress, record.social))
+        state = add(state, "stress", stress, choice_cause(record.seq))
+        state = add(state, "social", social, choice_cause(record.seq))
     return state
+
+
+def activity_shares(values: Sequence[int], used: int, each: int) -> list[int]:
+    """Each applied activity's share of `used`, the change rule 12's activity caps let
+    through to the month (its month value minus the usual one, after clamping), in
+    proportion to its effect capped at `each` (review of #389). Whole points: each share
+    is rounded down (by size) and the points left go to the largest remainders, earliest
+    first, so
+    the shares always sum to `used`. Under the caps every share is its own capped effect."""
+    if used < 0:
+        # Rounded by size, as a positive change is, so the earliest still get the extra.
+        return [-share for share in activity_shares([-v for v in values], -used, each)]
+    capped = [_clamp(value, -each, each) for value in values]
+    total = sum(capped)
+    if total == 0:
+        return [0 for _ in capped]
+    exact = [Fraction(used * value, total) for value in capped]
+    floors = [math.floor(share) for share in exact]
+    left = used - sum(floors)
+    order = sorted(range(len(exact)), key=lambda i: (-(exact[i] - floors[i]), i))
+    for i in order[:left]:
+        floors[i] += 1
+    return floors
 
 
 def _with_rule_rows[S: BaseModel](state: S, rows: Mapping[str, PartTotals]) -> S:

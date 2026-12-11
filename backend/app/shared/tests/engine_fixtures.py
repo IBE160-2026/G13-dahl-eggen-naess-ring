@@ -94,6 +94,20 @@ ACTIVITY_PRICES: dict[str, int] = {
     "price_football_training": 142,
 }
 
+# The invitation activities' prices the tests use, as in config v1 (Story 6.2): the six new
+# ones and the arena concert's (the events cite the cinema's, so it keeps the default). The
+# engine fixtures have no invitation activity or message (a test builds a library variant
+# with the ones it needs), so the seeded draws don't move.
+INVITATION_PRICES: dict[str, int] = {
+    "price_arena_concert": 750,
+    "price_club_concert": 400,
+    "price_pizza_evening": 169,
+    "price_burger": 172,
+    "price_football_match": 200,
+    "price_escape_room": 395,
+    "price_cabin_trip": 445,
+}
+
 # The unexpected expenses' prices, as in config v1 (Story 3.5).
 EXPENSE_PRICES: dict[str, int] = {
     "price_phone_screen": 2500,
@@ -951,6 +965,7 @@ _VALUES: dict[str, Any] = {
     **LICENCE_PRICES,
     **EXPENSE_PRICES,
     **ACTIVITY_PRICES,
+    **INVITATION_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
     "pengegave_min": 10000,
@@ -981,6 +996,7 @@ _VALUES: dict[str, Any] = {
     "messages_per_month": 3,
     "info_messages_per_month": 1,
     "interest_message_threshold": 50,
+    "invitations_per_month": 2,
     "unexpected_expenses_per_year": 1,
     **WORK_VALUES,
 }

@@ -40,6 +40,7 @@ from app.shared.content.check import (
     check_item,
     expense_errors,
     gift_count_errors,
+    invitation_errors,
     message_errors,
     missing_text_keys,
     option_errors,
@@ -364,6 +365,9 @@ def _load_library(
     activity_parsed = _parsed("activity", activity_raws, Activity, effects)
     if len(activity_parsed) == len(activity_raws):
         collector.add(activity_folder, activity_errors(activity_parsed))
+        # Story 6.2: each invitation and its activity, once both folders parsed.
+        if len(message_parsed) == len(message_raws):
+            collector.add(message_folder, invitation_errors(activity_parsed, message_parsed))
 
     if not isinstance(manifest, LibraryManifest) or lists is None:
         return None

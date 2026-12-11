@@ -30,7 +30,7 @@ from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.selection import ArrivedMessage, MessagesSection
 from app.shared.engine.state import CORE, GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import config, library, offer_message, with_event
+from app.shared.tests.engine_fixtures import config, drawn, library, offer_message, with_event
 
 IDA_TEXT = "Har du sett siste episode, {nickname}?"
 NBSP = " "
@@ -270,6 +270,29 @@ def test_an_offer_message_is_an_offer_row_before_the_months_other_messages() -> 
     phone = _phone(state, _content(lib))
     assert [(row.key, row.kind) for row in phone.rows] == [("m39-0", "offer"), ("m39-1", "info")]
     assert phone.rows[0].text == "Tilbud: credit_card."
+
+
+def test_an_invitation_is_an_invitation_row_that_names_its_activity() -> None:
+    """Story 6.2: kind `invitation` carries its activity's id, which the thread looks up in
+    the plan's list; any other row has none."""
+    invitation = Message.model_validate(
+        {
+            "id": "M-030",
+            "version": 1,
+            "kind": "invitation",
+            "sender": "ida",
+            "text": "Kino i {month}?",
+            "activity": "A-008",
+            "arrival": drawn(once=False),
+        }
+    )
+    lib = _library(**{"M-030": invitation})
+    phone = _phone(_state(4, _arrived("M-030", 4), _arrived("M-001", 4)), _content(lib))
+    assert [(row.key, row.kind, row.activity) for row in phone.rows] == [
+        ("m4-0", "invitation", "A-008"),
+        ("m4-1", "info", None),
+    ]
+    assert phone.rows[0].text == "Kino i april?"
 
 
 def test_a_taken_jobs_choice_has_no_event_copy() -> None:

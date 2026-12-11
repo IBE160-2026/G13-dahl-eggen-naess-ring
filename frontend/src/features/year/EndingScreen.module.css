@@ -112,6 +112,11 @@
   font-size: 15px;
 }
 
+/* Month 60's «Ble ikke noe av» notes (Story 6.2). */
+.dropped {
+  margin-top: var(--space-4);
+}
+
 /* «Valgene som betydde mest» (Story 4.5; mockup `.sec`, `.stack`, `.choice-d`): white
    cards that open in place; the chevron turns a quarter when a card is open. */
 .choices {

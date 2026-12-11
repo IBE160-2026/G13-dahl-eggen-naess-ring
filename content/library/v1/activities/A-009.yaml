@@ -1,0 +1,15 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-klubbkonsert` (#57). It can be
+# placed only in a month its invitation, M-031, arrived. The price is config's `price_club_concert`, cited there.
+# A draft text the group may polish.
+id: A-009
+version: 1
+availability: invitation
+kind: concerts
+mechanism: everyday_spending
+age: {from: 18y0m, to: 19y11m}
+price: price_club_concert
+card_payable: true
+stress: 0
+social: 8
+name: "Klubbkonsert"
+description: "Et band du liker spiller på en liten klubb i byen."

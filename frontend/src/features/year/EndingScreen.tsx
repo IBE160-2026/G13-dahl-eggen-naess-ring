@@ -17,11 +17,16 @@
 // «Spill på nytt» (Story 4.6) only sets the page session's `playAgain` (`onPlayAgain`): the
 // start screens follow, and only the life-goal screen sends the start (AD-17), which replaces
 // the completed life. Nothing is sent from here, so it works offline too.
+//
+// Story 6.2: the planned activities month 60's end dropped are listed as «Ble ikke noe av»
+// note cards before the button, since no month follows to show them (the plan's `dropped`).
 import { useId } from "react";
 import type { PlayerView } from "@/shared/api/client";
+import { DROPPED_NOTES_LABEL } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
+import { NoteCards, droppedNotes } from "@/shared/ui/NoteCards/NoteCards";
 import { Scene } from "@/shared/ui/Scene/Scene";
 import styles from "./EndingScreen.module.css";
 
@@ -100,6 +105,7 @@ export function EndingScreen({ view, ending, onPlayAgain }: EndingScreenProps) {
           </div>
         </section>
       )}
+      <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} className={styles.dropped} />
       <div className={styles.actions}>
         <Button variant="primary" block onClick={onPlayAgain}>
           {PLAY_AGAIN_LABEL}

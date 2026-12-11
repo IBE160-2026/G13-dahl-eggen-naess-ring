@@ -1,0 +1,10 @@
+# The invitation to A-017 «Escape room» (FR-55, Story 6.2), from Jonas (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-039
+version: 1
+kind: invitation
+sender: jonas
+text: "Vi mangler én til escape room. Er du med?"
+activity: A-017
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

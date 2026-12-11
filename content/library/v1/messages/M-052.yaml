@@ -1,0 +1,10 @@
+# The invitation to A-020 «Bursdag hos en venn» (FR-55, Story 6.2), from Ida (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-052
+version: 1
+kind: invitation
+sender: ida
+text: "Jeg har bursdag snart! Kommer du?"
+activity: A-020
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

@@ -32,7 +32,13 @@ from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
 from app.shared.engine.selection import ArrivedMessage, MessageCandidate, MessagesSection
 from app.shared.engine.state import new_state, section, with_section
-from app.shared.tests.engine_fixtures import FOLLOW_UP_PAIR, config, library, offer_message
+from app.shared.tests.engine_fixtures import (
+    FOLLOW_UP_PAIR,
+    config,
+    drawn,
+    library,
+    offer_message,
+)
 
 NBSP = "\u00a0"
 KERNEL = KernelBuilder().build()
@@ -199,6 +205,26 @@ def test_every_drawn_message_is_proposed_as_drawn_info_in_id_order() -> None:
     assert _ids(candidates) == ["M-001", "M-002", "M-008"]
     assert {(c.category, c.drawn, c.version) for c in candidates} == {("info", True, 1)}
     assert all(c.params == {} for c in candidates)
+
+
+def test_an_invitation_is_proposed_as_a_drawn_invitation_candidate() -> None:
+    """Story 6.2: an invitation (kind `invitation`, drawn, not one-off) is a drawn candidate
+    of its own category, which the selection step fills after the bank's and before info."""
+    invitation = Message.model_validate(
+        {
+            "id": "M-030",
+            "version": 1,
+            "kind": "invitation",
+            "sender": "emma",
+            "text": "Kino?",
+            "activity": "A-008",
+            "arrival": drawn(once=False),
+        }
+    )
+    candidates = propose_drawn_messages(_state(), _ctx(offers=(invitation,)), 5)
+    (invited,) = [c for c in candidates if c.id == "M-030"]
+    assert (invited.category, invited.drawn, invited.version) == ("invitation", True, 1)
+    assert {c.category for c in candidates if c.id != "M-030"} == {"info"}
 
 
 # --- the offers (Story 5.3) ---------------------------------------------------------------------

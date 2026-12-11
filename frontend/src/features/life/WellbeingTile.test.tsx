@@ -66,6 +66,24 @@ describe("WellbeingTile", () => {
     expect(info).toHaveFocus();
   });
 
+  it("«Vanligvis n» sits under stress and social life when the plan moves them (Story 6.2)", () => {
+    render(
+      <WellbeingTile
+        wellbeing={{
+          ...WELLBEING_LATE,
+          stress: { ...WELLBEING_LATE.stress, value: 40, usual_text: "Vanligvis 45" },
+          social: { ...WELLBEING_LATE.social, value: 46, usual_text: "Vanligvis 38" },
+        }}
+      />,
+    );
+    const items = within(tile()).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Stress 40 middelsVanligvis 45",
+      "Fritid 76 bra",
+      "Sosialt 46 liteVanligvis 38",
+    ]);
+  });
+
   it("is not a link", () => {
     render(<WellbeingTile wellbeing={WELLBEING} />);
     expect(screen.queryByRole("link")).toBeNull();

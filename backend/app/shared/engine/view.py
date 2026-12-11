@@ -48,6 +48,11 @@ time of the last applied action (null with no row), so the client can measure a 
 against the envelope's `server_time`. The recap's facts are the view-row slot
 `recap.facts`, with the row model `FactRow`: `year` adds where the player is and the
 current account, and later slices add theirs (messages, the plan).
+
+The plan (Story 6.2, AD-4): while the life is active and past the setup, `view()` runs
+`pipeline.apply_plan` once on a copy of the state (the open month's planned activities
+applied, then rule 12's step) and passes it on as `ViewContext.after_plan`, so the goal
+card, the wellbeing tile and the plan read one after-the-plan state. It is never stored.
 """
 
 import uuid
@@ -673,6 +678,12 @@ def view(
         start_content = content.libraries[start_versions[0]]
         start_config = content.configs[start_versions[1]]
     pending = pending_for(core, facts, state)
+    after_plan = None
+    if state is not None and core is not None and core.status == "active" and facts["gift_done"]:
+        # `kernel` imports this module, and `pipeline` imports `kernel` (Story 6.2).
+        from app.shared.engine.pipeline import apply_plan
+
+        after_plan = apply_plan(state, content, kernel)
     vctx = ViewContext(
         state=state,
         content=library,
@@ -684,6 +695,7 @@ def view(
         pending=pending,
         effects=kernel.effects,
         last_action_at=last_action_at,
+        after_plan=after_plan,
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).
