@@ -23,6 +23,7 @@ from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import GiftEvent
 from app.shared.engine.context import KernelContext
+from app.shared.engine.facts import event_flags_set
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import ResultLine, append_result
@@ -99,5 +100,8 @@ def apply_gift_choice[S: BaseModel](state: S, action: GiftChoiceAction, ctx: Ker
         current_after=after.current.amount,
         savings_before=before.savings.amount,
         savings_after=after.savings.amount,
+        # The facts were merged before this action (pipeline), so these are the flags
+        # before the choice: the room compares them with the flags after (Story 8.6).
+        flags_before=event_flags_set(ctx.facts),
     )
     return with_section(state, life.model_copy(update={"gift_done": True}))

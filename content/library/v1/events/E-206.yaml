@@ -1,0 +1,27 @@
+# Story 8.6 (draft, NFR-8): a one-off evening's pay, no job (`pay_babysitting_evening`).
+id: E-206
+version: 1
+type: regular
+title: Barnevakt for naboen
+text: >-
+  Naboen spør om du kan passe de to barna hennes lørdag kveld. Hun betaler
+  kontant, men du hadde planer med vennene dine.
+mechanisms: [wages_and_hours]
+age: {from: 15y0m, to: 15y11m}
+teaching_point: Små jobber gir egne penger, men de koster tid du kunne brukt på noe annet.
+lk20: [SAF01-05]
+source:
+  - param: pay_babysitting_evening
+options:
+  - text: Si ja og passe barna
+    effects:
+      - {kind: money, amount: 300}
+    stress: 2
+    social: -2
+    result: Du passet barna til naboen.
+    marker: Barnevakt
+  - text: Si nei og holde på planene med vennene
+    stress: -1
+    social: 3
+    result: Du holdt på planene med vennene.
+    marker: Med venner

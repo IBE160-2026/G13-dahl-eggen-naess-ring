@@ -23,6 +23,7 @@ options:
     social: 10
     result: Du kjøpte festivalpass for alle dagene.
     marker: Festival!
+    ending_text: Dagspass hadde gitt deg mye av det samme for mindre penger.
   - text: Kjøpe dagspass til den beste dagen
     effects:
       - {kind: money, amount: -1500, card_payable: true}
@@ -30,8 +31,10 @@ options:
     social: 7
     result: Du kjøpte dagspass til den beste dagen.
     marker: Dagspass
+    ending_text: Du fikk med deg det beste uten å betale for alle dagene.
   - text: Si nei og heller ha piknik med Emma i parken en annen dag
     stress: 1
     social: 2
     result: Du og Emma skal ha piknik i parken.
     marker: Piknik
+    ending_text: Du kan si nei til det dyre og fortsatt være sammen.

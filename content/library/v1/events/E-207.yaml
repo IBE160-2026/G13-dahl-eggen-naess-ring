@@ -1,0 +1,33 @@
+# Story 8.6 (draft, NFR-8): the class trip's dugnad, or paying instead
+# (`price_dugnad_buyout`).
+id: E-207
+version: 1
+type: regular
+title: Dugnad for klasseturen
+text: >-
+  Klassen samler inn penger til klasseturen. Alle skal selge dopapir og kakebokser,
+  eller betale et fast beløp i stedet.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 15y11m}
+teaching_point: Når du jobber for pengene i stedet for å betale, beholder du dine egne.
+lk20: [SAF01-05]
+source:
+  - param: price_dugnad_buyout
+options:
+  - text: Gå rundt og selge til naboene
+    stress: 2
+    social: 2
+    result: Du solgte til naboene.
+    marker: Dugnad
+  - text: Selge bare til familien
+    stress: -1
+    social: 0
+    result: Du solgte til familien.
+    marker: Familiesalg
+  - text: Betale i stedet for å selge
+    effects:
+      - {kind: money, amount: -500}
+    stress: -2
+    social: -1
+    result: Du betalte i stedet for å selge.
+    marker: Betalt

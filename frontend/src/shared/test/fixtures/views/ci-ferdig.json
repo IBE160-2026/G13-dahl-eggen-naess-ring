@@ -1109,15 +1109,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1125,7 +1125,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "jan",
@@ -1138,15 +1138,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1154,7 +1154,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "feb",
@@ -1167,15 +1167,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1183,7 +1183,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "mar",
@@ -1196,15 +1196,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1212,7 +1212,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "apr",
@@ -1225,15 +1225,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1241,7 +1241,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "mai",
@@ -1254,15 +1254,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1270,7 +1270,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "jun",
@@ -1283,15 +1283,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1299,7 +1299,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "jul",
@@ -1312,15 +1312,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1328,7 +1328,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "aug",
@@ -1341,15 +1341,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1357,7 +1357,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "sep",
@@ -1370,15 +1370,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1386,7 +1386,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "okt",
@@ -1399,15 +1399,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1415,7 +1415,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "nov",
@@ -1428,15 +1428,15 @@
         "figures": {
           "interest_charged": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "interest_earned": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_in": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           },
           "money_out": {
             "amount": -1781,
@@ -1444,7 +1444,7 @@
           },
           "tax": {
             "amount": 0,
-            "text": "+0 kr"
+            "text": "0 kr"
           }
         },
         "label": "des",
@@ -1459,15 +1459,15 @@
       "figures": {
         "interest_charged": {
           "amount": 0,
-          "text": "+0 kr"
+          "text": "0 kr"
         },
         "interest_earned": {
           "amount": 0,
-          "text": "+0 kr"
+          "text": "0 kr"
         },
         "money_in": {
           "amount": 0,
-          "text": "+0 kr"
+          "text": "0 kr"
         },
         "money_out": {
           "amount": -21372,
@@ -1475,7 +1475,7 @@
         },
         "tax": {
           "amount": 0,
-          "text": "+0 kr"
+          "text": "0 kr"
         }
       },
       "from_month_name": null

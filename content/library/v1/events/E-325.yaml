@@ -1,0 +1,30 @@
+# Year 4 (age 18), Story 8.9: a card event, only while the player has the card.
+# A draft the group may polish (NFR-8).
+id: E-325
+version: 1
+type: regular
+title: Billetten med ett trykk
+text: >-
+  Billettene til en konsert du har lyst på, legges ut i kveld. Billettsiden har lagret
+  kredittkortet ditt, så du kan kjøpe med ett trykk.
+mechanisms: [credit_card, everyday_spending]
+age: {from: 18y0m, to: 18y11m}
+requires_flags: [has_card]
+teaching_point: Når kortet er lagret, er det lett å kjøpe uten å tenke over hva det koster.
+lk20: [MAT05-04]
+source:
+  - param: price_arena_concert
+options:
+  - text: Kjøpe billetten med kortet med en gang
+    effects:
+      - {kind: money, amount: -750, card_payable: true}
+    stress: -1
+    social: 6
+    result: Du kjøpte billetten.
+    marker: Konsert!
+    tip: Kortregningen kommer senere. Sjekk at du har penger til den da.
+  - text: Vente til i morgen og se om du fortsatt vil
+    stress: 1
+    social: -1
+    result: Du ventet med å kjøpe.
+    marker: Venter

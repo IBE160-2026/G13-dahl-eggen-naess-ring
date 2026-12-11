@@ -193,7 +193,7 @@ def test_start_creates_the_playthrough_and_one_log_row(
     assert len(rows) == 1 and len(logs) == 1
     (row,) = sql("SELECT * FROM playthroughs WHERE id = :id", id=uuid.UUID(state["playthrough_id"]))
     assert (row.status, row.current_month, row.state_version) == ("active", 1, 1)
-    assert (row.config_version, row.library_version, row.state_schema) == ("v1", "v1", 2)
+    assert (row.config_version, row.library_version, row.state_schema) == ("v1", "v1", 3)
     assert 0 <= row.seed < 2**63
     assert row.state["core"]["state_version"] == 1
     amount = row.state["life"]["gift_amount"]
@@ -1205,7 +1205,7 @@ def test_an_event_choice_pays_records_and_shows_the_result(
     assert [o["direction"] for o in entry["outcomes"]] == ["down"]
 
     row = _row(sql, state["playthrough_id"])
-    assert row.state_schema == 2
+    assert row.state_schema == 3
     assert row.state["ledger"]["current"]["amount"] == current - 100
     assert row.state["ledger"]["choice_money"]["choice:2"] == -100
     record = row.state["choices"]["records"][-1]
@@ -1347,6 +1347,7 @@ def test_a_schema_1_row_is_upgraded_on_read_and_stored_at_the_next_action(
     document["core"]["state_schema"] = 1
     for entry in document["results"]["entries"]:
         lines = entry.pop("lines")
+        entry.pop("flags_before", None)
         entry["saved"] = sum(line["amount"] for line in lines if line["kind"] == "saved")
         entry["spent"] = -sum(line["amount"] for line in lines if line["kind"] == "spent")
     sql(
@@ -1364,7 +1365,7 @@ def test_a_schema_1_row_is_upgraded_on_read_and_stored_at_the_next_action(
     assert response.status_code == 200, response.text
     assert shown["pending"] == "event"
     row = _row(sql, playthrough_id)
-    assert (row.state_schema, row.state["core"]["state_schema"]) == (2, 2)
+    assert (row.state_schema, row.state["core"]["state_schema"]) == (3, 3)
 
 
 # --- continue to the next month (Story 2.6) -------------------------------------------------

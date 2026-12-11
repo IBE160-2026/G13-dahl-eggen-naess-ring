@@ -1,0 +1,29 @@
+# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8).
+id: E-324
+version: 1
+type: regular
+title: Lånereklame på mobilen
+text: >-
+  Etter at du fylte 18, dukker det opp reklame for lån på mobilen. «Få pengene på
+  konto i dag!» står det med store bokstaver.
+mechanisms: [consumer_loans]
+age: {from: 18y0m, to: 18y11m}
+teaching_point: Et lån uten sikkerhet har høy rente, og reklamen viser sjelden hva det koster til sammen.
+lk20: [MAT05-04]
+options:
+  - text: Trykke på annonsen og lese hva lånet koster
+    stress: 1
+    social: 0
+    result: Du så at renta var høy.
+    marker: Sjekket renta
+    tip: Se etter den effektive renta. Den viser hva lånet koster i året med gebyrer.
+  - text: Skjule annonsen og scrolle videre
+    stress: -1
+    social: 0
+    result: Du skjulte annonsen.
+    marker: Skjult
+  - text: Spørre mamma hva hun synes om slike lån
+    stress: -1
+    social: 1
+    result: Du snakket med mamma om lån.
+    marker: Spurte mamma

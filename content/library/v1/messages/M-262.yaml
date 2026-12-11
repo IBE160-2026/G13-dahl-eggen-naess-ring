@@ -1,0 +1,7 @@
+# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8).
+id: M-262
+version: 1
+kind: info
+sender: jonas
+text: "Har du begynt å tenke på lappen? Jeg sparer til kjøretimer nå."
+arrival: {type: drawn, age: {from: 18y0m, to: 18y11m}, blocks_flags: [has_car_licence], once: true}
