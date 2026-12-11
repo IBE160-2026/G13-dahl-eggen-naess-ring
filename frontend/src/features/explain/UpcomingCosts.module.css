@@ -1,0 +1,11 @@
+/* «Hva kommer neste måned» (Story 9.4): the note under the lines, in meta type, at most 62ch
+   wide as the disclosure's text. */
+.note {
+  max-width: 62ch;
+  padding-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}

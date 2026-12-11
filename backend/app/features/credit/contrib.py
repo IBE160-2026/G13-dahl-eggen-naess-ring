@@ -20,6 +20,16 @@ slot (order 20, after the card bill: a bill short of money charges interest, a p
 family instalment only stress), the facts `has_family_loan` (104) and
 `family_instalment_postponed` (105), and the month summary's rows «Avdrag til mamma» (101)
 and the postponed instalment's line (102).
+Story 7.5 adds rule 8's crisis check: the fact `net_debt_excl_family` (120, which
+`triggers.py`'s debt trigger reads), the opening recheck in the `crisis_recheck` slot
+(order 10) and the view part `crisis` (the band and the skipped note).
+Story 7.3 adds the consumer loan: `take_loan` and `pay_loan` (both now), its interest in the
+`debt` slot at order 5 (before the card bill: every interest before any instalment or
+bill, the spine's rule 1) and its instalment at order 30 (after the card bill and the
+family loan's instalment), the fact `has_consumer_loan` (106, the derived flag), and the
+month summary's row «Avdrag på forbrukslånet» (103). Its quote is the read-only
+`GET /api/game/quote` in `credit/api.py`, which `main.py` mounts. Since Story 9.4 is on
+main, the loan's next instalment is an upcoming cost (order 50, after every cost provider).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -32,6 +42,12 @@ from app.features.credit.engine.card import (
     apply_set_card_payment,
     apply_set_card_use,
     apply_take_card,
+)
+from app.features.credit.engine.crisis import (
+    CrisisPart,
+    apply_crisis_recheck,
+    build_crisis,
+    net_debt_excl_family,
 )
 from app.features.credit.engine.facts import (
     card_limit,
@@ -52,12 +68,23 @@ from app.features.credit.engine.family import (
     family_instalment_postponed,
     has_family_loan,
 )
+from app.features.credit.engine.loan import (
+    PayLoanAction,
+    TakeLoanAction,
+    apply_loan_instalment,
+    apply_loan_interest,
+    apply_pay_loan,
+    apply_take_loan,
+    has_consumer_loan,
+)
 from app.features.credit.engine.section import CreditSection
+from app.features.credit.engine.upcoming import upcoming_loan
 from app.features.credit.engine.view import (
     CreditPart,
     build_credit,
     build_declined_row,
     build_instalment_row,
+    build_loan_instalment_row,
     build_postponed_row,
 )
 from app.features.credit.engine.warning import (
@@ -83,6 +110,15 @@ HAS_FAMILY_LOAN_FACT_ORDER = 104
 POSTPONED_FACT_ORDER = 105
 INSTALMENT_ROW_ORDER = 101
 POSTPONED_ROW_ORDER = 102
+NET_DEBT_FACT_ORDER = 120
+CRISIS_RECHECK_ORDER = 10
+LOAN_INTEREST_ORDER = 5
+LOAN_INSTALMENT_ORDER = 30
+HAS_CONSUMER_LOAN_FACT_ORDER = 106
+LOAN_INSTALMENT_ROW_ORDER = 103
+
+# Story 9.4's upcoming costs: the loan's next instalment, after every cost provider.
+UPCOMING_LOAN_ORDER = 50
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -105,6 +141,13 @@ def contribute(builder: KernelBuilder) -> None:
     )
     builder.add_row(HUB_SUMMARY, INSTALMENT_ROW_ORDER, build_instalment_row)
     builder.add_row(HUB_SUMMARY, POSTPONED_ROW_ORDER, build_postponed_row)
+    builder.add_action(TakeLoanAction, apply_take_loan, starts_next_month=False)
+    builder.add_action(PayLoanAction, apply_pay_loan, starts_next_month=False)
+    builder.add_month_step("debt", LOAN_INTEREST_ORDER, apply_loan_interest)
+    builder.add_month_step("debt", LOAN_INSTALMENT_ORDER, apply_loan_instalment)
+    builder.add_fact("has_consumer_loan", HAS_CONSUMER_LOAN_FACT_ORDER, has_consumer_loan)
+    builder.add_row(HUB_SUMMARY, LOAN_INSTALMENT_ROW_ORDER, build_loan_instalment_row)
+    builder.add_upcoming_costs(UPCOMING_LOAN_ORDER, upcoming_loan)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months
@@ -114,5 +157,8 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("credit", CreditPart, build_credit)
     builder.add_row(HUB_SUMMARY, DECLINED_ROW_ORDER, build_declined_row)
     builder.add_selection_proposer(CARD_WARNING, CARD_WARNING_PROPOSER_ORDER, propose_card_warning)
+    builder.add_fact("net_debt_excl_family", NET_DEBT_FACT_ORDER, net_debt_excl_family)
+    builder.add_month_step("crisis_recheck", CRISIS_RECHECK_ORDER, apply_crisis_recheck)
+    builder.add_view_part("crisis", CrisisPart, build_crisis)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

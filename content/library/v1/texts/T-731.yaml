@@ -1,0 +1,7 @@
+# The crisis check's sentence with no trigger to name. (Story 7.5.) A draft the group may polish.
+id: T-731
+version: 1
+kind: crisis
+key: sentence.none
+placeholders: []
+text: "Ingenting av det som starter en krise, gjelder nå."

@@ -1,0 +1,7 @@
+# Surface 17: the heading over the running consumer loan's early payoff (FR-25, FR-45). (Story 7.3.) A draft the group may polish.
+id: T-714
+version: 1
+kind: credit
+key: consumer.payoff
+placeholders: []
+text: "Betal ned forbrukslånet"

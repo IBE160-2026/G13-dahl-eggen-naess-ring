@@ -49,8 +49,19 @@
 // The h1 is hidden, so the (i) sits beside «Denne måneden». The note, one at a time, sits
 // right after the month's section, outside it: the region keeps only the month's own
 // content, and the timeline, scene, heading and CTA stay in view at 320 px (UX-DR38).
+//
+// Story 7.5: the crisis check (UX-DR26). When something would start a crisis (the band's
+// status isn't `none` or `paid`) the hub repeats the bank's band above the CTA. While the
+// view's `continue_warning` isn't `none` the CTA opens the confirm sheet (`ContinueSheet`)
+// instead of continuing: «Til banken» goes to /penger, «Fortsett likevel» sends the
+// continue. A trigger during a cooldown shows the band but asks nothing. The sheet belongs to
+// the month it opened in, so a newer view (the next month, another device) closes it. A due
+// crisis month skipped at its opening check has the engine's note under the sentence in
+// «Denne måneden».
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { CrisisBand, showsOnHub } from "@/features/credit/CrisisBand";
+import { ContinueSheet } from "@/features/credit/ContinueSheet";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
 import { Toast } from "@/features/phone/Toast";
@@ -139,6 +150,16 @@ export function Hub({
   if (view.job?.sticker) stickers.push(jobSticker(view.job.sticker));
   const toast = toastOf(view, session);
   const disclosures = disclosuresFor(view, session, "hub");
+  const check = view.crisis?.check ?? null;
+  const warning = view.continue_warning !== "none" ? view.continue_warning_text : null;
+  // The month the confirm sheet was opened in; it shows only while that month is open and
+  // continuing still asks.
+  const [confirmMonth, setConfirmMonth] = useState<number | null>(null);
+  const month = view.calendar?.month ?? null;
+  const confirming = warning !== null && confirmMonth !== null && confirmMonth === month;
+  // Continuing stopped asking (the plan changed on another device): the confirm ends, and
+  // the open sheet closes through its own close path, so focus goes back to the CTA.
+  if (warning === null && confirmMonth !== null) setConfirmMonth(null);
 
   function onCloseToast() {
     if (view.calendar) closeToast(view.calendar.month);
@@ -149,6 +170,18 @@ export function Hub({
     if (saving || offline) return;
     const outcome = await sendAction({ type: "continue", plan_version: view.plan_version }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
+    // Any answer but a second tap ends the confirm: its message is the hub's chrome line.
+    if (outcome !== "busy") setConfirmMonth(null);
+  }
+
+  /** The CTA: the confirm sheet first while continuing asks, else the continue. */
+  function onContinue() {
+    if (saving || offline) return;
+    if (warning !== null) {
+      setConfirmMonth(month);
+      return;
+    }
+    void continueMonth();
   }
 
   return (
@@ -175,6 +208,7 @@ export function Hub({
           <DisclosureInfo disclosures={disclosures} />
         </HeadingRow>
         {hub.summary && <p>{hub.summary}</p>}
+        {view.crisis?.skipped && <p>{view.crisis.skipped}</p>}
         <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} />
         {hub.chips.length > 0 && (
           <div className={styles.chips}>
@@ -202,6 +236,23 @@ export function Hub({
           {chrome}
         </ChromeLine>
       )}
+      {hub.continue_label && view.pending === "none" && showsOnHub(check) && (
+        <CrisisBand check={check} className={styles.crisis} />
+      )}
+      <ContinueSheet
+        open={confirming}
+        onClose={() => setConfirmMonth(null)}
+        title={warning ?? ""}
+        sentence={check?.sentence ?? null}
+        saving={saving}
+        stillTrying={stillTrying}
+        offline={offline}
+        onContinue={() => void continueMonth()}
+        onToBank={() => {
+          setConfirmMonth(null);
+          router.push("/penger");
+        }}
+      />
       {hub.continue_label && view.pending === "none" ? (
         <div className={styles.cta}>
           <Button
@@ -210,7 +261,8 @@ export function Hub({
             saving={saving}
             locked={offline}
             aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
-            onClick={() => void continueMonth()}
+            aria-haspopup={warning !== null ? "dialog" : undefined}
+            onClick={onContinue}
           >
             {saving ? (
               stillTrying ? (

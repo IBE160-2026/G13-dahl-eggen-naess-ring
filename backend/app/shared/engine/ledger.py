@@ -44,6 +44,13 @@ part) from `FLOW_PARTS`:
   early payoff, paid like the card's row: covered from savings first, never below 0,
   refused above what the accounts hold or what the loan owes, entry `current →
   family_loan`, under `system:family`.
+- Story 7.3 adds the consumer loan, a third debt balance (rule 4, FR-25, FR-45): `lend`
+  pays it out (entry `consumer_loan → current`), `charge_interest` raises it, and two rows
+  pay it down: `consumer_loan_instalment` (FR-45 «Consumer-loan instalment», always
+  charged: covered from savings as far as they reach, then charged even below 0, as
+  `always`) and `consumer_loan` (its early payoff: covered from savings, never below 0,
+  refused above what the accounts hold, as the family loan's row). Both are
+  `internal/transfer`, entry `current → consumer_loan`.
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -97,7 +104,7 @@ only once savings are empty.
 
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, get_args
 
 from pydantic import BaseModel, ConfigDict
 
@@ -110,8 +117,8 @@ Account = Literal["current", "savings", "bsu"]
 # Story 7.1: the balances the player owes. The card is the first; the loans and the
 # payment plan join with their stories. Its own type, so `Account` (the bank's rows and
 # the transfer's directions) doesn't change.
-# Story 7.4 adds the family loan.
-Debt = Literal["card", "family_loan"]
+# Story 7.4 adds the family loan, Story 7.3 the consumer loan.
+Debt = Literal["card", "family_loan", "consumer_loan"]
 # What a ledger entry's money left or reached.
 EntryAccount = Account | Debt
 
@@ -177,6 +184,10 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         # paying the family loan off early, and help asked for from the card warning (rule
         # 4, FR-27, FR-45).
         "family",
+        # Story 7.3: the consumer loan's monthly interest, and its instalments and early
+        # payoff (rule 4, FR-25, FR-45). Its payout is the choice that took it.
+        "consumer_loan_interest",
+        "consumer_loan",
     }
 )
 
@@ -192,11 +203,34 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
 # below 0.
 # `family_loan` (Story 7.4, a family-loan instalment and its early payoff) is paid the same
 # way onto the family loan.
-PayRow = Literal["current", "choice", "always", "card", "family_loan"]
+# `consumer_loan` (Story 7.3, the consumer loan's early payoff) is paid the same way onto the
+# consumer loan; `consumer_loan_instalment` (its monthly instalment) is always charged, as
+# `always`: covered from savings as far as they reach, then charged even below 0.
+PayRow = Literal[
+    "current",
+    "choice",
+    "always",
+    "card",
+    "family_loan",
+    "consumer_loan",
+    "consumer_loan_instalment",
+]
+_PAY_ROWS: frozenset[str] = frozenset(get_args(PayRow))
 # The rows savings cover (Story 3.4).
-_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always", "card", "family_loan"})
-# The rows that pay a debt down, by the debt they pay (Stories 7.1 and 7.4).
-_DEBT_ROWS: Mapping[str, Debt] = MappingProxyType({"card": "card", "family_loan": "family_loan"})
+_COVERED_ROWS: frozenset[str] = frozenset(
+    {"choice", "always", "card", "family_loan", "consumer_loan", "consumer_loan_instalment"}
+)
+# The rows charged even below 0 once savings are used up (Stories 3.3 and 7.3).
+_CHARGED_ROWS: frozenset[str] = frozenset({"always", "consumer_loan_instalment"})
+# The rows that pay a debt down, by the debt they pay (Stories 7.1, 7.4 and 7.3).
+_DEBT_ROWS: Mapping[str, Debt] = MappingProxyType(
+    {
+        "card": "card",
+        "family_loan": "family_loan",
+        "consumer_loan": "consumer_loan",
+        "consumer_loan_instalment": "consumer_loan",
+    }
+)
 SAVINGS_COVER = "savings_cover"
 
 
@@ -280,6 +314,9 @@ class LedgerSection(BaseModel):
     # What is left of the family loan (Story 7.4), 0 or more; a document from before it
     # has none.
     family_loan: Balance = Balance()
+    # What is left of the consumer loan (Story 7.3), 0 or more; a document from before it
+    # has none.
+    consumer_loan: Balance = Balance()
     # The open month; 0 before the start opens month 1.
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
@@ -553,10 +590,14 @@ def pay[S: BaseModel](
     `card` (Story 7.2), given for a card-payable item while card use is on: `choice` and
     `always` go whole on the card when `amount` fits under `card_room`, else they pay their
     row with the entry marked `card_declined`; `current` puts what fits on the card and
-    the rest on the current account, never marked."""
+    the rest on the current account, never marked.
+
+    `family_loan` and `consumer_loan` (Stories 7.4 and 7.3) pay their loan as `card` pays
+    the card; `consumer_loan_instalment` (Story 7.3) pays the consumer loan as `always`
+    pays: never more than it owes, but charged even below 0, never refused."""
     _checked(amount, flow_class, part)
     cause_order(cause)
-    if row not in ("current", "choice", "always", "card", "family_loan"):
+    if row not in _PAY_ROWS:
         raise LedgerError(f"{row!r} isn't a payment row")
     debt = _DEBT_ROWS.get(row)
     declined = False
@@ -581,7 +622,8 @@ def pay[S: BaseModel](
         owed = getattr(_ledger(state), debt).amount
         if amount > owed:
             raise LedgerError(f"can't pay {amount} on a {debt} that owes {owed}")
-    if (row == "choice" or debt is not None) and missing_for_choice(state, amount):
+    refused = row == "choice" or (debt is not None and row not in _CHARGED_ROWS)
+    if refused and missing_for_choice(state, amount):
         raise LedgerError(
             f"can't pay {amount} from {money_for_choices(state)} on the current account and savings"
         )
@@ -589,7 +631,9 @@ def pay[S: BaseModel](
         state = _covered(state, amount)
     ledger = _ledger(state)
     current = (
-        _charged(ledger.current, amount) if row == "always" else _reduced(ledger.current, amount)
+        _charged(ledger.current, amount)
+        if row in _CHARGED_ROWS
+        else _reduced(ledger.current, amount)
     )
     update: dict[str, Balance] = {"current": current}
     if debt is not None:
@@ -713,7 +757,8 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause
 
 
 def lend[S: BaseModel](state: S, amount: int, *, debt: Debt, cause: str) -> S:
-    """A loan paid out now (Story 7.4: the family loan, rule 4): the current account and
+    """A loan paid out now (Story 7.4: the family loan; Story 7.3: the consumer loan; rule
+    4): the current account and
     `debt` both rise by `amount` under `cause`, booked `internal/transfer` with the entry
     `debt → current`, since borrowed money is never `in` or `out` (AD-9). The caller pays
     it back by the debt's row of `pay`."""

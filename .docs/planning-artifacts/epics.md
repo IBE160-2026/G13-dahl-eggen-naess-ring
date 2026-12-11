@@ -2097,6 +2097,8 @@ So that I control when I borrow (FR-26).
 **Slice:** `credit`
 **Extension points:** facts (reads `steady_monthly_wage` for eligibility and `average_wage_3m` for the cap; provides `has_consumer_loan`); month-step slot (instalments); the quote route in `features/credit/api.py`
 
+*As built (2026-12-11, spec-7-3, PR #429):* under 18 the bank has no loan part at all, not a locked offer: the FR-18 row opens in month 37 (FR-48 lists only open options), and before that the age is shown where locked options are shown, on the unlock teaser and `/aaret` («fra 18 år», FR-15). `take_loan` and `GET /api/game/quote` still refuse with the same code (`422 invalid_option`), so the two never disagree. The other cases (no steady wage, months 59-60, a loan running, a cap below NOK 5,000) show the locked offer with its reason. Deferred, an issue follows: the consumer loan's month-49 offer message (M-130, FR-18/FR-55/FR-19) and the disclosures D5 and D21. The offer message needs the `phone` slice's own-action options and `PhoneStatus.tsx`, and the disclosures need triggers in the `explain` slice; both are outside `credit`, and other stories were changing those slices at the same time, so this story stayed in its own. The rule 8 debt trigger's consumer-loan share is Story 7.5's. The running loan's next instalment is an upcoming cost (Story 9.4).
+
 As a player from 18,
 I want to see what a loan costs before I take it,
 So that I understand borrowing before I do it (FR-25).
@@ -2120,7 +2122,7 @@ So that I understand borrowing before I do it (FR-25).
 
 **Given** no loan can be taken (under 18, no steady wage, months 59-60, a loan running, or a cap below NOK 5,000)
 **When** the view is built or `GET /api/game/quote` is called
-**Then** the view carries no quotes and says what's missing (FR-48), and the quote endpoint answers with the same refusal code and status that the take-loan action would get, from the same eligibility function, so the two never disagree; a bad parameter on an eligible player stays `422 invalid_input` (AD-13, FR-25, #123)
+**Then** the view carries no quotes and says what's missing (FR-48); under 18 the loan's row isn't open yet, so the bank shows no loan part and the age is shown on the unlock teaser and `/aaret` instead (FR-15, as built 2026-12-11); and the quote endpoint answers with the same refusal code and status that the take-loan action would get, from the same eligibility function, so the two never disagree; a bad parameter on an eligible player stays `422 invalid_input` (AD-13, FR-25, #123)
 
 ### Story 7.4: Ask my family for help
 
@@ -2192,6 +2194,8 @@ So that I can fix it first (FR-32a, FR-49).
 **When** the view builds `continue_warning`
 **Then** it carries the month 60 text (a trigger still true gives the loss ending), since only the two month-ends count (rule 8, Story 4.4, #123)
 
+(Changed 2026-12-11, spec 7.5: the after-action hooks (the recheck after money actions and rule 8's money-in order) and the continue guard move to Story 7.7, since they only matter inside a crisis month's steps; this story registers the opening recheck in the month-step slot `crisis_recheck` instead. The `crisis_skipped` note is a field of the `crisis` view part, `crisis.skipped`, not a results entry, because the results render library events. The texts are a `crisis` kind of their own, T-720-T-736.)
+
 ### Story 7.6: Get a card warning
 
 **Tier:** Core
@@ -2247,6 +2251,8 @@ So that I learn to handle a money crisis (FR-32b, FR-32c).
 **And** when no crisis event fits the most urgent trigger and my age, an event for the next most urgent trigger is used, then a general crisis event, and the content check reports the gap
 
 (Changed 2026-12-11, spec 8.3: this story also adds the crisis option «sell the moped» (FR-32b), moved here from Story 8.3: `belongings` registers its crisis-option provider in its own slice, at the moped's resale value (rule 14), reusing 8.3's sale; Touches gains `belongings`.)
+
+(Changed 2026-12-11, spec 7.5: Extension points gain the after-action hooks moved from Story 7.5, the trigger recheck after money actions and rule 8's money-in order. The crisis month is `triggers.crisis_in(state, month)` (a `CrisisMonth` with the triggers true at its opening recheck), which Story 7.5 keeps in the kernel section `triggers`.)
 
 ### Story 7.8: Split my card debt into a payment plan
 
@@ -2642,6 +2648,8 @@ So that I can see a cost coming before it hits and plan my money (FR-57).
 **Given** the bank
 **When** I open «Hva kommer neste måned»
 **Then** it lists next month's known fixed and everyday costs and the loan, payment-plan and family-loan instalments, with the card as its current balance, and is empty in month 60
+
+**Note (Story 9.4, 2026-12-11):** built with the providers that exist (`work`'s tax, `money`'s bills and everyday costs, `belongings`' moped). `credit` (Epic 7) must register its own with `add_upcoming_costs` at orders 50-59: the card's current balance as a row with `balance=True` (left out of the total and the test), and the consumer-loan, payment-plan and family-loan instalments as charges; each instalment provider adds its (flow class, part) to `COMPARED` in `backend/tests/test_upcoming.py`. Spending and the unexpected expense are not listed (FR-23, FR-24).
 
 ### Story 9.5: Pin a savings target and see this year's activity spend
 

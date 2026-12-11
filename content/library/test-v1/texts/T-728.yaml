@@ -1,0 +1,7 @@
+# The crisis check's line after the triggers during a cooldown (FR-32a). (Story 7.5.) A draft the group may polish.
+id: T-728
+version: 1
+kind: crisis
+key: line.cooldown
+placeholders: []
+text: "Det har nettopp vært en krise, så en ny kan ikke starte med en gang."

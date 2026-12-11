@@ -81,105 +81,13 @@
   font-weight: 700;
 }
 
-/* «Hva gikk pengene til?» (Story 3.3; DESIGN «Month summary»): a closed row in the bank's
-   expandable style, a white card on paper that opens in place. */
+/* «Hva gikk pengene til?» (Story 3.3; DESIGN «Month summary»): the shared closed row
+   (`shared/ui/ClosedRow`, Story 9.4) under the chips. */
 .summary {
   margin-top: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--elevation-resting);
 }
 
-.summaryToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--space-target-min);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.summaryChev {
-  display: grid;
-  flex: none;
-  transition: transform 0.2s var(--ease-out);
-}
-
-.summaryToggle[aria-expanded="true"] .summaryChev {
-  transform: rotate(90deg);
-}
-
-.summaryPanel {
-  padding: 0 var(--space-4) var(--space-3);
-}
-
-.summaryRows {
-  list-style: none;
-}
-
-.summaryRow,
-.summaryLine {
-  padding: 10px 0;
-  border-top: 1px solid var(--color-hairline-soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.summaryRowLine {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* The transaction row's square key: money out, or a move between the player's own
-   accounts (the automatic transfer from savings, Story 3.4), muted as the bank's moves. */
-.summaryKey {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--color-money-out);
-}
-
-.summaryKey[data-key="move"] {
-  background: var(--color-ink-muted);
-}
-
-.summaryTitle {
-  flex: 1;
-  min-width: 0;
-}
-
-.summaryAmount {
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.summaryMeta {
-  margin-top: var(--space-1);
-  padding-left: calc(10px + var(--space-3));
-  color: var(--color-ink-muted);
-  font-weight: 500;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .summaryChev {
-    transition: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .summaryKey {
-    forced-color-adjust: none;
-  }
+/* The crisis check above the CTA when something would start a crisis (Story 7.5). */
+.crisis {
+  margin-top: var(--space-4);
 }

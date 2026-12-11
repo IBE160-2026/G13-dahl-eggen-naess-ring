@@ -29,14 +29,17 @@ others come with the stories that first need them. Story 5.2 adds the proposer k
 `message` and the kernel's `messages` section, which only the selection step writes.
 Story 4.4 adds the kernel's `triggers` section and its continue-phase step (rule 8).
 Story 5.5 adds the proposer kind `follow_up` and the kernel's `follow_ups` section (the
-boomerang schedule), which only the selection step writes.
+boomerang schedule), which only the selection step writes. Story 9.4 adds the upcoming
+costs (FR-57): `add_upcoming_costs(order, provide)`, where `provide(state, ctx) ->
+[UpcomingCost]` lists what the open phase of M + 1 will charge, never draws and never
+writes; `pipeline.upcoming_costs` runs them once per view.
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
 """
 
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from types import MappingProxyType
@@ -63,6 +66,7 @@ from app.shared.engine.selection import (
 )
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.triggers import TriggersSection
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.view import (
     HUB_MONTH,
     HUB_SUMMARY,
@@ -225,6 +229,16 @@ class SelectionProposer:
     kind: str
     order: int
     propose: Propose
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class UpcomingCostProvider:
+    """`provide(state, ctx) -> [UpcomingCost]`: what the open phase of M + 1 will charge,
+    from the stored state of M (FR-57, Story 9.4). It never draws and never writes."""
+
+    order: int
+    provide: Callable[..., Sequence[Upcoming]]
     owner: str
 
 
@@ -449,6 +463,8 @@ class Kernel:
     continue_guards: tuple[ContinueGuard, ...] = ()
     # Sorted by kind, then `order`.
     selection_proposers: tuple[SelectionProposer, ...] = ()
+    # Sorted by `order`; `pipeline.upcoming_costs` runs them in this order (Story 9.4).
+    upcoming_providers: tuple[UpcomingCostProvider, ...] = ()
     # Sorted by the slot's place in `ROW_SLOTS`, then by `order`.
     rows: tuple[ViewRow, ...] = ()
     # In registration order; the seed CLI makes them in this order.
@@ -557,6 +573,10 @@ class Kernel:
             f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
             for p in self.selection_proposers
         ]
+        lines += [
+            f"upcoming_costs order={u.order} owner={u.owner} {_qualname(u.provide)}"
+            for u in self.upcoming_providers
+        ]
         for row_slot, row_model in ROW_SLOTS.items():
             lines.append(f"row_slot {row_slot} {row_model.__name__}")
             lines += [
@@ -630,6 +650,7 @@ class KernelBuilder:
         self._month_steps: list[MonthStep] = []
         self._continue_guards: list[ContinueGuard] = []
         self._selection_proposers: list[SelectionProposer] = []
+        self._upcoming_providers: list[UpcomingCostProvider] = []
         self._rows: list[ViewRow] = []
         self._seed_scenarios: list[SeedScenario] = []
         self._built = False
@@ -804,6 +825,12 @@ class KernelBuilder:
             SelectionProposer(kind, order, propose, self._slice_owner())
         )
 
+    def add_upcoming_costs(self, order: int, provide: Callable[..., Sequence[Upcoming]]) -> None:
+        """`provide(state, ctx) -> [UpcomingCost]`, next month's known costs (FR-57, Story
+        9.4). A repeated `order` is refused at `build()`."""
+        self._check_open()
+        self._upcoming_providers.append(UpcomingCostProvider(order, provide, self._slice_owner()))
+
     def add_seed_scenario(self, scenario: SeedScenario) -> None:
         """A seeded test user (Story 2.9). It has stored actions or a rule, never both
         (neither: a user with no life); a duplicate name is refused at `build()`."""
@@ -845,6 +872,7 @@ class KernelBuilder:
         for kind in PROPOSER_KINDS:
             orders = [p.order for p in self._selection_proposers if p.kind == kind]
             _unique_orders(f"selection proposer {kind!r}", orders)
+        _unique_orders("upcoming costs", [u.order for u in self._upcoming_providers])
         for row in self._rows:
             if row.row_slot not in ROW_SLOTS:
                 raise KernelError(f"view-row slot {row.row_slot!r} isn't one the kernel defines")
@@ -885,6 +913,7 @@ class KernelBuilder:
             selection_proposers=tuple(
                 sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
             ),
+            upcoming_providers=tuple(sorted(self._upcoming_providers, key=lambda u: u.order)),
             rows=tuple(sorted(self._rows, key=lambda r: (_ROW_SLOT_PLACES[r.row_slot], r.order))),
             seed_scenarios=tuple(self._seed_scenarios),
         )

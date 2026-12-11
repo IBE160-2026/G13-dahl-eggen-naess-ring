@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind a consumer-loan instalment or early payoff (system cause `consumer_loan`, rule 4, FR-45). (Story 7.3.) A draft the group may polish.
+id: T-712
+version: 1
+kind: explain
+key: system.consumer_loan
+placeholders: []
+text: "Avdrag på forbrukslånet trekkes hver måned, først fra brukskontoen og så fra sparekontoen, også om brukskontoen da går i minus. Å betale ned lånet før tiden koster ingenting."

@@ -1,0 +1,7 @@
+# The crisis check's band in month 60 when a trigger true at the end of month 59 is true again (FR-41, FR-49). (Story 7.5.) A draft the group may polish.
+id: T-724
+version: 1
+kind: crisis
+key: check.last
+placeholders: []
+text: "Spillet slutter med gjeld hvis du fortsetter nå"

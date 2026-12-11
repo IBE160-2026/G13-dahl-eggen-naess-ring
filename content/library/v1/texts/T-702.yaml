@@ -1,0 +1,7 @@
+# Surface 17: the label before what the player can borrow; the amount is a view field (FR-25, UX-DR25). (Story 7.3.) A draft the group may polish.
+id: T-702
+version: 1
+kind: credit
+key: consumer.max
+placeholders: []
+text: "Du kan låne opptil"

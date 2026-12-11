@@ -18,6 +18,7 @@ import {
   TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { UPCOMING_LABEL } from "@/features/explain/UpcomingCosts";
 import { WHY_LABEL } from "@/shared/ui/Why/Why";
 import {
   BANK,
@@ -172,12 +173,15 @@ describe("/penger, the bank", () => {
     expect(screen.getByRole("link", { name: "Tilbake til Hjem" })).toHaveAttribute("href", "/hjem");
   });
 
-  it("shows the life goal right after the accounts, and no card with no goal (Story 3.6)", async () => {
+  it("shows the life goal after the accounts and «Hva kommer neste måned», and no card with no goal (Stories 3.6, 9.4)", async () => {
     const { unmount } = await showBankRendered();
     const goal = BANK.life_goal!;
     const card = screen.getByRole("region", { name: goal.heading });
     const accounts = screen.getByRole("region", { name: "Kontoene dine" });
-    expect(accounts.nextElementSibling).toBe(card);
+    // With no credit card, the closed row comes right after the accounts (Story 9.4).
+    const upcoming = screen.getByRole("button", { name: UPCOMING_LABEL }).parentElement;
+    expect(accounts.nextElementSibling).toBe(upcoming);
+    expect(upcoming?.nextElementSibling).toBe(card);
     expect(within(card).getByRole("progressbar", { name: goal.heading })).toHaveAttribute(
       "aria-valuenow",
       String(goal.percent),
@@ -1751,5 +1755,30 @@ describe("/penger, «Forenklet» (Story 9.3)", () => {
     expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
     const info = screen.getByRole("button", { name: "Forenklet: Alle satser" });
     expect(info.parentElement).toBe(h1.parentElement);
+  });
+});
+
+describe("/penger, the crisis check (Story 7.5)", () => {
+  it("shows «Ingen krise på vei» on top, under the heading row (ci-resultat)", async () => {
+    await showBank();
+    const band = document.getElementById("crisis-check")!;
+    const check = HUB_ENVELOPE.state.crisis!.check!;
+    expect(check.status).toBe("none");
+    expect(band).toHaveTextContent(check.heading);
+    expect(band).toHaveTextContent(check.sentence);
+    expect(band).toHaveAttribute("data-tone", "good");
+    expect(band).toHaveAttribute("tabindex", "-1");
+    // On top: before the accounts.
+    const accounts = screen.getByRole("region", { name: "Kontoene dine" });
+    expect(band.compareDocumentPosition(accounts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("month 60 with the loss ahead: the band says so, in the bad tone (ci-siste)", async () => {
+    await showBank(envelope(LAST_MONTH_VIEW));
+    const band = document.getElementById("crisis-check")!;
+    const check = LAST_MONTH_VIEW.crisis!.check!;
+    expect(check.status).toBe("last");
+    expect(band).toHaveTextContent(check.heading);
+    expect(band).toHaveAttribute("data-tone", "bad");
   });
 });

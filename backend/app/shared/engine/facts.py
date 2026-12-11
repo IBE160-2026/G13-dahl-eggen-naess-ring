@@ -110,6 +110,10 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # facts are merged once and a second card payment in it must see the first.
         "card_use_on": FactDeclaration("card_use_on", "bool", False),
         "card_limit": FactDeclaration("card_limit", "int", 0),
+        # Rule 8's net debt in whole kroner, provided by `credit` (Story 7.5): the card,
+        # consumer loans and payment plans, less a positive current account and savings
+        # (not BSU), never below 0; family loans don't count. Rule 8's debt trigger reads it.
+        "net_debt_excl_family": FactDeclaration("net_debt_excl_family", "int", 0),
         # A family loan is running (rule 4, FR-27), provided by `credit` (Story 7.4): family
         # lends nothing more while it runs. Not a derived flag: no content reads it.
         "has_family_loan": FactDeclaration("has_family_loan", "bool", False),

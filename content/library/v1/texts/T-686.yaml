@@ -1,0 +1,8 @@
+# The bank's «Hva kommer neste måned» (Story 9.4, FR-57, UX-DR23): the line for a life ended early, when no next
+# month comes (review of #421). A draft the group may polish.
+id: T-686
+version: 1
+kind: explain
+key: upcoming.ended
+placeholders: []
+text: "Livet er avsluttet, så det kommer ingen flere kostnader."

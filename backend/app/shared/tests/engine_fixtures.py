@@ -42,6 +42,7 @@ from pydantic import BaseModel, TypeAdapter
 from app.shared.engine.content_model import (
     CREDIT_FAMILY_PLACEHOLDERS,
     CREDIT_TEXT_KEYS,
+    CRISIS_PLACEHOLDERS,
     DISCLOSURE_IDS,
     DISCLOSURE_TEXT_KEYS,
     ENDING_RULE_ROWS,
@@ -421,6 +422,12 @@ CREDIT_TEXTS: list[tuple[str, str, str]] = [
     for key in CREDIT_TEXT_KEYS
 ]
 
+# Rule 8's crisis check (Story 7.5), test wording: the month fills `{month}`.
+CRISIS_TEXTS: list[tuple[str, str, str]] = [
+    ("crisis", key, f"Krise {key} {{month}}" if keys else f"Krise {key}")
+    for key, keys in CRISIS_PLACEHOLDERS.items()
+]
+
 ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "heading.loss", "Tap"),
     ("ending", "heading.real_win", "Ekte seier"),
@@ -478,6 +485,12 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "wellbeing", "Valget endret trivselen."),
     ("explain", "earlier.label", "Tidligere valg"),
     ("explain", "earlier", "Du valgte «{option}» i {month}."),
+    # «Hva kommer neste måned» (Story 9.4), in v1's wording.
+    ("explain", "upcoming.total", "Sum neste måned"),
+    ("explain", "upcoming.note", "Hverdagsforbruket kommer i tillegg. Det er en del av lønna di."),
+    ("explain", "upcoming.empty", "Ingen kjente kostnader neste måned."),
+    ("explain", "upcoming.last_month", "Dette er siste måned. Det kommer ingen flere kostnader."),
+    ("explain", "upcoming.ended", "Livet er avsluttet, så det kommer ingen flere kostnader."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS
@@ -592,6 +605,9 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
     ("belongings", "gift.expired", "Tilbudet varte ut {month}."),
     ("belongings", "gift.owned", "Du har allerede en moped."),
     ("belongings", "moped.sell_later", "Du kan selge gavemopeden fra neste måned."),
+    # Next month's moped costs (Story 9.4).
+    ("belongings", "upcoming.moped_insurance", "Mopedforsikring"),
+    ("belongings", "upcoming.moped_fuel", "Bensin til mopeden"),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.
@@ -1128,6 +1144,10 @@ WORK_VALUES: dict[str, Any] = {
     "minstefradrag_rate": "0.46",
     "minstefradrag_max": 95700,
     "personfradrag": 114540,
+    # Rule 8's crisis (Story 7.5), as in config v1.
+    "crisis_cooldown_months": 2,
+    "crisis_debt_floor": 5000,
+    "debt_wage_multiplier": 3,
     # Hours offers and extra shifts (Story 6.6).
     "hours_offer_step": "2",
     "hours_floor": "4",
@@ -1152,6 +1172,12 @@ WORK_VALUES: dict[str, Any] = {
     "family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25, "no": 25},
     "family_help_part_share": "0.5",
     "family_loan_months": 6,
+    # The consumer loan (Story 7.3), as in config v1.
+    "consumer_loan_rate": "0.15",
+    "consumer_loan_terms": [12, 24, 36],
+    "consumer_loan_min": 5000,
+    "consumer_loan_step": 1000,
+    "consumer_loan_cap_multiplier": 3,
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",
@@ -1245,6 +1271,7 @@ def library(
     rows += BELONGINGS_TEXTS
     rows += DISCLOSURE_TEXTS
     rows += CREDIT_TEXTS
+    rows += CRISIS_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

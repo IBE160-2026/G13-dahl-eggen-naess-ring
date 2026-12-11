@@ -24,7 +24,9 @@
 // before the payment choice: a press sends `set_card_use`, focus stays on the switch, and
 // the engine's new sub line is announced. Picking «Fast beløp» while another mode is in use
 // starts the stepper at the engine's lowest amount now, so a balance that grew during the
-// visit (purchases on the card) never pre-fills an amount the server would refuse.
+// visit (purchases on the card) never pre-fills an amount the server would refuse. Story
+// 7.5: paying the overdue amount moves focus to the bank's crisis check when it is there
+// (UX-DR26), so its new status is read; else to the panel's heading.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PlayerView } from "@/shared/api/client";
@@ -38,6 +40,7 @@ import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { CardOffer } from "./CardOffer";
+import { CRISIS_CHECK_ID } from "./CrisisBand";
 import styles from "./Credit.module.css";
 import { PAYMENT_HEADING, PaymentChoices, type PaymentMode } from "./PaymentChoices";
 import { takeAmountRefusal } from "./refusal";
@@ -215,7 +218,10 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
     setPaying(null);
     if (outcome === "sent") {
       announcePaid(amount);
-      requestAnimationFrame(() => heading.current?.focus());
+      requestAnimationFrame(() => {
+        const band = document.getElementById(CRISIS_CHECK_ID);
+        (band ?? heading.current)?.focus();
+      });
       return;
     }
     if (outcome === "refused") {

@@ -166,10 +166,24 @@
     "next_month_name": "Mai",
     "year": 2026
   },
+  "continue_warning": "none",
+  "continue_warning_text": null,
   "credit": {
     "card": null,
     "family": null,
+    "loan": null,
     "offer": null
+  },
+  "crisis": {
+    "check": {
+      "heading": "Ingen krise på vei",
+      "month": null,
+      "sentence": "Ingenting av det som starter en krise, gjelder nå.",
+      "status": "none",
+      "tone": "good",
+      "triggers": []
+    },
+    "skipped": null
   },
   "event": {
     "event_id": "E-004",
@@ -308,7 +322,15 @@
       "earlier": null,
       "event_id": "E-004"
     },
-    "results": []
+    "results": [],
+    "upcoming": {
+      "empty": "Ingen kjente kostnader neste måned.",
+      "note": null,
+      "rows": [],
+      "total": null,
+      "total_label": "Sum neste måned",
+      "total_text": null
+    }
   },
   "gift": null,
   "hub": {

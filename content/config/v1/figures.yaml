@@ -407,6 +407,33 @@ one_off_shifts_per_month:
   seen: 2026-12-11
   status: tuning
 
+# --- rule 8's crisis (FR-32a, Story 7.5) ----------------------------------------------
+# Placed here, after the personfradrag and before the card, so Story 7.5's keys don't meet
+# other stories'. After a crisis month no new one starts for the cooldown's months (month
+# 60 excepted). The debt trigger is net debt above the larger of the multiplier × the
+# 3-month average wage and the floor; Story 7.3's loan cap reuses the multiplier.
+
+crisis_cooldown_months:
+  value: 2
+  rule_set_row: Crisis cooldown
+  source: "Game design, tuning (Rule Set v1 «Crisis cooldown»: 2 months; PRD FR-32a)"
+  seen: 2026-12-11
+  status: tuning
+
+crisis_debt_floor:
+  value: 5000
+  rule_set_row: Crisis debt floor
+  source: "Game design; the bottom of the first-card limit range (Rule Set v1 «Crisis debt floor»: NOK 5,000; rule 8)"
+  seen: 2026-12-11
+  status: tuning
+
+debt_wage_multiplier:
+  value: 3
+  rule_set_row: Debt and loan multiplier
+  source: "Game design, rule 8 (Rule Set v1 «Debt and loan multiplier»: 3 × the 3-month average wage; PRD FR-25)"
+  seen: 2026-12-11
+  status: tuning
+
 # --- the credit card (rule 5, FR-26, Story 7.1) --------------------------------------
 # The limit is copied onto the card when it is taken, so it stays fixed for the
 # playthrough. Each bill not paid in full charges balance × rate / 12 first; the minimum is
@@ -476,6 +503,47 @@ family_loan_months:
   source: "Rule Set worked example 8: a family loan of NOK 5,000 over 6 months"
   seen: 2026-12-11
   status: tuning
+
+# --- consumer loan (rule 4, FR-25, Story 7.3) -----------------------------------------
+# From 18, with a steady wage, the player can take one consumer loan at a time: an annuity
+# at the rate below, over one of the terms, from the smallest amount up to the cap (the
+# multiplier times the 3-month average wage, less other debt but family loans), rounded
+# down to the step and picked in steps (worked examples 3 and 13).
+
+consumer_loan_rate:
+  value: "0.15"
+  rule_set_row: Consumer loan interest
+  source: "Finanstilsynet/Gjeldsregisteret, average nominal rate 14.8 % (Q3 2023, latest official figure); research prices-oq3-oq17-2026-11-12"
+  seen: 2026-11-12
+  status: sourced
+
+consumer_loan_terms:
+  value: [12, 24, 36]
+  rule_set_row: Consumer loan terms
+  source: "PRD FR-25: 12, 24 or 36 months; game design, matches the UX loan sheet"
+  seen: 2026-12-11
+  status: settled
+
+consumer_loan_min:
+  value: 5000
+  rule_set_row: "None: Rule Set rule 4, the smallest consumer loan"
+  source: "Rule Set rule 4 and PRD FR-25: a loan from NOK 5,000"
+  seen: 2026-12-11
+  status: settled
+
+consumer_loan_step:
+  value: 1000
+  rule_set_row: "None: Rule Set rule 4, the loan amount's step"
+  source: "Rule Set rule 4 and PRD FR-25: the cap is rounded down to NOK 1,000 and the amount picked in NOK 1,000 steps (worked example 13)"
+  seen: 2026-12-11
+  status: settled
+
+consumer_loan_cap_multiplier:
+  value: 3
+  rule_set_row: "None: Rule Set rule 4, the consumer loan's cap"
+  source: "Rule Set rule 4 and PRD FR-25: up to 3 × the average monthly wage of the last three months, less other debt but family loans (worked example 13)"
+  seen: 2026-12-11
+  status: settled
 
 # --- tax, continued (rule 3, Story 6.5) ----------------------------------------------
 

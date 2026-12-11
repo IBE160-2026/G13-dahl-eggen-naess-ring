@@ -24,6 +24,7 @@ from app.features.credit.engine.section import (
     Card,
     CardBill,
     CardPayment,
+    ConsumerLoan,
     CreditSection,
     FamilyAnswer,
     FamilyLoan,
@@ -115,6 +116,7 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "month_steps",
         "continue_guards",
         "selection_proposers",
+        "upcoming_providers",
         "rows",
     }
     ordered = {
@@ -238,6 +240,10 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     # loan back (`PREPARED_STATE`).
     "ask_family": ([LOOK, PC], {"type": "ask_family", "option": 2}),
     "pay_family_loan": ([LOOK, PC], {"type": "pay_family_loan", "amount": 100}),
+    # Story 7.3: a consumer loan of 5 000 kr in month 37 with a steady wage, and paying
+    # 100 kr of a running one back (`PREPARED_STATE`).
+    "take_loan": ([LOOK, PC], {"type": "take_loan", "amount": 5000, "term": 12}),
+    "pay_loan": ([LOOK, PC], {"type": "pay_loan", "amount": 100}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -384,6 +390,17 @@ def _family_answer(state: BaseModel) -> BaseModel:
     return with_section(state, CreditSection(family_answers=(answer,)))
 
 
+def _consumer_loan(state: BaseModel) -> BaseModel:
+    """Month 37 (`_card_month` with no card) with a consumer loan of 5 000 kr taken in
+    month 37 (Story 7.3)."""
+    state = _card_month(state, card=False)
+    book = section(state, LedgerSection)
+    owed = Balance(amount=5000, parts={"choice:1": 5000})
+    state = with_section(state, book.model_copy(update={"consumer_loan": owed}))
+    loan = ConsumerLoan(taken_month=37, amount=5000, term=12, payment=451, choice_seq=1)
+    return with_section(state, CreditSection(loan=loan))
+
+
 # The state a member needs after the earlier actions (Story 7.1).
 PREPARED_STATE = {
     "take_card": lambda state: _card_month(state, card=False),
@@ -392,6 +409,8 @@ PREPARED_STATE = {
     "set_card_use": lambda state: _card_month(state, card=True),
     "answer_card_warning": _warning_month,
     "pay_family_loan": _family_loan,
+    "take_loan": lambda state: _card_month(state, card=False),
+    "pay_loan": _consumer_loan,
     "take_gift_moped": _gift_arrived,
 }
 

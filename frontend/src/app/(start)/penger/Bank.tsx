@@ -51,15 +51,28 @@
 // transfer's field shows an amount refusal only when «Flytt» sent the refused action.
 // Story 7.4: the family loan (`FamilyLoanPanel`) after the card, while a loan from family
 // runs: what is left, the next instalment, and «Betal ned lånet» (`pay_family_loan`).
+// Story 7.3: the consumer loan (`LoanPanel`) after the family loan, from 18: what the player
+// can borrow and the loan sheet («Se hva et lån koster»), or the loan running with «Betal ned
+// lånet» (`pay_loan`).
 // Story 9.3: the bank's «Forenklet» disclosures (the rates, the BSU, the automatic transfer,
 // a negative balance, the first wage and tax), one note at a time under the h1, then behind
 // the (i) beside it.
+//
+// Story 9.4: «Hva kommer neste måned» (`UpcomingCosts`, the `explain` part's next-month costs)
+// after `credit`'s panels (the card, then Story 7.4's family loan), a closed row that opens in
+// place.
+// Story 7.5: the crisis check (`CrisisBand`, UX-DR26) on top, under the heading row: the
+// engine's status after the planned payments, «Ingen krise på vei» or what would start a
+// crisis month. Paying what is overdue on the card moves focus to it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CardPanel } from "@/features/credit/CardPanel";
+import { CrisisBand } from "@/features/credit/CrisisBand";
 import { FamilyLoanPanel } from "@/features/credit/FamilyLoanPanel";
+import { LoanPanel } from "@/features/credit/LoanPanel";
 import { disclosuresFor } from "@/features/explain/disclosures";
+import { UpcomingCosts } from "@/features/explain/UpcomingCosts";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
@@ -365,6 +378,7 @@ export function Bank({
           <DisclosureInfo disclosures={disclosures} />
         </HeadingRow>
       </div>
+      {view.crisis?.check && <CrisisBand check={view.crisis.check} />}
       <DisclosureNote disclosures={disclosures} />
 
       <section className={styles.card} aria-labelledby={ACCOUNTS_HEADING_ID}>
@@ -439,6 +453,18 @@ export function Bank({
           onSend={() => setMoveSent(false)}
         />
       )}
+
+      {view.credit?.loan && (
+        <LoanPanel
+          view={view}
+          loan={view.credit.loan}
+          pendingAction={pendingAction}
+          offline={offline}
+          onSend={() => setMoveSent(false)}
+        />
+      )}
+
+      {view.explain && <UpcomingCosts upcoming={view.explain.upcoming} />}
 
       {bank.life_goal && <LifeGoal goal={bank.life_goal} />}
 
