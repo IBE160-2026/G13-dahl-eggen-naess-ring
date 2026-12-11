@@ -1,0 +1,11 @@
+# The credit card's offer (FR-18 row `credit_card`, open from month 37, offered in month
+# 39; FR-19, FR-26, FR-55; Story 7.1). From the bank; blocked once a card is held. It
+# arrives without a steady wage too (FR-55): the card offer under it says why the card
+# can't be taken. The cost in kroner, the tip and the teaching point are the card offer's,
+# shown under it in the thread. A draft the group may polish.
+id: M-070
+version: 1
+kind: offer
+sender: bank
+text: "Hei {nickname}! Nå som du er 18, kan du få kredittkort hos oss. Se hva det koster før du bestemmer deg."
+arrival: {type: offer, option: credit_card, blocks_flags: [has_card]}

@@ -2017,7 +2017,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 **Tier:** Core; the tip is Extension (FR-19); the cost in kroner stays
 
 **Slice:** `credit`
-**Extension points:** selection proposers (the card offer); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
+**Extension points:** the card offer (M-070) through `phone`'s offer proposer, which proposes every offer message of a due FR-18 row, so `credit` has no proposer of its own (changed in Story 7.1: the shared proposer already covers it); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
 
 As a player from 18,
 I want to get a credit card and decide how the bill is paid,
@@ -2301,6 +2301,8 @@ So that I can own a moped (FR-28).
 
 **Note (Story 8.1 code review, 2026-12-07):** The room (Story 8.1) sees a result's change through the effect's `changed_flag()`, but the content check (Story 2.6, AD-16) refuses an effect whose `changed_flag()` is a derived flag, and the method returns one flag. This story decides how its typed effects tell the room which derived flags they change: a separate hook the room reads, or a check that lets typed belonging effects name their derived flag.
 
+**Note (Story 8.2, 2026-12-11):** Decided: a separate hook. `EffectParams.derived_flags_changed() → frozenset[str]` names the derived flags an effect's handler changes; the room reads it next to `changed_flag()`, which stays the content flag's hook (the check still refuses a derived flag there), and the content check wants each name to be a derived flag in `lists.yaml` (AD-16). The licence lives in `belongings`' own section (`moped_licence_month`), which provides `has_moped_licence`; the item `moped_licence` (`{kind: licence, licence: moped}`) is taken with `phone`'s `take_option`, and M-080 from Mamma offers it in month 13. The price stays the FR-18 row's `price_moped_licence` (NOK 12,000), and config has its three parts (lessons 5,400, mandatory course 5,400, licence, fees and equipment 1,200), which must add up to it.
+
 **Acceptance Criteria:**
 
 **Given** month 13 or later
@@ -2574,7 +2576,7 @@ So that I notice how choices echo over time (FR-37).
 
 **Given** an effect with a cause link to an earlier choice
 **When** it shows on a result, the hub or the bank
-**Then** a «Tidligere valg» note shows a cobalt history icon and one sentence naming the month and the choice («Tidligere valg: Du sa ja til ekstravakter i september.»), with the text read out by screen readers (UX-DR15)
+**Then** a «Tidligere valg» note shows a cobalt history icon and one sentence naming the month and the choice («Tidligere valg: Du sa ja til ekstravakter i september.»; as built, one generic sentence, see the note below), with the text read out by screen readers (UX-DR15)
 **And** an effect with no cause link to an earlier choice never shows the note, and the note's text comes from the view (AD-13)
 **And** every note names a choice that exists in the playthrough (F10)
 

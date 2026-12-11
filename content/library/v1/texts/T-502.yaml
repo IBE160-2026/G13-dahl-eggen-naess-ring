@@ -1,0 +1,6 @@
+# The fixed amount's meaning (rule 5: never less than the minimum). (Story 7.1.) A draft the group may polish.
+id: T-502
+version: 1
+kind: credit
+key: mode.fixed_meaning
+text: "Du betaler det samme hver måned, men aldri mindre enn det minste."

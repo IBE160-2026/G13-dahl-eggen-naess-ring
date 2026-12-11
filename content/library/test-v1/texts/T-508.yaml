@@ -1,0 +1,6 @@
+# Surface 17: a transaction, money paid onto the card (the bill or an extra payment). (Story 7.1.) A draft the group may polish.
+id: T-508
+version: 1
+kind: money
+key: entry.to_card
+text: "Betalt på kredittkortet"

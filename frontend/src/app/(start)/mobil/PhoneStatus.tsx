@@ -34,8 +34,13 @@
 // (`InvitationAnswer`): «Legg i planen» places it on the first free evening, «Nei takk» goes
 // back to the inbox and sends nothing, «Lagt i planen.» once it is placed, and «Invitasjonen
 // gjaldt bare i <måned>.» after its month.
+//
+// Story 7.1: the card's offer (M-070, `row.option.option` `credit_card`) is answered by
+// `credit`'s card offer, with the payment choice and «Ta kortet»; once a card is held it
+// reads «Du har kredittkort.», and before 18 «Tilbudet er ikke åpent nå.».
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CardOffer } from "@/features/credit/CardOffer";
 import { Inbox } from "@/features/phone/Inbox";
 import { Thread } from "@/features/phone/Thread";
 import { InvitationAnswer } from "@/features/work/InvitationAnswer";
@@ -60,6 +65,9 @@ export const OFFER_TAKEN = "Du har tatt denne jobben.";
 export const OFFER_HELD = "Du har allerede en jobb.";
 /** Under the summer job's offer once it is taken for that July (Story 6.4). */
 export const OFFER_SUMMER_TAKEN = "Du har tatt sommerjobben.";
+/** Under the card's offer once a card is held (Story 7.1). */
+export const OFFER_CARD_TAKEN = "Du har kredittkort.";
+const CREDIT_CARD = "credit_card";
 
 type Row = NonNullable<PlayerView["phone"]>["rows"][number];
 type JobOption = NonNullable<PlayerView["job"]>["offers"][number]["option"];
@@ -106,6 +114,27 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
       );
     }
     const option = row?.option?.option;
+    if (row && option === CREDIT_CARD && view.credit) {
+      // Story 7.1: the card's offer, or a line once the card is taken.
+      const offer = view.credit.offer;
+      if (offer) {
+        return (
+          <CardOffer
+            view={view}
+            offer={offer}
+            pendingAction={pendingAction}
+            offline={offline}
+            headingId="thread-offer-credit_card"
+            onTaken={() => answerLine.current?.focus()}
+          />
+        );
+      }
+      return (
+        <p ref={answerLine} tabIndex={-1}>
+          {view.credit.card ? OFFER_CARD_TAKEN : OFFER_CLOSED}
+        </p>
+      );
+    }
     if (!row || !option || !JOB_OPTIONS.has(option) || !view.job) return undefined;
     const summer = option === SUMMER_JOB;
     // A summer offer answers only in the month it arrived: it is for the July after.

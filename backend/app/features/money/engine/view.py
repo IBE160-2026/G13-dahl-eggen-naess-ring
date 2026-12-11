@@ -150,6 +150,7 @@ from app.shared.engine.ledger import (
     CHOICE,
     SAVINGS_COVER,
     Account,
+    EntryAccount,
     LedgerEntry,
     LedgerSection,
     entry_id,
@@ -392,11 +393,13 @@ def _text(library: LibraryVersion, key: str, params: dict[str, str] | None = Non
 
 
 # A move between the player's accounts, by (source, target): its `entry.<kind>`.
-MOVE_KINDS: dict[tuple[Account | None, Account | None], str] = {
+MOVE_KINDS: dict[tuple[EntryAccount | None, EntryAccount | None], str] = {
     ("current", "savings"): "to_savings",
     ("savings", "current"): "to_current",
     ("current", "bsu"): "to_bsu",
     ("bsu", "current"): "from_bsu",
+    # Story 7.1: the card bill and an extra card payment.
+    ("current", "card"): "to_card",
 }
 
 

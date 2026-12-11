@@ -1692,6 +1692,42 @@ def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return end_early_body(gifted["playthrough_id"])
 
 
+def _valid_take_card(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.1: the part-time job from month 3, so months 35-37 each pay a wage (a steady
+    wage, rule 8), then the card in month 37, the whole bill each month."""
+    taken = client.post(ACTIONS, json=_valid_take_job(client, sql)).json()["state"]
+    state = _play_to(client, taken, 37)
+    action = {"type": "take_card", "payment": {"mode": "full"}}
+    return plan_body(state["playthrough_id"], action, 37)
+
+
+def _with_card(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """The card taken in month 37 (Story 7.1)."""
+    response = client.post(ACTIONS, json=_valid_take_card(client, sql))
+    assert response.status_code == 200, response.text
+    return response.json()["state"]
+
+
+def _valid_set_card_payment(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    state = _with_card(client, sql)
+    action = {"type": "set_card_payment", "payment": {"mode": "fixed", "amount": 500}}
+    return plan_body(state["playthrough_id"], action, 37)
+
+
+def _valid_pay_card(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """An extra payment on a card that owes 1 000 kr (stored by hand: card use is Story
+    7.2's), from the wages on the current account."""
+    state = _with_card(client, sql)
+    owed = {"amount": 1000, "parts": {"system:card_interest": 1000}}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{ledger,card}', "
+        "CAST(:owed AS jsonb)) WHERE id = :id",
+        owed=json.dumps(owed),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    return plan_body(state["playthrough_id"], {"type": "pay_card", "amount": 100}, 37)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1735,6 +1771,9 @@ VALID_ACTIONS = {
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,
     "repeat_plan": _valid_repeat_plan,
+    "take_card": _valid_take_card,
+    "set_card_payment": _valid_set_card_payment,
+    "pay_card": _valid_pay_card,
 }
 
 

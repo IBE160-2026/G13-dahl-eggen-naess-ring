@@ -341,6 +341,30 @@ def test_the_bank_shows_money_out_signed_with_its_own_key() -> None:
     )
 
 
+def test_a_card_payment_is_listed_as_paid_on_the_card() -> None:
+    """Story 7.1: the card bill and an extra payment go from the current account to the
+    card, and the bank lists them as `to_card` with that entry text."""
+    state = _started(current=1000)
+    book = _book(state)
+    owed = ledger.Balance(amount=500, parts={"system:card_interest": 500})
+    state = with_section(state, book.model_copy(update={"card": owed}))
+    state = ledger.pay(
+        state,
+        200,
+        cause=ledger.system_cause("card_payment"),
+        flow_class="internal",
+        part="transfer",
+        row="card",
+    )
+    newest = _view(state).bank.entries[0]
+    assert (newest.key, newest.kind, newest.text, newest.amount) == (
+        "move",
+        "to_card",
+        "Post to_card",
+        200,
+    )
+
+
 def test_every_ledger_part_has_an_entry_text() -> None:
     """A part without its `entry.<class>_<part>` text would break the bank for every
     player; a transfer gets its text from its direction instead."""

@@ -1225,6 +1225,8 @@ When an effect comes from an earlier choice, an echo badge marks the effect and 
 - An echo badge is shown only for effects that carry a cause link to an earlier choice.
 - An echo badge has a text that names the earlier choice, so a screen reader reads it out.
 
+**As built (2026-12-11, Story 9.2):** the badge is the «Tidligere valg» note. It follows only an effect's own `choice:` cause (or a boomerang follow-up's stored opener). Rule entries, card and savings interest included, get no note even when some of their shares come from an earlier choice: "Hvorfor?" (FR-38) already names those shares, and the interest row would otherwise carry a note almost every month.
+
 **If left out (Extension, §4.4):** no badge marks an effect from an earlier choice. Cause links (FR-36) are still stored, and "Hvorfor?" (FR-38) still names the earlier choice. A boomerang follow-up arrives without a badge.
 
 #### FR-38: "Hvorfor?"

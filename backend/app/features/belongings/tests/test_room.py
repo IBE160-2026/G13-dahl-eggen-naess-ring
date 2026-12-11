@@ -1,11 +1,13 @@
 """The room in the mirror (FR-34, AD-13, AD-16, Story 8.1): the `room` view part, row by
 row of the spec's I/O matrix, through a test kernel with stub fact providers.
 
-The slice reads facts and kernel sections only, so the tests stub the facts it reads
-(`owns_moped`, the licences and `content_flags`) and the effect kinds a result line
-needs (`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). The library
-is the engine fixtures', whose room mirrors v1's `room/`. A choice through the real
-`life` slice is in `backend/tests/test_room.py`.
+The room reads facts and kernel sections only, so the tests stub the facts it reads
+(`owns_moped`, `has_car_licence` and `content_flags`) and the effect kinds a result line
+needs (`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). From Story
+8.2 `belongings` provides `has_moped_licence` itself, so a stub can't (a fact has one
+provider): its tests set the slice's section instead. The library is the engine
+fixtures', whose room mirrors v1's `room/`. A choice through the real `life` slice is in
+`backend/tests/test_room.py`.
 """
 
 import uuid
@@ -16,13 +18,14 @@ import pytest
 from pydantic import BaseModel
 
 from app.features.belongings import contrib
+from app.features.belongings.engine.section import BelongingsSection
 from app.features.belongings.engine.view import RoomPart, build_room, layer_flags
 from app.shared.engine.content_model import EffectParams, Name, Text
 from app.shared.engine.context import ViewContext
 from app.shared.engine.facts import default_facts, event_flags_set, merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.results import ResultLine, append_result, reset_results
-from app.shared.engine.state import new_state
+from app.shared.engine.state import new_state, with_section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import content_set, library
 
@@ -45,7 +48,9 @@ def _unchanged[S: BaseModel](state: S, params: Any, cause: str, ctx: Any) -> S:
 
 
 def _kernel(**facts: object) -> Kernel:
-    """`belongings` and a stub slice that provides `facts` and types `flag_set`."""
+    """`belongings` and a stub slice that provides `facts` (never `has_moped_licence`,
+    which `belongings` provides) and types `flag_set`."""
+    assert "has_moped_licence" not in facts
     builder = KernelBuilder()
     builder.add_slice("belongings")
     contrib.contribute(builder)
@@ -135,8 +140,13 @@ def test_prepared_facts_show_the_moped_and_the_car_licence() -> None:
     ],
 )
 def test_the_licence_layer_follows_its_facts(facts: dict[str, bool], licence: str) -> None:
-    kernel = _kernel(**facts)
-    assert _layers(_room(kernel, _state(kernel)))["licence"][0] == licence
+    stubbed = {name: value for name, value in facts.items() if name != "has_moped_licence"}
+    kernel = _kernel(**stubbed)
+    state = _state(kernel)
+    if facts.get("has_moped_licence"):
+        # Story 8.2: the licence is `belongings`' own field, and the fact follows it.
+        state = with_section(state, BelongingsSection(moped_licence_month=13))
+    assert _layers(_room(kernel, state))["licence"][0] == licence
 
 
 @pytest.mark.parametrize(
@@ -251,7 +261,8 @@ def test_the_rooms_flags_are_the_true_derived_facts_and_the_content_flags() -> N
 
 
 def test_with_no_provider_every_derived_flag_is_false() -> None:
-    # The belongings and licences have no provider until Stories 8.2-8.5.
+    # A derived fact with no provider takes its default (the moped and the car licence
+    # until Stories 8.3-8.5).
     assert event_flags_set(default_facts()) == frozenset()
 
 

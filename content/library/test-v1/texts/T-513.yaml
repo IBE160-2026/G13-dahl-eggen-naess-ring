@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind an extra card payment (system cause `card_payment`, rule 5). (Story 7.1.) A draft the group may polish.
+id: T-513
+version: 1
+kind: explain
+key: system.card_payment
+placeholders: []
+text: "Du betalte ekstra på kortet, så det du skylder ble mindre med en gang."

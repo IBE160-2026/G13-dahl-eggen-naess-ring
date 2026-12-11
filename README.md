@@ -49,6 +49,7 @@ For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så
 | `midt-i-livet@lifemode.test` | Måned 30 (juni, 17 år), på hjemskjermen |
 | `hendelse-venter@lifemode.test` | April det første året, en hendelse venter på et valg |
 | `siste-maned@lifemode.test` | Måned 60 (desember, 19 år), siste måned |
+| `nesten-18@lifemode.test` | Måned 36 (desember, 17 år), deltidsjobb og fast lønn, uten kredittkort. Trykk «Fortsett til januar» og åpne Penger for å ta kortet (Story 7.1) |
 
 For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `library/test-v1`, så tilstanden er nøyaktig den samme hver gang; kallenavn `Mak`):
 

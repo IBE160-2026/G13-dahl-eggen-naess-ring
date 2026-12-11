@@ -1,0 +1,9 @@
+# The moped licence's offer (FR-18 row `moped_licence`, offered in month 13; FR-28, FR-48,
+# FR-55; Story 8.2), from Mamma. Blocked while the licence is held. The item's card, with
+# its price and status, sits under the bubble in the thread. A draft the group may polish.
+id: M-080
+version: 1
+kind: offer
+sender: family
+text: "Gratulerer med 16 år, {nickname}! Nå er du gammel nok til å ta mopedlappen, hvis du vil."
+arrival: {type: offer, option: moped_licence, blocks_flags: [has_moped_licence]}

@@ -382,7 +382,10 @@ class ConfigFigures(ContentModel):
     price_clothes_wardrobe: Figure[int]
     price_language_trip: Figure[int]
     price_gaming_pc: Figure[int]
-    # The licence prices the FR-18 table cites (Story 4.1).
+    # The licence prices the FR-18 table cites (Story 4.1). The moped licence's price is
+    # its three parts' sum (Story 8.2, FR-28): driving lessons, the mandatory course
+    # (trafikalt grunnkurs and the basic moped course), and the licence with its fees;
+    # `_in_range` checks that they add up to it.
     price_moped_licence: Figure[int]
     price_car_licence: Figure[int]
     # The FR-18 age unlock table (Story 4.1): the year end's teaser, `/aaret` (4.2) and
@@ -443,6 +446,14 @@ class ConfigFigures(ContentModel):
     minstefradrag_rate: Figure[Rate]
     minstefradrag_max: Figure[int]
     personfradrag: Figure[int]
+    # The credit card (rule 5, FR-26, Story 7.1): the limit, fixed for the playthrough
+    # (NOK 5,000-10,000), the yearly rate, the minimum's share of the balance and its
+    # floor, and the fixed payment's step.
+    card_limit: Figure[int]
+    card_interest_rate: Figure[Rate]
+    card_minimum_rate: Figure[Rate]
+    card_minimum_floor: Figure[int]
+    card_fixed_step: Figure[int]
     income_tax_rate: Figure[Rate]
     trinnskatt_threshold: Figure[int]
     trinnskatt_rate: Figure[Rate]
@@ -450,6 +461,11 @@ class ConfigFigures(ContentModel):
     price_moped_tyre: Figure[int]
     price_moped_brake_pads: Figure[int]
     price_moped_drive_belt: Figure[int]
+    # The moped licence's three parts (Story 8.2), after the moped's repairs as in
+    # `figures.yaml`; they add up to `price_moped_licence`.
+    price_moped_licence_lessons: Figure[int]
+    price_moped_licence_course: Figure[int]
+    price_moped_licence_fees: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -512,9 +528,11 @@ class ConfigFigures(ContentModel):
             raise ValueError("unexpected_expenses_per_year must be 0-11")
         self._work_ok()
         self._tax_ok()
+        self._card_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
+        self._licence_parts_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -594,6 +612,41 @@ class ConfigFigures(ContentModel):
         ):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
+
+    def _card_ok(self) -> None:
+        """Story 7.1: the card's limit is NOK 5,000-10,000 (FR-26), its rates are shares
+        from 0 up to 1, and the minimum's floor is 1 or more and not above the limit (rule
+        5). The minimum's share is above a month's interest, so paying only the minimum
+        always pays the card off. The fixed payment's step is 100 kr, as the texts say («i
+        hele hundrelapper»), and the limit is a whole number of steps."""
+        if not 5000 <= self.card_limit.value <= 10000:
+            raise ValueError("card_limit must be 5000-10000 (FR-26)")
+        for name in ("card_interest_rate", "card_minimum_rate"):
+            if not 0 <= getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be a share from 0 up to 1")
+        if not 1 <= self.card_minimum_floor.value <= self.card_limit.value:
+            raise ValueError("card_minimum_floor must be 1 or more and not above card_limit")
+        if self.card_minimum_rate.value * 12 <= self.card_interest_rate.value:
+            raise ValueError("card_minimum_rate must be above a month's card interest")
+        if self.card_fixed_step.value != 100:
+            raise ValueError("card_fixed_step must be 100 (the texts say whole hundreds)")
+        if self.card_limit.value % self.card_fixed_step.value:
+            raise ValueError("card_limit must be a whole number of card_fixed_step")
+
+    def _licence_parts_ok(self) -> None:
+        """Story 8.2 (FR-28): the moped licence's three parts add up to its price, the
+        FR-18 row's, so the teaser, `/aaret` and `take_option` charge what the parts say."""
+        parts = (
+            self.price_moped_licence_lessons.value
+            + self.price_moped_licence_course.value
+            + self.price_moped_licence_fees.value
+        )
+        if parts != self.price_moped_licence.value:
+            raise ValueError(
+                "price_moped_licence must be the sum of price_moped_licence_lessons, "
+                "price_moped_licence_course and price_moped_licence_fees "
+                f"(parts {parts}, price_moped_licence {self.price_moped_licence.value})"
+            )
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -885,6 +938,14 @@ class EffectParams(ContentModel):
     def changed_flag(self) -> str | None:
         """The content flag it sets or clears, checked against `lists.yaml`."""
         return None
+
+    def derived_flags_changed(self) -> frozenset[str]:
+        """The derived flags its handler changes by writing its owner's typed state
+        (Story 8.2: `licence` makes `has_moped_licence` true). Content never names them:
+        they follow from the handler (AD-16). The room reads them next to
+        `changed_flag()`, and the content check wants each to be a derived flag in
+        `lists.yaml`."""
+        return frozenset()
 
     def flags_set(self) -> frozenset[str]:
         """The flags it sets, for the boomerang rule."""
@@ -1543,6 +1604,7 @@ TextKind = Literal[
     "work",
     "ending",
     "disclosure",
+    "credit",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -1573,6 +1635,33 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_earned",
     "interest_earned_bsu",
     "interest_charged",
+    # Story 7.1: the card bill and an extra card payment, a move onto the card.
+    "to_card",
+)
+# The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
+# the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
+# card row's limit word, the panel's rows, the three payment choices with their meanings,
+# the overdue mark, the note that a change applies from the next bill, and the locked
+# reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+CREDIT_TEXT_KEYS: tuple[str, ...] = (
+    "teaching",
+    "cost.full_limit",
+    "account.limit",
+    "row.used",
+    "row.rate",
+    "row.interest",
+    "row.minimum_cost",
+    "mode.full",
+    "mode.full_meaning",
+    "mode.minimum",
+    "mode.minimum_meaning",
+    "mode.fixed",
+    "mode.fixed_meaning",
+    "overdue",
+    "applies",
+    "locked.no_steady_wage",
+    "locked.no_balance",
+    "locked.no_money",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
@@ -1869,6 +1958,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`),
     # Story 6.4 the summer job's cap lines (`WORK_SUMMER_PLACEHOLDERS`).
     "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS, *WORK_SUMMER_PLACEHOLDERS),
+    # The card panel and the card offer (Story 7.1).
+    "credit": CREDIT_TEXT_KEYS,
     # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
@@ -1913,6 +2004,8 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
     # lines their hours (Story 6.4), each key's own set below.
     "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
+    # The card's figures are view fields beside the texts (AD-13, Story 7.1).
+    "credit": frozenset(),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13). Story 4.5's lines name the
     # compared option and fill the engine's amount and wellbeing points (each key's own

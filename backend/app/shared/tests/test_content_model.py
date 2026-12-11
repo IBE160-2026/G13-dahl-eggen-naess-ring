@@ -30,6 +30,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.tests.engine_fixtures import (
     EFFECT_KINDS,
+    LICENCE_PRICES,
     LOOKS,
     UNLOCK_TABLE,
     WORK_VALUES,
@@ -229,6 +230,7 @@ def _figures(**values: Any) -> dict[str, Any]:
         "spending_shares": {"low": "0.60", "normal": "0.75", "high": "0.95"},
         "unlock_table": deepcopy(UNLOCK_TABLE),
         **deepcopy(WORK_VALUES),
+        **LICENCE_PRICES,
     } | values
     return {
         name: {
@@ -346,6 +348,17 @@ def test_valid_figures_load() -> None:
         ({"weekly_hours_limit": 169}, "weekly hour limits"),
         ({"evening_free_time_divisor": 0}, "evening_free_time_divisor must be 1 or more"),
         ({"evenings_max": 0}, "evenings_max must be 1 or more"),
+        # Story 7.1: the card's figures (FR-26, rule 5).
+        ({"card_limit": 4999}, "card_limit must be 5000-10000"),
+        ({"card_limit": 10001}, "card_limit must be 5000-10000"),
+        ({"card_interest_rate": "1"}, "card_interest_rate must be a share"),
+        ({"card_minimum_rate": "-0.01"}, "card_minimum_rate must be a share"),
+        ({"card_minimum_floor": 0}, "card_minimum_floor must be 1 or more"),
+        ({"card_minimum_floor": 10001}, "not above card_limit"),
+        ({"card_minimum_rate": "0.018"}, "above a month's card interest"),
+        ({"card_fixed_step": 0}, "card_fixed_step must be 100"),
+        ({"card_fixed_step": 50}, "card_fixed_step must be 100"),
+        ({"card_limit": 7550}, "whole number of card_fixed_step"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:
@@ -428,6 +441,32 @@ def test_unlock_table_prices_read_the_figure_each_row_names() -> None:
     assert figures.unlock_price(rows["experience"]) == 60000
     assert figures.unlock_price(rows["full_time_job"]) is None
     assert rows["experience"].goal == "experience"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"price_moped_licence_lessons": 5401},
+        {"price_moped_licence_fees": 0},
+        {"price_moped_licence": 11000},
+    ],
+)
+def test_the_moped_licence_parts_must_add_up_to_its_price(values: dict[str, int]) -> None:
+    """Story 8.2 (FR-28): the lessons, the mandatory course and the licence with its fees
+    add up to the FR-18 row's price, or the config fails to load and names the figure."""
+    with pytest.raises(ValidationError, match="price_moped_licence must be the sum of"):
+        ConfigFigures.model_validate(_figures(**values))
+
+
+def test_the_moped_licence_parts_load_with_their_sum() -> None:
+    figures = ConfigFigures.model_validate(_figures())
+    parts = (
+        figures.price_moped_licence_lessons.value,
+        figures.price_moped_licence_course.value,
+        figures.price_moped_licence_fees.value,
+    )
+    assert parts == (5400, 5400, 1200)
+    assert sum(parts) == figures.price_moped_licence.value == 12000
 
 
 def test_unlock_table_rows_carry_offer_months_and_the_last_month() -> None:

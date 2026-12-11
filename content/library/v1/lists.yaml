@@ -120,6 +120,9 @@ effect_kinds:
   - {kind: monthly_cost, owner: life}
   - {kind: flag_set, owner: life}
   - {kind: flag_clear, owner: life}
+  # Story 8.2: `{kind: licence, licence: moped}`, the moped licence item's effect. It sets
+  # no flag itself: `belongings` stores the licence, and `has_moped_licence` follows.
+  - {kind: licence, owner: belongings}
 
 # The room's layers, one per belonging (FR-34, Story 8.1), at most six, in the order
 # the room's text alternative names them. Each layer's states are in `room/`, and the

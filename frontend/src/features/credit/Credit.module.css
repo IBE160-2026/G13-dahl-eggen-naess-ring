@@ -1,0 +1,132 @@
+/* The card panel and the card offer (DESIGN «Card panel», «Stepper», «Option radio card»;
+   Story 7.1): a white card with key-value rows, the payment choice and the actions. */
+.card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.heading {
+  font-size: 17px;
+}
+
+.subheading {
+  margin-top: var(--space-4);
+  font-size: 15px;
+}
+
+.text {
+  margin-top: var(--space-2);
+}
+
+.rows {
+  display: grid;
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.overdue {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-status-bad-soft);
+}
+
+.choices {
+  margin-top: var(--space-3);
+}
+
+.mark {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.actions {
+  margin-top: var(--space-4);
+}
+
+.meta {
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+.tip {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+/* The stepper (DESIGN «Stepper»): two 44px round buttons around the amount field. */
+.stepper {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.stepperField {
+  flex: 1;
+  min-width: 96px;
+}
+
+.stepButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 28px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.stepButton[aria-disabled="true"] {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+/* A refused «Betal … nå» (an amount moved on another device). */
+.error {
+  color: var(--color-danger);
+  font-weight: 700;
+}
