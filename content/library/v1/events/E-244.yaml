@@ -1,0 +1,34 @@
+# Story 8.7 (draft, NFR-8): a friend's birthday, with two ways to give that cost nothing.
+id: E-244
+version: 1
+type: regular
+title: Bursdagen til Amir
+text: >-
+  Amir har bursdag i helgen, og vennegjengen skal feire ham. Du vil gjerne gi ham noe.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 16y11m}
+sender:
+  id: ida
+  text: Amir har bursdag snart! Har du funnet på noe å gi ham?
+teaching_point: En gave trenger ikke koste mye for å bety mye.
+lk20: [SAF01-05]
+source:
+  - param: price_cinema
+options:
+  - text: Gi ham en kinobillett
+    effects:
+      - {kind: money, amount: -143, card_payable: true}
+    stress: 0
+    social: 3
+    result: Du ga Amir en kinobillett.
+    marker: Kinobillett
+  - text: Lage en spilleliste og skrive et kort
+    stress: 1
+    social: 2
+    result: Du laget en spilleliste til Amir.
+    marker: Spilleliste
+  - text: Invitere ham på filmkveld hjemme hos deg
+    stress: 2
+    social: 3
+    result: Du inviterte Amir på filmkveld.
+    marker: Filmkveld
