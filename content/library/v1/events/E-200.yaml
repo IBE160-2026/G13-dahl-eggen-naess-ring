@@ -1,0 +1,45 @@
+# Story 8.6 (draft, NFR-8): the phone pair's opener. Living with the crack sets
+# `phone_cracked`, which the room shows and E-201 follows up 3-9 months later.
+id: E-200
+version: 1
+type: regular
+title: Tråkket på mobilen
+text: >-
+  Mobilen lå på gulvet i garderoben etter gymmen, og noen tråkket på den. Skjermen har
+  fått en lang sprekk, men alt virker.
+mechanisms: [unexpected_expenses]
+age: {from: 15y0m, to: 15y11m}
+boomerang:
+  pair: cracked_phone
+  role: opener
+  delay: {min: 3, max: 9}
+teaching_point: En sprekk koster ingenting i dag, men den blir ikke borte av seg selv.
+lk20: [SAF01-05]
+source:
+  - param: price_phone_screen
+options:
+  - text: Reparere skjermen med en gang
+    effects:
+      - {kind: money, amount: -2500, card_payable: true}
+    stress: -2
+    social: 0
+    result: Du reparerte skjermen.
+    marker: Hel igjen
+  - text: Leve med sprekken
+    effects:
+      - kind: flag_set
+        flag: phone_cracked
+        text: Mobilen har en sprekk i skjermen.
+    stress: 2
+    social: 0
+    result: Du lever med sprekken.
+    marker: Sprekk
+  - text: Ta fram den gamle mobilen fra skuffen
+    effects:
+      - kind: flag_set
+        flag: phone_used
+        text: Du bruker den gamle mobilen fra skuffen.
+    stress: 1
+    social: -1
+    result: Du bruker den gamle mobilen.
+    marker: Gammel mobil

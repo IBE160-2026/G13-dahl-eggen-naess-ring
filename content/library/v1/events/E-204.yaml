@@ -1,0 +1,39 @@
+# Story 8.6 (draft, NFR-8): the console pair's opener. Putting it up for sale sets
+# `console_for_sale`, and E-205 brings a bid 2-6 months later.
+id: E-204
+version: 1
+type: regular
+title: Gammel spillkonsoll
+text: >-
+  Den gamle spillkonsollen har samlet støv i skapet lenge. Den virker fortsatt, og
+  kontrollene ligger i esken.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 15y11m}
+boomerang:
+  pair: old_console
+  role: opener
+  delay: {min: 2, max: 6}
+teaching_point: Ting du ikke bruker, kan bli penger hvis du selger dem.
+lk20: [MAT01-06]
+source:
+  - param: price_used_console_bid
+options:
+  - text: Legge den ut for salg på nettet
+    effects:
+      - kind: flag_set
+        flag: console_for_sale
+        text: Konsollen ligger ute for salg.
+    stress: 1
+    social: 0
+    result: Du la konsollen ut for salg.
+    marker: Til salgs
+  - text: Gi den til en yngre fetter
+    stress: -1
+    social: 3
+    result: Du ga konsollen til fetteren din.
+    marker: Gitt bort
+  - text: Beholde den til gamingkvelder
+    stress: -3
+    social: 1
+    result: Du beholdt konsollen.
+    marker: Beholdt

@@ -406,6 +406,10 @@ class ConfigFigures(ContentModel):
     price_cinema: Figure[int]
     price_bowling: Figure[int]
     price_shopping_trip: Figure[int]
+    # Story 8.6: the year-1 events' prices (E-205, E-207, E-208).
+    price_used_console_bid: Figure[int]
+    price_dugnad_buyout: Figure[int]
+    price_game_currency: Figure[int]
     # The basic activities' prices (Story 6.1, activity catalogue v1, #57); the gym's is
     # `price_gym_month` above.
     price_swimming_pool: Figure[int]
@@ -472,6 +476,8 @@ class ConfigFigures(ContentModel):
     # evening and the most evenings a month; at least 1.
     job_weekly_hours: Figure[dict[JobOption, Rate]]
     hourly_wage_rates: Figure[list[HourlyWageRate]]
+    # Story 8.6: one evening's babysitting for a neighbour (E-206), paid once, not a wage.
+    pay_babysitting_evening: Figure[int]
     weekly_hours_limit_school: Figure[int]
     weekly_hours_limit: Figure[int]
     evening_free_time_divisor: Figure[int]

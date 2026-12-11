@@ -1,0 +1,42 @@
+# Story 8.6 (draft, NFR-8): the free trial pair's opener. Starting the trial sets
+# `free_trial_running`, and E-203 comes when it has run out, 2-3 months later.
+id: E-202
+version: 1
+type: regular
+title: Gratis prøvemåned
+text: >-
+  En strømmetjeneste gir deg den første måneden gratis. Du må legge inn betalingskortet
+  for å starte, og etter prøvemåneden går den over til full pris av seg selv.
+mechanisms: [fixed_costs]
+age: {from: 15y0m, to: 15y11m}
+sender:
+  id: amir
+  text: Gratis prøvemåned nå! Da kan vi se den nye serien samtidig.
+boomerang:
+  pair: free_trial
+  role: opener
+  delay: {min: 2, max: 3}
+teaching_point: En gratis prøveperiode blir et abonnement hvis du ikke sier den opp i tide.
+lk20: [MAT01-06]
+source:
+  - param: price_video_streaming
+options:
+  - text: Starte prøvemåneden
+    effects:
+      - kind: flag_set
+        flag: free_trial_running
+        text: Prøvemåneden går, og den blir et abonnement hvis du ikke sier den opp.
+    stress: -1
+    social: 3
+    result: Du startet prøvemåneden.
+    marker: Prøvemåned
+  - text: Starte prøvemåneden og si den opp med en gang
+    stress: 0
+    social: 3
+    result: Du startet og sa opp med en gang.
+    marker: Sagt opp
+  - text: Hoppe over tilbudet
+    stress: 0
+    social: -2
+    result: Du hoppet over tilbudet.
+    marker: Hoppet over

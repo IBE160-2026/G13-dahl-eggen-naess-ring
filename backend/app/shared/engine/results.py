@@ -12,6 +12,8 @@ it is (`saved`, `spent`, `received`, `monthly_cost`, `flag_set`, `flag_clear`, a
 stories' kinds); `effect` is the option effect's index, for the line's text in content.
 """
 
+from collections.abc import Iterable
+
 from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.state import section, with_section
@@ -46,6 +48,12 @@ class ResultEntry(BaseModel):
     savings_before: int
     savings_after: int
     lines: list[ResultLine] = []
+    # The playthrough's flags (`event_flags_set`: the content flags and the derived flags
+    # that are set) just before the choice applied, sorted, so the room can compare the
+    # state before a result with the state after it (Story 8.6). None when not recorded:
+    # an entry stored before schema 3, or one whose writer records none (`credit`'s family
+    # help).
+    flags_before: list[str] | None = None
 
 
 class ResultsSection(BaseModel):
@@ -73,8 +81,11 @@ def append_result[S: BaseModel](
     current_after: int,
     savings_before: int,
     savings_after: int,
+    flags_before: Iterable[str] | None = None,
 ) -> tuple[S, str]:
-    """The state with one more entry for the open month, and the entry's id."""
+    """The state with one more entry for the open month, and the entry's id.
+    `flags_before` is the playthrough's flags before the choice applied, stored sorted;
+    None records none."""
     results = section(state, ResultsSection)
     entry = ResultEntry(
         id=f"{results.month}-{len(results.entries) + 1}",
@@ -86,6 +97,7 @@ def append_result[S: BaseModel](
         savings_before=savings_before,
         savings_after=savings_after,
         lines=lines,
+        flags_before=None if flags_before is None else sorted(flags_before),
     )
     updated = results.model_copy(update={"entries": [*results.entries, entry]})
     return with_section(state, updated), entry.id

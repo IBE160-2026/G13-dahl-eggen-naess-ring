@@ -12,6 +12,8 @@ applied action stores the upgraded document.
 
 - 1 → 2 (Story 2.5): the kernel section `selection` (empty), and each result entry's
   `saved` and `spent` become the generic entry's `lines`, under the entry's choice.
+- 2 → 3 (Story 8.6): each result entry's `flags_before` (the flags before the choice, for
+  the room's before/after comparison) is `null`, «not recorded».
 """
 
 import uuid
@@ -23,7 +25,7 @@ from pydantic import BaseModel, ConfigDict
 if TYPE_CHECKING:
     from app.shared.engine.kernel import Kernel
 
-STATE_SCHEMA = 2
+STATE_SCHEMA = 3
 
 # The section name of the kernel's own section.
 CORE = "core"
@@ -86,8 +88,24 @@ def _upgrade_1_to_2(document: dict[str, Any]) -> dict[str, Any]:
     return upgraded
 
 
+def _upgrade_2_to_3(document: dict[str, Any]) -> dict[str, Any]:
+    """Story 8.6: each result entry's `flags_before` is `null`: the flags before an older
+    choice weren't recorded, so the room treats it as before (an effect naming a layer's
+    flag counts as a change)."""
+    upgraded = dict(document)
+    results = document.get("results")
+    if isinstance(results, dict):
+        entries = [{**entry, "flags_before": None} for entry in results.get("entries", [])]
+        upgraded["results"] = {**results, "entries": entries}
+    upgraded[CORE] = {**document[CORE], "state_schema": 3}
+    return upgraded
+
+
 # The upgrade from schema n to n + 1 is UPGRADES[n - 1].
-UPGRADES: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (_upgrade_1_to_2,)
+UPGRADES: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (
+    _upgrade_1_to_2,
+    _upgrade_2_to_3,
+)
 
 
 def _section_name(state: BaseModel, model: type[BaseModel]) -> str:
