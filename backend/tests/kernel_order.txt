@@ -22,6 +22,7 @@ section life order=20 owner=life
 section money order=30 owner=money
 section work order=40 owner=work
 section year order=60 owner=year
+section belongings order=70 owner=belongings
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
@@ -63,6 +64,7 @@ fact steady_monthly_wage order=70 owner=work
 fact tax_this_year order=71 owner=work
 fact has_summer_job order=72 owner=work
 fact ending order=80 owner=year
+fact has_moped_licence order=90 owner=belongings
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part event owner=life EventPart
@@ -87,6 +89,7 @@ extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
+effect_handler licence owner=belongings LicenceParams
 effect_handler money owner=life MoneyParams
 effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income

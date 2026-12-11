@@ -376,7 +376,10 @@ class ConfigFigures(ContentModel):
     price_clothes_wardrobe: Figure[int]
     price_language_trip: Figure[int]
     price_gaming_pc: Figure[int]
-    # The licence prices the FR-18 table cites (Story 4.1).
+    # The licence prices the FR-18 table cites (Story 4.1). The moped licence's price is
+    # its three parts' sum (Story 8.2, FR-28): driving lessons, the mandatory course
+    # (trafikalt grunnkurs and the basic moped course), and the licence with its fees;
+    # `_in_range` checks that they add up to it.
     price_moped_licence: Figure[int]
     price_car_licence: Figure[int]
     # The FR-18 age unlock table (Story 4.1): the year end's teaser, `/aaret` (4.2) and
@@ -444,6 +447,11 @@ class ConfigFigures(ContentModel):
     price_moped_tyre: Figure[int]
     price_moped_brake_pads: Figure[int]
     price_moped_drive_belt: Figure[int]
+    # The moped licence's three parts (Story 8.2), after the moped's repairs as in
+    # `figures.yaml`; they add up to `price_moped_licence`.
+    price_moped_licence_lessons: Figure[int]
+    price_moped_licence_course: Figure[int]
+    price_moped_licence_fees: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -509,6 +517,7 @@ class ConfigFigures(ContentModel):
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
+        self._licence_parts_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -588,6 +597,21 @@ class ConfigFigures(ContentModel):
         ):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
+
+    def _licence_parts_ok(self) -> None:
+        """Story 8.2 (FR-28): the moped licence's three parts add up to its price, the
+        FR-18 row's, so the teaser, `/aaret` and `take_option` charge what the parts say."""
+        parts = (
+            self.price_moped_licence_lessons.value
+            + self.price_moped_licence_course.value
+            + self.price_moped_licence_fees.value
+        )
+        if parts != self.price_moped_licence.value:
+            raise ValueError(
+                "price_moped_licence must be the sum of price_moped_licence_lessons, "
+                "price_moped_licence_course and price_moped_licence_fees "
+                f"(parts {parts}, price_moped_licence {self.price_moped_licence.value})"
+            )
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -860,6 +884,14 @@ class EffectParams(ContentModel):
     def changed_flag(self) -> str | None:
         """The content flag it sets or clears, checked against `lists.yaml`."""
         return None
+
+    def derived_flags_changed(self) -> frozenset[str]:
+        """The derived flags its handler changes by writing its owner's typed state
+        (Story 8.2: `licence` makes `has_moped_licence` true). Content never names them:
+        they follow from the handler (AD-16). The room reads them next to
+        `changed_flag()`, and the content check wants each to be a derived flag in
+        `lists.yaml`."""
+        return frozenset()
 
     def flags_set(self) -> frozenset[str]:
         """The flags it sets, for the boomerang rule."""

@@ -563,7 +563,7 @@ price_gaming_pc:
 price_moped_licence:
   value: 12000
   rule_set_row: Moped licence, total
-  source: "TeoriPortalen, 2026-05-01, and Testen.no, 2026-07-24; commercial estimates, range NOK 8,000-15,000 (research prices-moped-and-licences-2026-11-05)"
+  source: "TeoriPortalen, 2026-05-01, and Testen.no, 2026-07-24; commercial estimates, range NOK 8,000-15,000 (research prices-moped-and-licences-2026-11-05). The sum of its three parts, price_moped_licence_lessons, price_moped_licence_course and price_moped_licence_fees (Story 8.2), which the config checks"
   seen: 2026-07-24
   status: sourced
 
@@ -642,6 +642,30 @@ price_moped_drive_belt:
   rule_set_row: Moped repairs
   source: "MC Butikken drive belt NOK 299, plus Örebro MC Service's working time (SEK 550 at SEK 1,100 an hour) at Moto Sapiens' NOK 1,100 an hour, rounded to NOK 100 (research prices-moped-repairs-2026-11-30; #43)"
   seen: 2026-11-30
+  status: sourced
+
+# --- the moped licence's parts (FR-28, Story 8.2) ---------------------------------
+# What price_moped_licence is made of; the config fails to load unless they add up to it.
+
+price_moped_licence_lessons:
+  value: 5400
+  rule_set_row: Moped licence, driving lessons
+  source: "TeoriPortalen, 2026-05-01: practical training about NOK 5,400 (research prices-moped-and-licences-2026-11-05)"
+  seen: 2026-05-01
+  status: sourced
+
+price_moped_licence_course:
+  value: 5400
+  rule_set_row: Moped licence, mandatory course
+  source: "TeoriPortalen, 2026-05-01: the basic traffic course (trafikalt grunnkurs) about NOK 3,000 plus the basic moped course about NOK 2,400 (research prices-moped-and-licences-2026-11-05)"
+  seen: 2026-05-01
+  status: sourced
+
+price_moped_licence_fees:
+  value: 1200
+  rule_set_row: Moped licence, licence, fees and equipment
+  source: "TeoriPortalen, 2026-05-01: state fees about NOK 850 plus other costs (eye test, helmet, equipment) about NOK 350 (research prices-moped-and-licences-2026-11-05)"
+  seen: 2026-05-01
   status: sourced
 
 # --- the content check's minimums (FR-17, FR-58) ---------------------------------

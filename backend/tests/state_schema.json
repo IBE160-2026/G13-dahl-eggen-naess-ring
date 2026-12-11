@@ -95,6 +95,25 @@
         "title": "Balance",
         "type": "object"
       },
+      "BelongingsSection": {
+        "description": "What the player owns: for now the moped licence, by the game month it was got.",
+        "properties": {
+          "moped_licence_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Moped Licence Month"
+          }
+        },
+        "title": "BelongingsSection",
+        "type": "object"
+      },
       "BillsRecord": {
         "description": "What the fixed-cost step charged for the mobile and the transport ticket when\n`month` opened (rule 14, Story 3.3).",
         "properties": {
@@ -1925,6 +1944,9 @@
       }
     },
     "properties": {
+      "belongings": {
+        "$ref": "#/$defs/BelongingsSection"
+      },
       "choices": {
         "$ref": "#/$defs/ChoicesSection"
       },
