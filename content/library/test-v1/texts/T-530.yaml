@@ -1,0 +1,7 @@
+# The card warning's heading when the accounts couldn't pay what the payment choice asked (FR-31, worked example 7). Never scolding (NFR-8). (Story 7.6.) A draft the group may polish.
+id: T-530
+version: 1
+kind: credit
+key: warning.couldnt
+placeholders: []
+text: "Du kunne ikke betale hele kortregningen"

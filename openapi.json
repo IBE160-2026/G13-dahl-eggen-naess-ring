@@ -849,6 +849,31 @@
         "title": "AmountRangeView",
         "description": "An amount control's range (UX-DR44): integers for the stepper or the field and\ntheir formatted strings, with the hint and the out-of-range text."
       },
+      "AnswerCardWarningAction": {
+        "description": "Answer the month's card warning with `option`.",
+        "properties": {
+          "type": {
+            "const": "answer_card_warning",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "enum": [
+              "pay_full",
+              "use_off",
+              "nothing"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "AnswerCardWarningAction",
+        "type": "object"
+      },
       "AvatarChoiceAction": {
         "description": "Pick the preset look `look` (`look-1`..`look-6`).",
         "properties": {
@@ -1491,6 +1516,16 @@
             },
             "type": "array",
             "title": "Results"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardWarningView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1516,6 +1551,153 @@
         ],
         "title": "CardView",
         "description": "The card panel (UX-DR24) once the card is taken."
+      },
+      "CardWarningInfoView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "title",
+          "text"
+        ],
+        "title": "CardWarningInfoView",
+        "description": "The (i) on «det minste» and its sheet: the button's label, the title and the text."
+      },
+      "CardWarningOptionView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "pay_full",
+              "use_off",
+              "nothing"
+            ],
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "text",
+          "sub"
+        ],
+        "title": "CardWarningOptionView",
+        "description": "An option the warning offers now: what it is, and what it does or when it lands."
+      },
+      "CardWarningRowView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "info": {
+            "type": "boolean",
+            "title": "Info"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "info"
+        ],
+        "title": "CardWarningRowView",
+        "description": "A row of the warning's facts card; `info` marks the minimum-only row's (i)."
+      },
+      "CardWarningView": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "couldnt",
+              "chose"
+            ],
+            "title": "Reason"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "teaching": {
+            "type": "string",
+            "title": "Teaching"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "info": {
+            "$ref": "#/components/schemas/CardWarningInfoView"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningOptionView"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "scene_alt": {
+            "type": "string",
+            "title": "Scene Alt"
+          },
+          "marker": {
+            "type": "string",
+            "title": "Marker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "heading",
+          "teaching",
+          "rows",
+          "info",
+          "options",
+          "scene_alt",
+          "marker"
+        ],
+        "title": "CardWarningView",
+        "description": "The month's card warning (surface 20, FR-31, UX-DR27), while it waits for its answer."
       },
       "ChangePasswordRequest": {
         "properties": {
@@ -2885,6 +3067,7 @@
           "action": {
             "discriminator": {
               "mapping": {
+                "answer_card_warning": "#/components/schemas/AnswerCardWarningAction",
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
@@ -2912,6 +3095,9 @@
               "propertyName": "type"
             },
             "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnswerCardWarningAction"
+              },
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
               },

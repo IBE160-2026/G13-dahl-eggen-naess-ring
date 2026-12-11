@@ -30,6 +30,17 @@ before a card is held. `build_declined_row` is the month summary's row «Kortet 
 when a card-payable everyday cost the card couldn't take was paid from the accounts this
 month (FR-26, FR-45); an event purchase says it on its result screen instead.
 
+Story 7.6 adds `card.warning` while the month's card warning waits for its answer (FR-31,
+UX-DR27): the reason as the heading (`couldnt` or `chose`, never scolding), a teaching
+line, the facts card (the bill, this month's interest, what is owed after it, the yearly
+rate, and the minimum-only months, total and interest of the bill's balance, as worked
+example 7 counts them) with the (i) on «det minste» and its sheet, and the options
+possible now with what each does. The amounts are the stored bill's, so purchases later
+in the month don't move them; the yearly rate and the minimum-only payoff read the pinned
+config's card rate (AD-6), which stays the same for the whole life. The scene's alt text
+is the event screen's (`event` kind, T-020), as every month's event scene has it. It is
+null with no warning open.
+
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
 library texts with no placeholders, and the ranges' hint and error are engine constants
 as the bank's transfer has them. `locked` is the turn lock: a life that is over, the
@@ -49,7 +60,15 @@ from app.features.credit.engine.card import (
     extra_max,
 )
 from app.features.credit.engine.rules import Payoff, fixed_min, minimum_only
-from app.features.credit.engine.section import Card, CardMode
+from app.features.credit.engine.section import Card, CardBill, CardMode
+from app.features.credit.engine.warning import (
+    WarningOption,
+    WarningReason,
+    left_after,
+    open_warning,
+    options,
+    reason,
+)
 from app.shared.engine import ledger
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion, LifeGoal
 from app.shared.engine.context import ViewContext
@@ -163,6 +182,46 @@ class CardResultView(BaseModel):
     outcomes: list[OutcomeView]
 
 
+class CardWarningInfoView(BaseModel):
+    """The (i) on «det minste» and its sheet: the button's label, the title and the text."""
+
+    label: str
+    title: str
+    text: str
+
+
+class CardWarningRowView(BaseModel):
+    """A row of the warning's facts card; `info` marks the minimum-only row's (i)."""
+
+    key: str
+    label: str
+    value: str
+    info: bool
+
+
+class CardWarningOptionView(BaseModel):
+    """An option the warning offers now: what it is, and what it does or when it lands."""
+
+    option: WarningOption
+    text: str
+    sub: str | None
+
+
+class CardWarningView(BaseModel):
+    """The month's card warning (surface 20, FR-31, UX-DR27), while it waits for its answer."""
+
+    reason: WarningReason
+    # «Du kunne ikke betale hele kortregningen» or the «chose» text: the h1 and the title.
+    heading: str
+    teaching: str
+    rows: list[CardWarningRowView]
+    info: CardWarningInfoView
+    options: list[CardWarningOptionView]
+    # The dimmed mirror's text alternative and marker, as on the event screen.
+    scene_alt: str
+    marker: str
+
+
 class CardView(BaseModel):
     """The card panel (UX-DR24) once the card is taken."""
 
@@ -193,6 +252,8 @@ class CardView(BaseModel):
     use: CardUseView
     # The open month's results the card paid or declined (Story 7.2), in result order.
     results: list[CardResultView]
+    # The month's card warning while it waits for its answer (Story 7.6); None otherwise.
+    warning: CardWarningView | None = None
 
 
 class CreditPart(BaseModel):
@@ -324,6 +385,68 @@ def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
     return views
 
 
+# The words under each option: what it does, or when it lands (`credit` texts).
+_OPTION_SUBS: dict[WarningOption, str | None] = {
+    "pay_full": "applies",
+    "use_off": "use.off",
+    "nothing": None,
+}
+_EVENT_TEXTS = "event"
+
+
+def _warning(
+    state: BaseModel,
+    vctx: ViewContext,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    bill: CardBill,
+    month: int,
+) -> CardWarningView:
+    why = reason(bill)
+    rows = [
+        ("bill", _text(library, "warning.row_bill"), format_kroner(bill.balance), False),
+        ("interest", _text(library, "row.interest"), format_kroner(bill.interest), False),
+        ("left", _text(library, "warning.row_left"), format_kroner(left_after(bill)), False),
+        (
+            "rate",
+            _text(library, "row.rate"),
+            format_percent(config.figures.card_interest_rate.value),
+            False,
+        ),
+        (
+            "minimum",
+            _text(library, "row.minimum_cost"),
+            payoff_text(minimum_only(config, bill.balance)),
+            True,
+        ),
+    ]
+    shown = options(state, bill, month)
+    return CardWarningView(
+        reason=why,
+        heading=_text(library, f"warning.{why}"),
+        teaching=_text(library, "warning.teaching"),
+        rows=[
+            CardWarningRowView(key=key, label=label, value=value, info=info)
+            for key, label, value, info in rows
+        ],
+        info=CardWarningInfoView(
+            label=_text(library, "warning.info_label"),
+            title=_text(library, "mode.minimum"),
+            text=_text(library, "warning.info"),
+        ),
+        options=[
+            CardWarningOptionView(
+                option=option,
+                text=_text(library, f"warning.{option}"),
+                sub=_text(library, sub) if (sub := _OPTION_SUBS[option]) else None,
+            )
+            for option in shown
+        ],
+        scene_alt=render(library.text(_EVENT_TEXTS, "scene_alt").text, {"nickname": vctx.nickname}),
+        marker=vctx.nickname,
+    )
+
+
 def build_declined_row(vctx: ViewContext) -> MonthSummaryRow | None:
     """«Kortet ble avvist» in the month summary when the card declined a card-payable
     everyday cost this month and the accounts paid it; none otherwise. An event purchase
@@ -414,7 +537,24 @@ def _card(
         ),
         use=_use(state, library, card, turn),
         results=_results(state, library),
+        warning=_open_warning(state, vctx, library, config, month),
     )
+
+
+def _open_warning(
+    state: BaseModel,
+    vctx: ViewContext,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+) -> CardWarningView | None:
+    """The warning while `pending` is `event` and the month's event is the card warning."""
+    if vctx.pending != "event":
+        return None
+    bill = open_warning(state)
+    if bill is None:
+        return None
+    return _warning(state, vctx, library, config, bill, month)
 
 
 def build_credit(vctx: ViewContext) -> CreditPart | None:

@@ -1,0 +1,7 @@
+# The card warning's facts card: the bill this month, before interest. (Story 7.6.) A draft the group may polish.
+id: T-533
+version: 1
+kind: credit
+key: warning.row_bill
+placeholders: []
+text: "Kortregningen"

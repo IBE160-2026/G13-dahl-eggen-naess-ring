@@ -68,7 +68,7 @@ from app.shared.engine.kernel import (
 )
 from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import EVENT, FOLLOW_UP, MESSAGE, select_month
+from app.shared.engine.selection import CARD_WARNING, EVENT, FOLLOW_UP, MESSAGE, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 from app.shared.engine.wellbeing import apply_month
 
@@ -135,6 +135,7 @@ def _kernel_step(
             kernel.proposers(EVENT),
             kernel.proposers(MESSAGE),
             kernel.proposers(FOLLOW_UP),
+            kernel.proposers(CARD_WARNING),
         )
     if name == "wellbeing":
         return apply_month(state, ctx, month)
