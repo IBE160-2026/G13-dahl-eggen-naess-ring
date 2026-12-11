@@ -12,12 +12,15 @@
 // før.») ends the outcome list. The timeline's «Året ›» and its month bar lead to /aaret
 // (Story 4.2). «Hvorfor?» (surface 14, Story 9.1) sits between the chips and the outcome
 // list, as in the mockup, with the engine's explanation for this result (`why`, from the
-// route); a result with none shows no button.
+// route); a result with none shows no button. «Tidligere valg» (UX-DR15, Story 9.2) sits
+// between the chips and «Hvorfor?», as in the mockup, when the engine traces the result
+// back to an earlier choice (`earlier`, from the route); else nothing shows.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
+import { PastChoiceNote, type PastChoice } from "@/shared/ui/PastChoiceNote/PastChoiceNote";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF, type Calendar } from "@/shared/ui/Timeline/Timeline";
 import { Why, type WhyLine } from "@/shared/ui/Why/Why";
@@ -49,10 +52,20 @@ type ResultViewProps = {
   room?: Room | null;
   /** «Hvorfor?»'s lines for this result (the view's `explain` part), passed down by the route. */
   why?: readonly WhyLine[];
+  /** The «Tidligere valg» note for this result (the view's `explain` part), or none. */
+  earlier?: PastChoice | null;
   onContinue: () => void;
 };
 
-export function ResultView({ result, calendar, look, room, why, onContinue }: ResultViewProps) {
+export function ResultView({
+  result,
+  calendar,
+  look,
+  room,
+  why,
+  earlier,
+  onContinue,
+}: ResultViewProps) {
   const roomResult = room?.results.find((entry) => entry.result_id === result.id);
   const sceneRoom: SceneRoom | null = room
     ? { layers: room.layers, alt: roomResult?.alt ?? room.alt }
@@ -79,6 +92,7 @@ export function ResultView({ result, calendar, look, room, why, onContinue }: Re
           ))}
         </div>
       )}
+      <PastChoiceNote note={earlier} className={styles.note} />
       {why && <Why lines={why} />}
       <ul className={styles.outcomes} aria-label={CHANGES_LABEL}>
         {outcomes.map((outcome, index) => (

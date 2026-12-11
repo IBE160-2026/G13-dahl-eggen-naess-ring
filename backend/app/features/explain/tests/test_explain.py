@@ -1,7 +1,7 @@
-"""The `explain` slice's «Hvorfor?» (Story 9.1) on a stub kernel, row by row of the spec's
-matrix. The states are built with the kernel's own ledger, choice and result functions;
-the real kernel, played through the pipeline, is `backend/tests/test_explain.py`. A
-slice's tests never import another slice (AD-21)."""
+"""The `explain` slice's «Hvorfor?» (Story 9.1) and «Tidligere valg» (Story 9.2) on a stub
+kernel, row by row of the specs' matrices. The states are built with the kernel's own
+ledger, choice and result functions; the real kernel, played through the pipeline, is
+`backend/tests/test_explain.py`. A slice's tests never import another slice (AD-21)."""
 
 import uuid
 from typing import Any
@@ -9,19 +9,25 @@ from typing import Any
 import pytest
 
 from app.features.explain import contrib
-from app.features.explain.engine.view import ExplainLine, ExplainPart, top_shares
+from app.features.explain.engine.view import (
+    ExplainLine,
+    ExplainNote,
+    ExplainPart,
+    top_shares,
+)
 from app.shared.engine import ledger
 from app.shared.engine.actions import StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.format import NBSP
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import LedgerSection, choice_cause, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.results import ResultLine, append_result
-from app.shared.engine.state import new_state, section, with_section
+from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set
+from app.shared.tests.engine_fixtures import content_set, with_event
 
 INTEREST = system_cause("savings_interest")
 TRANSFER = system_cause("transfer")
@@ -168,7 +174,7 @@ def test_no_playthrough_no_part() -> None:
 def test_an_empty_month_has_no_explanation() -> None:
     state = _started()
     state = with_section(state, section(state, LedgerSection).model_copy(update={"entries": []}))
-    assert _explain(state) == ExplainPart(results=[], entries=[])
+    assert _explain(state) == ExplainPart(results=[], entries=[], event=None)
 
 
 def test_a_gift_result_names_the_choice_then_each_account_and_the_wellbeing() -> None:
@@ -432,3 +438,215 @@ def test_an_open_option_taken_is_named_by_its_item() -> None:
     assert cause_link_errors(state) == []
     lines = _explain(state).entries[-1].lines
     assert _texts(lines) == [("I januar: «Den store opplevelsen».", None)]
+
+
+# --- «Tidligere valg» (Story 9.2) ------------------------------------------------------------
+
+LABEL_EARLIER = "Tidligere valg"
+
+
+def _note(text: str) -> ExplainNote:
+    return ExplainNote(label=LABEL_EARLIER, text=text)
+
+
+def _at(state: Any, month: int) -> Any:
+    """The state with `month` open, in the ledger and in the core, as a month opening
+    leaves it (the entries and results emptied)."""
+    state = ledger.open_month(state, month)
+    core = section(state, GameCore).model_copy(update={"current_month": month})
+    return with_section(state, core)
+
+
+def _record(state: Any, month: int, event_id: str, option: int = 0) -> tuple[Any, int]:
+    return record_choice(
+        state,
+        month=month,
+        event_id=event_id,
+        event_version=1,
+        option=option,
+        stress=0,
+        social=0,
+    )
+
+
+def _arrived(state: Any, *, opener: str = "E-006", opened: int = 5, month: int = 7) -> Any:
+    """E-007 arrived in `month` as the follow-up of `opener`, opened in `opened` (Story 5.5),
+    as the selection step stores it: the `follow_ups` item and the month's event."""
+    item = ScheduledFollowUp(
+        id="E-007",
+        version=1,
+        opener=opener,
+        opened=opened,
+        due=month,
+        status="arrived",
+        month=month,
+    )
+    return with_event(with_section(state, FollowUpsSection(items=[item])), "E-007")
+
+
+def _lent_in_may() -> Any:
+    """E-006 «Låne bort» chosen in May (month 5), then July (month 7) open."""
+    state = _at(_started(), 5)
+    state, _ = _record(state, 5, "E-006", 0)
+    return _at(state, 7)
+
+
+def _answered(state: Any) -> tuple[Any, str]:
+    """The month's E-007 answered with «Ta imot»: +750 kr under the choice, and its result."""
+    month = section(state, LedgerSection).month
+    state, seq = _record(state, month, "E-007", 0)
+    state = ledger.receive(state, 750, cause=choice_cause(seq), flow_class="in", part="other")
+    state, result_id = append_result(
+        state,
+        choice=seq,
+        event_id="E-007",
+        option=0,
+        lines=[ResultLine(kind="received", amount=750, cause=choice_cause(seq), effect=0)],
+        current_before=0,
+        current_after=750,
+        savings_before=0,
+        savings_after=0,
+    )
+    return state, result_id
+
+
+def test_a_monthly_cost_from_an_earlier_choice_has_the_note() -> None:
+    # «Ta Premium» chosen in March, its cost charged in May under the choice's cause.
+    state = _at(_started(), 3)
+    state, seq = _record(state, 3, "E-001", 0)
+    state = _at(state, 5)
+    state = ledger.receive(state, 1000, cause=GIFT, flow_class="in", part="other")
+    state = ledger.pay(state, 139, cause=choice_cause(seq), flow_class="out", part="purchases")
+    assert cause_link_errors(state) == []
+    gift, cost = _explain(state).entries
+    assert gift.earlier is None
+    assert cost.earlier == _note("Du valgte «Ta Premium» i mars.")
+
+
+def test_a_choice_in_an_earlier_year_names_the_year() -> None:
+    state = _at(_started(), 3)
+    state, seq = _record(state, 3, "E-001", 0)
+    state = _at(state, 15)
+    state = ledger.receive(state, 1000, cause=GIFT, flow_class="in", part="other")
+    state = ledger.pay(state, 139, cause=choice_cause(seq), flow_class="out", part="purchases")
+    assert _explain(state).entries[-1].earlier == _note("Du valgte «Ta Premium» i mars 2026.")
+
+
+def test_a_choice_this_month_has_no_note() -> None:
+    # The gift result and its two rows, all in the month the choice was made.
+    state = ledger.receive(_started(), 1000, cause=GIFT, flow_class="in", part="other")
+    state, seq = _choice(state, "E-004", 0)
+    state = ledger.pay(state, 1000, cause=choice_cause(seq), flow_class="out", part="purchases")
+    state, _ = append_result(
+        state,
+        choice=seq,
+        event_id="E-004",
+        option=0,
+        lines=[ResultLine(kind="spent", amount=-1000, cause=choice_cause(seq), effect=0)],
+        current_before=1000,
+        current_after=0,
+        savings_before=0,
+        savings_after=0,
+    )
+    part = _explain(state)
+    assert [result.earlier for result in part.results] == [None]
+    assert [entry.earlier for entry in part.entries] == [None, None]
+    assert part.event is None
+
+
+def test_an_event_result_this_month_has_no_note() -> None:
+    state = _at(_started(), 4)
+    state, result_id = _answered(state)
+    (result,) = _explain(state).results
+    assert (result.result_id, result.earlier) == (result_id, None)
+
+
+def test_system_causes_have_no_note() -> None:
+    # Savings built from a January choice, then a later month's wage, transfer and interest:
+    # the interest's share is that choice's, but the entry's own cause is a rule.
+    state, _ = _saved(5000)
+    state = _at(state, 3)
+    state = ledger.receive(state, 8452, cause="system:wage", flow_class="in", part="wage")
+    state = ledger.transfer(
+        state,
+        452,
+        source="current",
+        target="savings",
+        cause=TRANSFER,
+        flow_class="internal",
+        part="transfer",
+    )
+    state = ledger.add_interest(state, 12, account="savings", cause=INTEREST)
+    entries = _explain(state).entries
+    assert len(entries) == 3
+    assert [entry.earlier for entry in entries] == [None, None, None]
+
+
+def test_an_arrived_follow_up_shows_its_openers_note_on_the_event_gate() -> None:
+    state = _arrived(_lent_in_may())
+    part = _explain(state)
+    assert part.event is not None
+    assert part.event.event_id == "E-007"
+    assert part.event.earlier == _note("Du valgte «Låne bort» i mai.")
+
+
+def test_a_drawn_event_has_the_gate_but_no_note() -> None:
+    state = with_event(_at(_started(), 4), "E-004")
+    part = _explain(state)
+    assert part.event is not None
+    assert (part.event.event_id, part.event.earlier) == ("E-004", None)
+
+
+def test_an_answered_follow_up_shows_its_openers_note_on_the_result_and_its_row() -> None:
+    state, result_id = _answered(_arrived(_lent_in_may()))
+    assert cause_link_errors(state) == []
+    part = _explain(state)
+    note = _note("Du valgte «Låne bort» i mai.")
+    (result,) = part.results
+    assert (result.result_id, result.earlier) == (result_id, note)
+    (row,) = part.entries
+    assert row.earlier == note
+    # Answered, the event no longer waits, so the gate (and its note) is gone.
+    assert part.event is None
+
+
+def test_a_follow_up_whose_opener_record_is_missing_has_no_note() -> None:
+    # The item names E-006 opened in May, but May's record is of another event.
+    state = _at(_started(), 5)
+    state, _ = _record(state, 5, "E-004", 0)
+    state = _arrived(_at(state, 7))
+    part = _explain(state)
+    assert part.event is not None
+    assert part.event.earlier is None
+    state, _ = _answered(state)
+    part = _explain(state)
+    assert [result.earlier for result in part.results] == [None]
+    assert [entry.earlier for entry in part.entries] == [None]
+
+
+def test_a_follow_up_from_an_earlier_month_doesnt_mark_this_months_choice() -> None:
+    # E-007 arrived in month 7; a choice of E-007 in month 8 (an older state) gets no note.
+    state = _arrived(_lent_in_may())
+    state, _ = _answered(_at(state, 8))
+    part = _explain(state)
+    assert [result.earlier for result in part.results] == [None]
+    assert [entry.earlier for entry in part.entries] == [None]
+
+
+def test_every_note_names_a_record_that_exists() -> None:
+    """F10: a note names only a record of the playthrough, by its month and option, so the
+    sentence of every note is one of the records' own sentences."""
+    state, _ = _answered(_arrived(_lent_in_may()))
+    state, seq = _record(state, 3, "E-001", 0)
+    state = ledger.pay(state, 139, cause=choice_cause(seq), flow_class="out", part="purchases")
+    assert cause_link_errors(state) == []
+    part = _explain(state)
+    notes = [item.earlier for item in [*part.results, *part.entries] if item.earlier]
+    assert len(notes) == 3
+    months = {3: "mars", 5: "mai", 7: "juli"}
+    options = {("E-001", 0): "Ta Premium", ("E-006", 0): "Låne bort", ("E-007", 0): "Ta imot"}
+    sentences = {
+        f"Du valgte «{options[(r.event_id, r.option)]}» i {months[r.month]}."
+        for r in section(state, ChoicesSection).records
+    }
+    assert all(note.label == LABEL_EARLIER and note.text in sentences for note in notes)

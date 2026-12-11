@@ -1,0 +1,8 @@
+# «Tidligere valg» (surface 13, 12 and 17, Story 9.2): the sentence naming the earlier
+# choice; the month and the option are the engine's. A draft the group may polish.
+id: T-641
+version: 1
+kind: explain
+key: earlier
+placeholders: [month, option]
+text: "Du valgte «{option}» i {month}."

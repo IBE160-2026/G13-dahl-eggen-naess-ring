@@ -1813,15 +1813,51 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "earlier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "entry_id",
-          "lines"
+          "lines",
+          "earlier"
         ],
         "title": "ExplainEntry",
-        "description": "«Hvorfor?» on one bank entry (surface 17)."
+        "description": "«Hvorfor?» on one bank entry (surface 17), and its «Tidligere valg» note."
+      },
+      "ExplainEvent": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "earlier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "earlier"
+        ],
+        "title": "ExplainEvent",
+        "description": "The event gate's «Tidligere valg» note (surface 12, Story 9.2)."
       },
       "ExplainLine": {
         "properties": {
@@ -1861,6 +1897,25 @@
         "title": "ExplainLine",
         "description": "One line of an explanation: a text, with an amount beside it or none."
       },
+      "ExplainNote": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "ExplainNote",
+        "description": "«Tidligere valg» (Story 9.2, UX-DR15): the label and the sentence, apart, so a\nscreen reader reads «Tidligere valg: <sentence>»."
+      },
       "ExplainPart": {
         "properties": {
           "results": {
@@ -1876,15 +1931,26 @@
             },
             "type": "array",
             "title": "Entries"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "results",
-          "entries"
+          "entries",
+          "event"
         ],
         "title": "ExplainPart",
-        "description": "Every explanation of the open month (Story 9.1)."
+        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."
       },
       "ExplainResult": {
         "properties": {
@@ -1898,15 +1964,26 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "earlier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "result_id",
-          "lines"
+          "lines",
+          "earlier"
         ],
         "title": "ExplainResult",
-        "description": "«Hvorfor?» on one result (surface 13)."
+        "description": "«Hvorfor?» on one result (surface 13), and its «Tidligere valg» note."
       },
       "FactRow": {
         "properties": {

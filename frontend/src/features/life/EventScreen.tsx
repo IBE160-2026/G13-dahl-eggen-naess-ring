@@ -13,6 +13,9 @@
 // comes from the store's pending action, so a screen that remounts mid-save shows it
 // (Story 2.8); after `saving_notice_s` it reads «Prøver fortsatt …» and «Prøv igjen» shows
 // in the chrome line. Offline, every option is locked and described by the offline bar.
+// «Tidligere valg» (UX-DR15, Story 9.2) sits under the event's text when the event is a
+// follow-up of an earlier choice (`earlier`): `life` can't import `explain`, so the route
+// looks it up and passes it in.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
@@ -21,6 +24,7 @@ import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
+import { PastChoiceNote, type PastChoice } from "@/shared/ui/PastChoiceNote/PastChoiceNote";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./EventScreen.module.css";
@@ -35,6 +39,8 @@ type EventScreenProps = {
   event: EventPart;
   /** The view's room (`view.room`), passed down by the route (FR-34). */
   room?: SceneRoom | null;
+  /** The «Tidligere valg» note naming the choice that brought a follow-up, or none. */
+  earlier?: PastChoice | null;
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
@@ -44,6 +50,7 @@ export function EventScreen({
   view,
   event,
   room,
+  earlier,
   pendingAction,
   offline,
   chrome,
@@ -76,6 +83,7 @@ export function EventScreen({
         {event.heading}
       </h1>
       <p className={styles.text}>{event.text}</p>
+      <PastChoiceNote note={earlier} className={styles.note} />
       <dl className={styles.facts} aria-label={FACTS_LABEL}>
         {event.facts.map((fact) => (
           <div key={fact.key} className={styles.fact}>
