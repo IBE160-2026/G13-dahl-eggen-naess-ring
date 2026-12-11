@@ -32,6 +32,11 @@
 // under «Fra sjefen», newest first (`WorkOfferCard`), each answered with «Ja takk» / «Nei
 // takk». The Jobb tab's dot is the engine's `job.dot`.
 //
+// Story 6.7 (FR-47, FR-56, DESIGN «One-off shift row»): this month's one-off shifts under
+// the engine's heading («Vakter du kan ta i november»), each with its name, «4 t · +546 kr
+// lønn i desember» and a small «Til planen» link to /plan#jobb (Plan with Jobb pressed),
+// where they are placed; once placed the row has the chip «I planen». No date.
+//
 // Story 9.3: «Forenklet» D12 and D2 once the part-time job has opened, and D13 with the
 // full-time job, one note at a time under the h1, then behind the (i) beside it.
 import Link from "next/link";
@@ -49,6 +54,8 @@ import {
   SAVING_MESSAGE,
   STILL_TRYING_MESSAGE,
   EXTRA_SHIFTS_ENDED_MESSAGE,
+  IN_PLAN_LABEL,
+  TO_PLAN_LABEL,
   hoursAskedMessage,
 } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
@@ -302,6 +309,40 @@ export function Job({ view, job, pendingAction, offline, chrome, session = null 
         <p ref={noJobLine} tabIndex={-1} className={styles.none}>
           {NO_JOB}
         </p>
+      )}
+
+      {job.shifts && (
+        <section className={styles.card} aria-labelledby="job-shifts">
+          <h2 id="job-shifts" className={styles.heading}>
+            {job.shifts.heading}
+          </h2>
+          <ul className={styles.shifts}>
+            {job.shifts.items.map((shift) => (
+              <li key={shift.id} className={styles.shift}>
+                <div>
+                  <h3 id={`job-shift-${shift.id}`} className={styles.subheading}>
+                    {shift.title}
+                  </h3>
+                  <p className={styles.meta}>{shift.meta}</p>
+                </div>
+                {shift.placed ? (
+                  <span className={styles.inPlan}>
+                    <Icon name="check" size="sm" />
+                    {IN_PLAN_LABEL}
+                  </span>
+                ) : (
+                  <Link
+                    href="/plan#jobb"
+                    className={styles.toPlan}
+                    aria-describedby={`job-shift-${shift.id}`}
+                  >
+                    {TO_PLAN_LABEL}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {job.summer && (

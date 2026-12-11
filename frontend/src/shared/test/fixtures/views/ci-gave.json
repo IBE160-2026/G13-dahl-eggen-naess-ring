@@ -260,6 +260,7 @@
     "hours": null,
     "next_text": "Deltidsjobb kan du ta fra mars.",
     "offers": [],
+    "shifts": null,
     "sticker": null,
     "summer": null
   },
@@ -366,6 +367,7 @@
         "activity": null,
         "label": "Kveld 1",
         "meta": null,
+        "shift": null,
         "slot": 1,
         "title": "Tom",
         "warning": null
@@ -374,6 +376,7 @@
         "activity": null,
         "label": "Kveld 2",
         "meta": null,
+        "shift": null,
         "slot": 2,
         "title": "Tom",
         "warning": null
@@ -382,6 +385,7 @@
         "activity": null,
         "label": "Kveld 3",
         "meta": null,
+        "shift": null,
         "slot": 3,
         "title": "Tom",
         "warning": null
@@ -390,6 +394,7 @@
         "activity": null,
         "label": "Kveld 4",
         "meta": null,
+        "shift": null,
         "slot": 4,
         "title": "Tom",
         "warning": null
@@ -400,6 +405,7 @@
     "locked_reason": "Du kan planlegge kveldene når oppstarten er ferdig.",
     "not_placed": [],
     "repeat_text": null,
+    "shifts": [],
     "summary": "4 frie kvelder · 0 planlagt",
     "title": "Kveldene i januar",
     "total": 0,

@@ -1463,6 +1463,14 @@
             },
             "title": "Placed",
             "type": "array"
+          },
+          "shifts": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/PlannedShift"
+            },
+            "title": "Shifts",
+            "type": "array"
           }
         },
         "required": [
@@ -1616,6 +1624,42 @@
           "cost"
         ],
         "title": "PlannedActivity",
+        "type": "object"
+      },
+      "PlannedShift": {
+        "description": "A one-off shift placed on a free evening (FR-47, Story 6.7): the evening (1-based),\nthe shift's id, its hours, and its pay in whole kroner, rounded once when it was placed\nat the rate for the player's age in the month worked. The income step of the month\nafter pays exactly that.",
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "pay": {
+            "title": "Pay",
+            "type": "integer"
+          },
+          "shift": {
+            "title": "Shift",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "shift",
+          "hours",
+          "pay"
+        ],
+        "title": "PlannedShift",
         "type": "object"
       },
       "RecurringCost": {
@@ -1877,6 +1921,37 @@
           }
         },
         "title": "SelectionSection",
+        "type": "object"
+      },
+      "ShiftOffer": {
+        "description": "A one-off shift the employer offers in `month` (FR-47, Story 6.7): the shift's id and\nits hours, as drawn when the month opened (`shifts.apply_one_off_shifts`).",
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "shift": {
+            "title": "Shift",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "shift",
+          "hours"
+        ],
+        "title": "ShiftOffer",
         "type": "object"
       },
       "SpendingRecord": {
@@ -2312,7 +2387,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Story 6.6 adds the hours requests, the employer's offers and the extra shifts\ntaken, each oldest first. Every field has a default, so a document from before Story\n6.3 (or 6.5, 6.4, 6.1, 6.6) loads with no upgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Story 6.6 adds the hours requests, the employer's offers and the extra shifts\ntaken, each oldest first; Story 6.7 the one-off shifts offered each month, oldest\nfirst. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,\n6.1, 6.6, 6.7) loads with no upgrade step (AD-21).",
         "properties": {
           "extra_shifts": {
             "default": [],
@@ -2352,6 +2427,14 @@
               "$ref": "#/$defs/HoursRequest"
             },
             "title": "Requests",
+            "type": "array"
+          },
+          "shift_offers": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ShiftOffer"
+            },
+            "title": "Shift Offers",
             "type": "array"
           },
           "summer_jobs": {

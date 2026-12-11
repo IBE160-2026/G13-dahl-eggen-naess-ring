@@ -1,7 +1,7 @@
 """The `work` slice's section of the state (AD-21, Story 6.3; the summer jobs, Story 6.4;
 the month plans, Story 6.1; what each month's plan applied and dropped, Story 6.2; the
-hours requests, the employer's offers, the hours changes and the extra shifts, Story 6.6).
-Pure."""
+hours requests, the employer's offers, the hours changes and the extra shifts, Story 6.6;
+the one-off shifts offered and placed, Story 6.7). Pure."""
 
 from decimal import Decimal
 from typing import Literal
@@ -166,6 +166,20 @@ class DroppedActivity(BaseModel):
     missing: int = 0
 
 
+class PlannedShift(BaseModel):
+    """A one-off shift placed on a free evening (FR-47, Story 6.7): the evening (1-based),
+    the shift's id, its hours, and its pay in whole kroner, rounded once when it was placed
+    at the rate for the player's age in the month worked. The income step of the month
+    after pays exactly that."""
+
+    model_config = ConfigDict(frozen=True)
+
+    slot: int
+    shift: str
+    hours: Decimal
+    pay: int
+
+
 class MonthPlan(BaseModel):
     """The plan of `month` (Story 6.1): its placed activities in evening order, and what the
     last «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.
@@ -180,6 +194,9 @@ class MonthPlan(BaseModel):
     not_placed: tuple[NotPlaced, ...] = ()
     applied: tuple[AppliedActivity, ...] = ()
     dropped: tuple[DroppedActivity, ...] = ()
+    # Story 6.7: the one-off shifts placed, in evening order. They share the evenings with
+    # the activities and are paid the month after; continue doesn't apply them.
+    shifts: tuple[PlannedShift, ...] = ()
 
 
 HoursDirection = Literal["more", "fewer"]
@@ -243,12 +260,24 @@ class ExtraShifts(BaseModel):
         return self.start_month <= month <= self.end_month
 
 
+class ShiftOffer(BaseModel):
+    """A one-off shift the employer offers in `month` (FR-47, Story 6.7): the shift's id and
+    its hours, as drawn when the month opened (`shifts.apply_one_off_shifts`)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    shift: str
+    hours: Decimal
+
+
 class WorkSection(BaseModel):
     """The jobs taken, oldest first, every wage paid and every tax charged, oldest first,
     the summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest
     first. Story 6.6 adds the hours requests, the employer's offers and the extra shifts
-    taken, each oldest first. Every field has a default, so a document from before Story
-    6.3 (or 6.5, 6.4, 6.1, 6.6) loads with no upgrade step (AD-21)."""
+    taken, each oldest first; Story 6.7 the one-off shifts offered each month, oldest
+    first. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,
+    6.1, 6.6, 6.7) loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -260,3 +289,4 @@ class WorkSection(BaseModel):
     requests: tuple[HoursRequest, ...] = ()
     offers: tuple[WorkOffer, ...] = ()
     extra_shifts: tuple[ExtraShifts, ...] = ()
+    shift_offers: tuple[ShiftOffer, ...] = ()

@@ -48,6 +48,7 @@ from app.shared.engine.content_model import (
     EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
     MONEY_ENTRY_KINDS,
+    SHIFT_IDS,
     UNLOCK_OPTIONS,
     WORK_OPTIONS,
     Activity,
@@ -370,6 +371,8 @@ WORK_TEXTS: list[tuple[str, str, str]] = [
     ("work", "summer.cap_full", "Fullt: {limit}."),
     ("work", "summer.cut", "Kortet ned til {hours} av {limit}."),
     ("work", "summer.cancelled", "Avlyst: {limit} fullt."),
+    # One-off shifts (Story 6.7): each shift's name.
+    *(("work", f"shift.{id}", f"Vakt {id}") for id in SHIFT_IDS),
 ]
 
 # (kind, key, text) of the year end and the teaser (Story 4.1), test wording.
@@ -1075,6 +1078,14 @@ WORK_VALUES: dict[str, Any] = {
     "extra_shift_hours": "4",
     "extra_shift_months": 3,
     "extra_shift_chance": "0.5",
+    # One-off shifts (Story 6.7), as in config v1.
+    "one_off_shifts": [
+        {"id": "campaign_shift", "hours": "5", "from_age": 16, "to_age": 19},
+        {"id": "evening_shift", "hours": "4", "from_age": 15, "to_age": 19},
+        {"id": "restocking", "hours": "4", "from_age": 15, "to_age": 19},
+        {"id": "stocktaking", "hours": "6.5", "from_age": 15, "to_age": 19},
+    ],
+    "one_off_shifts_per_month": 2,
     # The credit card (Story 7.1, rule 5), as in config v1.
     "card_limit": 10000,
     "card_interest_rate": "0.226",

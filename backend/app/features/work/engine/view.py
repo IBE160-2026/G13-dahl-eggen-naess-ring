@@ -61,6 +61,11 @@ on it in its year (the year's tax on the wages so far and it, less the tax charg
 6.5's deferred item), then less spending's share of what's left. The words are the job
 view's own, like 6.3's.
 
+Story 6.7 adds `shifts`: this month's one-off shifts (FR-47, FR-56, UX-DR19) under «Vakter
+du kan ta i november», each with its name, «4 t · +546 kr lønn i desember» (the plan's
+words, `plan_view.shift_meta`) and whether it is placed («I planen»); null with none this
+month. They are placed in /plan.
+
 The `hub_month` row is the wage chip, «+8 452 kr lønn», in a month the income step paid a
 wage.
 
@@ -100,6 +105,8 @@ from app.features.work.engine.offers import (
     months_text,
     pending_request,
 )
+from app.features.work.engine.plan import shifts_in
+from app.features.work.engine.plan_view import shift_meta, shift_name
 from app.features.work.engine.section import (
     ExtraShifts,
     Job,
@@ -108,6 +115,7 @@ from app.features.work.engine.section import (
     WorkOfferKind,
     WorkSection,
 )
+from app.features.work.engine.shifts import offered_in, shift_pay
 from app.features.work.engine.summer import (
     full_twelfths,
     job_twelfths,
@@ -192,6 +200,8 @@ OFFER_OPEN_TEXT = "Tilbudet gjelder bare i {month}."
 OFFER_ACCEPTED_TEXT = "Du sa ja takk."
 OFFER_DECLINED_TEXT = "Du sa nei takk."
 OFFER_EXPIRED_TEXT = "Tilbudet gjaldt bare i {month}."
+# Story 6.7: one-off shifts.
+SHIFTS_HEADING = "Vakter du kan ta i {month}"
 
 
 class JobPreviewView(BaseModel):
@@ -334,6 +344,26 @@ class WorkOfferView(BaseModel):
     locked_reason: str | None
 
 
+class JobShiftView(BaseModel):
+    """One of this month's one-off shifts in the job view (Story 6.7)."""
+
+    id: str
+    # The shift's name, «Varetelling».
+    title: str
+    # «6,5 t · +906 kr lønn i januar».
+    meta: str
+    # Placed in this month's plan: the row shows «I planen» instead of «Til planen».
+    placed: bool
+
+
+class JobShiftsView(BaseModel):
+    """This month's one-off shifts (FR-47, FR-56, Story 6.7)."""
+
+    # «Vakter du kan ta i november».
+    heading: str
+    items: list[JobShiftView]
+
+
 class JobPart(BaseModel):
     """The job view (surface 16)."""
 
@@ -353,6 +383,8 @@ class JobPart(BaseModel):
     employer_offers: list[WorkOfferView]
     # An offer is open: the Jobb tab's dot (UX-DR40).
     dot: bool
+    # Story 6.7: this month's one-off shifts; null with none.
+    shifts: JobShiftsView | None = None
 
 
 def _text(
@@ -846,6 +878,30 @@ def _work_offer(
     )
 
 
+def _shifts_view(
+    work: WorkSection, month: int, library: LibraryVersion, config: ConfigVersion
+) -> JobShiftsView | None:
+    offers = offered_in(work, month)
+    if not offers:
+        return None
+    placed = {p.shift: p for p in shifts_in(work, month)}
+    items = []
+    for offer in offers:
+        planned = placed.get(offer.shift)
+        pay = planned.pay if planned is not None else shift_pay(offer.hours, month, config)
+        items.append(
+            JobShiftView(
+                id=offer.shift,
+                title=shift_name(library, offer.shift),
+                meta=shift_meta(offer.hours, pay, month, month, config),
+                placed=planned is not None,
+            )
+        )
+    return JobShiftsView(
+        heading=SHIFTS_HEADING.format(month=_month(month, month, config)), items=items
+    )
+
+
 def _level(vctx: ViewContext) -> SpendingLevel:
     level = vctx.facts.get("next_spending_level")
     return cast(SpendingLevel, level) if level in ("low", "normal", "high") else "normal"
@@ -904,6 +960,7 @@ def build_job(vctx: ViewContext) -> JobPart | None:
         extra_shifts=_extra_shifts_view(state, work, month, config, level, turn),
         employer_offers=employer_offers,
         dot=turn is None and any(offer.status == "open" for offer in employer_offers),
+        shifts=_shifts_view(work, month, library, config),
     )
 
 

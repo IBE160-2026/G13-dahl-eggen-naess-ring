@@ -24,11 +24,21 @@ month its invitation arrived, with «Invitasjon fra Emma». `dropped` holds the 
 av» notes of the month before the open one (or of month 60 on a completed life), which Hjem
 and the ending screen show. The `hub_summary` row `work.evenings` is «Kveldene i <måned>»
 with what last month's applied activities cost and each one in the meta line.
+
+Story 6.7 adds one-off shifts (FR-47): `shifts` lists this month's (the Jobb filter), each
+with its name, «6,5 t · +906 kr lønn i januar» (its hours and its pay with the month it is
+paid in), whether it is placed and why it is locked (the turn lock, then no free evening,
+then «For mange timer: du kan jobbe høyst 52 t i oktober.», the same cap check as the
+action). A shift's evening has `shift` set, its name and the same meta. The summary, `free`
+and the recap count the shifts' evenings as planned; «Aktivitetene koster» counts the
+activities only (FR-52).
 """
+
+from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.features.work.engine.hours import weekly_paid_hours
+from app.features.work.engine.hours import format_hours, monthly_cap, weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import work_section
 from app.features.work.engine.plan import (
@@ -40,6 +50,7 @@ from app.features.work.engine.plan import (
     month_evenings,
     placed_in,
     plan_for,
+    shifts_in,
     to_repeat,
 )
 from app.features.work.engine.section import (
@@ -48,7 +59,10 @@ from app.features.work.engine.section import (
     MonthPlan,
     NotPlaced,
     PlannedActivity,
+    PlannedShift,
+    ShiftOffer,
 )
+from app.features.work.engine.shifts import fits, offered_in, shift_pay
 from app.shared.engine.content_model import (
     Activity,
     ConfigVersion,
@@ -56,7 +70,13 @@ from app.shared.engine.content_model import (
     Message,
 )
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import format_kroner, format_month, format_points, render
+from app.shared.engine.format import (
+    format_kroner,
+    format_month,
+    format_points,
+    format_signed_kroner,
+    render,
+)
 from app.shared.engine.ledger import CardUse, card_use
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import FactRow, MonthSummaryRow
@@ -102,6 +122,11 @@ DROPPED_TEXTS = {
     "missing": "{name} ble ikke noe av. Du manglet {amount} da {month} var over.",
     "not_available": "{name} ble ikke noe av. Den kunne ikke gjøres da {month} var over.",
 }
+# Story 6.7: one-off shifts.
+WORK_TEXTS = "work"
+SHIFT_META = "{hours} · {pay} lønn i {month}"
+SHIFT_HOURS = "{hours} t"
+TOO_MANY_HOURS = "For mange timer: du kan jobbe høyst {cap} t i {month}."
 EVENINGS_ROW_ID = "work.evenings"
 EVENINGS_META = "{name} {cost}"
 FREE_META = "gratis"
@@ -123,6 +148,26 @@ class PlanEveningView(BaseModel):
     # Why continue will drop the evening's activity as things stand (Story 6.2, the
     # after-the-plan copy): «Blir ikke noe av: mangler 78 kr.»; else null.
     warning: str | None = None
+    # Story 6.7: the one-off shift's id when the evening holds one (`activity` is null
+    # then, the title is the shift's name and the meta «4 t · +546 kr lønn i november»).
+    shift: str | None = None
+
+
+class PlanShiftView(BaseModel):
+    """One of this month's one-off shifts in the Jobb filter (FR-47, Story 6.7)."""
+
+    id: str
+    # The shift's name, «Varetelling».
+    title: str
+    # «6,5 t · +906 kr lønn i januar»: its hours and its pay with the month it is paid in.
+    meta: str
+    # Its pay in whole kroner, raw, for comparisons only.
+    pay: int
+    # Placed this month (the list shows a check).
+    placed: bool
+    # Why it can't be placed: the turn lock, then no free evening, then «For mange timer:
+    # du kan jobbe høyst 52 t i oktober.»; null when it can be placed (or is placed).
+    locked_reason: str | None
 
 
 class PlanActivityView(BaseModel):
@@ -194,6 +239,8 @@ class PlanPart(BaseModel):
     # The «Ble ikke noe av» notes of last month (month 60's on a completed life), in
     # evening order (Story 6.2).
     dropped: list[DroppedView] = []
+    # Story 6.7: this month's one-off shifts, in id order; empty with none.
+    shifts: list[PlanShiftView] = []
 
 
 def _month(month: int, open_month: int, config: ConfigVersion) -> str:
@@ -254,6 +301,63 @@ def _evening(
         title=activity.name,
         meta=effect_meta(planned.cost, activity.stress, activity.social),
         warning=_warning(drop),
+    )
+
+
+def shift_name(library: LibraryVersion, shift: str) -> str:
+    """A one-off shift's name, its `work` text `shift.<id>` (Story 6.7)."""
+    return render(library.text(WORK_TEXTS, f"shift.{shift}").text, {})
+
+
+def shift_meta(hours: Decimal, pay: int, month: int, open_month: int, config: ConfigVersion) -> str:
+    """«6,5 t · +906 kr lønn i januar»: a shift worked in `month` is paid the month after."""
+    return SHIFT_META.format(
+        hours=SHIFT_HOURS.format(hours=format_hours(hours)),
+        pay=format_signed_kroner(pay),
+        month=_month(month + 1, open_month, config),
+    )
+
+
+def _shift_evening(
+    slot: int, planned: PlannedShift, month: int, library: LibraryVersion, config: ConfigVersion
+) -> PlanEveningView:
+    return PlanEveningView(
+        slot=slot,
+        label=EVENING_LABEL.format(slot=slot),
+        activity=None,
+        title=shift_name(library, planned.shift),
+        meta=shift_meta(planned.hours, planned.pay, month, month, config),
+        shift=planned.shift,
+    )
+
+
+def _shift(
+    offer: ShiftOffer,
+    state: BaseModel,
+    month: int,
+    shifts: tuple[PlannedShift, ...],
+    free: int,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    turn: str | None,
+) -> PlanShiftView:
+    placed = next((p for p in shifts if p.shift == offer.shift), None)
+    pay = placed.pay if placed is not None else shift_pay(offer.hours, month, config)
+    locked = turn
+    if locked is None and placed is None:
+        if free == 0:
+            locked = FULL_TEXT
+        elif not fits(work_section(state), month, offer.hours, config):
+            locked = TOO_MANY_HOURS.format(
+                cap=monthly_cap(month, config), month=_month(month, month, config)
+            )
+    return PlanShiftView(
+        id=offer.shift,
+        title=shift_name(library, offer.shift),
+        meta=shift_meta(offer.hours, pay, month, month, config),
+        pay=pay,
+        placed=placed is not None,
+        locked_reason=locked,
     )
 
 
@@ -363,9 +467,11 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
     month = section(state, GameCore).current_month
     work = work_section(state)
     placed = placed_in(work, month)
+    shifts = shifts_in(work, month)
     count = month_evenings(state, month, config)
     by_slot = {p.slot: p for p in placed}
-    free = len(free_slots(placed, count))
+    shift_slots = {p.slot: p for p in shifts}
+    free = len(free_slots((*placed, *shifts), count))
     turn = _turn_lock(state, vctx)
     plan = plan_for(work, month)
     # What continue will pay and drop, from the after-the-plan copy (Story 6.2); a month
@@ -388,9 +494,13 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
     before = _lived_plan(state)
     return PlanPart(
         title=TITLE_TEXT.format(month=_month(month, month, config)),
-        summary=SUMMARY_TEXT.format(evenings=evenings_text(count), placed=len(placed)),
+        summary=SUMMARY_TEXT.format(
+            evenings=evenings_text(count), placed=len(placed) + len(shifts)
+        ),
         evenings=[
-            _evening(slot, by_slot.get(slot), library, drops.get(slot))
+            _shift_evening(slot, shift_slots[slot], month, library, config)
+            if slot in shift_slots
+            else _evening(slot, by_slot.get(slot), library, drops.get(slot))
             for slot in range(1, count + 1)
         ],
         free=free,
@@ -425,6 +535,10 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
             if before is not None
             else []
         ),
+        shifts=[
+            _shift(offer, state, month, shifts, free, library, config, turn)
+            for offer in offered_in(work, month)
+        ],
     )
 
 
@@ -435,7 +549,8 @@ def build_plan_row(vctx: ViewContext) -> FactRow | None:
         return None
     month = section(state, GameCore).current_month
     count = month_evenings(state, month, config)
-    placed = len(placed_in(work_section(state), month))
+    work = work_section(state)
+    placed = len(placed_in(work, month)) + len(shifts_in(work, month))
     label = render(library.text(RECAP_TEXTS, "fact.planned").text, {})
     return FactRow(
         id=PLAN_ROW_ID,

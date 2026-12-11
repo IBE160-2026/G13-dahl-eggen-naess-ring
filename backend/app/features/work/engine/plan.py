@@ -23,7 +23,8 @@ moves money and none writes wellbeing; the activities are applied when the month
   under what is left of the room, else on the current account and savings (FR-53, FR-45).
   Its price and whether it is card-payable are stored when it is placed.
 - `remove_activity{slot, plan_version}`: the evening must be in 1..evenings and hold an
-  activity. Removing is free while the month is open.
+  activity (or, since Story 6.7, a one-off shift). Removing is free while the month is
+  open.
 - `repeat_plan{plan_version}` («Samme kvelder som i <måned>»): last month's placed
   activities, in last month's evening order; one already placed now is skipped. Each
   other goes on the first free evening if it passes the placement checks, else it is
@@ -38,6 +39,11 @@ it arrived (`invitations_in`: the invitation messages in the kernel's `messages`
 that arrived in that month, looked up in the pinned library at their stored version), with
 its age and flags as before. The plan is applied when the month ends by the
 `planned_activities` step (`live.py`).
+
+Story 6.7 adds one-off shifts (`shifts.py`): a placed shift takes an evening like an
+activity (`MonthPlan.shifts`), so the free evenings are those neither holds; every plan
+change keeps the shifts, `remove_activity` removes a shift on its evening too, and
+`repeat_plan` places activities only.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -52,6 +58,7 @@ from app.features.work.engine.section import (
     MonthPlan,
     NotPlaced,
     PlannedActivity,
+    PlannedShift,
     WorkSection,
 )
 from app.shared.engine.actions import ActionModel
@@ -114,7 +121,18 @@ def placed_in(work: WorkSection, month: int) -> tuple[PlannedActivity, ...]:
     return tuple(sorted(plan.placed, key=lambda p: p.slot)) if plan is not None else ()
 
 
-def free_slots(placed: Sequence[PlannedActivity], count: int) -> list[int]:
+def shifts_in(work: WorkSection, month: int) -> tuple[PlannedShift, ...]:
+    """`month`'s placed one-off shifts in evening order (Story 6.7)."""
+    plan = plan_for(work, month)
+    return tuple(sorted(plan.shifts, key=lambda p: p.slot)) if plan is not None else ()
+
+
+def taken_in(work: WorkSection, month: int) -> tuple[PlannedActivity | PlannedShift, ...]:
+    """Everything placed on `month`'s evenings: its activities and its shifts."""
+    return (*placed_in(work, month), *shifts_in(work, month))
+
+
+def free_slots(placed: Sequence[PlannedActivity | PlannedShift], count: int) -> list[int]:
     """The empty evenings among 1..`count`, in order."""
     taken = {p.slot for p in placed}
     return [slot for slot in range(1, count + 1) if slot not in taken]
@@ -189,19 +207,26 @@ def missing_for(
 # --- the actions -----------------------------------------------------------------------------
 
 
-def _with_plan[S: BaseModel](
+def with_plan[S: BaseModel](
     state: S,
     month: int,
     placed: Sequence[PlannedActivity],
     not_placed: Sequence[NotPlaced] = (),
+    shifts: Sequence[PlannedShift] | None = None,
 ) -> S:
-    """The state with `month`'s plan replaced; a plan with nothing in it is dropped."""
+    """The state with `month`'s plan replaced; a plan with nothing in it is dropped. Its
+    one-off shifts are kept unless `shifts` is given (Story 6.7)."""
     work = work_section(state)
     others = tuple(plan for plan in work.plans if plan.month != month)
     ordered = tuple(sorted(placed, key=lambda p: p.slot))
+    kept = shifts_in(work, month) if shifts is None else shifts
+    shift_order = tuple(sorted(kept, key=lambda p: p.slot))
     plans = others
-    if ordered or not_placed:
-        plans = (*others, MonthPlan(month=month, placed=ordered, not_placed=tuple(not_placed)))
+    if ordered or not_placed or shift_order:
+        plan = MonthPlan(
+            month=month, placed=ordered, not_placed=tuple(not_placed), shifts=shift_order
+        )
+        plans = (*others, plan)
     plans = tuple(sorted(plans, key=lambda plan: plan.month))
     return with_section(state, work.model_copy(update={"plans": plans}))
 
@@ -220,10 +245,11 @@ def apply_place_activity[S: BaseModel](
     invited = invitations_in(state, ctx.content, month)
     if activity is None or not available(activity, month, ctx.facts, invited):
         raise ActionRefused("invalid_option")
-    placed = placed_in(work_section(state), month)
+    work = work_section(state)
+    placed = placed_in(work, month)
     if any(p.activity == activity.id for p in placed):
         raise ActionRefused("invalid_option")
-    free = free_slots(placed, month_evenings(state, month, ctx.config))
+    free = free_slots(taken_in(work, month), month_evenings(state, month, ctx.config))
     if action.slot is None:
         if not free:
             raise ActionRefused("invalid_option")
@@ -242,7 +268,7 @@ def apply_place_activity[S: BaseModel](
         cost=cost,
         card_payable=activity.card_payable,
     )
-    return _with_plan(state, month, (*placed, new))
+    return with_plan(state, month, (*placed, new))
 
 
 def apply_remove_activity[S: BaseModel](
@@ -250,10 +276,16 @@ def apply_remove_activity[S: BaseModel](
 ) -> S:
     _set_up(ctx)
     month = section(state, GameCore).current_month
-    placed = placed_in(work_section(state), month)
-    if not any(p.slot == action.slot for p in placed):
-        raise ActionRefused("invalid_option")
-    return _with_plan(state, month, [p for p in placed if p.slot != action.slot])
+    work = work_section(state)
+    placed = placed_in(work, month)
+    if any(p.slot == action.slot for p in placed):
+        return with_plan(state, month, [p for p in placed if p.slot != action.slot])
+    # Story 6.7: a one-off shift is removed from its evening the same way.
+    shifts = shifts_in(work, month)
+    if any(p.slot == action.slot for p in shifts):
+        kept = [p for p in shifts if p.slot != action.slot]
+        return with_plan(state, month, placed, shifts=kept)
+    raise ActionRefused("invalid_option")
 
 
 def to_repeat(work: WorkSection, month: int) -> list[PlannedActivity]:
@@ -272,15 +304,16 @@ def apply_repeat_plan[S: BaseModel](state: S, action: RepeatPlanAction, ctx: Ker
     month = section(state, GameCore).current_month
     work = work_section(state)
     placed = list(placed_in(work, month))
+    shifts = shifts_in(work, month)
     count = month_evenings(state, month, ctx.config)
     repeat = to_repeat(work, month)
-    if not repeat or not free_slots(placed, count):
+    if not repeat or not free_slots([*placed, *shifts], count):
         raise ActionRefused("invalid_option")
     invited = invitations_in(state, ctx.content, month)
     not_placed: list[NotPlaced] = []
     for earlier in repeat:
         activity = ctx.content.activities.get(earlier.activity)
-        free = free_slots(placed, count)
+        free = free_slots([*placed, *shifts], count)
         if activity is None or not available(activity, month, ctx.facts, invited):
             not_placed.append(NotPlaced(activity=earlier.activity, reason="not_available"))
             continue
@@ -301,4 +334,4 @@ def apply_repeat_plan[S: BaseModel](state: S, action: RepeatPlanAction, ctx: Ker
                 card_payable=activity.card_payable,
             )
         )
-    return _with_plan(state, month, placed, not_placed)
+    return with_plan(state, month, placed, not_placed)
