@@ -1,0 +1,35 @@
+# Year 3 (age 17), Story 8.8. A draft the group may polish (NFR-8).
+id: E-283
+version: 1
+type: regular
+title: Pizza til klassefesten
+text: >-
+  Emma har klassefest hjemme på lørdag. Alle spleiser på pizza, men du kan også ta med
+  noe du har laget selv.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+sender:
+  id: emma
+  text: Klassefest hos meg på lørdag! Vi spleiser på pizza. Er du med?
+teaching_point: Å spleise er hyggelig, men det finnes ofte en billigere måte å være med på.
+lk20: [SAK01-01]
+source:
+  - param: price_pizza_evening
+options:
+  - text: Spleise på pizzaen
+    effects:
+      - {kind: money, amount: -169, card_payable: true}
+    stress: -2
+    social: 5
+    result: Du spleiset på pizzaen.
+    marker: Pizza!
+  - text: Lage en stor pastasalat og ta den med
+    stress: 1
+    social: 3
+    result: Du tok med pastasalat til festen.
+    marker: Pastasalat
+  - text: Spise hjemme og komme litt senere
+    stress: -1
+    social: 1
+    result: Du spiste hjemme og kom litt senere.
+    marker: Kom senere

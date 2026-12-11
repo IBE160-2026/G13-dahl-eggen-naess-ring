@@ -1,0 +1,28 @@
+# Year 3 (age 17), Story 8.8: only while the player owns a moped. A draft the group may
+# polish (NFR-8).
+id: E-290
+version: 1
+type: regular
+title: Jonas vil låne mopeden
+text: >-
+  Jonas har fått mopedlappen, men har ingen moped selv. Han spør om han kan låne din
+  til helgen.
+mechanisms: [moped_and_licences]
+age: {from: 17y0m, to: 17y11m}
+requires_flags: [owns_moped]
+sender:
+  id: jonas
+  text: Kan jeg låne mopeden din til helgen? Jeg skal være forsiktig!
+teaching_point: Låner du bort mopeden, er det din forsikring som må dekke en skade.
+lk20: [SAK01-01]
+options:
+  - text: Låne Jonas mopeden
+    stress: 2
+    social: 4
+    result: Du lånte Jonas mopeden.
+    marker: Lånt bort
+  - text: Si nei og forklare hvorfor
+    stress: -1
+    social: -2
+    result: Du sa nei til å låne bort mopeden.
+    marker: Sa nei

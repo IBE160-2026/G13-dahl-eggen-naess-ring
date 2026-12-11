@@ -1,0 +1,36 @@
+# Year 3 (age 17), Story 8.8: the opener of the pair `chores_deal` (E-288 follows 4-5
+# months later, so never in month 28, the tax return's first month, E-289). A draft the
+# group may polish (NFR-8).
+id: E-287
+version: 1
+type: regular
+title: Ekstra jobb hjemme
+text: >-
+  Mamma vil ha hjelp til å rydde og male boden de neste helgene. Hun tilbyr deg en fast
+  sum når jobben er ferdig.
+mechanisms: [wages_and_hours]
+age: {from: 17y0m, to: 17y11m}
+sender:
+  id: family
+  text: Kan du hjelpe meg med boden de neste helgene? Du får en fast sum når den er ferdig.
+boomerang:
+  pair: chores_deal
+  role: opener
+  delay: {min: 4, max: 5}
+teaching_point: Arbeid gir penger, men det tar tid du ellers kunne brukt på noe annet.
+lk20: [SAK01-01]
+options:
+  - text: Si ja og ta jobben
+    effects:
+      - kind: flag_set
+        flag: chores_deal_running
+        text: Du har lovet å rydde og male boden.
+    stress: 2
+    social: 2
+    result: Du sa ja til å hjelpe mamma med boden.
+    marker: Bodjobb
+  - text: Si nei og beholde helgene
+    stress: -2
+    social: 1
+    result: Du beholdt helgene.
+    marker: Fri helg
