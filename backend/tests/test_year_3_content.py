@@ -5,12 +5,12 @@ check's gates count every event that covers the year; these tests pin what the s
 itself adds, so a later edit that breaks its acceptance criteria is caught here.
 """
 
-from app.shared.content.check import option_flags, regular_take_months
+from app.shared.content.check import opener_months, option_flags, regular_take_months
 from app.shared.content.check_runner import _drawable_in_year
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import Event, LibraryVersion, Option
-from app.shared.engine.follow_ups import is_active
+from app.shared.engine.follow_ups import first_active_from, is_active
 from app.shared.engine.state import LAST_MONTH, age_in_months
 from tests.content_fixtures import EFFECTS
 
@@ -152,20 +152,32 @@ def test_the_matrix_rows_hold_in_the_library() -> None:
     assert events["E-290"].requires_flags == ["owns_moped"]
 
 
-def test_the_flagged_events_can_be_drawn_and_month_28_stays_free() -> None:
-    """E-289 and E-290 each have an active month in their age range, and no follow-up of
-    the story is taken in month 28, the only month of E-289 (the tax return)."""
+def test_the_flagged_events_can_be_drawn_and_the_tax_return_outlasts_any_follow_up() -> None:
+    """E-289 and E-290 each have an active month in their age range. E-289 (the tax return,
+    the only event before 18 with `tax` and MAT05-04) never rests on one month being free:
+    for every opener in the library, every month it can be drawn in and every delay, the
+    month its follow-up is taken in leaves E-289 another active month in its window
+    (/code-review on PR #456: E-240, E-242 and E-006 can make a follow-up due in month 28)."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     library = content.libraries["v1"]
     figures = content.configs[library.manifest.config].figures
     events = _year_3_events()
+    windows: dict[str, set[int]] = {}
     for id in ("E-289", "E-290"):
         age = events[id].age
-        months = [
+        windows[id] = {
             m
             for m in range(1, LAST_MONTH + 1)
             if is_active(figures, m) and age.from_months <= age_in_months(m) <= age.to_months
-        ]
-        assert months, id
-    for opener in ("E-280", "E-287"):
-        assert 28 not in regular_take_months(events[opener], figures), opener
+        }
+        assert windows[id], id
+    tax_months = windows["E-289"]
+    openers = [e for e in library.regular_events if e.boomerang and e.boomerang.role == "opener"]
+    assert openers
+    for opener in openers:
+        delay = opener.boomerang.delay if opener.boomerang else None
+        assert delay is not None, opener.id
+        for month in opener_months(opener, figures):
+            for months in range(delay.min, delay.max + 1):
+                taken = first_active_from(figures, month + months)
+                assert tax_months - {taken}, (opener.id, month, months)

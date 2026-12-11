@@ -1,14 +1,16 @@
-# Year 3 (age 17), Story 8.8: only in month 28 (17y3m), when the tax return arrives in
-# the spring, and only with a job. No amounts. A draft the group may polish (NFR-8).
+# Year 3 (age 17), Story 8.8: months 28-34 (17y3m-17y9m), from when the tax return comes
+# in the spring until autumn, while it can still be checked and corrected; only with a
+# job. Widened after /code-review on PR #456: other stories' follow-ups can take month 28.
+# No amounts. A draft the group may polish (NFR-8).
 id: E-289
 version: 1
 type: regular
 title: Skattemeldingen
 text: >-
-  Skattemeldingen din har kommet. Den viser hva du tjente i fjor og om det ble trukket
-  skatt, og det står at den leveres av seg selv hvis du ikke endrer noe.
+  Skattemeldingen din ligger på nett. Den viser hva du tjente i fjor og om det ble trukket
+  skatt. Endrer du ingenting, regnes den som levert, men du kan rette den hvis noe er feil.
 mechanisms: [tax]
-age: {from: 17y3m, to: 17y3m}
+age: {from: 17y3m, to: 17y9m}
 requires_flags: [has_job]
 teaching_point: Skattemeldingen viser hva du tjente og betalte i skatt, og det er du som må si fra hvis noe er feil.
 lk20: [MAT05-04]
@@ -24,8 +26,8 @@ options:
     social: 2
     result: Du og mamma så på skattemeldingen sammen.
     marker: Med mamma
-  - text: La den leveres av seg selv og bli med vennene ut
+  - text: La den være som den er og bli med vennene ut
     stress: 1
     social: 3
-    result: Du lot skattemeldingen levere seg selv.
-    marker: Levert
+    result: Du lot skattemeldingen være som den er.
+    marker: Som den er
