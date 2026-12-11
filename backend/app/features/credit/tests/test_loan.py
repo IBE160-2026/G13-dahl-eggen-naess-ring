@@ -22,7 +22,13 @@ from app.features.credit.engine.loan import (
     quote,
     schedule,
 )
-from app.features.credit.engine.section import ConsumerLoan
+from app.features.credit.engine.section import (
+    Card,
+    CardPayment,
+    ConsumerLoan,
+    CreditSection,
+    FamilyLoan,
+)
 from app.features.credit.engine.view import LOAN_LOCKED_ENDED
 from app.features.credit.tests.test_credit_engine import (
     CONFIG,
@@ -581,3 +587,23 @@ def test_the_next_instalment_is_an_upcoming_cost_equal_to_what_the_next_month_bo
 
 def test_no_upcoming_loan_cost_without_a_loan() -> None:
     assert _upcoming(_started(40, average=AVERAGE_HIGH)) == []
+
+
+def test_credits_upcoming_costs_come_in_the_debt_steps_order() -> None:
+    """#422: the family instalment (debt order 20), then the loan's (30), then the card's
+    balance row, which the bank shows after the charges."""
+    state = _taken(40, 20000, 12, current=20000)
+    credit = section(state, CreditSection)
+    card = Card(taken_month=38, limit=10000, payment=CardPayment(mode="full"), choice_seq=9)
+    family = FamilyLoan(taken_month=39, amount=1000, instalments=(500, 500))
+    state = with_section(state, credit.model_copy(update={"card": card, "family_loan": family}))
+    rows = [
+        row
+        for row in upcoming_costs(state, content_set(), KERNEL)
+        if getattr(row, "key", "").startswith("credit.")
+    ]
+    assert [(row.key, row.balance) for row in rows] == [
+        ("credit.family_loan", False),
+        ("credit.consumer_loan", False),
+        ("credit.card", True),
+    ]

@@ -28,22 +28,42 @@ The catalogue (FR-9b, worked examples 17b, 20 and 21), per library:
   normal spending, the surplus moved to savings each month, and for goal 3 the experience
   taken in month 56; the second reference run adds the free basic activities and the
   cheapest paid basic one once a month;
-- the careless runs a, a3, a4, a5, b, d and e of example 21 (a2 needs 40 h: skipped);
+- the careless runs a, a2, a3, a4, a5, b, d and e of example 21;
 - 4 random-choice pairs and 3 same-seed pairs (first against last unlocked option);
 - a NOK 0 run (the gift spent, no job, no saving), runs with 1-4 free activities, run 21c;
-- example 17b's money chaser (the hollow-win run) and its boundary runs, skipped until the
-  jobs allow 12, 25, 26 and 40 h a week (Story 6.6).
+- example 17b's money chaser, played (the hollow win must be a win: it must complete and
+  reach goal 1).
+
+Weekly hours change only as in play (Story 6.6, FR-47, Rule Set note of 2026-11-23, #117): a
+policy with weekly-hours targets asks for more or fewer hours, 2 h at a time, and says yes
+to the employer's answer when it brings the hours closer to the target; the answer comes
+the month after the ask and applies the month after that. The played money chaser therefore
+ramps towards example 17b's hours instead of setting them: its 40 h from month 19 is
+reached around month 32, and its 10 h from month 49 isn't reached before the full-time job.
+Extra-shift offers are left to lapse.
+
+Example 17b's exact hours are set test states (the same note: «the content check computes
+the hollow-win run (26c) as a set state, not as a played run»): `set_wellbeing` runs rule
+12 alone month by month on the hours set directly, from config's start values, with no
+event and no debt, and with each free evening filled by nothing, by activities at config's
+effect limits (worked example 26c and d) or by the library's best free basic activities
+(FR-33's report). The money chaser (26c) and the boundary runs at 25 h and 26 h come out
+at the Rule Set's figures on v1's config: 34/37/29 and 42/46/37 with the three goals'
+weights, and 68 and 41, 79 and 52 at the limits.
 
 Goals 1 and 2 are read from one run with goal 1, since no policy depends on the goal;
 goal 3 needs its own run, since only the experience goal is offered the experience.
 """
 
 import random
+import re
 import uuid
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
+from itertools import combinations
 from typing import Any, Literal
 
 from pydantic import BaseModel, TypeAdapter
@@ -52,6 +72,8 @@ from app.shared.content.check import FOLLOW_UPS_PER_RUN_MIN
 from app.shared.content.check_runner import GAME_AGES, GateResult, RunResults, make_gate
 from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import (
+    GRUNNSKOLE_LAST,
+    ConfigVersion,
     ContentSet,
     DrawnArrival,
     LibraryVersion,
@@ -79,6 +101,7 @@ from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import year_of
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
+from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import (
     MessagesSection,
     SelectionSection,
@@ -86,9 +109,20 @@ from app.shared.engine.selection import (
     message_eligible,
     seen_events,
 )
-from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section
+from app.shared.engine.state import LAST_MONTH, GameCore, age_in_months, new_state, section
 from app.shared.engine.view import view
-from app.shared.engine.wellbeing import average_from_19
+from app.shared.engine.wellbeing import (
+    AVERAGE_FROM,
+    MonthInputs,
+    Rule12Result,
+    WellbeingSection,
+    average_from_19,
+    evenings,
+    free_time,
+    rule12,
+    school_hours,
+    score,
+)
 
 # The playthrough ids of the runs: uuid5 under it, so a run is the same every time.
 RUN_NAMESPACE = uuid.UUID("5eed8011-0000-4000-8000-000000000811")
@@ -118,12 +152,9 @@ HOLLOW_WIN_MAX = 49
 # FR-43: a random-choice pair shares at most two-thirds of its regular events.
 SHARED_MAX = Fraction(2, 3)
 
-# The actions a run needs that the kernel lacks (Story 6.6: hours offers).
-HOURS_MISSING = (
-    "needs set weekly hours (12, 25, 26 and 40 h); the jobs offer only their fixed hours "
-    "until Story 6.6"
-)
-A2_MISSING = "needs the full-time job at 40 h; the jobs offer only 37.5 h until Story 6.6"
+# The job view's weekly hours, «10 t i uka» or «37,5 t i uka» (`work`'s `WEEKLY_TEXT`), at
+# the start of a job's terms and of an hours offer's («12 t i uka fra mars · 2 t mer»).
+WEEKLY_HOURS = re.compile(r"^(\d+(?:,\d+)?) t i uka")
 
 GiftChoice = Literal["save_all", "spend"]
 EventChoice = Literal["free_first", "first", "last", "random"]
@@ -161,6 +192,10 @@ class Policy:
     # An event: the first unlocked option with amount 0 (else the first unlocked one), the
     # first or the last unlocked option, or a random unlocked one.
     events: EventChoice
+    # The weekly hours wanted by month: (from month, hours, or None for no target), the
+    # first entry's month the first with a target. Reached only through hours offers
+    # (Story 6.6): () never asks.
+    hours: tuple[tuple[int, Decimal | None], ...]
 
     def level_for(self, month: int) -> SpendingLevel:
         level: SpendingLevel = self.spending[0][1]
@@ -168,6 +203,14 @@ class Policy:
             if start <= month:
                 level = chosen
         return level
+
+    def hours_for(self, month: int) -> Decimal | None:
+        """The weekly hours wanted in `month`, or None for no target."""
+        wanted: Decimal | None = None
+        for start, hours in self.hours:
+            if start <= month:
+                wanted = hours
+        return wanted
 
 
 REFERENCE = Policy(
@@ -181,11 +224,14 @@ REFERENCE = Policy(
     paid_activity=False,
     experience_month=None,
     events="free_first",
+    hours=(),
 )
 SECOND_REFERENCE = replace(REFERENCE, free_activities=4, paid_activity=True)
 CARELESS_A = replace(REFERENCE, gift="spend", spending=((1, "high"), (55, "low")))
 CARELESS: Mapping[str, Policy] = {
     "a": CARELESS_A,
+    # Full-time at 40 h: 37.5 h from month 55, then asked up to 39.5 h from 57 and 40 h from 58.
+    "a2": replace(CARELESS_A, hours=((57, Decimal(40)),)),
     "a3": replace(CARELESS_A, spending=((1, "high"), (53, "low"))),
     "a4": replace(CARELESS_A, gift="save_all"),
     "a5": replace(CARELESS_A, spending=((1, "high"), (49, "low"))),
@@ -209,6 +255,19 @@ NOK_0 = replace(
     to_savings=False,
 )
 EXPERIENCE_MONTH = 56
+# Example 17b's money chaser (FR-33): low spending, no summer job, the part-time job from
+# month 4 asked up to 12 h, then towards 40 h from month 19 and 10 h from month 49, and the
+# full-time job's 37.5 h from month 55 (no target then, so nothing is asked of the
+# part-time job it replaces).
+MONEY_CHASER = replace(
+    REFERENCE,
+    summer_jobs=False,
+    part_time_month=3,
+    spending=((1, "low"),),
+    hours=((4, Decimal(12)), (19, Decimal(40)), (49, Decimal(10)), (55, None)),
+)
+# FR-33 judges a hollow win with each life goal's weights.
+GOALS: tuple[LifeGoal, ...] = ("save_big", "debt_free", "experience")
 
 
 def goal_3(policy: Policy) -> Policy:
@@ -267,6 +326,8 @@ class RunRecord:
     goal_2: bool = False
     goal_reached: bool = False
     wellbeing: int | None = None
+    # The ending wellbeing with each goal's weights (FR-33), from the stored months.
+    wellbeing_by_goal: dict[str, int] = field(default_factory=dict)
     ending: str | None = None
     follow_ups: list[ScheduledFollowUp] = field(default_factory=list)
     regular_events: frozenset[str] = frozenset()
@@ -322,6 +383,57 @@ def _job_wanted(policy: Policy, month: int) -> list[str]:
     return wanted
 
 
+def _weekly(text: str) -> Decimal | None:
+    """The weekly hours at the start of a view text, «37,5 t i uka …»; None if none."""
+    found = WEEKLY_HOURS.match(text)
+    if found is None:
+        return None
+    try:
+        return Decimal(found.group(1).replace(",", "."))
+    except InvalidOperation:
+        return None
+
+
+def _closer(new: Decimal, old: Decimal, wanted: Decimal) -> bool:
+    return abs(new - wanted) < abs(old - wanted)
+
+
+def _hours_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
+    """Story 6.6 as a player does it: say yes to this month's hours offer when it brings
+    next month's hours closer to the target (no to one that doesn't), then ask for more or
+    fewer when the hours the month after next aren't the target. Reads only the job view."""
+    job = getattr(shown, "job", None)
+    if not policy.hours or job is None or job.current is None or job.hours is None:
+        return None
+    now = _weekly(job.current.weekly_text)
+    if now is None:
+        return None
+    offers = [o for o in job.employer_offers if o.kind == "hours" and o.month == month]
+    if "hours_answer" not in done:
+        done.add("hours_answer")
+        offer = next((o for o in offers if o.status == "open" and o.locked_reason is None), None)
+        if offer is not None:
+            wanted = policy.hours_for(month + 1)
+            new = _weekly(offer.terms)
+            if wanted is not None and new is not None:
+                answer = "yes" if _closer(new, now, wanted) else "no"
+                return {"type": "answer_work_offer", "offer": "hours", "answer": answer}
+    if "hours_ask" not in done:
+        done.add("hours_ask")
+        accepted = next((o for o in offers if o.status == "accepted"), None)
+        then = _weekly(accepted.terms) if accepted is not None else now
+        wanted = policy.hours_for(month + 2)
+        if (
+            wanted is not None
+            and then is not None
+            and then != wanted
+            and job.hours.pending_text is None
+            and job.hours.locked_reason is None
+        ):
+            return {"type": "ask_hours", "direction": "more" if wanted > then else "fewer"}
+    return None
+
+
 def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
     """The next thing the policy does in the open month, or None when it is done."""
     if "jobs" not in done:
@@ -330,6 +442,9 @@ def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dic
                 done.add("jobs")
                 return {"type": "take_job", "option": option}
         done.add("jobs")
+    hours = _hours_action(policy, shown, month, done)
+    if hours is not None:
+        return hours
     if "experience" not in done:
         done.add("experience")
         if month == policy.experience_month:
@@ -394,6 +509,8 @@ LOGGED: Mapping[str, str] = {
     "take_option": "option",
     "set_spending_level": "level",
     "gift_choice": "option",
+    "ask_hours": "direction",
+    "answer_work_offer": "answer",
 }
 
 
@@ -520,6 +637,13 @@ def _finish(game: Game, state: BaseModel, record: RunRecord) -> None:
     result = goal_result(state)
     record.goal_reached = result is not None and result.reached
     record.wellbeing = average_from_19(state)
+    config = game.content.configs[game.library.manifest.config]
+    months = [m for m in section(state, WellbeingSection).months if m.month >= AVERAGE_FROM]
+    if months:
+        for goal in GOALS:
+            weights = config.figures.wellbeing_weights.value[goal]
+            scores = [score(m.stress, m.free_time, m.social, weights) for m in months]
+            record.wellbeing_by_goal[goal] = round_half_up(Fraction(sum(scores), len(scores)))
     ending = merged_facts(state, game.kernel)["ending"]
     record.ending = str(ending) if ending is not None else None
     record.follow_ups = list(section(state, FollowUpsSection).items)
@@ -701,6 +825,8 @@ def reference_seed(game: Game) -> int:
 # --- the catalogue ---------------------------------------------------------------------------
 
 SLOTS = (1, 2, 3, 4)
+HOLLOW_WIN = "hollow win (17b)"
+HOLLOW_WIN_KEY = f"{HOLLOW_WIN} (goal 1)"
 
 
 def catalogue(seed: int) -> list[RunSpec]:
@@ -716,7 +842,6 @@ def catalogue(seed: int) -> list[RunSpec]:
             RunSpec(f"careless {name}", GOAL_1, seed, policy),
             RunSpec(f"careless {name}", GOAL_3, seed, goal_3(policy)),
         ]
-    runs.append(RunSpec("careless a2", GOAL_1, seed, CARELESS_A, skipped=A2_MISSING))
     for index, pair in enumerate(RANDOM_PAIR_SEEDS, start=1):
         for side, pair_seed in zip("ab", pair, strict=True):
             policy = replace(REFERENCE, events="random")
@@ -738,9 +863,179 @@ def catalogue(seed: int) -> list[RunSpec]:
     runs += [
         RunSpec("21c", GOAL_1, seed, RUN_21C),
         RunSpec("21c", GOAL_3, seed, goal_3(RUN_21C)),
-        RunSpec("hollow win (17b)", GOAL_1, seed, REFERENCE, skipped=HOURS_MISSING),
+        RunSpec(HOLLOW_WIN, GOAL_1, seed, MONEY_CHASER),
     ]
     return runs
+
+
+# --- example 17b as set test states (worked example 26c and d, FR-33) -------------------------
+
+# How a set run fills each month's free evenings: not at all, with activities at config's
+# effect limits (26c and d), or with the library's best free basic activities (FR-33).
+Fill = Literal["none", "limits", "best_free"]
+FILLS: tuple[Fill, ...] = ("none", "limits", "best_free")
+
+
+@dataclass(frozen=True)
+class SetRun:
+    """A run whose weekly hours are set month by month, not reached through hours offers
+    (Rule Set note of 2026-11-23, #117)."""
+
+    name: str
+    # (from month, weekly hours); no job before the first.
+    hours: tuple[tuple[int, Decimal], ...]
+    spending: SpendingLevel
+    # The summer jobs, cut to the monthly cap (example 17b's boundary runs).
+    summer_jobs: bool
+
+    def hours_in(self, month: int) -> Decimal:
+        weekly = Decimal(0)
+        for start, hours in self.hours:
+            if start <= month:
+                weekly = hours
+        return weekly
+
+
+# Example 17b's money chaser (26c): 12 h from month 4 to 18, 40 h from 19 to 48, 10 h in
+# 49-54 and the full-time job's 37.5 h after, low spending, no summer job.
+MONEY_CHASER_SET = SetRun(
+    "money chaser (26c)",
+    (
+        (4, Decimal(12)),
+        (19, Decimal(40)),
+        (49, Decimal(10)),
+        (55, Decimal("37.5")),
+    ),
+    "low",
+    summer_jobs=False,
+)
+# Example 17b's boundary runs (26d): no job before month 19, the same hours to 60, no
+# full-time job, the summer jobs cut to the cap.
+BOUNDARY_SETS = (
+    SetRun("boundary 25 h", ((19, Decimal(25)),), "normal", summer_jobs=True),
+    SetRun("boundary 26 h", ((19, Decimal(26)),), "normal", summer_jobs=True),
+    SetRun("boundary 25 h, low spending", ((19, Decimal(25)),), "low", summer_jobs=True),
+)
+WEEKS_PER_YEAR = 52
+MONTHS_PER_YEAR = 12
+JULY = 7
+
+
+def _monthly_cap(month: int, config: ConfigVersion) -> int:
+    """Rule 10's monthly cap: the weekly limit × 52 / 12, rounded down."""
+    figures = config.figures
+    limit = (
+        figures.weekly_hours_limit_school.value
+        if month <= GRUNNSKOLE_LAST
+        else figures.weekly_hours_limit.value
+    )
+    return limit * WEEKS_PER_YEAR // MONTHS_PER_YEAR
+
+
+def _summer_julys(config: ConfigVersion) -> frozenset[int]:
+    """The July after each of the summer job's offer months (FR-18)."""
+    offers = [
+        month
+        for row in config.figures.unlock_table.value
+        if row.option == "summer_job"
+        for month in row.offers
+    ]
+    return frozenset(
+        next(m for m in range(offer + 1, offer + 13) if (m - 1) % 12 + 1 == JULY)
+        for offer in offers
+    )
+
+
+def _paid_weekly(run: SetRun, month: int, config: ConfigVersion, julys: frozenset[int]) -> Fraction:
+    """Rule 12's weekly work hours: the month's paid hours, capped (rule 10), × 12 / 52."""
+    twelfths = run.hours_in(month) * WEEKS_PER_YEAR
+    if run.summer_jobs and month in julys:
+        twelfths += MONTHS_PER_YEAR * config.figures.summer_job_hours.value
+    paid = min(twelfths, Decimal(MONTHS_PER_YEAR * _monthly_cap(month, config)))
+    return Fraction(paid) / WEEKS_PER_YEAR
+
+
+def _fillings(
+    fill: Fill, slots: int, config: ConfigVersion, library: LibraryVersion, month: int
+) -> list[tuple[tuple[int, int], ...]]:
+    """The month's possible activities for `fill` on `slots` free evenings."""
+    if fill == "none":
+        return [()]
+    if fill == "limits":
+        each = config.figures.wellbeing_activity_limits.value.each
+        return [((-each, each),) * slots]
+    age = age_in_months(month)
+    free = [
+        (activity.stress, activity.social)
+        for activity in library.activities.values()
+        if activity.availability == "basic"
+        and activity.is_free
+        and not activity.requires_flags
+        and activity.age.from_months <= age <= activity.age.to_months
+    ]
+    return list(combinations(free, min(slots, len(free)))) or [()]
+
+
+def set_wellbeing(
+    run: SetRun, goal: LifeGoal, fill: Fill, config: ConfigVersion, library: LibraryVersion
+) -> int:
+    """The ending wellbeing of `run` with `goal`'s weights: rule 12 month by month from
+    config's start values, with no event and no debt, the free evenings filled by `fill`
+    (each month the filling with the highest score; activities count for their month
+    only, so the usual values don't depend on it)."""
+    figures = config.figures
+    stress, social = figures.wellbeing_start_stress.value, figures.wellbeing_start_social.value
+    weights = figures.wellbeing_weights.value[goal]
+    julys = _summer_julys(config)
+    scores: list[int] = []
+    for month in range(1, LAST_MONTH + 1):
+        weekly = _paid_weekly(run, month, config, julys)
+        school = school_hours(month)
+        slots = evenings(free_time(school, weekly), config)
+        # Rule 12's spending row needs a month that spent above 0, so a wage.
+        spending = run.spending if weekly > 0 else None
+        results: list[Rule12Result] = [
+            rule12(
+                stress=stress,
+                social=social,
+                school=school,
+                inputs=MonthInputs(weekly_hours=weekly, spending=spending, activities=acts),
+                effects=(),
+                weights=weights,
+                changes=figures.wellbeing_changes.value,
+                limits=figures.wellbeing_activity_limits.value,
+            )
+            for acts in _fillings(fill, slots, config, library, month)
+        ]
+        best = max(results, key=lambda result: result.score)
+        stress, social = best.usual_stress, best.usual_social
+        if month >= AVERAGE_FROM:
+            scores.append(best.score)
+    return round_half_up(Fraction(sum(scores), len(scores)))
+
+
+@dataclass(frozen=True)
+class SetResults:
+    """Each set run's ending wellbeing by fill and goal."""
+
+    by_run: Mapping[str, Mapping[Fill, Mapping[LifeGoal, int]]]
+
+    def get(self, run: SetRun, fill: Fill) -> Mapping[LifeGoal, int]:
+        return self.by_run[run.name][fill]
+
+
+def set_results(game: Game) -> SetResults:
+    """The money chaser (26c) and the boundary runs (26d) on the library's config."""
+    config = game.content.configs[game.library.manifest.config]
+    return SetResults(
+        {
+            run.name: {
+                fill: {goal: set_wellbeing(run, goal, fill, config, game.library) for goal in GOALS}
+                for fill in FILLS
+            }
+            for run in (MONEY_CHASER_SET, *BOUNDARY_SETS)
+        }
+    )
 
 
 # --- the gates and reports -------------------------------------------------------------------
@@ -798,17 +1093,38 @@ GOAL_KEYS = (
 
 
 def _goal_records(records: Sequence[RunRecord]) -> list[RunRecord]:
-    """The runs goal reachability reads (`GOAL_KEYS`), and careless a2, skipped."""
-    keys = {*GOAL_KEYS, "careless a2 (goal 1)"}
-    return [r for r in records if r.spec.key in keys]
+    """The runs goal reachability reads (`GOAL_KEYS`)."""
+    return [r for r in records if r.spec.key in GOAL_KEYS]
 
 
 def _kr(amount: int) -> str:
     return f"NOK {amount:,}"
 
 
-def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
+def _hollow_win_stopped(record: RunRecord) -> str | None:
+    """Why the played money chaser isn't a hollow win to judge: it stopped, didn't
+    complete or missed goal 1 (FR-33: a hollow win is a win)."""
+    if record.error is not None:
+        return f"{record.spec.key}: {record.error}"
+    if not record.completed:
+        return f"{record.spec.key}: the life didn't complete"
+    if not record.goal_1:
+        return (
+            f"{record.spec.key}: goal 1 missed (net savings {_kr(record.net_savings)}), "
+            "so it isn't a win"
+        )
+    return None
+
+
+def _goals(values: Mapping[LifeGoal, int] | Mapping[str, int]) -> str:
+    return "/".join(str(values[goal]) for goal in GOALS if goal in values)
+
+
+def run_gates(
+    game: Game, records: Sequence[RunRecord], sets: SetResults | None = None
+) -> list[GateResult]:
     library = game.library
+    sets = sets if sets is not None else set_results(game)
     by_key = {r.spec.key: r for r in records}
     played = [r for r in records if r.played]
     whole = [r for r in played if r.error is None]
@@ -816,10 +1132,7 @@ def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
 
     goal_records = _goal_records(records)
     misses = _goal_misses(by_key)
-    skipped = [r.spec.key for r in goal_records if not r.played]
     detail = "; ".join(misses) if misses else None
-    if skipped:
-        detail = "; ".join([*misses, f"not played: {', '.join(skipped)} ({A2_MISSING})"])
     gates.append(
         make_gate(
             library,
@@ -832,8 +1145,30 @@ def run_gates(game: Game, records: Sequence[RunRecord]) -> list[GateResult]:
         )
     )
 
+    # FR-33: the highest ending wellbeing, with each goal's weights, of the money chaser as
+    # a set state with activities at the limits (26c) and as played; the played run must
+    # complete and reach goal 1, or the gate is stopped.
+    chaser = by_key[HOLLOW_WIN_KEY]
+    bound = sets.get(MONEY_CHASER_SET, "limits")
+    chaser_figures = chaser.wellbeing_by_goal if _hollow_win_stopped(chaser) is None else {}
     gates.append(
-        make_gate(library, "hollow_win", 0, HOLLOW_WIN_MAX, at_most=True, skipped=HOURS_MISSING)
+        make_gate(
+            library,
+            "hollow_win",
+            max([*bound.values(), *chaser_figures.values()]),
+            HOLLOW_WIN_MAX,
+            at_most=True,
+            stopped=_hollow_win_stopped(chaser),
+            detail=(
+                f"goals 1/2/3: {MONEY_CHASER_SET.name} at the activity limits {_goals(bound)}"
+                + (
+                    f"; {HOLLOW_WIN} played {_goals(chaser_figures)}, goal 1 reached, net savings "
+                    f"{_kr(chaser.net_savings)}"
+                    if chaser_figures
+                    else ""
+                )
+            ),
+        )
     )
 
     worst = max(whole, key=lambda r: len(_empty_active_months(r)), default=None)
@@ -982,7 +1317,10 @@ def _goals_text(goal_1: RunRecord, goal_3_run: RunRecord | None) -> str:
     return ", ".join(parts)
 
 
-def run_reports(game: Game, records: Sequence[RunRecord]) -> list[str]:
+def run_reports(
+    game: Game, records: Sequence[RunRecord], sets: SetResults | None = None
+) -> list[str]:
+    sets = sets if sets is not None else set_results(game)
     where = f"library/{game.library.name}"
     by_key = {r.spec.key: r for r in records}
     whole = [r for r in records if r.played and r.error is None]
@@ -1054,11 +1392,34 @@ def run_reports(game: Game, records: Sequence[RunRecord]) -> list[str]:
         f"{where}: run 21c (low spending, the gift kept): "
         f"{_goals_text(by_key['21c (goal 1)'], by_key['21c (goal 3)'])}"
     )
+    chaser = by_key[HOLLOW_WIN_KEY]
+    played = (
+        f"the run stopped: {chaser.error}"
+        if chaser.error is not None
+        else f"{_kr(chaser.net_savings)}, goal 1 {_met(chaser.goal_1)}, ending wellbeing "
+        f"{_goals(chaser.wellbeing_by_goal)}"
+    )
+    parts = [
+        f"{MONEY_CHASER_SET.name} (goals 1/2/3) {_set_text(sets, MONEY_CHASER_SET, all_goals=True)}"
+    ]
+    parts += [f"{run.name} {_set_text(sets, run)}" for run in BOUNDARY_SETS]
     reports.append(
-        f"{where}: worked example 17b's money chaser and boundary runs: not playable yet "
-        f"({HOURS_MISSING})"
+        f"{where}: worked example 17b's money chaser and boundary runs: set states (rule 12 "
+        f"alone, no events), without activities / at the activity limits / with the best free "
+        f"activities: {'; '.join(parts)}; {HOLLOW_WIN} played (hours through hours offers): "
+        f"{played}"
     )
     return reports
+
+
+def _set_text(sets: SetResults, run: SetRun, *, all_goals: bool = False) -> str:
+    """A set run's ending wellbeing without activities, at the limits and with the best
+    free ones: goal 1's weights, or all three goals'."""
+    texts = []
+    for fill in FILLS:
+        values = sets.get(run, fill)
+        texts.append(_goals(values) if all_goals else str(values[GOAL_1]))
+    return " / ".join(texts)
 
 
 def seeded_runs(content: ContentSet, library: LibraryVersion, kernel: Kernel) -> RunResults:
@@ -1077,7 +1438,8 @@ def seeded_runs(content: ContentSet, library: LibraryVersion, kernel: Kernel) ->
         ]
     else:
         records = [play(game, spec) for spec in catalogue(seed)]
-    return RunResults(run_gates(game, records), run_reports(game, records))
+    sets = set_results(game)
+    return RunResults(run_gates(game, records, sets), run_reports(game, records, sets))
 
 
 def library_runs(kernel: Kernel) -> Callable[[ContentSet, LibraryVersion], RunResults]:

@@ -8,9 +8,10 @@ every catalogue run on test-v1, the charges listed in M equal, as a multiset of 
 part, cause, amount), M + 1's charged `out/costs` and `tax/tax` entries. The unexpected
 expense (`out/unexpected`) is left out of the comparison on purpose (FR-24: it is meant to
 surprise), and so are the rows marked `balance` (a debt's current balance, FR-57's card).
-`credit`'s consumer-loan instalment (Story 7.3) books `internal/transfer`, which savings
-cover and the card bill book too, so it stays out of `COMPARED`; `credit`'s own test
-(`test_loan.py`) compares the listed instalment with the one M + 1 books.
+`credit`'s instalments (the family loan's and the consumer loan's, #422 and Story 7.3) book
+`internal/transfer`, which savings cover and the card bill book too, so the pair stays out
+of `COMPARED`; `credit`'s own tests (`test_family.py`, `test_loan.py`) compare each listed
+instalment with the one M + 1 books, and `test_credit_engine.py` the card's balance row.
 
 The month-18 bills and the moped run on the real v1 content (its figures); the costs an
 option starts and stops, the job's note and month 60 run on the engine fixtures, whose
@@ -103,8 +104,10 @@ def test_the_providers_run_in_their_order_with_their_owners() -> None:
         (20, "money", "upcoming_bills"),
         (30, "belongings", "upcoming_moped_costs"),
         (40, "money", "upcoming_everyday_costs"),
-        # Story 7.3: the consumer loan's next instalment.
-        (50, "credit", "upcoming_loan"),
+        # #422: credit's, in the debt step's order, the card's balance row last.
+        (50, "credit", "upcoming_family"),
+        (51, "credit", "upcoming_loan"),
+        (59, "credit", "upcoming_card"),
     ]
 
 

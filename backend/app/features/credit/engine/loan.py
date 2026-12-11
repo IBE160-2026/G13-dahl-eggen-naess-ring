@@ -4,8 +4,9 @@ and 18g, Story 7.3). Pure.
 **One set of rules.** Everything the loan costs is worked out here, and the take action,
 the view, the debt steps and the read-only `GET /api/game/quote` (`credit/api.py`) all call
 it, so the sheet's figures, the refusal and the instalments never disagree (AD-13, #123).
-Every figure is config (`consumer_loan_*`); rates are `Decimal` and every rounding goes
-through rule 2's `round_half_up`, but the cap, which rule 4 rounds down.
+Every figure is config (`consumer_loan_*`, and the cap's `debt_and_loan_multiplier`); rates
+are `Decimal` and every rounding goes through rule 2's `round_half_up`, but the cap, which
+rule 4 rounds down.
 
 - `loan_cap(state, config, facts)` is the one eligibility function. It refuses, in this
   order: `wrong_step` while the start's setup steps are open; `invalid_option` while the
@@ -13,9 +14,10 @@ through rule 2's `round_half_up`, but the cap, which rule 4 rounds down.
   loan can't clear a trigger at the last check); `loan_held` while a loan runs (one at a
   time); `no_steady_wage` without a wage in each of the last three months (rule 8); and
   `loan_cap_too_low` when the cap is below `consumer_loan_min`. Else it gives the cap:
-  `consumer_loan_cap_multiplier` × the 3-month average wage, less the card (and, with
-  Story 7.8, the payment plan; family loans never count), rounded down to
-  `consumer_loan_step` (worked example 13: 3 × 8 452 − 4 000 = 21 356, so 21 000).
+  `debt_and_loan_multiplier` × the 3-month average wage (rule 8's debt line reads the
+  same figure, #433), less the card (and, with Story 7.8, the payment plan; family loans
+  never count), rounded down to `consumer_loan_step` (worked example 13: 3 × 8 452 −
+  4 000 = 21 356, so 21 000).
 - `annuity_payment(amount, term, rate)`: rule 4's `P × r / (1 − (1 + r)^−n)` with `r` the
   yearly rate / 12, rounded. `schedule` runs the loan month by month: each month's
   interest is the balance × `r`, rounded, and the instalment is the payment, or the whole
@@ -221,7 +223,7 @@ def loan_cap(state: BaseModel, config: ConfigVersion, facts: Mapping[str, object
         raise ActionRefused("no_steady_wage")
     figures = config.figures
     wage = Fraction(cast("Fraction | int", facts["average_wage_3m"]))
-    room = figures.consumer_loan_cap_multiplier.value * wage - other_debt(state)
+    room = figures.debt_and_loan_multiplier.value * wage - other_debt(state)
     step = figures.consumer_loan_step.value
     cap = math.floor(room / step) * step
     if cap < figures.consumer_loan_min.value:

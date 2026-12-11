@@ -505,13 +505,15 @@ class ConfigFigures(ContentModel):
     minstefradrag_rate: Figure[Rate]
     minstefradrag_max: Figure[int]
     personfradrag: Figure[int]
-    # Rule 8's crisis (Story 7.5; Rule Set «Crisis cooldown», «Crisis debt floor», «Debt and
-    # loan multiplier»): the months after a crisis month in which no new one starts (month
-    # 60 excepted), the debt trigger's floor in kroner, and the multiplier of the 3-month
-    # average wage for the debt line (Story 7.3's loan cap reuses it).
+    # Rule 8's crisis (Story 7.5; Rule Set «Crisis cooldown», «Crisis debt floor»): the
+    # months after a crisis month in which no new one starts (month 60 excepted) and the
+    # debt trigger's floor in kroner.
     crisis_cooldown_months: Figure[int]
     crisis_debt_floor: Figure[int]
-    debt_wage_multiplier: Figure[int]
+    # Rule Set «Debt and loan multiplier» (#433): one figure, how many times the 3-month
+    # average wage both rule 8's debt line (Story 7.5) and the consumer loan's cap (rule 4,
+    # Story 7.3, before other debt but family loans is taken off) are.
+    debt_and_loan_multiplier: Figure[int]
     # The credit card (rule 5, FR-26, Story 7.1): the limit, fixed for the playthrough
     # (NOK 5,000-10,000), the yearly rate, the minimum's share of the balance and its
     # floor, and the fixed payment's step.
@@ -528,13 +530,12 @@ class ConfigFigures(ContentModel):
     family_help_part_share: Figure[Rate]
     family_loan_months: Figure[int]
     # The consumer loan (rule 4, FR-25, Story 7.3): the yearly rate of its annuity, the terms
-    # in months, the smallest loan and the step amounts are picked in, and how many times
-    # the 3-month average wage the cap is (before other debt but family loans is taken off).
+    # in months, and the smallest loan and the step amounts are picked in. Its cap's
+    # multiplier is `debt_and_loan_multiplier` above.
     consumer_loan_rate: Figure[Rate]
     consumer_loan_terms: Figure[list[int]]
     consumer_loan_min: Figure[int]
     consumer_loan_step: Figure[int]
-    consumer_loan_cap_multiplier: Figure[int]
     income_tax_rate: Figure[Rate]
     trinnskatt_threshold: Figure[int]
     trinnskatt_rate: Figure[Rate]
@@ -788,19 +789,19 @@ class ConfigFigures(ContentModel):
 
     def _crisis_ok(self) -> None:
         """Story 7.5 (rule 8): the cooldown is 0-12 months, the debt floor 0 kr or more, and
-        the wage multiplier 1 or more."""
+        the debt and loan multiplier (rule 8's debt line and rule 4's loan cap) 1 or more."""
         if not 0 <= self.crisis_cooldown_months.value <= 12:
             raise ValueError("crisis_cooldown_months must be 0-12")
         if self.crisis_debt_floor.value < 0:
             raise ValueError("crisis_debt_floor can't be negative")
-        if self.debt_wage_multiplier.value < 1:
-            raise ValueError("debt_wage_multiplier must be 1 or more")
+        if self.debt_and_loan_multiplier.value < 1:
+            raise ValueError("debt_and_loan_multiplier must be 1 or more")
 
     def _loan_ok(self) -> None:
         """Story 7.3: the loan's rate is a share from 0 up to 1, its terms are months in
         rising order with none twice, the smallest loan and the step are above 0 with the
         smallest a whole number of steps (the cap is rounded down to steps, so a cap at the
-        smallest is a loan), and the cap is at least once the average wage (rule 4)."""
+        smallest is a loan). The cap's multiplier is checked with the crisis figures."""
         if not 0 <= self.consumer_loan_rate.value < 1:
             raise ValueError("consumer_loan_rate must be a share from 0 up to 1")
         terms = self.consumer_loan_terms.value
@@ -810,8 +811,6 @@ class ConfigFigures(ContentModel):
             raise ValueError("consumer_loan_min and consumer_loan_step must be above 0")
         if self.consumer_loan_min.value % self.consumer_loan_step.value:
             raise ValueError("consumer_loan_min must be a whole number of consumer_loan_step")
-        if self.consumer_loan_cap_multiplier.value < 1:
-            raise ValueError("consumer_loan_cap_multiplier must be 1 or more")
 
     def _licence_parts_ok(self) -> None:
         """Story 8.2 (FR-28): the moped licence's three parts add up to its price, the

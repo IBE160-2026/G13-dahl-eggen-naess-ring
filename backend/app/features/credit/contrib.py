@@ -29,7 +29,10 @@ bill, the spine's rule 1) and its instalment at order 30 (after the card bill an
 family loan's instalment), the fact `has_consumer_loan` (106, the derived flag), and the
 month summary's row «Avdrag på forbrukslånet» (103). Its quote is the read-only
 `GET /api/game/quote` in `credit/api.py`, which `main.py` mounts. Since Story 9.4 is on
-main, the loan's next instalment is an upcoming cost (order 50, after every cost provider).
+main, the loan's next instalment is an upcoming cost (after every cost provider).
+#422 adds the other upcoming costs (orders 50-59, in the `debt` step's order): the family
+loan's next instalment (50), the consumer loan's (51, moved from 50), and the card as its
+current balance (59, a balance row: FR-57 shows the card, not a forecast of its bill).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -78,7 +81,7 @@ from app.features.credit.engine.loan import (
     has_consumer_loan,
 )
 from app.features.credit.engine.section import CreditSection
-from app.features.credit.engine.upcoming import upcoming_loan
+from app.features.credit.engine.upcoming import upcoming_card, upcoming_family, upcoming_loan
 from app.features.credit.engine.view import (
     CreditPart,
     build_credit,
@@ -117,8 +120,12 @@ LOAN_INSTALMENT_ORDER = 30
 HAS_CONSUMER_LOAN_FACT_ORDER = 106
 LOAN_INSTALMENT_ROW_ORDER = 103
 
-# Story 9.4's upcoming costs: the loan's next instalment, after every cost provider.
-UPCOMING_LOAN_ORDER = 50
+# Story 9.4's upcoming costs (#422), after every cost provider and in the `debt` step's
+# order: the family loan's instalment (20 there), the consumer loan's (30), then the card's
+# balance row, which comes after the charges.
+UPCOMING_FAMILY_ORDER = 50
+UPCOMING_LOAN_ORDER = 51
+UPCOMING_CARD_ORDER = 59
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -147,7 +154,9 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_month_step("debt", LOAN_INSTALMENT_ORDER, apply_loan_instalment)
     builder.add_fact("has_consumer_loan", HAS_CONSUMER_LOAN_FACT_ORDER, has_consumer_loan)
     builder.add_row(HUB_SUMMARY, LOAN_INSTALMENT_ROW_ORDER, build_loan_instalment_row)
+    builder.add_upcoming_costs(UPCOMING_FAMILY_ORDER, upcoming_family)
     builder.add_upcoming_costs(UPCOMING_LOAN_ORDER, upcoming_loan)
+    builder.add_upcoming_costs(UPCOMING_CARD_ORDER, upcoming_card)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
         "card_minimum_missed_months", MISSED_MONTHS_FACT_ORDER, card_minimum_missed_months

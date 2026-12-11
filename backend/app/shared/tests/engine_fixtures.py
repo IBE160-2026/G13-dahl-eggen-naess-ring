@@ -1147,10 +1147,11 @@ WORK_VALUES: dict[str, Any] = {
     "minstefradrag_rate": "0.46",
     "minstefradrag_max": 95700,
     "personfradrag": 114540,
-    # Rule 8's crisis (Story 7.5), as in config v1.
+    # Rule 8's crisis (Story 7.5), as in config v1, and the one multiplier rule 8's debt
+    # line and the consumer loan's cap share (Rule Set «Debt and loan multiplier», #433).
     "crisis_cooldown_months": 2,
     "crisis_debt_floor": 5000,
-    "debt_wage_multiplier": 3,
+    "debt_and_loan_multiplier": 3,
     # Hours offers and extra shifts (Story 6.6).
     "hours_offer_step": "2",
     "hours_floor": "4",
@@ -1180,7 +1181,6 @@ WORK_VALUES: dict[str, Any] = {
     "consumer_loan_terms": [12, 24, 36],
     "consumer_loan_min": 5000,
     "consumer_loan_step": 1000,
-    "consumer_loan_cap_multiplier": 3,
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",

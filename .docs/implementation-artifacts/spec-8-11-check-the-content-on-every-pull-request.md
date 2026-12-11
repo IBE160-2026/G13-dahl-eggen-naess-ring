@@ -13,7 +13,7 @@ deferred:
   - summary: >-
       The hollow-win run, worked example 17b's boundary runs and careless run a2 are SKIP until Story 6.6 brings set weekly hours, and the careful crisis policy waits for Story 7.7; a SKIP never passes, so a frozen v1 fails the check until then.
     evidence: |-
-      seeded_runs.py marks these runs `skipped` (HOURS_MISSING, A2_MISSING) and `hollow_win` is a non-waivable `minimum` gate. Nothing in Stories 6.6 or 7.7 says to wire them in. Settled when 6.6 adds the hours action (play the runs, drop `skipped`) and 7.7 adds a crisis policy, before the content freeze (10.3). Needs a GitHub issue (main session).
+      seeded_runs.py marks these runs `skipped` (HOURS_MISSING, A2_MISSING) and `hollow_win` is a non-waivable `minimum` gate. Nothing in Stories 6.6 or 7.7 says to wire them in. Settled when 6.6 adds the hours action (play the runs, drop `skipped`) and 7.7 adds a crisis policy, before the content freeze (10.3). Needs a GitHub issue (main session). Issue #406. The 6.6 half was resolved 2026-12-11 on `fiks/kreditt-kommende-og-innholdssjekk`: the money chaser and careless a2 ask for hours through `ask_hours` and `answer_work_offer` and play to the end, worked example 26c and 17b's boundary runs (25 h, 26 h) are set test states (`set_wellbeing`, rule 12 alone), and no run is skipped. `hollow_win` takes the highest over goals 1-3 of 26c and the played money chaser, which must complete and reach goal 1 (review of PR #439). The crisis policy and rule 8's crisis-per-trigger gate still wait for 7.7.
     location: >-
       backend/app/seeded_runs.py catalogue(), run_gates() hollow_win
     severity: medium
