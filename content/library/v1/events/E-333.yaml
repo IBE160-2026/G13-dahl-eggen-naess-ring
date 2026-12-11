@@ -6,18 +6,18 @@ version: 1
 type: regular
 title: Hytteturen
 text: >-
-  Emma har bestilt plass på en hytte i fjellet. Nå er det tid for turen dere har spart
-  til.
+  Emma har bestilt plass på en hytte i fjellet. Nå er det tid for turen dere har
+  planlagt.
 mechanisms: [saving_and_bsu, everyday_spending]
 age: {from: 18y3m, to: 19y11m}
-requires_flags: [saving_for_cabin_trip]
+requires_flags: [cabin_trip_planned]
 sender:
   id: emma
   text: Hytta er bestilt! Er du fortsatt med?
 boomerang:
   pair: cabin_trip
   role: follow_up
-teaching_point: Når du har spart til noe på forhånd, kan du kose deg uten å tenke på regningen.
+teaching_point: En utgift du vet om på forhånd, er lettere å ha råd til.
 lk20: [SAF01-05]
 source:
   - param: price_cabin_trip
@@ -26,7 +26,7 @@ options:
     effects:
       - {kind: money, amount: -445, card_payable: true}
       - kind: flag_clear
-        flag: saving_for_cabin_trip
+        flag: cabin_trip_planned
         text: Hytteturen er betalt.
     stress: -5
     social: 8
@@ -35,7 +35,7 @@ options:
   - text: Foreslå en gratis dagstur i stedet
     effects:
       - kind: flag_clear
-        flag: saving_for_cabin_trip
+        flag: cabin_trip_planned
         text: Dere tok en dagstur i stedet.
     stress: -1
     social: 2

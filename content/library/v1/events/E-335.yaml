@@ -18,6 +18,8 @@ source:
     seen: 2026-12-11
 options:
   - text: Spleise på høyttaleren
+    # Paid to Jonas (as a Vipps between friends), not to a shop: not card-payable, as
+    # lending to Jonas in E-006 isn't.
     effects:
       - {kind: money, amount: -150}
     stress: 0

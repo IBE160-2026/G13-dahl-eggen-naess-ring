@@ -4,5 +4,5 @@ id: M-260
 version: 1
 kind: info
 sender: family
-text: "Gratulerer med 18-årsdagen, {nickname}! Husk at du betaler mobilregningen selv fra nå."
+text: "Nå som du er 18, betaler du mobilregningen selv, {nickname}. Husk å ha penger på kontoen når den kommer."
 arrival: {type: drawn, age: {from: 18y0m, to: 18y2m}, once: true}

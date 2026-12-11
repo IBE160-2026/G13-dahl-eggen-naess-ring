@@ -60,7 +60,7 @@ Cites: FR-17, FR-19, FR-46b, FR-46c, FR-54, FR-55, NFR-4, NFR-8; AD-7, AD-13, AD
 
 - `content/library/v1/events/E-320.yaml`-`E-335.yaml` -- the new events (one file each).
 - `content/library/v1/messages/M-260.yaml`-`M-262.yaml` -- drawn info messages at 18 (`arrival: {type: drawn, age, once: true}`); M-261 requires `has_job`, M-262 is blocked by `has_car_licence`.
-- `content/library/v1/lists.yaml` -- `flags:` block «Story 8.9» after `phone_used`: `pay_later_clothes`, `selling_speaker`, `saving_for_cabin_trip`.
+- `content/library/v1/lists.yaml` -- `flags:` block «Story 8.9» after `phone_used`: `pay_later_clothes`, `selling_speaker`, `cabin_trip_planned`.
 - `backend/app/shared/content/check.py` -- read only: `_effect_rule_errors` (free option, source), `_amount_errors` (a regular event with a citation is exempt from the param-value rule), `_text_errors` (AMOUNT, YEAR, MONTH regexes), `_boomerang_errors`, `_follow_up_reach_errors`.
 - `backend/app/shared/content/check_runner.py` -- read only: `_drawable_in_year` (no required flags, `covers_year`), `mechanism_gate`.
 - `backend/app/seeded_runs.py` -- read only: REFERENCE takes the first free unlocked option of an event (`_event_option`), so option order decides which pair a reference run opens.
@@ -113,7 +113,7 @@ Cites: FR-17, FR-19, FR-46b, FR-46c, FR-54, FR-55, NFR-4, NFR-8; AD-7, AD-13, AD
   - `[low]` `[patch]` (edge) Message `to` unchecked — same fix as above.
   - `[medium]` `[patch]` (edge) M-262 after the car licence — same fix as the blind row.
   - `[low]` `[patch]` (edge) M-261 with no job — same fix as the blind row.
-  - `[false]` `[reject]` (edge) M-260/E-329 text says 18 while config could differ — `own_bills_age` is a settled Rule Set value (14), not tuning; a text tied to it would need a placeholder the list doesn't have.
+  - `[false]` `[reject]` (edge) M-260/E-329 text says 18 while config could differ — `own_bills_age` is 18 in `figures.yaml` (rule 14), a settled value, not tuning; a text tied to it would need a placeholder the list doesn't have.
   - `[false]` `[reject]` (edge) E-329's cost runs to the end — same refutation as the blind row.
   - `[low]` `[reject]` (intent) Invitations: none of the story's own; AC met by the 15 existing invitations at 18 — deliberate and in the spec's Never (ceiling of 20 shared with 8.6-8.10).
   - `[false]` `[reject]` (intent) Tips' «general, never personal advice» untested — text quality is for the group's approval (NFR-8), not code; «no game effect» holds by the schema.
@@ -123,13 +123,27 @@ Cites: FR-17, FR-19, FR-46b, FR-46c, FR-54, FR-55, NFR-4, NFR-8; AD-7, AD-13, AD
   - `[false]` `[reject]` (intent) R4: no player surface exercised — content-only slice; the events show through the existing event screen and its tests.
   - `[low]` `[reject]` (intent) Flag rows of the matrix and LK20 validity rest on existing engine and check code — `event_eligible` and the check's LK20 list are tested by their own stories.
 
+### 2026-12-11 — /code-review (D4, PR #443)
+- verdicts: 10 findings, all patched
+- findings:
+  - `[medium]` `[patch]` E-323's late option promised a delay but charged at once — the deadline is now «om noen dager», inside the event's month, and the option reads «Betale noen dager for sent, med purregebyr»; a later event for the fee was weighed and left out, since a flagged regular event isn't sure to be drawn and the debt could go unpaid.
+  - `[low]` `[patch]` E-328 «Spare pengene» put the money on the current account — now «Sette pengene på kontoen» (no savings effect exists).
+  - `[low]` `[patch]` M-260 congratulated at 18y2m — the birthday wording is gone.
+  - `[low]` `[patch]` E-332/E-333 said «spare til turen» with nothing set aside — reworded to planning the trip, with a tip to set money aside; the flag is now `cabin_trip_planned`.
+  - `[low]` `[patch]` `_picked_by_reference` used `next()` with no default — `next(..., None)` and an assert naming the event.
+  - `[low]` `[patch]` E-327 lacked `family_help` in `mechanisms` — added, as E-004.
+  - `[low]` `[patch]` E-323's citation — «NOK 37.50, rounded to 38 (rule 2)».
+  - `[low]` `[patch]` This spec said 0.42 and «Rule Set value (14)» — 0.47, and `own_bills_age` is 18 (rule 14).
+  - `[low]` `[patch]` E-335's 150 not card-payable — kept, with a comment: it's paid to Jonas, not a shop (as E-006).
+  - `[low]` `[patch]` E-320's text threatened a 50 % deduction that never comes — the text now says the card must be in place before the next pay; the teaching point keeps the general rule.
+
 ## Design Notes
 
 **The events (all drafts).** Year-covering, flag-free openers and standalone events (8): E-322 «Kjøp nå, betal senere» (opener `pay_later`), E-324 «Lånereklame på mobilen», E-328 «Gave fra bestemor», E-329 «Mer data på mobilen», E-330 «Ting du ikke bruker» (opener `selling_speaker`), E-332 «Hyttetur med Emma» (opener `cabin_trip`), E-334 «Første kjøretime» (blocks `has_car_licence`), E-335 «Amir fyller 18». Flagged: E-320 «Skattekortet mangler» and E-321 «Travelt på jobben» (`has_job`; E-321 gives Story 6.6's `extra_shifts`), E-325 «Billetten med ett trykk» (`has_card`), E-327 «Hjelmen falt i bakken» (`owns_moped`, with «Spør mamma om hjelp»). Follow-ups: E-323 «Regningen for klærne», E-331 «En kjøper har svart», E-333 «Hytteturen». E-326 «Russedressen» is 18y8m-19y3m: in the game's calendar (Rule Set worked example 7) year 4 is Vg2 until month 42 and Vg3 from month 44, so russetiden is the spring of year 5 and the dress is ordered in Vg3 before it; it doesn't cover a year. E-327 is tagged `unexpected_expenses` as a mechanism (a sudden cost), not an unexpected-expense item, and its «Spør mamma om hjelp» is the same family option as E-004's.
 
 **Mechanisms from 18.** wages_and_hours (E-320, E-321), tax (E-320), saving_and_bsu (E-328, E-332, E-333), consumer_loans (E-322-E-324), credit_card (E-325), moped_and_licences (E-327, E-334). The before-18 sides of wages, tax, saving and the moped are Stories 8.6-8.8's.
 
-**Free options and follow-ups.** A follow-up is a regular event, so it needs a free option too; a pure bill can't be a follow-up honestly. The pairs are written so the follow-up has a real free way: return the clothes, since the shop has a long return window (E-323), take the ad down (E-331), a free day trip instead (E-333). E-323 also has the late way, paying after the deadline with the 2026 purregebyr (NOK 38, so NOK 548). A follow-up comes at least 2 months after its opener (the schema's delay floor), longer than a real 30-day invoice; the text speaks of a deadline that is «snart ute» rather than naming one. In each opener the flag-setting option is free and comes before the other free options, so the seeded reference runs, which take the first free option, meet the follow-ups (`follow_ups_per_run` 0.14 → 0.42).
+**Free options and follow-ups.** A follow-up is a regular event, so it needs a free option too; a pure bill can't be a follow-up honestly. The pairs are written so the follow-up has a real free way: return the clothes, since the shop has a long return window (E-323), take the ad down (E-331), a free day trip instead (E-333). E-323 also has the late way, paying after the deadline with the 2026 purregebyr (NOK 38, so NOK 548). A follow-up comes at least 2 months after its opener (the schema's delay floor), longer than a real 30-day invoice; the text speaks of a deadline that is «snart ute» rather than naming one. In each opener the flag-setting option is free and comes before the other free options, so the seeded reference runs, which take the first free option, meet the follow-ups (`follow_ups_per_run` 0.14 → 0.47).
 
 **Prices.** Figures already in config v1 where one fits (`price_shopping_trip` 510 for the clothes, `price_arena_concert` 750 for the ticket and the gift, `price_cabin_trip` 445, `cost_mobile`). New prices are dated citations in `source` (seen 2026-12-11): russedress NOK 1,999 new and 600 used (finn.no), a full-face helmet NOK 1,209 (godpris.no), a driving lesson NOK 790 (a driving school in Oslo; klikk.no NOK 500-800), a used speaker NOK 450 (finn.no), the purregebyr NOK 38 (Finanstilsynet, inkassosats NOK 750 from 2026), and NOK 150 more a month for a dearer youth plan (the research behind `cost_mobile`). Citations rather than new config figures, because a figure needs `ConfigFigures` in `shared/engine/content_model.py` and both configs (Pakke C's rules keep this story in content); the PRD addendum allows «a citation for any other figure». The group may move them into `figures.yaml` at the freeze (#249).
 

@@ -4,8 +4,8 @@ version: 1
 type: regular
 title: Skattekortet mangler
 text: >-
-  Sjefen sier at de ikke finner skattekortet ditt for i år. Uten skattekort må de
-  trekke halvparten av lønna i skatt.
+  Sjefen sier at de ikke finner skattekortet ditt for i år, og at det må være på plass
+  før neste lønning.
 mechanisms: [tax, wages_and_hours]
 age: {from: 18y0m, to: 18y11m}
 requires_flags: [has_job]

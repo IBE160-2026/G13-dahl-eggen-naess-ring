@@ -7,7 +7,7 @@ title: Hjelmen falt i bakken
 text: >-
   Mopedhjelmen din falt i asfalten og fikk en sprekk i skallet. En sprukket hjelm
   beskytter ikke like godt.
-mechanisms: [moped_and_licences, unexpected_expenses]
+mechanisms: [moped_and_licences, unexpected_expenses, family_help]
 age: {from: 18y0m, to: 18y11m}
 requires_flags: [owns_moped]
 teaching_point: Det koster mer å eie en moped enn det mopeden kostet å kjøpe.

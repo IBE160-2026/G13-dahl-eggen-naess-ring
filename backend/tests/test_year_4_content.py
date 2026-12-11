@@ -34,9 +34,16 @@ def _picked_by_reference(event: Event) -> Option:
     """The option the seeded reference runs take (`seeded_runs._event_option`): the first
     whose shown amount is 0, so no money in or out at the pick and none a month."""
     typed = [(o, o.typed_effects or []) for o in event.options]
-    return next(
-        o for o, effects in typed if all(e.money() == 0 and e.monthly_cost() == 0 for e in effects)
+    picked = next(
+        (
+            o
+            for o, effects in typed
+            if all(e.money() == 0 and e.monthly_cost() == 0 for e in effects)
+        ),
+        None,
     )
+    assert picked is not None, f"{event.id}: no option the reference runs would take"
+    return picked
 
 
 def test_year_4_has_eight_flag_free_events_that_cover_the_year() -> None:
