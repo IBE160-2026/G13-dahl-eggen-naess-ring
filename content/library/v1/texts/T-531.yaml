@@ -1,0 +1,7 @@
+# The card warning's heading when the payment choice asked for less than the whole bill (FR-31, worked example 7b). (Story 7.6.) A draft the group may polish.
+id: T-531
+version: 1
+kind: credit
+key: warning.chose
+placeholders: []
+text: "Du valgte å betale en del av kortregningen"
