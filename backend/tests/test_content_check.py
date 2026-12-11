@@ -371,7 +371,12 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
             "A-006": ("sport", "19y11m", 349, True, -4, 1, "Treningssenter, én måned"),
             "A-007": ("sport", "19y11m", 142, True, -3, 3, "Fotballtrening i idrettslaget"),
         }
-        assert [id for id, a in library.activities.items() if a.is_general and a.is_free] == [
+        basic_free = [
+            id
+            for id, a in library.activities.items()
+            if a.availability == "basic" and a.is_general and a.is_free
+        ]
+        assert basic_free == [
             "A-001",
             "A-002",
             "A-003",

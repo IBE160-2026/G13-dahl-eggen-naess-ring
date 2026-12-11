@@ -84,7 +84,7 @@ deferred: []
 - [x] `features/work/**` -- step, availability, records, view fields, summary row, contrib; `test_live.py` for every matrix row.
 - [x] money, life, explain, phone views -- copy, tile, activity cause text, invitation rows.
 - [x] content v1 -- A-008–A-022, the 15 messages.
-- [ ] goldens.
+- [x] goldens.
 - [ ] frontend -- tile, invitation thread, Hjem notes, ending list, plan lines; Vitest.
 - [ ] PR #379 review fixes (coordinator, 2026-12-10): (1) `plan_view.py` `build_plan`: «Aktivitetene koster» sums only what the after-plan copy pays (the `applied` costs in `vctx.after_plan`'s plan, the same evening-order payment loop), and an evening the copy drops gets `warning`; (2) `frontend/src/shared/api/messages.ts` `repeatedMessage`: «Planen er fylt ut.» only when `free` is 0 after the repeat, else a neutral lead («Aktivitetene fra forrige måned er lagt inn.»); (3) `frontend/src/app/(start)/plan/Plan.tsx`: the sheet counts as open only while its evening's `activity` is null (a newer view that filled it closes it); (4) `backend/app/shared/content/check.py` `_activity_errors`: an activity's `price` must name an `int` figure whose name starts with `price_`. Each with a test.
 - [ ] docs -- spine (AD-4, AD-16, AD-21 notes), EXPERIENCE, epics «As built», `epic-6-context.md`, `deferred-work.md`, `sprint-status.yaml` (`review`).

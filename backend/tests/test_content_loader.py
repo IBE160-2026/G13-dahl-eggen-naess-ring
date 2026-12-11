@@ -1695,7 +1695,7 @@ def _invitation_message(id: str, activity: str, **arrival: Any) -> dict[str, Any
         "id": id,
         "version": 1,
         "kind": "invitation",
-        "sender": "ida",
+        "sender": "emma",
         "text": "Kino?",
         "activity": activity,
         "arrival": {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": False}
@@ -1733,7 +1733,7 @@ def test_an_invitations_ages_and_flags_fit_its_activity(tree: Tree) -> None:
     tree.library["activities"]["A-008"] = _invitation_activity(
         "A-008",
         age={"from": "18y0m", "to": "19y11m"},
-        requires_flags=["borrows_car"],
+        requires_flags=["lent_money"],
         blocks_flags=["owns_moped"],
     )
     tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
@@ -1741,7 +1741,7 @@ def test_an_invitations_ages_and_flags_fit_its_activity(tree: Tree) -> None:
         "library/v1/messages: M-030: activity 'A-008': the message's age range "
         "15y0m-19y11m isn't inside the activity's 18y0m-19y11m",
         "library/v1/messages: M-030: activity 'A-008': arrival.requires_flags must include "
-        "the activity's (borrows_car)",
+        "the activity's (lent_money)",
         "library/v1/messages: M-030: activity 'A-008': arrival.blocks_flags must include "
         "the activity's (owns_moped)",
     ]
