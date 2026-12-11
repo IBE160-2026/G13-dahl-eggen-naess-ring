@@ -2192,6 +2192,7 @@ So that I can fix it first (FR-32a, FR-49).
 
 **Slice:** `credit`
 **Extension points:** selection proposers (the card warning, which makes a quiet month active)
+**As built (2026-12-11):** the kind `card_warning` is first in `EVENT_ORDER` and its action is `answer_card_warning`. The warning has no event item: its words are `credit` texts (see the PRD addendum's card-warning schema). The options built are paying the whole balance, turning card use off and doing nothing; asking family, extra shifts and selling join with Stories 7.4, 6.6 and 8.3.
 
 As a player who didn't pay the whole card bill,
 I want a clear warning about what it costs,
@@ -2346,7 +2347,7 @@ So that I learn what owning something costs over time (FR-29, FR-23).
 **Tier:** Can be cut (gift mopeds, FR-29)
 
 **Slice:** `belongings`
-**Extension points:** effect handlers (a moped given in a message); selection proposers (the gift offer)
+**Extension points:** effect handlers (a moped given in a message); selection proposers (the gift offer) (2026-12-11, spec 8.4: neither is used; the gift offer is the selection step's drawn offer through `phone`'s drawn proposer, and taking it is the action `take_gift_moped`)
 
 As a player with the moped licence,
 I want the chance of getting a used moped from my family,
@@ -2361,6 +2362,8 @@ So that luck is part of life, stated as a fact (FR-29, FR-55).
 **Given** I take the gift
 **When** it applies
 **Then** I own a used moped with its resale value starting at the used price, and every rule in Story 8.3 applies to it
+
+(Changed 2026-12-11, spec 8.4: the gift is not an effect handler and `belongings` registers no proposer. The offer M-081 is a generic drawn offer in the kernel's selection step (arrival `drawn_offer`, chance `gift_moped_chance` per in-game year, one stored draw per year), which `phone`'s drawn proposer proposes, because AD-8 lets only the step decide what arrives. Taking it is `belongings`' own action `take_gift_moped`, as 8.3 buys with its own action: a choice record of kind `option` on `moped` with option 2 and no money, so the ending and «Hvorfor?» name it «Egen moped» and count its running costs. It is taken in the thread, not on a result screen, so it needs no `result_line()`.)
 
 ### Story 8.5: Get the car licence and borrow the car
 

@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from app.features.credit.engine.section import Card, CardPayment, CreditSection
+from app.features.credit.engine.section import Card, CardBill, CardPayment, CreditSection
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
 from app.features.work.engine.section import Job, WageRecord, WorkSection
@@ -28,7 +28,7 @@ from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
-from app.shared.engine.content_model import ContentSet, EffectRef
+from app.shared.engine.content_model import ContentSet, EffectRef, LibraryVersion
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
@@ -37,7 +37,13 @@ from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import Balance, LedgerSection, open_month
 from app.shared.engine.pipeline import apply, check_sections
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import open_event
+from app.shared.engine.selection import (
+    ArrivedMessage,
+    MessagesSection,
+    SelectionSection,
+    StoredItem,
+    open_event,
+)
 from app.shared.engine.state import (
     STATE_SCHEMA,
     UPGRADES,
@@ -50,6 +56,7 @@ from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
     config,
     content_set,
+    gift_moped_message,
     offer_message,
     open_option,
     with_event,
@@ -181,6 +188,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     # selling it.
     "buy_moped": ([LOOK, SAVE_ALL], BUY_USED),
     "sell_moped": ([LOOK, SAVE_ALL, BUY_USED], {"type": "sell_moped"}),
+    # Story 8.4: the gift moped in month 13, with its offer M-081 arrived that month.
+    "take_gift_moped": ([LOOK, SAVE_ALL], {"type": "take_gift_moped"}),
     # Story 6.1: the month plan's actions: place, remove the one placed, and repeat last
     # month's in the next month.
     "place_activity": ([LOOK, PC], PLACE_CAFE),
@@ -195,6 +204,7 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "set_card_payment": ([LOOK, PC], {"type": "set_card_payment", "payment": {"mode": "minimum"}}),
     "pay_card": ([LOOK, PC], {"type": "pay_card", "amount": 100}),
     "set_card_use": ([LOOK, PC], {"type": "set_card_use", "on": True}),
+    "answer_card_warning": ([LOOK, PC], {"type": "answer_card_warning", "option": "pay_full"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -206,11 +216,26 @@ PREPARED_BEFORE = {"stop_cost": "E-001"}
 PREPARED_MONTH = {"stop_cost": 2, "take_option": 37, "repeat_plan": 2}
 # The open month moved on before the earlier actions: the part-time job opens in month 3
 # (FR-18, Story 6.3).
-PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3, "buy_moped": 13, "sell_moped": 13}
+PREPARED_MONTH_BEFORE = {
+    "take_job": 3,
+    "quit_job": 3,
+    "buy_moped": 13,
+    "sell_moped": 13,
+    "take_gift_moped": 13,
+}
 # The content a member needs beyond the fixtures': an open option to take (Story 5.4), and
 # the moped's item with no condition, so no licence is needed (Story 8.3).
 LOAN = open_option("consumer_loan", "one_at_a_time", held_flag="has_consumer_loan")
 MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
+
+
+def _with_gift_offer(library: LibraryVersion) -> LibraryVersion:
+    """The library with the gift moped's offer M-081 (Story 8.4)."""
+    return library.model_copy(
+        update={"messages": {**library.messages, "M-081": gift_moped_message()}}
+    )
+
+
 PREPARED_CONTENT = {
     "take_option": lambda: ContentSet(
         configs={"v1": config()},
@@ -224,8 +249,21 @@ PREPARED_CONTENT = {
         configs={"v1": config()},
         libraries={"v1": fixture_library(options={"moped": MOPED})},
     ),
+    # Story 8.4: the moped's item and the gift's offer.
+    "take_gift_moped": lambda: ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": _with_gift_offer(fixture_library(options={"moped": MOPED}))},
+    ),
 }
 EVENT_FIRST = {"type": "event_choice", "option": 0}
+
+
+def _gift_arrived(state: BaseModel) -> BaseModel:
+    """The gift moped's offer M-081 arrived in the open month (Story 8.4)."""
+    month = section(state, GameCore).current_month
+    stored = section(state, MessagesSection)
+    arrived = ArrivedMessage(id="M-081", version=1, month=month)
+    return with_section(state, stored.model_copy(update={"arrived": [*stored.arrived, arrived]}))
 
 
 def _card_month(state: BaseModel, *, card: bool) -> BaseModel:
@@ -245,12 +283,31 @@ def _card_month(state: BaseModel, *, card: bool) -> BaseModel:
     return state
 
 
+def _warning_month(state: BaseModel) -> BaseModel:
+    """`_card_month` with the card taken in month 36 on the minimum, month 37's bill not
+    paid in full and its card warning the open month's event (Story 7.6)."""
+    state = _card_month(state, card=True)
+    credit = section(state, CreditSection)
+    assert credit.card is not None
+    card = credit.card.model_copy(
+        update={"taken_month": 36, "payment": CardPayment(mode="minimum")}
+    )
+    bill = CardBill(
+        month=37, balance=1000, interest=19, minimum=300, due=300, paid=300, missed=False
+    )
+    state = with_section(state, CreditSection(card=card, bills=(bill,)))
+    warning = StoredItem(id="card_warning", version=1)
+    return with_section(state, SelectionSection(month=37, event=warning))
+
+
 # The state a member needs after the earlier actions (Story 7.1).
 PREPARED_STATE = {
     "take_card": lambda state: _card_month(state, card=False),
     "set_card_payment": lambda state: _card_month(state, card=True),
     "pay_card": lambda state: _card_month(state, card=True),
     "set_card_use": lambda state: _card_month(state, card=True),
+    "answer_card_warning": _warning_month,
+    "take_gift_moped": _gift_arrived,
 }
 
 

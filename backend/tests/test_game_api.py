@@ -33,6 +33,7 @@ from app.shared.persistence.game import StartOverride, run_game_request
 from tests.conftest import SqlRunner
 from tests.content_fixtures import EFFECTS, Tree
 from tests.helpers import (
+    add_arrived,
     avatar_body,
     bsu_deposit_body,
     bsu_withdraw_body,
@@ -51,6 +52,7 @@ from tests.helpers import (
     spending_level_body,
     start_body,
     stop_cost_body,
+    take_gift_moped_body,
     take_job_body,
     take_option_body,
     transfer_body,
@@ -1708,6 +1710,13 @@ def _valid_sell_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return sell_moped_body(bought["playthrough_id"], month=13)
 
 
+def _valid_take_gift_moped(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 8.4: the gift moped in month 13, its offer M-081 put among the arrivals."""
+    state = _month_13_with_money(client, sql)
+    add_arrived(sql, state["playthrough_id"], "M-081", 13)
+    return take_gift_moped_body(state["playthrough_id"], month=13)
+
+
 def _valid_end_early(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     """A life past the gift (Story 4.6: end early is refused during setup)."""
     gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
@@ -1756,6 +1765,26 @@ def _valid_set_card_use(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(state["playthrough_id"], {"type": "set_card_use", "on": True}, 37)
 
 
+def _valid_answer_card_warning(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.6: the card owes 3 000 kr (stored by hand) on «det minste», so month 38's
+    bill isn't paid in full and brings the card warning; «Ikke gjør noe nå» answers it."""
+    state = _with_card(client, sql)
+    owed = {"amount": 3000, "parts": {"system:spending": 3000}}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(jsonb_set(state, '{ledger,card}', "
+        "CAST(:owed AS jsonb)), '{credit,card,payment}', CAST(:payment AS jsonb)) "
+        "WHERE id = :id",
+        owed=json.dumps(owed),
+        payment=json.dumps({"mode": "minimum", "amount": None}),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    warned = _play_to(client, state, 38)
+    assert warned["pending"] == "event"
+    assert warned["credit"]["card"]["warning"] is not None
+    action = {"type": "answer_card_warning", "option": "nothing"}
+    return plan_body(warned["playthrough_id"], action, 38)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1797,6 +1826,7 @@ VALID_ACTIONS = {
     "take_option": _valid_take_option,
     "buy_moped": _valid_buy_moped,
     "sell_moped": _valid_sell_moped,
+    "take_gift_moped": _valid_take_gift_moped,
     "end_early": _valid_end_early,
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,
@@ -1805,6 +1835,7 @@ VALID_ACTIONS = {
     "set_card_payment": _valid_set_card_payment,
     "pay_card": _valid_pay_card,
     "set_card_use": _valid_set_card_use,
+    "answer_card_warning": _valid_answer_card_warning,
 }
 
 

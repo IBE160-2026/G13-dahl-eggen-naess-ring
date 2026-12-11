@@ -36,6 +36,7 @@ from app.shared.tests.engine_fixtures import (
     FOLLOW_UP_PAIR,
     config,
     drawn,
+    gift_moped_message,
     library,
     offer_message,
 )
@@ -225,6 +226,14 @@ def test_an_invitation_is_proposed_as_a_drawn_invitation_candidate() -> None:
     (invited,) = [c for c in candidates if c.id == "M-030"]
     assert (invited.category, invited.drawn, invited.version) == ("invitation", True, 1)
     assert {c.category for c in candidates if c.id != "M-030"} == {"info"}
+
+
+def test_a_drawn_offer_is_proposed_as_a_drawn_offer_candidate() -> None:
+    """Story 8.4: M-081 (arrival `drawn_offer`) is a drawn candidate of category `offer`;
+    the selection step decides with its year draw whether it comes."""
+    candidates = propose_drawn_messages(_state(), _ctx(offers=(gift_moped_message(),)), 5)
+    (gift,) = [c for c in candidates if c.id == "M-081"]
+    assert (gift.category, gift.drawn, gift.version, gift.params) == ("offer", True, 1, {})
 
 
 # --- the offers (Story 5.3) ---------------------------------------------------------------------

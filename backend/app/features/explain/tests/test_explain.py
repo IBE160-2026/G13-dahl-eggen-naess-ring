@@ -893,6 +893,17 @@ def test_the_owned_moped_shows_d8_and_its_running_costs_d9_on_the_bank() -> None
     assert not {"D8", "D9"} & set(_ids(_disclosures(other)))
 
 
+def test_a_gift_mopeds_running_costs_show_d9_too() -> None:
+    """Story 8.4: a gift moped's record is option 2 on `moped`; its insurance and fuel, booked
+    under its cause from the next month, show D9 like a bought moped's."""
+    owner = _disclosure_kernel(owns_moped=True)
+    state, seq = _moped(_at(_started(), 16), 16, 2)
+    charged = ledger.pay(
+        _at(state, 17), 250, cause=choice_cause(seq), flow_class="out", part="costs", row="always"
+    )
+    assert [i for i in _ids(_disclosures(charged, owner)) if i in {"D8", "D9"}] == ["D8", "D9"]
+
+
 def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> None:
     state = _status(_started(), "completed")
     ids = _ids(_disclosures(state))

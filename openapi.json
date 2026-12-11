@@ -849,6 +849,31 @@
         "title": "AmountRangeView",
         "description": "An amount control's range (UX-DR44): integers for the stepper or the field and\ntheir formatted strings, with the hint and the out-of-range text."
       },
+      "AnswerCardWarningAction": {
+        "description": "Answer the month's card warning with `option`.",
+        "properties": {
+          "type": {
+            "const": "answer_card_warning",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "enum": [
+              "pay_full",
+              "use_off",
+              "nothing"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "AnswerCardWarningAction",
+        "type": "object"
+      },
       "AvatarChoiceAction": {
         "description": "Pick the preset look `look` (`look-1`..`look-6`).",
         "properties": {
@@ -1002,6 +1027,16 @@
                 "type": "null"
               }
             ]
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftMopedView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1010,7 +1045,7 @@
           "moped"
         ],
         "title": "BelongingsPart",
-        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned."
+        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift\nmoped's card (Story 8.4)."
       },
       "BsuDepositAction": {
         "description": "Put `amount` kroner from the current account into the BSU.",
@@ -1491,6 +1526,16 @@
             },
             "type": "array",
             "title": "Results"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardWarningView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1516,6 +1561,153 @@
         ],
         "title": "CardView",
         "description": "The card panel (UX-DR24) once the card is taken."
+      },
+      "CardWarningInfoView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "title",
+          "text"
+        ],
+        "title": "CardWarningInfoView",
+        "description": "The (i) on «det minste» and its sheet: the button's label, the title and the text."
+      },
+      "CardWarningOptionView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "pay_full",
+              "use_off",
+              "nothing"
+            ],
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "text",
+          "sub"
+        ],
+        "title": "CardWarningOptionView",
+        "description": "An option the warning offers now: what it is, and what it does or when it lands."
+      },
+      "CardWarningRowView": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "info": {
+            "type": "boolean",
+            "title": "Info"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "info"
+        ],
+        "title": "CardWarningRowView",
+        "description": "A row of the warning's facts card; `info` marks the minimum-only row's (i)."
+      },
+      "CardWarningView": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "couldnt",
+              "chose"
+            ],
+            "title": "Reason"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "teaching": {
+            "type": "string",
+            "title": "Teaching"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "info": {
+            "$ref": "#/components/schemas/CardWarningInfoView"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningOptionView"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "scene_alt": {
+            "type": "string",
+            "title": "Scene Alt"
+          },
+          "marker": {
+            "type": "string",
+            "title": "Marker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "heading",
+          "teaching",
+          "rows",
+          "info",
+          "options",
+          "scene_alt",
+          "marker"
+        ],
+        "title": "CardWarningView",
+        "description": "The month's card warning (surface 20, FR-31, UX-DR27), while it waits for its answer."
       },
       "ChangePasswordRequest": {
         "properties": {
@@ -2885,6 +3077,7 @@
           "action": {
             "discriminator": {
               "mapping": {
+                "answer_card_warning": "#/components/schemas/AnswerCardWarningAction",
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
@@ -2905,6 +3098,7 @@
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
                 "take_card": "#/components/schemas/TakeCardAction",
+                "take_gift_moped": "#/components/schemas/TakeGiftMopedAction",
                 "take_job": "#/components/schemas/TakeJobAction",
                 "take_option": "#/components/schemas/TakeOptionAction",
                 "transfer": "#/components/schemas/TransferAction"
@@ -2912,6 +3106,9 @@
               "propertyName": "type"
             },
             "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnswerCardWarningAction"
+              },
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
               },
@@ -2971,6 +3168,9 @@
               },
               {
                 "$ref": "#/components/schemas/TakeCardAction"
+              },
+              {
+                "$ref": "#/components/schemas/TakeGiftMopedAction"
               },
               {
                 "$ref": "#/components/schemas/TakeJobAction"
@@ -3039,6 +3239,80 @@
         ],
         "title": "GiftChoiceAction",
         "type": "object"
+      },
+      "GiftMopedView": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "taken",
+              "expired",
+              "blocked"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "name",
+          "description",
+          "tip",
+          "value_text",
+          "status",
+          "status_text",
+          "action_label",
+          "locked"
+        ],
+        "title": "GiftMopedView",
+        "description": "The gift moped's card in its offer's thread (Story 8.4, FR-29)."
       },
       "GiftOptionView": {
         "properties": {
@@ -3754,6 +4028,18 @@
               }
             ],
             "title": "Activity"
+          },
+          "drawn_offer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "gift_moped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawn Offer"
           }
         },
         "type": "object",
@@ -4163,6 +4449,17 @@
           "locked": {
             "type": "boolean",
             "title": "Locked"
+          },
+          "sell_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Reason"
           },
           "sheet_heading": {
             "type": "string",
@@ -5623,6 +5920,21 @@
           "payment"
         ],
         "title": "TakeCardAction",
+        "type": "object"
+      },
+      "TakeGiftMopedAction": {
+        "description": "Take the used moped the family offers as a gift, in the month the offer came (FR-29,\nStory 8.4).",
+        "properties": {
+          "type": {
+            "const": "take_gift_moped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TakeGiftMopedAction",
         "type": "object"
       },
       "TakeJobAction": {

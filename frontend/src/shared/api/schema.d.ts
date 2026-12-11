@@ -296,6 +296,22 @@ export interface components {
             range_error: string;
         };
         /**
+         * AnswerCardWarningAction
+         * @description Answer the month's card warning with `option`.
+         */
+        AnswerCardWarningAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "answer_card_warning";
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "pay_full" | "use_off" | "nothing";
+        };
+        /**
          * AvatarChoiceAction
          * @description Pick the preset look `look` (`look-1`..`look-6`).
          */
@@ -346,12 +362,14 @@ export interface components {
         };
         /**
          * BelongingsPart
-         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned.
+         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift
+         *     moped's card (Story 8.4).
          */
         BelongingsPart: {
             /** Moped Offers */
             moped_offers: components["schemas"]["MopedOfferView"][];
             moped: components["schemas"]["OwnedMopedView"] | null;
+            gift?: components["schemas"]["GiftMopedView"] | null;
         };
         /**
          * BsuDepositAction
@@ -546,6 +564,72 @@ export interface components {
             use: components["schemas"]["CardUseView"];
             /** Results */
             results: components["schemas"]["CardResultView"][];
+            warning?: components["schemas"]["CardWarningView"] | null;
+        };
+        /**
+         * CardWarningInfoView
+         * @description The (i) on «det minste» and its sheet: the button's label, the title and the text.
+         */
+        CardWarningInfoView: {
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * CardWarningOptionView
+         * @description An option the warning offers now: what it is, and what it does or when it lands.
+         */
+        CardWarningOptionView: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "pay_full" | "use_off" | "nothing";
+            /** Text */
+            text: string;
+            /** Sub */
+            sub: string | null;
+        };
+        /**
+         * CardWarningRowView
+         * @description A row of the warning's facts card; `info` marks the minimum-only row's (i).
+         */
+        CardWarningRowView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Info */
+            info: boolean;
+        };
+        /**
+         * CardWarningView
+         * @description The month's card warning (surface 20, FR-31, UX-DR27), while it waits for its answer.
+         */
+        CardWarningView: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "couldnt" | "chose";
+            /** Heading */
+            heading: string;
+            /** Teaching */
+            teaching: string;
+            /** Rows */
+            rows: components["schemas"]["CardWarningRowView"][];
+            info: components["schemas"]["CardWarningInfoView"];
+            /** Options */
+            options: components["schemas"]["CardWarningOptionView"][];
+            /** Scene Alt */
+            scene_alt: string;
+            /** Marker */
+            marker: string;
         };
         /**
          * ChangePasswordRequest
@@ -1091,7 +1175,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1115,6 +1199,33 @@ export interface components {
             type: "gift_choice";
             /** Option */
             option: number;
+        };
+        /**
+         * GiftMopedView
+         * @description The gift moped's card in its offer's thread (Story 8.4, FR-29).
+         */
+        GiftMopedView: {
+            /** Month */
+            month: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Tip */
+            tip: string | null;
+            /** Value Text */
+            value_text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "taken" | "expired" | "blocked";
+            /** Status Text */
+            status_text: string | null;
+            /** Action Label */
+            action_label: string;
+            /** Locked */
+            locked: boolean;
         };
         /** GiftOptionView */
         GiftOptionView: {
@@ -1386,6 +1497,8 @@ export interface components {
             option?: components["schemas"]["OptionView"] | null;
             /** Activity */
             activity?: string | null;
+            /** Drawn Offer */
+            drawn_offer?: "gift_moped" | null;
         };
         /**
          * MinimumPayment
@@ -1545,6 +1658,8 @@ export interface components {
             action_label: string;
             /** Locked */
             locked: boolean;
+            /** Sell Reason */
+            sell_reason?: string | null;
             /** Sheet Heading */
             sheet_heading: string;
             /** Sheet Value */
@@ -2106,6 +2221,18 @@ export interface components {
             type: "take_card";
             /** Payment */
             payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
+        };
+        /**
+         * TakeGiftMopedAction
+         * @description Take the used moped the family offers as a gift, in the month the offer came (FR-29,
+         *     Story 8.4).
+         */
+        TakeGiftMopedAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_gift_moped";
         };
         /**
          * TakeJobAction

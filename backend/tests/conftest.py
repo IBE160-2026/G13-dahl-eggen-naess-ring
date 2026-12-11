@@ -33,7 +33,7 @@ from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
 from app.shared.persistence.db import create_null_pool_engine
 from migrations.config import make_alembic_config
-from tests.content_fixtures import EFFECTS, Tree, open_options
+from tests.content_fixtures import EFFECTS, Tree, message, open_options
 
 SETTINGS_ENV = (
     "APP_ENV",
@@ -139,6 +139,23 @@ def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
     # 6.3), the moped licence, so the API has a valid `take_option` from month 13, and the
     # moped with no condition, bought with `buy_moped` (Story 8.3).
     tree.library["options"] = open_options("part_time_job", "moped_licence", "moped")
+    # Story 8.4: the gift moped's drawn offer, with its chance set to 0 so it never arrives
+    # in a played life; a test that needs it puts it among the arrivals (`add_arrived`).
+    # Unlike v1's, it has no required flag and comes from Emma: this test content's lists
+    # have neither `has_moped_licence` nor the sender `family`, and its moped item needs no
+    # licence either.
+    tree.configs["v1"]["figures"]["gift_moped_chance"]["value"] = "0"
+    tree.library["messages"]["M-081"] = message(
+        "M-081",
+        "Du kan få en moped, {nickname}.",
+        {
+            "type": "drawn_offer",
+            "offer": "gift_moped",
+            "chance": "gift_moped_chance",
+            "blocks_flags": ["owns_moped"],
+        },
+        sender="emma",
+    ) | {"kind": "offer"}
     return load_content(tree.write(), EFFECTS)
 
 

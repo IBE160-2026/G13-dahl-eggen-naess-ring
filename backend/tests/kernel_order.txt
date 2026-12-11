@@ -25,6 +25,7 @@ section work order=40 owner=work
 section credit order=50 owner=credit
 section year order=60 owner=year
 section belongings order=70 owner=belongings
+action answer_card_warning owner=credit app.features.credit.engine.warning.apply_answer_card_warning
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
@@ -45,6 +46,7 @@ action set_spending_level owner=money starts_next_month app.features.money.engin
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
 action take_card owner=credit app.features.credit.engine.card.apply_take_card
+action take_gift_moped owner=belongings app.features.belongings.engine.moped.apply_take_gift_moped
 action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
 action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer
@@ -138,6 +140,7 @@ month after_last kernel_step goal_check
 month after_last slot ending
 month_step ending order=10 owner=year app.features.year.engine.ending.store_ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
+selection_proposer card_warning order=100 owner=credit app.features.credit.engine.warning.propose_card_warning
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer follow_up order=10 owner=phone app.features.phone.engine.follow_ups.propose_follow_ups
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
