@@ -2,7 +2,7 @@
 // view's `credit.loan.offer`, the locked offer, the loan sheet (term toggles, the view's
 // quotes at the most, another amount's quote from `GET /api/game/quote` kept in the sheet),
 // «Ta lånet» and its refusals, and the running loan with «Betal ned forbrukslånet». The sends and the quote are mocked.
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAction, LoanQuote, PlayerView } from "@/shared/api/client";
@@ -231,7 +231,7 @@ describe("the loan sheet", () => {
     await user.type(field, "20000");
     await user.click(within(sheet).getByRole("button", { name: SEE_PRICE_LABEL }));
     expect(getLoanQuote).toHaveBeenCalledWith(20000, 12);
-    expect(figure(sheet, QUOTE_LABELS.monthly)).toHaveTextContent("1805 m");
+    await waitFor(() => expect(figure(sheet, QUOTE_LABELS.monthly)).toHaveTextContent("1805 m"));
     expect(figure(sheet, QUOTE_LABELS.last)).toHaveTextContent("1808 l");
     // Another term asks again for the same amount.
     getLoanQuote.mockResolvedValue({
@@ -240,12 +240,12 @@ describe("the loan sheet", () => {
     });
     await user.click(within(sheet).getByRole("button", { name: "24 måneder" }));
     expect(getLoanQuote).toHaveBeenLastCalledWith(20000, 24);
-    expect(figure(sheet, QUOTE_LABELS.monthly)).toHaveTextContent("970 m");
+    await waitFor(() => expect(figure(sheet, QUOTE_LABELS.monthly)).toHaveTextContent("970 m"));
     // «Ta lånet» takes the quote shown.
     sendAction.mockResolvedValue("sent");
     await user.click(within(sheet).getByRole("button", { name: TAKE_LABEL }));
     expect(sendAction).toHaveBeenCalledWith({ type: "take_loan", amount: 20000, term: 24 }, VIEW);
-    expect(announce).toHaveBeenCalledWith(TAKEN_MESSAGE);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(TAKEN_MESSAGE));
   });
 
   it("announces an asked price's figures, with no live region of its own", async () => {
@@ -260,8 +260,10 @@ describe("the loan sheet", () => {
     await user.clear(field);
     await user.type(field, "20000");
     await user.click(within(sheet).getByRole("button", { name: SEE_PRICE_LABEL }));
-    expect(announce).toHaveBeenCalledWith(
-      expect.stringContaining(`${QUOTE_LABELS.monthly}: 1805 m`),
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(
+        expect.stringContaining(`${QUOTE_LABELS.monthly}: 1805 m`),
+      ),
     );
     expect(sheet.querySelector("[aria-live]")).toBeNull();
   });
@@ -358,9 +360,9 @@ describe("the loan sheet", () => {
     const { user, sheet } = await openSheet();
     await user.click(within(sheet).getByRole("button", { name: TAKE_LABEL }));
     expect(sendAction).toHaveBeenCalledWith({ type: "take_loan", amount: 21000, term: 12 }, VIEW);
-    expect(dismissRefusal).toHaveBeenCalled();
+    await waitFor(() => expect(dismissRefusal).toHaveBeenCalled());
     expect(screen.getByRole("dialog", { name: SHEET_TITLE })).toBeInTheDocument();
-    expect(within(sheet).getByText(refusedRange)).toBeInTheDocument();
+    expect(await within(sheet).findByText(refusedRange)).toBeInTheDocument();
   });
 
   it("closes the sheet on any other refusal, for the chrome line", async () => {
@@ -374,8 +376,8 @@ describe("the loan sheet", () => {
     show();
     const { user, sheet } = await openSheet();
     await user.click(within(sheet).getByRole("button", { name: TAKE_LABEL }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: SHEET_TITLE })).toBeNull());
     expect(dismissRefusal).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog", { name: SHEET_TITLE })).toBeNull();
   });
 
   it("shows a refused price at the field with the engine's range", async () => {
@@ -390,7 +392,7 @@ describe("the loan sheet", () => {
     await user.clear(field);
     await user.type(field, "5500");
     await user.click(within(sheet).getByRole("button", { name: SEE_PRICE_LABEL }));
-    expect(within(sheet).getByText(RANGE_ERROR)).toBeInTheDocument();
+    expect(await within(sheet).findByText(RANGE_ERROR)).toBeInTheDocument();
     // No figures for a price that wasn't given, so «Ta lånet» is locked.
     expect(within(sheet).queryByText(QUOTE_LABELS.monthly)).toBeNull();
     expect(within(sheet).getByRole("button", { name: TAKE_LABEL })).toHaveAttribute(
@@ -422,7 +424,7 @@ describe("the loan sheet", () => {
     await user.clear(field);
     await user.type(field, "6000");
     await user.click(within(sheet).getByRole("button", { name: SEE_PRICE_LABEL }));
-    expect(sessionEnded).toHaveBeenCalled();
+    await waitFor(() => expect(sessionEnded).toHaveBeenCalled());
     expect(replace).toHaveBeenCalled();
   });
 });
@@ -457,7 +459,9 @@ describe("the running loan", () => {
     await user.type(screen.getByLabelText(PAYOFF_LABEL), "1000");
     await user.click(screen.getByRole("button", { name: "Betal" }));
     expect(sendAction).toHaveBeenCalledWith({ type: "pay_loan", amount: 1000 }, VIEW);
-    expect(announce).toHaveBeenCalledWith(`Betalt på forbrukslånet: −1${NBSP}000${NBSP}kr`);
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(`Betalt på forbrukslånet: −1${NBSP}000${NBSP}kr`),
+    );
   });
 
   it("shows an amount refusal at the field with the refused view's range", async () => {
@@ -472,7 +476,7 @@ describe("the running loan", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(PAYOFF_LABEL), "90000");
     await user.click(screen.getByRole("button", { name: "Betal" }));
-    expect(dismissRefusal).toHaveBeenCalled();
-    expect(screen.getByText(CURRENT.payoff.range.range_error)).toBeInTheDocument();
+    await waitFor(() => expect(dismissRefusal).toHaveBeenCalled());
+    expect(await screen.findByText(CURRENT.payoff.range.range_error)).toBeInTheDocument();
   });
 });
