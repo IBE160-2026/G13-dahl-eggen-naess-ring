@@ -109,10 +109,10 @@ def moped_insurance_share_key() -> str:
 
 def drawn_offer_key(message_id: str) -> str:
     """The selection step's draw of a drawn offer's year (Story 8.4, FR-55): stored at the
-    game year's first month (drawn in the year's first month the offer is eligible), among 12
-    × 10 000 outcomes; `slot, outcome = divmod(index, 10 000)`, and the offer comes in the
-    year's month `slot` (0-11) when `outcome` is below its chance × 10 000. The draw stores
-    the index."""
+    game year's first month, drawn in the year's first month the offer is eligible among that
+    month and the year's later ones × 10 000 outcomes (review of #405); the stored index is
+    absolute, `slot, outcome = divmod(index, 10 000)`, and the offer comes in the year's month
+    `slot` (0-11) when `outcome` is below its chance × 10 000."""
     return f"drawn_offer:{message_id}"
 
 

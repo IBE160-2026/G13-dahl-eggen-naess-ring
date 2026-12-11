@@ -34,6 +34,7 @@ from app.features.belongings.engine.moped import (
     OfferStatus,
     belongings,
     can_act,
+    can_sell,
     gift_state,
     monthly_insurance,
     moped_item,
@@ -94,8 +95,12 @@ class OwnedMopedView(BaseModel):
     sub: list[str]
     # «Selg».
     action_label: str
-    # «Selg» can't send now: the setup is open or the life isn't active.
+    # «Selg» can't send now: the setup is open, the life isn't active, or it is a gift moped
+    # in the month it was taken.
     locked: bool
+    # Why «Selg» is locked for the moped itself: «Du kan selge gavemopeden fra neste måned.»
+    # for a gift moped in the month it was taken (review of #405); None otherwise.
+    sell_reason: str | None = None
     # The sell sheet: its heading, the value the player gets, what changes, and the button.
     sheet_heading: str
     sheet_value: str
@@ -189,6 +194,7 @@ def _owned(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> Owne
         return None
     month = section(state, GameCore).current_month
     value = resale_value(vctx.config, moped, month)
+    sellable = can_sell(moped, month)
     parents_pay = belongings(state).parents_pay_insurance
     insurance = format_kroner(monthly_insurance(vctx.config, parents_pay))
     costs_key = "moped.costs_shared" if parents_pay else "moped.costs"
@@ -206,7 +212,8 @@ def _owned(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> Owne
             _text(library, costs_key, {"amount": insurance}),
         ],
         action_label=_text(library, "moped.sell"),
-        locked=not can_act(state, vctx.facts),
+        locked=not can_act(state, vctx.facts) or not sellable,
+        sell_reason=None if sellable else _text(library, "moped.sell_later"),
         sheet_heading=_text(library, "sheet.heading"),
         sheet_value=_text(library, "sheet.value", {"amount": value_text}),
         sheet_changes=_text(library, "sheet.changes"),
@@ -215,13 +222,13 @@ def _owned(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> Owne
 
 
 def _gift_status_text(
-    library: LibraryVersion, status: GiftStatus, month: int, reason: str | None
+    library: LibraryVersion, status: GiftStatus, month: int, reason: str | None, when: str
 ) -> str | None:
     match status:
         case "taken":
             return _text(library, "gift.taken")
         case "expired":
-            return _text(library, "gift.expired", {"month": format_month(month)})
+            return _text(library, "gift.expired", {"month": when})
         case "blocked":
             return reason if reason is not None else _text(library, "gift.owned")
         case _:
@@ -231,7 +238,7 @@ def _gift_status_text(
 def _gift(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> GiftMopedView | None:
     assert vctx.config is not None
     month = section(state, GameCore).current_month
-    shown = gift_state(state, library, vctx.facts, month)
+    shown = gift_state(state, library, vctx.config, vctx.facts, month)
     item = moped_item(library)
     if shown is None or item is None:
         return None
@@ -243,7 +250,16 @@ def _gift(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> GiftM
         tip=item.tip,
         value_text=_text(library, "gift.value", {"amount": price}),
         status=shown.status,
-        status_text=_gift_status_text(library, shown.status, shown.month, shown.reason),
+        status_text=_gift_status_text(
+            library,
+            shown.status,
+            shown.month,
+            shown.reason,
+            # The offer's month, with its year when that isn't the open month's (Story 9.1).
+            format_month(
+                shown.month, open_month=month, start_year=vctx.config.figures.start_year.value
+            ),
+        ),
         action_label=_text(library, "gift.take"),
         locked=shown.status != "available" or not can_act(state, vctx.facts),
     )

@@ -93,6 +93,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
     DISCLOSURE_IDS,
+    DRAWN_OFFER_ITEMS,
     EXPENSE_CAUSES,
     GIFT_MAX_SHOWN,
     GIFT_MIN_SHOWN,
@@ -1038,7 +1039,9 @@ def option_errors(
     options: Mapping[str, OpenOption], messages: Mapping[str, Message]
 ) -> dict[str, list[str]]:
     """The library-level open-option rule (Story 5.4), by message id: an offer message
-    points to an open option, so its option has an item in `options/`."""
+    points to an open option, so its option has an item in `options/`. Story 8.4 (review of
+    #405): a drawn offer needs the item of what it gives (`DRAWN_OFFER_ITEMS`, the gift
+    moped's `moped`), whose condition and texts its card reads."""
     errors: dict[str, list[str]] = {}
     for message in messages.values():
         arrival = message.arrival
@@ -1046,6 +1049,12 @@ def option_errors(
             errors[message.id] = [
                 f"arrival.option: {arrival.option!r} has no open option in options/"
             ]
+        if isinstance(arrival, DrawnOfferArrival):
+            item = DRAWN_OFFER_ITEMS[arrival.offer]
+            if item not in options:
+                errors[message.id] = [
+                    f"arrival.offer: {arrival.offer!r} needs the open option {item!r} in options/"
+                ]
     return errors
 
 

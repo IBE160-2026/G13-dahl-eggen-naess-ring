@@ -566,14 +566,20 @@ def test_a_drawn_offer_that_arrived_before_never_comes_again() -> None:
     assert eligible_messages(_state(GIFT), _gift_ctx(), GIFT_MONTH, [_gift()]) == []
 
 
-def test_eligible_only_after_the_drawn_month_misses_that_year() -> None:
-    """The year's draw names slot 1 (month 14), but the licence comes only in month 15:
-    nothing arrives in year 2, and the only stored draw is the year's first-month key."""
-    state = _year_draw(_state(), 1 * OUTCOMES)
+def test_eligible_from_mid_year_the_month_is_drawn_among_the_remaining_ones() -> None:
+    """Review of #405: the licence comes only in month 15, so the year's draw is made then,
+    among months 15-24 (slot 2 and up), stored under the year's first-month key; with chance
+    1 the offer then arrives in the drawn month, so a mid-year player keeps the full chance."""
+    state = _state()
     for month in range(YEAR_START, YEAR_START + 12):
-        state = _select(state, _gift_ctx(licence=month >= 15), _gift(), month=month)
-        assert _arrived_ids(state, month) == [], month
-    assert _gift_draws(state) == {store_key(YEAR_START, drawn_offer_key(GIFT)): 1 * OUTCOMES}
+        ctx = _gift_ctx(licence=month >= 15, gift_moped_chance="1")
+        state = _select(state, ctx, _gift(), month=month)
+    ((key, index),) = _gift_draws(state).items()
+    assert key == store_key(YEAR_START, drawn_offer_key(GIFT))
+    slot = index // OUTCOMES
+    assert 2 <= slot <= 11
+    arrived = [m for m in range(YEAR_START, YEAR_START + 12) if _arrived_ids(state, m) == [GIFT]]
+    assert arrived == [YEAR_START + slot]
 
 
 def test_the_year_draw_is_stored_at_the_years_first_month_and_seeded() -> None:
@@ -584,7 +590,8 @@ def test_the_year_draw_is_stored_at_the_years_first_month_and_seeded() -> None:
     first = _select(_state(), ctx, _gift(), month=GIFT_MONTH)
     (key, index), *_ = _gift_draws(first).items()
     assert key == store_key(YEAR_START, drawn_offer_key(GIFT))
-    assert 0 <= index < 12 * OUTCOMES
+    # Drawn in the offer's month, among it and the year's later months (review of #405).
+    assert (GIFT_MONTH - YEAR_START) * OUTCOMES <= index < 12 * OUTCOMES
     slot, outcome = divmod(index, OUTCOMES)
     hits = slot == GIFT_MONTH - YEAR_START and outcome < 2_500
     assert (_arrived_ids(first, GIFT_MONTH) == [GIFT]) is hits
@@ -593,8 +600,9 @@ def test_the_year_draw_is_stored_at_the_years_first_month_and_seeded() -> None:
 
 
 def test_each_game_year_has_its_own_draw() -> None:
-    """Month 5 is in year 1 (stored at month 1), month 29 in year 3 (at month 25)."""
-    ctx = _gift_ctx()
+    """Month 5 is in year 1 (stored at month 1), month 29 in year 3 (at month 25). Chance 0,
+    so month 5's draw never brings the offer and month 29 still draws."""
+    ctx = _gift_ctx(gift_moped_chance="0")
     after = _select(_select(_state(), ctx, _gift(), month=5), ctx, _gift(), month=29)
     keys = set(_gift_draws(after))
     assert {store_key(1, drawn_offer_key(GIFT)), store_key(25, drawn_offer_key(GIFT))} <= keys

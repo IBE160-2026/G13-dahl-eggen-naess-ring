@@ -1576,6 +1576,8 @@ export interface components {
             action_label: string;
             /** Locked */
             locked: boolean;
+            /** Sell Reason */
+            sell_reason?: string | null;
             /** Sheet Heading */
             sheet_heading: string;
             /** Sheet Value */

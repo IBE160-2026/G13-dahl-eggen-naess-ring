@@ -1314,6 +1314,9 @@ class OfferArrival(ContentModel):
 # finds it by. 6.6's extra shifts can add their own kind.
 DrawnOfferKind = Literal["gift_moped"]
 GIFT_MOPED: DrawnOfferKind = "gift_moped"
+# The open option each drawn offer gives (Story 8.4, review of #405): the gift moped is the
+# item `moped`, whose condition and texts the gift card reads, so the check wants it.
+DRAWN_OFFER_ITEMS: dict[str, str] = {GIFT_MOPED: "moped"}
 
 
 class DrawnOfferArrival(ContentModel):
@@ -1902,6 +1905,8 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "gift.taken": frozenset(),
     "gift.expired": frozenset({"month"}),
     "gift.owned": frozenset(),
+    # Why «Selg» is locked for a gift moped in the month it was taken (review of #405).
+    "moped.sell_later": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its

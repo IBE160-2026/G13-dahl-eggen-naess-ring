@@ -1465,6 +1465,7 @@ def _drawn_offer(id: str, chance: str = "gift_moped_chance", **extra: Any) -> di
 
 
 def test_a_drawn_offer_with_a_rate_chance_and_listed_flags_loads(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007")
     library = load_content(tree.write(), EFFECTS).libraries["v1"]
     message = library.message("M-007")
@@ -1479,12 +1480,14 @@ def test_a_drawn_offer_with_a_rate_chance_and_listed_flags_loads(tree: Tree) -> 
     ],
 )
 def test_a_drawn_offers_chance_names_a_rate_figure(tree: Tree, chance: str, error: str) -> None:
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007", chance)
     assert errors_of(tree) == [f"library/v1/messages/M-007.yaml: arrival.chance: {error}"]
 
 
 def test_a_drawn_offers_chance_is_from_0_to_1(tree: Tree) -> None:
     """`summer_job_hours` is a rate figure, but 120 (hours) is no chance: refused."""
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007", "summer_job_hours")
     errors = errors_of(tree)
     assert errors == [
@@ -1493,6 +1496,7 @@ def test_a_drawn_offers_chance_is_from_0_to_1(tree: Tree) -> None:
 
 
 def test_a_drawn_offers_flags_are_listed(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007", requires_flags=["nope"])
     assert errors_of(tree) == [
         "library/v1/messages/M-007.yaml: arrival.requires_flags: 'nope' isn't a flag in lists.yaml"
@@ -1500,6 +1504,7 @@ def test_a_drawn_offers_flags_are_listed(tree: Tree) -> None:
 
 
 def test_two_drawn_offers_of_one_kind_fail(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007")
     tree.library["messages"]["M-008"] = _drawn_offer("M-008")
     assert errors_of(tree) == [
@@ -1509,10 +1514,21 @@ def test_two_drawn_offers_of_one_kind_fail(tree: Tree) -> None:
 
 
 def test_a_drawn_offer_is_kind_offer(tree: Tree) -> None:
+    tree.library["options"] = open_options("moped")
     tree.library["messages"]["M-007"] = _drawn_offer("M-007") | {"kind": "info"}
     errors = errors_of(tree)
     assert len(errors) == 1
     assert "kind offer and arrival drawn_offer do" in errors[0]
+
+
+def test_a_gift_drawn_offer_needs_the_moped_item(tree: Tree) -> None:
+    """Story 8.4 (review of #405): the gift card reads the item `moped`'s condition and
+    texts, so a library with the gift's drawn offer and no `moped` item fails."""
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007")
+    assert errors_of(tree) == [
+        "library/v1/messages/M-007.yaml: arrival.offer: 'gift_moped' needs the open option "
+        "'moped' in options/"
+    ]
 
 
 def test_an_events_sender_text_uses_only_the_nickname_and_the_month(tree: Tree) -> None:

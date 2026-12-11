@@ -581,6 +581,7 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
     ("belongings", "gift.taken", "Du tok imot mopeden."),
     ("belongings", "gift.expired", "Tilbudet varte ut {month}."),
     ("belongings", "gift.owned", "Du har allerede en moped."),
+    ("belongings", "moped.sell_later", "Du kan selge gavemopeden fra neste måned."),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.

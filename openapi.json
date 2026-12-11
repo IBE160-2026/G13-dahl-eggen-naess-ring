@@ -4264,6 +4264,17 @@
             "type": "boolean",
             "title": "Locked"
           },
+          "sell_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Reason"
+          },
           "sheet_heading": {
             "type": "string",
             "title": "Sheet Heading"

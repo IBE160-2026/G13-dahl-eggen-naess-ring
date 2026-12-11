@@ -67,12 +67,14 @@ Like an offer it is outside the cap, never carried, and stored with the offers. 
 eligible while every required flag is set, no blocking flag is, and it hasn't arrived
 before (at most once per playthrough). The step then decides whether it comes this month
 (`_drawn_offer_arrives`): one draw per game year (`drawn_offer_key`), stored at the year's
-first month and made in the year's first month the offer is eligible, among 12 × 10 000
-outcomes. `slot, outcome = divmod(index, 10 000)`: it comes in the year's month `slot`
-(0-11) when `outcome < chance × 10 000`, the chance being the config `Rate` figure the
-arrival names. A player eligible all year gets it with exactly that chance a year; one who
-becomes eligible after the drawn month misses that year. A month it isn't eligible in draws
-nothing.
+first month and made in the year's first month the offer is eligible, among that month and
+the year's later ones × 10 000 outcomes, stored as the absolute index.
+`slot, outcome = divmod(index, 10 000)`: it comes in the year's month `slot` (0-11) when
+`outcome < chance × 10 000`, the chance being the config `Rate` figure the arrival names.
+The draw picks `slot` only among the month it is made in and the year's later months
+(review of #405), so a player who becomes eligible mid-year and stays eligible gets the
+full chance that year; one who stops being eligible before the drawn month (buys a moped)
+misses it. A month it isn't eligible in draws nothing.
 """
 
 from collections.abc import Callable, Sequence
@@ -378,11 +380,24 @@ def _drawn_offer_arrives[S: BaseModel](
 ) -> tuple[S, bool]:
     """Whether an eligible drawn offer comes in `month` (Story 8.4): the year's one draw,
     stored at the game year's first month, picks a month of the year and an outcome; it
-    comes when the month is `month` and the outcome is below the chance."""
+    comes when the month is `month` and the outcome is below the chance.
+
+    The draw is made in the year's first month the offer is eligible, and picks the month
+    only among that month and the year's later ones (review of #405), so a player who
+    becomes eligible mid-year (the licence bought in month 13, after its selection) still
+    gets the full chance that year. It stores the absolute index (place in the year × 10 000
+    + outcome), so later months read it back the same way."""
     assert isinstance(message.arrival, DrawnOfferArrival)
     first = year_of(month) * MONTHS_PER_YEAR + 1
     outcomes = MONTHS_PER_YEAR * DRAWN_OFFER_OUTCOMES
-    state, index = ctx.draws.draw(state, first, drawn_offer_key(message.id), outcomes)
+    offset = (month - first) * DRAWN_OFFER_OUTCOMES
+    state, index = ctx.draws.draw(
+        state,
+        first,
+        drawn_offer_key(message.id),
+        outcomes - offset,
+        value=lambda drawn: drawn + offset,
+    )
     if not 0 <= index < outcomes:
         raise SelectionError(
             f"the stored draw {index} for {message.id} in the year from month {first} is "

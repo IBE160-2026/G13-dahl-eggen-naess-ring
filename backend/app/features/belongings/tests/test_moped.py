@@ -461,6 +461,7 @@ def test_an_owned_moped_has_no_rows_and_shows_its_value_and_sell() -> None:
         "sheet_changes": "Fra neste måned slipper du forsikring og bensin, og du tar bussen "
         "igjen. Mopeden forsvinner fra rommet ditt.",
         "sheet_confirm": "Selg mopeden",
+        "sell_reason": None,
     }
 
 

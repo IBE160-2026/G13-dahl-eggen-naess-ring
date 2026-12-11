@@ -291,16 +291,23 @@ def gift_taken(state: BaseModel) -> bool:
 
 
 def gift_state(
-    state: BaseModel, library: LibraryVersion, facts: Mapping[str, object], month: int
+    state: BaseModel,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    facts: Mapping[str, object],
+    month: int,
 ) -> GiftState | None:
-    """The gift card's status in `month`; None before the offer arrives, or with no item."""
+    """The gift card's status in `month`; None before the offer arrives, with no item, or
+    with no FR-18 `moped` row for the goal (as a purchase, review of #405). Outside the
+    row's months (not yet open, or closed) the offer can't be taken: `expired`."""
     offer = gift_offer(state, library)
     item = moped_item(library)
-    if offer is None or item is None:
+    row = row_for(config, MOPED_OPTION, _goal(facts))
+    if offer is None or item is None or row is None:
         return None
     if gift_taken(state):
         return GiftState("taken", offer.month)
-    if offer.month != month:
+    if offer.month != month or not has_opened(row, month) or has_closed(row, month):
         return GiftState("expired", offer.month)
     if owned_moped(state) is not None:
         return GiftState("blocked", offer.month)
@@ -351,15 +358,22 @@ def apply_buy_moped[S: BaseModel](state: S, action: BuyMopedAction, ctx: KernelC
     return with_section(state, updated)
 
 
+def can_sell(moped: OwnedMoped, month: int) -> bool:
+    """Whether the moped can be sold in `month`: a gift moped not in the month it was taken
+    (review of #405: at 0 months owned rule 14 gives its full used price, so taking and
+    selling it at once would be 11 645 kr for nothing); a bought moped any month."""
+    return not (moped.gift and month == moped.got_month)
+
+
 def apply_sell_moped[S: BaseModel](state: S, action: SellMopedAction, ctx: KernelContext) -> S:
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     moped = owned_moped(state)
-    if moped is None:
+    month = section(state, GameCore).current_month
+    if moped is None or not can_sell(moped, month):
         raise ActionRefused("invalid_option")
 
     # Every refusal is above; the writes follow.
-    month = section(state, GameCore).current_month
     value = resale_value(ctx.config, moped, month)
     item = moped_item(ctx.content)
     state, seq = record_choice(
@@ -385,7 +399,7 @@ def apply_take_gift_moped[S: BaseModel](
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     month = section(state, GameCore).current_month
-    shown = gift_state(state, ctx.content, ctx.facts, month)
+    shown = gift_state(state, ctx.content, ctx.config, ctx.facts, month)
     item = moped_item(ctx.content)
     if shown is None or item is None or shown.status != "available":
         raise ActionRefused("invalid_option")

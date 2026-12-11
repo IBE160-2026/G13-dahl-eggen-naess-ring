@@ -357,11 +357,26 @@ def test_a_month_later_the_gift_has_run_out_and_is_refused() -> None:
 
 
 def test_taking_twice_or_after_selling_is_refused() -> None:
-    """The matrix row «Twice»."""
+    """The matrix row «Twice»: taken again, or after the gift is sold (from month 43)."""
     taken = _taken()
     assert _refused(_take, taken) == "invalid_option"
-    sold = _apply(taken, SellMopedAction(type="sell_moped"))
-    assert _refused(_take, sold) == "invalid_option"
+    assert _refused(_take, _sold()) == "invalid_option"
+
+
+def test_the_gift_cant_be_sold_in_the_month_it_was_taken() -> None:
+    """Review of #405: selling the gift in its own month would bring the full used price for
+    nothing, so the sale is refused and «Selg» is locked with its reason; from the next month
+    it can be sold."""
+    taken = _taken()
+    assert _refused(lambda s: _apply(s, SellMopedAction(type="sell_moped")), taken) == (
+        "invalid_option"
+    )
+    moped = _view(taken).belongings.moped
+    assert (moped.locked, moped.sell_reason) == (True, "Du kan selge gavemopeden fra neste måned.")
+    later = _until(taken, GIFT_MONTH + 1)
+    assert _view(later).belongings.moped.sell_reason is None
+    sold = _apply(later, SellMopedAction(type="sell_moped"))
+    assert section(sold, BelongingsSection).moped is None
 
 
 def test_with_a_moped_bought_first_the_gift_is_blocked_and_refused() -> None:

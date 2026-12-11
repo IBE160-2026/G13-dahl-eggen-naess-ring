@@ -192,7 +192,9 @@ def test_the_gift_state_follows_the_month_the_moped_and_the_licence(
 ) -> None:
     state = _state(**kwargs)
     month = section(state, GameCore).current_month
-    shown = gift_state(state, CONTENT.libraries["v1"], merged_facts(state, KERNEL), month)
+    shown = gift_state(
+        state, CONTENT.libraries["v1"], CONTENT.configs["v1"], merged_facts(state, KERNEL), month
+    )
     assert shown is not None
     assert (shown.status, shown.month, shown.reason) == (status, GIFT_MONTH, reason)
 
@@ -200,9 +202,9 @@ def test_the_gift_state_follows_the_month_the_moped_and_the_licence(
 def test_with_no_offer_or_no_item_there_is_no_gift_state() -> None:
     state = _state(offered=None)
     facts = merged_facts(state, KERNEL)
-    assert gift_state(state, CONTENT.libraries["v1"], facts, GIFT_MONTH) is None
+    assert gift_state(state, CONTENT.libraries["v1"], config(), facts, GIFT_MONTH) is None
     offered = _state()
-    assert gift_state(offered, NO_ITEM.libraries["v1"], facts, GIFT_MONTH) is None
+    assert gift_state(offered, NO_ITEM.libraries["v1"], config(), facts, GIFT_MONTH) is None
 
 
 # --- taking it ---------------------------------------------------------------------------------
@@ -298,10 +300,55 @@ def test_a_month_after_the_offer_the_gift_is_refused() -> None:
 
 
 def test_taking_the_gift_twice_is_refused_also_after_a_sale() -> None:
-    """The matrix row «Twice»: taken, or taken and sold in the same month."""
+    """The matrix row «Twice»: taken, or taken and sold later (the sale can't be in the gift's
+    month, review of #405), and the next month's offer has run out anyway."""
     taken = _take(_state())
     assert _refused(_take, taken) == "invalid_option"
-    assert _refused(_take, _sell(taken)) == "invalid_option"
+    sold = _sell(_moved(taken, GIFT_MONTH + 1))
+    assert _refused(_take, sold) == "invalid_option"
+
+
+def test_a_gift_moped_cant_be_sold_in_the_month_it_was_taken() -> None:
+    """Review of #405: at 0 months owned rule 14 gives the full used price, so the sale is
+    refused in the gift's month and allowed from the next one."""
+    taken = _take(_state())
+    assert _refused(_sell, taken) == "invalid_option"
+    sold = _sell(_moved(taken, GIFT_MONTH + 1))
+    assert section(sold, BelongingsSection).moped is None
+
+
+def test_a_bought_moped_can_still_be_sold_in_its_buying_month() -> None:
+    """Only a gift is held back: 8.3's buy and sale in one month stay as they were."""
+    bought = _buy(_state(current=20_000))
+    assert section(_sell(bought), BelongingsSection).moped is None
+
+
+@pytest.mark.parametrize(
+    ("table", "expected"),
+    [
+        # No `moped` row for the goal (here: only for another goal): no gift card.
+        ([{"option": "moped", "month": 13, "age": 16, "goal": "experience"}], None),
+        # The row has closed before the gift's month: it can't be taken.
+        ([{"option": "moped", "month": 13, "age": 16, "closes": 16}], "expired"),
+    ],
+)
+def test_the_gift_follows_the_moped_rows_goal_and_months(
+    table: list[dict[str, Any]], expected: str | None
+) -> None:
+    """Review of #405: as a purchase, the gift needs the FR-18 `moped` row for the goal and
+    open now."""
+    rows = [
+        table[0] if row.option == "moped" else row.model_dump(exclude_none=True)
+        for row in config().figures.unlock_table.value
+    ]
+    closed = config(unlock_table=rows)
+    content = ContentSet(configs={"v1": closed}, libraries={"v1": _library()})
+    state = _state()
+    shown = gift_state(
+        state, content.libraries["v1"], closed, merged_facts(state, KERNEL), GIFT_MONTH
+    )
+    assert (shown.status if shown else None) == expected
+    assert _refused(lambda s: _take(s, content), state) == "invalid_option"
 
 
 def test_with_a_moped_bought_first_the_gift_is_refused() -> None:
@@ -367,6 +414,24 @@ def test_a_month_later_the_card_says_when_it_ran_out() -> None:
         "Tilbudet varte ut mai.",
         True,
     )
+
+
+def test_an_offer_from_an_earlier_year_names_its_year() -> None:
+    """Review of #405: month 17 (May) seen from month 25 (the next year) reads with its year,
+    as «Hvorfor?» names an earlier year's month (Story 9.1)."""
+    gift = _part(_state(25)).gift
+    start = config().figures.start_year.value
+    assert gift is not None and gift.status_text == f"Tilbudet varte ut mai {start + 1}."
+
+
+def test_the_owned_gift_cant_be_sold_in_its_month_and_says_why() -> None:
+    """Review of #405: «Selg» is locked with its reason in the gift's month, open after."""
+    taken = _take(_state())
+    moped = _part(taken).moped
+    assert moped is not None
+    assert (moped.locked, moped.sell_reason) == (True, "Du kan selge gavemopeden fra neste måned.")
+    later = _part(_moved(taken, GIFT_MONTH + 1)).moped
+    assert later is not None and (later.locked, later.sell_reason) == (False, None)
 
 
 def test_with_a_moped_owned_the_card_is_blocked() -> None:

@@ -46,6 +46,7 @@ deferred:
 | Costs and value | gift in month m, kept 26 months | costs from m+1 (insurance 250 or 125, fuel 186 in April-October), no ticket; value 7 860 kr (addendum UJ-4) | N/A |
 | Late | a month after it arrived | `gift.status` `expired`, «Tilbudet varte ut <måned>.» | refused (`invalid_option`), state unchanged |
 | Twice | taken, or taken and sold in the same month | `taken`, «Du tok imot mopeden.» | refused, state unchanged |
+| Sold at once (PR #405 review) | gift taken this month, `sell_moped` | owned row: «Selg» locked, «Du kan selge gavemopeden fra neste måned.» (T-699) | refused `invalid_option`, state unchanged; from the next month it sells |
 | Bought first | bought a moped in the gift's month | `blocked`, «Du har allerede en moped.» | refused, state unchanged |
 | No offer | the action with no gift message this month | `gift` null | refused, state unchanged |
 
@@ -86,6 +87,14 @@ deferred:
 
 ## Spec Change Log
 
+### 2026-12-11 — PR #405 code review (the coordinator's decisions)
+- **Gift sold in its own month (important):** the triage row that rejected it is overruled. `can_sell(moped, month)` in `moped.py` refuses `sell_moped` with `invalid_option` for a gift moped in the month it was taken; `OwnedMopedView.sell_reason` (T-699, `moped.sell_later`, «Du kan selge gavemopeden fra neste måned.») locks «Selg» with that reason, which `OwnedMoped.tsx` shows through `LockedButton` (UX-DR31 meta line, no sheet). Bought mopeds are unchanged. PRD FR-29 note, EXPERIENCE «Open options», and the `deferred-work.md` entry (gift half resolved) are updated.
+- **Mid-year chance (nit):** chosen: draw the month only among the remaining months. The year draw is made in the year's first eligible month among `(12 − place) × 10 000` outcomes and stored as the absolute index (`Draws.draw(..., value=...)`), so the stored format and `divmod` reading are unchanged and a player eligible from month 13 or 18 keeps the full 0.25. Why not just document the lower chance: the PRD says «a chance per in-game year», and the fix is three lines with no new draw key. PRD FR-55 note, spine AD-8 note, the `figures.yaml` source, and the selection docstrings are updated. The test `test_eligible_only_after_the_drawn_month_misses_that_year` is replaced by `test_eligible_from_mid_year_the_month_is_drawn_among_the_remaining_ones`.
+- **FR-18 row on the gift (nit):** the triage row that rejected it is overruled. `gift_state` now takes the config and checks `row_for(config, MOPED_OPTION, goal)` (none: no gift card, and the take is refused) and `has_opened`/`has_closed` (outside the row's months: `expired`, refused).
+- **The expired line's year (nit):** `_gift_status_text` gets the month formatted with `open_month` and `start_year` (Story 9.1), so an offer from an earlier year reads «Tilbudet varte ut mai 2027.».
+- **Content check (nit):** `option_errors` requires the item `DRAWN_OFFER_ITEMS[offer]` (`moped` for `gift_moped`) in `options/` for a drawn offer.
+- IDs: T-699 (v1 and test-v1). No new content IDs.
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass
@@ -107,14 +116,14 @@ deferred:
   - `[low]` `[patch]` (blind) The spine said «one message per offer kind», but the code allows zero. Reworded to «at most one»: zero is right, since the gift can be cut and test-v1 has none.
   - `[low]` `[patch]` (blind) Two test docstrings claimed more than they checked. The «once» test now also asserts that nothing is stored with no pre-fill, and the no-money docstring now says «an empty account».
   - `[low]` `[patch]` (blind) The part-year rule was untested. Same fix as the intent row above.
-  - `[low]` `[reject]` (blind) The gift skips the moped row's FR-18 window and goal lock. Unreachable in v1: the `moped` row has no `closes` and no goal restriction, and the licence it requires opens in the same month 13. Mirroring `require_open` would add a branch for a config no one has.
+  - `[low]` `[reject → patched in PR #405 review]` (blind) The gift skips the moped row's FR-18 window and goal lock. Unreachable in v1: the `moped` row has no `closes` and no goal restriction, and the licence it requires opens in the same month 13. Mirroring `require_open` would add a branch for a config no one has.
   - `[low]` `[reject]` (blind) M-081 can arrive in month 60. A gift then is harmless: no cost runs after month 60, and rule 13 doesn't count belongings. Blocking it would need an age or last-month field for a case that does no harm.
   - `[low]` `[reject]` (blind) «Du tok imot mopeden.» is announced and then focused. Same pattern as 6.3's `JobOffer` (announce, then focus the «Du har tatt denne jobben.» line), so the thread behaves the same everywhere.
   - `[low]` `[reject]` (blind) «Hvorfor?» naming of the gift is untested. `explain`'s `option_name` names every kind-`option` record by its item generically, and 5.4/8.3 tests already cover that path. The ending test covers the gift's record.
   - `[low]` `[reject]` (blind) Gaps on non-available paths. The licence-blocked line is unreachable, because the arrival requires the licence and it is never lost. A non-available status always has a `status_text`. A refusal shows the chrome line, as on every other card.
   - `[false]` `[reject]` (blind) The licence tip change is out of scope. The caller's intent asked for it explicitly. It is recorded in the spec and the Auto Run Result.
   - `[low]` `[patch]` (blind) The API test copy of M-081 differs from v1 without a reason. Added a comment: the test content's lists have neither `has_moped_licence` nor `family`, and its moped needs no licence.
-  - `[low]` `[reject]` (edge case) A gift taken and sold in the same month brings 11 645 kr in cash. This follows rule 14 (0 months owned) and FR-29 («sell in any month at its current resale value»). It is a design question, added to 8.3's same-month-sale rule question in `deferred-work.md` for the group.
+  - `[low]` `[reject → patched in PR #405 review]` (edge case) A gift taken and sold in the same month brings 11 645 kr in cash. This follows rule 14 (0 months owned) and FR-29 («sell in any month at its current resale value»). It is a design question, added to 8.3's same-month-sale rule question in `deferred-work.md` for the group.
   - `[low]` `[reject]` (edge case) In a completed life the gift card shows `available` with a locked button and no reason. The phone sits behind the ending's full-screen gate then, and 8.3 rejected the same per-button reason for the same reason.
   - `[low]` `[patch]` (edge case) A missing M-081 passes the check silently. Same root as the blind row: zero is valid because the gift can be cut, so the spine now says «at most one».
 
