@@ -253,8 +253,9 @@ assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= 
 # rule 14 gives it two prices (new and used) and an FR-18 row has one.
 MOPED_OPTION: UnlockOption = "moped"
 # The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
-# which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review).
-MOPED_BUY_OPTION, MOPED_SELL_OPTION = 0, 1
+# which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review), and
+# option 2 a gift moped taken (Story 8.4), which the ending explains without a purchase.
+MOPED_BUY_OPTION, MOPED_SELL_OPTION, MOPED_GIFT_OPTION = 0, 1, 2
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -533,6 +534,9 @@ class ConfigFigures(ContentModel):
     moped_value_floor: Figure[Rate]
     moped_parents_insurance_chance: Figure[Rate]
     moped_parents_insurance_share: Figure[Rate]
+    # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
+    # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
+    gift_moped_chance: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -751,7 +755,8 @@ class ConfigFigures(ContentModel):
 
     def _moped_ok(self) -> None:
         """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
-        distinct calendar months 1-12 in order, and its rates shares from 0 to 1."""
+        distinct calendar months 1-12 in order, and its rates shares from 0 to 1. Story 8.4
+        adds the gift moped's chance per year, also from 0 to 1."""
         for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -763,6 +768,7 @@ class ConfigFigures(ContentModel):
             "moped_value_floor",
             "moped_parents_insurance_chance",
             "moped_parents_insurance_share",
+            "gift_moped_chance",
         ):
             if not 0 <= getattr(self, name).value <= 1:
                 raise ValueError(f"{name} must be a share from 0 to 1")
@@ -1401,12 +1407,50 @@ class EmployerArrival(ContentModel):
     answer: EmployerAnswer
 
 
+# The drawn offers (Story 8.4): what a drawn offer gives, which the slice that answers it
+# finds it by. 6.6's extra shifts can add their own kind.
+DrawnOfferKind = Literal["gift_moped"]
+GIFT_MOPED: DrawnOfferKind = "gift_moped"
+# The open option each drawn offer gives (Story 8.4, review of #405): the gift moped is the
+# item `moped`, whose condition and texts the gift card reads, so the check wants it.
+DRAWN_OFFER_ITEMS: dict[str, str] = {GIFT_MOPED: "moped"}
+
+
+class DrawnOfferArrival(ContentModel):
+    """A drawn offer (FR-55, FR-29, Story 8.4): an offer that comes now and then, not in an
+    FR-18 offer month. The selection step draws once per game year, with the `chance` the
+    config figure it names (a `Rate` from 0 to 1) gives, whether it comes that year and in
+    which month; it comes only while every required flag is set and no blocking flag is,
+    and at most once per playthrough. `offer` says what it gives (`gift_moped`), so the
+    slice that answers it finds it among the arrived messages. Kind `offer`."""
+
+    type: Literal["drawn_offer"]
+    offer: DrawnOfferKind
+    chance: Name
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        return self
+
+
 Arrival = Annotated[
-    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival | EmployerArrival,
+    DrawnArrival
+    | GoalThresholdArrival
+    | SavingsInterestArrival
+    | OfferArrival
+    | EmployerArrival
+    | DrawnOfferArrival,
     Field(discriminator="type"),
 ]
-# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers).
-OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (OfferArrival, EmployerArrival)
+# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers,
+# Story 8.4's drawn offers).
+OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (OfferArrival, EmployerArrival, DrawnOfferArrival)
 # The placeholders a message's text may use: the two the view fills in, and the ones its
 # arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none;
 # an employer offer (Story 6.6) stores the hours it changes or adds (`hours`), the weekly
@@ -1418,6 +1462,7 @@ ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "savings_interest": frozenset({"amount"}),
     "offer": frozenset(),
     "employer": frozenset({"hours", "weekly", "start", "months"}),
+    "drawn_offer": frozenset(),
 }
 
 
@@ -1431,7 +1476,8 @@ class Message(ContentModel):
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
     in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
     Story 6.6 widens it: kind `offer` also goes with arrival `employer` (the answer to an
-    hours request and the drawn extra shifts), and an employer arrival only with it.
+    hours request and the drawn extra shifts), and an employer arrival only with it. Story
+    8.4 adds the drawn offer: kind `offer` with arrival `drawn_offer`.
 
     Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
     on an invitation), which the player can place in the month it arrived. Its arrival is
@@ -1452,7 +1498,8 @@ class Message(ContentModel):
     def _kind_matches_arrival(self) -> Self:
         if (self.kind == "offer") != isinstance(self.arrival, OFFER_ARRIVALS):
             raise ValueError(
-                "kind offer and arrival offer go together (or kind offer and arrival employer)"
+                "kind offer and arrival offer go together, as kind offer and arrival drawn_offer do"
+                " (or kind offer and arrival employer)"
             )
         if (self.kind == "invitation") != (self.activity is not None):
             raise ValueError("an invitation names its activity, and only an invitation does")
@@ -1719,7 +1766,13 @@ ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line
 # The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
 # buying would have kept needs each running cost grown from its month and the tickets not
 # paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
-ENDING_MOPED_KEYS: tuple[str, ...] = ("line.moped", "line.sold", "tip.moped_sold")
+# Story 8.4 adds a gift moped's line, with no figure and no purchase.
+ENDING_MOPED_KEYS: tuple[str, ...] = (
+    "line.moped",
+    "line.sold",
+    "tip.moped_sold",
+    "line.moped_gift",
+)
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
@@ -1948,7 +2001,10 @@ PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
 # the two buy rows' names and descriptions, a row's missing kroner, the owned moped's row
 # (its name, the value's label, the bought line with the price, the insurance line with the
 # player's monthly insurance, or with the parents paying part of it), «Selg», and the sell
-# sheet (its heading, the value the player gets, what changes, the confirm button).
+# sheet (its heading, the value the player gets, what changes, the confirm button). Story
+# 8.4 adds the gift moped: the owned row's line for a gift, and the gift card in M-081's
+# thread (its name, description, value, «Ta imot», and the lines once taken, after its
+# month, or with a moped already owned).
 BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "moped.used": frozenset(),
     "moped.used_sub": frozenset(),
@@ -1967,6 +2023,16 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "sheet.confirm": frozenset(),
     # A sale's name in «Hvorfor?» and the ending (PR #400 review).
     "moped.sale": frozenset(),
+    "moped.gift": frozenset(),
+    "gift.name": frozenset(),
+    "gift.description": frozenset(),
+    "gift.value": frozenset({"amount"}),
+    "gift.take": frozenset(),
+    "gift.taken": frozenset(),
+    "gift.expired": frozenset({"month"}),
+    "gift.owned": frozenset(),
+    # Why «Selg» is locked for a gift moped in the month it was taken (review of #405).
+    "moped.sell_later": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its

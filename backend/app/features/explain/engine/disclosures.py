@@ -37,6 +37,7 @@ from pydantic import BaseModel
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import (
     MOPED_BUY_OPTION,
+    MOPED_GIFT_OPTION,
     MOPED_OPTION,
     LifeGoal,
     UnlockOption,
@@ -108,13 +109,14 @@ class _Now:
 
     @property
     def moped_costs(self) -> bool:
-        """An open-month running cost (insurance or fuel) booked under a moped buy's cause."""
+        """An open-month running cost (insurance or fuel) booked under the cause of a moped
+        bought or taken as a gift (Story 8.4)."""
         buys = {
             choice_cause(record.seq)
             for record in self.choices.records
             if record.kind == "option"
             and record.event_id == MOPED_OPTION
-            and record.option == MOPED_BUY_OPTION
+            and record.option in (MOPED_BUY_OPTION, MOPED_GIFT_OPTION)
         }
         return any(entry.cause in buys and entry.part == "costs" for entry in self.book.entries)
 

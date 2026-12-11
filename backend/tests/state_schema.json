@@ -1543,11 +1543,16 @@
         "type": "object"
       },
       "OwnedMoped": {
-        "description": "The moped the player owns (Story 8.3, rule 14): which one, its start value (the price\npaid), the game month it was got, and the choice that got it, whose cause its insurance\nand fuel are charged under.",
+        "description": "The moped the player owns (Story 8.3, rule 14): which one, its start value (the price\npaid, or the used price for a gift), the game month it was got, the choice that got it,\nwhose cause its insurance and fuel are charged under, and whether it was a gift (Story\n8.4).",
         "properties": {
           "choice_seq": {
             "title": "Choice Seq",
             "type": "integer"
+          },
+          "gift": {
+            "default": false,
+            "title": "Gift",
+            "type": "boolean"
           },
           "got_month": {
             "title": "Got Month",

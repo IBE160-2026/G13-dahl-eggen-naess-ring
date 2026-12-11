@@ -43,8 +43,14 @@
 // Story 7.1: the card's offer (M-070, `row.option.option` `credit_card`) is answered by
 // `credit`'s card offer, with the payment choice and «Ta kortet»; once a card is held it
 // reads «Du har kredittkort.», and before 18 «Tilbudet er ikke åpent nå.».
+//
+// Story 8.4: the gift moped's offer (M-081, a drawn offer: `row.drawn_offer` `gift_moped`,
+// no open option) is answered by `belongings`' gift card (`GiftMopedOffer`) with «Ta imot»,
+// then the engine's line once it is taken, after its month or with a moped owned; with no
+// gift in the view it reads «Tilbudet er ikke åpent nå.».
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GiftMopedOffer } from "@/features/belongings/GiftMopedOffer";
 import { CardOffer } from "@/features/credit/CardOffer";
 import { Inbox } from "@/features/phone/Inbox";
 import { Thread } from "@/features/phone/Thread";
@@ -74,6 +80,7 @@ export const OFFER_SUMMER_TAKEN = "Du har tatt sommerjobben.";
 /** Under the card's offer once a card is held (Story 7.1). */
 export const OFFER_CARD_TAKEN = "Du har kredittkort.";
 const CREDIT_CARD = "credit_card";
+const GIFT_MOPED = "gift_moped";
 
 type Row = NonNullable<PlayerView["phone"]>["rows"][number];
 type JobOption = NonNullable<PlayerView["job"]>["offers"][number]["option"];
@@ -98,8 +105,9 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
   const { envelope, session, pendingAction, offline, chrome } = useGame();
   const answerLine = useRef<HTMLParagraphElement>(null);
 
-  /** What answers a job offer's thread: its offer card, or a line saying why not; and an
-   *  invitation's: its activity from the plan's list (Story 6.2). */
+  /** What answers a job offer's thread: its offer card, or a line saying why not; an
+   *  invitation's: its activity from the plan's list (Story 6.2); the card offer's (Story
+   *  7.1); and the gift moped's: its gift card (Story 8.4). */
   function answerFor(view: PlayerView, row: Row | null) {
     if (row?.kind === "invitation" && row.activity) {
       const current = row.month === view.calendar?.month;
@@ -132,6 +140,20 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
           />
         );
       }
+    }
+    if (row?.drawn_offer === GIFT_MOPED) {
+      // Story 8.4: the gift card from `belongings`, or a line when the view has none.
+      const gift = view.belongings?.gift;
+      if (gift) {
+        return (
+          <GiftMopedOffer view={view} gift={gift} pendingAction={pendingAction} offline={offline} />
+        );
+      }
+      return (
+        <p ref={answerLine} tabIndex={-1}>
+          {OFFER_CLOSED}
+        </p>
+      );
     }
     const option = row?.option?.option;
     if (row && option === CREDIT_CARD && view.credit) {

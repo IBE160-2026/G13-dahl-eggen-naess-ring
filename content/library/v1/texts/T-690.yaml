@@ -1,0 +1,7 @@
+# The gift moped (Story 8.4): the owned row's first line for a gift moped, in place of the bought line. A draft the group may polish.
+id: T-690
+version: 1
+kind: belongings
+key: moped.gift
+placeholders: []
+text: "Fikk den i gave."

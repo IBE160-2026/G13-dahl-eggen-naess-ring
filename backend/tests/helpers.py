@@ -334,6 +334,32 @@ def sell_moped_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> di
     return body
 
 
+def take_gift_moped_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
+    """A `take_gift_moped` request (Story 8.4): take the gift moped offered this month."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "take_gift_moped"},
+    }
+    body.update(overrides)
+    return body
+
+
+def add_arrived(sql: SqlRunner, playthrough_id: str, message_id: str, month: int) -> None:
+    """Appends `message_id` to the messages that arrived, in `month`, as the selection step
+    stores it, for a test that needs a drawn message the draw may not bring (Story 8.4)."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{messages,arrived}', "
+        "(state #> '{messages,arrived}') || jsonb_build_array(jsonb_build_object("
+        "'source', 'library', 'id', CAST(:message AS text), 'version', 1, "
+        "'month', CAST(:month AS int), 'params', '{}'::jsonb))) WHERE id = :id",
+        message=message_id,
+        month=month,
+        id=uuid.UUID(playthrough_id),
+    )
+
+
 def set_savings(sql: SqlRunner, playthrough_id: str, amount: int) -> None:
     """Puts `amount` on the savings account under the pengegave's cause, for a test that
     needs money a played life may not have (Story 8.3)."""

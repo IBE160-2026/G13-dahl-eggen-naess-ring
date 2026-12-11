@@ -1084,6 +1084,16 @@
                 "type": "null"
               }
             ]
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftMopedView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1092,7 +1102,7 @@
           "moped"
         ],
         "title": "BelongingsPart",
-        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned."
+        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift\nmoped's card (Story 8.4)."
       },
       "BsuDepositAction": {
         "description": "Put `amount` kroner from the current account into the BSU.",
@@ -3214,6 +3224,7 @@
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
                 "take_card": "#/components/schemas/TakeCardAction",
+                "take_gift_moped": "#/components/schemas/TakeGiftMopedAction",
                 "take_job": "#/components/schemas/TakeJobAction",
                 "take_option": "#/components/schemas/TakeOptionAction",
                 "transfer": "#/components/schemas/TransferAction"
@@ -3297,6 +3308,9 @@
                 "$ref": "#/components/schemas/TakeCardAction"
               },
               {
+                "$ref": "#/components/schemas/TakeGiftMopedAction"
+              },
+              {
                 "$ref": "#/components/schemas/TakeJobAction"
               },
               {
@@ -3363,6 +3377,80 @@
         ],
         "title": "GiftChoiceAction",
         "type": "object"
+      },
+      "GiftMopedView": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "taken",
+              "expired",
+              "blocked"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "name",
+          "description",
+          "tip",
+          "value_text",
+          "status",
+          "status_text",
+          "action_label",
+          "locked"
+        ],
+        "title": "GiftMopedView",
+        "description": "The gift moped's card in its offer's thread (Story 8.4, FR-29)."
       },
       "GiftOptionView": {
         "properties": {
@@ -4207,6 +4295,18 @@
               }
             ],
             "title": "Activity"
+          },
+          "drawn_offer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "gift_moped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawn Offer"
           }
         },
         "type": "object",
@@ -4616,6 +4716,17 @@
           "locked": {
             "type": "boolean",
             "title": "Locked"
+          },
+          "sell_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Reason"
           },
           "sheet_heading": {
             "type": "string",
@@ -6178,6 +6289,21 @@
           "payment"
         ],
         "title": "TakeCardAction",
+        "type": "object"
+      },
+      "TakeGiftMopedAction": {
+        "description": "Take the used moped the family offers as a gift, in the month the offer came (FR-29,\nStory 8.4).",
+        "properties": {
+          "type": {
+            "const": "take_gift_moped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TakeGiftMopedAction",
         "type": "object"
       },
       "TakeJobAction": {

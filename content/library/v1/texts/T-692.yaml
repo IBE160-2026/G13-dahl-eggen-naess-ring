@@ -1,0 +1,7 @@
+# The gift moped (Story 8.4): the gift card's description. A draft the group may polish.
+id: T-692
+version: 1
+kind: belongings
+key: gift.description
+placeholders: []
+text: "Rundt sju-åtte år gammel. Den er gratis, men forsikring og bensin kommer i tillegg."

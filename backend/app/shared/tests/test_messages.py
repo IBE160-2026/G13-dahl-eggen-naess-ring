@@ -1,7 +1,8 @@
 """The selection step's message half (FR-55, AD-6, AD-8, Story 5.2) on stub proposers,
 row by row of the spec's I/O matrix: eligibility, the cap and fill order, the draws, the
 carry and the append-only store. Story 5.3 adds offers, outside the cap; Story 6.2
-invitations, at most `invitations_per_month` and once per game year. The phone's
+invitations, at most `invitations_per_month` and once per game year; Story 8.4 drawn
+offers, one stored draw per game year, outside the cap. The phone's
 proposers are tested in its slice; the 60-month playthrough on the real kernel in
 `backend/tests/test_messages.py`.
 """
@@ -17,6 +18,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import (
     Draws,
     DrawStore,
+    drawn_offer_key,
     invitation_count_key,
     message_slot_key,
     store_key,
@@ -33,7 +35,13 @@ from app.shared.engine.selection import (
     select_month,
 )
 from app.shared.engine.state import new_state, section, with_section
-from app.shared.tests.engine_fixtures import config, drawn, library, offer
+from app.shared.tests.engine_fixtures import (
+    config,
+    drawn,
+    gift_moped_message,
+    library,
+    offer,
+)
 
 SEED = 7
 KERNEL = KernelBuilder().build()
@@ -468,3 +476,153 @@ def test_invitations_that_arrived_are_not_drawn_again_that_year() -> None:
         month=MONTH + 1,
     )
     assert _arrived_ids(again, MONTH + 1) == []
+
+
+# --- drawn offers (Story 8.4) ------------------------------------------------------------------
+
+GIFT = "M-081"
+# Month 17 is game year 2's fifth month (slot 4); the year's draw is stored at month 13.
+GIFT_MONTH, YEAR_START = 17, 13
+OUTCOMES = 10_000
+
+
+def _gift_library() -> LibraryVersion:
+    base = library()
+    return base.model_copy(update={"messages": {**base.messages, GIFT: gift_moped_message()}})
+
+
+def _gift_ctx(*, licence: bool = True, moped: bool = False, **figures: Any) -> KernelContext:
+    figures.setdefault("invitations_per_month", min(2, figures.get("messages_per_month", 3)))
+    facts = dict(default_facts()) | {"has_moped_licence": licence, "owns_moped": moped}
+    return KernelContext(
+        content=_gift_library(),
+        config=config(**figures),
+        facts=MappingProxyType(facts),
+        draws=Draws(SEED),
+    )
+
+
+def _gift() -> MessageCandidate:
+    return MessageCandidate(id=GIFT, version=1, category="offer", drawn=True)
+
+
+def _year_draw(state: Any, index: int, start: int = YEAR_START) -> Any:
+    values = {**section(state, DrawStore).values, store_key(start, drawn_offer_key(GIFT)): index}
+    return with_section(state, DrawStore(values=values))
+
+
+def _gift_draws(state: Any) -> dict[str, int]:
+    return {k: v for k, v in section(state, DrawStore).values.items() if "drawn_offer" in k}
+
+
+def test_a_drawn_offer_arrives_in_its_drawn_month_outside_the_cap() -> None:
+    """The matrix row «Offer arrives»: the year's draw names slot 4 (month 17) with an
+    outcome below 0.25 × 10 000; the cap is full of info, and M-081 still arrives, first."""
+    ctx = _gift_ctx(messages_per_month=1, info_messages_per_month=1)
+    state = _year_draw(_state(), 4 * OUTCOMES + 2_499)
+    state = _select(state, ctx, _info("M-001"), _gift(), month=GIFT_MONTH)
+    assert _arrived_ids(state, GIFT_MONTH) == [GIFT, "M-001"]
+    assert section(state, MessagesSection).carried == []
+
+
+def test_an_outcome_at_the_chance_misses_and_the_draw_stays_stored() -> None:
+    """The matrix row «Draw misses»: 2 500 isn't below 0.25 × 10 000."""
+    state = _year_draw(_state(), 4 * OUTCOMES + 2_500)
+    after = _select(state, _gift_ctx(), _gift(), month=GIFT_MONTH)
+    assert _arrived_ids(after, GIFT_MONTH) == []
+    assert _gift_draws(after) == {
+        store_key(YEAR_START, drawn_offer_key(GIFT)): 4 * OUTCOMES + 2_500
+    }
+
+
+def test_a_drawn_offer_comes_only_in_the_month_of_its_slot() -> None:
+    """Slot 5 is month 18: not month 17, and month 18 reads the same stored draw."""
+    state = _year_draw(_state(), 5 * OUTCOMES)
+    ctx = _gift_ctx()
+    assert _arrived_ids(_select(state, ctx, _gift(), month=GIFT_MONTH), GIFT_MONTH) == []
+    later = _select(state, ctx, _gift(), month=GIFT_MONTH + 1)
+    assert _arrived_ids(later, GIFT_MONTH + 1) == [GIFT]
+    assert section(later, DrawStore) == section(state, DrawStore)
+
+
+@pytest.mark.parametrize(("licence", "moped"), [(False, False), (True, True)])
+def test_without_the_licence_or_with_a_moped_nothing_arrives_or_is_drawn(
+    licence: bool, moped: bool
+) -> None:
+    """The matrix row «Not eligible»: no M-081, and no draw stored for the year."""
+    after = _select(_state(), _gift_ctx(licence=licence, moped=moped), _gift(), month=GIFT_MONTH)
+    assert _arrived_ids(after, GIFT_MONTH) == []
+    assert _gift_draws(after) == {}
+
+
+def test_a_drawn_offer_that_arrived_before_never_comes_again() -> None:
+    """The matrix row «Once»: M-081 arrived in month 2; in a later year nothing arrives,
+    even with a hit stored, and with nothing stored no draw is made."""
+    hit = _year_draw(_state(GIFT), 4 * OUTCOMES, start=YEAR_START)
+    assert _arrived_ids(_select(hit, _gift_ctx(), _gift(), month=GIFT_MONTH), GIFT_MONTH) == []
+    plain = _select(_state(GIFT), _gift_ctx(), _gift(), month=GIFT_MONTH)
+    assert _arrived_ids(plain, GIFT_MONTH) == []
+    assert _gift_draws(plain) == {}
+    assert eligible_messages(_state(GIFT), _gift_ctx(), GIFT_MONTH, [_gift()]) == []
+
+
+def test_eligible_from_mid_year_the_month_is_drawn_among_the_remaining_ones() -> None:
+    """Review of #405: the licence comes only in month 15, so the year's draw is made then,
+    among months 15-24 (slot 2 and up), stored under the year's first-month key; with chance
+    1 the offer then arrives in the drawn month, so a mid-year player keeps the full chance."""
+    state = _state()
+    for month in range(YEAR_START, YEAR_START + 12):
+        ctx = _gift_ctx(licence=month >= 15, gift_moped_chance="1")
+        state = _select(state, ctx, _gift(), month=month)
+    ((key, index),) = _gift_draws(state).items()
+    assert key == store_key(YEAR_START, drawn_offer_key(GIFT))
+    slot = index // OUTCOMES
+    assert 2 <= slot <= 11
+    arrived = [m for m in range(YEAR_START, YEAR_START + 12) if _arrived_ids(state, m) == [GIFT]]
+    assert arrived == [YEAR_START + slot]
+
+
+def test_the_year_draw_is_stored_at_the_years_first_month_and_seeded() -> None:
+    """With nothing stored, the seeded draw among 12 × 10 000 is stored under
+    `<year's first month>:drawn_offer:M-081`, and the arrival follows the rule; a later
+    month of the year reads it back and draws nothing new."""
+    ctx = _gift_ctx()
+    first = _select(_state(), ctx, _gift(), month=GIFT_MONTH)
+    (key, index), *_ = _gift_draws(first).items()
+    assert key == store_key(YEAR_START, drawn_offer_key(GIFT))
+    # Drawn in the offer's month, among it and the year's later months (review of #405).
+    assert (GIFT_MONTH - YEAR_START) * OUTCOMES <= index < 12 * OUTCOMES
+    slot, outcome = divmod(index, OUTCOMES)
+    hits = slot == GIFT_MONTH - YEAR_START and outcome < 2_500
+    assert (_arrived_ids(first, GIFT_MONTH) == [GIFT]) is hits
+    later = _select(first, ctx, _gift(), month=GIFT_MONTH + 1)
+    assert _gift_draws(later) == _gift_draws(first)
+
+
+def test_each_game_year_has_its_own_draw() -> None:
+    """Month 5 is in year 1 (stored at month 1), month 29 in year 3 (at month 25). Chance 0,
+    so month 5's draw never brings the offer and month 29 still draws."""
+    ctx = _gift_ctx(gift_moped_chance="0")
+    after = _select(_select(_state(), ctx, _gift(), month=5), ctx, _gift(), month=29)
+    keys = set(_gift_draws(after))
+    assert {store_key(1, drawn_offer_key(GIFT)), store_key(25, drawn_offer_key(GIFT))} <= keys
+
+
+@pytest.mark.parametrize(("chance", "arrives"), [("0", False), ("1", True)])
+def test_the_chance_is_the_config_figure_the_arrival_names(chance: str, arrives: bool) -> None:
+    """Chance 0 never comes, chance 1 always comes in its slot's month."""
+    state = _year_draw(_state(), 4 * OUTCOMES + 9_999)
+    after = _select(state, _gift_ctx(gift_moped_chance=chance), _gift(), month=GIFT_MONTH)
+    assert (_arrived_ids(after, GIFT_MONTH) == [GIFT]) is arrives
+
+
+def test_a_stored_year_draw_outside_the_outcomes_is_a_selection_error() -> None:
+    state = _year_draw(_state(), 12 * OUTCOMES)
+    with pytest.raises(SelectionError, match=GIFT):
+        _select(state, _gift_ctx(), _gift(), month=GIFT_MONTH)
+
+
+@pytest.mark.parametrize(("category", "drawn_"), [("offer", False), ("info", True)])
+def test_a_drawn_offer_is_only_a_drawn_offer_candidate(category: str, drawn_: bool) -> None:
+    candidate = MessageCandidate(id=GIFT, version=1, category=category, drawn=drawn_)  # type: ignore[arg-type]
+    assert eligible_messages(_state(), _gift_ctx(), GIFT_MONTH, [candidate]) == []
