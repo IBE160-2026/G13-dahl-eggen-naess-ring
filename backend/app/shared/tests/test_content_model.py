@@ -361,6 +361,39 @@ def test_valid_figures_load() -> None:
         ({"card_fixed_step": 0}, "card_fixed_step must be 100"),
         ({"card_fixed_step": 50}, "card_fixed_step must be 100"),
         ({"card_limit": 7550}, "whole number of card_fixed_step"),
+        # Story 7.4: family's figures (FR-27, rule 4).
+        (
+            {"family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25}},
+            "one entry per family answer",
+        ),
+        (
+            {
+                "family_help_odds": {
+                    "lend_all": 25,
+                    "lend_part": 15,
+                    "gift": 10,
+                    "advice": 25,
+                    "no": 15,
+                }
+            },
+            "add up to 100",
+        ),
+        (
+            {
+                "family_help_odds": {
+                    "lend_all": 50,
+                    "lend_part": 15,
+                    "gift": 10,
+                    "advice": 50,
+                    "no": -25,
+                }
+            },
+            "0 or more",
+        ),
+        ({"family_help_part_share": "0"}, "family_help_part_share must be a share"),
+        ({"family_help_part_share": "1"}, "family_help_part_share must be a share"),
+        ({"family_loan_months": 1}, "family_loan_months must be 2-12"),
+        ({"family_loan_months": 13}, "family_loan_months must be 2-12"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

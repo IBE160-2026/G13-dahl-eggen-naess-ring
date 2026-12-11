@@ -189,11 +189,17 @@ def test_the_answer_is_drawn_once_and_read_back() -> None:
     after = _apply(state, _ask())
     answer = _credit(after).family_answers[0]
     where = store_key(20, family_help_key(FAMILY_EVENT_ID))
-    assert where in section(after, DrawStore).values
-    if open_event(after) is not None:
+    roll = section(after, DrawStore).values[where]
+    # The fixtures' odds in order: lend_all 25, lend_part 15, gift 10, advice 25, no 25.
+    bounds = [(25, "lend_all"), (40, "lend_part"), (50, "gift"), (75, "advice"), (100, "no")]
+    assert answer.kind == next(kind for bound, kind in bounds if roll < bound)
+    assert answer.need == 2500 and answer.months == 6
+    if answer.kind in ("advice", "no"):
         # No money: asking again reads the stored answer back.
         assert _apply(after, _ask()) == after
-    assert answer.need == 2500 and answer.months == 6
+    else:
+        # Money closed the event: there is nothing left to ask in.
+        assert _refused(after, _ask()) == "already_chosen"
 
 
 def test_while_a_loan_runs_family_lends_nothing_more() -> None:
@@ -290,6 +296,18 @@ def test_worked_example_8_with_month_3_postponed_takes_7_months() -> None:
     assert _credit(state).family_loan is None
     assert _book(state).family_loan.amount == 0
     assert not has_family_loan(state)
+
+
+def test_paying_off_after_a_moved_instalment_shortens_the_moved_one_last() -> None:
+    state = _with_loan(_started(20, current=500), (833, 835), taken=19)
+    moved = _continue(state)
+    loan = _credit(moved).family_loan
+    assert loan is not None and loan.instalments == (835, 833)
+    rich = with_section(moved, _book(moved).model_copy(update={"current": _balance(2000)}))
+    after = _apply(rich, _payoff(900))
+    loan = _credit(after).family_loan
+    assert loan is not None and loan.instalments == (768,)
+    assert _book(after).family_loan.amount == 768
 
 
 # --- paying off early -----------------------------------------------------------------------
@@ -435,7 +453,8 @@ def test_the_payoff_is_locked_with_no_money() -> None:
 def test_the_month_summary_rows_for_the_instalment() -> None:
     paid = _continue(_with_loan(_started(20, current=1000), (500, 500), taken=19))
     rows = {row.id: row for row in _view_rows(paid)}
-    assert rows["credit.family_instalment"].amount == -500
+    assert rows["credit.family_instalment"].amount == 500
+    assert rows["credit.family_instalment"].key == "move"
     assert rows["credit.family_instalment"].title == "Kort summary.instalment"
     assert "credit.family_postponed" not in rows
     moved = _continue(_with_loan(_started(20, current=100), (500, 500), taken=19))

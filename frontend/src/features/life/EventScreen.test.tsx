@@ -17,10 +17,20 @@ vi.mock("@/shared/api/game", () => ({
   retryNow: () => retryNow(),
 }));
 
+let snapshot: { envelope: unknown } = { envelope: null };
+vi.mock("@/shared/api/store", () => ({ getSnapshot: () => snapshot }));
+const announce = vi.fn<(message: string) => void>();
+vi.mock("@/shared/ui/LiveRegion/announce", () => ({
+  announce: (message: string) => announce(message),
+  clearAnnouncements: () => {},
+}));
+
 afterEach(() => {
   replace.mockReset();
   sendAction.mockReset();
   retryNow.mockReset();
+  announce.mockReset();
+  snapshot = { envelope: null };
 });
 
 const NBSP = " ";
@@ -215,12 +225,15 @@ describe("asking family in an event", () => {
   };
   const ASK = EVENT.options.length;
 
+  const NO = "Mamma kan ikke hjelpe deg denne gangen.";
+
   function showFamily(notes: Record<number, string> = {}, pending: PendingAction | null = null) {
     return render(
       <EventScreen
         view={FAMILY_VIEW}
         event={FAMILY_VIEW.event!}
         notes={notes}
+        notesAfter={(now) => (now.event ? { [ASK]: NO } : {})}
         pendingAction={pending}
         offline={false}
         chrome={null}
@@ -243,6 +256,24 @@ describe("asking family in an event", () => {
     const option = screen.getByRole("button", { name: /Spør mamma om hjelp/ });
     expect(option).toHaveAccessibleDescription("Mamma sier nei denne gangen.");
     expect(option).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("announces mum's answer while the event stays open, and nothing once it closed", async () => {
+    sendAction.mockImplementation(async () => {
+      snapshot = { envelope: { state: FAMILY_VIEW } };
+      return "sent";
+    });
+    showFamily();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Spør mamma om hjelp/ }));
+    expect(announce).toHaveBeenCalledWith(NO);
+    announce.mockReset();
+    sendAction.mockImplementation(async () => {
+      snapshot = { envelope: { state: { ...FAMILY_VIEW, event: null } } };
+      return "sent";
+    });
+    await user.click(screen.getByRole("button", { name: /Spør mamma om hjelp/ }));
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it("reads «Lagrer …» on the family option while it saves", () => {

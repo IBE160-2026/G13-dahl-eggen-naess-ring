@@ -622,7 +622,8 @@ def _instalment(vctx: ViewContext) -> tuple[LibraryVersion, int, bool] | None:
 
 
 def build_instalment_row(vctx: ViewContext) -> MonthSummaryRow | None:
-    """«Avdrag til mamma» with the instalment the open month paid (Story 7.4)."""
+    """«Avdrag til mamma» with the instalment the open month paid (Story 7.4): a move from
+    the accounts to the loan, so unsigned and muted like the other move rows (Story 3.4)."""
     found = _instalment(vctx)
     if found is None or not found[2]:
         return None
@@ -630,8 +631,8 @@ def build_instalment_row(vctx: ViewContext) -> MonthSummaryRow | None:
     return MonthSummaryRow(
         id=INSTALMENT_ROW_ID,
         title=_text(library, "summary.instalment"),
-        amount=-amount,
-        amount_text=format_signed_kroner(-amount),
+        amount=amount,
+        amount_text=format_kroner(amount),
         meta=None,
         key="move",
     )

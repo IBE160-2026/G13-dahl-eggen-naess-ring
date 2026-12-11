@@ -10,17 +10,21 @@
 // the answer once; while it saves the option reads «Lagrer …» and keeps focus and every
 // option is aria-disabled, as on the event screen. A refusal or a network failure shows its
 // chrome line under the options. The page title is the heading; the route's focus manager
-// sets it and announces it (NFR-2). After the answer the hub follows.
+// sets it and announces it (NFR-2). After the answer the hub follows, except after «Spør
+// mamma om hjelp» (Story 7.4): the warning stays open, mum's answer is the option's sub
+// line, and it is announced.
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF } from "@/shared/api/messages";
+import { getSnapshot } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
+import { announce } from "@/shared/ui/LiveRegion/announce";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
@@ -67,6 +71,10 @@ export function CardWarning({
     if (locked) return;
     const outcome = await sendAction({ type: "answer_card_warning", option }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
+    if (outcome !== "sent" || option !== "ask_family") return;
+    const open = getSnapshot().envelope?.state.credit?.card?.warning;
+    const asked = open?.options.find((o) => o.option === "ask_family");
+    if (asked?.sub) announce(asked.sub);
   }
 
   return (

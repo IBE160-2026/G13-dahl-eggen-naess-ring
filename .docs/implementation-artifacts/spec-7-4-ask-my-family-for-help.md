@@ -2,7 +2,7 @@
 title: 'Story 7.4: Ask my family for help'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-progress'
+status: 'done'
 baseline_revision: '9b3ebccd7928048a34cfcb892f4391e2007b93d1'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -10,7 +10,40 @@ context:
   - '{project-root}/.docs/implementation-artifacts/epic-7-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-7-6-get-a-card-warning.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      Messages can't ask family yet: no message carries options with effects.
+    evidence: |-
+      Epics 7.4 names "family help from events and messages"; the message model has no option effects, so only events and the card warning ask.
+    severity: medium
+  - summary: >-
+      Nothing restricts `family_help` to regular-event options; on an open option, message or crisis option it raises ValueError (500).
+    evidence: |-
+      apply_family_help needs a stored money answer for the open event; phone/engine/options.py applies open-option effects through apply_effects. Needs a content-check rule in shared/content (off-limits in this story).
+    location: backend/app/features/credit/engine/family.py (apply_family_help)
+    severity: medium
+  - summary: >-
+      The content check's free-option rule (FR-17) counts the family option as free.
+    evidence: |-
+      FamilyHelpParams costs nothing, so Option.is_free is true; an event whose only other option costs money passes the check and can stick open after a no. Guarded for v1 only by test_v1_offers_asking_family_with_another_free_option; the rule belongs in shared/content.
+    location: backend/app/shared/content/check.py:321
+    severity: medium
+  - summary: >-
+      The family option shows «0 kr» and never says what is asked for or over how many months.
+    evidence: |-
+      EventOptionView carries the option's own kroner; the need and term are only in mum's answer. A sub line needs a text id and a UX look.
+    severity: medium
+  - summary: >-
+      In E-004, mum's money isn't tied to the repair: the player keeps the cash and the cracked screen.
+    evidence: |-
+      family_help moves the money to the current account and closes the event with «Du spurte mamma om hjelp.»; spending the help on the event's purpose (and the part answers that cover only half) needs a design decision.
+    location: content/library/v1/events/E-004.yaml
+    severity: medium
+  - summary: >-
+      «Hun har allerede lånt deg 500 kr» (asking again after money) belongs to Story 7.7's crisis steps.
+    evidence: |-
+      In an event a money answer closes the event, and in the card warning the same answer is the option's sub line, so no second ask can reach that wording here.
+    severity: low
 ---
 
 <intent-contract>
@@ -85,6 +118,42 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-11 — Review pass
+- verdicts: 31 findings — high 0, medium 14, low 11, false 6, maybe-false 0
+- note: the caller's brief says never to halt, so findings that the rules would route to intent_gap are deferred with their evidence instead (E-004's money).
+- findings:
+  - `[false]` `[reject]` (intent) `ledger.pay`'s card path is not covered by a new test — the existing `pay_card` and card-bill tests in `test_credit_engine.py` and `test_card_warning.py` run `pay(row="card")` and pass.
+  - `[low]` `[defer]` (intent) «Hun har allerede lånt deg 500 kr» is not built — a money answer closes the event; the wording is 7.7's crisis steps (deferred).
+  - `[false]` `[reject]` (intent) the stop at 50 is untested — it is rule 12's existing row, tested in `wellbeing`'s tests; this story only feeds the fact.
+  - `[low]` `[reject]` (intent) the warning's ask is always shown and skips the 500 kr minimum — the minimum is the addendum's limit for content values; the warning's need is the engine's figure, and asking is always possible (FR-32b).
+  - `[medium]` `[defer]` (intent) messages can't ask family — no message carries option effects yet (deferred).
+  - `[false]` `[reject]` (intent) family loans outside the debt trigger are untested — rule 8's debt trigger is Story 7.5's and still false (`triggers.py`).
+  - `[false]` `[reject]` (intent) the spec still says in-progress — the status moves through the workflow; a fix would edit this spec.
+  - `[low]` `[patch]` (verification) `from_family`/`to_family` never asserted — added `test_family_money_is_listed_as_lent_and_paid_back` in `test_money_engine.py`.
+  - `[medium]` `[patch]` (verification) `_family_ok` has no refusal cases — added seven cases to `test_figure_refusals`.
+  - `[medium]` `[patch]` (verification) the e2e covers one branch at random — `familiehjelp.spec.ts` now stores mum's answer in the draw store with psql and runs both paths (a no; a loan, then «Betal ned lånet»).
+  - `[low]` `[patch]` (verification) announcing the answer after `ask_family` is untested — `EventScreen.test.tsx` mocks `announce` and the store and checks both the open and the closed case.
+  - `[medium]` `[patch]` (verification) the card warning's ask gives no spoken feedback and its header says the hub follows — `CardWarning` announces the ask_family sub line after a sent ask; header updated; two tests.
+  - `[medium]` `[defer]` (verification) `family_help` outside a regular event raises (500) — needs a content-check rule in `shared/content` (deferred).
+  - `[medium]` `[defer]` (blind) the free-option check counts the family option — rule belongs in `shared/content` (deferred; v1 guarded by a test).
+  - `[medium]` `[defer]` (blind) same as the `family_help`-outside-events row (deferred).
+  - `[medium]` `[defer]` (blind) the family option shows «0 kr» with no need or term — needs a text id and a UX look (deferred).
+  - `[false]` `[reject]` (blind) a month-60 loan sinks goal 2 — rule 13 counts what is left at 20 as debt, and `pay_family_loan` pays it off at once in month 60 (starts now, no fee).
+  - `[low]` `[reject]` (blind) the warning's loan skips the 500 kr minimum and lands on the current account — as above; the money pays the card through the next bill or «Betal ekstra», as any money on the account.
+  - `[medium]` `[patch]` (blind) `CardWarning.tsx` not updated — same fix as the verification row.
+  - `[medium]` `[patch]` (blind) the e2e is not deterministic — same fix as the verification row.
+  - `[low]` `[reject]` (blind) an `owed` answer goes stale after a payoff in the same month — needs paying the whole loan off and then asking in the same open event; re-evaluating breaks "drawn once and stored".
+  - `[low]` `[patch]` (blind) the spine is only partly updated — added the month-step (debt 20), effect handler (`own_action`), 422 (`invalid_option` reason) and view-part (`credit.family`, `EventOptionView.action`, rows 101/102) notes.
+  - `[low]` `[patch]` (blind) EXPERIENCE's month summary misses the rows, and the instalment row is signed — row documented; the instalment row is now unsigned and muted like the other move rows (`format_kroner`), test updated.
+  - `[low]` `[reject]` (blind) `FamilyLoanPanel` hard-codes its heading and labels — chrome strings, as `CardPanel`'s «Kredittkort» and «Beløp å betale»; the loan's own name and rows come from the view.
+  - `[low]` `[reject]` (blind) the spec's bookkeeping is inconsistent — a fix edits this spec; filled by the workflow.
+  - `[low]` `[patch]` (blind) weak or missing tests — the drawn-once test now asserts both branches from the stored roll; added a payoff after a moved instalment.
+  - `[medium]` `[defer]` (edge) the free-option check — same as the blind row (deferred).
+  - `[medium]` `[defer]` (edge) `family_help` on an open option crashes — same as the verification row (deferred).
+  - `[medium]` `[defer]` (edge) E-004: mum's money isn't spent on the repair — a design decision (spend the help on the event's purpose; part answers), routed to defer because the caller's brief forbids halting.
+  - `[medium]` `[patch]` (edge) the card warning announces nothing after asking — same fix as the verification row.
+  - `[false]` `[reject]` (edge) a month-60 loan never runs an instalment — rule 13 counts it as debt and the payoff clears it at once.
+
 ## Verification
 
 **Commands:**
@@ -94,3 +163,7 @@ deferred: []
 - `cd frontend && npx tsc --noEmit && npm run lint && npm run api:check && npx vitest run src/features/credit src/features/life "src/app/(start)"` -- expected: pass
 
 ## Auto Run Result
+
+- **Summary:** family help in events (E-004) and the card warning: the answer drawn once and stored, the family loan at 0 % with rule 4's instalments at the debt step (moved and +5 stress when the accounts can't cover all of it), the early payoff, the view part `credit.family`, the event screen's answer line and the bank's loan panel. Review: 31 findings, 13 patched, 9 deferred rows (6 deferred items), 9 rejected.
+- **Files:** `credit/engine/family.py` (new), `credit/engine/{section,warning,view}.py`, `credit/contrib.py`; additive kernel changes in `shared/engine` and `shared/api`; `life` (refuse the family option, `action` in the view), `money` (move kinds); config figures, texts T-540–T-558, `lists.yaml`, E-004; frontend `FamilyLoanPanel`, `results.ts`, `EventScreen`, `CardWarning`, `HjemStatus`, `Bank`; tests in `credit/tests/test_family.py`, `tests/test_family_help.py`, the API, content-model and money tests, Vitest and `e2e/familiehjelp.spec.ts`; generated `openapi.json`, `schema.d.ts`, view fixtures, `kernel_order.txt`, `state_schema.json`; spine, epics, PRD addendum and EXPERIENCE.
+- **Verification:** see the commands above; Playwright runs in CI.

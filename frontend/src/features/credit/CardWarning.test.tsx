@@ -20,10 +20,20 @@ vi.mock("@/shared/api/game", () => ({
   retryNow: () => retryNow(),
 }));
 
+let snapshot: { envelope: unknown } = { envelope: null };
+vi.mock("@/shared/api/store", () => ({ getSnapshot: () => snapshot }));
+const announce = vi.fn<(message: string) => void>();
+vi.mock("@/shared/ui/LiveRegion/announce", () => ({
+  announce: (message: string) => announce(message),
+  clearAnnouncements: () => {},
+}));
+
 afterEach(() => {
   replace.mockReset();
   sendAction.mockReset();
   retryNow.mockReset();
+  announce.mockReset();
+  snapshot = { envelope: null };
 });
 
 const NBSP = " ";
@@ -187,5 +197,43 @@ describe("the card warning", () => {
     show();
     await userEvent.setup().click(screen.getByRole("button", { name: /Ikke gjør noe nå/ }));
     expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1");
+  });
+});
+
+// Story 7.4: «Spør mamma om hjelp» keeps the warning open; mum's answer, the option's new
+// sub line, is announced.
+describe("asking mum in the card warning", () => {
+  const ASKED = "Mamma låner deg 2 757 kr.";
+  const withAsk: CardWarningPart = {
+    ...WARNING,
+    options: [
+      ...WARNING.options.slice(0, 2),
+      { option: "ask_family", text: "Spør mamma om hjelp", sub: null },
+      WARNING.options[2],
+    ],
+  };
+
+  it("sends ask_family and announces mum's answer", async () => {
+    sendAction.mockImplementation(async () => {
+      const options = withAsk.options.map((o) =>
+        o.option === "ask_family" ? { ...o, sub: ASKED } : o,
+      );
+      snapshot = { envelope: { state: { credit: { card: { warning: { options } } } } } };
+      return "sent";
+    });
+    show({ warning: withAsk });
+    await userEvent.setup().click(screen.getByRole("button", { name: /Spør mamma om hjelp/ }));
+    expect(sendAction).toHaveBeenCalledWith(
+      { type: "answer_card_warning", option: "ask_family" },
+      VIEW,
+    );
+    expect(announce).toHaveBeenCalledWith(ASKED);
+  });
+
+  it("announces nothing for another answer", async () => {
+    sendAction.mockResolvedValue("sent");
+    show({ warning: withAsk });
+    await userEvent.setup().click(screen.getByRole("button", { name: /Ikke gjør noe nå/ }));
+    expect(announce).not.toHaveBeenCalled();
   });
 });
