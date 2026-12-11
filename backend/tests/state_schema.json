@@ -2377,9 +2377,58 @@
             },
             "title": "Wages",
             "type": "array"
+          },
+          "wound_down": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WoundDown"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "title": "WorkSection",
+        "type": "object"
+      },
+      "WoundDown": {
+        "description": "The hours requests, offers and extra shifts as they stood before the job taken with\n`choice_seq` replaced the one held and wound them down (Story 6.6). Quitting that job\nbefore it starts is an undo: the replaced job is held again and these come back.",
+        "properties": {
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "extra_shifts": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ExtraShifts"
+            },
+            "title": "Extra Shifts",
+            "type": "array"
+          },
+          "offers": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/WorkOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "requests": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/HoursRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "choice_seq"
+        ],
+        "title": "WoundDown",
         "type": "object"
       },
       "YearSection": {

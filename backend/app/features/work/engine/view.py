@@ -99,6 +99,7 @@ from app.features.work.engine.offers import (
     is_open,
     months_text,
     pending_request,
+    room_terms,
 )
 from app.features.work.engine.section import (
     ExtraShifts,
@@ -192,6 +193,8 @@ OFFER_OPEN_TEXT = "Tilbudet gjelder bare i {month}."
 OFFER_ACCEPTED_TEXT = "Du sa ja takk."
 OFFER_DECLINED_TEXT = "Du sa nei takk."
 OFFER_EXPIRED_TEXT = "Tilbudet gjaldt bare i {month}."
+# T-460 (reserved on #294): an offer that lapsed when the job was quit or replaced.
+OFFER_LAPSED_TEXT = "Tilbudet falt bort da du sluttet i jobben."
 
 
 class JobPreviewView(BaseModel):
@@ -815,6 +818,8 @@ def _offer_status(
         return "declined", OFFER_DECLINED_TEXT
     if is_open(offer, month):
         return "open", OFFER_OPEN_TEXT.format(month=name)
+    if offer.lapsed:
+        return "expired", OFFER_LAPSED_TEXT
     return "expired", OFFER_EXPIRED_TEXT.format(month=name)
 
 
@@ -830,6 +835,9 @@ def _work_offer(
 ) -> WorkOfferView:
     status, status_text = _offer_status(offer, month, config)
     opened = status == "open"
+    if opened and offer.kind == "extra_shifts":
+        # An open card shows the hours a yes gives now (rule 10's room after an hours yes).
+        offer = room_terms(work, offer, month, config) or offer
     after = accepted(work, offer, month) if opened else work
     title_key = "extra_shifts" if offer.kind == "extra_shifts" else (offer.direction or "more")
     return WorkOfferView(
