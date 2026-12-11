@@ -105,6 +105,8 @@ export const AMOUNT_REFUSALS: ReadonlySet<string> = new Set([
   "amount_not_positive",
   "amount_out_of_range",
   "bsu_cap_used",
+  // Story 7.1: the card's fixed amount is in whole hundreds.
+  "amount_not_in_steps",
 ]);
 
 // Used only before any envelope has named its client_times.
