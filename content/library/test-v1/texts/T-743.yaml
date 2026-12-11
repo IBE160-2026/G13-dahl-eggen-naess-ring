@@ -1,0 +1,7 @@
+# The heading over the card warning's figures when the warning is due in a crisis month (FR-31). (Story 7.7.) A draft the group may polish.
+id: T-743
+version: 1
+kind: crisis
+key: step.warning
+placeholders: []
+text: "Kortregningen denne måneden"

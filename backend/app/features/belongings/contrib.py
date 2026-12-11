@@ -38,6 +38,7 @@ from app.features.belongings.engine.car import (
     provide_borrows_car,
     provide_car_licence_gift_missed,
 )
+from app.features.belongings.engine.crisis import register_crisis_options
 from app.features.belongings.engine.licences import (
     HAS_CAR_LICENCE,
     HAS_MOPED_LICENCE,
@@ -108,3 +109,4 @@ def contribute(builder: KernelBuilder) -> None:
         CAR_LICENCE_GIFT_MISSED, CAR_LICENCE_GIFT_MISSED_FACT_ORDER, provide_car_licence_gift_missed
     )
     builder.add_upcoming_costs(UPCOMING_CAR_ORDER, upcoming_car_fuel)
+    register_crisis_options(builder)

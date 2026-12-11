@@ -1,0 +1,7 @@
+# The crisis step's counter (UX-DR27): the step the player is on and the most there are; the engine fills both. (Story 7.7.) A draft the group may polish.
+id: T-740
+version: 1
+kind: crisis
+key: step.counter
+placeholders: [step, max]
+text: "Valg {step} av maks {max}"

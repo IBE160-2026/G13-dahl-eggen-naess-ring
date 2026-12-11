@@ -28,7 +28,8 @@ hours, the fact `weekly_work_hours` (`work`: the open month's paid hours, exact)
 `evenings`, rule 12's free time as free evenings (Rule Set «Activity slots»), which the job
 view's previews and Story 6.1's plan read. Story 7.4 adds the postponed family-loan
 instalment, the fact `family_instalment_postponed` (`credit`: the open month's instalment
-moved to the end of the loan). Until its story, a crisis is off.
+moved to the end of the loan). Story 7.7 turns the crisis row on: a month whose selection
+step stored a crisis event (`selection.crisis`) is a crisis month.
 
 Story 4.5: `rule12` also reports what each of its rows changed (`Rule12Result.rows`, by
 row name: `spending`, `debt_interest`, `free_time`, `social_low`, `postponed_instalment`,
@@ -71,7 +72,8 @@ from app.shared.engine.content_model import (
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import choice_cause, interest_charged_this_month
 from app.shared.engine.rounding import round_half_up
-from app.shared.engine.state import section, with_section
+from app.shared.engine.selection import crisis_item
+from app.shared.engine.state import GameCore, section, with_section
 
 Part = Literal["stress", "social"]
 Band = Literal["good", "warn", "bad"]
@@ -343,7 +345,9 @@ def month_inputs(
     it booked debt interest (Story 3.3), its weekly work hours (Story 6.3), and the
     activities applied in `month` (Story 6.2; none without a month), and whether the open
     month's family-loan instalment was postponed (Story 7.4, the fact
-    `family_instalment_postponed` from `credit`)."""
+    `family_instalment_postponed` from `credit`), and whether the month is a crisis month
+    (Story 7.7: the selection step stored a crisis event for `month`, or for the open month
+    without one; kernel data only)."""
     spending = facts.get("spending_this_month")
     hours = facts.get("weekly_work_hours")
     return MonthInputs(
@@ -356,6 +360,10 @@ def month_inputs(
         spending=spending if spending in ("low", "normal", "high") else None,  # type: ignore[arg-type]
         debt_interest=interest_charged_this_month(state),
         postponed_instalment=facts.get("family_instalment_postponed") is True,
+        crisis=crisis_item(
+            state, month if month is not None else section(state, GameCore).current_month
+        )
+        is not None,
     )
 
 

@@ -200,7 +200,9 @@
       "tone": "good",
       "triggers": []
     },
-    "skipped": null
+    "ended": null,
+    "skipped": null,
+    "step": null
   },
   "event": null,
   "explain": {

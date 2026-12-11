@@ -1,0 +1,7 @@
+# The crisis end screen's line for rule 8's net debt (debt less a positive current account and savings), before the crisis and now. (Story 7.7.) A draft the group may polish.
+id: T-750
+version: 1
+kind: crisis
+key: end.net_debt
+placeholders: [before, after]
+text: "Gjeld etter sparepengene: {before} → {after}"

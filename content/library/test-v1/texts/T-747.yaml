@@ -1,0 +1,7 @@
+# The crisis end screen's line for the current account, before the crisis and now (UX-DR27). (Story 7.7.) A draft the group may polish.
+id: T-747
+version: 1
+kind: crisis
+key: end.current
+placeholders: [before, after]
+text: "Brukskontoen: {before} → {after}"

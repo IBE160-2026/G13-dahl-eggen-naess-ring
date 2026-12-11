@@ -20,13 +20,15 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from app.features.belongings.engine.section import BelongingsSection
+from app.features.belongings.engine.section import BelongingsSection, OwnedMoped
+from app.features.credit.engine.crisis import snapshot
 from app.features.credit.engine.section import (
     Card,
     CardBill,
     CardPayment,
     ConsumerLoan,
     CreditSection,
+    CrisisRun,
     FamilyAnswer,
     FamilyLoan,
 )
@@ -68,11 +70,13 @@ from app.shared.engine.state import (
     section,
     with_section,
 )
+from app.shared.engine.triggers import CrisisMonth, TriggersSection
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
     FAMILY_EVENT_ID,
     config,
     content_set,
+    crisis_content_set,
     family_content_set,
     gift_moped_message,
     offer_message,
@@ -118,6 +122,8 @@ def test_every_ordered_registration_point_is_in_the_golden_listing() -> None:
         "continue_guards",
         "selection_proposers",
         "upcoming_providers",
+        "crisis_option_providers",
+        "after_action_hooks",
         "rows",
     }
     ordered = {
@@ -247,6 +253,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     # 100 kr of a running one back (`PREPARED_STATE`).
     "take_loan": ([LOOK, PC], {"type": "take_loan", "amount": 5000, "term": 12}),
     "pay_loan": ([LOOK, PC], {"type": "pay_loan", "amount": 100}),
+    # Story 7.7: ignoring an open crisis (`PREPARED_STATE`).
+    "crisis_choice": ([LOOK, PC], {"type": "crisis_choice", "option": "ignore"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -310,6 +318,7 @@ def _with_gift_offer(library: LibraryVersion) -> LibraryVersion:
 
 PREPARED_CONTENT = {
     "ask_family": family_content_set,
+    "crisis_choice": crisis_content_set,
     "take_option": lambda: ContentSet(
         configs={"v1": config()},
         libraries={"v1": fixture_library(options={"consumer_loan": LOAN})},
@@ -404,8 +413,24 @@ def _consumer_loan(state: BaseModel) -> BaseModel:
     return with_section(state, CreditSection(loan=loan))
 
 
+def _crisis_open(state: BaseModel) -> BaseModel:
+    """The open month a crisis month (below zero) with its crisis event E-130 stored and its
+    run open (Story 7.7)."""
+    month = section(state, GameCore).current_month
+    book = section(state, LedgerSection)
+    state = with_section(state, book.model_copy(update={"current": Balance(amount=-500)}))
+    state = with_section(
+        state, TriggersSection(crisis=CrisisMonth(month=month, true=("below_zero",)))
+    )
+    run = CrisisRun(month=month, start=snapshot(state))
+    state = with_section(state, section(state, CreditSection).model_copy(update={"crises": (run,)}))
+    crisis = StoredItem(id="E-130", version=1)
+    return with_section(state, SelectionSection(month=month, crisis=crisis))
+
+
 # The state a member needs after the earlier actions (Story 7.1).
 PREPARED_STATE = {
+    "crisis_choice": _crisis_open,
     "take_card": lambda state: _card_month(state, card=False),
     "set_card_payment": lambda state: _card_month(state, card=True),
     "pay_card": lambda state: _card_month(state, card=True),
@@ -498,7 +523,9 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
     refs.append(EffectRef.model_validate({"kind": "licence", "licence": "moped"}))
     # Story 7.4: family help moves the stored answer's money, so one is prepared first.
     refs.append(EffectRef.model_validate({"kind": "family_help", "amount": 500, "months": 2}))
-    assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
+    # Story 7.7: the crisis options' own kinds have their test below.
+    kinds = {ref.kind for ref in refs} | set(CRISIS_EFFECTS)
+    assert kinds == {h.kind for h in kernel.effect_handlers}
     ctx = KernelContext(
         content=library,
         config=content.configs["v1"],
@@ -516,6 +543,53 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         check_sections(kernel, state, after, handler.owner)
         state = after
     assert state != first
+
+
+def _moped(state: BaseModel) -> BaseModel:
+    moped = OwnedMoped(model="used", start_value=11645, got_month=1, choice_seq=1)
+    return with_section(state, BelongingsSection(moped=moped))
+
+
+def _bsu(state: BaseModel) -> BaseModel:
+    kernel = build_kernel()
+    model = next(a.model for a in kernel.actions if a.type == "bsu_deposit")
+    return apply(state, model.model_validate(BSU_DEPOSIT), content_set(), 7, kernel)
+
+
+def _no_job_month_3(state: BaseModel) -> BaseModel:
+    core = section(state, GameCore)
+    return with_section(state, core.model_copy(update={"current_month": 3}))
+
+
+# Story 7.7: each crisis option's own effect kind, its params, and the state it needs: the
+# moped owned, a BSU with money, month 3 with no job (the part-time job opens then).
+CRISIS_EFFECTS: dict[str, tuple[dict[str, object], Any]] = {
+    "crisis_sell": ({}, _moped),
+    "crisis_withdraw_bsu": ({}, _bsu),
+    "crisis_lower_spending": ({}, lambda state: state),
+    "crisis_take_job": ({"option": "part_time_job"}, _no_job_month_3),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(CRISIS_EFFECTS))
+def test_every_crisis_option_effect_writes_only_its_owners_section(kind: str) -> None:
+    """Story 7.7: the crisis options' effects (applied only by `crisis_choice`) write only
+    their owner's section (AD-21)."""
+    kernel = build_kernel()
+    content = content_set()
+    state = _started(kernel, content)
+    for earlier in (LOOK, PC):
+        model = next(a.model for a in kernel.actions if a.type == earlier["type"])
+        state = apply(state, model.model_validate(earlier), content, 7, kernel)
+    params, prepare = CRISIS_EFFECTS[kind]
+    state = prepare(state)
+    handler = kernel.effect_table[kind]
+    ctx = _context(kernel, content, state)
+    model = handler.param_model.model_validate(params)
+    assert handler.possible(state, model, ctx)
+    after = handler.apply(state, model, "system:transfer", ctx)
+    check_sections(kernel, state, after, handler.owner)
+    assert after != state
 
 
 def _context(kernel: Kernel, content: ContentSet, state: BaseModel) -> KernelContext:

@@ -64,19 +64,43 @@ def continues(n: int) -> tuple[dict[str, Any], ...]:
     return tuple({"type": "continue", "plan_version": 0} for _ in range(n))
 
 
+# Story 7.7: a crisis step answered by ignoring the crisis (no money moves).
+IGNORE_CRISIS: dict[str, Any] = {"type": "crisis_choice", "option": "ignore"}
+
+
+def ignoring_crises(
+    actions: tuple[dict[str, Any], ...], month: int, crisis_months: tuple[int, ...]
+) -> tuple[dict[str, Any], ...]:
+    """`actions` from open month `month`, with the crisis ignored after each continue that
+    opens one of `crisis_months` (Story 7.7: continue is refused while a crisis is open)."""
+    out: list[dict[str, Any]] = []
+    for action in actions:
+        out.append(action)
+        if action["type"] == "continue":
+            month += 1
+            if month in crisis_months:
+                out.append(IGNORE_CRISIS)
+    return tuple(out)
+
+
 def first_free_option(goal: LifeGoal, until_month: int) -> SeedRule:
     """The examiner rule: from the view alone, the first thing a player could do.
 
     Before the start, a start with the library the view shows; then the first look, the
     first gift option shown, the first option of the month's event that isn't locked,
-    and `continue`. It stops (None) once the open month is `until_month`, or the life
-    isn't active. An event with every option locked is an error.
+    a crisis ignored (Story 7.7), and `continue`. It stops (None) once the open month is
+    `until_month` with nothing pending, or the life isn't active. An event with every
+    option locked is an error.
     """
 
     def rule(view: BaseModel) -> dict[str, Any] | None:
         shown: Any = view
         if shown.status == "none":
             return start(shown.start.library_version, goal)
+        # A crisis open in the last month is ignored first, so the life stops with nothing
+        # pending (Story 7.7).
+        if shown.status == "active" and shown.pending == "crisis_step":
+            return IGNORE_CRISIS
         if shown.status != "active" or shown.calendar.month == until_month:
             return None
         if shown.pending == "setup_avatar":
@@ -184,10 +208,18 @@ CI_AARSSLUTT = (
     *(action for option in CI_EVENT_OPTIONS[:2] for action in (*continues(3), choose(option))),
     *continues(2),
 )
-CI_SISTE = (
-    *CI_HENDELSE_VALGT,
-    *(action for option in CI_EVENT_OPTIONS for action in (*continues(3), choose(option))),
-    *continues(32),
+# Story 7.7: once savings are empty (month 26) the current account stays below 0, so a
+# crisis opens every third month from 27 (the cooldown is 2 months) and in month 60
+# (FR-41); the life ignores each one, which moves no money, so the balance is unchanged.
+CI_CRISIS_MONTHS = (27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60)
+CI_SISTE = ignoring_crises(
+    (
+        *CI_HENDELSE_VALGT,
+        *(action for option in CI_EVENT_OPTIONS for action in (*continues(3), choose(option))),
+        *continues(32),
+    ),
+    1,
+    CI_CRISIS_MONTHS,
 )
 CI_FERDIG = (*CI_SISTE, *continues(1))
 # Story 3.3: from month 37 the mobile and the ticket are charged, and the monthly costs

@@ -1,0 +1,7 @@
+# The label over the rule 8 triggers true now in a crisis step. (Story 7.7.) A draft the group may polish.
+id: T-742
+version: 1
+kind: crisis
+key: step.triggers
+placeholders: []
+text: "Dette gjelder nå"

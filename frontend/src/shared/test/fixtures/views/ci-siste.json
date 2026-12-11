@@ -329,7 +329,27 @@
         "below_zero"
       ]
     },
-    "skipped": null
+    "ended": {
+      "button": "Fortsett",
+      "heading": "Du lot det være denne gangen. Minuset blir med videre, og neste penger går til å dekke det.",
+      "lines": [
+        {
+          "text": "Brukskontoen: −55 668 kr → −55 668 kr",
+          "tone": "same"
+        },
+        {
+          "text": "Du valgte: Ikke gjør noe nå",
+          "tone": "same"
+        }
+      ],
+      "marker": "Mak",
+      "month": 60,
+      "outcome": "ignored",
+      "scene_alt": "Speilet: Mak tenker seg om.",
+      "title": "Brukskontoen er i minus"
+    },
+    "skipped": null,
+    "step": null
   },
   "event": null,
   "explain": {
@@ -964,16 +984,16 @@
     "results": []
   },
   "start": null,
-  "state_version": 71,
+  "state_version": 83,
   "status": "active",
   "wellbeing": {
     "average": {
       "band": "good",
       "usual_text": null,
-      "value": 89,
+      "value": 84,
       "word": "Det går bra"
     },
-    "footer": "Snittet ditt er 89. Trivselsmålet er 50.",
+    "footer": "Snittet ditt er 84. Trivselsmålet er 50.",
     "free_time": {
       "band": "good",
       "usual_text": null,
@@ -992,7 +1012,7 @@
     "score": {
       "band": "good",
       "usual_text": null,
-      "value": 89,
+      "value": 81,
       "word": "Det går bra"
     },
     "social": {
@@ -1004,7 +1024,7 @@
     "stress": {
       "band": "good",
       "usual_text": null,
-      "value": 10,
+      "value": 30,
       "word": "lavt"
     }
   },
@@ -1015,7 +1035,7 @@
           "band": "good",
           "direction": "up",
           "id": "year.wellbeing",
-          "text": "Trivselen din var 89 i snitt i år. Trivselsmålet er 50."
+          "text": "Trivselen din var 83 i snitt i år. Trivselsmålet er 50."
         }
       ],
       "chips": [

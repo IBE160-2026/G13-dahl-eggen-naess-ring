@@ -1,0 +1,7 @@
+# The crisis end screen's line for each step taken; the option's text is filled in. (Story 7.7.) A draft the group may polish.
+id: T-751
+version: 1
+kind: crisis
+key: end.step
+placeholders: [option]
+text: "Du valgte: {option}"

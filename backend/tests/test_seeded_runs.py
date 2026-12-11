@@ -46,6 +46,7 @@ from app.seeded_runs import (
     _probe,
     _takeable,
     catalogue,
+    crisis_coverage,
     goal_3,
     next_action,
     play,
@@ -351,17 +352,18 @@ def test_the_runs_are_deterministic() -> None:
 
 
 def test_a_run_that_meets_an_unknown_pending_stops_and_the_check_goes_on() -> None:
-    class CrisisGame(Game):
+    # Story 7.7 answers `crisis_step`, so a made-up pending stands in for a future one.
+    class FutureGame(Game):
         def show(self, state: BaseModel) -> Any:
             shown = super().show(state)
             if shown.calendar is not None and shown.calendar.month == 4:
-                return shown.model_copy(update={"pending": "crisis_step"})
+                return shown.model_copy(update={"pending": "payment_plan_step"})
             return shown
 
     base = _game()
-    game = CrisisGame(base.content, base.library, base.kernel, base.adapter)
-    record = play(game, RunSpec("crisis", GOAL_1, _seed(), REFERENCE))
-    assert record.error == "month 4: RunStopped no policy answers pending 'crisis_step'"
+    game = FutureGame(base.content, base.library, base.kernel, base.adapter)
+    record = play(game, RunSpec("future", GOAL_1, _seed(), REFERENCE))
+    assert record.error == "month 4: RunStopped no policy answers pending 'payment_plan_step'"
     assert not record.completed
 
 
@@ -450,6 +452,34 @@ def test_the_event_policy_takes_the_first_free_unlocked_option() -> None:
     assert next_action(REFERENCE, shown, set(), rng)["option"] == 2
     assert next_action(replace(REFERENCE, events="first"), shown, set(), rng)["option"] == 0
     assert next_action(replace(REFERENCE, events="last"), shown, set(), rng)["option"] == 2
+
+
+def _crisis_view(*ids: str, asked: bool = False) -> Any:
+    options = [_View(id=id, note="Svar." if asked and id == "ask_family" else None) for id in ids]
+    return _View(pending="crisis_step", crisis=_View(step=_View(options=options)))
+
+
+def test_the_careful_crisis_policy_takes_the_first_offered_in_its_order() -> None:
+    """Story 7.7: careful asks family first (until family has answered), then the card,
+    the spending level, extra shifts and the moped; the careless runs ignore."""
+    rng = random.Random(0)
+    offered = ("lower_spending", "card_off", "ask_family", "ignore")
+    action = next_action(REFERENCE, _crisis_view(*offered), set(), rng)
+    assert action == {"type": "crisis_choice", "option": "ask_family"}
+    action = next_action(REFERENCE, _crisis_view(*offered, asked=True), set(), rng)
+    assert action["option"] == "card_off"
+    assert next_action(REFERENCE, _crisis_view("sell", "ignore"), set(), rng)["option"] == "sell"
+    assert next_action(REFERENCE, _crisis_view("ignore"), set(), rng)["option"] == "ignore"
+    for policy in CARELESS.values():
+        assert next_action(policy, _crisis_view(*offered), set(), rng)["option"] == "ignore"
+
+
+def test_the_crisis_coverage_report_names_fits_fallback_and_gaps() -> None:
+    """Story 7.7: v1's starter crisis events cover every trigger at every age it occurs."""
+    text = crisis_coverage(_game().library)
+    assert text.startswith("crisis events per trigger and age (rule 8): below_zero: 15 fits")
+    assert "gap" not in text
+    assert "missed_minimum: 18 fits, 19 fits" in text
 
 
 @pytest.mark.parametrize("events", ["free_first", "first", "last", "random"])
@@ -882,6 +912,7 @@ def test_the_reports_name_every_report_of_fr_58() -> None:
         "dropped follow-ups (FR-46c)",
         "ending wellbeing with 1-4 free activities a month",
         "invitations arrived per game year (least / average over the runs)",
+        "crisis events per trigger and age (rule 8)",
         "run 21c (low spending, the gift kept)",
         "worked example 17b's money chaser and boundary runs",
     ]

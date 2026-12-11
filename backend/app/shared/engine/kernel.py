@@ -32,7 +32,9 @@ Story 5.5 adds the proposer kind `follow_up` and the kernel's `follow_ups` secti
 boomerang schedule), which only the selection step writes. Story 9.4 adds the upcoming
 costs (FR-57): `add_upcoming_costs(order, provide)`, where `provide(state, ctx) ->
 [UpcomingCost]` lists what the open phase of M + 1 will charge, never draws and never
-writes; `pipeline.upcoming_costs` runs them once per view.
+writes; `pipeline.upcoming_costs` runs them once per view. Story 7.7 adds the crisis options
+(`add_crisis_options(order, provide)`, `provide(state, ctx) -> [CrisisOption]`) and the
+after-action hooks (`add_after_action(order, hook)`).
 
 Shell hooks are typed with `Any` for the session, the settings and the CLI's parser
 and args, so the kernel imports no sqlalchemy, argparse types or settings.
@@ -52,6 +54,7 @@ from app.shared.engine.actions import ContinueAction, EndEarlyAction, StartActio
 from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import EffectParams
 from app.shared.engine.context import EffectTable
+from app.shared.engine.crisis_options import CrisisOptions
 from app.shared.engine.draws import DrawStore
 from app.shared.engine.facts import FACTS
 from app.shared.engine.follow_ups import FollowUpsSection
@@ -239,6 +242,28 @@ class UpcomingCostProvider:
 
     order: int
     provide: Callable[..., Sequence[Upcoming]]
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class CrisisOptionProvider:
+    """`provide(state, ctx) -> [CrisisOption]`: the crisis options its slice owns (FR-32b,
+    Story 7.7), each possible or not, with the month it lands. It never draws or writes."""
+
+    order: int
+    provide: CrisisOptions
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
+class AfterActionHook:
+    """`after_action(state, action, ctx) -> state`, run by `pipeline.apply()` after every
+    slice action handler that succeeded (Story 7.7), never after the start, continue or end
+    early, and never after a refusal. It writes only its owner's section and the kernel's
+    open ones, checked like a handler."""
+
+    order: int
+    after_action: Callable[..., BaseModel]
     owner: str
 
 
@@ -465,6 +490,10 @@ class Kernel:
     selection_proposers: tuple[SelectionProposer, ...] = ()
     # Sorted by `order`; `pipeline.upcoming_costs` runs them in this order (Story 9.4).
     upcoming_providers: tuple[UpcomingCostProvider, ...] = ()
+    # Sorted by `order`; `credit`'s crisis step collects them in this order (Story 7.7).
+    crisis_option_providers: tuple[CrisisOptionProvider, ...] = ()
+    # Sorted by `order`; `pipeline.apply()` runs them in this order (Story 7.7).
+    after_action_hooks: tuple[AfterActionHook, ...] = ()
     # Sorted by the slot's place in `ROW_SLOTS`, then by `order`.
     rows: tuple[ViewRow, ...] = ()
     # In registration order; the seed CLI makes them in this order.
@@ -570,6 +599,14 @@ class Kernel:
             for g in self.continue_guards
         ]
         lines += [
+            f"crisis_options order={c.order} owner={c.owner} {_qualname(c.provide)}"
+            for c in self.crisis_option_providers
+        ]
+        lines += [
+            f"after_action order={h.order} owner={h.owner} {_qualname(h.after_action)}"
+            for h in self.after_action_hooks
+        ]
+        lines += [
             f"selection_proposer {p.kind} order={p.order} owner={p.owner} {_qualname(p.propose)}"
             for p in self.selection_proposers
         ]
@@ -651,6 +688,8 @@ class KernelBuilder:
         self._continue_guards: list[ContinueGuard] = []
         self._selection_proposers: list[SelectionProposer] = []
         self._upcoming_providers: list[UpcomingCostProvider] = []
+        self._crisis_option_providers: list[CrisisOptionProvider] = []
+        self._after_action_hooks: list[AfterActionHook] = []
         self._rows: list[ViewRow] = []
         self._seed_scenarios: list[SeedScenario] = []
         self._built = False
@@ -831,6 +870,20 @@ class KernelBuilder:
         self._check_open()
         self._upcoming_providers.append(UpcomingCostProvider(order, provide, self._slice_owner()))
 
+    def add_crisis_options(self, order: int, provide: CrisisOptions) -> None:
+        """`provide(state, ctx) -> [CrisisOption]`, the crisis options its slice owns (FR-32b,
+        Story 7.7). A repeated `order` is refused at `build()`."""
+        self._check_open()
+        self._crisis_option_providers.append(
+            CrisisOptionProvider(order, provide, self._slice_owner())
+        )
+
+    def add_after_action(self, order: int, hook: Callable[..., BaseModel]) -> None:
+        """`hook(state, action, ctx) -> state`, run after every slice action that succeeded
+        (Story 7.7). A repeated `order` is refused at `build()`."""
+        self._check_open()
+        self._after_action_hooks.append(AfterActionHook(order, hook, self._slice_owner()))
+
     def add_seed_scenario(self, scenario: SeedScenario) -> None:
         """A seeded test user (Story 2.9). It has stored actions or a rule, never both
         (neither: a user with no life); a duplicate name is refused at `build()`."""
@@ -873,6 +926,8 @@ class KernelBuilder:
             orders = [p.order for p in self._selection_proposers if p.kind == kind]
             _unique_orders(f"selection proposer {kind!r}", orders)
         _unique_orders("upcoming costs", [u.order for u in self._upcoming_providers])
+        _unique_orders("crisis options", [c.order for c in self._crisis_option_providers])
+        _unique_orders("after action", [h.order for h in self._after_action_hooks])
         for row in self._rows:
             if row.row_slot not in ROW_SLOTS:
                 raise KernelError(f"view-row slot {row.row_slot!r} isn't one the kernel defines")
@@ -914,6 +969,10 @@ class KernelBuilder:
                 sorted(self._selection_proposers, key=lambda p: (p.kind, p.order))
             ),
             upcoming_providers=tuple(sorted(self._upcoming_providers, key=lambda u: u.order)),
+            crisis_option_providers=tuple(
+                sorted(self._crisis_option_providers, key=lambda c: c.order)
+            ),
+            after_action_hooks=tuple(sorted(self._after_action_hooks, key=lambda h: h.order)),
             rows=tuple(sorted(self._rows, key=lambda r: (_ROW_SLOT_PLACES[r.row_slot], r.order))),
             seed_scenarios=tuple(self._seed_scenarios),
         )

@@ -398,6 +398,14 @@ PENDING_PRECEDENCE: tuple[tuple[Pending, PendingRow], ...] = (
             and not facts["gift_done"]
         ),
     ),
+    # Story 7.7: the open month's crisis while it waits for its steps (fact `crisis_open`,
+    # from `credit`). A crisis month stores no event, so the two never hold together.
+    (
+        "crisis_step",
+        lambda core, facts, state: (
+            core.status == "active" and bool(facts["gift_done"]) and bool(facts.get("crisis_open"))
+        ),
+    ),
     (
         "event",
         lambda core, facts, state: (
@@ -781,6 +789,7 @@ def view(
         seen_disclosure_ids=seen_disclosure_ids,
         crisis_check=check,
         upcoming_costs=upcoming,
+        crisis_options=tuple(provider.provide for provider in kernel.crisis_option_providers),
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).

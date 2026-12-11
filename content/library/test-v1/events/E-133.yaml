@@ -1,0 +1,30 @@
+# A starter crisis event for rule 8's general trigger (FR-32b, PRD addendum «Crisis event
+# schema»). (Story 7.7.) A draft the group may polish.
+id: E-133
+version: 1
+type: crisis
+trigger: general
+title: Pengene strekker ikke til
+text: >-
+  Økonomien har kommet i ubalanse, og noe må gjøres. Du kan velge opptil tre ting denne måneden.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 19y11m}
+teaching_point: Når pengene ikke strekker til, hjelper det å se på hva som kommer inn, og hva som går ut.
+lk20: [SAF01-05]
+steps:
+  - "Det som mangler nå, er {owed}. Hva vil du gjøre?"
+  - "Det mangler fortsatt {owed}. Du har to valg igjen."
+  - "Det mangler {owed}. Dette er siste valg denne måneden."
+engine_options:
+  sell: Selg mopeden
+  extra_shifts: Spør sjefen om ekstravakter
+  take_job: Ta en deltidsjobb
+  lower_spending: Bruk mindre penger fra neste måned
+  withdraw_bsu: Ta ut pengene fra BSU-en
+  card_off: Skru av kortet
+  ask_family: Spør mamma om hjelp
+  ignore: Ikke gjør noe nå
+endings:
+  solved: Det er i orden igjen.
+  ignored: Du lot det være denne gangen. Det som mangler, blir med videre.
+  used_up: Du har brukt de tre valgene. Noe mangler fortsatt, men du har gjort det du kunne denne måneden.

@@ -531,7 +531,7 @@
         "type": "object"
       },
       "CreditSection": {
-        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4); the consumer loan running and its\nmonths (Story 7.3). Every field has a default, so a document from before Story 7.1, 7.4\nor 7.3 loads with no upgrade step (AD-21).",
+        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4); the consumer loan running and its\nmonths (Story 7.3); the crisis months, oldest first (Story 7.7). Every field has a\ndefault, so a document from before Story 7.1, 7.4, 7.3 or 7.7 loads with no upgrade step\n(AD-21).",
         "properties": {
           "bills": {
             "default": [],
@@ -551,6 +551,14 @@
               }
             ],
             "default": null
+          },
+          "crises": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/CrisisRun"
+            },
+            "title": "Crises",
+            "type": "array"
           },
           "family_answers": {
             "default": [],
@@ -627,6 +635,137 @@
           "month"
         ],
         "title": "CrisisMonth",
+        "type": "object"
+      },
+      "CrisisRun": {
+        "description": "One crisis month (Story 7.7, FR-32b, FR-32c): the month, the crisis event and its\nversion (None until the after-action hook first reads them from `selection.crisis`; the\nrun is made at the opening recheck, before the selection step picks the event), the\nmoney when it opened, the steps taken, and how it ended (None while it is open).",
+        "properties": {
+          "ended": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solved",
+                  "ignored",
+                  "used_up"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ended"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Event Id"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "start": {
+            "$ref": "#/$defs/CrisisSnapshot"
+          },
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/CrisisStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          }
+        },
+        "required": [
+          "month",
+          "start"
+        ],
+        "title": "CrisisRun",
+        "type": "object"
+      },
+      "CrisisSnapshot": {
+        "description": "The money when a crisis month opened (after its opening recheck), which the end\nscreen compares with: the current account, savings, the card's balance, its overdue\namount, and rule 8's net debt.",
+        "properties": {
+          "card": {
+            "title": "Card",
+            "type": "integer"
+          },
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "net_debt": {
+            "title": "Net Debt",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "savings": {
+            "title": "Savings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "savings",
+          "card",
+          "overdue",
+          "net_debt"
+        ],
+        "title": "CrisisSnapshot",
+        "type": "object"
+      },
+      "CrisisStep": {
+        "description": "A step taken in a crisis month: the option and the month it was taken in.",
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "option": {
+            "enum": [
+              "sell",
+              "extra_shifts",
+              "take_job",
+              "lower_spending",
+              "withdraw_bsu",
+              "payment_plan",
+              "card_off",
+              "ask_family",
+              "ignore"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option",
+          "month"
+        ],
+        "title": "CrisisStep",
         "type": "object"
       },
       "DrawStore": {
@@ -2237,8 +2376,19 @@
         "type": "object"
       },
       "SelectionSection": {
-        "description": "The kernel section `selection`: the month it was made for and its event.",
+        "description": "The kernel section `selection`: the month it was made for, its event, and its crisis\nevent (Story 7.7; defaulted, so an older document loads with none).",
         "properties": {
+          "crisis": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StoredItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "event": {
             "anyOf": [
               {

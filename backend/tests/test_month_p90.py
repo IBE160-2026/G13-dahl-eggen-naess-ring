@@ -26,7 +26,15 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
-from tests.helpers import avatar_body, continue_body, event_body, gift_body, sign_up, start_body
+from tests.helpers import (
+    avatar_body,
+    continue_body,
+    event_body,
+    gift_body,
+    plan_body,
+    sign_up,
+    start_body,
+)
 
 ACTIONS = "/api/game/actions"
 # The replay check's seed (test_replay.py), defined here too: test modules don't import
@@ -112,6 +120,10 @@ def _play(client: TestClient, caplog: pytest.LogCaptureFixture) -> tuple[list[Sa
             if option is None:
                 pytest.fail(f"month {month}: every option of event {event['event_id']} is locked")
             state = _post(client, event_body(playthrough, option, month=month))
+        if state["pending"] == "crisis_step":
+            # Story 7.7: a crisis month waits for a step; ignoring it ends it.
+            action = {"type": "crisis_choice", "option": "ignore"}
+            state = _post(client, plan_body(playthrough, action, month))
         body = continue_body(playthrough, month, state["plan_version"])
         caplog.clear()
         response = client.post(ACTIONS, json=body)
