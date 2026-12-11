@@ -1,0 +1,67 @@
+/* The gift moped's card in M-081's thread (Story 8.4; DESIGN «Option row», card form): a
+   white card under the bubble, the name with the value at its right, the description, the
+   tip in italics, then «Ta imot» or the status line. The same shape as the open option's
+   card (`features/phone/OptionCard.module.css`), so every offer in a thread reads alike. */
+.card {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.description,
+.tip {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tip {
+  font-style: italic;
+}
+
+.status {
+  color: var(--color-ink-muted);
+  font-weight: 700;
+}
+
+.status[data-status="taken"] {
+  color: var(--color-money-in);
+}
+
+.action {
+  display: flex;
+}
+
+/* Visually hidden, still read: «Ta imot Brukt moped i gave», so the button names the gift. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

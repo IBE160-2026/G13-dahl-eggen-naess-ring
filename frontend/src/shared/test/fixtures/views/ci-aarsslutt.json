@@ -138,6 +138,7 @@
     }
   },
   "belongings": {
+    "gift": null,
     "moped": null,
     "moped_offers": []
   },
@@ -329,6 +330,7 @@
     "rows": [
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "e10-E-009",
         "kind": "event",
         "month": 10,
@@ -343,6 +345,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "e7-E-006",
         "kind": "event",
         "month": 7,
@@ -357,6 +360,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m5-4",
         "kind": "info",
         "month": 5,
@@ -371,6 +375,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m4-2",
         "kind": "info",
         "month": 4,
@@ -385,6 +390,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m4-3",
         "kind": "info",
         "month": 4,
@@ -399,6 +405,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m3-1",
         "kind": "info",
         "month": 3,
@@ -413,6 +420,7 @@
       },
       {
         "activity": null,
+        "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",
         "month": 2,

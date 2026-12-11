@@ -49,6 +49,7 @@ action set_spending_level owner=money starts_next_month app.features.money.engin
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
 action take_card owner=credit app.features.credit.engine.card.apply_take_card
+action take_gift_moped owner=belongings app.features.belongings.engine.moped.apply_take_gift_moped
 action take_job owner=work starts_next_month app.features.work.engine.jobs.apply_take_job
 action take_option owner=phone app.features.phone.engine.options.apply_take_option
 action transfer owner=money app.features.money.engine.transfer.apply_transfer

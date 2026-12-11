@@ -1,0 +1,9 @@
+# The moped in the bank (Story 8.4, review of #405): why «Selg» is locked for a gift moped in
+# the month it was taken, since selling it at once would bring its full used price for
+# nothing. A draft the group may polish.
+id: T-699
+version: 1
+kind: belongings
+key: moped.sell_later
+placeholders: []
+text: "Du kan selge gavemopeden fra neste måned."

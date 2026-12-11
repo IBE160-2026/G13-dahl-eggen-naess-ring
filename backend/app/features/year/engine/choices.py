@@ -70,6 +70,7 @@ from pydantic import BaseModel
 from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ENDING_RULE_ROWS,
+    MOPED_GIFT_OPTION,
     MOPED_OPTION,
     MOPED_SELL_OPTION,
     ConfigVersion,
@@ -479,6 +480,9 @@ class _Texts:
             money = section(self.state, LedgerSection).choice_money
             amount = format_kroner(money.get(choice_cause(record.seq), 0))
             return _text(self.library, "line.sold", {"amount": amount})
+        if record.option == MOPED_GIFT_OPTION:
+            # Story 8.4: a gift moped cost nothing to get, so its line names no purchase.
+            return _text(self.library, "line.moped_gift")
         return _text(self.library, "line.moped")
 
     def group_line(self, entry: _Entry) -> str:
