@@ -54,7 +54,9 @@ from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import (
+    MOPED_BUY_OPTION,
     MOPED_OPTION,
+    MOPED_SELL_OPTION,
     ConfigVersion,
     LibraryVersion,
     LifeGoal,
@@ -72,8 +74,9 @@ from app.shared.engine.unlocks import has_closed, has_opened, require_open, row_
 OWNS_MOPED = "owns_moped"
 # Used first, then new: the order of the bank's rows.
 MOPED_MODELS: tuple[MopedModel, ...] = ("used", "new")
-# The buy and the sale's option index in their choice records.
-BUY_OPTION, SELL_OPTION = 0, 1
+# The buy and the sale's option index in their choice records (shared, so the ending and
+# «Hvorfor?» tell a sale from a buy).
+BUY_OPTION, SELL_OPTION = MOPED_BUY_OPTION, MOPED_SELL_OPTION
 MONTHS_PER_YEAR = 12
 # The parents' insurance share is drawn among this many outcomes (rule 14).
 SHARE_OUTCOMES = 10_000

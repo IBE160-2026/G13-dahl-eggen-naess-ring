@@ -1,0 +1,109 @@
+/* Surface 27, «Om tallene» (mockup V.tallene, `.head`, `.sec`, `.stack`, `.choice-d`): the
+   menu's head with a back link, then one section per theme with white choice rows that open
+   in place; the chevron turns a quarter when a row is open. */
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 640px;
+  padding-top: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.lead,
+.loading {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.groupHeading {
+  font-size: 17px;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.row summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-4);
+  cursor: pointer;
+  font-weight: 800;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.row summary::-webkit-details-marker {
+  display: none;
+}
+
+.chev {
+  flex: none;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.row[open] .chev {
+  transform: rotate(90deg);
+}
+
+.body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.body p {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .row {
+    border: 1px solid CanvasText;
+  }
+}

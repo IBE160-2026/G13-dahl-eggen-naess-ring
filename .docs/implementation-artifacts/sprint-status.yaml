@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 08:44
+last_updated: 12-11-2026 11:09
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -77,7 +77,7 @@ development_status:
   4-4-reach-one-of-four-endings-at-20: done
   4-5-see-the-three-choices-that-mattered-most: done
   4-6-start-a-new-life: done
-  epic-4-retrospective: optional
+  epic-4-retrospective: done
 
   epic-5: done
   5-1-read-my-messages-on-the-phone: done
@@ -85,7 +85,7 @@ development_status:
   5-3-unlock-options-as-i-grow-up: done
   5-4-take-options-that-stay-open-including-the-big-experience: done
   5-5-meet-follow-ups-to-my-earlier-choices: done
-  epic-5-retrospective: optional
+  epic-5-retrospective: done
 
   epic-6: in-progress
   6-1-plan-my-free-evenings: done
@@ -99,7 +99,7 @@ development_status:
 
   epic-7: in-progress
   7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: review
-  7-2-use-the-card-for-purchases: backlog
+  7-2-use-the-card-for-purchases: review
   7-3-take-a-consumer-loan: backlog
   7-4-ask-my-family-for-help: backlog
   7-5-know-before-i-continue-whether-a-crisis-is-coming: backlog
@@ -125,7 +125,7 @@ development_status:
   epic-9: in-progress
   9-1-ask-why-something-changed: done
   9-2-see-when-an-earlier-choice-comes-back: review
-  9-3-read-what-the-game-simplifies: backlog
+  9-3-read-what-the-game-simplifies: review
   9-4-see-what-s-coming-next-month: backlog
   9-5-pin-a-savings-target-and-see-this-year-s-activity-spend: backlog
   epic-9-retrospective: optional
@@ -221,7 +221,7 @@ action_items:
       agree that a PR with an unchecked review box or a red run isn't merged; update
       the spine row either way."
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-12-b2-reserve-a-range-of-text-ids-t-numbers"
     epic: 2
@@ -253,7 +253,7 @@ action_items:
       that keeps getting internal_error stops after the second one and shows the transport
       message (AD-18); add a test with a server that always answers 500."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-16-b6-decide-r4-keep-monthly_cost-options-o"
     epic: 2
@@ -261,7 +261,7 @@ action_items:
       Story 3.3 charges them, or land 3.3 before the playtest and define costs stored
       with a past from_month."
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-17-b7-decide-277-wellbeing-chip-vs-tile-r5"
     epic: 2
@@ -275,7 +275,7 @@ action_items:
     action: "B8: Review and merge herding 5 (#329), which closes #273, #321 and #322
       and moves Epic 1's A1-A10 statuses."
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-19-b9-stabilize-e2e-fix-or-quarantine-290-3"
     epic: 2
@@ -283,5 +283,84 @@ action_items:
       event e2e tests from prepareEvent and v1 texts to the seeded test-v1 users (P8,
       R7)."
     owner: "next hardening PR"
-    status: open
+    status: in-progress
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
+  - id: "epic-4-retro-item-20-d1-decide-how-the-ending-explains-a-holl"
+    epic: 4
+    action: "D1: decide how the ending explains a hollow win: keep FR-42 as written,
+      or let the largest rule cause take third place when it is clearly larger than
+      the worst choice (R1). Also decide whether the experience purchase should say
+      that the goal would have been missed (R4)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-21-d2-write-ending_text-for-the-options-in"
+    epic: 4
+    action: "D2: write ending_text for the options in E-005, E-006 and E-007, so the
+      tip on the ending fits the event (R2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-22-d3-approve-the-texts-for-the-year-end-an"
+    epic: 4
+    action: "D3: approve the texts for the year end and the ending (#291, T-360 to
+      T-452), and reword T-418 so it doesn't show a number outside the 0-100 scale
+      (P6, R3)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-23-d4-add-to-the-spine-s-review-row-that-a"
+    epic: 4
+    action: "D4: add to the spine's review row that a PR with code gets a fresh-context
+      /code-review before merge, not only the review inside the build session (P1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-24-d5-decide-368-how-the-examiner-users-mid"
+    epic: 4
+    action: "D5: decide #368, how the examiner users midt-i-livet and siste-maned
+      play, so they don't end far below 0 (R6)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-25-d6-split-hjemstatus-test-tsx-by-hub-stat"
+    epic: 4
+    action: "D6: split HjemStatus.test.tsx by hub state and test_game_api.py by action
+      (G1)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-4-retro-item-26-d7-add-an-e2e-test-for-the-ending-with-c"
+    epic: 4
+    action: "D7: add an e2e test for the ending with ci-ferdig: the facts, the three
+      choices, axe and «Spill på nytt». It doesn't need to wait for 10.5 (R7, #383)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
+  - id: "epic-5-retro-item-27-e1-decide-249-who-writes-the-events-how"
+    epic: 5
+    action: "E1: decide #249 (who writes the events, how many, prices and mechanisms),
+      and start 8.6-8.10 with events and follow-ups for months 34-58 (R1, R3, #386)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
+  - id: "epic-5-retro-item-28-e2-add-a-confirm-sheet-to-the-60-000-kr"
+    epic: 5
+    action: "E2: add a confirm sheet to the 60 000 kr purchase, and a button text
+      that says what is bought (R2, #382)."
+    owner: "Myggsaa"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
+  - id: "epic-5-retro-item-29-e3-approve-the-texts-for-the-phone-and-t"
+    epic: 5
+    action: "E3: approve the texts for the phone and the messages (#310, #359)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
+  - id: "epic-5-retro-item-30-e4-split-phone-spec-ts-into-shorter-test"
+    epic: 5
+    action: "E4: split phone.spec.ts into shorter tests, so WebKit has room within
+      the time limit (P7)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"

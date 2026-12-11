@@ -14,7 +14,13 @@ view all call it, so the panel never disagrees with the bill. Every rate is conf
   least one step. 10 943 kr gives 383 kr, so 400 kr; a balance of 0 gives 100 kr.
 - `minimum_only(balance)`: how many bills and how much in total paying only the minimum
   takes, interest charged every month: 3 200 kr takes 13 bills and 3 606 kr (worked
-  example 4, F3); 10 000 kr 51 and 15 508 kr (worked example 12).
+  example 4, F3); 10 000 kr 51 and 15 508 kr (worked example 12). Each month pays at
+  least the month's interest plus 1 kr (Story 7.2, the review of #398): `_card_ok` checks
+  the unrounded rates, but the rounded minimum can come to the rounded interest near that
+  bound, and the balance would then never fall; a loop guard then cut it and the panel
+  showed a payoff that wasn't one. Now the balance falls by at least 1 kr a month, so the
+  loop always ends with the balance paid and needs no guard. With v1's figures the minimum
+  is always above it, so the payoffs above are unchanged.
 """
 
 from decimal import Decimal
@@ -24,10 +30,6 @@ from app.shared.engine.content_model import ConfigVersion
 from app.shared.engine.rounding import round_half_up
 
 MONTHS_PER_YEAR = 12
-# A minimum-only payoff never runs longer than this: with a valid config the minimum is
-# at least the floor or the whole balance, and it is above the interest, so a balance
-# within reach of a card limit is paid off long before (10 000 kr takes 51 months).
-PAYOFF_GUARD = 600
 
 
 class Payoff(NamedTuple):
@@ -67,9 +69,10 @@ def minimum_only(config: ConfigVersion, balance: int) -> Payoff:
     interest."""
     start = balance
     months = total = 0
-    while balance > 0 and months < PAYOFF_GUARD:
-        after = balance + monthly_interest(config, balance)
-        paid = minimum(config, balance, after)
+    while balance > 0:
+        interest = monthly_interest(config, balance)
+        after = balance + interest
+        paid = min(max(minimum(config, balance, after), interest + 1), after)
         balance = after - paid
         total += paid
         months += 1

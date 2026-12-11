@@ -135,7 +135,7 @@ Let the player borrow and feel what it costs. From 18, with a steady wage, they 
     - A card purchase counts as `out` when it is made.
   - **Causes:** card interest is split over the balance's cause parts by largest remainder (example 27c: 8 kr links to the concert). The ledger also fills `choice_interest` for FR-39's debt line. Rule 12's debt-interest row reads `ledger.interest_charged_this_month`.
   - **Not choices:** card switches, payment modes and payments are not choices and carry system causes. Crisis options and family help taken in events are choices.
-- **Facts (AD-16):** `credit` provides `has_card`, `card_minimum_missed_months`, `card_use_on`, `card_room_left`, `net_debt_excl_family`, `has_consumer_loan`, `has_family_loan` and `has_payment_plan`. It reads `steady_monthly_wage` and `average_wage_3m` from `work`, both gross. `triggers.py` and `ledger.pay()` read these facts and never the `credit` section.
+- **Facts (AD-16):** `credit` provides `has_card`, `card_minimum_missed_months`, `card_use_on`, `card_limit` (Story 7.2: in place of `card_room_left`), `net_debt_excl_family`, `has_consumer_loan`, `has_family_loan` and `has_payment_plan`. It reads `steady_monthly_wage` and `average_wage_3m` from `work`, both gross. `triggers.py` and `ledger.pay()` read these facts and never the `credit` section.
 - **Other extension points:**
   - selection proposers: the card offer, the card warning and crisis events (`EVENT_ORDER` gets the crisis and the card warning before `follow_up`)
   - message actions: taking the card

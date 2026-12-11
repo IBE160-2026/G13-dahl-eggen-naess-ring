@@ -211,6 +211,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/disclosures/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Seen
+         * @description Mark a «Forenklet» disclosure as seen for the account (FR-40). Idempotent.
+         */
+        post: operations["mark_seen_api_disclosures_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Disclosures
+         * @description «Om tallene»: all 26 disclosures from the shown playthrough's library (AD-13).
+         */
+        get: operations["get_disclosures_api_disclosures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -432,6 +472,17 @@ export interface components {
             locked_reason: string | null;
         };
         /**
+         * CardResultView
+         * @description The card's lines for one result of the open month (surface 13, Story 7.2): paid
+         *     with the card, or the card declined and the accounts paid.
+         */
+        CardResultView: {
+            /** Result Id */
+            result_id: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["OutcomeView"][];
+        };
+        /**
          * CardRowView
          * @description A key-value row of the card panel.
          */
@@ -440,6 +491,22 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /**
+         * CardUseView
+         * @description The switch «Bruk kortet» (UX-DR24, Story 7.2): where purchases go.
+         */
+        CardUseView: {
+            /** Label */
+            label: string;
+            /** On */
+            on: boolean;
+            /** Sub */
+            sub: string;
+            /** Full Note */
+            full_note: string | null;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * CardView
@@ -476,6 +543,9 @@ export interface components {
             /** Payment Locked Reason */
             payment_locked_reason: string | null;
             extra: components["schemas"]["ExtraPaymentView"];
+            use: components["schemas"]["CardUseView"];
+            /** Results */
+            results: components["schemas"]["CardResultView"][];
         };
         /**
          * ChangePasswordRequest
@@ -592,6 +662,36 @@ export interface components {
         DeleteAccountRequest: {
             /** Password */
             password: string;
+        };
+        /**
+         * DisclosurePage
+         * @description «Om tallene» (surface 27): every disclosure, grouped by theme.
+         */
+        DisclosurePage: {
+            /** Groups */
+            groups: components["schemas"]["DisclosurePageGroup"][];
+        };
+        /**
+         * DisclosurePageGroup
+         * @description One theme of «Om tallene», with its rows in order.
+         */
+        DisclosurePageGroup: {
+            /** Name */
+            name: string;
+            /** Items */
+            items: components["schemas"]["DisclosurePageItem"][];
+        };
+        /**
+         * DisclosurePageItem
+         * @description One row of «Om tallene»: the D-number, its short title and its text.
+         */
+        DisclosurePageItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
         };
         /**
          * DroppedView
@@ -806,6 +906,27 @@ export interface components {
             stop_locked_reason: string | null;
         };
         /**
+         * ExplainDisclosure
+         * @description One active «Forenklet» disclosure (Story 9.3, UX-DR28).
+         */
+        ExplainDisclosure: {
+            /** Id */
+            id: string;
+            /**
+             * Screen
+             * @enum {string}
+             */
+            screen: "hub" | "plan" | "bank" | "job" | "recap" | "ending";
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Seen */
+            seen: boolean;
+        };
+        /**
          * ExplainEntry
          * @description «Hvorfor?» on one bank entry (surface 17), and its «Tidligere valg» note.
          */
@@ -850,7 +971,8 @@ export interface components {
         };
         /**
          * ExplainPart
-         * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2).
+         * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and
+         *     the disclosures on screen now (Story 9.3).
          */
         ExplainPart: {
             /** Results */
@@ -858,6 +980,8 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["ExplainEntry"][];
             event: components["schemas"]["ExplainEvent"] | null;
+            /** Disclosures */
+            disclosures: components["schemas"]["ExplainDisclosure"][];
         };
         /**
          * ExplainResult
@@ -967,7 +1091,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1779,6 +1903,15 @@ export interface components {
             marker: string;
         };
         /**
+         * SeenRequest
+         * @description Required. Strict: a JSON `null`, another type or an id outside `D1`-`D26` is
+         *     `422 invalid_input` with the field.
+         */
+        SeenRequest: {
+            /** Disclosure Id */
+            disclosure_id: string;
+        };
+        /**
          * SellMopedAction
          * @description Sell the moped owned now, for its resale value (FR-29).
          */
@@ -1801,6 +1934,19 @@ export interface components {
             type: "set_card_payment";
             /** Payment */
             payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
+        };
+        /**
+         * SetCardUseAction
+         * @description Turn card use («Bruk kortet») on or off now.
+         */
+        SetCardUseAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_card_use";
+            /** On */
+            on: boolean;
         };
         /**
          * SetSpendingLevelAction
@@ -2867,6 +3013,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+        };
+    };
+    mark_seen_api_disclosures_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_input`: `disclosure_id` is missing, of another type or not one of `D1`-`D26`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_disclosures_api_disclosures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisclosurePage"];
+                };
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

@@ -1,5 +1,5 @@
-"""The `explain` slice's view part (FR-36, FR-37, FR-38, AD-9, AD-13): «Hvorfor?» (Story 9.1)
-and «Tidligere valg» (Story 9.2). Pure.
+"""The `explain` slice's view part (FR-36, FR-37, FR-38, FR-40, AD-9, AD-13): «Hvorfor?»
+(Story 9.1), «Tidligere valg» (Story 9.2) and the «Forenklet» disclosures (Story 9.3). Pure.
 
 `explain` carries one explanation for every result and every bank entry of the open
 month, keyed by the result's id and the entry's `ledger.entry_id`, so the frontend only
@@ -47,15 +47,25 @@ cause: a `system:` cause, interest among them, gets no note (its shares are «Hv
 The event gate's note (`event`, set while `pending` is `event`) names the opener of the
 month's event when that event is a follow-up that arrived this month. A note names only a
 record that exists, so with no opener record there is none (F10).
-`explain` imports only `app.shared`.
+
+«Forenklet» (FR-40, UX-DR28, Story 9.3) is `disclosures`: every disclosure whose mechanism
+is on screen now, with its screen and whether the account has seen it (`seen_disclosure_ids`,
+from the kernel's `seen_disclosures` table). The trigger table is `engine/disclosures.py`.
+`explain` imports only itself and `app.shared`.
 """
 
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, model_validator
 
+from app.features.explain.engine.disclosures import ExplainDisclosure, build_disclosures
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
-from app.shared.engine.content_model import ConfigVersion, LibraryVersion
+from app.shared.engine.content_model import (
+    MOPED_OPTION,
+    MOPED_SELL_OPTION,
+    ConfigVersion,
+    LibraryVersion,
+)
 from app.shared.engine.context import ViewContext
 from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
@@ -74,6 +84,8 @@ from app.shared.engine.state import section
 EXPLAIN_TEXTS = "explain"
 # A taken open option (Story 6.3) is named by its FR-18 name.
 TEASER_TEXTS = "teaser"
+# The moped's texts (Story 8.3): a sale's name.
+BELONGINGS_TEXTS = "belongings"
 # How many shares an explanation lists before it sums the rest (FR-36).
 TOP_SHARES = 3
 
@@ -135,7 +147,8 @@ class ExplainEvent(BaseModel):
 
 
 class ExplainPart(BaseModel):
-    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."""
+    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and
+    the disclosures on screen now (Story 9.3)."""
 
     # One per entry in the view's `results`, in the same order.
     results: list[ExplainResult]
@@ -144,6 +157,9 @@ class ExplainPart(BaseModel):
     entries: list[ExplainEntry]
     # Set while `pending` is `event`, else null.
     event: ExplainEvent | None
+    # Every active «Forenklet» disclosure, in the trigger table's order (Story 9.3); the
+    # frontend shows a screen's first unseen one as its note.
+    disclosures: list[ExplainDisclosure]
 
 
 def top_shares(shares: Mapping[str, int], n: int = TOP_SHARES) -> tuple[list[tuple[str, int]], int]:
@@ -196,10 +212,13 @@ class _Texts:
     def option_name(self, record: ChoiceRecord) -> str:
         """The name of what was chosen: an event's option's text, an open option taken
         (Story 5.4) by the item's name, a job with no item (Story 6.3) by its teaser name
-        (`name.<option>`), an applied activity by `activity_name`."""
+        (`name.<option>`), a moped sold (Story 8.3) by «Selge mopeden», an applied activity by
+        `activity_name`."""
         if record.kind == ACTIVITY_CHOICE:
             return self.activity_name(record)
         if record.kind == "option":
+            if record.event_id == MOPED_OPTION and record.option == MOPED_SELL_OPTION:
+                return render(self.library.text(BELONGINGS_TEXTS, "moped.sale").text, {})
             item = self.library.options.get(record.event_id)
             if item is not None:
                 return item.name
@@ -373,4 +392,5 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
             for index, entry in enumerate(book.entries)
         ],
         event=explain_event(vctx, texts),
+        disclosures=build_disclosures(vctx),
     )

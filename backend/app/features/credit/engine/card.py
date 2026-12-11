@@ -20,6 +20,10 @@ Every handler refuses before anything changes, in this order (NFR-7, AD-13):
   of the balance and what the current account and savings hold. It pays at once by FR-45's
   row `card` under `system:card_payment`, covering the overdue amount first; once nothing
   is overdue the missed months start again from 0. This month's interest stays.
+- `set_card_use{on}` («Bruk kortet», Story 7.2): `wrong_step`, then `no_card`. It turns
+  card use on or off at once (FR-26: «at any time»), so the next purchase is paid the new
+  way; no choice record and no money (AD-9: the card switch is never a choice). `on` is a
+  strict boolean: null or omitted is `422 invalid_input` at the request.
 
 A payment choice is `{mode: "full"}`, `{mode: "minimum"}` or `{mode: "fixed", amount}`; a
 fixed choice without an amount is refused by request validation (`422 invalid_input`). A
@@ -31,7 +35,7 @@ fixed amount refuses `amount_not_whole`, `amount_not_positive`, `amount_out_of_r
 
 from typing import Annotated, Literal, cast
 
-from pydantic import BaseModel, Field, StrictFloat, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt
 
 from app.features.credit.engine.rules import fixed_min
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
@@ -94,6 +98,13 @@ class PayCardAction(ActionModel):
 
     type: Literal["pay_card"]
     amount: StrictInt | StrictFloat
+
+
+class SetCardUseAction(ActionModel):
+    """Turn card use («Bruk kortet») on or off now."""
+
+    type: Literal["set_card_use"]
+    on: StrictBool
 
 
 def credit_section(state: BaseModel) -> CreditSection:
@@ -199,3 +210,13 @@ def apply_pay_card[S: BaseModel](state: S, action: PayCardAction, ctx: KernelCon
     missed = credit.card.missed_months if overdue else 0
     card = credit.card.model_copy(update={"overdue": overdue, "missed_months": missed})
     return with_section(state, credit_section(state).model_copy(update={"card": card}))
+
+
+def apply_set_card_use[S: BaseModel](state: S, action: SetCardUseAction, ctx: KernelContext) -> S:
+    if not ctx.facts["gift_done"]:
+        raise ActionRefused("wrong_step")
+    credit = credit_section(state)
+    if credit.card is None:
+        raise ActionRefused("no_card")
+    card = credit.card.model_copy(update={"use_on": action.on})
+    return with_section(state, credit.model_copy(update={"card": card}))

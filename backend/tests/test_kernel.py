@@ -194,6 +194,7 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "take_card": ([LOOK, PC], {"type": "take_card", "payment": {"mode": "full"}}),
     "set_card_payment": ([LOOK, PC], {"type": "set_card_payment", "payment": {"mode": "minimum"}}),
     "pay_card": ([LOOK, PC], {"type": "pay_card", "amount": 100}),
+    "set_card_use": ([LOOK, PC], {"type": "set_card_use", "on": True}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -249,6 +250,7 @@ PREPARED_STATE = {
     "take_card": lambda state: _card_month(state, card=False),
     "set_card_payment": lambda state: _card_month(state, card=True),
     "pay_card": lambda state: _card_month(state, card=True),
+    "set_card_use": lambda state: _card_month(state, card=True),
 }
 
 

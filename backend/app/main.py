@@ -22,6 +22,7 @@ from app.features.account.reset_api import build_reset_router
 from app.features.account.sessions_api import build_session_router
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.api.disclosures import build_disclosure_router
 from app.shared.api.errors import install_error_handlers
 from app.shared.api.game import build_game_router, game_request_schemas
 from app.shared.api.health import build_health_router
@@ -105,6 +106,7 @@ def create_app(
     app.include_router(build_session_router())
     app.include_router(build_reset_router())
     app.include_router(build_game_router(kernel))
+    app.include_router(build_disclosure_router())
     return app
 
 

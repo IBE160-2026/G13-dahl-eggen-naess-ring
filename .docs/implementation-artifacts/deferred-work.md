@@ -506,5 +506,8 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: No browser test of buying or selling the moped: `test-v1` has no moped item, so the CI seeds have no moped rows; it runs in jsdom component tests and the whole-kernel tests on v1 only. v1 has no moped event besides the repairs U-002–U-005.
   evidence: Spec 8.3 «add no e2e for now».
 - source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
-  summary: Texts T-610–T-624 (kind `belongings`) and the chrome «Mopeden er solgt.» are drafts for the group; T-625–T-629 stay reserved on #294, unused.
+  summary: Texts T-610–T-628 (kind `belongings`, and the ending's T-626–T-628) and the chrome «Mopeden er solgt.» are drafts for the group; T-629 stays reserved on #294, unused.
   evidence: Spec 8.3 «Texts … drafts the group may polish».
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: The ending's line for a moped bought has no kroner figure (T-626). The exact figure is the price grown from the buying month plus each month's insurance and fuel grown from the month paid, less each month's ticket the moped saved from 18, grown from its month. The buy's rank still uses AD-9's choice money, which leaves the saved tickets out.
+  evidence: PR #400 review, 2026-12-11: the first version grew the whole choice money from the buying month and ignored the tickets (about 11 750 kr of running costs grown from month 13, about 10 000 kr of tickets left out, for a moped kept 13-60). The ledger keeps only the sum per cause, and year can't import `belongings`' or `money`'s rules; building it needs a fact with the moped's owned months and monthly cost (or a shared pure rule), then a `run_diff`-like walk. The sale's own name, line and tip were fixed in the same review (T-625, T-627, T-628).

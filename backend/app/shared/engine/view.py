@@ -656,12 +656,14 @@ def view(
     nickname: str,
     start_versions: tuple[str, str] | None,
     last_action_at: datetime | None = None,
+    seen_disclosure_ids: frozenset[str] = frozenset(),
 ) -> BaseModel:
     """The `PlayerView` for `state` (or for no playthrough).
 
     `start_versions` is the (library, config) a start would pin now, from the shell's
     one `start_versions` function; the start parts use it while no life is active.
-    `last_action_at` is the row's `last_played_at` (Story 4.3), passed through as is.
+    `last_action_at` is the row's `last_played_at` (Story 4.3), passed through as is, and
+    `seen_disclosure_ids` the account's seen disclosures (Story 9.3), as the shell read them.
     """
     core = section(state, GameCore) if state is not None else None
     facts = merged_facts(state, kernel) if state is not None else default_facts()
@@ -696,6 +698,7 @@ def view(
         effects=kernel.effects,
         last_action_at=last_action_at,
         after_plan=after_plan,
+        seen_disclosure_ids=seen_disclosure_ids,
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).
