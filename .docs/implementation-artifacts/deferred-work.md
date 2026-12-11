@@ -472,9 +472,6 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: The after-the-plan copy stops after the wellbeing step (no December step, no rule 8), so in December the goal card doesn't include the BSU deduction and the trigger status reads the state, not the copy.
   evidence: Spec 6.2 «`apply_plan` (kernel)»: the December step on the copy would mark the goal card «Etter planlagte aktiviteter» in every December with no plan; the spine's AD-4 note says so. A later change could run it and compare only the plan's own effect.
 - source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
-  summary: An invitation thread in its own month whose activity isn't in the plan's list (a flag cleared after it arrived) reads «Invitasjonen gjaldt bare i <måned>.», which is not the reason.
-  evidence: `frontend/src/features/work/InvitationAnswer.tsx`; the content check keeps the message's age and flags inside the activity's, so only a flag change within the month reaches it.
-- source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`
   summary: The content check doesn't fail a library below FR-17's invitation minimums: 12-20 invitation activities, and at least 6 invitations whose age range covers each game year. v1 meets both today (15 activities, 15 messages).
   evidence: Review of Story 6.2, 2026-12-11 (blind hunter). `invitation_errors` in `backend/app/shared/content/check.py` checks links, ages and flags only; PRD FR-17/FR-58 «the library is below its minimums … invitations per in-game year». Belongs with 8.11's content gates.
 - source_spec: `.docs/implementation-artifacts/spec-6-2-live-my-planned-activities-when-the-month-ends.md`

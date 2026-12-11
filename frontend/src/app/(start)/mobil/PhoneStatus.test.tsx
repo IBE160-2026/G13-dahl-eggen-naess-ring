@@ -228,4 +228,29 @@ describe("/mobil/[id], an invitation's thread (Story 6.2)", () => {
     expect(screen.queryByRole("button", { name: "Legg i planen" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Nei takk" })).toBeNull();
   });
+
+  it("in its own month with the activity not in the list it never says the month is over", async () => {
+    // Review of #389: a flag changed since it arrived, so Kino isn't in April's list.
+    const view = invited();
+    const plan = view.plan!;
+    const missing = {
+      ...view,
+      plan: { ...plan, activities: plan.activities.filter((a) => a.id !== "A-008") },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(missing) });
+    const { unmount } = render(<PhoneStatus messageKey="m4-0" />);
+    expect(await screen.findByText("Du kan ikke legge denne i planen nå.")).toBeInTheDocument();
+    expect(screen.queryByText(/gjaldt bare/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Legg i planen" })).toBeNull();
+    unmount();
+    // The plan's own reason, when it has one, says why.
+    const turn = "Bli ferdig med månedens valg først.";
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope({ ...missing, plan: { ...missing.plan, locked_reason: turn } }),
+    });
+    render(<PhoneStatus messageKey="m4-0" />);
+    expect(await screen.findByText(turn)).toBeInTheDocument();
+    expect(screen.queryByText(/gjaldt bare/)).toBeNull();
+  });
 });

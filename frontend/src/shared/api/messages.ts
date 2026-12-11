@@ -143,6 +143,9 @@ export const DROPPED_NOTES_LABEL = "Aktiviteter som ikke ble noe av";
 export const INVITATION_PLACE = "Legg i planen";
 export const INVITATION_DECLINE = "Nei takk";
 export const INVITATION_PLACED = "Lagt i planen.";
+/** An invitation in its own month whose activity can't be placed now (a flag changed since
+ *  it arrived, or no plan), when the plan gives no reason of its own (review of #389). */
+export const INVITATION_UNAVAILABLE = "Du kan ikke legge denne i planen nå.";
 /** An invitation after its month: «Invitasjonen gjaldt bare i mars.» */
 export function invitationOverText(month: string): string {
   return `Invitasjonen gjaldt bare i ${month}.`;

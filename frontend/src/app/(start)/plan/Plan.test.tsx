@@ -309,6 +309,23 @@ describe("/plan (surface 15)", () => {
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(evenings().getAllByRole("listitem")[1]).toHaveTextContent(CAFE.title);
+    // Review of #389: the evening emptied again (another device removed it) doesn't
+    // reopen the sheet by itself: the Sheet's onClose (a parent setting open=false) has
+    // already forgotten its evening.
+    act(() => {
+      store.acceptEnvelope(
+        envelope({
+          ...APRIL,
+          state_version: APRIL.state_version + 2,
+          plan_version: APRIL.plan_version + 2,
+        }),
+        store.nextSeq(),
+      );
+    });
+    await waitFor(() =>
+      expect(evenings().getByRole("button", { name: "Legg til, Kveld 2" })).toBeInTheDocument(),
+    );
+    await expect(screen.findByRole("dialog", {}, { timeout: 300 })).rejects.toThrow();
   });
 
   it("an evening continue would drop warns, and an invitation says who sent it", async () => {

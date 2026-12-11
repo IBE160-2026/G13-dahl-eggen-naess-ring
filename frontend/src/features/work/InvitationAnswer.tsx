@@ -22,6 +22,7 @@ import {
   INVITATION_DECLINE,
   INVITATION_PLACE,
   INVITATION_PLACED,
+  INVITATION_UNAVAILABLE,
   LOGGED_OUT_HREF,
   SAVING_MESSAGE,
   activityPlacedMessage,
@@ -59,10 +60,19 @@ export const InvitationAnswer = forwardRef<HTMLParagraphElement, InvitationAnswe
     lineRef,
   ) {
     const router = useRouter();
-    if (!current || !activity) {
+    if (!current) {
       return (
         <p ref={lineRef} tabIndex={-1}>
           {invitationOverText(monthName)}
+        </p>
+      );
+    }
+    if (!activity) {
+      // Its own month, but the activity isn't in the plan's list: the plan's reason if it
+      // has one, else a neutral line; never «gjaldt bare i …» (review of #389).
+      return (
+        <p ref={lineRef} tabIndex={-1}>
+          {view.plan?.locked_reason ?? INVITATION_UNAVAILABLE}
         </p>
       );
     }
