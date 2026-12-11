@@ -155,8 +155,6 @@ def content(tmp_path_factory: pytest.TempPathFactory) -> ContentSet:
     # have neither `has_moped_licence` nor the sender `family`, and its moped item needs no
     # licence either.
     tree.configs["v1"]["figures"]["gift_moped_chance"]["value"] = "0"
-    # Story 8.5: the car licence gift never comes, so no played life gets the licence by chance.
-    tree.configs["v1"]["figures"]["car_licence_gift_chance"]["value"] = "0"
     tree.library["messages"]["M-081"] = message(
         "M-081",
         "Du kan få en moped, {nickname}.",

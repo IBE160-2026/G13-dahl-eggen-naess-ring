@@ -96,6 +96,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
+    CAR_LICENCE_GIFT,
     DISCLOSURE_IDS,
     DRAWN_OFFER_ITEMS,
     EXPENSE_CAUSES,
@@ -1003,6 +1004,25 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
                 f"({', '.join(sorted(ids))})"
             )
     return errors
+
+
+def family_gift_errors(messages: Mapping[str, Message], figures: ConfigFigures) -> list[str]:
+    """Story 8.5 (review): when the library's config can give the car licence as the
+    family's gift (a `car_licence` row in the FR-18 table and `car_licence_gift_chance`
+    above 0), the library has its `family_gift` message, so a gift never comes without
+    the family's message (FR-55)."""
+    rows = {row.option for row in figures.unlock_table.value}
+    if CAR_LICENCE_GIFT not in rows or figures.car_licence_gift_chance.value <= 0:
+        return []
+    if any(
+        isinstance(message.arrival, FamilyGiftArrival) and message.arrival.gift == CAR_LICENCE_GIFT
+        for message in messages.values()
+    ):
+        return []
+    return [
+        f"family_gift {CAR_LICENCE_GIFT}: the config gives it (car_licence_gift_chance "
+        f"{figures.car_licence_gift_chance.value}) but no message has this arrival"
+    ]
 
 
 def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:

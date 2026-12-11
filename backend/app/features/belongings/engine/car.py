@@ -11,13 +11,16 @@ opens. It draws `car_licence:gift` among 10 000 outcomes (a gift below `chance Ã
 stores the result in the section, and on a hit stores the licence with the month. A
 licence held already (an event gave it) leaves nothing to give: no draw.
 
-`propose_car_licence_gift` (a message proposer, order 33) reads the stored result in the
+`propose_car_licence_message` (a message proposer, order 33) reads the stored result in the
 draw's month only: a gift sends the family's message of kind `family_gift` (M-181), an
 offer outside the cap that needs no answer; a miss in a month that isn't the row's offer
 month (a late document) sends the paid licence's offer (M-180), which `phone`'s offer
 proposer sends in the offer month itself. So each player gets one family message about the
-car licence. The paid licence is the open option `car_licence` (`take_option`), whose
-effect `licence_possible` allows only after a stored miss.
+car licence. The paid licence is the open option `car_licence` (`take_option`), which
+requires the derived flag `car_licence_gift_missed` (this module's fact): before the draw,
+or after the gift, the bank shows it blocked with its line and `take_option` refuses it.
+The licence effect itself (`licence_possible`) only needs the licence not to be held, so a
+future event may still give the car licence.
 
 **Borrowing the car.** With the licence, `borrow_car{borrow}` picks whether the car is
 borrowed from next month, as the spending level does: `chosen` is next month's state, and
@@ -64,6 +67,8 @@ from app.shared.engine.state import section, with_section
 from app.shared.engine.unlocks import has_opened, row_for
 
 BORROWS_CAR = "borrows_car"
+# The family's gift draw is stored as a miss: the paid licence's condition (Story 8.5 review).
+CAR_LICENCE_GIFT_MISSED = "car_licence_gift_missed"
 CAR_FUEL = "car_fuel"
 # The FR-18 row of the car licence (its month, offer month and price).
 CAR_LICENCE_OPTION: UnlockOption = "car_licence"
@@ -106,6 +111,12 @@ def car_state(state: BaseModel) -> CarState | None:
     chosen = borrowing.chosen
     upcoming = borrowing.borrowing if chosen is None else chosen
     return CarState(borrowing.borrowing, upcoming, upcoming != borrowing.borrowing)
+
+
+def provide_car_licence_gift_missed(state: BaseModel) -> bool:
+    """`car_licence_gift_missed`: the family's gift draw is stored as a miss, so the paid
+    licence (`car_licence`, which requires it) can be bought."""
+    return belongings_section(state).car_licence_gift is False
 
 
 def provide_borrows_car(state: BaseModel) -> bool:
@@ -173,7 +184,7 @@ def licence_offer_message(library: LibraryVersion) -> Message | None:
     return min(matches, key=lambda message: message.id) if matches else None
 
 
-def propose_car_licence_gift(
+def propose_car_licence_message(
     state: BaseModel, ctx: KernelContext, month: int
 ) -> list[MessageCandidate]:
     """In the month the family's gift was drawn: its message on a gift; on a miss outside the

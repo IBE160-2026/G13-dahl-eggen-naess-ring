@@ -54,7 +54,9 @@ class CarBorrowing(BaseModel):
 
 class BelongingsSection(BaseModel):
     """What the player owns: the moped licence by the game month it was got, the moped, and
-    the parents' insurance share once drawn."""
+    the parents' insurance share once drawn; and (Story 8.5) the car licence by the month it
+    was got, the family's stored gift draw, and whether the parents' car is borrowed now and
+    next month."""
 
     model_config = ConfigDict(frozen=True)
 

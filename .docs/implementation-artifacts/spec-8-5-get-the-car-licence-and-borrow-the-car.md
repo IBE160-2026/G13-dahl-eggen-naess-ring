@@ -12,11 +12,11 @@ context:
 warnings: ['oversized']
 deferred:
   - summary: >-
-      A life already past month 37 when this ships shows «Billappen» takeable until its next month opens, but take_option refuses it (the draw isn't stored yet).
+      A life already past month 37 when this ships has no draw until its next month opens; until then «Billappen» is shown blocked with «Familien har ikke sagt ennå om de gir deg billappen.» and take_option refuses it (resolved in the review of PR #450: the item requires `car_licence_gift_missed`).
     evidence: |-
-      licence_possible needs a stored miss; phone's option_state doesn't read effect possibility. Only documents from before the story, for one month.
+      The item's condition `car_licence_gift_missed` (a derived flag) is unset until the draw. Only documents from before the story, for one month.
     location: >-
-      backend/app/features/belongings/engine/licences.py:licence_possible
+      content/library/v1/options/car_licence.yaml:requires
     severity: low
   - summary: >-
       Car fuel shows as the generic cost label in the bank's transaction rows and Hjem's month summary (money's COST_KINDS), as the moped's costs already do; «Hvorfor?» and «Hva kommer neste måned» name it «Bensin til bilen».
@@ -52,7 +52,7 @@ deferred:
 | Pay | no gift, month 37+, 40 000 kr | 32 500 kr paid (current, then savings) under `choice:<seq>`; `has_car_licence` | N/A |
 | Paid too early | month 36 | listed `locked` «fra 18 år» | `take_option` refused `invalid_option`, state unchanged |
 | Paid after gift / twice | licence held | `taken`, not listed, no offer | refused, unchanged |
-| Paid before the draw | licence row open, no stored draw (late document) | — | refused `invalid_option` (`licence_possible`), unchanged |
+| Paid before the draw | licence row open, no stored draw (late document) | — | refused `invalid_option` (the item requires `car_licence_gift_missed`; the bank shows it blocked with its line), unchanged |
 | Start borrowing | licence, month M | `borrows_car` false in M; car panel «Du låner bilen fra <M+1>.»; upcoming lists 658 kr | N/A |
 | Borrowed month | M+1 opens | 658 kr `out/costs` under `system:car_fuel`, on the card when card use is on and it fits, else accounts; `borrows_car` true; ticket (from 18) and moped costs still charged | N/A |
 | Stop | borrowing, stop in M | M already charged; from M+1 no fuel, `borrows_car` false | N/A |
@@ -67,7 +67,7 @@ deferred:
 
 - `backend/app/features/belongings/engine/section.py` -- add `car_licence_month`, `car_licence_gift: bool | None`, `car: CarBorrowing{borrowing, chosen}` (defaults: no schema bump).
 - `backend/app/features/belongings/engine/licences.py` -- `Licence` gets `car`, `LICENCES` the car row; `licence_possible` for `car` also needs the stored draw to be a miss; `provide_has_car_licence`.
-- `backend/app/features/belongings/engine/car.py` (new) -- `apply_car_licence_draw` (slot `fixed_costs` 21), `propose_car_licence_gift` (proposer `message` 33), `BorrowCarAction`/`apply_borrow_car`, `apply_car_fuel` (slot `fixed_costs` 25), `provide_borrows_car`, `car_state` for the view. Reuse `can_act`, `_goal` style from `moped.py`, `row_for`/`has_opened` from `shared/engine/unlocks.py`.
+- `backend/app/features/belongings/engine/car.py` (new) -- `apply_car_licence_draw` (slot `fixed_costs` 21), `propose_car_licence_message` (proposer `message` 33), `BorrowCarAction`/`apply_borrow_car`, `apply_car_fuel` (slot `fixed_costs` 25), `provide_borrows_car`, `car_state` for the view. Reuse `can_act`, `_goal` style from `moped.py`, `row_for`/`has_opened` from `shared/engine/unlocks.py`.
 - `backend/app/features/belongings/engine/upcoming.py` -- `upcoming_car_fuel` (order 31).
 - `backend/app/features/belongings/engine/moped_view.py` -- `CarView`, `BelongingsPart.car: CarView | None = None`.
 - `backend/app/features/belongings/contrib.py` -- new registrations, appended after the existing lines.
@@ -106,6 +106,21 @@ deferred:
 
 ## Review Triage Log
 
+### 2026-12-11 — Blind Hunter (late) and PR #450 follow-up
+- verdicts: the Blind Hunter's late findings, triaged by the coordinator; /code-review high found nothing.
+- findings and fixes:
+  - `[medium]` `[patch]` test-v1 had the `car_licence` row and `car_licence_gift_chance` 0.50 but no M-180/M-181/item, so half its lives got the licence with no family message (FR-55) — fixed: test-v1's chance is "0" (config, so the seeded CI users are deterministic; the view fixtures are unchanged), and a new content-check rule (`family_gift_errors`, run by the loader): a library whose config has the `car_licence` row and a chance above 0 needs a `family_gift` message for the car licence. The test content tree sets the chance to 0 too (it has no M-181), so the API conftest override from the previous commit is gone.
+  - `[medium]` `[patch]` `licence_possible` blocked every `{kind: licence, licence: car}` effect unless the draw missed, so no event could give the car licence — fixed: the guard moved to the paid item, which `requires` the new derived flag `car_licence_gift_missed` (`belongings` fact, order 94; `facts.DERIVED_FLAGS` and both `lists.yaml`). `licence_possible` only needs the licence not held. The car.py docstring, spine, PRD FR-30 and epics note say so. Side effect: a late document's «Billappen» card is now blocked with «Familien har ikke sagt ennå om de gir deg billappen.» (the frontmatter's deferred item is resolved).
+  - `[low]` `[patch]` T-831 (`system.car_fuel`) described the payment wrongly — rewritten (draft): card only while card use is on and the amount is within the limit; otherwise the current account, savings cover what they can, and the account can go negative.
+  - `[low]` `[patch]` `CarPanel` had no still-trying state — fixed as the moped's sale: «Prøver fortsatt …» on the pill and «Prøv igjen» on a chrome line under it (`stillTrying` prop from Bank); Bank's transfer section shows no retry for a car send.
+  - `[low]` `[patch]` Fuel books under `system:car_fuel`, not a transport cause, against the AC/PRD wording — «as built» notes in epics 8.5 and PRD FR-23/FR-30: charged with the transport costs at the fixed-cost step, but under its own cause, since borrowing has no choice cause.
+  - `[low]` `[patch]` `BelongingsSection`'s docstring was stale — updated; `state_schema.json` regenerated.
+  - `[low]` `[patch]` `cost_car_fuel`'s source lacked the litre price — added NOK 20.64 a litre (petrol 95, SSB table 09654, January-September 2026 average, read 2026-11-05) in both `figures.yaml`; 31.9 l × 20.64 = 658. Status stays `partly_sourced` (the fuel use is from owner logs).
+  - `[low]` `[patch]` (verification gap) `BankStatus.test.tsx` now checks the car panel comes after «Kan kjøpes eller selges».
+  - `[low]` `[patch]` (verification gap) `backend/tests/test_car.py`: with month 37's capped fill full (the cap cut to one), M-181 (hit) and M-180 (miss) still arrive.
+  - `[low]` `[patch]` `propose_car_licence_gift` also proposes M-180 — renamed `propose_car_licence_message`.
+  - `[low]` `[defer]` Month 60 is locked in the view only: the backend still accepts `borrow_car` there; and a family gift leaves no trace on the ending (FR-42). Both are open points on PR #450.
+
 ### 2026-12-11 — Review pass
 - verdicts: 9 findings triaged (Blind Hunter had not reported when the run had to hand back) — high 0, medium 0, low 6, false 1, maybe-false 0, plus 2 descriptive intent notes
 - findings:
@@ -127,7 +142,7 @@ deferred:
 
 **Borrowing is not a choice record, fuel is a system cause.** A choice record of kind `option` needs an item (`year`'s ending and `explain`'s naming read it; `explain` is off-limits). Borrowing works like the spending level: `chosen` is next month's state, applied by the fuel step, re-sending the current state clears it (undo). Fuel books under `system:car_fuel` (ledger's `SYSTEM_CAUSES`), whose «Hvorfor?» texts are content (T-831, T-832). The fuel is not counted in any choice's money on the ending (FR-42). `borrows_car` is the state of the open month: false in the month borrowing is started, true through the month it is stopped in (the month it was paid for). Month 60 is locked in the view only, like the spending level.
 
-**The paid licence's guard.** `take_option` already refuses before the row opens and while `has_car_licence` (held flag, `once`). `licence_possible` for `car` also requires a stored miss, so the paid licence can never come before the draw (only reachable for a late document between deploy and its next month).
+**The paid licence's guard.** `take_option` already refuses before the row opens and while `has_car_licence` (held flag, `once`). The item also requires the derived flag `car_licence_gift_missed` (a stored miss), so the paid licence can never come before the draw (only reachable for a late document between deploy and its next month, when the bank shows it blocked with its line). (Changed in the review of PR #450: the guard was in `licence_possible`, which blocked every car licence effect, so no event could give the licence; the effect now only needs the licence not held.)
 
 **Choices made without asking (recorded for the group).** Gift chance 0.50 is the Rule Set's tuning row. The price 32 500 kr is the existing sourced row (Testen.no, 2026-07-24). No car events are written (content stories 8.9/8.10). No e2e: no seeded test player can borrow (test-v1 has no paid licence, and `ci-siste` is month 60, where the control is locked); behaviour is covered by whole-kernel and component tests. The cached `epic-8-context.md` is used as is: the planning changes since it are Epic 7/9 as-built notes, and recompiling a shared file risks a conflict with the parallel package.
 

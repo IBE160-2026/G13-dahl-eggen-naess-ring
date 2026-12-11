@@ -232,6 +232,47 @@ def test_a_miss_brings_m_180_with_the_licences_card() -> None:
     assert _layer(state) == "none"
 
 
+@cache
+def _one_message_cap() -> ContentSet:
+    """v1 with the capped fill cut to one message a month, so month 37's cap is full."""
+    base = _content()
+    figures = base.configs["v1"].figures
+    one = {
+        name: getattr(figures, name).model_copy(update={"value": 1})
+        for name in ("messages_per_month", "info_messages_per_month", "invitations_per_month")
+    }
+    config = base.configs["v1"].model_copy(update={"figures": figures.model_copy(update=one)})
+    return ContentSet(configs={"v1": config}, libraries=base.libraries)
+
+
+@pytest.mark.parametrize(
+    ("index", "sent", "not_sent"), [(HIT, "M-181", "M-180"), (MISS, "M-180", "M-181")]
+)
+def test_the_family_message_arrives_when_month_37s_cap_is_full(
+    index: int, sent: str, not_sent: str
+) -> None:
+    """Review of PR #450 (FR-55): the family's message is outside the cap, so with month
+    37's capped fill already full (one message, the cap cut to one) M-181 (gift) or M-180
+    (miss) still arrives."""
+    content = _one_message_cap()
+    state = _with_draw(_month_36(), OPENS, car_licence_gift_key(), index)
+    while _month(state) < OPENS:
+        shown = view(state, content, KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+        if shown.pending == "event":
+            free = [o.option for o in shown.event.options if o.amount == 0 and not o.locked]
+            action: Any = EventChoiceAction(type="event_choice", option=free[0])
+        else:
+            version = section(state, GameCore).plan_version
+            action = ContinueAction(type="continue", plan_version=version)
+        state = apply(state, action, content, SEED, KERNEL)
+    messages = content.libraries["v1"].messages
+    arrived = [m for m, month in _arrived(state) if month == OPENS]
+    capped = [m for m in arrived if messages[m].kind != "offer"]
+    assert len(capped) == 1, arrived
+    assert sent in arrived
+    assert not_sent not in arrived
+
+
 def test_the_draw_is_made_once() -> None:
     """The matrix row «Draw once»: a later month reads the stored result, no second message."""
     later = _until(_opened(MISS), OPENS + 1)
@@ -275,6 +316,13 @@ def test_before_the_draw_the_paid_licence_is_refused() -> None:
     state = _with_money(_opened(MISS), 40_000, 0)
     owned = section(state, BelongingsSection)
     undrawn = with_section(state, owned.model_copy(update={"car_licence_gift": None}))
+    # Story 8.5 review: the card says why, from the option's condition.
+    listed = _listed(undrawn)
+    assert (listed.status, listed.status_text, listed.locked) == (
+        "blocked",
+        "Familien har ikke sagt ennå om de gir deg billappen.",
+        True,
+    )
     assert _refused(_take, undrawn) == "invalid_option"
 
 

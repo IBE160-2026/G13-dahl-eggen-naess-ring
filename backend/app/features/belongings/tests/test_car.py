@@ -19,11 +19,13 @@ from pydantic import BaseModel
 from app.features.belongings import contrib
 from app.features.belongings.engine.car import (
     BORROWS_CAR,
+    CAR_LICENCE_GIFT_MISSED,
     BorrowCarAction,
     apply_car_fuel,
     apply_car_licence_draw,
     car_state,
-    propose_car_licence_gift,
+    propose_car_licence_message,
+    provide_car_licence_gift_missed,
 )
 from app.features.belongings.engine.licences import (
     HAS_CAR_LICENCE,
@@ -188,7 +190,7 @@ def _part(state: Any) -> BelongingsPart:
 
 
 def _proposed(state: Any, month: int) -> list[str]:
-    return [c.id for c in propose_car_licence_gift(state, _ctx(state), month)]
+    return [c.id for c in propose_car_licence_message(state, _ctx(state), month)]
 
 
 def _fuel_entries(state: Any) -> list[tuple[str, int, str | None]]:
@@ -296,7 +298,7 @@ def test_with_no_draw_or_the_message_arrived_nothing_is_proposed() -> None:
 
 def test_the_proposal_is_an_offer_outside_the_draws() -> None:
     drawn = _draw(_with_draw(_state(), OPENS, HIT))
-    (candidate,) = propose_car_licence_gift(drawn, _ctx(drawn), OPENS)
+    (candidate,) = propose_car_licence_message(drawn, _ctx(drawn), OPENS)
     assert (candidate.category, candidate.drawn, candidate.version) == ("offer", False, 1)
 
 
@@ -304,18 +306,35 @@ def test_the_proposal_is_an_offer_outside_the_draws() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "possible"),
+    ("kwargs", "missed"),
     [
-        # «Paid before the draw»: no stored result.
+        # «Paid before the draw»: no stored result, so the paid licence's condition is unset.
         ({}, False),
         # After a miss: the paid licence.
         ({"gift": False}, True),
-        # «Paid after gift / twice».
+        # «Paid after gift».
+        ({"gift": True, "licence": OPENS}, False),
+    ],
+)
+def test_the_paid_licence_condition_is_set_only_after_a_stored_miss(
+    kwargs: dict[str, Any], missed: bool
+) -> None:
+    assert provide_car_licence_gift_missed(_state(**kwargs)) is missed
+    assert merged_facts(_state(**kwargs), KERNEL)[CAR_LICENCE_GIFT_MISSED] is missed
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "possible"),
+    [
+        # The effect itself waits for no draw, so an event could give the car licence.
+        ({}, True),
+        ({"gift": False}, True),
+        # «Paid after gift / twice»: held already.
         ({"gift": True, "licence": OPENS}, False),
         ({"gift": False, "licence": 40}, False),
     ],
 )
-def test_the_car_licence_is_possible_only_after_a_stored_miss(
+def test_the_car_licence_effect_is_possible_while_it_isnt_held(
     kwargs: dict[str, Any], possible: bool
 ) -> None:
     params = LicenceParams(licence="car")
