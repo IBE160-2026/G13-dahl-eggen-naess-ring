@@ -1,0 +1,8 @@
+# Surfaces 15 and 16: the name of the one-off shift `stocktaking` (FR-47, Rule Set worked
+# example 29 a). (Story 6.7.) A draft the group may polish.
+id: T-482
+version: 1
+kind: work
+key: shift.stocktaking
+placeholders: []
+text: "Varetelling"

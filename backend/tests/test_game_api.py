@@ -1860,6 +1860,25 @@ def _valid_end_extra_shifts(client: TestClient, sql: SqlRunner) -> dict[str, Any
     return work_body(taken["playthrough_id"], END_SHIFTS, 3)
 
 
+# Story 6.7: a job running in month 1 and a one-off shift offered then, as stored.
+JOB_FROM_JANUARY = {
+    "option": "part_time_job",
+    "weekly_hours": "10",
+    "start_month": 1,
+    "choice_seq": 1,
+}
+SHIFT_OFFER = {"month": 1, "shift": "evening_shift", "hours": "4"}
+
+
+def _valid_place_shift(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    _store_work(sql, gifted, "jobs", [JOB_FROM_JANUARY])
+    _store_work(sql, gifted, "shift_offers", [SHIFT_OFFER])
+    action = {"type": "place_shift", "shift": "evening_shift"}
+    action |= {"plan_version": gifted["plan_version"]}
+    return plan_body(gifted["playthrough_id"], action, gifted["calendar"]["month"])
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1884,6 +1903,7 @@ VALID_ACTIONS = {
     "ask_hours": _valid_ask_hours,
     "answer_work_offer": _valid_answer_work_offer,
     "end_extra_shifts": _valid_end_extra_shifts,
+    "place_shift": _valid_place_shift,
     "take_card": _valid_take_card,
     "set_card_payment": _valid_set_card_payment,
     "pay_card": _valid_pay_card,

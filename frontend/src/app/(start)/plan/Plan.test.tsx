@@ -380,7 +380,7 @@ describe("/plan (surface 15)", () => {
     expect(announce).toHaveBeenCalledWith(`Ingen av aktivitetene kom med. ${PLAN.summary}.`);
   });
 
-  it("Fritid | Jobb are toggle buttons; Jobb has no shifts until Story 6.7", async () => {
+  it("Fritid | Jobb are toggle buttons; with no job Jobb says so", async () => {
     const user = userEvent.setup();
     await showPlan();
     const leisure = sideList().getByRole("button", { name: "Fritid" });
@@ -399,6 +399,99 @@ describe("/plan (surface 15)", () => {
     await showPlan({ ...APRIL, job: current });
     await user.click(sideList().getByRole("button", { name: "Jobb" }));
     expect(sideList().getByText("Ingen vakter denne måneden.")).toBeInTheDocument();
+  });
+
+  // Story 6.7: this month's one-off shifts in the Jobb filter, placed with `place_shift`.
+  const JOB = { ...COMPLETED_VIEW.job, current: {} } as unknown as PlayerView["job"];
+  const SHIFT = {
+    id: "stocktaking",
+    title: "Varetelling",
+    meta: "6,5 t · +887\u00a0kr lønn i februar",
+    pay: 887,
+    placed: false,
+    locked_reason: null,
+  };
+  const WITH_SHIFT: PlayerView = { ...APRIL, job: JOB, plan: { ...PLAN, shifts: [SHIFT] } };
+
+  /** The plan as the engine shows it after the shift went on `slot`. */
+  function withShift(slot: number): PlayerView {
+    return {
+      ...WITH_SHIFT,
+      state_version: APRIL.state_version + 1,
+      plan_version: APRIL.plan_version + 1,
+      plan: {
+        ...PLAN,
+        summary: "4 frie kvelder · 1 planlagt",
+        free: 3,
+        evenings: PLAN.evenings.map((evening) =>
+          evening.slot === slot
+            ? { ...evening, shift: SHIFT.id, title: SHIFT.title, meta: SHIFT.meta }
+            : evening,
+        ),
+        shifts: [{ ...SHIFT, placed: true }],
+      },
+    };
+  }
+
+  it("the Jobb filter lists the month's shifts; + places one with place_shift", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(answered(withShift(1)));
+    await showPlan(WITH_SHIFT);
+    await user.click(sideList().getByRole("button", { name: "Jobb" }));
+    expect(sideList().getByRole("heading", { level: 3, name: "Varetelling" })).toBeInTheDocument();
+    expect(sideList().getByText(plain(SHIFT.meta))).toBeInTheDocument();
+    await user.click(
+      sideList().getByRole("button", { name: "Legg til", description: "Varetelling" }),
+    );
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "place_shift",
+      shift: "stocktaking",
+      slot: null,
+      plan_version: APRIL.plan_version,
+    });
+    const row = await waitFor(() => {
+      const first = evenings().getAllByRole("listitem")[0];
+      expect(first).toHaveTextContent(`Kveld 1Varetelling${plain(SHIFT.meta)}`);
+      return first;
+    });
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Varetelling er lagt på Kveld 1.");
+    expect(sideList().getByText("Planlagt")).toBeInTheDocument();
+  });
+
+  it("a shift's evening has the × that removes it with remove_activity", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue(
+      answered({ ...WITH_SHIFT, state_version: APRIL.state_version + 2, plan_version: 2 }),
+    );
+    await showPlan(withShift(2));
+    await user.click(evenings().getByRole("button", { name: "Fjern Varetelling fra Kveld 2" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "remove_activity",
+      slot: 2,
+      plan_version: APRIL.plan_version + 1,
+    });
+    expect(announce).toHaveBeenCalledWith("Kveld 2 er tom igjen.");
+  });
+
+  it("/plan#jobb opens with Jobb pressed, and a locked shift says why", async () => {
+    const reason = "For mange timer: du kan jobbe høyst 52 t i januar.";
+    window.location.hash = "#jobb";
+    try {
+      await showPlan({
+        ...WITH_SHIFT,
+        plan: { ...PLAN, shifts: [{ ...SHIFT, locked_reason: reason }] },
+      });
+      expect(sideList().getByRole("button", { name: "Jobb" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      const add = sideList().getByRole("button", { name: "Legg til" });
+      expect(add).toHaveAttribute("aria-disabled", "true");
+      expect(add).toHaveAccessibleDescription(new RegExp(reason));
+    } finally {
+      window.location.hash = "";
+    }
   });
 
   it("a stale plan is refused with plan_changed and shows the chrome line", async () => {
