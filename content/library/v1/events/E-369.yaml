@@ -1,0 +1,36 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-369
+version: 1
+type: regular
+title: Klubbkonsert med Ida
+text: >-
+  Ida har en ekstra billett til en konsert med et band dere begge liker. Hun spør om du
+  vil kjøpe den.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: ida
+  text: Jeg har en billett til overs til konserten. Vil du bli med?
+teaching_point: Du kan si nei til noe som koster, og fortsatt være en god venn.
+lk20: [SAF01-05]
+source:
+  - param: price_club_concert
+options:
+  - text: Kjøpe billetten av Ida
+    # Paid to Ida (as a Vipps between friends), not to a shop: not card-payable.
+    effects:
+      - {kind: money, amount: -400}
+    stress: -2
+    social: 5
+    result: Du var på konsert med Ida.
+    marker: Konsert
+  - text: Høre på bandet hjemme og følge konserten på nett
+    stress: 0
+    social: 0
+    result: Du hørte på bandet hjemme.
+    marker: Hjemme
+  - text: Foreslå en gratis konsert i parken neste gang
+    stress: 0
+    social: 2
+    result: Dere skal på en gratis konsert senere.
+    marker: Gratis konsert
