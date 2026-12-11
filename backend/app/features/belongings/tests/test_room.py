@@ -2,12 +2,12 @@
 row of the spec's I/O matrix, through a test kernel with stub fact providers.
 
 The room reads facts and kernel sections only, so the tests stub the facts it reads
-(`owns_moped`, `has_car_licence` and `content_flags`) and the effect kinds a result line
-needs (`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). From Story
-8.2 `belongings` provides `has_moped_licence` itself, so a stub can't (a fact has one
-provider): its tests set the slice's section instead. The library is the engine
-fixtures', whose room mirrors v1's `room/`. A choice through the real `life` slice is in
-`backend/tests/test_room.py`.
+(`has_car_licence` and `content_flags`) and the effect kinds a result line needs
+(`flag_set` and `flag_clear`, whose `changed_flag()` names the flag). From Story 8.2
+`belongings` provides `has_moped_licence` itself, and from Story 8.3 `owns_moped`, so a
+stub can't (a fact has one provider): their tests set the slice's section instead. The
+library is the engine fixtures', whose room mirrors v1's `room/`. A choice through the real
+`life` slice is in `backend/tests/test_room.py`.
 """
 
 import uuid
@@ -18,7 +18,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.features.belongings import contrib
-from app.features.belongings.engine.section import BelongingsSection
+from app.features.belongings.engine.section import BelongingsSection, OwnedMoped
 from app.features.belongings.engine.view import RoomPart, build_room, layer_flags
 from app.shared.engine.content_model import EffectParams, Name, Text
 from app.shared.engine.context import ViewContext
@@ -48,9 +48,9 @@ def _unchanged[S: BaseModel](state: S, params: Any, cause: str, ctx: Any) -> S:
 
 
 def _kernel(**facts: object) -> Kernel:
-    """`belongings` and a stub slice that provides `facts` (never `has_moped_licence`,
-    which `belongings` provides) and types `flag_set`."""
-    assert "has_moped_licence" not in facts
+    """`belongings` and a stub slice that provides `facts` (never `has_moped_licence` or
+    `owns_moped`, which `belongings` provides) and types `flag_set`."""
+    assert "has_moped_licence" not in facts and "owns_moped" not in facts
     builder = KernelBuilder()
     builder.add_slice("belongings")
     contrib.contribute(builder)
@@ -62,11 +62,15 @@ def _kernel(**facts: object) -> Kernel:
     return builder.build()
 
 
-def _state(kernel: Kernel) -> Any:
-    """A playthrough in month 1, as the start leaves it (an empty result list)."""
+def _state(kernel: Kernel, *, moped: bool = False) -> Any:
+    """A playthrough in month 1, as the start leaves it (an empty result list), with a used
+    moped in `belongings`' section when `moped` (so `owns_moped` is true)."""
     state = new_state(
         kernel, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
+    if moped:
+        owned = OwnedMoped(model="used", start_value=11645, got_month=1, choice_seq=1)
+        state = with_section(state, BelongingsSection(moped=owned))
     return reset_results(state, 1)
 
 
@@ -116,8 +120,8 @@ def test_a_new_life_with_no_flags_has_each_layers_default_state() -> None:
 
 
 def test_prepared_facts_show_the_moped_and_the_car_licence() -> None:
-    kernel = _kernel(owns_moped=True, has_car_licence=True)
-    room = _room(kernel, _state(kernel))
+    kernel = _kernel(has_car_licence=True)
+    room = _room(kernel, _state(kernel, moped=True))
     assert _layers(room) == {
         "moped": ("owned", "moped"),
         "licence": ("car", "card"),
@@ -218,7 +222,7 @@ def test_a_flag_outside_every_layer_leaves_the_room_as_before() -> None:
 
 
 def test_no_playthrough_has_the_default_states_from_the_start_library() -> None:
-    kernel = _kernel(owns_moped=True)
+    kernel = _kernel(has_car_licence=True)
     room = view(None, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1")).room  # type: ignore[attr-defined]
     assert isinstance(room, RoomPart)
     assert room.alt == DEFAULT_ALT
@@ -242,8 +246,8 @@ def test_no_library_at_all_has_no_room() -> None:
 def test_the_same_state_gives_the_same_room() -> None:
     """The room follows the stored state's facts, never the device: a reload or another
     device builds the same part."""
-    kernel = _kernel(owns_moped=True, content_flags=frozenset({"phone_cracked"}))
-    state = _with_result(_state(kernel), "E-008", 0, 0)
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel, moped=True), "E-008", 0, 0)
     assert _room(kernel, state) == _room(kernel, state.model_copy(deep=True))
 
 
@@ -261,14 +265,14 @@ def test_the_rooms_flags_are_the_true_derived_facts_and_the_content_flags() -> N
 
 
 def test_with_no_provider_every_derived_flag_is_false() -> None:
-    # A derived fact with no provider takes its default (the moped and the car licence
-    # until Stories 8.3-8.5).
+    # A derived fact with no provider takes its default (the car licence until Story 8.5).
     assert event_flags_set(default_facts()) == frozenset()
 
 
 def test_the_stub_facts_reach_the_view_through_the_merged_facts() -> None:
-    kernel = _kernel(owns_moped=True)
-    assert merged_facts(_state(kernel), kernel)["owns_moped"] is True
+    kernel = _kernel(has_car_licence=True)
+    facts = merged_facts(_state(kernel, moped=True), kernel)
+    assert (facts["has_car_licence"], facts["owns_moped"]) == (True, True)
 
 
 def test_each_layers_flags_are_the_ones_its_states_name() -> None:

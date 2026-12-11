@@ -1,0 +1,99 @@
+/* The moped owned, in the bank's «Kan kjøpes eller selges» (Story 8.3; DESIGN «Option
+   row»): the option row's shape, with the value now at the right of the name, the bought
+   and insurance lines under it, then «Selg» as a pill. The sell sheet's lines follow the
+   BSU withdrawal sheet's. */
+.row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+
+.valueLabel {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.amount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sub {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: flex;
+}
+
+/* Visually hidden, still read: «Selg Mopeden din», so the button has its own name. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheetValue {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-hairline);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheetChanges {
+  margin-top: var(--space-4);
+}
+
+.sheetButtons {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (width >= 480px) {
+  .sheetButtons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chromeGap {
+  margin-top: var(--space-3);
+}

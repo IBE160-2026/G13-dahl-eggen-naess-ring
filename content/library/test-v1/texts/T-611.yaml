@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the used moped's row description. A draft the group may polish.
+id: T-611
+version: 1
+kind: belongings
+key: moped.used_sub
+placeholders: []
+text: "Rundt sju-åtte år gammel, fra en privat selger. Forsikring og bensin kommer i tillegg."

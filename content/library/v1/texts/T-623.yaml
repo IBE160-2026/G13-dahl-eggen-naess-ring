@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the sell sheet's line on what changes. A draft the group may polish.
+id: T-623
+version: 1
+kind: belongings
+key: sheet.changes
+placeholders: []
+text: "Fra neste måned slipper du forsikring og bensin, og du tar bussen igjen. Mopeden forsvinner fra rommet ditt."

@@ -722,17 +722,29 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     6.4 adds the summer job's, held by `has_summer_job` until its July is paid, and its offer
     M-022 with no blocking flag, so it arrives even when the cap is full (FR-55). Story 8.2
     adds the moped licence, once, held by `has_moped_licence`, with the effect `licence`
-    and its offer M-080 from Mamma, blocked once the licence is held."""
+    and its offer M-080 from Mamma, blocked once the licence is held. Story 8.3 adds the
+    moped, one at a time, held by `owns_moped`, needing the licence, with no effect and no
+    offer: `belongings`' `buy_moped` buys it, and the `belongings` texts are in both."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
     assert sorted(v1.options) == [
         "credit_card",
         "experience",
         "full_time_job",
+        "moped",
         "moped_licence",
         "part_time_job",
         "summer_job",
     ]
+    moped = v1.option("moped")
+    assert (moped.rule, moped.held_flag, moped.name, moped.effects) == (
+        "one_at_a_time",
+        "owns_moped",
+        "Egen moped",
+        [],
+    )
+    assert [c.flag for c in moped.requires] == ["has_moped_licence"]
+    assert not any(getattr(m.arrival, "option", None) == "moped" for m in v1.messages.values())
     # Story 7.1: the card, one per playthrough and held by `has_card`; its offer M-070 from
     # the bank, blocked once a card is held.
     card = v1.option("credit_card")
@@ -778,5 +790,7 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     assert getattr(offer.arrival, "option") == "experience"  # noqa: B009
     assert test_v1.options == {}
     for library in (v1, test_v1):
+        assert library.text("belongings", "moped.missing").placeholders == ["amount"]
+        assert library.text("belongings", "sheet.changes").placeholders == []
         assert library.text("phone", "option.missing").placeholders == ["amount"]
         assert library.text("phone", "option.expired").placeholders == ["month"]

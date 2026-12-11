@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the used moped's row name. A draft the group may polish.
+id: T-610
+version: 1
+kind: belongings
+key: moped.used
+placeholders: []
+text: "Brukt moped"

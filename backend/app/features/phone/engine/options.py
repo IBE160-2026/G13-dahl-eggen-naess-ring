@@ -49,6 +49,9 @@ the offer's thread the name, description and tip, and their `held_flag` (`has_jo
 Story 7.1: the credit card is taken the same way, with `credit`'s `take_card` (it picks how
 the bill is paid), so it is in `OWN_ACTION_OPTIONS` with the jobs: `take_option` refuses it
 and the bank's list leaves it out (the card panel offers it).
+
+Story 8.3: the moped has two prices (rule 14), so `belongings` sells it with its own
+`buy_moped{model}` and lists its two rows itself; it is in `OWN_ACTION_OPTIONS` too.
 """
 
 from collections.abc import Mapping
@@ -61,6 +64,7 @@ from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
+    MOPED_OPTION,
     WORK_OPTIONS,
     ConfigVersion,
     LibraryVersion,
@@ -87,9 +91,9 @@ from app.shared.engine.view import TEASER_AGE
 
 PHONE_TEXTS = "phone"
 EXPERIENCE: UnlockOption = "experience"
-# The options another slice's own action takes (Stories 6.3, 6.4 and 7.1): never
+# The options another slice's own action takes (Stories 6.3, 6.4, 7.1 and 8.3): never
 # `take_option`, and never in the bank's list.
-OWN_ACTION_OPTIONS: frozenset[str] = frozenset({*WORK_OPTIONS, "credit_card"})
+OWN_ACTION_OPTIONS: frozenset[str] = frozenset({*WORK_OPTIONS, "credit_card", MOPED_OPTION})
 # The options bought after debt (rule 13): goal 3's experience is refused while
 # `goals.available_money` (current account plus savings, less debt) is below its price.
 AFTER_DEBT_OPTIONS: frozenset[str] = frozenset({EXPERIENCE})
@@ -257,7 +261,8 @@ def listed_options(
 ) -> list[OptionView]:
     """The bank's «Kan kjøpes eller selges» (EXPERIENCE «Open options»): the player's
     goal's options with an item, in table order, that are neither taken nor expired. A
-    locked one shows with its age. The jobs are on /jobb, not here (Story 6.3)."""
+    locked one shows with its age. The jobs are on /jobb, not here (Story 6.3), and the
+    moped's two rows are `belongings`' (Story 8.3)."""
     shown = []
     for row in unlock_rows(config, _goal(facts)):
         item = library.options.get(row.option)
@@ -273,8 +278,8 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     item = ctx.content.options.get(action.option)
-    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), and the card
-    # with `take_card` (Story 7.1), never here.
+    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), the card with
+    # `take_card` (Story 7.1) and the moped with `buy_moped` (Story 8.3), never here.
     if item is None or item.id in OWN_ACTION_OPTIONS:
         raise ActionRefused("invalid_option")
     month = section(state, GameCore).current_month

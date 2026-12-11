@@ -249,6 +249,12 @@ WorkOption = Literal["part_time_job", "part_time_job_after_school", "full_time_j
 WORK_OPTIONS: tuple[WorkOption, ...] = get_args(WorkOption)
 SUMMER_JOB: WorkOption = "summer_job"
 assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= set(UNLOCK_OPTIONS)
+# Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
+# rule 14 gives it two prices (new and used) and an FR-18 row has one.
+MOPED_OPTION: UnlockOption = "moped"
+# The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
+# which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review).
+MOPED_BUY_OPTION, MOPED_SELL_OPTION = 0, 1
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -466,6 +472,21 @@ class ConfigFigures(ContentModel):
     price_moped_licence_lessons: Figure[int]
     price_moped_licence_course: Figure[int]
     price_moped_licence_fees: Figure[int]
+    # The moped (rule 14, Story 8.3), after the licence's parts as in `figures.yaml`: the two
+    # prices (new and used, the start value), the yearly insurance (charged monthly as
+    # `round(year / 12)`), the fuel in each of `moped_fuel_months` (calendar months 1-12),
+    # the yearly depreciation and the floor as shares of the start value, and the parents'
+    # insurance share: drawn once at the first moped with `moped_parents_insurance_chance`,
+    # they then pay `moped_parents_insurance_share` of it. `_moped_ok` checks the ranges.
+    price_moped_new: Figure[int]
+    price_moped_used: Figure[int]
+    cost_moped_insurance_year: Figure[int]
+    cost_moped_fuel: Figure[int]
+    moped_fuel_months: Figure[list[int]]
+    moped_depreciation_rate: Figure[Rate]
+    moped_value_floor: Figure[Rate]
+    moped_parents_insurance_chance: Figure[Rate]
+    moped_parents_insurance_share: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -533,6 +554,7 @@ class ConfigFigures(ContentModel):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
         self._licence_parts_ok()
+        self._moped_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -647,6 +669,24 @@ class ConfigFigures(ContentModel):
                 "price_moped_licence_course and price_moped_licence_fees "
                 f"(parts {parts}, price_moped_licence {self.price_moped_licence.value})"
             )
+
+    def _moped_ok(self) -> None:
+        """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
+        distinct calendar months 1-12 in order, and its rates shares from 0 to 1."""
+        for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
+        months = self.moped_fuel_months.value
+        if months != sorted(set(months)) or not all(1 <= m <= 12 for m in months):
+            raise ValueError("moped_fuel_months must be distinct calendar months 1-12, in order")
+        for name in (
+            "moped_depreciation_rate",
+            "moped_value_floor",
+            "moped_parents_insurance_chance",
+            "moped_parents_insurance_share",
+        ):
+            if not 0 <= getattr(self, name).value <= 1:
+                raise ValueError(f"{name} must be a share from 0 to 1")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1570,6 +1610,10 @@ ENDING_TIP_KEYS: tuple[str, ...] = tuple(
 # Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
 # «… mindre» for an open option that paid and for an activity group that paid.
 ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
+# The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
+# buying would have kept needs each running cost grown from its month and the tickets not
+# paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
+ENDING_MOPED_KEYS: tuple[str, ...] = ("line.moped", "line.sold", "tip.moped_sold")
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
@@ -1579,6 +1623,7 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.skipped": frozenset({"option", "amount"}),
     "line.group": frozenset({"option", "amount"}),
     "line.group_less": frozenset({"option", "amount"}),
+    "line.sold": frozenset({"amount"}),
     "line.skipped_less": frozenset({"option", "amount"}),
     "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
@@ -1603,6 +1648,7 @@ TextKind = Literal[
     "explain",
     "work",
     "ending",
+    "belongings",
     "disclosure",
     "credit",
 ]
@@ -1775,6 +1821,31 @@ PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "option.missing": frozenset({"amount"}),
     "option.taken": frozenset(),
     "option.expired": frozenset({"month"}),
+}
+
+# The moped in the bank (Story 8.3, rule 14), each with the placeholders its view fills:
+# the two buy rows' names and descriptions, a row's missing kroner, the owned moped's row
+# (its name, the value's label, the bought line with the price, the insurance line with the
+# player's monthly insurance, or with the parents paying part of it), «Selg», and the sell
+# sheet (its heading, the value the player gets, what changes, the confirm button).
+BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "moped.used": frozenset(),
+    "moped.used_sub": frozenset(),
+    "moped.new": frozenset(),
+    "moped.new_sub": frozenset(),
+    "moped.missing": frozenset({"amount"}),
+    "moped.owned": frozenset(),
+    "moped.value": frozenset(),
+    "moped.bought": frozenset({"amount"}),
+    "moped.costs": frozenset({"amount"}),
+    "moped.costs_shared": frozenset({"amount"}),
+    "moped.sell": frozenset(),
+    "sheet.heading": frozenset(),
+    "sheet.value": frozenset({"amount"}),
+    "sheet.changes": frozenset(),
+    "sheet.confirm": frozenset(),
+    # A sale's name in «Hvorfor?» and the ending (PR #400 review).
+    "moped.sale": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
@@ -1985,7 +2056,15 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`).
-    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
+    "ending": (
+        *ENDING_TEXT_KEYS,
+        *ENDING_CHOICE_KEYS,
+        *ENDING_TIP_KEYS,
+        *ENDING_REVIEW_KEYS,
+        *ENDING_MOPED_KEYS,
+    ),
+    # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
+    "belongings": tuple(BELONGINGS_PLACEHOLDERS),
     # The «Forenklet» notes (UX-DR28) and «Om tallene» (surface 27, Story 9.3): the note's
     # label and the 26 disclosures, copied from the brief without its leading «Forenklet: ».
     # The only game texts exempt from the year and month-name rules: they name the real
@@ -2029,6 +2108,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # compared option and fill the engine's amount and wellbeing points (each key's own
     # set in `ENDING_PLACEHOLDERS`).
     "ending": frozenset({"amount", "threshold", "option", "points"}),
+    # The moped's price, value and monthly insurance, filled by `format_kroner` (each key's
+    # own set in `BELONGINGS_PLACEHOLDERS`).
+    "belongings": frozenset().union(*BELONGINGS_PLACEHOLDERS.values()),
     # Shown as written: in the view and on «Om tallene» alike (Story 9.3).
     "disclosure": frozenset(),
 }
@@ -2138,8 +2220,15 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
     **{
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
-        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
+        for key in (
+            *ENDING_TEXT_KEYS,
+            *ENDING_CHOICE_KEYS,
+            *ENDING_TIP_KEYS,
+            *ENDING_REVIEW_KEYS,
+            *ENDING_MOPED_KEYS,
+        )
     },
+    **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},
 }
 
 

@@ -490,3 +490,24 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-5-meet-follow-ups-to-my-earlier-choices.md`
   summary: Reserve an order range for kernel state sections (for example slices from 20) and have `add_state_section` refuse a slice order inside it.
   evidence: Review of Story 5.5, 2026-12-10 (blind hunter). The kernel's `follow_ups` (10) made three test kernels move their sections from 10 to 15; 7.6/7.7's kernel sections would meet the same.
+
+## Deferred from: spec-8-3-buy-own-and-sell-a-moped.md (2026-12-11)
+
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: Selling the moped as a crisis option (FR-32b) is built with the crisis months in Story 7.7; 8.3 sells it from the bank only.
+  evidence: Spec 8.3 «Never» and «Crisis sale moved»; noted in `epics.md` and PRD FR-29.
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: The moped's insurance and fuel are booked `out/costs` under the buying choice's cause, so the bank shows them as the generic fixed-cost row, not «Mopedforsikring»/«Bensin». FR-57's upcoming costs and the event screen's fixed-cost fact don't list them either. Own system causes and explain texts need `ledger.SYSTEM_CAUSES` (Pakke A).
+  evidence: Spec 8.3 «Running costs under the buying choice's cause».
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: A moped bought and sold in the same month returns its full price (0 months of depreciation) and costs nothing; rule 14 says nothing about it. A rule (e.g. no sale in the buying month, or a dealer margin) is for the group to decide.
+  evidence: `resale_value` with months = 0; `apply_moped_costs` starts the month after buying.
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: No browser test of buying or selling the moped: `test-v1` has no moped item, so the CI seeds have no moped rows; it runs in jsdom component tests and the whole-kernel tests on v1 only. v1 has no moped event besides the repairs U-002–U-005.
+  evidence: Spec 8.3 «add no e2e for now».
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: Texts T-610–T-628 (kind `belongings`, and the ending's T-626–T-628) and the chrome «Mopeden er solgt.» are drafts for the group; T-629 stays reserved on #294, unused.
+  evidence: Spec 8.3 «Texts … drafts the group may polish».
+- source_spec: `.docs/implementation-artifacts/spec-8-3-buy-own-and-sell-a-moped.md`
+  summary: The ending's line for a moped bought has no kroner figure (T-626). The exact figure is the price grown from the buying month plus each month's insurance and fuel grown from the month paid, less each month's ticket the moped saved from 18, grown from its month. The buy's rank still uses AD-9's choice money, which leaves the saved tickets out.
+  evidence: PR #400 review, 2026-12-11: the first version grew the whole choice money from the buying month and ignored the tickets (about 11 750 kr of running costs grown from month 13, about 10 000 kr of tickets left out, for a moped kept 13-60). The ledger keeps only the sum per cause, and year can't import `belongings`' or `money`'s rules; building it needs a fact with the moped's owned months and monthly cost (or a shared pure rule), then a `run_diff`-like walk. The sale's own name, line and tip were fixed in the same review (T-625, T-627, T-628).

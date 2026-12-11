@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the insurance line while the parents pay part of it (never a share in words: the share is config); the player's monthly insurance is the engine's. A draft the group may polish.
+id: T-619
+version: 1
+kind: belongings
+key: moped.costs_shared
+placeholders: [amount]
+text: "Forsikring {amount} i måneden, fordi foreldrene dine betaler en del. Bensin deler av året."

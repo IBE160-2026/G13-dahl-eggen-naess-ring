@@ -16,13 +16,16 @@ screen as the note and keeps the seen ones behind the (i) beside the heading.
 D10 (the first licence offer: the moped licence's FR-18 row opens in month 13, Story 8.2)
 and D11 (the card opens in month 37, Story 7.1; the brief: when the card opens, not when its
 message arrives) sit on the bank, where the licence's open option and the card panel are.
-D4, D5, D7, D8, D9, D20 and D21 have no trigger yet: loans, payment plans, family loans and
-owning a moped come with later stories of Epics 7 and 8, and the story that builds each
-mechanism adds its row (Story 8.3 adds D8 and D9 on `owns_moped`). They are on «Om tallene»
-meanwhile. D2, D6 and D1 have
-no «shown first when» in the brief, so each sits on the screen that shows its figure; the
-crisis step has no screen yet, so D19 sits on the bank, and D17 sits on the hub, where the
-first session lands.
+D8 (the moped's resale value) and D9 (its insurance and fuel) sit on the bank too, where the
+owned moped's row shows its value and the month's entries its running costs (Story 8.3): D8
+while the fact `owns_moped` is true, D9 while the open month has a running cost (`costs`)
+booked under a moped buy's cause (a choice record of kind `option` on `moped`, option 0),
+so from the month after the buy through the sale month. D4, D5, D7, D20 and D21 have no
+trigger yet: loans, payment plans and family loans come with later stories of Epic 7, and
+the story that builds each mechanism adds its row. They are on «Om tallene» meanwhile. D2,
+D6 and D1 have no «shown first when» in the brief, so each sits on the screen that shows its
+figure; the crisis step has no screen yet, so D19 sits on the bank, and D17 sits on the hub,
+where the first session lands.
 """
 
 from collections.abc import Callable, Mapping
@@ -31,14 +34,17 @@ from typing import Literal, cast
 
 from pydantic import BaseModel
 
+from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import (
+    MOPED_BUY_OPTION,
+    MOPED_OPTION,
     LifeGoal,
     UnlockOption,
     disclosure_label,
     disclosure_text,
 )
 from app.shared.engine.context import ViewContext
-from app.shared.engine.ledger import SAVINGS_COVER, SYSTEM, LedgerSection
+from app.shared.engine.ledger import SAVINGS_COVER, SYSTEM, LedgerSection, choice_cause
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import has_opened, row_for
 from app.shared.engine.view import HUB_SUMMARY
@@ -71,6 +77,7 @@ class _Now:
     core: GameCore
     book: LedgerSection
     wellbeing: WellbeingSection
+    choices: ChoicesSection
 
     @property
     def past_gift(self) -> bool:
@@ -98,6 +105,18 @@ class _Now:
     def wellbeing_changed(self) -> bool:
         totals = [*self.wellbeing.choice_totals.values(), *self.wellbeing.rule_totals.values()]
         return any(total.stress or total.social for total in totals)
+
+    @property
+    def moped_costs(self) -> bool:
+        """An open-month running cost (insurance or fuel) booked under a moped buy's cause."""
+        buys = {
+            choice_cause(record.seq)
+            for record in self.choices.records
+            if record.kind == "option"
+            and record.event_id == MOPED_OPTION
+            and record.option == MOPED_BUY_OPTION
+        }
+        return any(entry.cause in buys and entry.part == "costs" for entry in self.book.entries)
 
     @property
     def covered(self) -> bool:
@@ -128,6 +147,9 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     ("D1", "bank", lambda now: now.ever("tax", "tax")),
     # The first licence offer (Story 8.2).
     ("D10", "bank", lambda now: now.opened("moped_licence")),
+    # The player owns a moped, and its first running cost (Story 8.3).
+    ("D8", "bank", lambda now: now.fact("owns_moped")),
+    ("D9", "bank", lambda now: now.moped_costs),
     # The card opens in month 37 (Story 7.1), not when its message arrives.
     ("D11", "bank", lambda now: now.opened("credit_card")),
     # The first job offer.
@@ -159,6 +181,7 @@ def build_disclosures(vctx: ViewContext) -> list[ExplainDisclosure]:
         core=section(state, GameCore),
         book=section(state, LedgerSection),
         wellbeing=section(state, WellbeingSection),
+        choices=section(state, ChoicesSection),
     )
     titles = _titles(vctx)
     label = disclosure_label(library)
