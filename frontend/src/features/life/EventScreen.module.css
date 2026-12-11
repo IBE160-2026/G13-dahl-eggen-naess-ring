@@ -13,6 +13,11 @@
   margin-top: var(--space-2);
 }
 
+/* «Tidligere valg» under the event's text (Story 9.2). */
+.note {
+  margin-top: var(--space-3);
+}
+
 /* What the player has (mockup `.ev-facts`): two columns of white cards, the label muted
    and the amount in ink below it. */
 .facts {

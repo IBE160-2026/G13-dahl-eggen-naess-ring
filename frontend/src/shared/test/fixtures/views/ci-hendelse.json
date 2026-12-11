@@ -218,6 +218,7 @@
   "explain": {
     "entries": [
       {
+        "earlier": null,
         "entry_id": "4-1",
         "lines": [
           {
@@ -233,6 +234,10 @@
         ]
       }
     ],
+    "event": {
+      "earlier": null,
+      "event_id": "E-004"
+    },
     "results": []
   },
   "gift": null,

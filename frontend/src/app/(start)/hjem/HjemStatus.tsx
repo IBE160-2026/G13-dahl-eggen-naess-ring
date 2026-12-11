@@ -43,7 +43,8 @@
 // to the hub.
 //
 // Story 9.1: the result gets its «Hvorfor?» from the view's `explain` part, looked up by
-// the result's id.
+// the result's id. Story 9.2: the result and the event gate get their «Tidligere valg»
+// note from the same part (`EventScreen` can't import `explain`, so it is passed in here).
 //
 // Story 4.4: a completed life shows the ending (surface 25), a full-screen gate right after
 // the start screens: no tabs, its title is its heading and its key is `ending`, so the
@@ -66,7 +67,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { whyForResult } from "@/features/explain/why";
+import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
 import { Inbox } from "@/features/phone/Inbox";
@@ -267,7 +268,13 @@ export function HjemStatus() {
         ) : gate === "setup" && gift ? (
           <GiftScreen view={view} gift={gift} room={view.room} {...state} />
         ) : gate === "event" && monthEvent ? (
-          <EventScreen view={view} event={monthEvent} room={view.room} {...state} />
+          <EventScreen
+            view={view}
+            event={monthEvent}
+            room={view.room}
+            earlier={earlierForEvent(view, monthEvent.event_id)}
+            {...state}
+          />
         ) : result ? (
           <ResultView
             key={result.id}
@@ -276,6 +283,7 @@ export function HjemStatus() {
             look={view.life?.look}
             room={view.room}
             why={whyForResult(view, result.id)}
+            earlier={earlierForResult(view, result.id)}
             onContinue={closeResult}
           />
         ) : yearEnd ? (

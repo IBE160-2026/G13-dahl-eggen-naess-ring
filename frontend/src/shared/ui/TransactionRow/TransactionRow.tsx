@@ -4,7 +4,10 @@
 // player's own accounts, which has no sign. The text and the amount come from the engine;
 // the key only repeats them. It is a list item: the caller owns the list. With `why` (Story
 // 9.1) the row's «Hvorfor?» sits under it, in its compact form, described by the row's text.
+// With `earlier` (Story 9.2) the compact «Tidligere valg» note sits between the line and the
+// «Hvorfor?».
 import { useId } from "react";
+import { PastChoiceNote, type PastChoice } from "@/shared/ui/PastChoiceNote/PastChoiceNote";
 import { Why, type WhyLine } from "@/shared/ui/Why/Why";
 import styles from "./TransactionRow.module.css";
 
@@ -17,9 +20,11 @@ type TransactionRowProps = {
   amount: string;
   /** «Hvorfor?»'s lines for this row (the view's `explain` part); none shows no button. */
   why?: readonly WhyLine[];
+  /** The «Tidligere valg» note for this row (the view's `explain` part), or none. */
+  earlier?: PastChoice | null;
 };
 
-export function TransactionRow({ entryKey, text, amount, why }: TransactionRowProps) {
+export function TransactionRow({ entryKey, text, amount, why, earlier }: TransactionRowProps) {
   const textId = useId();
   return (
     <li className={styles.row}>
@@ -30,6 +35,7 @@ export function TransactionRow({ entryKey, text, amount, why }: TransactionRowPr
         </span>
         <span className={styles.amount}>{amount}</span>
       </div>
+      <PastChoiceNote note={earlier} compact />
       {why && <Why lines={why} compact describedBy={textId} />}
     </li>
   );

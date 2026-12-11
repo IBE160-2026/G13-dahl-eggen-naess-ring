@@ -209,6 +209,33 @@ describe("/penger, the bank", () => {
     expect(rows.at(-1)).toHaveTextContent(EXPLAIN.entries[0].lines[0].text);
   });
 
+  it("shows the compact «Tidligere valg» note only on a row the engine traces back (Story 9.2)", async () => {
+    const note = { label: "Tidligere valg", text: "Du valgte «Ta Premium» i mars." };
+    const traced = BANK.entries[0].id;
+    const view: PlayerView = {
+      ...HUB_VIEW,
+      explain: {
+        ...EXPLAIN,
+        entries: EXPLAIN.entries.map((e) => (e.entry_id === traced ? { ...e, earlier: note } : e)),
+      },
+    };
+    await showBank(envelope(view));
+    const month = screen.getByRole("region", { name: "Januar" });
+    const rows = [...month.querySelectorAll(":scope > ul > li")] as HTMLElement[];
+    const marked = rows.map((row) => row.querySelector("[data-note='past-choice']")?.textContent);
+    expect(marked).toEqual(
+      BANK.entries.map((e) =>
+        e.id === traced ? "Tidligere valg: Du valgte «Ta Premium» i mars." : undefined,
+      ),
+    );
+  });
+
+  it("shows no «Tidligere valg» note where the engine sent none (ci-resultat)", async () => {
+    await showBank();
+    const month = screen.getByRole("region", { name: "Januar" });
+    expect(month.querySelector("[data-note='past-choice']")).toBeNull();
+  });
+
   it("keeps an open «Hvorfor?» open when a new row arrives", async () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue({
