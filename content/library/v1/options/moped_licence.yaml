@@ -1,0 +1,17 @@
+# The moped licence (FR-28, FR-48 «once», FR-18 row `moped_licence`, open from month 13 at
+# 16; Story 8.2). Paid only, no driving game (V2). Its months and its price
+# (`price_moped_licence`, the sum of the lessons, the mandatory course and the licence
+# with its fees) are the config's FR-18 row; `take_option` pays it from the current
+# account with savings covering the rest, never on credit. The effect stores the licence
+# in `belongings`, so `has_moped_licence` follows and marks the item held. M-080 offers
+# it. A draft the group may polish.
+id: moped_licence
+version: 1
+rule: once
+held_flag: has_moped_licence
+name: Mopedlappen
+description: Kjøretimer, obligatorisk kurs og selve lappen, så du kan kjøre moped.
+action: Kjøp
+tip: Med mopedlappen kan du kjøpe moped, men den koster forsikring og bensin hver måned.
+effects:
+  - {kind: licence, licence: moped}

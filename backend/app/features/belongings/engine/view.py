@@ -3,24 +3,25 @@
 The mirror is the room: one layer per belonging, in `lists.yaml`'s `room_layers` order,
 each in the one state its flags select. The flags are the playthrough's
 (`event_flags_set`: the derived flags of the facts and the content flags, the same
-function the selection step reads), never
-device state, so a reload or another device shows the same room. With no playthrough
-the facts are their defaults, so the room shows each layer's default state from the
-library a start would pin now.
+function the selection step reads), never device state, so a reload or another device
+shows the same room. With no playthrough the facts are their defaults, so the room shows
+each layer's default state from the library a start would pin now.
 
 `alt` names every layer's state in layer order (NFR-2, UX-DR7); the frontend adds it
 after the scene's own text alternative. For each of the open month's results, the room
 says what the choice changed: a result changed a layer when one of its lines came from an
-effect whose `changed_flag()` is among the flags the layer's states name. Each changed
-layer adds its current state's `changed` text to the outcome list, and those texts come
-first in that result's `alt`; a result that changed no layer gets «Rommet er som før.».
-The part names no effect kind. `changed_flag()` is a content flag's hook, and the content
-check refuses a derived flag there (AD-16), so Story 8.2 decides how its typed effects
-tell the room which derived flags they change. Known limits until Story 8.6 makes the
-room compare states: the state before and after isn't compared, so an effect on a flag
-that changes nothing (already set, or outranked by another flag) still shows the
-`changed` text; and when one layer changes twice in a month, both results show its
-latest state.
+effect whose `changed_flag()` or `derived_flags_changed()` names one of the flags the
+layer's states name. Each changed layer adds its current state's `changed` text to the
+outcome list, and those texts come first in that result's `alt`; a result that changed no
+layer gets «Rommet er som før.». The part names no effect kind. `changed_flag()` is a
+content flag's hook, and the content check refuses a derived flag there (AD-16); a typed
+belonging effect names the derived flags its handler changes in `derived_flags_changed()`
+instead (Story 8.2), which the check wants to be derived flags. An effect applied by
+`take_option` leaves no result, so its layer simply follows the facts on the next view.
+Known limits until Story 8.6 makes the room compare states: the state before and after
+isn't compared, so an effect on a flag that changes nothing (already set, or outranked by
+another flag) still shows the `changed` text; and when one layer changes twice in a
+month, both results show its latest state.
 """
 
 from pydantic import BaseModel
@@ -91,13 +92,17 @@ def layer_flags(library: LibraryVersion, layer: str) -> frozenset[str]:
 
 
 def changed_layers(entry: ResultEntry, library: LibraryVersion, effects: EffectTable) -> set[str]:
-    """The layers a result changed: those with a flag one of its lines' effects changed."""
+    """The layers a result changed: those with a flag one of its lines' effects changed,
+    a content flag (`changed_flag()`) or a derived one (`derived_flags_changed()`)."""
     changed: set[str] = set()
     for line in entry.lines:
         params = line_params(entry, line, library, effects)
-        flag = params.changed_flag() if params is not None else None
+        if params is None:
+            continue
+        flag = params.changed_flag()
         if flag is not None:
             changed.add(flag)
+        changed |= params.derived_flags_changed()
     return {layer for layer in library.lists.room_layers if layer_flags(library, layer) & changed}
 
 
