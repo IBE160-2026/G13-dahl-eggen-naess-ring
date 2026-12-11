@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 15:18
+last_updated: 12-11-2026 16:21
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -100,9 +100,9 @@ development_status:
   epic-7: in-progress
   7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: done
   7-2-use-the-card-for-purchases: done
-  7-3-take-a-consumer-loan: review
+  7-3-take-a-consumer-loan: done
   7-4-ask-my-family-for-help: done
-  7-5-know-before-i-continue-whether-a-crisis-is-coming: review
+  7-5-know-before-i-continue-whether-a-crisis-is-coming: done
   7-6-get-a-card-warning: done
   7-7-get-through-a-crisis-month: backlog
   7-8-split-my-card-debt-into-a-payment-plan: backlog
