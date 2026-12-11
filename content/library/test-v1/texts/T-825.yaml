@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the month borrowing starts from, after «Lån
+# bilen». A draft the group may polish.
+id: T-825
+version: 1
+kind: belongings
+key: car.starting
+placeholders: [month]
+text: "Du låner bilen fra {month}."

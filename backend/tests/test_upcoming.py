@@ -103,6 +103,8 @@ def test_the_providers_run_in_their_order_with_their_owners() -> None:
         (10, "work", "upcoming_tax"),
         (20, "money", "upcoming_bills"),
         (30, "belongings", "upcoming_moped_costs"),
+        # Story 8.5: the car's fuel, right after the moped's.
+        (31, "belongings", "upcoming_car_fuel"),
         (40, "money", "upcoming_everyday_costs"),
         # #422: credit's, in the debt step's order, the card's balance row last.
         (50, "credit", "upcoming_family"),

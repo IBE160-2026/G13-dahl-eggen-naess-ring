@@ -980,6 +980,20 @@ moped_value_floor:
   seen: 2026-11-05
   status: tuning
 
+moped_same_month_loss_min:
+  value: "0.10"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): a bought moped sold in the month it was bought loses a random share of its price between this and moped_same_month_loss_max, drawn and stored when the moped is bought (AD-6)"
+  seen: 2026-12-11
+  status: tuning
+
+moped_same_month_loss_max:
+  value: "0.20"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): the upper bound of the share a bought moped loses when sold in the month it was bought"
+  seen: 2026-12-11
+  status: tuning
+
 moped_parents_insurance_chance:
   value: "0.50"
   rule_set_row: Parents' share of the moped insurance
@@ -998,6 +1012,20 @@ gift_moped_chance:
   value: "0.25"
   rule_set_row: Gift moped offer
   source: "Game design, tuning [ASSUMPTION]: the chance per in-game year that the family offers a used moped as a gift, drawn once a year while the player has the licence and no moped, the month among the year's remaining months so a player eligible from mid-year keeps the full chance, at most once per playthrough (PRD FR-29, FR-55, OQ-8); on the cut list (PRD §4.4)"
+  seen: 2026-12-11
+  status: tuning
+
+cost_car_fuel:
+  value: 658
+  rule_set_row: Moped and car fuel use
+  source: "Car, when the player borrows the parents' car: 6.0 l/100 km × 531 km a month = 31.9 l × NOK 20.64 a litre = NOK 658 a month (petrol 95, the January-September 2026 average of SSB table 09654, read 2026-11-05; research prices-moped-and-licences-2026-11-05); fuel use from Spritmonitor owner logs and Statens vegvesen (2026-08-17), distance from TØI 2138/2026 (838 million km a year by 18-19-year-old drivers, RVU 2021-2024) and SSB table 07459 (131,429 people aged 18-19, 2024): 6,376 km a year each, re-read 2026-11-29 (#43). Charged each borrowed month on top of the ticket or the moped (Story 8.5, FR-30)"
+  seen: 2026-11-29
+  status: partly_sourced
+
+car_licence_gift_chance:
+  value: "0.50"
+  rule_set_row: Car licence gift chance
+  source: "Game design, tuning [ASSUMPTION] (PRD OQ-8): the chance the family gives the car licence when its FR-18 row opens (month 37, at 18), drawn once and stored; without it M-180 offers the paid licence (Story 8.5, FR-30); on the cut list (PRD §4.4)"
   seen: 2026-12-11
   status: tuning
 

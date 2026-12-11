@@ -96,6 +96,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.shared.engine.content_model import (
+    CAR_LICENCE_GIFT,
     DISCLOSURE_IDS,
     DRAWN_OFFER_ITEMS,
     EXPENSE_CAUSES,
@@ -115,6 +116,7 @@ from app.shared.engine.content_model import (
     EffectRef,
     Event,
     Expense,
+    FamilyGiftArrival,
     GiftEvent,
     GoalThresholdArrival,
     LibraryManifest,
@@ -946,7 +948,8 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     threshold and exactly one savings-interest message, so the triggers always have a
     text. Story 5.3: at most one offer message per option, so an offer month never sends
     two. That every offer row has its message is the content check's offer gate. Story
-    8.4: at most one drawn offer per offer kind, so the slice that answers it finds one."""
+    8.4: at most one drawn offer per offer kind, so the slice that answers it finds one.
+    Story 8.5: at most one family gift per gift kind, so a gift never sends two."""
     errors = []
     for threshold in GOAL_THRESHOLDS:
         ids = sorted(
@@ -990,7 +993,36 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
                 f"drawn_offer {kind}: needs at most one message, found {len(ids)} "
                 f"({', '.join(sorted(ids))})"
             )
+    by_gift: dict[str, list[str]] = {}
+    for message in messages.values():
+        if isinstance(message.arrival, FamilyGiftArrival):
+            by_gift.setdefault(message.arrival.gift, []).append(message.id)
+    for gift, ids in sorted(by_gift.items()):
+        if len(ids) > 1:
+            errors.append(
+                f"family_gift {gift}: needs at most one message, found {len(ids)} "
+                f"({', '.join(sorted(ids))})"
+            )
     return errors
+
+
+def family_gift_errors(messages: Mapping[str, Message], figures: ConfigFigures) -> list[str]:
+    """Story 8.5 (review): when the library's config can give the car licence as the
+    family's gift (a `car_licence` row in the FR-18 table and `car_licence_gift_chance`
+    above 0), the library has its `family_gift` message, so a gift never comes without
+    the family's message (FR-55)."""
+    rows = {row.option for row in figures.unlock_table.value}
+    if CAR_LICENCE_GIFT not in rows or figures.car_licence_gift_chance.value <= 0:
+        return []
+    if any(
+        isinstance(message.arrival, FamilyGiftArrival) and message.arrival.gift == CAR_LICENCE_GIFT
+        for message in messages.values()
+    ):
+        return []
+    return [
+        f"family_gift {CAR_LICENCE_GIFT}: the config gives it (car_licence_gift_chance "
+        f"{figures.car_licence_gift_chance.value}) but no message has this arrival"
+    ]
 
 
 def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:

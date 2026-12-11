@@ -112,10 +112,16 @@ MOPED_VALUES: dict[str, Any] = {
     "moped_fuel_months": [4, 5, 6, 7, 8, 9, 10],
     "moped_depreciation_rate": "0.15",
     "moped_value_floor": "0.20",
+    # #423: the loss on a bought moped sold in its buying month.
+    "moped_same_month_loss_min": "0.10",
+    "moped_same_month_loss_max": "0.20",
     "moped_parents_insurance_chance": "0.50",
     "moped_parents_insurance_share": "0.50",
     # The gift moped's chance per year (Story 8.4).
     "gift_moped_chance": "0.25",
+    # The car's fuel a borrowed month and the car licence gift's chance (Story 8.5).
+    "cost_car_fuel": 658,
+    "car_licence_gift_chance": "0.50",
 }
 
 # The basic activities' prices, as in config v1 (Story 6.1).
@@ -611,6 +617,27 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
     # Next month's moped costs (Story 9.4).
     ("belongings", "upcoming.moped_insurance", "Mopedforsikring"),
     ("belongings", "upcoming.moped_fuel", "Bensin til mopeden"),
+    # The car (Story 8.5), in v1's wording.
+    ("belongings", "car.name", "Bilen til mamma og pappa"),
+    (
+        "belongings",
+        "car.description",
+        "Du betaler bensinen selv når du låner bilen. Den kommer i tillegg til bussbilletten "
+        "eller mopeden.",
+    ),
+    ("belongings", "car.fuel", "Bensin i måneden"),
+    ("belongings", "car.on", "Du låner bilen."),
+    ("belongings", "car.off", "Du låner ikke bilen nå."),
+    ("belongings", "car.starting", "Du låner bilen fra {month}."),
+    ("belongings", "car.stopping", "Du slutter å låne bilen fra {month}."),
+    ("belongings", "car.start", "Lån bilen"),
+    ("belongings", "car.stop", "Slutt å låne"),
+    (
+        "belongings",
+        "car.last_month",
+        "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning.",
+    ),
+    ("belongings", "upcoming.car_fuel", "Bensin til bilen"),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.
@@ -639,7 +666,8 @@ def offer(option: str, *blocks_flags: str) -> dict[str, Any]:
 
 
 def _message(id: str, sender: str, text: str, arrival: dict[str, Any]) -> dict[str, Any]:
-    kind = "offer" if arrival["type"] in {"offer", "employer", "drawn_offer"} else "info"
+    offers = {"offer", "employer", "drawn_offer", "family_gift"}
+    kind = "offer" if arrival["type"] in offers else "info"
     return {"id": id, "version": 1, "kind": kind, "sender": sender, "text": text} | {
         "arrival": arrival
     }
@@ -679,6 +707,19 @@ def drawn_offer(
         "requires_flags": ["has_moped_licence"] if requires_flags is None else requires_flags,
         "blocks_flags": ["owns_moped"] if blocks_flags is None else blocks_flags,
     }
+
+
+def car_licence_gift_message(id: str = "M-181") -> Message:
+    """The family's car licence gift (Story 8.5), test wording, from family. The fixture
+    library has none: a test adds it."""
+    return Message.model_validate(
+        _message(
+            id,
+            "family",
+            "{nickname}, du får billappen.",
+            {"type": "family_gift", "gift": "car_licence"},
+        )
+    )
 
 
 def gift_moped_message(id: str = "M-081", **arrival: Any) -> Message:

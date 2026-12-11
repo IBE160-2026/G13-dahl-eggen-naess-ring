@@ -84,8 +84,9 @@ def test_the_licence_params_name_the_derived_flag_the_handler_changes() -> None:
     assert params.exclusive_key() == "the licence moped"
 
 
-@pytest.mark.parametrize("raw", [{"licence": "car"}, {}, {"licence": "moped", "flag": "x"}])
-def test_the_licence_params_refuse_anything_but_the_moped_licence(raw: dict[str, Any]) -> None:
+@pytest.mark.parametrize("raw", [{"licence": "boat"}, {}, {"licence": "moped", "flag": "x"}])
+def test_the_licence_params_refuse_anything_but_the_two_licences(raw: dict[str, Any]) -> None:
+    """Story 8.5 adds the car licence; any other licence, or an extra field, is refused."""
     with pytest.raises(ValidationError):
         LicenceParams.model_validate(raw)
 
@@ -131,6 +132,10 @@ def test_the_slice_registers_the_section_the_kind_and_the_fact() -> None:
     assert [f.name for f in kernel.facts if f.owner == "belongings"] == [
         HAS_MOPED_LICENCE,
         "owns_moped",
+        # Story 8.5.
+        "has_car_licence",
+        "borrows_car",
+        "car_licence_gift_missed",
     ]
 
 

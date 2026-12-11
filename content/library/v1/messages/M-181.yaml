@@ -1,0 +1,10 @@
+# The family's car licence gift (FR-30, FR-55; Story 8.5), from Mamma: `belongings` draws
+# once, when the car licence's FR-18 row opens (month 37, at 18), whether the family gives
+# it, and sends this in that month on a gift. An offer outside the cap that needs no
+# answer: the licence is already given. A draft the group may polish.
+id: M-181
+version: 1
+kind: offer
+sender: family
+text: "Gratulerer med 18 år, {nickname}! Gaven fra oss er billappen, så du kan kjøre bil allerede nå. Du kan låne bilen vår, men bensinen betaler du selv."
+arrival: {type: family_gift, gift: car_licence}

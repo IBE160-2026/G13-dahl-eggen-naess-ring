@@ -2382,7 +2382,7 @@ So that luck is part of life, stated as a fact (FR-29, FR-55).
 **Tier:** Can be cut (FR-30, with car fuel in FR-23)
 
 **Slice:** `belongings`
-**Extension points:** selection proposers (the licence-draw family message); effect handlers (the car licence); month-step slot (fixed costs: fuel in borrowed months, with its own `order`); facts (provides `has_car_licence`, `borrows_car`); the borrow control is `belongings`' component, composed into `/penger` by the route in `src/app/`
+**Extension points:** selection proposers (the licence-draw family message); effect handlers (the car licence); month-step slot (fixed costs: fuel in borrowed months, with its own `order`); facts (provides `has_car_licence`, `borrows_car`); the borrow control is `belongings`' component, composed into `/penger` by the route in `src/app/` (2026-12-11, spec 8.5: the draw itself is a month step too, `fixed_costs` order 21, since proposers never draw and the gift is a state change; the fuel is order 25)
 
 As a player turning 18,
 I want to get the car licence, as a gift or by paying, and borrow my parents' car,
@@ -2404,6 +2404,8 @@ So that I meet the costs and choices that come with driving (FR-30, FR-23).
 **Then** fuel is a flat amount from config (NOK 658 a month) charged as a transport cost in every month I borrow the car, on top of the transport ticket, with starting and stopping taking effect from the next month; it goes on the card first when card use is on, and borrowing opens car events and the activity «Biltur med venner», which needs `borrows_car`
 **And** the licence layer shows the car licence in the room
 **And** in a month I borrow the car while owning a moped, the car's fuel is charged on top of the moped's costs
+
+(Changed 2026-12-11, spec 8.5: the gift draw runs in `belongings`' month step (`fixed_costs` 21) in the first month the car licence's FR-18 row is open with no stored result, so a document from before the story is drawn at its next month; the proposer only reads the stored result. The gift's message M-181 is a new triggered offer arrival `family_gift` (outside the cap, no answer); without the gift M-180, the paid licence's FR-18 offer, comes from `phone`'s offer proposer. The paid licence is the open option `car_licence` (`take_option`, effect `{kind: licence, licence: car}`), which requires the derived flag `car_licence_gift_missed` (a stored miss), so it is refused before the draw and after the gift; the effect itself only needs the licence not to be held, so an event can still give it (review of PR #450). Borrowing is `belongings`' own action `borrow_car{borrow}` (from next month, undo by re-sending the state in use), not a choice record, and the fuel books under the new system cause `car_fuel`, so it isn't a choice's money on the ending. As built, the AC's «charged as a transport cost» means it is charged at the fixed-cost step with the ticket and the moped's costs, but under its own cause and its own bank row «Bensin til bilen»: borrowing has no choice cause to book it under (review of PR #450; PRD FR-23 and FR-30 say the same). No car events are written here: they are content for 8.9 and 8.10, which this story's `borrows_car` opens.)
 
 ### Story 8.6: Play the events of year 1 (age 15)
 

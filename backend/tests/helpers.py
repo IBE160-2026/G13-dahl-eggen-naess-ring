@@ -346,6 +346,31 @@ def take_gift_moped_body(playthrough_id: str, month: Any = 1, **overrides: Any) 
     return body
 
 
+def borrow_car_body(
+    playthrough_id: str, borrow: Any = True, month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `borrow_car` request (Story 8.5): borrow the parents' car from next month, or stop."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "borrow_car", "borrow": borrow},
+    }
+    body.update(overrides)
+    return body
+
+
+def give_car_licence(sql: SqlRunner, playthrough_id: str, month: int) -> None:
+    """Stores the car licence as got in `month` in `belongings`' section (Story 8.5), for a
+    test that needs it before month 37's draw could give it."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{belongings,car_licence_month}', "
+        "to_jsonb(CAST(:month AS int))) WHERE id = :id",
+        month=month,
+        id=uuid.UUID(playthrough_id),
+    )
+
+
 def add_arrived(sql: SqlRunner, playthrough_id: str, message_id: str, month: int) -> None:
     """Appends `message_id` to the messages that arrived, in `month`, as the selection step
     stores it, for a test that needs a drawn message the draw may not bring (Story 8.4)."""

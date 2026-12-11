@@ -1,0 +1,56 @@
+/* The parents' car in the bank (Story 8.5; DESIGN «Card panel», «Option row»): a white card
+   after «Kan kjøpes eller selges», the name as its heading, the muted description, one
+   key-value row for the fuel, the month's state with the change under it, then the pill. */
+.card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.heading {
+  font-size: 17px;
+}
+
+.description {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-hairline-soft);
+  border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status {
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+
+.change {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: 14px;
+}
+
+.action {
+  display: flex;
+  margin-top: var(--space-3);
+}
+
+.chromeGap {
+  margin-top: var(--space-3);
+}

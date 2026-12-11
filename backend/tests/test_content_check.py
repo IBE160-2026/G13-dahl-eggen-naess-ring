@@ -29,7 +29,9 @@ from app.shared.engine.content_model import (
     ContentIdMissing,
     DrawnOfferArrival,
     EffectParams,
+    FamilyGiftArrival,
     OfferArrival,
+    OptionCondition,
 )
 from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import (
@@ -333,10 +335,11 @@ def test_repo_content_passes_the_content_check() -> None:
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
     # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
     # and full-time jobs' (M-020, M-021, with their items), Story 6.4 the summer job's
-    # (M-022), Story 7.1 the card's (M-070) and Story 8.2 the moped licence's (M-080):
-    # 6 of 8 rows have one. test-v1 has none (its seeds stay).
+    # (M-022), Story 7.1 the card's (M-070), Story 8.2 the moped licence's (M-080) and
+    # Story 8.5 the car licence's (M-180): 7 of 8 rows have one. test-v1 has none (its seeds
+    # stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.limit, offers.blocking) == (6, 8, False)
+    assert (offers.actual, offers.limit, offers.blocking) == (7, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
     # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
     # it may be pushed to (no note), and the check reports the LK20 aims without failing.
@@ -791,10 +794,14 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     adds the moped licence, once, held by `has_moped_licence`, with the effect `licence`
     and its offer M-080 from Mamma, blocked once the licence is held. Story 8.3 adds the
     moped, one at a time, held by `owns_moped`, needing the licence, with no effect and no
-    offer: `belongings`' `buy_moped` buys it, and the `belongings` texts are in both."""
+    offer: `belongings`' `buy_moped` buys it, and the `belongings` texts are in both. Story
+    8.5 adds the car licence, once, held by `has_car_licence`, with the effect `licence:
+    car`, its offer M-180 from Mamma, blocked once the licence is held, and the family's gift
+    M-181 (arrival `family_gift`)."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
     assert sorted(v1.options) == [
+        "car_licence",
         "credit_card",
         "experience",
         "full_time_job",
@@ -835,6 +842,29 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     assert licence_offer.arrival == OfferArrival(
         type="offer", option="moped_licence", blocks_flags=["has_moped_licence"]
     )
+    car = v1.option("car_licence")
+    assert (car.rule, car.held_flag, car.name, car.requires) == (
+        "once",
+        "has_car_licence",
+        "Billappen",
+        [
+            OptionCondition(
+                flag="car_licence_gift_missed",
+                missing="Familien har ikke sagt ennå om de gir deg billappen.",
+            )
+        ],
+    )
+    assert [(ref.kind, ref.typed and ref.typed.derived_flags_changed()) for ref in car.effects] == [
+        ("licence", frozenset({"has_car_licence"}))
+    ]
+    car_offer = v1.message("M-180")
+    assert (car_offer.kind, car_offer.sender) == ("offer", "family")
+    assert car_offer.arrival == OfferArrival(
+        type="offer", option="car_licence", blocks_flags=["has_car_licence"]
+    )
+    car_gift = v1.message("M-181")
+    assert (car_gift.kind, car_gift.sender) == ("offer", "family")
+    assert car_gift.arrival == FamilyGiftArrival(type="family_gift", gift="car_licence")
     summer = v1.option("summer_job")
     assert (summer.rule, summer.held_flag, summer.held) == (
         "one_at_a_time",

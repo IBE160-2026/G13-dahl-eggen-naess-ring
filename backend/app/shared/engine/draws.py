@@ -128,6 +128,22 @@ def moped_insurance_share_key() -> str:
     return "moped:parents_insurance"
 
 
+def moped_same_month_loss_key() -> str:
+    """The `belongings` slice's draw of what a bought moped loses if it is sold in the month
+    it was bought (#423): among 10 001 outcomes, a share from config's minimum to maximum,
+    stored at the buying month when the moped is bought, so the sale (and every view before
+    it) reads the same amount."""
+    return "moped:same_month_loss"
+
+
+def car_licence_gift_key() -> str:
+    """The `belongings` slice's draw of whether the family gives the car licence (Story 8.5,
+    FR-30), among 10 000 outcomes, stored at the first month the car licence's FR-18 row is
+    open (month 37 at 18, or the next month a document from before the story opens); the
+    slice stores the result in its section and draws nothing after that."""
+    return "car_licence:gift"
+
+
 def drawn_offer_key(message_id: str) -> str:
     """The selection step's draw of a drawn offer's year (Story 8.4, FR-55): stored at the
     game year's first month, drawn in the year's first month the offer is eligible among that

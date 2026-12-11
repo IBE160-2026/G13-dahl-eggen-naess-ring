@@ -1217,6 +1217,16 @@
                 "type": "null"
               }
             ]
+          },
+          "car": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1225,7 +1235,27 @@
           "moped"
         ],
         "title": "BelongingsPart",
-        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift\nmoped's card (Story 8.4)."
+        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned; the gift\nmoped's card (Story 8.4); and the parents' car (Story 8.5)."
+      },
+      "BorrowCarAction": {
+        "description": "Borrow the parents' car from next month (`borrow` true), or stop borrowing it from\nnext month (false); sending the state in use undoes a pick (Story 8.5, FR-30).",
+        "properties": {
+          "type": {
+            "const": "borrow_car",
+            "title": "Type",
+            "type": "string"
+          },
+          "borrow": {
+            "title": "Borrow",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "borrow"
+        ],
+        "title": "BorrowCarAction",
+        "type": "object"
       },
       "BsuDepositAction": {
         "description": "Put `amount` kroner from the current account into the BSU.",
@@ -1402,6 +1432,94 @@
         ],
         "title": "Calendar",
         "description": "The open month on the calendar (FR-46a): the timeline's heading and segments."
+      },
+      "CarView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "fuel_label": {
+            "type": "string",
+            "title": "Fuel Label"
+          },
+          "fuel": {
+            "type": "integer",
+            "title": "Fuel"
+          },
+          "fuel_text": {
+            "type": "string",
+            "title": "Fuel Text"
+          },
+          "borrowing": {
+            "type": "boolean",
+            "title": "Borrowing"
+          },
+          "next_borrowing": {
+            "type": "boolean",
+            "title": "Next Borrowing"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "change_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Text"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "action_borrow": {
+            "type": "boolean",
+            "title": "Action Borrow"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "fuel_label",
+          "fuel",
+          "fuel_text",
+          "borrowing",
+          "next_borrowing",
+          "status_text",
+          "change_text",
+          "action_label",
+          "action_borrow",
+          "locked",
+          "locked_reason"
+        ],
+        "title": "CarView",
+        "description": "The parents' car in the bank (Story 8.5, FR-30), with the car licence held."
       },
       "CardOfferView": {
         "properties": {
@@ -3642,6 +3760,7 @@
                 "ask_family": "#/components/schemas/AskFamilyAction",
                 "ask_hours": "#/components/schemas/AskHoursAction",
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
+                "borrow_car": "#/components/schemas/BorrowCarAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
                 "buy_moped": "#/components/schemas/BuyMopedAction",
@@ -3688,6 +3807,9 @@
               },
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
+              },
+              {
+                "$ref": "#/components/schemas/BorrowCarAction"
               },
               {
                 "$ref": "#/components/schemas/BsuDepositAction"

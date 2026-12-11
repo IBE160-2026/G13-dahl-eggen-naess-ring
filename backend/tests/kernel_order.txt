@@ -30,6 +30,7 @@ action answer_work_offer owner=work starts_next_month app.features.work.engine.o
 action ask_family owner=credit app.features.credit.engine.family.apply_ask_family
 action ask_hours owner=work starts_next_month app.features.work.engine.offers.apply_ask_hours
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
+action borrow_car owner=belongings starts_next_month app.features.belongings.engine.car.apply_borrow_car
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action buy_moped owner=belongings app.features.belongings.engine.moped.apply_buy_moped
@@ -84,6 +85,9 @@ fact has_summer_job order=72 owner=work
 fact ending order=80 owner=year
 fact has_moped_licence order=90 owner=belongings
 fact owns_moped order=91 owner=belongings
+fact has_car_licence order=92 owner=belongings
+fact borrows_car order=93 owner=belongings
+fact car_licence_gift_missed order=94 owner=belongings
 fact has_card order=100 owner=credit
 fact card_minimum_missed_months order=101 owner=credit
 fact card_use_on order=102 owner=credit
@@ -133,6 +137,8 @@ month_step tax order=10 owner=work app.features.work.engine.tax.apply_tax
 month open slot fixed_costs
 month_step fixed_costs order=10 owner=money app.features.money.engine.costs.apply_fixed_costs
 month_step fixed_costs order=20 owner=belongings app.features.belongings.engine.moped.apply_moped_costs
+month_step fixed_costs order=21 owner=belongings app.features.belongings.engine.car.apply_car_licence_draw
+month_step fixed_costs order=25 owner=belongings app.features.belongings.engine.car.apply_car_fuel
 month open slot everyday_costs
 month_step everyday_costs order=10 owner=money app.features.money.engine.costs.apply_everyday_costs
 month_step everyday_costs order=20 owner=money app.features.money.engine.spending.apply_spending
@@ -169,9 +175,11 @@ selection_proposer message order=20 owner=phone app.features.phone.engine.messag
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 selection_proposer message order=31 owner=work app.features.work.engine.offers.propose_hours_answer
 selection_proposer message order=32 owner=work app.features.work.engine.offers.propose_extra_shifts
+selection_proposer message order=33 owner=belongings app.features.belongings.engine.car.propose_car_licence_message
 upcoming_costs order=10 owner=work app.features.work.engine.upcoming.upcoming_tax
 upcoming_costs order=20 owner=money app.features.money.engine.upcoming.upcoming_bills
 upcoming_costs order=30 owner=belongings app.features.belongings.engine.upcoming.upcoming_moped_costs
+upcoming_costs order=31 owner=belongings app.features.belongings.engine.upcoming.upcoming_car_fuel
 upcoming_costs order=40 owner=money app.features.money.engine.upcoming.upcoming_everyday_costs
 upcoming_costs order=50 owner=credit app.features.credit.engine.upcoming.upcoming_family
 upcoming_costs order=51 owner=credit app.features.credit.engine.upcoming.upcoming_loan

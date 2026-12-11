@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the label of a borrowed month's fuel; the kroner
+# are a view field beside it. A draft the group may polish.
+id: T-822
+version: 1
+kind: belongings
+key: car.fuel
+placeholders: []
+text: "Bensin i måneden"

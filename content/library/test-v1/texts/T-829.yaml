@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): why the button is locked in month 60 (FR-49). A
+# draft the group may polish.
+id: T-829
+version: 1
+kind: belongings
+key: car.last_month
+placeholders: []
+text: "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."

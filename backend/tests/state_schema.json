@@ -96,8 +96,39 @@
         "type": "object"
       },
       "BelongingsSection": {
-        "description": "What the player owns: the moped licence by the game month it was got, the moped, and\nthe parents' insurance share once drawn.",
+        "description": "What the player owns: the moped licence by the game month it was got, the moped, and\nthe parents' insurance share once drawn; and (Story 8.5) the car licence by the month it\nwas got, the family's stored gift draw, and whether the parents' car is borrowed now and\nnext month.",
         "properties": {
+          "car": {
+            "$ref": "#/$defs/CarBorrowing",
+            "default": {
+              "borrowing": false,
+              "chosen": null
+            }
+          },
+          "car_licence_gift": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Car Licence Gift"
+          },
+          "car_licence_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Car Licence Month"
+          },
           "moped": {
             "anyOf": [
               {
@@ -211,6 +242,30 @@
           }
         },
         "title": "BsuRecord",
+        "type": "object"
+      },
+      "CarBorrowing": {
+        "description": "Borrowing the parents' car (Story 8.5, FR-30). `borrowing` is the open month's state,\nthe one its fuel step charged for; `chosen` is the state picked for next month, which\nthe next fuel step applies (None: no change). Sending the state in use again clears it,\nas the spending level's pick does.",
+        "properties": {
+          "borrowing": {
+            "default": false,
+            "title": "Borrowing",
+            "type": "boolean"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Chosen"
+          }
+        },
+        "title": "CarBorrowing",
         "type": "object"
       },
       "Card": {
@@ -1821,6 +1876,11 @@
             ],
             "title": "Model",
             "type": "string"
+          },
+          "same_month_loss": {
+            "default": 0,
+            "title": "Same Month Loss",
+            "type": "integer"
           },
           "start_value": {
             "title": "Start Value",
