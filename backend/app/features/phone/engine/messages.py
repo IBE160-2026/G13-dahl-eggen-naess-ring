@@ -5,8 +5,8 @@ applies the cap and the fill order, draws, and stores what arrives in its `messa
 section. The phone reads only facts and kernel sections.
 
 - `propose_drawn_messages`: every message of the pinned library with a drawn arrival, in
-  id order, as a drawn `info` candidate. The step keeps the ones whose age, flags and
-  one-off rule fit.
+  id order, as a drawn candidate of its kind's category: `info`, or `invitation` (Story
+  6.2). The step keeps the ones whose age, flags and one-off rule fit.
 - `propose_bank_messages`: the triggered bank messages.
   - Goal 1's thresholds (only for `life_goal == save_big`): a threshold `t` is passed
     when `net_savings × 100 ≥ t × goal_target_save_big`, on exact amounts. Every
@@ -60,7 +60,8 @@ def _candidate(message: Message, **extra: object) -> MessageCandidate:
 def propose_drawn_messages(
     state: BaseModel, ctx: KernelContext, month: int
 ) -> list[MessageCandidate]:
-    """Every drawn message, in id order, as a drawn info candidate."""
+    """Every drawn message, in id order, as a drawn candidate of its kind's category
+    (`info`, or `invitation`, Story 6.2)."""
     return [
         _candidate(message, category=message.kind, drawn=True)
         for message in ctx.content.messages.values()

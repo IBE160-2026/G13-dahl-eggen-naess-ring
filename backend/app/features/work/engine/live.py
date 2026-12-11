@@ -29,12 +29,10 @@ from pydantic import BaseModel
 from app.features.work.engine.jobs import work_section
 from app.features.work.engine.plan import available, invitations_in, placed_in, plan_for
 from app.features.work.engine.section import AppliedActivity, DroppedActivity
-from app.shared.engine.choices import record_choice
+from app.shared.engine.choices import ACTIVITY_CHOICE, record_choice
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import choice_cause, missing_for_choice, pay
 from app.shared.engine.state import with_section
-
-ACTIVITY_KIND = "activity"
 
 
 def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
@@ -84,7 +82,7 @@ def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: 
             option=planned.slot,
             stress=activity.stress,
             social=activity.social,
-            kind=ACTIVITY_KIND,
+            kind=ACTIVITY_CHOICE,
         )
         if planned.cost > 0:
             state = pay(

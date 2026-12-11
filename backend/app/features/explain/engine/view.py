@@ -41,7 +41,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel, model_validator
 
-from app.shared.engine.choices import ChoiceRecord, ChoicesSection
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
@@ -151,7 +151,7 @@ class _Texts:
         """«I januar valgte du «…».»: the choice's month and its option's text, or for an
         open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
         its teaser name (`name.<option>`)."""
-        if record.kind == "activity":
+        if record.kind == ACTIVITY_CHOICE:
             text = self.library.activity(record.event_id, record.event_version).name
         elif record.kind == "option":
             item = self.library.options.get(record.event_id)

@@ -46,7 +46,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoicesSection
 from app.shared.engine.content_model import (
     GRUNNSKOLE_LAST,
     ActivityLimits,
@@ -251,10 +251,6 @@ def weights_for(config: ConfigVersion, goal: LifeGoal) -> WellbeingWeights:
     return config.figures.wellbeing_weights.value[goal]
 
 
-# The choice records whose effects are rule 12's activities (Story 6.2), not choice effects.
-ACTIVITY_KIND = "activity"
-
-
 def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
     """The (stress, social) effect of each choice recorded in `month`, in order; an
     applied activity's record isn't a choice effect (`activity_effects`)."""
@@ -262,7 +258,7 @@ def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
     return [
         (record.stress, record.social)
         for record in records
-        if record.month == month and record.kind != ACTIVITY_KIND
+        if record.month == month and record.kind != ACTIVITY_CHOICE
     ]
 
 
@@ -273,7 +269,7 @@ def activity_effects(state: BaseModel, month: int) -> tuple[tuple[int, int], ...
     return tuple(
         (record.stress, record.social)
         for record in records
-        if record.month == month and record.kind == ACTIVITY_KIND
+        if record.month == month and record.kind == ACTIVITY_CHOICE
     )
 
 

@@ -25,6 +25,8 @@ from pydantic import BaseModel, ConfigDict
 from app.shared.engine.state import section, with_section
 
 ChoiceKind = Literal["event", "option", "activity"]
+# The kind of a planned activity applied when its month ends (Story 6.2).
+ACTIVITY_CHOICE: ChoiceKind = "activity"
 
 
 class ChoiceRecord(BaseModel):

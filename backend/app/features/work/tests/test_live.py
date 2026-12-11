@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.features.work import contrib
 from app.features.work.engine.live import apply_planned_activities
-from app.features.work.engine.plan import PlaceActivityAction
+from app.features.work.engine.plan import PlaceActivityAction, RepeatPlanAction
 from app.features.work.engine.plan_view import PlanPart
 from app.features.work.engine.section import (
     AppliedActivity,
@@ -421,6 +421,29 @@ def test_an_invited_activity_can_be_placed_in_its_month_only() -> None:
         _place(later, KINO)
     assert refused.value.code == "invalid_option"
     assert KINO not in [a.id for a in _plan(later).activities]
+
+
+@pytest.mark.parametrize(("again", "placed"), [(False, []), (True, [KINO])])
+def test_a_repeat_places_an_invitation_activity_only_when_invited_again(
+    again: bool, placed: list[str]
+) -> None:
+    """«Samme kvelder» from December (month 36, Kino by Ida's invitation) into January of the
+    next game year: without a new invitation Kino is listed `not_available`; with the same
+    invitation arrived again this month it is placed (the café beside it either way)."""
+    december, january = 36, 37
+    state = _invited(_started(january, current=1000), KINO, month=december)
+    state = _planned(state, (KINO, 143), (CAFE, 129), month=december)
+    if again:
+        state = _invited(state, KINO)
+    action = RepeatPlanAction(
+        type="repeat_plan", plan_version=section(state, GameCore).plan_version
+    )
+    after = apply(state, action, CONTENT, SEED, KERNEL)
+    plan = _plan_of(after, january)
+    assert [p.activity for p in plan.placed] == [*placed, CAFE]
+    assert [(n.activity, n.reason) for n in plan.not_placed] == (
+        [] if again else [(KINO, "not_available")]
+    )
 
 
 def test_an_activity_with_no_invitation_is_refused_and_not_listed() -> None:
