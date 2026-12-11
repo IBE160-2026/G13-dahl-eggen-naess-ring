@@ -164,6 +164,10 @@ selection_proposer message order=20 owner=phone app.features.phone.engine.messag
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 selection_proposer message order=31 owner=work app.features.work.engine.offers.propose_hours_answer
 selection_proposer message order=32 owner=work app.features.work.engine.offers.propose_extra_shifts
+upcoming_costs order=10 owner=work app.features.work.engine.upcoming.upcoming_tax
+upcoming_costs order=20 owner=money app.features.money.engine.upcoming.upcoming_bills
+upcoming_costs order=30 owner=belongings app.features.belongings.engine.upcoming.upcoming_moped_costs
+upcoming_costs order=40 owner=money app.features.money.engine.upcoming.upcoming_everyday_costs
 row_slot hub_month HubChipView
 row hub_month order=10 owner=work app.features.work.engine.view.build_wage_chip
 row hub_month order=20 owner=money app.features.money.engine.view.build_spending_chip

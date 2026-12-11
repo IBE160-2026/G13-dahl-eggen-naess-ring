@@ -1,0 +1,113 @@
+/* The closed row (Stories 3.3 and 9.4; DESIGN «Month summary»): the bank's expandable style,
+   a white card on paper that opens in place, with its lines in the transaction row's style. */
+.row {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--space-target-min);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chev {
+  display: grid;
+  flex: none;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.toggle[aria-expanded="true"] .chev {
+  transform: rotate(90deg);
+}
+
+.panel {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.list {
+  list-style: none;
+}
+
+.item,
+.text {
+  padding: 10px 0;
+  border-top: 1px solid var(--color-hairline-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The transaction row's square key: money out, or a move between the player's own
+   accounts (the automatic transfer from savings, Story 3.4), muted as the bank's moves. */
+.key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-money-out);
+}
+
+.key[data-key="move"] {
+  background: var(--color-ink-muted);
+}
+
+/* A line that is no money flow (a sum, Story 9.4): no key, its column kept for alignment. */
+.key[data-key="none"] {
+  visibility: hidden;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A sum under the lines: a full-strength hairline above it, and the title as strong as the
+   amount (Story 9.4). */
+.total {
+  border-top-color: var(--color-ink);
+  font-weight: 800;
+}
+
+.meta {
+  margin-top: var(--space-1);
+  padding-left: calc(10px + var(--space-3));
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .key {
+    forced-color-adjust: none;
+  }
+}

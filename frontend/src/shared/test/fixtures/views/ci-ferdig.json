@@ -462,7 +462,15 @@
       }
     ],
     "event": null,
-    "results": []
+    "results": [],
+    "upcoming": {
+      "empty": "Dette er siste måned. Det kommer ingen flere kostnader.",
+      "note": null,
+      "rows": [],
+      "total": null,
+      "total_label": "Sum neste måned",
+      "total_text": null
+    }
   },
   "gift": null,
   "hub": {

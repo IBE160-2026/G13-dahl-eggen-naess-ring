@@ -8,7 +8,8 @@ through (AD-21). `ViewContext` is what a view part's `build` gets (AD-13), with
 `pending` computed once by `view()`, the effect handlers, so a part can ask whether
 an option is possible, the built rows of the view-row slots (Story 4.1), the
 after-the-plan copy of the state (Story 6.2), the account's seen disclosures (Story
-9.3), and rule 8's check before continuing on that copy (Story 7.5).
+9.3), rule 8's check before continuing on that copy (Story 7.5), and next month's
+known costs (Story 9.4).
 """
 
 from collections.abc import Mapping
@@ -22,6 +23,7 @@ from pydantic import BaseModel
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.draws import Draws
 from app.shared.engine.triggers import CrisisCheck
+from app.shared.engine.upcoming import Upcoming
 
 if TYPE_CHECKING:
     from app.shared.engine.kernel import EffectHandler
@@ -85,3 +87,8 @@ class ViewContext:
     # Rule 8's check before continuing (Story 7.5, FR-49): `triggers.crisis_check` run once
     # by `view()` on `after_plan` with its own facts. None when `after_plan` is None.
     crisis_check: CrisisCheck | None = None
+    # Next month's known costs (FR-57, Story 9.4): `pipeline.upcoming_costs`, the kernel's
+    # upcoming-cost providers run once by `view()`, in order, with an `UpcomingWage` when next
+    # month pays a wage. Empty with no playthrough, a
+    # life that isn't active, or in month 60 (FR-49).
+    upcoming_costs: tuple[Upcoming, ...] = ()

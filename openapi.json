@@ -3020,6 +3020,9 @@
             },
             "type": "array",
             "title": "Disclosures"
+          },
+          "upcoming": {
+            "$ref": "#/components/schemas/ExplainUpcoming"
           }
         },
         "type": "object",
@@ -3027,10 +3030,11 @@
           "results",
           "entries",
           "event",
-          "disclosures"
+          "disclosures",
+          "upcoming"
         ],
         "title": "ExplainPart",
-        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and\nthe disclosures on screen now (Story 9.3)."
+        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the\ndisclosures on screen now (Story 9.3) and next month's known costs (Story 9.4)."
       },
       "ExplainResult": {
         "properties": {
@@ -3064,6 +3068,76 @@
         ],
         "title": "ExplainResult",
         "description": "«Hvorfor?» on one result (surface 13), and its «Tidligere valg» note."
+      },
+      "ExplainUpcoming": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "total_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Text"
+          },
+          "total_label": {
+            "type": "string",
+            "title": "Total Label"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total",
+          "total_text",
+          "total_label",
+          "note",
+          "empty"
+        ],
+        "title": "ExplainUpcoming",
+        "description": "The bank's «Hva kommer neste måned» (surface 17, UX-DR23)."
       },
       "ExtraPaymentView": {
         "properties": {
@@ -6937,6 +7011,40 @@
         ],
         "title": "TransferDirectionView",
         "description": "One direction of the transfer (UX-DR44): from `source` to `target`, sent as an\naction of type `kind` (a transfer, or a BSU deposit)."
+      },
+      "UpcomingRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          },
+          "balance": {
+            "type": "boolean",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "text",
+          "amount",
+          "amount_text",
+          "balance"
+        ],
+        "title": "UpcomingRow",
+        "description": "One of next month's known costs."
       },
       "WellbeingFigure": {
         "properties": {

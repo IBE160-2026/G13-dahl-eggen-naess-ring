@@ -1,0 +1,8 @@
+# The bank's «Hva kommer neste måned» (Story 9.4, FR-57, UX-DR23): the moped's fuel next month, in a fuel month; the kroner are a view field beside it.
+# A draft the group may polish.
+id: T-685
+version: 1
+kind: belongings
+key: upcoming.moped_fuel
+placeholders: []
+text: "Bensin til mopeden"

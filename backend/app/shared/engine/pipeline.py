@@ -44,6 +44,13 @@ draws nothing (no step in it draws, so its seed is 0). `_continue` runs the same
 the first part of its `continue` phase. `view()` runs it on a copy while the life is
 active, so the goal card and the wellbeing tile read one after-the-plan state; the copy is
 never stored.
+
+`upcoming_costs(state, content, kernel)` (Story 9.4, FR-57, AD-21) runs the kernel's
+upcoming-cost providers once, in order, each with a context of the stored state and
+`PLAN_SEED`'s draws, which none uses: what the open phase of M + 1 will charge, with no new
+choices. It is empty unless the life is active and the open month is before month 60
+(FR-49: nothing comes after the last month). `view()` runs it and passes the list on as
+`ViewContext.upcoming_costs`.
 """
 
 from pydantic import BaseModel
@@ -70,6 +77,7 @@ from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import CARD_WARNING, EVENT, FOLLOW_UP, MESSAGE, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.wellbeing import apply_month
 
 
@@ -197,6 +205,19 @@ def apply_plan_to_bsu(state: BaseModel, content: ContentSet, kernel: Kernel) -> 
     deduction. Never stored."""
     month = section(state, GameCore).current_month
     return _phase(state, CONTINUE, month, content, PLAN_SEED, kernel, stop_after=DECEMBER_SLOT)
+
+
+def upcoming_costs(state: BaseModel, content: ContentSet, kernel: Kernel) -> tuple[Upcoming, ...]:
+    """Next month's known costs (FR-57): every provider's rows, in order; () unless the
+    life is active and the open month is before the last."""
+    core = section(state, GameCore)
+    if core.status != "active" or core.current_month >= LAST_MONTH:
+        return ()
+    ctx = _context(state, content, PLAN_SEED, kernel)
+    rows: list[Upcoming] = []
+    for provider in kernel.upcoming_providers:
+        rows += provider.provide(state, ctx)
+    return tuple(rows)
 
 
 def _continue(

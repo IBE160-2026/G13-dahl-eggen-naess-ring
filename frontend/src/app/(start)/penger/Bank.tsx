@@ -54,6 +54,10 @@
 // Story 9.3: the bank's «Forenklet» disclosures (the rates, the BSU, the automatic transfer,
 // a negative balance, the first wage and tax), one note at a time under the h1, then behind
 // the (i) beside it.
+//
+// Story 9.4: «Hva kommer neste måned» (`UpcomingCosts`, the `explain` part's next-month costs)
+// after `credit`'s panels (the card, then Story 7.4's family loan), a closed row that opens in
+// place.
 // Story 7.5: the crisis check (`CrisisBand`, UX-DR26) on top, under the heading row: the
 // engine's status after the planned payments, «Ingen krise på vei» or what would start a
 // crisis month. Paying what is overdue on the card moves focus to it.
@@ -64,6 +68,7 @@ import { CardPanel } from "@/features/credit/CardPanel";
 import { CrisisBand } from "@/features/credit/CrisisBand";
 import { FamilyLoanPanel } from "@/features/credit/FamilyLoanPanel";
 import { disclosuresFor } from "@/features/explain/disclosures";
+import { UpcomingCosts } from "@/features/explain/UpcomingCosts";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
@@ -444,6 +449,8 @@ export function Bank({
           onSend={() => setMoveSent(false)}
         />
       )}
+
+      {view.explain && <UpcomingCosts upcoming={view.explain.upcoming} />}
 
       {bank.life_goal && <LifeGoal goal={bank.life_goal} />}
 

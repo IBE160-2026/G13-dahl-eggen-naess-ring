@@ -247,7 +247,15 @@
       }
     ],
     "event": null,
-    "results": []
+    "results": [],
+    "upcoming": {
+      "empty": "Ingen kjente kostnader neste måned.",
+      "note": null,
+      "rows": [],
+      "total": null,
+      "total_label": "Sum neste måned",
+      "total_text": null
+    }
   },
   "gift": null,
   "hub": {
