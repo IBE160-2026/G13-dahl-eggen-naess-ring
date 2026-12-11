@@ -441,8 +441,42 @@
         "title": "ClosedMonth",
         "type": "object"
       },
+      "ConsumerLoan": {
+        "description": "The consumer loan running (rule 4, FR-25, Story 7.3): the month it was taken in (its\nfirst interest and instalment are the next month's), the kroner lent, the term in\nmonths, the annuity's monthly payment, and the choice record taking it made\n(`choice:<seq>`, FR-48). What is left is the ledger's `consumer_loan`. An early payoff\nkeeps the payment, so the loan ends sooner; the term's last instalment is whatever is\nleft.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "payment": {
+            "title": "Payment",
+            "type": "integer"
+          },
+          "taken_month": {
+            "title": "Taken Month",
+            "type": "integer"
+          },
+          "term": {
+            "title": "Term",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken_month",
+          "amount",
+          "term",
+          "payment",
+          "choice_seq"
+        ],
+        "title": "ConsumerLoan",
+        "type": "object"
+      },
       "CreditSection": {
-        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4). Every field has a default, so a\ndocument from before Story 7.1 or 7.4 loads with no upgrade step (AD-21).",
+        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4); the consumer loan running and its\nmonths (Story 7.3). Every field has a default, so a document from before Story 7.1, 7.4\nor 7.3 loads with no upgrade step (AD-21).",
         "properties": {
           "bills": {
             "default": [],
@@ -489,6 +523,25 @@
               }
             ],
             "default": null
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConsumerLoan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "loan_months": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/LoanMonth"
+            },
+            "title": "Loan Months",
+            "type": "array"
           }
         },
         "title": "CreditSection",
@@ -1174,7 +1227,8 @@
               {
                 "enum": [
                   "card",
-                  "family_loan"
+                  "family_loan",
+                  "consumer_loan"
                 ],
                 "type": "string"
               },
@@ -1197,7 +1251,8 @@
               {
                 "enum": [
                   "card",
-                  "family_loan"
+                  "family_loan",
+                  "consumer_loan"
                 ],
                 "type": "string"
               },
@@ -1259,6 +1314,13 @@
             },
             "title": "Closed",
             "type": "array"
+          },
+          "consumer_loan": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
           },
           "current": {
             "$ref": "#/$defs/Balance",
@@ -1376,6 +1438,30 @@
           }
         },
         "title": "LifeSection",
+        "type": "object"
+      },
+      "LoanMonth": {
+        "description": "What the debt step did with the consumer loan when `month` opened: the interest it\ncharged first, then the instalment it charged (even below 0).",
+        "properties": {
+          "instalment": {
+            "title": "Instalment",
+            "type": "integer"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "interest",
+          "instalment"
+        ],
+        "title": "LoanMonth",
         "type": "object"
       },
       "MessageCandidate": {

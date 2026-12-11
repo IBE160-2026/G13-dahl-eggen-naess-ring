@@ -211,6 +211,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/game/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote
+         * @description What a consumer loan of `amount` kroner over `term` months costs (FR-25).
+         *     Read-only: it writes nothing.
+         */
+        get: operations["get_quote_api_game_quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/disclosures/seen": {
         parameters: {
             query?: never;
@@ -753,6 +774,7 @@ export interface components {
             offer?: components["schemas"]["CardOfferView"] | null;
             card?: components["schemas"]["CardView"] | null;
             family?: components["schemas"]["FamilyView"] | null;
+            loan?: components["schemas"]["LoanPartView"] | null;
         };
         /**
          * CurrentJobView
@@ -958,7 +980,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "request_pending" | "offer_not_open" | "no_extra_shifts" | "card_held" | "no_steady_wage" | "no_card" | "amount_not_in_steps" | "no_family_loan" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "request_pending" | "offer_not_open" | "no_extra_shifts" | "card_held" | "no_steady_wage" | "no_card" | "amount_not_in_steps" | "no_family_loan" | "loan_held" | "loan_cap_too_low" | "no_loan" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -1316,7 +1338,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1627,6 +1649,104 @@ export interface components {
             current: boolean;
         };
         /**
+         * LoanCurrentView
+         * @description The consumer loan running (FR-25, FR-45, rule 4).
+         */
+        LoanCurrentView: {
+            /** Sub */
+            sub: string;
+            /** Left */
+            left: number;
+            /** Left Text */
+            left_text: string;
+            /** Rows */
+            rows: components["schemas"]["CardRowView"][];
+            /** Payoff Label */
+            payoff_label: string;
+            payoff: components["schemas"]["ExtraPaymentView"];
+        };
+        /**
+         * LoanOfferView
+         * @description The consumer loan before it is taken (FR-25, UX-DR25): what can be borrowed and what
+         *     it costs for each term, or why no loan can be taken now.
+         */
+        LoanOfferView: {
+            /** Teaching */
+            teaching: string;
+            /** Tip */
+            tip: string;
+            /** Max Label */
+            max_label: string;
+            /** Max */
+            max: number | null;
+            /** Max Text */
+            max_text: string | null;
+            /** Rate Text */
+            rate_text: string;
+            /** Terms */
+            terms: components["schemas"]["LoanTermView"][];
+            /** Quotes */
+            quotes: components["schemas"]["LoanQuote"][];
+            range: components["schemas"]["AmountRangeView"] | null;
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
+        /**
+         * LoanPartView
+         * @description The consumer loan in the bank from 18 (Story 7.3): its offer, or the loan running.
+         */
+        LoanPartView: {
+            /** Name */
+            name: string;
+            offer: components["schemas"]["LoanOfferView"] | null;
+            current: components["schemas"]["LoanCurrentView"] | null;
+        };
+        /**
+         * LoanQuote
+         * @description What a consumer loan of `amount` kroner over `term` months costs (FR-25, UX-DR25):
+         *     the engine's figures as raw kroner and as formatted strings (AD-13). `monthly` is every
+         *     instalment but the last; `total` is all the instalments; `cost` is the interest, what
+         *     is paid back above the amount.
+         */
+        LoanQuote: {
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Term */
+            term: number;
+            /** Term Text */
+            term_text: string;
+            /** Rate Text */
+            rate_text: string;
+            /** Monthly */
+            monthly: number;
+            /** Monthly Text */
+            monthly_text: string;
+            /** Last */
+            last: number;
+            /** Last Text */
+            last_text: string;
+            /** Total */
+            total: number;
+            /** Total Text */
+            total_text: string;
+            /** Cost */
+            cost: number;
+            /** Cost Text */
+            cost_text: string;
+        };
+        /**
+         * LoanTermView
+         * @description One of the sheet's term toggles (UX-DR25): the months, and «12 måneder».
+         */
+        LoanTermView: {
+            /** Term */
+            term: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * LogInRequest
          * @description All three are required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -1878,6 +1998,19 @@ export interface components {
             amount: number;
         };
         /**
+         * PayLoanAction
+         * @description Pay `amount` kroner of the consumer loan back now.
+         */
+        PayLoanAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pay_loan";
+            /** Amount */
+            amount: number;
+        };
+        /**
          * PaymentChoiceView
          * @description One of «Slik betaler du kortregningen»'s three option radio cards (UX-DR24).
          */
@@ -2112,6 +2245,18 @@ export interface components {
              * @enum {string}
              */
             type: "quit_job";
+        };
+        /**
+         * QuoteAnswer
+         * @description A loan quote (FR-25): the engine's figures, and when the server made it.
+         */
+        QuoteAnswer: {
+            quote: components["schemas"]["LoanQuote"];
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
         };
         /**
          * RecapHave
@@ -2491,6 +2636,21 @@ export interface components {
              * @enum {string}
              */
             option: "part_time_job" | "part_time_job_after_school" | "full_time_job" | "summer_job";
+        };
+        /**
+         * TakeLoanAction
+         * @description Take a consumer loan of `amount` kroner over `term` months now.
+         */
+        TakeLoanAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_loan";
+            /** Amount */
+            amount: number;
+            /** Term */
+            term: number;
         };
         /**
          * TakeOptionAction
@@ -3344,7 +3504,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan; `loan_held`: a consumer loan is running; `loan_cap_too_low`: the most the player can borrow is below the smallest loan; `no_loan`: there is no consumer loan. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3404,7 +3564,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan; `loan_held`: a consumer loan is running; `loan_cap_too_low`: the most the player can borrow is below the smallest loan; `no_loan`: there is no consumer loan. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3429,6 +3589,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_quote_api_game_quote_get: {
+        parameters: {
+            query: {
+                kind: "loan";
+                amount: number;
+                term: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteAnswer"];
+                };
+            };
+            /** @description `not_logged_in`: no valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `not_found`: no playthrough. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `game_ended`: the life is over; `wrong_step`: the setup steps are open; `loan_held`: a consumer loan is running; `no_steady_wage`: no wage in each of the last three months; `loan_cap_too_low`: the most the player can borrow is below the smallest loan. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `invalid_option`: the loan isn't open (before 18, or months 59-60); `invalid_input`: a missing or bad parameter, a term not in the list, or an amount outside the smallest loan to the cap or not in whole steps. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `internal_error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

@@ -2097,6 +2097,8 @@ So that I control when I borrow (FR-26).
 **Slice:** `credit`
 **Extension points:** facts (reads `steady_monthly_wage` for eligibility and `average_wage_3m` for the cap; provides `has_consumer_loan`); month-step slot (instalments); the quote route in `features/credit/api.py`
 
+*As built (2026-12-11, spec-7-3, PR #429):* under 18 the bank has no loan part at all, not a locked offer: the FR-18 row opens in month 37 (FR-48 lists only open options), and before that the age is shown where locked options are shown, on the unlock teaser and `/aaret` («fra 18 år», FR-15). `take_loan` and `GET /api/game/quote` still refuse with the same code (`422 invalid_option`), so the two never disagree. The other cases (no steady wage, months 59-60, a loan running, a cap below NOK 5,000) show the locked offer with its reason. Deferred, an issue follows: the consumer loan's month-49 offer message (M-130, FR-18/FR-55/FR-19) and the disclosures D5 and D21. The offer message needs the `phone` slice's own-action options and `PhoneStatus.tsx`, and the disclosures need triggers in the `explain` slice; both are outside `credit`, and other stories were changing those slices at the same time, so this story stayed in its own. The rule 8 debt trigger's consumer-loan share is Story 7.5's. The running loan's next instalment is an upcoming cost (Story 9.4).
+
 As a player from 18,
 I want to see what a loan costs before I take it,
 So that I understand borrowing before I do it (FR-25).
@@ -2120,7 +2122,7 @@ So that I understand borrowing before I do it (FR-25).
 
 **Given** no loan can be taken (under 18, no steady wage, months 59-60, a loan running, or a cap below NOK 5,000)
 **When** the view is built or `GET /api/game/quote` is called
-**Then** the view carries no quotes and says what's missing (FR-48), and the quote endpoint answers with the same refusal code and status that the take-loan action would get, from the same eligibility function, so the two never disagree; a bad parameter on an eligible player stays `422 invalid_input` (AD-13, FR-25, #123)
+**Then** the view carries no quotes and says what's missing (FR-48); under 18 the loan's row isn't open yet, so the bank shows no loan part and the age is shown on the unlock teaser and `/aaret` instead (FR-15, as built 2026-12-11); and the quote endpoint answers with the same refusal code and status that the take-loan action would get, from the same eligibility function, so the two never disagree; a bad parameter on an eligible player stays `422 invalid_input` (AD-13, FR-25, #123)
 
 ### Story 7.4: Ask my family for help
 

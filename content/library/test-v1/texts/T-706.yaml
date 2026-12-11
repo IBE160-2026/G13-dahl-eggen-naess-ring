@@ -1,0 +1,7 @@
+# Why the consumer loan can't be taken: the cap is below the smallest loan (rule 4, FR-25). (Story 7.3.) A draft the group may polish.
+id: T-706
+version: 1
+kind: credit
+key: consumer.locked_cap_too_low
+placeholders: []
+text: "Banken låner deg ikke penger nå. Lønna di er for lav i forhold til gjelda du har."

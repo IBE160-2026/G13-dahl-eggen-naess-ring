@@ -1161,6 +1161,12 @@ WORK_VALUES: dict[str, Any] = {
     "family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25, "no": 25},
     "family_help_part_share": "0.5",
     "family_loan_months": 6,
+    # The consumer loan (Story 7.3), as in config v1.
+    "consumer_loan_rate": "0.15",
+    "consumer_loan_terms": [12, 24, 36],
+    "consumer_loan_min": 5000,
+    "consumer_loan_step": 1000,
+    "consumer_loan_cap_multiplier": 3,
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",

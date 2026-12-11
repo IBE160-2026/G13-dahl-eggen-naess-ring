@@ -110,10 +110,39 @@ class FamilyInstalment(BaseModel):
     paid: bool
 
 
+class ConsumerLoan(BaseModel):
+    """The consumer loan running (rule 4, FR-25, Story 7.3): the month it was taken in (its
+    first interest and instalment are the next month's), the kroner lent, the term in
+    months, the annuity's monthly payment, and the choice record taking it made
+    (`choice:<seq>`, FR-48). What is left is the ledger's `consumer_loan`. An early payoff
+    keeps the payment, so the loan ends sooner; the term's last instalment is whatever is
+    left."""
+
+    model_config = ConfigDict(frozen=True)
+
+    taken_month: int
+    amount: int
+    term: int
+    payment: int
+    choice_seq: int
+
+
+class LoanMonth(BaseModel):
+    """What the debt step did with the consumer loan when `month` opened: the interest it
+    charged first, then the instalment it charged (even below 0)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    interest: int
+    instalment: int
+
+
 class CreditSection(BaseModel):
     """The card (None until it is taken) and its bills, oldest first; family's answers, the
-    family loan running and its instalments (Story 7.4). Every field has a default, so a
-    document from before Story 7.1 or 7.4 loads with no upgrade step (AD-21)."""
+    family loan running and its instalments (Story 7.4); the consumer loan running and its
+    months (Story 7.3). Every field has a default, so a document from before Story 7.1, 7.4
+    or 7.3 loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -122,3 +151,5 @@ class CreditSection(BaseModel):
     family_answers: tuple[FamilyAnswer, ...] = ()
     family_loan: FamilyLoan | None = None
     family_instalments: tuple[FamilyInstalment, ...] = ()
+    loan: ConsumerLoan | None = None
+    loan_months: tuple[LoanMonth, ...] = ()

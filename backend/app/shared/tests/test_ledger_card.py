@@ -201,3 +201,64 @@ def test_missing_in_order_pays_like_pay_does() -> None:
     assert missing_in_order(state, items, None) == [271, 0, 400]
     # A free item always fits.
     assert missing_in_order(_state(), [(0, False)], None) == [0]
+
+
+# --- Story 7.3: the consumer loan's two rows ---------------------------------------------
+
+
+LOAN = system_cause("consumer_loan")
+
+
+def _loan(state: Any, owed: int) -> Any:
+    return ledger.lend(state, owed, debt="consumer_loan", cause=choice_cause(1))
+
+
+def _pay_loan(state: Any, amount: int, row: Any) -> Any:
+    return ledger.pay(state, amount, cause=LOAN, flow_class="internal", part="transfer", row=row)
+
+
+def test_a_consumer_loan_instalment_is_covered_from_savings_then_charged_below_0() -> None:
+    state = _loan(_state(current=0, savings=500), 5000)
+    # The payout spent elsewhere: 300 kr left on the current account.
+    book = section(state, LedgerSection)
+    spent = Balance(amount=300, parts={choice_cause(1): 300})
+    state = with_section(state, book.model_copy(update={"current": spent}))
+    after = section(_pay_loan(state, 1805, "consumer_loan_instalment"), LedgerSection)
+    assert (after.current.amount, after.savings.amount, after.consumer_loan.amount) == (
+        300 + 500 - 1805,
+        0,
+        5000 - 1805,
+    )
+    assert after.current.parts == {}
+    entry = after.entries[-1]
+    assert (entry.source, entry.target, entry.cause) == ("current", "consumer_loan", LOAN)
+
+
+def test_a_consumer_loan_payoff_is_never_more_than_the_money_or_the_loan() -> None:
+    state = _loan(_state(current=0, savings=500), 5000)
+    with pytest.raises(LedgerError):
+        _pay_loan(state, 5501, "consumer_loan")
+    book = section(state, LedgerSection)
+    state = with_section(
+        state, book.model_copy(update={"savings": Balance(amount=9000, parts={COST: 9000})})
+    )
+    with pytest.raises(LedgerError):
+        _pay_loan(state, 5001, "consumer_loan")
+    with pytest.raises(LedgerError):
+        _pay_loan(state, 5001, "consumer_loan_instalment")
+    after = section(_pay_loan(state, 5000, "consumer_loan"), LedgerSection)
+    assert (after.current.amount, after.consumer_loan.amount) == (0, 0)
+
+
+def test_the_card_never_pays_a_consumer_loan() -> None:
+    state = _loan(_state(current=1000), 5000)
+    with pytest.raises(LedgerError):
+        ledger.pay(
+            state,
+            100,
+            cause=LOAN,
+            flow_class="internal",
+            part="transfer",
+            row="consumer_loan_instalment",
+            card=CARD,
+        )

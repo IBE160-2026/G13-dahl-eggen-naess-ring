@@ -20,6 +20,7 @@ from app.features.account.api import build_account_router
 from app.features.account.email import pick_sender
 from app.features.account.reset_api import build_reset_router
 from app.features.account.sessions_api import build_session_router
+from app.features.credit.api import build_router as build_credit_router
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
 from app.shared.api.disclosures import build_disclosure_router
@@ -106,6 +107,8 @@ def create_app(
     app.include_router(build_session_router())
     app.include_router(build_reset_router())
     app.include_router(build_game_router(kernel))
+    # The read-only loan quote, `GET /api/game/quote` (Story 7.3, AD-13).
+    app.include_router(build_credit_router(kernel))
     app.include_router(build_disclosure_router())
     return app
 

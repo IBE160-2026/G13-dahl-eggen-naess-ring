@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind consumer-loan interest (system cause `consumer_loan_interest`, rule 4). No amount: the entry shows it. (Story 7.3.) A draft the group may polish.
+id: T-710
+version: 1
+kind: explain
+key: system.consumer_loan_interest
+placeholders: []
+text: "Hver måned legger banken renter til det du skylder på forbrukslånet. Renta er en tolvdel av årsrenta, og den kommer før avdraget."

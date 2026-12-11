@@ -1814,6 +1814,32 @@ def _valid_pay_family_loan(client: TestClient, sql: SqlRunner) -> dict[str, Any]
     return plan_body(gifted["playthrough_id"], action, 1)
 
 
+def _valid_take_loan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.3: the part-time job's steady wage, then the smallest consumer loan in month
+    37."""
+    taken = client.post(ACTIONS, json=_valid_take_job(client, sql)).json()["state"]
+    state = _play_to(client, taken, 37)
+    action = {"type": "take_loan", "amount": 5000, "term": 12}
+    return plan_body(state["playthrough_id"], action, 37)
+
+
+def _valid_pay_loan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.3: 100 kr of a consumer loan of 1 000 kr (stored by hand) paid back from the
+    gift on the current account."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    owed = {"amount": 1000, "parts": {"system:consumer_loan": 1000}}
+    loan = {"taken_month": 1, "amount": 1000, "term": 12, "payment": 90, "choice_seq": 1}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(jsonb_set(state, '{ledger,consumer_loan}', "
+        "CAST(:owed AS jsonb)), '{credit,loan}', CAST(:loan AS jsonb)) "
+        "WHERE id = :id",
+        owed=json.dumps(owed),
+        loan=json.dumps(loan),
+        id=uuid.UUID(gifted["playthrough_id"]),
+    )
+    return plan_body(gifted["playthrough_id"], {"type": "pay_loan", "amount": 100}, 1)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1939,6 +1965,8 @@ VALID_ACTIONS = {
     "answer_card_warning": _valid_answer_card_warning,
     "ask_family": _valid_ask_family,
     "pay_family_loan": _valid_pay_family_loan,
+    "take_loan": _valid_take_loan,
+    "pay_loan": _valid_pay_loan,
 }
 
 

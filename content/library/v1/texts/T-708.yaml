@@ -1,0 +1,7 @@
+# Surface 17: a consumer loan paid out into the current account (FR-25). (Story 7.3.) A draft the group may polish.
+id: T-708
+version: 1
+kind: money
+key: entry.from_loan
+placeholders: []
+text: "Forbrukslån utbetalt"
