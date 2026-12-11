@@ -54,7 +54,7 @@ Story 6.6 adds the hours and the employer's offers (FR-47, FR-56, UX-DR19, UX-DR
   terms, a preview of next month with a yes and the warning when a yes would cut the
   summer job taken (only while it is open), its status (`open`, `accepted`, `declined`,
   `expired`, or `refused` for a no at the limit or floor) and its status line;
-- `dot`: an offer is open, for the Jobb tab (UX-DR40).
+- `dot`: an offer is open and not locked, for the Jobb tab (UX-DR40).
 
 Every preview's «igjen etter forbruk» is next month's wage less the tax rule 3 would charge
 on it in its year (the year's tax on the wages so far and it, less the tax charged so far;
@@ -94,7 +94,7 @@ from app.features.work.engine.hours import (
     weekly_limit,
     weekly_paid_hours,
 )
-from app.features.work.engine.income import wage_in
+from app.features.work.engine.income import shift_pay_for, wage_in
 from app.features.work.engine.jobs import can_take, held_job, running_job, work_section
 from app.features.work.engine.offers import (
     accepted,
@@ -201,6 +201,8 @@ OFFER_OPEN_TEXT = "Tilbudet gjelder bare i {month}."
 OFFER_ACCEPTED_TEXT = "Du sa ja takk."
 OFFER_DECLINED_TEXT = "Du sa nei takk."
 OFFER_EXPIRED_TEXT = "Tilbudet gjaldt bare i {month}."
+# An open extra-shift offer with no room left under rule 10 for a yes (#408 review).
+NO_ROOM_TEXT = "Ekstravaktene får ikke plass ved siden av timene du har fra neste måned."
 # Story 6.7: one-off shifts.
 SHIFTS_HEADING = "Vakter du kan ta i {month}"
 # T-460 (reserved on #294): an offer that lapsed when the job was quit or replaced.
@@ -461,9 +463,12 @@ def _preview(
 ) -> JobPreviewView:
     """Next month with the kroner left of `wage` after its tax (beside `alongside`, other
     wage paid next month) and spending's share of what's left, and its free time with
-    `paid` twelfths of work."""
+    `paid` twelfths of work. The one-off shifts placed this month are paid next month
+    whatever the player does with the job (Story 6.7, #408 review), so their pay is added
+    to `wage`; their hours stay out of the free time (rule 12)."""
     nxt = month + 1
     share = config.figures.spending_shares.value[level]
+    wage += shift_pay_for(work_section(state), month)
     net = wage - preview_tax(wage, month, config, state, alongside)
     left = net - round_half_up(share * net)
     free = free_time(school_hours(nxt), weekly_paid_hours(paid))
@@ -867,10 +872,18 @@ def _work_offer(
 ) -> WorkOfferView:
     status, status_text = _offer_status(offer, month, config)
     opened = status == "open"
+    no_room = None
     if opened and offer.kind == "extra_shifts":
         # An open card shows the hours a yes gives now (rule 10's room after an hours yes).
-        offer = room_terms(work, offer, month, config) or offer
-    after = accepted(work, offer, month) if opened else work
+        # With no room left a yes is refused (`invalid_option`), so both buttons are locked
+        # with why, the card has no preview and it gives the Jobb tab no dot (#408 review).
+        fitted = room_terms(work, offer, month, config)
+        if fitted is None:
+            no_room = NO_ROOM_TEXT
+        else:
+            offer = fitted
+    previewed = opened and no_room is None
+    after = accepted(work, offer, month, config) if previewed else work
     title_key = "extra_shifts" if offer.kind == "extra_shifts" else (offer.direction or "more")
     return WorkOfferView(
         kind=offer.kind,
@@ -878,11 +891,13 @@ def _work_offer(
         message_key=_message_key(state, library, offer),
         title=OFFER_TITLES[title_key],
         terms=_offer_terms(offer, month, config),
-        preview=_work_preview(state, after, month, config, level) if opened else None,
-        summer_warning=_summer_warning(work, after, month, library, config) if opened else None,
+        preview=_work_preview(state, after, month, config, level) if previewed else None,
+        summer_warning=(
+            _summer_warning(work, after, month, library, config) if previewed else None
+        ),
         status=status,
         status_text=status_text,
-        locked_reason=turn if opened else None,
+        locked_reason=(turn or no_room) if opened else None,
     )
 
 
@@ -967,7 +982,10 @@ def build_job(vctx: ViewContext) -> JobPart | None:
         hours=_hours_view(work, month, config, turn),
         extra_shifts=_extra_shifts_view(state, work, month, config, level, turn),
         employer_offers=employer_offers,
-        dot=turn is None and any(offer.status == "open" for offer in employer_offers),
+        dot=turn is None
+        and any(
+            offer.status == "open" and offer.locked_reason is None for offer in employer_offers
+        ),
         shifts=_shifts_view(work, month, library, config),
     )
 

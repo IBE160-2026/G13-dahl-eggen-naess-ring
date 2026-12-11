@@ -40,7 +40,7 @@ from app.features.work.engine.section import (
     WorkSection,
 )
 from app.features.work.engine.tax import year_tax
-from app.features.work.engine.view import preview, preview_tax
+from app.features.work.engine.view import NO_ROOM_TEXT, preview, preview_tax
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import KernelContext
@@ -453,6 +453,44 @@ def test_an_extra_shift_yes_takes_only_the_room_left() -> None:
     )
     card = next(c for c in _view(yes).job.employer_offers if c.kind == "extra_shifts")
     assert card.terms.startswith("2 t ekstra i uka") and card.terms.endswith("40 t i uka")
+
+
+def test_an_open_extra_shift_card_with_no_room_is_locked_and_gives_no_dot() -> None:
+    """#408 review: after an hours yes to the limit a yes to the extra shifts is refused
+    (`invalid_option`), so their open card says why, locks both answers, has no preview
+    and gives the Jobb tab no dot."""
+    state = _with_job(30, "38", start=20)
+    state = _with_work(state, offers=(_offer(weekly_hours=Decimal(40)), _extra_offer()))
+    assert _view(state).job.dot is True
+    yes = _apply(state, _answer("hours", "yes"))
+    job = _view(yes).job
+    card = next(c for c in job.employer_offers if c.kind == "extra_shifts")
+    assert card.status == "open"
+    assert card.locked_reason == NO_ROOM_TEXT
+    assert (card.preview, card.summer_warning) == (None, None)
+    assert job.dot is False
+    assert _refused(yes, _answer("extra_shifts", "yes")) == "invalid_option"
+
+
+def test_an_hours_yes_after_an_extra_shift_yes_keeps_rule_10() -> None:
+    """#408 review: June (30), 36 h a week. The extra shifts' yes takes 4 h (40 h); a yes
+    to 38 h then cuts them to the 2 h left, and a yes to 40 h removes them (they hadn't
+    started), so what the card and the job show is what is paid."""
+    offers = (_extra_offer(), _offer(weekly_hours=Decimal(38)))
+    state = _with_work(_with_job(30, "36", start=20), offers=offers)
+    extra = _apply(state, _answer("extra_shifts", "yes"))
+    (shifts,) = _work(extra).extra_shifts
+    assert shifts.hours == Decimal(4)
+    cut = _apply(extra, _answer("hours", "yes"))
+    (shifts,) = _work(cut).extra_shifts
+    assert shifts.hours == Decimal(2)
+    job = _work(cut).jobs[0]
+    assert weekly_in(_work(cut), job, 31, CONFIG) == Decimal(40)
+    full = _with_work(
+        _with_job(30, "36", start=20), offers=(_extra_offer(), _offer(weekly_hours=Decimal(40)))
+    )
+    gone = _apply(_apply(full, _answer("extra_shifts", "yes")), _answer("hours", "yes"))
+    assert _work(gone).extra_shifts == ()
 
 
 def test_answering_refuses_wrong_step_and_an_offer_that_never_came() -> None:

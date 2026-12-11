@@ -103,6 +103,13 @@ deferred: []
   - `[false]` (blind) `repeat_plan` never places last month's shifts — by design: the shifts are drawn for each month, and «Samme kvelder» repeats activities (spec Design Notes).
   - `[false]` (edge case) `live.py` rewrites the month's plan at continue and could drop the shifts — it uses `model_copy`, which keeps them; 29a's test pays the shift after continue.
 
+### 2026-12-11 — /code-review on PR #408
+- verdicts: 3 findings — high 0, medium 1, low 2 (two of them in Story 6.6's code, fixed here since 6.7 builds on it)
+- findings:
+  - `[medium]` `[patch]` An open extra-shift offer whose `room_terms` is None (an hours yes this month used the room) fell back to the offered terms: status `open`, «Ja takk» live and the Jobb dot on, but a yes is `invalid_option` — `_work_offer` now locks both answers with «Ekstravaktene får ikke plass ved siden av timene du har fra neste måned.», shows no preview or summer warning, and `dot` counts only open cards with no lock (`test_offers.py::test_an_open_extra_shift_card_with_no_room_is_locked_and_gives_no_dot`).
+  - `[low]` `[patch]` An hours yes after an extra-shift yes in the same month didn't keep rule 10 with the extra shifts (`weekly_in` capped silently, so the card showed hours not paid) — `offers.accepted` (now with `config`) cuts the extra shifts running from next month to the room the new hours leave, and ends them after the month when none is left (`test_an_hours_yes_after_an_extra_shift_yes_keeps_rule_10`).
+  - `[low]` `[patch]` Next month's previews (`_preview`, used by every job, quit, summer, offer and end preview) left out the one-off shifts placed this month, which next month pays — `_preview` adds `income.shift_pay_for(work, month)` to the wage before tax and spending; free time is unchanged (`test_shifts.py::test_next_months_previews_count_the_shifts_placed_this_month`).
+
 ## Verification
 
 **Commands:**

@@ -458,6 +458,21 @@ def test_the_job_view_lists_the_months_shifts_with_in_the_plan() -> None:
     ]
 
 
+def test_next_months_previews_count_the_shifts_placed_this_month() -> None:
+    """#408 review: a placed shift is paid next month whatever the player does with the
+    job, so the quit preview's kroner left grow by its pay after tax and spending, and
+    its free time and evenings stay the same (rule 12 leaves the shift's hours out)."""
+    october = _opened(10, "10", 4, 0, 0)
+    before = _view(october).job.current.quit_preview
+    placed = _apply(october, _place(october, "restocking"))
+    after = _view(placed).job.current.quit_preview
+    assert after.left > before.left
+    assert (after.evenings, after.evenings_text) == (before.evenings, before.evenings_text)
+    # No tax at this year's wages: 546 kr, less the spending share.
+    share = CONFIG.figures.spending_shares.value["normal"]
+    assert abs(after.left - before.left - (546 - share * 546)) <= 1
+
+
 # --- config -----------------------------------------------------------------------------------
 
 

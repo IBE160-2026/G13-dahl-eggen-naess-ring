@@ -272,9 +272,11 @@ def room_terms(
     )
 
 
-def accepted(work: WorkSection, offer: WorkOffer, month: int) -> WorkSection:
+def accepted(work: WorkSection, offer: WorkOffer, month: int, config: ConfigVersion) -> WorkSection:
     """`work` with a yes to `offer` in `month`: the held job's hours from next month, or the
-    extra shifts from next month. The view's previews read it too."""
+    extra shifts from next month. The view's previews read it too. An hours yes keeps rule
+    10 with the extra shifts running from next month (#408 review): they are cut to the
+    room the new hours leave, and end after `month` when none is left."""
     start = month + 1
     if offer.kind == EXTRA:
         shifts = ExtraShifts(
@@ -291,7 +293,27 @@ def accepted(work: WorkSection, offer: WorkOffer, month: int) -> WorkSection:
     kept = tuple(other for other in job.hours_changes if other.from_month < start)
     changed = job.model_copy(update={"hours_changes": (*kept, change)})
     jobs = tuple(changed if other is job else other for other in work.jobs)
-    return work.model_copy(update={"jobs": jobs})
+    return _shifts_in_room(work.model_copy(update={"jobs": jobs}), offer, month, config)
+
+
+def _shifts_in_room(
+    work: WorkSection, offer: WorkOffer, month: int, config: ConfigVersion
+) -> WorkSection:
+    """`work` after an hours yes in `month`: the extra shifts running from next month cut to
+    rule 10's room beside the new weekly hours, or ended after `month` with no room."""
+    start = month + 1
+    room = Decimal(weekly_limit(start, config)) - offer.weekly_hours
+    if not any(item.end_month >= start for item in work.extra_shifts):
+        return work
+    if room <= 0:
+        return ended_shifts(work, month)
+    shifts = tuple(
+        item.model_copy(update={"hours": room})
+        if item.end_month >= start and item.hours > room
+        else item
+        for item in work.extra_shifts
+    )
+    return work.model_copy(update={"extra_shifts": shifts})
 
 
 def ended_shifts(work: WorkSection, month: int) -> WorkSection:
@@ -487,7 +509,7 @@ def apply_answer_work_offer[S: BaseModel](
             if capped is None:
                 raise ActionRefused("invalid_option")
             taken = capped
-        work = accepted(work, taken, month)
+        work = accepted(work, taken, month, ctx.config)
     # The answer is stored on the terms taken, so the card and M-064 show the hours paid.
     answered = taken.model_copy(update={"answer": action.answer})
     offers = tuple(answered if other == offer else other for other in work.offers)
