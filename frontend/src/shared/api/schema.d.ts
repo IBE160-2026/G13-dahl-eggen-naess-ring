@@ -1103,8 +1103,8 @@ export interface components {
         };
         /**
          * ExplainPart
-         * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and
-         *     the disclosures on screen now (Story 9.3).
+         * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the
+         *     disclosures on screen now (Story 9.3) and next month's known costs (Story 9.4).
          */
         ExplainPart: {
             /** Results */
@@ -1114,6 +1114,7 @@ export interface components {
             event: components["schemas"]["ExplainEvent"] | null;
             /** Disclosures */
             disclosures: components["schemas"]["ExplainDisclosure"][];
+            upcoming: components["schemas"]["ExplainUpcoming"];
         };
         /**
          * ExplainResult
@@ -1125,6 +1126,24 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["ExplainLine"][];
             earlier: components["schemas"]["ExplainNote"] | null;
+        };
+        /**
+         * ExplainUpcoming
+         * @description The bank's «Hva kommer neste måned» (surface 17, UX-DR23).
+         */
+        ExplainUpcoming: {
+            /** Rows */
+            rows: components["schemas"]["UpcomingRow"][];
+            /** Total */
+            total: number | null;
+            /** Total Text */
+            total_text: string | null;
+            /** Total Label */
+            total_label: string;
+            /** Note */
+            note: string | null;
+            /** Empty */
+            empty: string | null;
         };
         /**
          * ExtraPaymentView
@@ -2507,6 +2526,22 @@ export interface components {
             locked_reason: string | null;
             /** Cap Left */
             cap_left: number | null;
+        };
+        /**
+         * UpcomingRow
+         * @description One of next month's known costs.
+         */
+        UpcomingRow: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Balance */
+            balance: boolean;
         };
         /**
          * WellbeingFigure

@@ -2641,6 +2641,8 @@ So that I can see a cost coming before it hits and plan my money (FR-57).
 **When** I open «Hva kommer neste måned»
 **Then** it lists next month's known fixed and everyday costs and the loan, payment-plan and family-loan instalments, with the card as its current balance, and is empty in month 60
 
+**Note (Story 9.4, 2026-12-11):** built with the providers that exist (`work`'s tax, `money`'s bills and everyday costs, `belongings`' moped). `credit` (Epic 7) must register its own with `add_upcoming_costs` at orders 50-59: the card's current balance as a row with `balance=True` (left out of the total and the test), and the consumer-loan, payment-plan and family-loan instalments as charges; each instalment provider adds its (flow class, part) to `COMPARED` in `backend/tests/test_upcoming.py`. Spending and the unexpected expense are not listed (FR-23, FR-24).
+
 ### Story 9.5: Pin a savings target and see this year's activity spend
 
 **Tier:** Can be cut (the savings target and activity spend, FR-57)
