@@ -13,13 +13,6 @@ context:
 warnings: [oversized]
 deferred:
   - summary: >-
-      Needs a human decision: invitations fill invitations_per_month (2) every month while eligible ones remain, so v1's invitations arrive in the first half of each game year.
-    evidence: |-
-      The PRD's FR-55 says «0-2 a month are drawn» and gates on more than 2 months a year with no eligible invitation; the frozen matrix row «2 eligible invitations, no bank → both arrive» is the fill-to-the-cap behaviour, so code and frozen block agree and neither was changed (retro A2). Listed in deferred-work.md.
-    location: >-
-      backend/app/shared/engine/selection.py:select_messages
-    severity: medium
-  - summary: >-
       The content check doesn't fail a library below FR-17's invitation minimums (12-20 invitation activities, 6 per game year).
     evidence: |-
       invitation_errors checks links, ages and flags only; v1 meets the minimums today. Belongs with 8.11's content gates; listed in deferred-work.md.
@@ -69,7 +62,7 @@ deferred:
 | Dropped, eligibility | activity placed, its flag cleared before continue | dropped `not_available`, no money, no record | — |
 | Wellbeing | WE 26 a/b (prepared stress 30, social 55) | month 20/68 → 74; b 23/70 → 73; usual 25/55 carry | — |
 | Tile | open month with A-003 (−5 stress) planned | stress shown −5 lower, `usual_text` «Vanligvis n» | — |
-| Invitation draw | 2 eligible invitations, no bank | both arrive; neither again that game year | — |
+| Invitation draw | 2 eligible invitations, no bank | the month draws a count 0-2 (stored, AD-6) and that many arrive; neither again that game year (changed 2026-12-11, review of #389: was «both arrive»; PRD FR-55 «0-2 a month are drawn» goes before the spec) | — |
 | Place invited | invitation arrived this month | `place_activity` succeeds; next month refused | 422 `invalid_option` |
 | Month 60 drop | month 60, unpayable planned; continue | life completed; `plan.dropped` lists it | — |
 

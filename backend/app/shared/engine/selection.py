@@ -56,7 +56,9 @@ Story 6.2 adds invitations (FR-55, kind `invitation`, a drawn message that names
 invitation activity). An invitation is eligible only when it hasn't arrived in the same
 game year (`ledger.year_of`), so it comes at most once a year, and config's
 `invitations_per_month` caps them inside the month's cap, after the bank's and before
-info. The `work` slice reads which invitations arrived in the open month: an invitation
+info, and the month's count is drawn first from 0 up to that cap (`invitation_count_key`,
+review of #389: FR-55 «0-2 a month are drawn»), only in a month with an eligible one. The
+`work` slice reads which invitations arrived in the open month: an invitation
 activity can be placed only then.
 """
 
@@ -68,7 +70,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import DrawnArrival, Event, Message, OfferArrival
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import message_slot_key, selection_key
+from app.shared.engine.draws import invitation_count_key, message_slot_key, selection_key
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.follow_ups import (
     FollowUpCandidate,
@@ -309,6 +311,19 @@ def _draw_slot[S: BaseModel](
     return state, ordered[index]
 
 
+def _invitation_count[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tuple[S, int]:
+    """How many invitations `month` may get: drawn from 0 to `invitations_per_month`
+    (FR-55 «0-2 a month are drawn»), stored like every draw (AD-6), so they spread over
+    the year instead of filling the cap until the year's pool runs out (review of #389)."""
+    most = ctx.config.figures.invitations_per_month.value
+    state, count = ctx.draws.draw(state, month, invitation_count_key(), most + 1)
+    if not 0 <= count <= most:
+        raise SelectionError(
+            f"month {month}'s stored invitation count {count} is outside 0..{most}"
+        )
+    return state, count
+
+
 def select_messages[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
@@ -339,6 +354,9 @@ def select_messages[S: BaseModel](
             room = min(room, figures.info_messages_per_month.value)
         elif category == INVITATION:
             room = min(room, figures.invitations_per_month.value)
+            if room > 0 and any(c.drawn for c in by_category[category]):
+                state, count = _invitation_count(state, ctx, month)
+                room = min(room, count)
         triggered = [c for c in by_category[category] if not c.drawn]
         drawn = [c for c in by_category[category] if c.drawn]
         taken = triggered[: max(room, 0)]

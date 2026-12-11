@@ -58,6 +58,13 @@ def selection_key(kind: str) -> str:
     return f"selection:{kind}"
 
 
+def invitation_count_key() -> str:
+    """The selection step's draw of how many invitations the month may get, 0 up to
+    config's `invitations_per_month` (FR-55 «0-2 a month are drawn»; review of #389).
+    Drawn only in a month with an eligible drawn invitation."""
+    return "selection:invitations"
+
+
 def message_slot_key(slot: int) -> str:
     """The selection step's draw of the message in the month's `slot` (0 first, in fill
     order) among the eligible drawn messages of its category not drawn yet, sorted by
