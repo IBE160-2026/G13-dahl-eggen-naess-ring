@@ -297,6 +297,10 @@ describe("Hub, the wage and spending chips and the job sticker (Story 6.3)", () 
       next_text: null,
       sticker: "Jobb 10 t i uka",
       summer: null,
+      hours: null,
+      extra_shifts: null,
+      employer_offers: [],
+      dot: false,
     };
     showHub(HUB_VIEW.hub!, job);
     const links = within(screen.getByTestId("scene-stickers")).getAllByRole("link");

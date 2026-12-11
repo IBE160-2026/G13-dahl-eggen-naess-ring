@@ -22,12 +22,18 @@ from pydantic import BaseModel
 
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
-from app.features.work.engine.section import Job, WageRecord, WorkSection
+from app.features.work.engine.section import (
+    ExtraShifts,
+    Job,
+    WageRecord,
+    WorkOffer,
+    WorkSection,
+)
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
-from app.shared.engine.content_model import ContentSet
+from app.shared.engine.content_model import ContentSet, EffectRef
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.facts import DERIVED_FLAGS, merged_facts
@@ -181,6 +187,14 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         {"type": "remove_activity", "slot": 1, "plan_version": 1},
     ),
     "repeat_plan": ([LOOK, PC, PLACE_CAFE], {"type": "repeat_plan", "plan_version": 0}),
+    # Story 6.6: asking for more hours with the part-time job taken; answering a prepared
+    # hours offer; ending prepared extra shifts (they start next month, so they go).
+    "ask_hours": ([LOOK, PC, TAKE_PART_TIME], {"type": "ask_hours", "direction": "more"}),
+    "answer_work_offer": (
+        [LOOK, PC, TAKE_PART_TIME],
+        {"type": "answer_work_offer", "offer": "hours", "answer": "yes"},
+    ),
+    "end_extra_shifts": ([LOOK, PC, TAKE_PART_TIME], {"type": "end_extra_shifts"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -192,7 +206,33 @@ PREPARED_BEFORE = {"stop_cost": "E-001"}
 PREPARED_MONTH = {"stop_cost": 2, "take_option": 13, "repeat_plan": 2}
 # The open month moved on before the earlier actions: the part-time job opens in month 3
 # (FR-18, Story 6.3).
-PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3}
+PREPARED_MONTH_BEFORE = {
+    "take_job": 3,
+    "quit_job": 3,
+    "ask_hours": 3,
+    "answer_work_offer": 3,
+    "end_extra_shifts": 3,
+}
+
+
+def _with_work(state: BaseModel, **update: Any) -> BaseModel:
+    return with_section(state, section(state, WorkSection).model_copy(update=update))
+
+
+# The work a member needs after the earlier actions (Story 6.6): month 3's hours offer, or
+# extra shifts from month 4.
+HOURS_OFFER = WorkOffer(
+    month=3,
+    kind="hours",
+    direction="more",
+    weekly_hours=Decimal(12),
+    extra_hours=Decimal(2),
+)
+SHIFTS = ExtraShifts(start_month=4, end_month=6, hours=Decimal(2), offered_month=3)
+PREPARED_WORK = {
+    "answer_work_offer": {"offers": (HOURS_OFFER,)},
+    "end_extra_shifts": {"extra_shifts": (SHIFTS,)},
+}
 # The content a member needs beyond the fixtures': an open option to take (Story 5.4).
 MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
 PREPARED_CONTENT = {
@@ -236,6 +276,8 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             core = section(state, GameCore)
             month = PREPARED_MONTH[registration.type]
             state = with_section(state, core.model_copy(update={"current_month": month}))
+        if registration.type in PREPARED_WORK:
+            state = _with_work(state, **PREPARED_WORK[registration.type])
         action = registration.model.model_validate(member)
         ctx = KernelContext(
             content=content.libraries["v1"],
@@ -252,7 +294,9 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
 
 def test_every_effect_handler_writes_only_its_owners_section() -> None:
     """Every effect of the fixtures' regular events, one after another, on a state past
-    the gift: each kind's `apply` writes only its owner's section (AD-21)."""
+    the gift: each kind's `apply` writes only its owner's section (AD-21). Story 6.6's
+    `extra_shifts` is in no fixture event (Epic 8's content uses it): it runs last, with a
+    part-time job held."""
     kernel = build_kernel()
     content = content_set()
     library = content.libraries["v1"]
@@ -266,6 +310,11 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         for option in event.options
         for ref in option.effects
     ]
+    refs.append(EffectRef(kind="extra_shifts"))
+    state = _with_work(
+        state,
+        jobs=(Job(option="part_time_job", weekly_hours=Decimal(10), start_month=1, choice_seq=1),),
+    )
     assert {ref.kind for ref in refs} == {h.kind for h in kernel.effect_handlers}
     ctx = KernelContext(
         content=library,

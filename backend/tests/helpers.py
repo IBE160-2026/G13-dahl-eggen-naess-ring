@@ -267,6 +267,21 @@ def take_job_body(
     return body
 
 
+def work_body(
+    playthrough_id: str, action: dict[str, Any], month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A request for one of Story 6.6's work actions (`ask_hours`, `answer_work_offer`,
+    `end_extra_shifts`), all from next month."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": action,
+    }
+    body.update(overrides)
+    return body
+
+
 def quit_job_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
     """A `quit_job` request (Story 6.3): the job held ends this month."""
     body: dict[str, Any] = {

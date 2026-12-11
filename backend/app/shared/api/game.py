@@ -102,7 +102,10 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "(ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: "
             "there is no BSU to withdraw; `cost_not_running`: no running everyday cost has "
             "that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job "
-            "is already held; `no_job`: there is no job to quit.",
+            "is already held; `no_job`: there is no job to quit or ask for hours in; "
+            "`request_pending`: an hours request or offer is already open; "
+            "`offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra "
+            "shifts to end.",
         },
         422: {
             "model": error_type,

@@ -51,6 +51,7 @@ from tests.helpers import (
     take_job_body,
     take_option_body,
     transfer_body,
+    work_body,
 )
 
 ACTIONS = "/api/game/actions"
@@ -1717,6 +1718,55 @@ def _valid_repeat_plan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(february["playthrough_id"], action, 2)
 
 
+ASK_MORE = {"type": "ask_hours", "direction": "more"}
+ANSWER_YES = {"type": "answer_work_offer", "offer": "hours", "answer": "yes"}
+END_SHIFTS = {"type": "end_extra_shifts"}
+
+
+def _store_work(sql: SqlRunner, state: dict[str, Any], key: str, items: list[Any]) -> None:
+    """Story 6.6: the `work` section's `key` (`offers`, `extra_shifts`) stored as given."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, ARRAY['work', :key], "
+        "CAST(:items AS jsonb)) WHERE id = :id",
+        key=key,
+        items=json.dumps(items),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+
+
+# Month 3's open hours offer, and extra shifts from month 4 (Story 6.6), as stored.
+HOURS_OFFER = {
+    "month": 3,
+    "kind": "hours",
+    "direction": "more",
+    "weekly_hours": "12",
+    "extra_hours": "2",
+}
+EXTRA_SHIFTS = {"start_month": 4, "end_month": 6, "hours": "2", "offered_month": 3}
+
+
+def _taken_in_march(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    taken: dict[str, Any] = client.post(ACTIONS, json=_valid_take_job(client, sql)).json()["state"]
+    return taken
+
+
+def _valid_ask_hours(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    taken = _taken_in_march(client, sql)
+    return work_body(taken["playthrough_id"], ASK_MORE, 3)
+
+
+def _valid_answer_work_offer(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    taken = _taken_in_march(client, sql)
+    _store_work(sql, taken, "offers", [HOURS_OFFER])
+    return work_body(taken["playthrough_id"], ANSWER_YES, 3)
+
+
+def _valid_end_extra_shifts(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    taken = _taken_in_march(client, sql)
+    _store_work(sql, taken, "extra_shifts", [EXTRA_SHIFTS])
+    return work_body(taken["playthrough_id"], END_SHIFTS, 3)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -1735,6 +1785,9 @@ VALID_ACTIONS = {
     "place_activity": _valid_place_activity,
     "remove_activity": _valid_remove_activity,
     "repeat_plan": _valid_repeat_plan,
+    "ask_hours": _valid_ask_hours,
+    "answer_work_offer": _valid_answer_work_offer,
+    "end_extra_shifts": _valid_end_extra_shifts,
 }
 
 
@@ -2587,6 +2640,56 @@ def test_quit_then_quit_again_is_no_job(
     before = game_rows(sql, gifting["account"]["email"])
     assert_game_refusal(_quit(client, quit), 409, ErrorCode.no_job, quit)
     assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def _work_action(client: TestClient, state: dict[str, Any], action: dict[str, Any]) -> Any:
+    body = work_body(state["playthrough_id"], action, state["calendar"]["month"])
+    return client.post(ACTIONS, json=body)
+
+
+def test_asking_for_hours_refuses_no_job_then_a_second_request_over_http(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """Story 6.6: `no_job` with no job, then the request and its pending line, then
+    `request_pending` (409) for a second one; nothing is written by a refusal."""
+    state = _in_march(client, gifting)
+    assert_game_refusal(_work_action(client, state, ASK_MORE), 409, ErrorCode.no_job, state)
+    taken = _take(client, state).json()["state"]
+    response = _work_action(client, taken, ASK_MORE)
+    assert response.status_code == 200, response.text
+    asked = response.json()["state"]
+    assert asked["job"]["hours"]["pending_text"] == (
+        "Du har spurt om flere timer. Sjefen svarer i april."
+    )
+    before = game_rows(sql, gifting["account"]["email"])
+    refused = {"type": "ask_hours", "direction": "fewer"}
+    assert_game_refusal(_work_action(client, asked, refused), 409, ErrorCode.request_pending, asked)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_answering_and_ending_refuse_what_isnt_open_over_http(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """Story 6.6: `offer_not_open` with no offer this month, `no_extra_shifts` with none
+    running (both 409); a stored offer is answered, and its answer stored."""
+    taken = _take(client, _in_march(client, gifting)).json()["state"]
+    before = game_rows(sql, gifting["account"]["email"])
+    assert_game_refusal(
+        _work_action(client, taken, ANSWER_YES), 409, ErrorCode.offer_not_open, taken
+    )
+    assert_game_refusal(
+        _work_action(client, taken, END_SHIFTS), 409, ErrorCode.no_extra_shifts, taken
+    )
+    assert game_rows(sql, gifting["account"]["email"]) == before
+    _store_work(sql, taken, "offers", [HOURS_OFFER])
+    response = _work_action(client, taken, ANSWER_YES)
+    assert response.status_code == 200, response.text
+    answered = response.json()["state"]
+    (card,) = answered["job"]["employer_offers"]
+    assert (card["status"], card["status_text"]) == ("accepted", "Du sa ja takk.")
+    assert answered["job"]["dot"] is False
+    (offer,) = _row(sql, taken["playthrough_id"]).state["work"]["offers"]
+    assert offer["answer"] == "yes"
 
 
 def test_a_job_before_it_opens_is_an_invalid_option(

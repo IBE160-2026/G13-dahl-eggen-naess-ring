@@ -29,6 +29,11 @@
 // payment, or the cut or cancel note), and a job held doesn't block it. With the cap full the
 // card shows locked with the engine's reason.
 //
+// Story 6.6: an employer offer's thread (`row.kind` `offer` with no option: the answer to an
+// hours request or the extra shifts) shows the job view's card for it, found in
+// `job.employer_offers` by the row's key (`message_key`), with «Ja takk» / «Nei takk» while
+// it is open and its status line after (answered, expired, or a no's reason).
+//
 // Story 6.2: an invitation's thread (`row.kind` `invitation`) is answered by its activity,
 // found in the plan's list by `row.activity` while the invitation's month is open
 // (`InvitationAnswer`): «Legg i planen» places it on the first free evening, «Nei takk» goes
@@ -40,6 +45,7 @@ import { Inbox } from "@/features/phone/Inbox";
 import { Thread } from "@/features/phone/Thread";
 import { InvitationAnswer } from "@/features/work/InvitationAnswer";
 import { JobOffer } from "@/features/work/JobOffer";
+import { WorkOfferCard } from "@/features/work/WorkOfferCard";
 import type { PlayerView } from "@/shared/api/client";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, MESSAGE_NOT_FOUND_TITLE, MESSAGES_TITLE } from "@/shared/api/messages";
@@ -104,6 +110,20 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
           onPlaced={() => answerLine.current?.focus()}
         />
       );
+    }
+    if (row?.kind === "offer" && !row.option && view.job) {
+      const work = view.job.employer_offers.find((o) => o.message_key === row.key);
+      if (work) {
+        return (
+          <WorkOfferCard
+            view={view}
+            offer={work}
+            pendingAction={pendingAction}
+            offline={offline}
+            headingId="thread-work-offer"
+          />
+        );
+      }
     }
     const option = row?.option?.option;
     if (!row || !option || !JOB_OPTIONS.has(option) || !view.job) return undefined;

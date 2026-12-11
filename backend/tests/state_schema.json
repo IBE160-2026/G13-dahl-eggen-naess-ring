@@ -402,6 +402,47 @@
         "title": "EndingRecord",
         "type": "object"
       },
+      "ExtraShifts": {
+        "description": "Extra shifts the player took (FR-47, Story 6.6): `hours` a week on top of the job's\nsetting from `start_month` through `end_month`, from the offer (or the event) of\n`offered_month`. Ended from the job view, or by a quit or a replacement, they stop after\nthat month (`end_month` set to it, `ended`).",
+        "properties": {
+          "end_month": {
+            "title": "End Month",
+            "type": "integer"
+          },
+          "ended": {
+            "default": false,
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "offered_month": {
+            "title": "Offered Month",
+            "type": "integer"
+          },
+          "start_month": {
+            "title": "Start Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_month",
+          "end_month",
+          "hours",
+          "offered_month"
+        ],
+        "title": "ExtraShifts",
+        "type": "object"
+      },
       "FollowUpsSection": {
         "description": "The kernel section `follow_ups` (Story 5.5): every follow-up scheduled, in the\norder it was scheduled, with its status.",
         "properties": {
@@ -575,6 +616,60 @@
         "title": "GoalsSection",
         "type": "object"
       },
+      "HoursChange": {
+        "description": "A change of a job's weekly hours (FR-47, Story 6.6): the hours offer the player said\nyes to sets `weekly_hours` from `from_month` (the month after the answer).",
+        "properties": {
+          "from_month": {
+            "title": "From Month",
+            "type": "integer"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weekly Hours"
+          }
+        },
+        "required": [
+          "from_month",
+          "weekly_hours"
+        ],
+        "title": "HoursChange",
+        "type": "object"
+      },
+      "HoursRequest": {
+        "description": "The player asked for more or fewer hours in `month` (FR-47, Story 6.6); the employer\nanswers next month. A quit or a replacement in `month` cancels it: no answer comes.",
+        "properties": {
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "direction": {
+            "enum": [
+              "more",
+              "fewer"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "direction"
+        ],
+        "title": "HoursRequest",
+        "type": "object"
+      },
       "InterestRecord": {
         "description": "What the savings interest step did when `month` opened: the savings balance it\nran on (`basis`), the yearly rate it used (`rate`) and the interest it credited\n(rule 2), 0 kr included. The interest sheet reads the rate from here, so a config\nrate changed mid-month can't make its lines disagree; a record written before the\nrate was kept has none, and the sheet falls back to the config's.",
         "properties": {
@@ -632,6 +727,14 @@
             ],
             "default": null,
             "title": "End Month"
+          },
+          "hours_changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/HoursChange"
+            },
+            "title": "Hours Changes",
+            "type": "array"
           },
           "option": {
             "enum": [
@@ -1858,9 +1961,123 @@
         "title": "WellbeingSection",
         "type": "object"
       },
-      "WorkSection": {
-        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,\n6.1) loads with no upgrade step (AD-21).",
+      "WorkOffer": {
+        "description": "An offer from the employer that arrived in `month` (FR-47, FR-55, Story 6.6).\n\n`hours`: the answer to last month's request, applying from `month` + 1: the weekly\nhours it sets (`weekly_hours`) and the hours it really adds or removes (`extra_hours`),\nor a no (`outcome` `at_limit`/`at_floor`, with the hours as they stand and 0).\n`extra_shifts`: the drawn extra shifts, `extra_hours` a week for `months` months from\n`month` + 1, `weekly_hours` being the weekly hours with them.\n\nIt is open only in `month`, unanswered and not lapsed; the answer is stored, a no too\n(FR-56). A quit or a replacement lapses it at once.",
         "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Answer"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "more",
+                  "fewer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Direction"
+          },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Extra Hours"
+          },
+          "kind": {
+            "enum": [
+              "hours",
+              "extra_shifts"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lapsed": {
+            "default": false,
+            "title": "Lapsed",
+            "type": "boolean"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Months"
+          },
+          "outcome": {
+            "default": "offer",
+            "enum": [
+              "offer",
+              "at_limit",
+              "at_floor"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weekly Hours"
+          }
+        },
+        "required": [
+          "month",
+          "kind",
+          "weekly_hours",
+          "extra_hours"
+        ],
+        "title": "WorkOffer",
+        "type": "object"
+      },
+      "WorkSection": {
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Story 6.6 adds the hours requests, the employer's offers and the extra shifts\ntaken, each oldest first. Every field has a default, so a document from before Story\n6.3 (or 6.5, 6.4, 6.1, 6.6) loads with no upgrade step (AD-21).",
+        "properties": {
+          "extra_shifts": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ExtraShifts"
+            },
+            "title": "Extra Shifts",
+            "type": "array"
+          },
           "jobs": {
             "default": [],
             "items": {
@@ -1869,12 +2086,28 @@
             "title": "Jobs",
             "type": "array"
           },
+          "offers": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/WorkOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
           "plans": {
             "default": [],
             "items": {
               "$ref": "#/$defs/MonthPlan"
             },
             "title": "Plans",
+            "type": "array"
+          },
+          "requests": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/HoursRequest"
+            },
+            "title": "Requests",
             "type": "array"
           },
           "summer_jobs": {

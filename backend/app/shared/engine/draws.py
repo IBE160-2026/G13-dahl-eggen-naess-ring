@@ -100,6 +100,20 @@ def unexpected_general_key(slot: int) -> str:
     return f"unexpected:general:{slot}"
 
 
+def extra_shift_chance_key() -> str:
+    """The `work` slice's draw of whether the employer offers extra shifts in a game year
+    (Story 6.6, FR-55 «a chance per in-game year»), stored at the year's first month; the
+    draw stores 1 (offered) or 0."""
+    return "extra_shifts:chance"
+
+
+def extra_shift_month_key() -> str:
+    """The `work` slice's draw of the month of the year the employer's extra-shift offer
+    may come in (Story 6.6), among the year's twelve months, stored at the year's first
+    month; the draw stores the month itself."""
+    return "extra_shifts:month"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

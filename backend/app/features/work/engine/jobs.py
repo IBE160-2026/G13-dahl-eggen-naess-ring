@@ -28,9 +28,11 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   review after merge, 2026-12-10). This holds only for a part-time job that had started:
   the swap removing a part-time job that hadn't started removes its record too, so quitting
   the full-time job then leaves no job (review of #380; v1's offers never meet this, since
-  the part-time job opens in month 3 and the full-time job in 54). FR-47's pending hours
-  request, open hours offer and placed shifts are Stories 6.6 and 6.7's: the section holds
-  none of them yet.
+  the part-time job opens in month 3 and the full-time job in 54). Placed shifts are Story
+  6.7's.
+- Story 6.6: a quit or a replacement (`_ended`) winds down FR-47's hours (`offers.wind_down`):
+  this month's hours request is cancelled (no answer comes), an open offer lapses at once,
+  and extra shifts end after this month (or are removed when they hadn't started).
 """
 
 from typing import Literal, cast
@@ -38,6 +40,7 @@ from typing import Literal, cast
 from pydantic import BaseModel
 
 from app.features.work.engine.hours import within_limit
+from app.features.work.engine.offers import wind_down
 from app.features.work.engine.section import Job, WorkSection
 from app.features.work.engine.summer import apply_take_summer_job
 from app.shared.engine.actions import ActionModel
@@ -87,7 +90,8 @@ def can_take(work: WorkSection, option: JobOption) -> bool:
 def _ended[S: BaseModel](state: S, job: Job, month: int) -> S:
     """`state` with `job` ending at `month`. A job that hadn't started by then is removed
     with its choice record (it never ran, so it was never taken), and the job it replaced
-    this month is held again."""
+    this month is held again. The hours request, offers and extra shifts wind down."""
+    state = wind_down(state, month)
     work = work_section(state)
     if job.start_month <= month:
         jobs = tuple(

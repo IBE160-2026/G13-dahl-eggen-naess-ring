@@ -282,9 +282,13 @@ export function unreadMessages(view: PlayerView, session: PageSession | null): M
 }
 
 /** The tabs' dots (UX-DR40, Story 6.1): Plan while the open month has free evenings left
- *  and the plan can be changed (none on a life that is over). */
-export function tabDots(view: PlayerView): { Plan: boolean } {
-  return { Plan: (view.plan?.free ?? 0) > 0 && !view.plan?.locked_reason };
+ *  and the plan can be changed (none on a life that is over). Story 6.6: Jobb while an
+ *  hours answer or an extra-shift offer waits for its answer (the engine's `job.dot`). */
+export function tabDots(view: PlayerView): { Plan: boolean; Jobb: boolean } {
+  return {
+    Plan: (view.plan?.free ?? 0) > 0 && !view.plan?.locked_reason,
+    Jobb: view.job?.dot ?? false,
+  };
 }
 
 /** What the toast shows (UX-DR18): the first unread row in the view's order and how many

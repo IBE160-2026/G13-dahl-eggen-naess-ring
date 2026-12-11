@@ -500,7 +500,7 @@ def offer(option: str, *blocks_flags: str) -> dict[str, Any]:
 
 
 def _message(id: str, sender: str, text: str, arrival: dict[str, Any]) -> dict[str, Any]:
-    kind = "offer" if arrival["type"] == "offer" else "info"
+    kind = "offer" if arrival["type"] in ("offer", "employer") else "info"
     return {"id": id, "version": 1, "kind": kind, "sender": sender, "text": text} | {
         "arrival": arrival
     }
@@ -513,6 +513,15 @@ def offer_message(id: str, option: str, *blocks_flags: str, sender: str = "bank"
         _message(id, sender, f"Tilbud: {option}.", offer(option, *blocks_flags))
     )
 
+
+# The employer's offers (Story 6.6), test wording: id, answer, text.
+EMPLOYER_MESSAGES: tuple[tuple[str, str, str], ...] = (
+    ("M-060", "hours_more", "Du kan få {hours} mer fra {start}: {weekly} i uka."),
+    ("M-061", "hours_fewer", "Du kan få {hours} mindre fra {start}: {weekly} i uka."),
+    ("M-062", "hours_at_limit", "Du har {weekly} i uka, så mye du kan jobbe."),
+    ("M-063", "hours_at_floor", "Færre enn {weekly} i uka går ikke."),
+    ("M-064", "extra_shifts", "Vil du ta {hours} ekstra i uka i {months} fra {start}?"),
+)
 
 # The phone's messages, test wording. Story 5.1's three, with Story 5.2's arrivals: M-001
 # from family (drawn once), M-002 from Emma with the nickname and the month (drawn, may
@@ -541,6 +550,18 @@ MESSAGES: dict[str, dict[str, Any]] = {
         drawn(once=True, age={"from": "18y0m", "to": "19y11m"}),
     ),
 }
+
+
+def employer_messages() -> dict[str, Message]:
+    """The employer's offers (Story 6.6), as in v1: the answers to an hours request and the
+    extra shifts, with the parameters the `work` slice stores. Not in `library()`'s
+    messages (tests add messages with lower ids to them); a test adds these after."""
+    return {
+        id: Message.model_validate(
+            _message(id, "boss", text, {"type": "employer", "answer": answer})
+        )
+        for id, answer, text in EMPLOYER_MESSAGES
+    }
 
 
 def open_option(option: str, rule: str = "once", **extra: Any) -> dict[str, Any]:
@@ -955,6 +976,12 @@ WORK_VALUES: dict[str, Any] = {
     "minstefradrag_rate": "0.46",
     "minstefradrag_max": 95700,
     "personfradrag": 114540,
+    # Hours offers and extra shifts (Story 6.6).
+    "hours_offer_step": "2",
+    "hours_floor": "4",
+    "extra_shift_hours": "4",
+    "extra_shift_months": 3,
+    "extra_shift_chance": "0.5",
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",
@@ -1092,6 +1119,9 @@ def library(
                 "limit",
                 "tax",
                 "hours",
+                "weekly",
+                "start",
+                "months",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

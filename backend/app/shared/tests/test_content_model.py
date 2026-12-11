@@ -346,6 +346,11 @@ def test_valid_figures_load() -> None:
         ({"weekly_hours_limit": 169}, "weekly hour limits"),
         ({"evening_free_time_divisor": 0}, "evening_free_time_divisor must be 1 or more"),
         ({"evenings_max": 0}, "evenings_max must be 1 or more"),
+        # Story 6.6: the employer's offers.
+        ({"hours_offer_step": "0"}, "hours_offer_step must be above 0"),
+        ({"hours_floor": "10.5"}, "hours_floor can't be above a job's weekly hours"),
+        ({"extra_shift_months": 0}, "extra_shift_months must be 1 or more"),
+        ({"extra_shift_chance": "1.5"}, "extra_shift_chance must be a share from 0 to 1"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:
@@ -456,6 +461,11 @@ def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
     [
         ("info", offer("credit_card"), "kind offer and arrival offer go together"),
         ("offer", drawn(once=True), "kind offer and arrival offer go together"),
+        (
+            "info",
+            {"type": "employer", "answer": "hours_more"},
+            "kind offer and arrival offer go together",
+        ),
         ("offer", offer("hoverboard"), "option"),
         ("offer", offer("credit_card", "has_card", "has_card"), "listed twice"),
         ("offer", offer("credit_card") | {"requires_flags": ["x"]}, "requires_flags"),

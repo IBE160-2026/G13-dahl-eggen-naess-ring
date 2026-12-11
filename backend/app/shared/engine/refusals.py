@@ -47,8 +47,16 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         # Taking a job (Story 6.3) while one is held, unless the full-time job replaces a
         # part-time one (409).
         "job_held": "turn",
-        # Quitting with no job held (409).
+        # Quitting with no job held (409); Story 6.6: asking for hours with none held.
         "no_job": "turn",
+        # Story 6.6 (FR-47): asking for hours while a request waits for its answer or an
+        # hours offer is open (409).
+        "request_pending": "turn",
+        # Answering an employer offer that isn't open: none of that kind arrived this month,
+        # it was answered, it lapsed, or it is a no (409).
+        "offer_not_open": "turn",
+        # Ending extra shifts when none run after this month, or they are already ended (409).
+        "no_extra_shifts": "turn",
     }
 )
 

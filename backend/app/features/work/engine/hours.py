@@ -14,11 +14,16 @@
   only through rule 2's function. The rate is config `hourly_wage_rates`' row for the
   player's age in whole years that month (`age_in_months(M) // 12`). 10 h at 18 pays
   8 452 kr, 37.5 h 31 694 kr and 40 h 33 742 kr.
+- Story 6.6: the weekly hours in a month (`weekly_in`) are the job's setting there (its
+  last hours change, else the hours it was taken with) plus the extra shifts running in
+  the month, never above the weekly limit (rule 10). The income step, the summer job's
+  room, the sticker and the previews read them.
 """
 
 from decimal import Decimal
 from fractions import Fraction
 
+from app.features.work.engine.section import Job, WorkSection
 from app.shared.engine.content_model import GRUNNSKOLE_LAST, ConfigVersion
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import age_in_months
@@ -92,3 +97,24 @@ def weekly_paid_hours(paid: Decimal) -> Fraction:
 def month_hours(paid: Decimal) -> Fraction:
     """Paid twelfths as the month's hours, exact: paid / 12."""
     return Fraction(paid) / MONTHS_PER_YEAR
+
+
+def extra_in(work: WorkSection, month: int) -> Decimal:
+    """The hours a week of the extra shifts running in `month` (Story 6.6)."""
+    return sum((shifts.hours for shifts in work.extra_shifts if shifts.runs_in(month)), Decimal(0))
+
+
+def weekly_in(work: WorkSection, job: Job | None, month: int, config: ConfigVersion) -> Decimal:
+    """The weekly hours `job` works in `month` (Story 6.6): its setting there plus the
+    extra shifts running then, at most the weekly limit; 0 when it doesn't run then."""
+    if job is None or not job.runs_in(month):
+        return Decimal(0)
+    weekly = job.setting_in(month) + extra_in(work, month)
+    return min(weekly, Decimal(weekly_limit(month, config)))
+
+
+def format_hours(hours: Decimal | Fraction) -> str:
+    """Hours with at most one decimal and a decimal comma: «10», «37,5», «43,3»."""
+    tenths = round_half_up(Fraction(hours) * 10)
+    whole, part = divmod(tenths, 10)
+    return f"{whole}" if part == 0 else f"{whole},{part}"

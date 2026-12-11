@@ -21,10 +21,21 @@
 // why it was cut or cancelled). Its offer is one of «Ledige jobber»; after a take focus
 // goes to the summer card. When the next job opens is said whenever the engine says it,
 // also beside the summer offer.
+//
+// Story 6.6 (FR-47, FR-56, UX-DR19): under «Si opp jobben» the job held has «Spør om flere
+// timer» and «Spør om færre timer» (`ask_hours`), locked with the engine's reason («Svar på
+// tilbudet først.», the turn lock, month 59's), or, once asked, the engine's pending line
+// («Du har spurt om flere timer. Sjefen svarer i mai.»), which takes focus. Extra shifts taken
+// show in the job card with their hours, «Slutter etter <måned>» and «Avslutt
+// ekstravaktene» (`end_extra_shifts`) with what next month is like without them; once ended
+// the button is locked, reads «Avsluttet» and keeps focus. The employer's offers follow
+// under «Fra sjefen», newest first (`WorkOfferCard`), each answered with «Ja takk» / «Nei
+// takk». The Jobb tab's dot is the engine's `job.dot`.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { JobOffer, PreviewLines } from "@/features/work/JobOffer";
+import { WorkOfferCard } from "@/features/work/WorkOfferCard";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import {
@@ -33,6 +44,8 @@ import {
   LOGGED_OUT_HREF,
   SAVING_MESSAGE,
   STILL_TRYING_MESSAGE,
+  EXTRA_SHIFTS_ENDED_MESSAGE,
+  hoursAskedMessage,
 } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
@@ -50,6 +63,15 @@ export const QUIT_LABEL = "Si opp jobben";
 export const QUIT_PREVIEW_LEAD = "Uten jobben:";
 export const OFFERS_HEADING = "Ledige jobber";
 export const NO_JOB = "Du har ingen jobb.";
+export const ASK_MORE_LABEL = "Spør om flere timer";
+export const ASK_FEWER_LABEL = "Spør om færre timer";
+export const EXTRA_SHIFTS_LABEL = "Ekstravakter";
+export const END_EXTRA_LABEL = "Avslutt ekstravaktene";
+export const EXTRA_ENDED_LABEL = "Avsluttet";
+export const END_PREVIEW_LEAD = "Uten ekstravaktene:";
+export const EMPLOYER_HEADING = "Fra sjefen";
+
+type Direction = "more" | "fewer";
 
 type JobPart = NonNullable<PlayerView["job"]>;
 
@@ -69,7 +91,13 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
   const saving = pendingAction !== null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const quitting = pendingAction?.action.type === "quit_job";
+  const asking = pendingAction?.action.type === "ask_hours" ? pendingAction.action.direction : null;
+  const ending = pendingAction?.action.type === "end_extra_shifts";
+  const hoursLine = useRef<HTMLParagraphElement>(null);
+  const extraActions = useRef<HTMLDivElement>(null);
   const current = job.current;
+  const hours = job.hours;
+  const extra = job.extra_shifts;
 
   /** The job card's heading, or «Du har ingen jobb.» when a job quit before it started is gone. */
   function focusCurrent() {
@@ -91,6 +119,57 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
     if (outcome !== "sent") return;
     announce(JOB_QUIT_MESSAGE);
     requestAnimationFrame(focusCurrent);
+  }
+
+  async function ask(direction: Direction) {
+    if (saving || offline || !hours || hours.locked_reason || hours.pending_text) return;
+    const outcome = await sendAction({ type: "ask_hours", direction }, view);
+    if (outcome === "logged-out") {
+      router.replace(LOGGED_OUT_HREF);
+      return;
+    }
+    if (outcome !== "sent") return;
+    announce(hoursAskedMessage(direction));
+    requestAnimationFrame(() => (hoursLine.current ?? currentHeading.current)?.focus());
+  }
+
+  async function endExtra() {
+    if (saving || offline || !extra || extra.ended || extra.locked_reason) return;
+    const outcome = await sendAction({ type: "end_extra_shifts" }, view);
+    if (outcome === "logged-out") {
+      router.replace(LOGGED_OUT_HREF);
+      return;
+    }
+    if (outcome !== "sent") return;
+    announce(EXTRA_SHIFTS_ENDED_MESSAGE);
+    // The locked «Avsluttet» keeps focus; extra shifts that hadn't started are gone, so
+    // focus falls back to the job card.
+    requestAnimationFrame(() =>
+      (extraActions.current?.querySelector("button") ?? currentHeading.current)?.focus(),
+    );
+  }
+
+  function askButton(direction: Direction, label: string) {
+    if (!hours) return null;
+    if (hours.locked_reason) {
+      return (
+        <LockedButton variant="secondary" reason={hours.locked_reason}>
+          {label}
+        </LockedButton>
+      );
+    }
+    const mine = asking === direction;
+    return (
+      <Button
+        variant="secondary"
+        saving={mine}
+        locked={offline || (saving && !mine)}
+        aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+        onClick={() => void ask(direction)}
+      >
+        {mine ? SAVING_MESSAGE : label}
+      </Button>
+    );
   }
 
   return (
@@ -157,6 +236,54 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
               </div>
             )}
           </div>
+          {extra && (
+            <div className={styles.extra}>
+              <h3 className={styles.subheading}>{EXTRA_SHIFTS_LABEL}</h3>
+              <p className={styles.summerTerms}>{extra.text}</p>
+              <p className={styles.meta}>{extra.status_text}</p>
+              <div ref={extraActions} className={styles.quit}>
+                {extra.ended ? (
+                  <LockedButton variant="secondary" reason={extra.status_text}>
+                    {EXTRA_ENDED_LABEL}
+                  </LockedButton>
+                ) : extra.locked_reason ? (
+                  <LockedButton variant="secondary" reason={extra.locked_reason}>
+                    {END_EXTRA_LABEL}
+                  </LockedButton>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    saving={ending}
+                    locked={offline || (saving && !ending)}
+                    aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
+                    onClick={() => void endExtra()}
+                  >
+                    {ending ? SAVING_MESSAGE : END_EXTRA_LABEL}
+                  </Button>
+                )}
+                {extra.end_preview && (
+                  <div className={styles.quitPreview}>
+                    <p className={styles.meta}>{END_PREVIEW_LEAD}</p>
+                    <PreviewLines preview={extra.end_preview} />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {hours && (
+            <div className={styles.hours}>
+              {hours.pending_text ? (
+                <p ref={hoursLine} tabIndex={-1} className={styles.meta}>
+                  {hours.pending_text}
+                </p>
+              ) : (
+                <div className={styles.askRow}>
+                  {askButton("more", ASK_MORE_LABEL)}
+                  {askButton("fewer", ASK_FEWER_LABEL)}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       ) : (
         <p ref={noJobLine} tabIndex={-1} className={styles.none}>
@@ -174,6 +301,25 @@ export function Job({ view, job, pendingAction, offline, chrome }: JobProps) {
           </p>
           <p className={styles.summerTerms}>{job.summer.terms}</p>
           <p className={styles.meta}>{job.summer.status_text}</p>
+        </section>
+      )}
+
+      {job.employer_offers.length > 0 && (
+        <section className={styles.offers} aria-labelledby="job-employer">
+          <h2 id="job-employer" className={styles.heading}>
+            {EMPLOYER_HEADING}
+          </h2>
+          {job.employer_offers.map((offer) => (
+            <WorkOfferCard
+              key={`${offer.kind}-${offer.month}`}
+              view={view}
+              offer={offer}
+              pendingAction={pendingAction}
+              offline={offline}
+              headingId={`job-work-offer-${offer.kind}-${offer.month}`}
+              level={3}
+            />
+          ))}
         </section>
       )}
 

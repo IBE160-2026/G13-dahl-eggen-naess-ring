@@ -88,7 +88,14 @@ const CURRENT: NonNullable<JobPart["current"]> = {
 const TAKEN_VIEW: PlayerView = {
   ...APRIL_DONE_VIEW,
   state_version: APRIL_DONE_VIEW.state_version + 1,
-  job: { current: CURRENT, offers: [], next_text: null, sticker: null, summer: null },
+  job: {
+    ...APRIL_DONE_VIEW.job!,
+    current: CURRENT,
+    offers: [],
+    next_text: null,
+    sticker: null,
+    summer: null,
+  },
 };
 
 /** Story 6.4: the summer job's offer in its offer month, as the engine formats it. */
@@ -464,6 +471,253 @@ describe("/mobil/[id], a job offer's thread (Story 6.3)", () => {
     showThread(APRIL_DONE_VIEW);
     await user.click(await screen.findByRole("button", { name: "Ta jobben" }));
     const line = await screen.findByText("Du har tatt denne jobben.");
+    await waitFor(() => expect(line).toHaveFocus());
+  });
+});
+
+// Story 6.6: hours requests, the employer's offers and extra shifts (FR-47, FR-55, FR-56).
+const MONTH = APRIL_DONE_VIEW.calendar!.month;
+const PREVIEW = {
+  ...OFFER.preview,
+  left: 1200,
+  left_text: "1 200 kr igjen etter forbruk hver måned",
+};
+const HOURS_OFFER: JobPart["employer_offers"][number] = {
+  kind: "hours",
+  month: MONTH,
+  message_key: `m${MONTH}-3`,
+  title: "Flere timer",
+  terms: "12 t i uka fra mai · 2 t mer",
+  preview: PREVIEW,
+  summer_warning: null,
+  status: "open",
+  status_text: "Tilbudet gjelder bare i april.",
+  locked_reason: null,
+};
+const SHIFTS_OFFER: JobPart["employer_offers"][number] = {
+  ...HOURS_OFFER,
+  kind: "extra_shifts",
+  message_key: `m${MONTH}-4`,
+  title: "Ekstravakter",
+  terms: "4 t ekstra i uka i 3 måneder fra mai",
+};
+const HELD: JobPart = { ...TAKEN_VIEW.job!, hours: { pending_text: null, locked_reason: null } };
+const HELD_VIEW: PlayerView = { ...TAKEN_VIEW, job: HELD };
+const OFFER_VIEW: PlayerView = {
+  ...TAKEN_VIEW,
+  job: {
+    ...HELD,
+    hours: { pending_text: null, locked_reason: "Svar på tilbudet først." },
+    employer_offers: [HOURS_OFFER],
+    dot: true,
+  },
+};
+const answered = (status: "accepted" | "declined", text: string): PlayerView => ({
+  ...OFFER_VIEW,
+  state_version: OFFER_VIEW.state_version + 1,
+  job: {
+    ...OFFER_VIEW.job!,
+    hours: { pending_text: null, locked_reason: null },
+    employer_offers: [
+      { ...HOURS_OFFER, status, status_text: text, preview: null, locked_reason: null },
+    ],
+    dot: false,
+  },
+});
+const SHIFTS: NonNullable<JobPart["extra_shifts"]> = {
+  text: "4 t ekstra i uka fra mai",
+  status_text: "Slutter etter juli",
+  ended: false,
+  end_preview: PREVIEW,
+  locked_reason: null,
+};
+const sent = { result: { result_id: null, replayed: false } };
+
+describe("/jobb, hours and extra shifts (Story 6.6)", () => {
+  it("a job held has «Spør om flere timer» and «Spør om færre timer»", async () => {
+    await showJob(HELD_VIEW);
+    const card = screen.getByRole("region", { name: OFFER.workplace });
+    for (const name of ["Spør om flere timer", "Spør om færre timer"]) {
+      expect(within(card).getByRole("button", { name })).not.toHaveAttribute("aria-disabled");
+    }
+  });
+
+  it("asking sends ask_hours, announces it and focuses the pending line", async () => {
+    const user = userEvent.setup();
+    const pending = "Du har spurt om flere timer. Sjefen svarer i mai.";
+    const asked: PlayerView = {
+      ...HELD_VIEW,
+      state_version: HELD_VIEW.state_version + 1,
+      job: { ...HELD, hours: { pending_text: pending, locked_reason: null } },
+    };
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(asked, sent) });
+    await showJob(HELD_VIEW);
+    await user.click(screen.getByRole("button", { name: "Spør om flere timer" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "ask_hours", direction: "more" });
+    const line = await screen.findByText(pending);
+    await waitFor(() => expect(line).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith(
+      "Du har spurt om flere timer. Sjefen svarer neste måned.",
+    );
+    expect(screen.queryByRole("button", { name: "Spør om færre timer" })).toBeNull();
+  });
+
+  it("a request_pending refusal is the chrome line", async () => {
+    const user = userEvent.setup();
+    const message = "Du har allerede spurt om timer. Vent på svaret, eller svar på tilbudet.";
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 409,
+      error: { code: "request_pending", message, state: HELD_VIEW } as never,
+    });
+    await showJob(HELD_VIEW);
+    await user.click(screen.getByRole("button", { name: "Spør om færre timer" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it("an open offer locks asking, shows its card under «Fra sjefen» and dots the Jobb tab", async () => {
+    await showJob(OFFER_VIEW);
+    for (const button of screen.getAllByRole("button", { name: /Spør om/ })) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAccessibleDescription("Svar på tilbudet først.");
+    }
+    const section = screen.getByRole("region", { name: "Fra sjefen" });
+    const card = within(section).getByRole("region", { name: "Flere timer" });
+    expect(card).toHaveTextContent(plain(HOURS_OFFER.terms));
+    expect(card).toHaveTextContent(plain(`${PREVIEW.left_text}. ${PREVIEW.evenings_text}.`));
+    expect(card).toHaveTextContent("Tilbudet gjelder bare i april.");
+    expect(within(card).getByRole("button", { name: "Ja takk" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Nei takk" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Jobb, noe nytt" }).length).toBeGreaterThan(0);
+  });
+
+  it("«Ja takk» sends answer_work_offer, announces and focuses the status line", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(answered("accepted", "Du sa ja takk."), sent),
+    });
+    await showJob(OFFER_VIEW);
+    await user.click(screen.getByRole("button", { name: "Ja takk" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "answer_work_offer",
+      offer: "hours",
+      answer: "yes",
+    });
+    const line = await screen.findByText("Du sa ja takk.");
+    await waitFor(() => expect(line).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Du sa ja takk.");
+    expect(screen.queryByRole("button", { name: "Ja takk" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Jobb, noe nytt" })).toBeNull();
+  });
+
+  it("«Nei takk» sends the no", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(answered("declined", "Du sa nei takk."), sent),
+    });
+    await showJob(OFFER_VIEW);
+    await user.click(screen.getByRole("button", { name: "Nei takk" }));
+    expect(postAction.mock.calls[0][0].action).toMatchObject({ answer: "no" });
+    expect(await screen.findByText("Du sa nei takk.")).toBeInTheDocument();
+  });
+
+  it("a summer-cut warning and the turn lock show on the offer", async () => {
+    const warning = "Sier du ja, kortes sommerjobben ned til 43 t av 173 t.";
+    const locked = { ...SHIFTS_OFFER, summer_warning: warning, locked_reason: "Vent litt." };
+    await showJob({ ...OFFER_VIEW, job: { ...OFFER_VIEW.job!, employer_offers: [locked] } });
+    const card = screen.getByRole("region", { name: "Ekstravakter" });
+    expect(card).toHaveTextContent(warning);
+    for (const name of ["Ja takk", "Nei takk"]) {
+      const button = within(card).getByRole("button", { name });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAccessibleDescription("Vent litt.");
+    }
+  });
+
+  it("an expired or refused offer shows only its status line", async () => {
+    const no = "Sjefen sa nei: du jobber allerede så mye du kan, 12 t.";
+    const refused = { ...HOURS_OFFER, status: "refused" as const, status_text: no, preview: null };
+    await showJob({ ...HELD_VIEW, job: { ...HELD, employer_offers: [refused] } });
+    const card = screen.getByRole("region", { name: "Flere timer" });
+    expect(card).toHaveTextContent(no);
+    expect(within(card).queryByRole("button")).toBeNull();
+  });
+
+  it("extra shifts show in the job card with «Avslutt ekstravaktene» and the preview", async () => {
+    await showJob({ ...HELD_VIEW, job: { ...HELD, extra_shifts: SHIFTS } });
+    const card = screen.getByRole("region", { name: OFFER.workplace });
+    expect(card).toHaveTextContent(plain(SHIFTS.text));
+    expect(card).toHaveTextContent("Slutter etter juli");
+    expect(card).toHaveTextContent("Uten ekstravaktene:");
+    expect(within(card).getByRole("button", { name: "Avslutt ekstravaktene" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
+  it("ending sends end_extra_shifts; «Avsluttet» is locked and keeps focus", async () => {
+    const user = userEvent.setup();
+    const ended: PlayerView = {
+      ...HELD_VIEW,
+      state_version: HELD_VIEW.state_version + 1,
+      job: {
+        ...HELD,
+        extra_shifts: {
+          ...SHIFTS,
+          status_text: "Slutter etter april",
+          ended: true,
+          end_preview: null,
+        },
+      },
+    };
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(ended, sent) });
+    await showJob({ ...HELD_VIEW, job: { ...HELD, extra_shifts: SHIFTS } });
+    await user.click(screen.getByRole("button", { name: "Avslutt ekstravaktene" }));
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "end_extra_shifts" });
+    const done = await screen.findByRole("button", { name: "Avsluttet" });
+    expect(done).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(done).toHaveFocus());
+    expect(announce).toHaveBeenCalledWith("Ekstravaktene er avsluttet.");
+  });
+
+  it("ending shifts that haven't started removes them and focuses the job card", async () => {
+    const user = userEvent.setup();
+    const gone: PlayerView = { ...HELD_VIEW, state_version: HELD_VIEW.state_version + 1 };
+    postAction.mockResolvedValue({ kind: "ok", data: envelope(gone, sent) });
+    await showJob({ ...HELD_VIEW, job: { ...HELD, extra_shifts: SHIFTS } });
+    await user.click(screen.getByRole("button", { name: "Avslutt ekstravaktene" }));
+    const heading = screen.getByRole("heading", { level: 2, name: OFFER.workplace });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.queryByRole("button", { name: "Avslutt ekstravaktene" })).toBeNull();
+  });
+});
+
+describe("/mobil/[id], an employer offer's thread (Story 6.6)", () => {
+  const ROW = { ...NEW_COPY, key: HOURS_OFFER.message_key!, kind: "offer" as const, option: null };
+
+  function showThread(view: PlayerView) {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(withNewRows(view, [ROW])) });
+    render(<PhoneStatus messageKey={ROW.key} />);
+  }
+
+  it("shows the job view's offer card with «Ja takk» / «Nei takk»", async () => {
+    showThread(OFFER_VIEW);
+    const card = await screen.findByRole("region", { name: "Flere timer" });
+    expect(card).toHaveTextContent(plain(HOURS_OFFER.terms));
+    expect(within(card).getByRole("button", { name: "Ja takk" })).toBeInTheDocument();
+  });
+
+  it("answering in the thread sends answer_work_offer and shows the answer", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withNewRows(answered("accepted", "Du sa ja takk."), [ROW]), sent),
+    });
+    showThread(OFFER_VIEW);
+    await user.click(await screen.findByRole("button", { name: "Ja takk" }));
+    expect(postAction.mock.calls[0][0].action).toMatchObject({ type: "answer_work_offer" });
+    const line = await screen.findByText("Du sa ja takk.");
     await waitFor(() => expect(line).toHaveFocus());
   });
 });

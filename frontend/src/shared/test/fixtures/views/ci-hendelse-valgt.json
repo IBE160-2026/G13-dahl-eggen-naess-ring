@@ -231,6 +231,10 @@
   },
   "job": {
     "current": null,
+    "dot": false,
+    "employer_offers": [],
+    "extra_shifts": null,
+    "hours": null,
     "next_text": null,
     "offers": [
       {

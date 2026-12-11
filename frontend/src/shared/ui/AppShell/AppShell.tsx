@@ -41,8 +41,9 @@ type AppShellProps = {
   pane?: ReactNode;
   /** A count on a tab, such as the Mobil tab's new messages; 0 shows none. */
   badges?: Partial<Record<TabLabel, number>>;
-  /** A bare dot on a tab, «noe nytt» (Story 6.1): Plan while free evenings are left. A
-   *  count wins over a dot. */
+  /** A bare dot on a tab, «noe nytt» (Story 6.1): Plan while free evenings are left, and
+   *  Jobb while an employer offer waits for its answer (Story 6.6). A count wins over a
+   *  dot. */
   dots?: Partial<Record<TabLabel, boolean>>;
 };
 
