@@ -236,9 +236,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
                     <span className={styles.slotText}>
                       <span className={styles.slotTitle}>{evening.title}</span>
                       {evening.meta && <span className={styles.meta}>{evening.meta}</span>}
-                      {evening.warning && (
-                        <span className={styles.warning}>{evening.warning}</span>
-                      )}
+                      {evening.warning && <span className={styles.warning}>{evening.warning}</span>}
                     </span>
                     <Button
                       variant="secondary"

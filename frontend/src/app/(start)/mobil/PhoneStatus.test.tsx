@@ -1,12 +1,13 @@
 // /mobil through the real game store (Story 5.1): the inbox under the event and result
 // gates, and the full-screen gates that send the player to /hjem. The client's calls are
-// mocked as in BankStatus.test.tsx.
+// mocked as in BankStatus.test.tsx. Story 6.2: an invitation's thread.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameApiResult, GameRequest } from "@/shared/api/client";
+import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import { optionTakenMessage } from "@/shared/api/messages";
 import {
+  APRIL_DONE_VIEW,
   COMPLETED_VIEW,
   EVENT_ENVELOPE,
   EVENT_RESULT_ENVELOPE,
@@ -112,5 +113,119 @@ describe("/mobil/[id], an offer's thread (Story 5.4)", () => {
     await waitFor(() =>
       expect(screen.getByText("Kjøpt.").closest("[tabindex='-1']")).toHaveFocus(),
     );
+  });
+});
+
+describe("/mobil/[id], an invitation's thread (Story 6.2)", () => {
+  const KINO = {
+    ...APRIL_DONE_VIEW.plan!.activities.find((a) => a.id === "A-005")!,
+    id: "A-008",
+    title: "Kino",
+    meta: "−143 kr · Sosialt +4 · Stress −2",
+    description: "En film på kino.",
+    invitation: "Invitasjon fra Ida",
+  };
+  const ROW = {
+    ...APRIL_DONE_VIEW.phone!.rows[0],
+    key: "m4-0",
+    kind: "invitation" as const,
+    sender_name: "Ida",
+    text: "Det kommer en ny film på kino denne måneden. Blir du med?",
+    activity: "A-008",
+  };
+
+  /** April with Ida's invitation in the inbox and Kino in the plan's list. */
+  function invited(month = 4, activity: Partial<typeof KINO> = {}): PlayerView {
+    const plan = APRIL_DONE_VIEW.plan!;
+    return {
+      ...APRIL_DONE_VIEW,
+      phone: {
+        ...APRIL_DONE_VIEW.phone!,
+        rows: [
+          { ...ROW, month, month_name: month === 4 ? "april" : "mars" },
+          ...APRIL_DONE_VIEW.phone!.rows,
+        ],
+      },
+      plan: {
+        ...plan,
+        activities: month === 4 ? [...plan.activities, { ...KINO, ...activity }] : plan.activities,
+      },
+    };
+  }
+
+  it("«Legg i planen» places it on the first free evening; then «Lagt i planen.» takes focus", async () => {
+    const user = userEvent.setup();
+    const before = invited();
+    const plan = before.plan!;
+    const after: PlayerView = {
+      ...before,
+      state_version: before.state_version + 1,
+      plan_version: before.plan_version + 1,
+      plan: {
+        ...plan,
+        evenings: plan.evenings.map((e) =>
+          e.slot === 1 ? { ...e, activity: "A-008", title: "Kino", meta: KINO.meta } : e,
+        ),
+        activities: plan.activities.map((a) => (a.id === "A-008" ? { ...a, placed: true } : a)),
+      },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(before) });
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(after, { result: { result_id: null, replayed: false } }),
+    });
+    render(<PhoneStatus messageKey="m4-0" />);
+    expect(await screen.findByRole("heading", { level: 2, name: "Kino" })).toBeInTheDocument();
+    expect(screen.getByText("Invitasjon fra Ida")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Legg i planen" }));
+    expect(postAction.mock.calls[0][0]).toMatchObject({
+      action: {
+        type: "place_activity",
+        activity: "A-008",
+        slot: null,
+        plan_version: before.plan_version,
+      },
+    });
+    const line = await screen.findByText("Lagt i planen.");
+    expect(screen.queryByRole("button", { name: "Legg i planen" })).toBeNull();
+    expect(announce).toHaveBeenCalledWith("Kino er lagt på Kveld 1.");
+    await waitFor(() => expect(line).toHaveFocus());
+  });
+
+  it("«Nei takk» goes back to the inbox and sends nothing", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(invited()) });
+    render(<PhoneStatus messageKey="m4-0" />);
+    const no = await screen.findByRole("link", { name: "Nei takk" });
+    expect(no).toHaveAttribute("href", "/mobil");
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("«Legg i planen» is locked with the plan's reason", async () => {
+    const full = "Alle de frie kveldene er fylt opp. Fjern en aktivitet først.";
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(invited(4, { locked_reason: full })),
+    });
+    render(<PhoneStatus messageKey="m4-0" />);
+    const place = await screen.findByRole("button", { name: "Legg i planen", description: full });
+    expect(place).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("an invitation that is already placed reads «Lagt i planen.»", async () => {
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(invited(4, { placed: true })),
+    });
+    render(<PhoneStatus messageKey="m4-0" />);
+    expect(await screen.findByText("Lagt i planen.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Legg i planen" })).toBeNull();
+  });
+
+  it("after its month the invitation says it was only for that month", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(invited(3)) });
+    render(<PhoneStatus messageKey="m4-0" />);
+    expect(await screen.findByText("Invitasjonen gjaldt bare i mars.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Legg i planen" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Nei takk" })).toBeNull();
   });
 });

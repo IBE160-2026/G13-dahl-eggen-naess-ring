@@ -40,6 +40,10 @@
 //
 // Story 6.3: while a job runs, a second sticker «Jobb 10 t i uka» links to /jobb (UX-DR9,
 // EXPERIENCE «Scene»).
+//
+// Story 6.2: under the sentence, a «Ble ikke noe av» note card for each planned activity
+// last month's end dropped (UX-DR15, the plan's `dropped`); the month summary lists the
+// evenings that happened («Kveldene i <måned>»).
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
@@ -47,6 +51,7 @@ import { Toast } from "@/features/phone/Toast";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import {
+  DROPPED_NOTES_LABEL,
   LOGGED_OUT_HREF,
   MESSAGES_TAB,
   newCountName,
@@ -60,6 +65,7 @@ import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
+import { NoteCards, droppedNotes } from "@/shared/ui/NoteCards/NoteCards";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Scene, type SceneSticker } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
@@ -158,6 +164,7 @@ export function Hub({
           {MONTH_HEADING}
         </h2>
         {hub.summary && <p>{hub.summary}</p>}
+        <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} />
         {hub.chips.length > 0 && (
           <div className={styles.chips}>
             {hub.chips.map((chip) => {

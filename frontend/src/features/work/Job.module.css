@@ -40,3 +40,10 @@
 .actions {
   margin-top: var(--space-3);
 }
+
+/* The invitation's two actions side by side, wrapping on a narrow phone (Story 6.2). */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

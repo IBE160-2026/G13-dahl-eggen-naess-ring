@@ -112,6 +112,11 @@
   font-size: 15px;
 }
 
+/* Month 60's «Ble ikke noe av» notes (Story 6.2). */
+.dropped {
+  margin-top: var(--space-4);
+}
+
 .actions {
   display: grid;
   margin-top: var(--space-6);

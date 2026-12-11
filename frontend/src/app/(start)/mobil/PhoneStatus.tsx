@@ -28,10 +28,17 @@
 // reads «Du har tatt sommerjobben.» followed by the summer card's status (its start, its
 // payment, or the cut or cancel note), and a job held doesn't block it. With the cap full the
 // card shows locked with the engine's reason.
+//
+// Story 6.2: an invitation's thread (`row.kind` `invitation`) is answered by its activity,
+// found in the plan's list by `row.activity` while the invitation's month is open
+// (`InvitationAnswer`): «Legg i planen» places it on the first free evening, «Nei takk» goes
+// back to the inbox and sends nothing, «Lagt i planen.» once it is placed, and «Invitasjonen
+// gjaldt bare i <måned>.» after its month.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Inbox } from "@/features/phone/Inbox";
 import { Thread } from "@/features/phone/Thread";
+import { InvitationAnswer } from "@/features/work/InvitationAnswer";
 import { JobOffer } from "@/features/work/JobOffer";
 import type { PlayerView } from "@/shared/api/client";
 import { loadGame, onLoggedOut, retryNow, useGame } from "@/shared/api/game";
@@ -77,8 +84,27 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
   const { envelope, session, pendingAction, offline, chrome } = useGame();
   const answerLine = useRef<HTMLParagraphElement>(null);
 
-  /** What answers a job offer's thread: its offer card, or a line saying why not. */
+  /** What answers a job offer's thread: its offer card, or a line saying why not; and an
+   *  invitation's: its activity from the plan's list (Story 6.2). */
   function answerFor(view: PlayerView, row: Row | null) {
+    if (row?.kind === "invitation" && row.activity) {
+      const current = row.month === view.calendar?.month;
+      const activity = current
+        ? (view.plan?.activities.find((a) => a.id === row.activity) ?? null)
+        : null;
+      return (
+        <InvitationAnswer
+          ref={answerLine}
+          view={view}
+          activity={activity}
+          monthName={row.month_name}
+          current={current}
+          pendingAction={pendingAction}
+          offline={offline}
+          onPlaced={() => answerLine.current?.focus()}
+        />
+      );
+    }
     const option = row?.option?.option;
     if (!row || !option || !JOB_OPTIONS.has(option) || !view.job) return undefined;
     const summer = option === SUMMER_JOB;

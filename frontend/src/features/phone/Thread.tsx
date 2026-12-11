@@ -47,7 +47,8 @@ type ThreadProps = {
   view: PlayerView;
   saving: boolean;
   offline: boolean;
-  /** What answers a job's offer, in place of the option card (Story 6.3). */
+  /** What answers a job's offer or an invitation, in place of the option card (Stories 6.3
+   *  and 6.2). */
   answer?: ReactNode;
 };
 

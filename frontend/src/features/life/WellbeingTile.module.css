@@ -127,6 +127,14 @@
   background: var(--color-hairline-soft);
 }
 
+/* «Vanligvis 50» under a bar the plan moved (Story 6.2, UX-DR13). */
+.usual {
+  grid-column: 1 / -1;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .fill {
   display: block;
   height: 100%;

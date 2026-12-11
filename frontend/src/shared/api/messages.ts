@@ -136,5 +136,17 @@ export function repeatedMessage(
   return `${lead} ${summary}. ${rest}.`;
 }
 
+/** The name of the list of «Ble ikke noe av» notes on Hjem and the ending (Story 6.2). */
+export const DROPPED_NOTES_LABEL = "Aktiviteter som ikke ble noe av";
+/** An invitation's two actions in its thread, and the line once it is placed (Story 6.2,
+ *  UX-DR17). «Nei takk» only goes back to the inbox. */
+export const INVITATION_PLACE = "Legg i planen";
+export const INVITATION_DECLINE = "Nei takk";
+export const INVITATION_PLACED = "Lagt i planen.";
+/** An invitation after its month: «Invitasjonen gjaldt bare i mars.» */
+export function invitationOverText(month: string): string {
+  return `Invitasjonen gjaldt bare i ${month}.`;
+}
+
 /** The name of the list of last month's activities a repeat couldn't place. */
 export const NOT_PLACED_LABEL = "Kom ikke med";
