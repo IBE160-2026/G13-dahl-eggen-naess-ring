@@ -487,6 +487,24 @@ export interface components {
             type: "end_early";
         };
         /**
+         * EndingChoice
+         * @description One of the choices that mattered most (surface 25, Story 4.5).
+         */
+        EndingChoice: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+            /** Line */
+            line: string;
+            /** Tip */
+            tip: string | null;
+        };
+        /**
          * EndingFact
          * @description One row of the ending's facts card (Story 4.4).
          */
@@ -529,6 +547,10 @@ export interface components {
             facts: components["schemas"]["EndingFact"][];
             /** Note */
             note: string | null;
+            /** Choices Heading */
+            choices_heading: string;
+            /** Choices */
+            choices: components["schemas"]["EndingChoice"][];
         };
         /**
          * EntryView

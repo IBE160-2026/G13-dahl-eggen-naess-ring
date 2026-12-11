@@ -1,0 +1,8 @@
+# Surface 25, the ending: the debt-cost line: the interest a card or loan choice cost
+# (FR-39). (Story 4.5.) A draft the group may polish.
+id: T-415
+version: 1
+kind: ending
+key: line.debt
+placeholders: [amount]
+text: "Valget sto for {amount} av rentene dine."

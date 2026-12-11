@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `fixed_costs` that paid off (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-437
+version: 1
+kind: ending
+key: tip.fixed_costs_gain
+placeholders: []
+text: "Færre faste utgifter gir mer igjen hver måned."

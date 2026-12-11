@@ -1,0 +1,9 @@
+# Surface 25, the ending: a choice's amount when it had no kroner effect, only a
+# wellbeing effect (a hollow win's third place). (Story 4.5.) A draft the group may
+# polish.
+id: T-419
+version: 1
+kind: ending
+key: amount.wellbeing
+placeholders: [points]
+text: "Trivsel {points}"

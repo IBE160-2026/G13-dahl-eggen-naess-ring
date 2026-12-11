@@ -780,6 +780,33 @@
   "year": {
     "end": null,
     "ending": {
+      "choices": [
+        {
+          "amount": -29939,
+          "amount_text": "−29 939 kr",
+          "id": "choice:5",
+          "line": "Hadde du valgt «Fortsette med matpakke og sitte sammen med dem likevel», ville du hatt 31 649 kr mer da du fylte 20.",
+          "tip": "Små kjøp hver uke blir store summer over et år.",
+          "title": "Kantina eller matpakke"
+        },
+        {
+          "amount": -13262,
+          "amount_text": "−13 262 kr",
+          "id": "choice:8",
+          "line": "Hadde du valgt «Trene ute gratis i stedet», ville du hatt 13 866 kr mer da du fylte 20.",
+          "tip": "Faste utgifter kommer hver måned, så de koster mer enn de ser ut til.",
+          "title": "Treningssenter med binding"
+        },
+        {
+          "amount": -9072,
+          "amount_text": "−9 072 kr",
+          "id": "choice:1",
+          "line": "Hadde du valgt «Sett alt på sparekontoen», ville du hatt 10 938 kr mer da du fylte 20.",
+          "tip": "Sett av en del før du handler.",
+          "title": "Pengegaven"
+        }
+      ],
+      "choices_heading": "Valgene som betydde mest",
       "facts": [
         {
           "band": null,

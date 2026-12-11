@@ -1,0 +1,9 @@
+# Surface 25, the ending: the line for a group of activities of one kind: their cost
+# grown with savings interest, plus the card interest they caused (FR-39, worked example
+# 28). (Story 4.5.) A draft the group may polish.
+id: T-414
+version: 1
+kind: ending
+key: line.group
+placeholders: [option, amount]
+text: "Hadde du droppet {option}, ville du hatt {amount} mer da du fylte 20."

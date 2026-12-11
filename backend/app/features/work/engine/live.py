@@ -83,6 +83,7 @@ def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: 
             stress=activity.stress,
             social=activity.social,
             kind=ACTIVITY_CHOICE,
+            activity_kind=activity.kind,
         )
         if planned.cost > 0:
             state = pay(

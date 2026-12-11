@@ -30,10 +30,9 @@ else is a placeholder. `month` is the choice's month name from `format_month`
 2026»), so a share from an earlier year never reads as this year's. A choice is an
 event's (the gift or a regular event: its option's text) or an open option taken (Story
 5.4: the item's name, from the pinned library at the stored version; Story 6.3: a job
-with no item, the after-school part-time job, by its teaser name) or a planned activity
-applied (Story 6.2: the activity's name, from the pinned library at the stored version,
-«I mars valgte du «Kino».»). The part is null
-with no playthrough. The BSU comparison line is not built (it is on the cut list).
+with no item, the after-school part-time job, by its teaser name), or an applied activity
+(Story 6.2 records them: the activity's name, else its kind's name, else its id). The
+part is null with no playthrough. The BSU comparison line is not built (it is on the cut list).
 `explain` imports only `app.shared`.
 """
 
@@ -152,7 +151,7 @@ class _Texts:
         open option taken (Story 5.4) the item's name; a job with no item (Story 6.3) by
         its teaser name (`name.<option>`)."""
         if record.kind == ACTIVITY_CHOICE:
-            text = self.library.activity(record.event_id, record.event_version).name
+            text = self.activity_name(record)
         elif record.kind == "option":
             item = self.library.options.get(record.event_id)
             if item is not None:
@@ -163,6 +162,17 @@ class _Texts:
             option = self.library.event(record.event_id).options[record.option]
             text = render(option.text, _Kept(nickname=self.nickname))
         return self.text("choice", {"month": self.month_name(record.month), "option": text})
+
+    def activity_name(self, record: ChoiceRecord) -> str:
+        """An applied activity (Story 6.2 records them): the activity's name from the
+        pinned library; with no such activity, its kind's name, else the stored id, so
+        «Hvorfor?» never fails on one (#388)."""
+        activity = self.library.activities.get(record.event_id)
+        if activity is not None:
+            return activity.name
+        kinds = self.library.lists.activity_kinds
+        kind = next((k for k in kinds if k.id == record.activity_kind), None)
+        return kind.name if kind is not None else record.event_id
 
     def rule(self, name: str) -> str:
         """The rule's sentence; `{rate}` is filled only for a rule with a rate."""

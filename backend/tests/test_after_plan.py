@@ -14,10 +14,12 @@ import pytest
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.work.engine.plan import PlaceActivityAction
+from app.features.year.engine.choices import ending_choices
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.engine.actions import StartAction
+from app.shared.engine.actions import ContinueAction, StartAction
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoicesSection
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.draws import Draws, DrawStore, pengegave_key
 from app.shared.engine.format import NBSP
@@ -116,3 +118,27 @@ def test_the_tile_and_the_goal_card_read_one_after_plan_copy(real: ContentSet) -
     spart = next(row for row in card.rows if row.label == "Spart")
     assert spart.amount_text == f"9{NBSP}871{NBSP}kr"
     assert section(copy, LedgerSection).current.amount == CURRENT - 129
+
+
+def test_lived_activities_join_their_kinds_group_in_the_ending(real: ContentSet) -> None:
+    """Story 6.2 records each applied activity with its kind (`activity_kind`), so Story
+    4.5's ending groups two of one kind into one entry (FR-42, worked example 28): «Kafé
+    med en venn» lived in month 1 and month 2 is the group `friends`, «Venner»."""
+    state = _set_up(real)
+    for _ in range(2):
+        state = _place(state, real, CAFE)
+        version = section(state, GameCore).plan_version
+        state = apply(
+            state, ContinueAction(type="continue", plan_version=version), real, SEED, KERNEL
+        )
+    lived = [r for r in section(state, ChoicesSection).records if r.kind == ACTIVITY_CHOICE]
+    assert [(r.month, r.event_id, r.activity_kind) for r in lived] == [
+        (1, CAFE, "friends"),
+        (2, CAFE, "friends"),
+    ]
+    library, config = real.libraries["v1"], real.configs["v1"]
+    facts: dict[str, object] = {"life_goal": "save_big", "everyday_costs": ()}
+    choices = ending_choices(state, library, config, facts, KERNEL.effects, "Ola", hollow=False)
+    (group,) = [choice for choice in choices if choice.id == "group:friends"]
+    assert "Venner" in group.title
+    assert group.amount == -258

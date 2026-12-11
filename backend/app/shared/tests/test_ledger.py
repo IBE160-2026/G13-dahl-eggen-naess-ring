@@ -1001,3 +1001,30 @@ def test_the_bsu_doesnt_count_toward_what_a_choice_can_use() -> None:
 
 def test_savings_cover_is_a_system_cause() -> None:
     assert "savings_cover" in ledger.SYSTEM_CAUSES
+
+
+# --- interest per choice (Story 4.5) ----------------------------------------------------------
+
+
+def test_charged_interest_is_kept_per_choice_beside_its_money() -> None:
+    """FR-39's debt line reads each choice's share of `interest/charged` (Epic 7 charges
+    it; booked here with `pay`): the share is kept positive in `choice_interest`, and the
+    choice money counts it as charged."""
+    state = _with_money(1000)
+    state, seq = record_choice(
+        state, month=1, event_id="E-000", event_version=1, option=0, stress=0, social=0
+    )
+    cause = choice_cause(seq)
+    state = ledger.pay(state, 300, cause=cause, flow_class="out", part="purchases")
+    state = ledger.pay(state, 406, cause=cause, flow_class="interest", part="charged")
+    state = ledger.pay(state, 4, cause=GIFT, flow_class="interest", part="charged")
+    book = section(state, LedgerSection)
+    assert book.choice_interest == {cause: 406}
+    assert book.choice_money == {cause: -706}
+    assert cause_link_errors(state) == []
+    stray = book.model_copy(update={"choice_interest": {**book.choice_interest, "choice:99": 5}})
+    assert cause_link_errors(with_section(state, stray)) == [
+        "ledger.choice_interest: 'choice:99' points to no choice and no rule"
+    ]
+    # Interest earned is no debt cost.
+    assert LedgerSection().choice_interest == {}

@@ -37,6 +37,8 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    ENDING_RULE_ROWS,
+    ENDING_TIP_KEYS,
     EXPLAIN_SHARE_KEYS,
     EXPLAIN_SYSTEM_KEYS,
     MONEY_ENTRY_KINDS,
@@ -51,6 +53,7 @@ from app.shared.engine.content_model import (
     Expense,
     LibraryManifest,
     LibraryVersion,
+    ListedActivityKind,
     Lists,
     Message,
     OpenOption,
@@ -394,6 +397,27 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "status.warn", "Ok"),
     ("ending", "status.bad", "Tungt"),
     ("ending", "note.below_zero", "Minus ved 20."),
+    # The three choices that mattered most (Story 4.5).
+    ("ending", "choices.heading", "Valgene"),
+    ("ending", "line.more", "Med «{option}»: {amount} mer."),
+    ("ending", "line.less", "Med «{option}»: {amount} mindre."),
+    ("ending", "line.skipped", "Uten «{option}»: {amount} mer."),
+    ("ending", "line.group", "Uten {option}: {amount} mer."),
+    ("ending", "line.debt", "Renter {amount}."),
+    ("ending", "line.none", "Ingen pengeforskjell."),
+    ("ending", "line.wellbeing", "Med «{option}»: trivsel {points}."),
+    ("ending", "line.group_wellbeing", "Trivsel {points}."),
+    ("ending", "amount.wellbeing", "Trivsel {points}"),
+    ("ending", "tip.wellbeing", "Tips trivsel."),
+    ("ending", "tip.activities", "Tips aktiviteter."),
+    ("ending", "tip.cost", "Tips kostnad."),
+    ("ending", "tip.gain", "Tips gevinst."),
+    *(("ending", f"rule_name.{row}", f"Regel {row}") for row in ENDING_RULE_ROWS),
+    *(("ending", f"rule.{row}", f"Linje {row}.") for row in ENDING_RULE_ROWS),
+    *(("ending", key, f"Tips {key}.") for key in ENDING_TIP_KEYS),
+    ("ending", "line.hollow", "Hul {points}."),
+    ("ending", "line.skipped_less", "Uten «{option}»: {amount} mindre."),
+    ("ending", "line.group_less", "Uten {option}: {amount} mindre."),
 ]
 
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.
@@ -600,7 +624,16 @@ def activity(
 
 
 # v1's activity kinds and basic activities (Story 6.1, activity catalogue v1, #57).
-ACTIVITY_KINDS: list[str] = ["friends", "sport", "rest", "culture", "concerts", "trips", "shopping"]
+# Each kind's name is what the ending calls a group of them (Story 4.5).
+ACTIVITY_KINDS: list[dict[str, str]] = [
+    {"id": "friends", "name": "Venner"},
+    {"id": "sport", "name": "Trening og sport"},
+    {"id": "rest", "name": "Hvile"},
+    {"id": "culture", "name": "Kultur"},
+    {"id": "concerts", "name": "Konserter og arrangementer"},
+    {"id": "trips", "name": "Turer og reiser"},
+    {"id": "shopping", "name": "Shopping"},
+]
 ACTIVITIES: dict[str, dict[str, Any]] = {
     "A-001": activity("A-001", "Kveld med venner hjemme", "friends", None, 0, 4),
     "A-002": activity("A-002", "Tur eller trening ute", "sport", None, -3, 1),
@@ -1064,7 +1097,7 @@ def library(
             effect_kinds=deepcopy(EFFECT_KINDS),
             room_layers=list(ROOM_LAYERS),
             expense_kinds=list(EXPENSE_KINDS),
-            activity_kinds=list(ACTIVITY_KINDS),
+            activity_kinds=[ListedActivityKind.model_validate(k) for k in ACTIVITY_KINDS],
         ),
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,

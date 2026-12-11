@@ -173,6 +173,18 @@
       },
       "ChoiceRecord": {
         "properties": {
+          "activity_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Activity Kind"
+          },
           "event_id": {
             "title": "Event Id",
             "type": "string"
@@ -766,6 +778,14 @@
               "amount": 0,
               "parts": {}
             }
+          },
+          "choice_interest": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Choice Interest",
+            "type": "object"
           },
           "choice_money": {
             "additionalProperties": {
@@ -1789,6 +1809,14 @@
             },
             "title": "Months",
             "type": "array"
+          },
+          "rule_totals": {
+            "additionalProperties": {
+              "$ref": "#/$defs/PartTotals"
+            },
+            "default": {},
+            "title": "Rule Totals",
+            "type": "object"
           },
           "social": {
             "anyOf": [
