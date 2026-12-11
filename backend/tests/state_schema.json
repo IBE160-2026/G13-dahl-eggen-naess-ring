@@ -1,6 +1,40 @@
 {
   "schema": {
     "$defs": {
+      "AppliedActivity": {
+        "description": "A planned activity the `planned_activities` step applied when its month ended (Story\n6.2): the evening, the activity's id and version, what it cost in whole kroner (0 for a\nfree one) and the choice record it made (`choice:<seq>`, FR-36).",
+        "properties": {
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "activity",
+          "version",
+          "cost",
+          "choice_seq"
+        ],
+        "title": "AppliedActivity",
+        "type": "object"
+      },
       "ArrivedMessage": {
         "description": "A message that arrived in `month`, with the formatted figures its text uses,\ncaptured when it arrived (AD-13).",
         "properties": {
@@ -151,7 +185,8 @@
             "default": "event",
             "enum": [
               "event",
-              "option"
+              "option",
+              "activity"
             ],
             "title": "Kind",
             "type": "string"
@@ -247,6 +282,44 @@
           }
         },
         "title": "DrawStore",
+        "type": "object"
+      },
+      "DroppedActivity": {
+        "description": "A planned activity the `planned_activities` step dropped when its month ended (Story\n6.2, worked example 25 b, «Ble ikke noe av»): it was no longer available (age, flags,\nan invitation's month, gone from the library), or the current account and savings\ncouldn't pay it, with the kroner missing (0 for the other reason). It cost nothing and\nchanged nothing.",
+        "properties": {
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "missing": {
+            "default": 0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "not_available",
+              "missing"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "activity",
+          "version",
+          "reason"
+        ],
+        "title": "DroppedActivity",
         "type": "object"
       },
       "EndingRecord": {
@@ -1012,8 +1085,24 @@
         "type": "object"
       },
       "MonthPlan": {
-        "description": "The plan of `month` (Story 6.1): its placed activities in evening order, and what the\nlast «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.\nA month with nothing planned has no plan.",
+        "description": "The plan of `month` (Story 6.1): its placed activities in evening order, and what the\nlast «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.\nA month with nothing planned has no plan. When the month ends (Story 6.2) the\n`planned_activities` step stores what it applied and what it dropped, in evening order;\nboth are empty until then.",
         "properties": {
+          "applied": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/AppliedActivity"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/DroppedActivity"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
           "month": {
             "title": "Month",
             "type": "integer"

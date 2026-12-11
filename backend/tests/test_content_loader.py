@@ -1620,7 +1620,7 @@ def test_an_activitys_schema_is_checked(tree: Tree) -> None:
     items["A-002"]["id"] = "A-02"
     items["A-003"]["card_payable"] = True
     items["A-004"]["social"] = 11
-    items["A-005"]["availability"] = "invitation"
+    items["A-005"]["availability"] = "sometimes"
     items["A-006"]["blocks_flags"] = ["owns_moped"]
     items["A-006"]["requires_flags"] = ["owns_moped"]
     items["A-007"]["name"] = "Trening til 142 kr"
@@ -1660,6 +1660,107 @@ def test_a_library_with_too_few_basic_activities_fails(tree: Tree) -> None:
         "library/v1/activities: the library has 1 free basic activities with no flags and age "
         "15y0m-19y11m; it needs at least 2",
     ]
+
+
+def test_an_activitys_price_must_be_a_price_figure(tree: Tree) -> None:
+    """PR #379: a whole-kroner figure that isn't a price (`start_year`) isn't a price."""
+    tree.library["activities"]["A-005"]["price"] = "start_year"
+    assert errors_of(tree) == [
+        "library/v1/activities/A-005.yaml: price: 'start_year' isn't a price figure (price_…)"
+    ]
+
+
+# --- invitations (Story 6.2) -----------------------------------------------------------------
+
+
+def _invitation_activity(id: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": id,
+        "version": 1,
+        "availability": "invitation",
+        "kind": "culture",
+        "mechanism": "everyday_spending",
+        "age": {"from": "15y0m", "to": "19y11m"},
+        "price": "price_cinema",
+        "card_payable": True,
+        "stress": -2,
+        "social": 4,
+        "name": "Kino",
+        "description": "En film.",
+    } | extra
+
+
+def _invitation_message(id: str, activity: str, **arrival: Any) -> dict[str, Any]:
+    return {
+        "id": id,
+        "version": 1,
+        "kind": "invitation",
+        "sender": "ida",
+        "text": "Kino?",
+        "activity": activity,
+        "arrival": {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": False}
+        | arrival,
+    }
+
+
+def test_an_invitation_and_its_activity_load(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.activity("A-008").availability == "invitation"
+    assert library.message("M-030").activity == "A-008"
+
+
+def test_an_invitation_activity_needs_an_invitation_message(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: A-008: an invitation activity needs an invitation message"
+    ]
+
+
+def test_an_invitation_names_an_invitation_activity_that_exists(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    tree.library["messages"]["M-031"] = _invitation_message("M-031", "A-404")
+    tree.library["messages"]["M-032"] = _invitation_message("M-032", "A-005")
+    assert errors_of(tree) == [
+        "library/v1/messages: M-031: activity 'A-404' isn't an activity in the library",
+        "library/v1/messages: M-032: activity 'A-005' isn't an invitation activity",
+    ]
+
+
+def test_an_invitations_ages_and_flags_fit_its_activity(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity(
+        "A-008",
+        age={"from": "18y0m", "to": "19y11m"},
+        requires_flags=["borrows_car"],
+        blocks_flags=["owns_moped"],
+    )
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: M-030: activity 'A-008': the message's age range "
+        "15y0m-19y11m isn't inside the activity's 18y0m-19y11m",
+        "library/v1/messages: M-030: activity 'A-008': arrival.requires_flags must include "
+        "the activity's (borrows_car)",
+        "library/v1/messages: M-030: activity 'A-008': arrival.blocks_flags must include "
+        "the activity's (owns_moped)",
+    ]
+
+
+def test_an_invitation_is_drawn_repeatable_and_names_its_activity(tree: Tree) -> None:
+    tree.library["activities"]["A-008"] = _invitation_activity("A-008")
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008", once=True)
+    once = errors_of(tree)
+    assert once[0] == (
+        "library/v1/messages/M-030.yaml: (top): an invitation is drawn and not one-off "
+        "(once: false)"
+    )
+    tree.library["messages"]["M-030"] = _invitation_message("M-030", "A-008")
+    tree.library["messages"]["M-030"].pop("activity")
+    assert errors_of(tree)[0] == (
+        "library/v1/messages/M-030.yaml: (top): an invitation names its activity, and only an "
+        "invitation does"
+    )
 
 
 def test_an_activity_kind_listed_twice_fails(tree: Tree) -> None:

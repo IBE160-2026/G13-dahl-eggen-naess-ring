@@ -362,6 +362,14 @@ class ConfigFigures(ContentModel):
     price_swimming_pool: Figure[int]
     price_cafe: Figure[int]
     price_football_training: Figure[int]
+    # The invitation activities' prices (Story 6.2, activity catalogue v1, #57) that no
+    # event cites above.
+    price_club_concert: Figure[int]
+    price_pizza_evening: Figure[int]
+    price_burger: Figure[int]
+    price_football_match: Figure[int]
+    price_escape_room: Figure[int]
+    price_cabin_trip: Figure[int]
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
@@ -387,6 +395,9 @@ class ConfigFigures(ContentModel):
     messages_per_month: Figure[int]
     info_messages_per_month: Figure[int]
     interest_message_threshold: Figure[int]
+    # The most invitations among the month's new messages (Story 6.2, FR-55): 0 up to
+    # `messages_per_month`.
+    invitations_per_month: Figure[int]
     # The BSU deduction (rule 9, Story 3.2): the deposits counted per calendar year, and
     # the share of them deducted from the year's tax. Rule 9's 300 000 kr lifetime cap
     # is left out: five years at the yearly cap can never reach it.
@@ -472,6 +483,8 @@ class ConfigFigures(ContentModel):
             raise ValueError("messages_per_month must be 1 or more")
         if not 0 <= self.info_messages_per_month.value <= self.messages_per_month.value:
             raise ValueError("info_messages_per_month must be 0 up to messages_per_month")
+        if not 0 <= self.invitations_per_month.value <= self.messages_per_month.value:
+            raise ValueError("invitations_per_month must be 0 up to messages_per_month")
         if self.interest_message_threshold.value < 0:
             raise ValueError("interest_message_threshold can't be negative")
         if self.bsu_yearly_cap.value < 1:
@@ -1148,20 +1161,32 @@ class Message(ContentModel):
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
     in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
-    Invitations come with Story 6.2.
+
+    Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
+    on an invitation), which the player can place in the month it arrived. Its arrival is
+    drawn and not one-off (`once: false`); the selection step keeps it to once per game
+    year. The content check ties it to its activity (`invitation_errors`).
     """
 
     id: MessageId
     version: int = Field(ge=1)
-    kind: Literal["info", "offer"]
+    kind: Literal["info", "offer", "invitation"]
     sender: Name
     text: Text
     arrival: Arrival
+    # The invitation's activity (Story 6.2); None on any other kind.
+    activity: ActivityId | None = None
 
     @model_validator(mode="after")
     def _kind_matches_arrival(self) -> Self:
         if (self.kind == "offer") != isinstance(self.arrival, OfferArrival):
             raise ValueError("kind offer and arrival offer go together")
+        if (self.kind == "invitation") != (self.activity is not None):
+            raise ValueError("an invitation names its activity, and only an invitation does")
+        if self.kind == "invitation" and not (
+            isinstance(self.arrival, DrawnArrival) and not self.arrival.once
+        ):
+            raise ValueError("an invitation is drawn and not one-off (once: false)")
         return self
 
     @property
@@ -1229,15 +1254,17 @@ class Expense(ContentModel):
 # schema»); rule 12 caps a month's activities together (`ActivityLimits`).
 ACTIVITY_EFFECT_LIMIT = 10
 ActivityEffect = Annotated[int, Field(ge=-ACTIVITY_EFFECT_LIMIT, le=ACTIVITY_EFFECT_LIMIT)]
-# Story 6.1 builds the basic activities; invitation activities come with their messages.
-ActivityAvailability = Literal["basic"]
+# Story 6.1 builds the basic activities, Story 6.2 the invitation activities: one of those
+# can be placed only in a month an invitation message for it arrived.
+ActivityAvailability = Literal["basic", "invitation"]
 
 
 class Activity(ContentModel):
     """An activity for the month plan (PRD addendum «Activity schema», FR-53, Story 6.1).
 
     A basic activity is always available to place on a free evening while the player's age
-    in the open month is in `age`, every required flag is set and no blocking one. `kind`
+    in the open month is in `age`, every required flag is set and no blocking one; an
+    invitation activity (Story 6.2) only in a month an invitation for it arrived. `kind`
     is one of `lists.yaml`'s `activity_kinds` (FR-42 groups by it) and `mechanism` one of
     its mechanisms. `price` names an `int` figure of the library's config above 0 kr, so
     every price is config and cited there (AD-7, OQ-17); None is a free activity, which

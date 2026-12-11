@@ -12,6 +12,12 @@ rule 12 result from `shared/engine/wellbeing.py`, the choices made so far includ
 computed on the live state and never stored; a completed life shows month 60's stored
 figures. Each figure carries its band from the engine's one band function and its word,
 so the frontend never computes or bands a figure.
+
+Story 6.2: while the view has an after-the-plan copy (`ViewContext.after_plan`, the open
+month's planned activities applied and the kernel's wellbeing step run on it), the tile
+reads the copy's stored month and usual values, one path with the step continue runs.
+Stress and social life carry «Vanligvis 50» (`usual_text`) when the month's value differs
+from the usual one, which activities never change (rule 12). A completed life shows none.
 """
 
 from collections.abc import Callable
@@ -31,6 +37,7 @@ from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import SceneView
 from app.shared.engine.wellbeing import (
     Band,
+    WellbeingSection,
     average_from_19,
     band,
     month_figures,
@@ -45,6 +52,8 @@ WELLBEING_TEXTS = "wellbeing"
 # The look the scene shows while none is stored (FR-10): before the look step, and in a
 # playthrough from before Story 2.4 that is past the gift.
 DEFAULT_LOOK = "look-1"
+# Under a bar when the month's plan moves the part from its usual value (UX-DR13, Story 6.2).
+USUAL_TEXT = "Vanligvis {value}"
 
 # Each goal's target figure (rule 13): the amount shown on its card.
 GOAL_TARGETS: dict[LifeGoal, Callable[[ConfigFigures], int]] = {
@@ -350,6 +359,9 @@ class WellbeingFigure(BaseModel):
     band: Band
     # «Det går bra», «lavt», «ok»: the word is always shown beside the colour.
     word: str
+    # «Vanligvis 50» under the stress and social bars when the month's planned activities
+    # move the value from the usual one (Story 6.2); else null.
+    usual_text: str | None = None
 
 
 class WellbeingPartLabels(BaseModel):
@@ -393,28 +405,48 @@ def build_wellbeing(vctx: ViewContext) -> WellbeingPart | None:
     if state is None or library is None or config is None or vctx.facts["life_goal"] is None:
         return None
     core = section(state, GameCore)
+    usual: tuple[int, int] | None = None
+    copy = vctx.after_plan
+    lived = stored_month(copy, core.current_month) if copy is not None else None
     if core.status == "completed":
         stored = stored_month(state, LAST_MONTH)
         if stored is None:
             return None
         values = (stored.score, stored.stress, stored.free_time, stored.social)
+    elif core.status == "active" and copy is not None and lived is not None:
+        # The copy's month, stored by the same step continue runs (Story 6.2).
+        own = section(copy, WellbeingSection)
+        values = (lived.score, lived.stress, lived.free_time, lived.social)
+        if own.stress is not None and own.social is not None:
+            usual = (own.stress, own.social)
     elif core.status == "active":
         figures = month_figures(state, config, vctx.facts, core.current_month)
         if figures is None:
             return None
         values = (figures.score, figures.stress, figures.free_time, figures.social)
+        usual = (figures.usual_stress, figures.usual_social)
     else:
         return None
     threshold = config.figures.wellbeing_threshold.value
     offset = config.figures.wellbeing_band_offset.value
 
-    def figure(value: int, words: str, *, inverted: bool = False) -> WellbeingFigure:
+    def figure(
+        value: int, words: str, *, inverted: bool = False, usual_value: int | None = None
+    ) -> WellbeingFigure:
         level = band(value, threshold, offset, inverted=inverted)
         return WellbeingFigure(
-            value=value, band=level, word=_wellbeing_text(library, f"{words}.{level}")
+            value=value,
+            band=level,
+            word=_wellbeing_text(library, f"{words}.{level}"),
+            usual_text=(
+                USUAL_TEXT.format(value=usual_value)
+                if usual_value is not None and usual_value != value
+                else None
+            ),
         )
 
     score, stress, free_time, social = values
+    usual_stress, usual_social = usual if usual is not None else (None, None)
     average_value = average_from_19(state)
     average = figure(average_value, "score") if average_value is not None else None
     footer = _wellbeing_text(library, "footer.threshold", {"threshold": str(threshold)})
@@ -427,9 +459,9 @@ def build_wellbeing(vctx: ViewContext) -> WellbeingPart | None:
         info_title=_wellbeing_text(library, "info_title"),
         info_body=_wellbeing_text(library, "info_body", {"threshold": str(threshold)}),
         score=figure(score, "score"),
-        stress=figure(stress, "stress", inverted=True),
+        stress=figure(stress, "stress", inverted=True, usual_value=usual_stress),
         free_time=figure(free_time, "level"),
-        social=figure(social, "level"),
+        social=figure(social, "level", usual_value=usual_social),
         part_labels=WellbeingPartLabels(
             stress=_wellbeing_text(library, "part.stress"),
             free_time=_wellbeing_text(library, "part.free_time"),

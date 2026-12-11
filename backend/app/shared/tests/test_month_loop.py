@@ -27,7 +27,7 @@ from app.shared.engine.facts import (
 )
 from app.shared.engine.kernel import MONTH_SLOTS, Kernel, KernelBuilder, KernelError
 from app.shared.engine.ledger import LedgerSection
-from app.shared.engine.pipeline import apply
+from app.shared.engine.pipeline import apply, apply_plan
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import (
     SelectionError,
@@ -636,3 +636,66 @@ def test_the_step_draws_among_the_sorted_eligible_candidates() -> None:
     assert stored.event is not None and stored.event.id in REGULAR_EVENTS
     # Without the life slice's guard, continue goes on; each event is drawn until chosen.
     assert section(_continue(kernel, state), SelectionSection).event is None
+
+
+# --- apply_plan (Story 6.2, AD-4) ------------------------------------------------------------
+
+
+class AfterPlanPart(BaseModel):
+    """A stub view part: the months the view's after-the-plan copy ran its steps in."""
+
+    ran: list[str] | None
+
+
+def _after_plan_part(vctx: Any) -> AfterPlanPart:
+    copy = vctx.after_plan
+    return AfterPlanPart(ran=section(copy, Steps).ran if copy is not None else None)
+
+
+def _copy_kernel(gift_done: bool = True) -> Kernel:
+    def register(b: KernelBuilder) -> None:
+        _goal(b)
+        b.add_fact("gift_done", 11, lambda state: gift_done)
+        for slot in MONTH_SLOTS:
+            b.add_month_step(slot, 10, _record(slot))
+        b.add_view_part("after_plan_probe", AfterPlanPart, _after_plan_part)
+
+    return _kernel(register)
+
+
+def test_apply_plan_runs_the_continue_phase_up_to_the_wellbeing_step_only() -> None:
+    """In December: the planned activities and rule 12's step, but not the December step,
+    rule 8 or the month close; the state passed in is never changed."""
+    kernel = _copy_kernel()
+    state = _at_month(kernel, _started(kernel), 12)
+    before = state.model_dump()
+    ran = list(section(state, Steps).ran)
+    copy = apply_plan(state, content_set(), kernel)
+    assert section(copy, Steps).ran == [*ran, "planned_activities:12"]
+    assert [m.month for m in section(copy, WellbeingSection).months][-1] == 12
+    assert section(copy, LedgerSection).closed == section(state, LedgerSection).closed
+    assert section(copy, GameCore) == section(state, GameCore)
+    assert state.model_dump() == before
+    # Continue runs the same steps first, then the December step.
+    after = _continue(kernel, state)
+    assert section(after, Steps).ran[len(ran) : len(ran) + 2] == [
+        "planned_activities:12",
+        "december_bsu:12",
+    ]
+
+
+def test_the_view_passes_the_copy_on_while_the_life_is_active_and_set_up() -> None:
+    kernel = _copy_kernel()
+    state = _continue(kernel, _started(kernel))
+    shown: Any = view(state, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.after_plan_probe.ran[-1] == "planned_activities:2"
+    # The stored state never holds the copy's step.
+    assert "planned_activities:2" not in section(state, Steps).ran
+    setup = _copy_kernel(gift_done=False)
+    state = _continue(setup, _started(setup))
+    shown = view(state, content_set(), setup, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.after_plan_probe.ran is None
+    core = section(state, GameCore)
+    ended = with_section(state, core.model_copy(update={"status": "ended"}))
+    shown = view(ended, content_set(), kernel, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.after_plan_probe.ran is None

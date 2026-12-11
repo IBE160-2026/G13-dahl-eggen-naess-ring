@@ -27,12 +27,14 @@ from app.shared.engine.wellbeing import (
     MonthWellbeing,
     PartTotals,
     WellbeingSection,
+    activity_effects,
     add,
     apply_month,
     average_from_19,
     band,
     evenings,
     free_time,
+    month_effects,
     month_figures,
     month_inputs,
     rule12,
@@ -538,3 +540,53 @@ def test_the_weekly_work_hours_fact_feeds_rule_12() -> None:
     # No fact, or a value of another type, is 0 hours.
     assert month_inputs(state, {}).weekly_hours == 0
     assert month_inputs(state, {"weekly_work_hours": True}).weekly_hours == 0
+
+
+# --- Story 6.2: applied activities ----------------------------------------------------------
+
+
+def _with_activities(state: Any, month: int, *effects: tuple[int, int]) -> Any:
+    for slot, (stress, social) in enumerate(effects, start=1):
+        state, _ = record_choice(
+            state,
+            month=month,
+            event_id=f"A-00{slot}",
+            event_version=1,
+            option=slot,
+            stress=stress,
+            social=social,
+            kind="activity",
+        )
+    return state
+
+
+def test_activity_records_are_rule_12s_activities_not_choice_effects() -> None:
+    kernel = _goal_kernel()
+    state = _with_activities(_state(kernel), 1, (0, 8), (0, 5), (-5, 0))
+    state, _ = record_choice(
+        state, month=1, event_id="E-000", event_version=1, option=0, stress=2, social=0
+    )
+    assert month_effects(state, 1) == [(2, 0)]
+    assert activity_effects(state, 1) == ((0, 8), (0, 5), (-5, 0))
+    assert activity_effects(state, 2) == ()
+    assert month_inputs(state, {}, 1).activities == ((0, 8), (0, 5), (-5, 0))
+    assert month_inputs(state, {}).activities == ()
+
+
+def test_worked_example_26_applied_activities_count_for_the_month_only() -> None:
+    """Case a through the step: stress 30, social 55, free time 72 (14 h a week). The
+    month is 20/68 and 74; the usual values that carry over are 25 and 55."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("weekly_work_hours", 20, lambda state: Fraction(14))
+    kernel = builder.build()
+    state = with_section(_state(kernel), WellbeingSection(stress=30, social=55))
+    state = _with_activities(state, 35, (0, 8), (0, 5), (-5, 0))
+    after = apply_month(state, _ctx(kernel, state), 35)
+    own = section(after, WellbeingSection)
+    assert own.months[-1] == MonthWellbeing(month=35, stress=20, free_time=72, social=68, score=74)
+    assert (own.stress, own.social) == (25, 55)
+    # Each activity still adds to its own cause's totals (FR-42).
+    assert own.choice_totals["choice:1"] == PartTotals(stress=0, social=8)
+    assert own.choice_totals["choice:3"] == PartTotals(stress=-5, social=0)

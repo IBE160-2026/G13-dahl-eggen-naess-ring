@@ -6,7 +6,8 @@ the playthrough's seed (AD-6), and `ctx.effects`, the kernel's effect handlers w
 each section's owner, which `shared/engine/effects.py` runs an option's effects
 through (AD-21). `ViewContext` is what a view part's `build` gets (AD-13), with
 `pending` computed once by `view()`, the effect handlers, so a part can ask whether
-an option is possible, and the built rows of the view-row slots (Story 4.1).
+an option is possible, the built rows of the view-row slots (Story 4.1), and the
+after-the-plan copy of the state (Story 6.2).
 """
 
 from collections.abc import Mapping
@@ -71,3 +72,7 @@ class ViewContext:
     rows: Mapping[str, list[BaseModel]] = field(default_factory=lambda: MappingProxyType({}))
     # The row's `last_played_at` (Story 4.3, AD-21); None with no row.
     last_action_at: datetime | None = None
+    # The state after the open month's plan (Story 6.2, AD-4): `pipeline.apply_plan` run
+    # by `view()` on a copy, the planned activities applied and rule 12's step with them;
+    # never stored. None with no active life past the setup; readers then use `state`.
+    after_plan: BaseModel | None = None

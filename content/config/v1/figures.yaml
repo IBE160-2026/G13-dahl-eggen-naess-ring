@@ -174,6 +174,13 @@ interest_message_threshold:
   seen: 2026-12-09
   status: tuning
 
+invitations_per_month:
+  value: 2
+  rule_set_row: Messages a month
+  source: "Game design, tuning (PRD FR-55, OQ-8): 0-2 invitations a month inside the 3-message cap, after the bank's and before info (activity catalogue v1, #57: about 12 a year; decided 2026-12-10, Story 6.2)"
+  seen: 2026-12-10
+  status: tuning
+
 # The BSU deduction (rule 9, Story 3.2): deposits count up to the cap per calendar year,
 # and the deduction is the rate of them, rounded once, never above the year's tax. Rule
 # 9's 300 000 kr lifetime cap is left out: 5 × 27 500 kr can never reach it.
@@ -463,6 +470,50 @@ price_football_training:
   rule_set_row: Activity prices
   source: "Activity catalogue v1, a-fotballtrening: Sunde IL, «Økonomisk modell 2025», seniors NOK 1,700 a year, 1,700 / 12 = 142"
   seen: 2026-11-12
+  status: sourced
+
+# The invitation activities' prices (Story 6.2, activity catalogue v1, #57). The arena
+# concert, the festivals, the cinema, bowling and shopping use the prices above.
+price_club_concert:
+  value: 400
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-klubbkonsert: hvaskjerioslo.net, club concerts 29 Nov-5 Dec 2026, most tickets NOK 290-450 plus fee (John Dee NOK 355, Parkteatret NOK 490 with the fee); 18 age limit (rockefeller.no)"
+  seen: 2026-11-29
+  status: sourced
+
+price_pizza_evening:
+  value: 169
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-pizzakveld: Peppes Pizza Ski on Wolt, «Duo Deal» NOK 338 shared by two = 169; Pizzabakeren's 40 cm pizzas NOK 189-289"
+  seen: 2026-11-29
+  status: sourced
+
+price_burger:
+  value: 172
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-burger: McDonald's Parkveien, Oslo, on Wolt, Big Mac large menu NOK 172 (NOK 164-177 in other cities)"
+  seen: 2026-11-29
+  status: sourced
+
+price_football_match:
+  value: 200
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-fotballkamp: Sandefjord Fotball on ticketco, Sandefjord-Vålerenga 2026, student and youth 16-25 NOK 200"
+  seen: 2026-11-12
+  status: sourced
+
+price_escape_room:
+  value: 395
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-escape-room: Escape Hunt Trondheim, FAQ, NOK 395 a person for 4 players"
+  seen: 2026-11-29
+  status: sourced
+
+price_cabin_trip:
+  value: 445
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1, a-hyttetur: DNT Oslo og Omegn, «Priser 2026, betjente hytter», dormitory NOK 445 a night for members, half for members 13-25, two nights = 2 × 222.50 = 445"
+  seen: 2026-11-29
   status: sourced
 
 # --- prices the pengegave's purchases cite (FR-11, Story 2.3) ------------------------

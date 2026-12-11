@@ -1,0 +1,15 @@
+# Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-kino` (#57). It can be
+# placed only in a month its invitation, M-030, arrived. The price is config's `price_cinema`, cited there.
+# A draft text the group may polish.
+id: A-008
+version: 1
+availability: invitation
+kind: culture
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+price: price_cinema
+card_payable: true
+stress: -2
+social: 4
+name: "Kino"
+description: "En film på kino, med billett til vanlig pris."

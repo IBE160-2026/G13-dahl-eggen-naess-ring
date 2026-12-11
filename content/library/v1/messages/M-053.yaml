@@ -1,0 +1,10 @@
+# The invitation to A-021 «Gamingkveld hos en venn» (FR-55, Story 6.2), from Jonas (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-053
+version: 1
+kind: invitation
+sender: jonas
+text: "Gamingkveld hos meg? Jeg har konsollen klar."
+activity: A-021
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

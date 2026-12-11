@@ -35,6 +35,10 @@ Story 5.4: an offer's row carries its open option (`OptionView`, from `options.p
 its status now, and the part lists the bank's open options (`options`), so the thread and
 the bank show the same name, price and status. Both read the facts and the config.
 
+Story 6.2: an invitation's row is kind `invitation` and carries its activity's id, which
+the thread looks up in the plan (`/plan`'s list) to offer «Legg i planen»; the phone never
+imports `work`.
+
 `build_messages_row` is the recap's «Nye meldinger» row (`recap.facts`, order 30, Story
 5.2): how many messages arrived in the open month. The event copy isn't a message, so it
 isn't counted.
@@ -67,7 +71,7 @@ MESSAGES_ROW_ID = "phone.messages"
 EMMA = "emma"
 
 SenderColour = Literal["emma", "friend", "family", "job", "bank"]
-RowKind = Literal["info", "offer", "event"]
+RowKind = Literal["info", "offer", "event", "invitation"]
 
 _KIND_COLOURS: dict[str, SenderColour] = {
     "friend": "friend",
@@ -82,8 +86,8 @@ class MessageRowView(BaseModel):
 
     # `m<month>-<index>` for a stored message, `e<month>-<event id>` for an event copy.
     key: str
-    # `info` for an info message, `offer` for an offer message (Story 5.3), `event` for
-    # the copy of the month's event.
+    # `info` for an info message, `offer` for an offer message (Story 5.3), `invitation`
+    # for an invitation (Story 6.2), `event` for the copy of the month's event.
     kind: RowKind
     # The fictional name from `lists.yaml`, «Emma».
     sender_name: str
@@ -104,6 +108,9 @@ class MessageRowView(BaseModel):
     # An offer's open option now, with any status (Story 5.4), the same as the bank's
     # row; None for any other row, or an offer whose option has no item.
     option: OptionView | None = None
+    # An invitation's activity id (Story 6.2): the thread finds it in the plan's list
+    # while `month` is the open month; None for any other row.
+    activity: str | None = None
 
 
 class PhonePart(BaseModel):
@@ -210,6 +217,8 @@ def _stored_row(
         month=arrived.month,
         current=current,
     )
+    if message.kind == "invitation":
+        return row.model_copy(update={"activity": message.activity})
     if not isinstance(message.arrival, OfferArrival):
         return row
     item = library.options.get(message.arrival.option)

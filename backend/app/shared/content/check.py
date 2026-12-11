@@ -48,7 +48,14 @@ flags from `lists.yaml`, and as its price an `int` figure of the library's confi
 they hold no placeholder. `activity_errors` is the library-level rule (PRD addendum
 «Activity schema», FR-53): a library with activities has at least 5 basic ones, at least
 2 of them free and general (no flags, ages 15-20), so a player with 0 kr can always plan.
-A library with none loads.
+A library with none loads. An activity's price names an `int` figure whose name starts
+with `price_` (PR #379), so it can't cite another figure by mistake.
+
+An invitation (Story 6.2) is a drawn, repeatable message (the model's rule) that names an
+invitation activity. `invitation_errors` is the library-level rule: its activity exists
+and is an invitation activity, the message's age range lies inside the activity's, its
+required and blocking flags include the activity's (so it never invites to something the
+player can't place), and every invitation activity has an invitation message.
 
 A boomerang pair (Story 5.5, #179) must be reachable on the regular schedule: the opener
 has an active month in its age range from which its longest delay lands by the last
@@ -1015,6 +1022,8 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
     if item.price is not None:
         if item.price not in ConfigFigures.model_fields:
             errors.append(f"price: {item.price!r} isn't a figure in the config")
+        elif not item.price.startswith(PRICE_PREFIX):
+            errors.append(f"price: {item.price!r} isn't a price figure (price_…)")
         elif ctx.figures is not None:
             value = getattr(ctx.figures, item.price).value
             if isinstance(value, bool) or not isinstance(value, int):
@@ -1032,6 +1041,8 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
     return errors
 
 
+# An activity's price figure is one of the config's prices (PR #379).
+PRICE_PREFIX = "price_"
 # FR-53: the library's basic activities, and the free general ones among them.
 ACTIVITY_MIN_BASIC = 5
 ACTIVITY_MIN_FREE = 2
@@ -1054,6 +1065,54 @@ def activity_errors(activities: Mapping[str, Activity]) -> list[str]:
             f"the library has {len(free)} free basic activities with no flags and age "
             f"15y0m-19y11m; it needs at least {ACTIVITY_MIN_FREE}"
         )
+    return errors
+
+
+def invitation_errors(
+    activities: Mapping[str, Activity], messages: Mapping[str, Message]
+) -> list[str]:
+    """The library-level invitation rule (Story 6.2, FR-53, FR-55): each invitation's
+    activity exists and is an invitation activity, the message's age range lies inside the
+    activity's, and its required and blocking flags include the activity's; every
+    invitation activity has at least one invitation message."""
+    errors = []
+    invited: set[str] = set()
+    for message in messages.values():
+        if message.kind != "invitation" or message.activity is None:
+            continue
+        where = f"{message.id}: activity {message.activity!r}"
+        activity = activities.get(message.activity)
+        if activity is None:
+            errors.append(f"{where} isn't an activity in the library")
+            continue
+        if activity.availability != "invitation":
+            errors.append(f"{where} isn't an invitation activity")
+            continue
+        invited.add(activity.id)
+        arrival = message.arrival
+        if not isinstance(arrival, DrawnArrival):
+            continue
+        if not (
+            activity.age.from_months <= arrival.age.from_months
+            and arrival.age.to_months <= activity.age.to_months
+        ):
+            errors.append(
+                f"{where}: the message's age range {arrival.age.from_}-{arrival.age.to} "
+                f"isn't inside the activity's {activity.age.from_}-{activity.age.to}"
+            )
+        for field_name, own, needed in (
+            ("requires_flags", arrival.requires_flags, activity.requires_flags),
+            ("blocks_flags", arrival.blocks_flags, activity.blocks_flags),
+        ):
+            missing = sorted(set(needed) - set(own))
+            if missing:
+                errors.append(
+                    f"{where}: arrival.{field_name} must include the activity's "
+                    f"({', '.join(missing)})"
+                )
+    for activity in activities.values():
+        if activity.availability == "invitation" and activity.id not in invited:
+            errors.append(f"{activity.id}: an invitation activity needs an invitation message")
     return errors
 
 

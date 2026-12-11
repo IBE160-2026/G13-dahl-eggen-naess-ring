@@ -1,0 +1,10 @@
+# The invitation to A-010 «Konsert i en stor arena» (FR-55, Story 6.2), from Emma (OQ-18). Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish.
+id: M-032
+version: 1
+kind: invitation
+sender: emma
+text: "Det er konsert i arenaen snart! Vil du bli med?"
+activity: A-010
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

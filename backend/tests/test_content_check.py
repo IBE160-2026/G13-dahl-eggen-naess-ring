@@ -360,6 +360,7 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
                 a.name,
             )
             for id, a in library.activities.items()
+            if a.availability == "basic"
         }
         assert named == {
             "A-001": ("friends", "19y11m", 0, False, 0, 4, "Kveld med venner hjemme"),
@@ -375,8 +376,70 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
             "A-002",
             "A-003",
         ]
-        assert {a.availability for a in library.activities.values()} == {"basic"}
         assert library.text("recap", "fact.planned").text == "Planlagt"
+    # Story 6.2: test-v1 has no invitations, so the CI seeds keep their messages.
+    assert {a.availability for a in content.libraries["test-v1"].activities.values()} == {"basic"}
+    assert not [m for m in content.libraries["test-v1"].messages.values() if m.kind == "invitation"]
+
+
+def test_repo_invitations_are_catalogue_v1s_fifteen_with_their_friends() -> None:
+    """Spec 6.2 (#57, OQ-18): A-008-A-022 with the catalogue's prices and effects, each
+    with one invitation from its friend (M-030-M-039, M-050-M-054)."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    library = content.libraries["v1"]
+    figures = content.configs["v1"].figures
+    invitations = {
+        id: (
+            a.kind,
+            a.age.from_,
+            getattr(figures, a.price).value if a.price is not None else 0,
+            a.stress,
+            a.social,
+            a.requires_flags,
+            a.name,
+        )
+        for id, a in library.activities.items()
+        if a.availability == "invitation"
+    }
+    assert invitations == {
+        "A-008": ("culture", "15y0m", 143, -2, 4, [], "Kino"),
+        "A-009": ("concerts", "18y0m", 400, 0, 8, [], "Klubbkonsert"),
+        "A-010": ("concerts", "15y0m", 750, 0, 8, [], "Konsert i en stor arena"),
+        "A-011": ("concerts", "15y0m", 1500, 0, 9, [], "Festival, dagspass"),
+        "A-012": ("concerts", "15y0m", 3584, -2, 10, [], "Festivalpass, alle dagene"),
+        "A-013": ("friends", "15y0m", 259, -1, 5, [], "Bowling"),
+        "A-014": ("friends", "15y0m", 169, 0, 5, [], "Pizzakveld med venner"),
+        "A-015": ("friends", "15y0m", 172, 0, 4, [], "Burger med venner"),
+        "A-016": ("sport", "16y0m", 200, -1, 5, [], "Fotballkamp i Eliteserien"),
+        "A-017": ("friends", "15y0m", 395, 0, 6, [], "Escape room"),
+        "A-018": ("trips", "15y0m", 445, -5, 8, [], "Hyttetur med venner"),
+        "A-019": ("shopping", "15y0m", 510, 0, 3, [], "Shoppingtur med venner"),
+        "A-020": ("friends", "15y0m", 0, 0, 6, [], "Bursdag hos en venn"),
+        "A-021": ("friends", "15y0m", 0, -2, 4, [], "Gamingkveld hos en venn"),
+        "A-022": ("trips", "18y0m", 0, -2, 6, ["borrows_car"], "Biltur med venner"),
+    }
+    senders = {
+        m.activity: (m.id, m.sender) for m in library.messages.values() if m.kind == "invitation"
+    }
+    assert senders == {
+        "A-008": ("M-030", "ida"),
+        "A-009": ("M-031", "emma"),
+        "A-010": ("M-032", "emma"),
+        "A-011": ("M-033", "emma"),
+        "A-012": ("M-034", "emma"),
+        "A-013": ("M-035", "amir"),
+        "A-014": ("M-036", "amir"),
+        "A-015": ("M-037", "amir"),
+        "A-016": ("M-038", "jonas"),
+        "A-017": ("M-039", "jonas"),
+        "A-018": ("M-050", "ida"),
+        "A-019": ("M-051", "ida"),
+        "A-020": ("M-052", "ida"),
+        "A-021": ("M-053", "jonas"),
+        "A-022": ("M-054", "emma"),
+    }
+    assert figures.invitations_per_month.value == 2
+    assert content.configs["test-v1"].figures.invitations_per_month.value == 2
 
 
 # --- open options (Story 5.4; PRD addendum «Open option schema») ---------------------------

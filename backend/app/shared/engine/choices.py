@@ -10,6 +10,12 @@ event, `option` its index) and `option` for an open option taken (FR-48): then
 `event_id` and `event_version` hold the open option's id and version, `option` is 0 and
 the wellbeing effects are 0. An `option` record is never the month's real choice. The
 default keeps every document stored before it an `event` record, so no schema bump.
+
+Story 6.2 adds `activity`: a planned activity applied when its month ends. `event_id` and
+`event_version` hold the activity's id and version, `option` the evening (1-based) and
+`stress`/`social` the activity's effects, which rule 12 counts for that month only (the
+kernel's wellbeing step reads them as `MonthInputs.activities`). An `activity` record is
+never the month's real choice either, so `event_records` leaves it out.
 """
 
 from typing import Literal
@@ -18,7 +24,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.state import section, with_section
 
-ChoiceKind = Literal["event", "option"]
+ChoiceKind = Literal["event", "option", "activity"]
 
 
 class ChoiceRecord(BaseModel):
@@ -31,7 +37,8 @@ class ChoiceRecord(BaseModel):
     option: int
     stress: int
     social: int
-    # `event` for an event's option, `option` for an open option taken (Story 5.4).
+    # `event` for an event's option, `option` for an open option taken (Story 5.4),
+    # `activity` for a planned activity applied (Story 6.2).
     kind: ChoiceKind = "event"
 
 
