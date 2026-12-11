@@ -27,6 +27,9 @@ test passes others.
 The unexpected expenses (Story 3.5) mirror v1's `expenses/` (`EXPENSES`, with v1's prices in
 `EXPENSE_PRICES`), but `library()` has none unless a test passes them, as test-v1 has none:
 the engine then plans and charges no expense.
+
+The disclosures (Story 9.3) have test wording (`DISCLOSURE_TEXTS`: «Forenklet D26.») and
+two groups that list all 26 (`DISCLOSURE_GROUPS`, titles «Tittel D26»).
 """
 
 import re
@@ -37,6 +40,8 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    DISCLOSURE_IDS,
+    DISCLOSURE_TEXT_KEYS,
     ENDING_RULE_ROWS,
     ENDING_TIP_KEYS,
     EXPLAIN_SHARE_KEYS,
@@ -50,6 +55,7 @@ from app.shared.engine.content_model import (
     ConfigManifest,
     ConfigVersion,
     ContentSet,
+    DisclosureGroup,
     Expense,
     LibraryManifest,
     LibraryVersion,
@@ -434,6 +440,23 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
         for key in EXPLAIN_SYSTEM_KEYS
     ),
     *(("explain", key, f"Andel {key}.") for key in EXPLAIN_SHARE_KEYS),
+]
+
+# (kind, key, text) of the «Forenklet» disclosures (Story 9.3), test wording.
+DISCLOSURE_TEXTS: list[tuple[str, str, str]] = [
+    ("disclosure", key, "Forenklet" if key == "label" else f"Forenklet {key.upper()}.")
+    for key in DISCLOSURE_TEXT_KEYS
+]
+# «Om tallene»'s groups (Story 9.3): two themes that list all 26 between them.
+DISCLOSURE_GROUPS: list[dict[str, Any]] = [
+    {
+        "name": "Penger",
+        "items": [{"id": id, "title": f"Tittel {id}"} for id in DISCLOSURE_IDS[:13]],
+    },
+    {
+        "name": "Resten",
+        "items": [{"id": id, "title": f"Tittel {id}"} for id in DISCLOSURE_IDS[13:]],
+    },
 ]
 
 # The FR-18 table as in config v1 (Story 4.1), with Story 5.3's offer months and the
@@ -1046,6 +1069,7 @@ def library(
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
+    rows += DISCLOSURE_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(
@@ -1100,6 +1124,7 @@ def library(
             room_layers=list(ROOM_LAYERS),
             expense_kinds=list(EXPENSE_KINDS),
             activity_kinds=[ListedActivityKind.model_validate(k) for k in ACTIVITY_KINDS],
+            disclosure_groups=[DisclosureGroup.model_validate(g) for g in DISCLOSURE_GROUPS],
         ),
         events={event.id: event, **{item.id: item for item in regular}},
         texts=texts,

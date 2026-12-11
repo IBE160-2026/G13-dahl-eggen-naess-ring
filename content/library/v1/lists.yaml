@@ -141,3 +141,46 @@ activity_kinds:
   - {id: concerts, name: "Konserter og arrangementer"}
   - {id: trips, name: "Turer og reiser"}
   - {id: shopping, name: "Shopping"}
+
+# «Om tallene» (surface 27, FR-40, Story 9.3): the six themes and each disclosure's short
+# title, in the UX mockup's order. The texts themselves are `texts/` kind `disclosure`
+# (`d1`-`d26`). The content check wants each of D1-D26 listed exactly once.
+disclosure_groups:
+  - name: "Penger og skatt"
+    items:
+      - {id: D1, title: "Skatt"}
+      - {id: D2, title: "Lønn"}
+      - {id: D6, title: "Alle satser"}
+      - {id: D25, title: "Hvor mye du bruker"}
+      - {id: D23, title: "Regninger før 18"}
+  - name: "Jobb og tid"
+    items:
+      - {id: D12, title: "Timer og lønn"}
+      - {id: D13, title: "Fulltidsjobb"}
+      - {id: D26, title: "Kveldene"}
+      - {id: D17, title: "Kalenderen"}
+      - {id: D14, title: "Pauser"}
+  - name: "Bank og sparing"
+    items:
+      - {id: D18, title: "Sparekontoen dekker"}
+      - {id: D19, title: "Minus på kontoen"}
+      - {id: D3, title: "BSU-renta"}
+      - {id: D24, title: "Starte BSU"}
+      - {id: D22, title: "Ta ut BSU"}
+  - name: "Kort og lån"
+    items:
+      - {id: D4, title: "Kort og lån fra 18"}
+      - {id: D11, title: "Kredittkortet"}
+      - {id: D5, title: "Lånerenta"}
+      - {id: D21, title: "Forbrukslån"}
+      - {id: D20, title: "Dele opp kortgjelden"}
+      - {id: D7, title: "Lån fra familien"}
+  - name: "Moped og lappen"
+    items:
+      - {id: D8, title: "Mopedens verdi"}
+      - {id: D9, title: "Forsikring og drivstoff"}
+      - {id: D10, title: "Lappen"}
+  - name: "Spillet"
+    items:
+      - {id: D16, title: "Trivsel"}
+      - {id: D15, title: "«Hvis du hadde valgt annerledes»"}

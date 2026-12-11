@@ -665,6 +665,103 @@
           }
         }
       }
+    },
+    "/api/disclosures/seen": {
+      "post": {
+        "tags": [
+          "disclosures"
+        ],
+        "summary": "Mark Seen",
+        "description": "Mark a «Forenklet» disclosure as seen for the account (FR-40). Idempotent.",
+        "operationId": "mark_seen_api_disclosures_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_input`: `disclosure_id` is missing, of another type or not one of `D1`-`D26`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disclosures": {
+      "get": {
+        "tags": [
+          "disclosures"
+        ],
+        "summary": "Get Disclosures",
+        "description": "«Om tallene»: all 26 disclosures from the shown playthrough's library (AD-13).",
+        "operationId": "get_disclosures_api_disclosures_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisclosurePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`not_logged_in`: no valid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1254,6 +1351,69 @@
         "title": "DeleteAccountRequest",
         "description": "Required. Strict: a JSON `null` or another type is `wrong_type`."
       },
+      "DisclosurePage": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DisclosurePageGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "DisclosurePage",
+        "description": "«Om tallene» (surface 27): every disclosure, grouped by theme."
+      },
+      "DisclosurePageGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DisclosurePageItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "items"
+        ],
+        "title": "DisclosurePageGroup",
+        "description": "One theme of «Om tallene», with its rows in order."
+      },
+      "DisclosurePageItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "title": "DisclosurePageItem",
+        "description": "One row of «Om tallene»: the D-number, its short title and its text."
+      },
       "DroppedView": {
         "properties": {
           "activity": {
@@ -1801,6 +1961,53 @@
         "title": "EverydayCostView",
         "description": "A running everyday cost an option started, with «Stopp» (Story 3.3)."
       },
+      "ExplainDisclosure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "plan",
+              "bank",
+              "job",
+              "recap",
+              "ending"
+            ],
+            "title": "Screen"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "seen": {
+            "type": "boolean",
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "screen",
+          "label",
+          "title",
+          "text",
+          "seen"
+        ],
+        "title": "ExplainDisclosure",
+        "description": "One active «Forenklet» disclosure (Story 9.3, UX-DR28)."
+      },
       "ExplainEntry": {
         "properties": {
           "entry_id": {
@@ -1941,16 +2148,24 @@
                 "type": "null"
               }
             ]
+          },
+          "disclosures": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainDisclosure"
+            },
+            "type": "array",
+            "title": "Disclosures"
           }
         },
         "type": "object",
         "required": [
           "results",
           "entries",
-          "event"
+          "event",
+          "disclosures"
         ],
         "title": "ExplainPart",
-        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."
+        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and\nthe disclosures on screen now (Story 9.3)."
       },
       "ExplainResult": {
         "properties": {
@@ -4132,6 +4347,21 @@
         ],
         "title": "SceneView",
         "description": "The mirror's text alternative and its Kalam marker (UX-DR7)."
+      },
+      "SeenRequest": {
+        "properties": {
+          "disclosure_id": {
+            "type": "string",
+            "pattern": "^D([1-9]|1[0-9]|2[0-6])$",
+            "title": "Disclosure Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "disclosure_id"
+        ],
+        "title": "SeenRequest",
+        "description": "Required. Strict: a JSON `null`, another type or an id outside `D1`-`D26` is\n`422 invalid_input` with the field."
       },
       "SetSpendingLevelAction": {
         "description": "Spend at `level` from next month.",

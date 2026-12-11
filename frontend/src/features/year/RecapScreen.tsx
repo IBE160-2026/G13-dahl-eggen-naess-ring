@@ -8,8 +8,18 @@
 // The button only closes the gate in the page session (AD-17): nothing is sent, nothing
 // ran while the player was away. The gate change announces the heading in the one live
 // region, so nothing here has a `role="status"`.
+//
+// Story 9.3: «Forenklet» D14 (time stands still while away) as a note under the lead the
+// first time, then behind the (i) beside the h1. /hjem passes the screen's disclosures in,
+// since this slice can't import `explain`.
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
+import {
+  DisclosureInfo,
+  DisclosureNote,
+  HeadingRow,
+  type ScreenDisclosures,
+} from "@/shared/ui/Disclosure/Disclosure";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Scene } from "@/shared/ui/Scene/Scene";
@@ -22,16 +32,29 @@ type RecapScreenProps = {
   view: PlayerView;
   recap: Recap;
   onContinue: () => void;
+  /** The recap's «Forenklet» disclosures (Story 9.3); none when left out. */
+  disclosures?: ScreenDisclosures;
 };
 
-export function RecapScreen({ view, recap, onContinue }: RecapScreenProps) {
+const NO_DISCLOSURES: ScreenDisclosures = { screen: "recap", note: null, seen: [] };
+
+export function RecapScreen({
+  view,
+  recap,
+  onContinue,
+  disclosures = NO_DISCLOSURES,
+}: RecapScreenProps) {
   return (
     <div className={styles.recap}>
       <GateTop />
-      <h1 tabIndex={-1} className={styles.heading}>
-        {recap.heading}
-      </h1>
+      <HeadingRow className={styles.headingRow}>
+        <h1 tabIndex={-1} className={styles.heading}>
+          {recap.heading}
+        </h1>
+        <DisclosureInfo disclosures={disclosures} />
+      </HeadingRow>
       <p className={styles.lead}>{recap.lead}</p>
+      <DisclosureNote disclosures={disclosures} />
       <div className={styles.scene}>
         <Scene
           art="selfie"

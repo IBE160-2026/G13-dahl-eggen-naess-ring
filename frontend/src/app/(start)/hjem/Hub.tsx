@@ -44,8 +44,13 @@
 // Story 6.2: under the sentence, a «Ble ikke noe av» note card for each planned activity
 // last month's end dropped (UX-DR15, the plan's `dropped`); the month summary lists the
 // evenings that happened («Kveldene i <måned>»).
+//
+// Story 9.3: the hub's «Forenklet» disclosures (the calendar, the month summary, wellbeing)
+// sit by «Denne måneden», since the h1 is hidden: one note at a time under it, then behind
+// the (i) beside it.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
 import { Toast } from "@/features/phone/Toast";
 import type { PlayerView } from "@/shared/api/client";
@@ -62,6 +67,7 @@ import {
 import { closeToast, toastOf, unreadMessages, type PageSession } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { DisclosureInfo, DisclosureNote, HeadingRow } from "@/shared/ui/Disclosure/Disclosure";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
@@ -131,6 +137,7 @@ export function Hub({
   const stickers = view.phone ? [phoneSticker(unreadMessages(view, session).length)] : [];
   if (view.job?.sticker) stickers.push(jobSticker(view.job.sticker));
   const toast = toastOf(view, session);
+  const disclosures = disclosuresFor(view, session, "hub");
 
   function onCloseToast() {
     if (view.calendar) closeToast(view.calendar.month);
@@ -160,9 +167,13 @@ export function Hub({
         stickers={stickers}
       />
       <section className={styles.month} aria-labelledby="hub-month">
-        <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
-          {MONTH_HEADING}
-        </h2>
+        <HeadingRow>
+          <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
+            {MONTH_HEADING}
+          </h2>
+          <DisclosureInfo disclosures={disclosures} />
+        </HeadingRow>
+        <DisclosureNote disclosures={disclosures} className={styles.disclosure} />
         {hub.summary && <p>{hub.summary}</p>}
         <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} />
         {hub.chips.length > 0 && (

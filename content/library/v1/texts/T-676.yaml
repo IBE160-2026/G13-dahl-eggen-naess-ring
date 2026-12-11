@@ -1,0 +1,8 @@
+# «Forenklet» (FR-40, UX-DR28, Story 9.3): the label of the disclosure note and the
+# title of its (i) sheet.
+id: T-676
+version: 1
+kind: disclosure
+key: label
+placeholders: []
+text: "Forenklet"

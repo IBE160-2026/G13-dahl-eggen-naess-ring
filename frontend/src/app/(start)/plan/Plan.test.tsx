@@ -14,12 +14,15 @@ import {
   COMPLETED_VIEW,
   SETUP_ENVELOPE,
   envelope,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 const getGameAnswer = vi.fn<() => Promise<GameApiResult>>();
+const markDisclosureSeen =
+  vi.fn<(body: { disclosure_id: string }) => Promise<{ kind: "ok"; data: undefined }>>();
 const postAction = vi.fn<(body: GameRequest) => Promise<GameApiResult>>();
 vi.mock("@/shared/api/client", async () => {
   const store = await import("@/shared/api/store");
@@ -38,6 +41,7 @@ vi.mock("@/shared/api/client", async () => {
     },
     fetchGame: () => sequenced(getGameAnswer()),
     postAction: (body: GameRequest) => sequenced(postAction(body)),
+    markDisclosureSeen: (body: { disclosure_id: string }) => markDisclosureSeen(body),
   };
 });
 
@@ -55,6 +59,7 @@ afterEach(() => {
   replace.mockReset();
   getGameAnswer.mockReset();
   postAction.mockReset();
+  markDisclosureSeen.mockReset();
   announce.mockReset();
 });
 
@@ -439,5 +444,37 @@ describe("/plan (surface 15)", () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: SETUP_ENVELOPE });
     render(<PlanStatus />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/hjem"));
+  });
+});
+
+describe("/plan, «Forenklet» (Story 9.3)", () => {
+  it("«Skjønner» stores D26: the note goes and focus moves to the (i), with no refetch", async () => {
+    const user = userEvent.setup();
+    markDisclosureSeen.mockResolvedValue({ kind: "ok", data: undefined });
+    await showPlan();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Skjønner" }));
+    expect(markDisclosureSeen).toHaveBeenCalledWith({ disclosure_id: "D26" });
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Forenklet: Kveldene" })).toHaveFocus();
+    expect(getGameAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  const D26 = APRIL.explain!.disclosures.find((d) => d.id === "D26")!;
+
+  it("shows D26 as a note under the summary the first time, with no (i)", async () => {
+    await showPlan();
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveTextContent(D26.text);
+    expect(within(note).getByRole("button", { name: "Skjønner" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D26 is behind the (i) beside the h1, whose name stays the title", async () => {
+    const h1 = await showPlan(withSeenDisclosures(APRIL, ["D26"]));
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    const info = screen.getByRole("button", { name: "Forenklet: Kveldene" });
+    expect(info.parentElement).toBe(h1.parentElement);
+    expect(h1).toHaveAccessibleName(APRIL.plan!.title);
   });
 });

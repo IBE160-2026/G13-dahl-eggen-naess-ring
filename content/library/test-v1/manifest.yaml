@@ -9,6 +9,8 @@
 # (`messages/`) on 2026-12-08, so the CI seed users' views carry the phone.
 # Story 5.2 copied in library v1's messages with their arrivals (M-001-M-011) and the
 # recap's message row (T-180) on 2026-12-09.
+# Story 9.3 copied in library v1's disclosures (T-650-T-676) and `disclosure_groups` on
+# 2026-12-11, so the CI seed users' views carry the «Forenklet» notes.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

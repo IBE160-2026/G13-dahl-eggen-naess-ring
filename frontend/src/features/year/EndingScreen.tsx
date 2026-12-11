@@ -20,10 +20,20 @@
 //
 // Story 6.2: the planned activities month 60's end dropped are listed as «Ble ikke noe av»
 // note cards before the button, since no month follows to show them (the plan's `dropped`).
+//
+// Story 9.3: «Forenklet» D15 (how «if you had chosen differently» is worked out) as a note
+// under the lead the first time, then behind the (i) beside the h1. /hjem passes the
+// screen's disclosures in, since this slice can't import `explain`.
 import { useId } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { DROPPED_NOTES_LABEL } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
+import {
+  DisclosureInfo,
+  DisclosureNote,
+  HeadingRow,
+  type ScreenDisclosures,
+} from "@/shared/ui/Disclosure/Disclosure";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { NoteCards, droppedNotes } from "@/shared/ui/NoteCards/NoteCards";
@@ -39,9 +49,18 @@ type EndingScreenProps = {
   ending: Ending;
   /** «Spill på nytt»: the start screens show (the store's `playAgain`). */
   onPlayAgain: () => void;
+  /** The ending's «Forenklet» disclosures (Story 9.3); none when left out. */
+  disclosures?: ScreenDisclosures;
 };
 
-export function EndingScreen({ view, ending, onPlayAgain }: EndingScreenProps) {
+const NO_DISCLOSURES: ScreenDisclosures = { screen: "ending", note: null, seen: [] };
+
+export function EndingScreen({
+  view,
+  ending,
+  onPlayAgain,
+  disclosures = NO_DISCLOSURES,
+}: EndingScreenProps) {
   const choicesId = useId();
   return (
     <div className={styles.ending}>
@@ -53,10 +72,14 @@ export function EndingScreen({ view, ending, onPlayAgain }: EndingScreenProps) {
         look={view.life?.look}
         room={view.room}
       />
-      <h1 tabIndex={-1} className={styles.heading}>
-        {ending.heading}
-      </h1>
+      <HeadingRow className={styles.headingRow}>
+        <h1 tabIndex={-1} className={styles.heading}>
+          {ending.heading}
+        </h1>
+        <DisclosureInfo disclosures={disclosures} />
+      </HeadingRow>
       <p className={styles.lead}>{ending.lead}</p>
+      <DisclosureNote disclosures={disclosures} />
       <dl className={styles.facts}>
         {ending.facts.map((fact) => (
           <div key={fact.id} className={styles.fact}>
