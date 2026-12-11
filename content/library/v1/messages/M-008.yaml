@@ -1,5 +1,5 @@
 # The savings-interest bank message (FR-55, Story 5.2), sent once: `{amount}` is the
-# interest earned so far, on savings and the BSU together. A draft the group may polish.
+# interest earned so far, on savings and the BSU together. Approved by the group in the Epic 5 retro (E3, #310, #359).
 id: M-008
 version: 1
 kind: info

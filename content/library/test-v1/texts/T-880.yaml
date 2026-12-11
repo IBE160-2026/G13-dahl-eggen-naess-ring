@@ -1,0 +1,8 @@
+# Surface 25, the ending: after `line.group`: the group's summed wellbeing effect lowered
+# wellbeing (FR-39); T-418 when it raised it. Copied from library v1 (the Epic 4 retro, D3).
+id: T-880
+version: 1
+kind: ending
+key: line.group_wellbeing_down
+placeholders: []
+text: "Sammen trakk de trivselen ned."

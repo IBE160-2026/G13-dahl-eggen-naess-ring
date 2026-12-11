@@ -29,6 +29,7 @@ options:
     social: 1
     result: Du fikk pengene tilbake.
     marker: Gjort opp
+    ending_text: Avtal når pengene skal tilbake, så blir det enklere for begge.
   - text: Si at han kan beholde dem og heller spandere pizza neste gang
     effects:
       - kind: flag_clear
@@ -38,3 +39,4 @@ options:
     social: 5
     result: Jonas spanderer pizza neste gang.
     marker: Pizza til gode
+    ending_text: Du ga avkall på pengene og tok vare på vennskapet.
