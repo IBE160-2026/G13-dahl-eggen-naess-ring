@@ -161,6 +161,10 @@
     "next_month_name": "Mai",
     "year": 2026
   },
+  "credit": {
+    "card": null,
+    "offer": null
+  },
   "event": null,
   "explain": {
     "entries": [

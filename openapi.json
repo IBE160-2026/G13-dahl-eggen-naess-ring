@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card.",
             "content": {
               "application/json": {
                 "schema": {
@@ -572,7 +572,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`.",
+            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card.",
             "content": {
               "application/json": {
                 "schema": {
@@ -644,7 +644,7 @@
             }
           },
           "422": {
-            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`.",
+            "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -707,6 +707,50 @@
         ],
         "title": "AccountView",
         "description": "An account row (DESIGN «Account row»)."
+      },
+      "AmountRangeView": {
+        "properties": {
+          "min": {
+            "type": "integer",
+            "title": "Min"
+          },
+          "max": {
+            "type": "integer",
+            "title": "Max"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "min_text": {
+            "type": "string",
+            "title": "Min Text"
+          },
+          "max_text": {
+            "type": "string",
+            "title": "Max Text"
+          },
+          "range_hint": {
+            "type": "string",
+            "title": "Range Hint"
+          },
+          "range_error": {
+            "type": "string",
+            "title": "Range Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min",
+          "max",
+          "step",
+          "min_text",
+          "max_text",
+          "range_hint",
+          "range_error"
+        ],
+        "title": "AmountRangeView",
+        "description": "An amount control's range (UX-DR44): integers for the stepper or the field and\ntheir formatted strings, with the hint and the out-of-range text."
       },
       "AvatarChoiceAction": {
         "description": "Pick the preset look `look` (`look-1`..`look-6`).",
@@ -995,6 +1039,243 @@
         "title": "Calendar",
         "description": "The open month on the calendar (FR-46a): the timeline's heading and segments."
       },
+      "CardOfferView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "teaching": {
+            "type": "string",
+            "title": "Teaching"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "limit_text": {
+            "type": "string",
+            "title": "Limit Text"
+          },
+          "rate_text": {
+            "type": "string",
+            "title": "Rate Text"
+          },
+          "cost_label": {
+            "type": "string",
+            "title": "Cost Label"
+          },
+          "cost_text": {
+            "type": "string",
+            "title": "Cost Text"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentChoiceView"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "fixed": {
+            "$ref": "#/components/schemas/AmountRangeView"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "tip",
+          "teaching",
+          "limit",
+          "limit_text",
+          "rate_text",
+          "cost_label",
+          "cost_text",
+          "choices",
+          "fixed",
+          "action_label",
+          "locked_reason"
+        ],
+        "title": "CardOfferView",
+        "description": "The card before it is taken: in the bank from 18, and under M-070 in its thread."
+      },
+      "CardRowView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "CardRowView",
+        "description": "A key-value row of the card panel."
+      },
+      "CardView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "balance_text": {
+            "type": "string",
+            "title": "Balance Text"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "overdue_text": {
+            "type": "string",
+            "title": "Overdue Text"
+          },
+          "overdue_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Label"
+          },
+          "overdue_locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Locked Reason"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentChoiceView"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "fixed": {
+            "$ref": "#/components/schemas/AmountRangeView"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Amount"
+          },
+          "applies_text": {
+            "type": "string",
+            "title": "Applies Text"
+          },
+          "payment_locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Locked Reason"
+          },
+          "extra": {
+            "$ref": "#/components/schemas/ExtraPaymentView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sub",
+          "balance",
+          "balance_text",
+          "limit",
+          "rows",
+          "overdue",
+          "overdue_text",
+          "overdue_label",
+          "overdue_locked_reason",
+          "choices",
+          "fixed",
+          "fixed_amount",
+          "applies_text",
+          "payment_locked_reason",
+          "extra"
+        ],
+        "title": "CardView",
+        "description": "The card panel (UX-DR24) once the card is taken."
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -1128,6 +1409,33 @@
         ],
         "title": "ContinueAction",
         "type": "object"
+      },
+      "CreditPart": {
+        "properties": {
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardOfferView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CreditPart",
+        "description": "The card: its offer before it is taken, the panel after; both None before 18."
       },
       "CurrentJobView": {
         "properties": {
@@ -1554,6 +1862,10 @@
           "cost_bound",
           "job_held",
           "no_job",
+          "card_held",
+          "no_steady_wage",
+          "no_card",
+          "amount_not_in_steps",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -1908,6 +2220,31 @@
         "title": "ExplainResult",
         "description": "«Hvorfor?» on one result (surface 13)."
       },
+      "ExtraPaymentView": {
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/AmountRangeView"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "range",
+          "locked_reason"
+        ],
+        "title": "ExtraPaymentView",
+        "description": "«Betal ekstra» (FR-26): its range, and why no amount is possible."
+      },
       "FactRow": {
         "properties": {
           "id": {
@@ -1963,6 +2300,48 @@
           "code"
         ],
         "title": "FieldError"
+      },
+      "FixedPayment": {
+        "description": "Pay a fixed amount each month, at least the minimum.",
+        "properties": {
+          "mode": {
+            "const": "fixed",
+            "title": "Mode",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "mode",
+          "amount"
+        ],
+        "title": "FixedPayment",
+        "type": "object"
+      },
+      "FullPayment": {
+        "description": "Pay the whole balance each month.",
+        "properties": {
+          "mode": {
+            "const": "full",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "FullPayment",
+        "type": "object"
       },
       "GameEnvelope": {
         "properties": {
@@ -2077,13 +2456,16 @@
                 "end_early": "#/components/schemas/EndEarlyAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
+                "pay_card": "#/components/schemas/PayCardAction",
                 "place_activity": "#/components/schemas/PlaceActivityAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
                 "remove_activity": "#/components/schemas/RemoveActivityAction",
                 "repeat_plan": "#/components/schemas/RepeatPlanAction",
+                "set_card_payment": "#/components/schemas/SetCardPaymentAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
+                "take_card": "#/components/schemas/TakeCardAction",
                 "take_job": "#/components/schemas/TakeJobAction",
                 "take_option": "#/components/schemas/TakeOptionAction",
                 "transfer": "#/components/schemas/TransferAction"
@@ -2113,6 +2495,9 @@
                 "$ref": "#/components/schemas/GiftChoiceAction"
               },
               {
+                "$ref": "#/components/schemas/PayCardAction"
+              },
+              {
                 "$ref": "#/components/schemas/PlaceActivityAction"
               },
               {
@@ -2125,6 +2510,9 @@
                 "$ref": "#/components/schemas/RepeatPlanAction"
               },
               {
+                "$ref": "#/components/schemas/SetCardPaymentAction"
+              },
+              {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
               },
               {
@@ -2132,6 +2520,9 @@
               },
               {
                 "$ref": "#/components/schemas/StopCostAction"
+              },
+              {
+                "$ref": "#/components/schemas/TakeCardAction"
               },
               {
                 "$ref": "#/components/schemas/TakeJobAction"
@@ -2933,6 +3324,21 @@
         "title": "MessageRowView",
         "description": "One row of the inbox (surface 10), and the thread it opens (surface 11)."
       },
+      "MinimumPayment": {
+        "description": "Pay the minimum each month.",
+        "properties": {
+          "mode": {
+            "const": "minimum",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "MinimumPayment",
+        "type": "object"
+      },
       "MonthSummaryRow": {
         "properties": {
           "id": {
@@ -3165,6 +3571,79 @@
           "text"
         ],
         "title": "OutcomeView"
+      },
+      "PayCardAction": {
+        "description": "Pay `amount` kroner extra on the card now.",
+        "properties": {
+          "type": {
+            "const": "pay_card",
+            "title": "Type",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "type",
+          "amount"
+        ],
+        "title": "PayCardAction",
+        "type": "object"
+      },
+      "PaymentChoiceView": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "minimum",
+              "fixed"
+            ],
+            "title": "Mode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Figures"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "title",
+          "meaning",
+          "figures",
+          "current"
+        ],
+        "title": "PaymentChoiceView",
+        "description": "One of «Slik betaler du kortregningen»'s three option radio cards (UX-DR24)."
       },
       "PhonePart": {
         "properties": {
@@ -3588,6 +4067,16 @@
               }
             ]
           },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "event": {
             "anyOf": [
               {
@@ -3715,6 +4204,7 @@
           "last_action_at",
           "avatar",
           "bank",
+          "credit",
           "event",
           "explain",
           "gift",
@@ -4056,6 +4546,44 @@
         "title": "SceneView",
         "description": "The mirror's text alternative and its Kalam marker (UX-DR7)."
       },
+      "SetCardPaymentAction": {
+        "description": "Change how the card's bill is paid, from the next bill.",
+        "properties": {
+          "type": {
+            "const": "set_card_payment",
+            "title": "Type",
+            "type": "string"
+          },
+          "payment": {
+            "discriminator": {
+              "mapping": {
+                "fixed": "#/components/schemas/FixedPayment",
+                "full": "#/components/schemas/FullPayment",
+                "minimum": "#/components/schemas/MinimumPayment"
+              },
+              "propertyName": "mode"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FullPayment"
+              },
+              {
+                "$ref": "#/components/schemas/MinimumPayment"
+              },
+              {
+                "$ref": "#/components/schemas/FixedPayment"
+              }
+            ],
+            "title": "Payment"
+          }
+        },
+        "required": [
+          "type",
+          "payment"
+        ],
+        "title": "SetCardPaymentAction",
+        "type": "object"
+      },
       "SetSpendingLevelAction": {
         "description": "Spend at `level` from next month.",
         "properties": {
@@ -4370,6 +4898,44 @@
         ],
         "title": "SummerJobView",
         "description": "The summer job taken (Story 6.4), from the take through its July."
+      },
+      "TakeCardAction": {
+        "description": "Take the credit card now, with how its bill is paid.",
+        "properties": {
+          "type": {
+            "const": "take_card",
+            "title": "Type",
+            "type": "string"
+          },
+          "payment": {
+            "discriminator": {
+              "mapping": {
+                "fixed": "#/components/schemas/FixedPayment",
+                "full": "#/components/schemas/FullPayment",
+                "minimum": "#/components/schemas/MinimumPayment"
+              },
+              "propertyName": "mode"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FullPayment"
+              },
+              {
+                "$ref": "#/components/schemas/MinimumPayment"
+              },
+              {
+                "$ref": "#/components/schemas/FixedPayment"
+              }
+            ],
+            "title": "Payment"
+          }
+        },
+        "required": [
+          "type",
+          "payment"
+        ],
+        "title": "TakeCardAction",
+        "type": "object"
       },
       "TakeJobAction": {
         "description": "Take the job of FR-18 row `option`, from next month; the summer job for the July\nafter its offer month (Story 6.4).",
