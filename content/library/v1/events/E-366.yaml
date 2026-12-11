@@ -1,4 +1,6 @@
-# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+# Year 5 (age 19), Story 8.10: `price_language_trip` is two weeks of English for young
+# people (flight not confirmed); a course for adults may cost more (/code-review of PR
+# #460). Approved by the content lead (SE, #249, 2026-12-11).
 id: E-366
 version: 1
 type: regular

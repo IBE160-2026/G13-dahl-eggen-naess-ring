@@ -9,7 +9,7 @@ from app.shared.content.check import option_flags
 from app.shared.content.check_runner import _drawable_in_year
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
-from app.shared.engine.content_model import Event, LibraryVersion, Option
+from app.shared.engine.content_model import CrisisEvent, Event, LibraryVersion, Option
 from tests.content_fixtures import EFFECTS
 
 YEAR_5_AGE = 19
@@ -105,3 +105,46 @@ def test_year_5_pair_is_met_by_the_reference_runs_and_has_a_free_way_out() -> No
                 if effect.typed is not None and not effect.typed.flags_set()
             }
             assert set(follow_up.requires_flags) <= cleared, (pair, option.text)
+
+
+def _card_payable(option: Option) -> bool:
+    for effect in option.effects:
+        params = effect.params
+        payable = (
+            params.get("card_payable")
+            if isinstance(params, dict)
+            else getattr(params, "card_payable", False)
+        )
+        if payable:
+            return True
+    return False
+
+
+def test_a_share_paid_to_a_friend_is_not_card_payable() -> None:
+    """E-360, E-363 and E-369 pay a friend (Amir, Jonas, Ida), not a shop, so the money
+    can't go on the card, as E-006 and E-335 (/code-review of PR #460)."""
+    events = _year_5_events()
+    for event_id in ("E-360", "E-363", "E-369"):
+        paying = [o for o in events[event_id].options if not o.is_free]
+        assert paying, event_id
+        assert not any(_card_payable(o) for o in paying), event_id
+
+
+def test_the_tax_return_comes_from_spring_to_autumn() -> None:
+    """E-370 is 19y3m-19y9m: from when the tax return comes until it can no longer be
+    corrected, so it spans more than one month a regular event can fall in (/code-review
+    of PR #460; E-289 at 17)."""
+    event = _year_5_events()["E-370"]
+    assert (event.age.from_months, event.age.to_months) == (19 * 12 + 3, 19 * 12 + 9)
+
+
+def test_years_4_and_5_have_a_second_crisis_event_per_adult_trigger() -> None:
+    """Story 8.10 writes one more crisis event for each rule 8 trigger at 18-19 (E-372 to
+    E-374), beside Story 7.7's starters, each with «ask family» and «ignore»."""
+    crises = [e for e in _library().crisis_events if _number(e.id) in EVENTS]
+    assert sorted(e.trigger for e in crises) == ["below_zero", "debt", "missed_minimum"]
+    for crisis in crises:
+        assert isinstance(crisis, CrisisEvent)
+        assert (crisis.age.from_months, crisis.age.to_months) == (18 * 12, 19 * 12 + 11)
+        assert crisis.engine_options.ask_family and crisis.engine_options.ignore, crisis.id
+        assert crisis.lk20 and "none" not in crisis.lk20, crisis.id

@@ -16,8 +16,10 @@ source:
   - param: price_escape_room
 options:
   - text: Bli med på escape room
+    # Amir booked it, so the share is paid to him (as a Vipps between friends), not to a
+    # shop: not card-payable, as E-363 and E-369 (/code-review of PR #460).
     effects:
-      - {kind: money, amount: -395, card_payable: true}
+      - {kind: money, amount: -395}
     stress: -2
     social: 5
     result: Dere klarte escape room sammen.

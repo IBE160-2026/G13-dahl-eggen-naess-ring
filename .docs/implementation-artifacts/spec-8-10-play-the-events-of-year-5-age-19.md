@@ -14,7 +14,7 @@ context:
 
 **Problem:** Library v1 had 7 events that cover age 19, all general (E-001-E-010), below the minimum of 8, and the seeded runs had no unseen event left at year 5's last active month (`drawn events left ... 19: 0`). Nobody held Story 8.10 (#294's packages gave 8.5-8.8 to Pakke D and 8.9 to Pakke C). E1 in the Epic 5 retro: decide #249 and write the events for months 34-58.
 
-**Approach:** Content only, in `content/library/v1/`, as Story 8.9: 12 regular events for in-game year 5 (E-360-E-371), one boomerang pair, and one content flag in `lists.yaml`. Every amount is an existing config figure. A backend test pins the story's acceptance criteria on its own ID range. The content lead (SE, decided in #249) approves the texts before the commit.
+**Approach:** Content only, in `content/library/v1/`, as Story 8.9: 12 regular events for in-game year 5 (E-360-E-371), one boomerang pair, one content flag in `lists.yaml`, and, since Story 7.7 merged during review, three crisis events for ages 18-19 (E-372-E-374). Every amount is an existing config figure. A backend test pins the story's acceptance criteria on its own ID range. The content lead (SE, decided in #249) approves the texts before the commit.
 
 Cites: FR-17, FR-19, FR-46b, NFR-4, NFR-8; AD-7, AD-13, AD-16. No UX-DR (content shown by existing screens).
 
@@ -28,7 +28,7 @@ Cites: FR-17, FR-19, FR-46b, NFR-4, NFR-8; AD-7, AD-13, AD-16. No UX-DR (content
 
 **Never:**
 - No change to year 1-4 content (Stories 8.6-8.9), to `shared/content`, `test-v1` or `figures.yaml`.
-- No crisis events: Story 7.7 isn't built, so the crisis events for years 4 and 5 move to 7.7 (note in `epics.md` under 7.7 and 8.10).
+- No crisis events before 18 and no car events: #457 (sarahnaess) asks for both in 8.10, but the content lead hasn't settled who writes them.
 - No new invitation activities: v1 has 15 (FR-17 allows 12-20), and all 15 already cover age 19.
 
 ## Design Notes
@@ -39,12 +39,27 @@ Cites: FR-17, FR-19, FR-46b, NFR-4, NFR-8; AD-7, AD-13, AD-16. No UX-DR (content
 
 **Mechanisms.** everyday_spending (E-360, E-363-E-366, E-368, E-369), unexpected_expenses (E-361, E-362), saving_and_bsu (E-366), wages_and_hours (E-367, E-371), tax (E-367, E-370, E-371). Every mechanism already had an event from 18 (Story 8.9).
 
+**Crisis events (added after /code-review).** E-372 «Kontoen gikk i minus igjen» (`below_zero`), E-373 «Kortregningen er ikke betalt» (`missed_minimum`), E-374 «Gjelden vokser» (`debt`), all 18y0m-19y11m, beside 7.7's starters E-130-E-132: the crisis proposer picks the one seen longest ago, so a second crisis reads differently. The engine options' texts are the starters' word for word, so an action keeps its name.
+
 **Sources checked 2026-12-11.** Forbrukerkjøpsloven § 27 (regjeringen.no, Prop. 49 LS (2022-2023), ch. 9; Høyesterett HR-2007-01592-A), and Skatteetaten «Lønn for arbeid i hjemmet» (up to NOK 6,000 a year from one household is tax-free).
 
 ## Verification
 
-- `cd backend && uv run python -m app.cli content check` -- `content check passed: 0 schema errors, 0 failed gates`; `events at age 19` 7 -> 16; regular events 55; boomerang pairs 10; `goal_reachability: 0`; `months_without_event: 0`; drawn events left at 19: 0 -> 4; reference runs unchanged (NOK 106,990 and 102,219), careless runs all below the goal.
+- `cd backend && uv run python -m app.cli content check` -- `content check passed: 0 schema errors, 0 failed gates`; `events at age 19` 7 -> 16; regular events 54 -> 66 and boomerang pairs 11 -> 12 (with Story 8.8 merged); mechanisms before and after 18 10 of 10; crisis events fit every trigger at every age; `months_without_event` 14 in careless run e is the same on main without this story (7.7's crisis months); `goal_reachability: 0`; `months_without_event: 0`; drawn events left at 19: 0 -> 6; reference runs unchanged (NOK 106,990 and 102,219), careless runs all below the goal.
 - `cd backend && uv run pytest tests/test_year_5_content.py tests/test_year_4_content.py tests/test_content_check.py tests/test_content_loader.py tests/test_seed.py tests/test_messages.py tests/test_seeded_runs.py app/features/life/tests/test_seeds.py` -- 403 passed.
 - A script played the 42 catalogue runs: in year 5 the runs meet 4 events each (one every third month), E-364, E-367, E-368 and E-371 most often; E-361 was met in two random runs, which picked an option without the complaint, so no E-362 arrived, as designed.
 
 </intent-contract>
+
+## Review Triage Log
+
+### 2026-12-11 — /code-review (D4, PR #460, head f280bd07)
+- verdicts: 7 findings — high 1, medium 3, low 3; all patched
+- findings:
+  - `[high]` `[patch]` E-371 said tax is withheld from the pay slip, but nothing is withheld under the frikort (rule 3, T-433, E-247) — the text, teaching point, second option, results and tip now speak of reading the slip, brutto and netto, and the frikort.
+  - `[medium]` `[patch]` Conflicts with main (Story 8.8's flags, `last_updated`) and stale counts — main merged, both flag blocks kept, the counts in «As built» redone.
+  - `[medium]` `[patch]` The crisis events for years 4-5 had no owner: this PR moved them to 7.7, which was already merged — the 7.7 note is gone, and 8.10 writes E-372-E-374.
+  - `[medium]` `[patch]` E-370 fit one active month (19y2m-19y4m) — 19y3m-19y9m, as E-289 at 17, pinned in the test.
+  - `[low]` `[patch]` E-367 paid a day at the 16-year-old rate — 7.5 h × 195.04 = NOK 1,463 with the calculation cited.
+  - `[low]` `[patch]` E-366 and E-368 cite figures meant for younger buyers — noted in their comments.
+  - `[low]` `[patch]` E-360 paid Amir by card — not card-payable, and the test pins the three friend payments.

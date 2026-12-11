@@ -1,5 +1,6 @@
-# Year 5 (age 19), Story 8.10: a day's moving help for a neighbour, paid as a day of
-# extra help. Pay from a private person for work in the home is tax-free up to a yearly
+# Year 5 (age 19), Story 8.10: a day's moving help for a neighbour, paid as 7.5 hours at
+# the game's hourly wage from 18 (`hourly_wage_rates`, 195.04), as `pay_extra_help_day`
+# is at 16 (/code-review of PR #460). Pay from a private person for work in the home is tax-free up to a yearly
 # limit per household (skatteetaten.no). Approved by the content lead (SE, #249, 2026-12-11).
 id: E-367
 version: 1
@@ -13,13 +14,15 @@ age: {from: 19y0m, to: 19y11m}
 teaching_point: Småjobber for privatpersoner kan være skattefrie opp til en grense i året. Skatteetaten forklarer reglene.
 lk20: [SAF01-05]
 source:
-  - param: pay_extra_help_day
+  - param: hourly_wage_rates
+  - citation: "hourly_wage_rates from 18, NOK 195.04 (Virke/HK wage step 1) x 7.5 hours = 1,462.80, rounded to 1,463 (rule 2)"
+    seen: 2026-12-11
   - citation: "skatteetaten.no, «Lønn for arbeid i hjemmet»: pay from one household for small jobs in its home is tax-free up to NOK 6,000 a year"
     seen: 2026-12-11
 options:
   - text: Hjelpe til hele dagen
     effects:
-      - {kind: money, amount: 1045}
+      - {kind: money, amount: 1463}
     stress: 3
     social: 0
     result: Du hjalp naboen hele dagen og fikk betalt.
