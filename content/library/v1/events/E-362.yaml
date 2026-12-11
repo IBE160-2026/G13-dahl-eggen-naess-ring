@@ -1,0 +1,36 @@
+# Year 5 (age 19), Story 8.10: the follow-up of the pair `headphones_complaint` (after
+# E-361). Both ways are free: the complaint is upheld. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-362
+version: 1
+type: regular
+title: Svar på klagen
+text: >-
+  Butikken har svart på klagen din. Feilen er dekket av reklamasjonsretten, så du kan få
+  nye hodetelefoner eller få dem reparert.
+mechanisms: [unexpected_expenses]
+age: {from: 19y2m, to: 19y11m}
+requires_flags: [headphones_complained]
+boomerang:
+  pair: headphones_complaint
+  role: follow_up
+teaching_point: Det lønner seg å ta vare på kvitteringer, også på e-post.
+lk20: [SAK01-01]
+options:
+  - text: Ta imot nye hodetelefoner
+    effects:
+      - kind: flag_clear
+        flag: headphones_complained
+        text: Klagen er ferdig.
+    stress: -3
+    social: 0
+    result: Du fikk nye hodetelefoner.
+    marker: Nye gratis
+  - text: Få de gamle reparert
+    effects:
+      - kind: flag_clear
+        flag: headphones_complained
+        text: Klagen er ferdig.
+    stress: -2
+    social: 0
+    result: Hodetelefonene ble reparert.
+    marker: Reparert

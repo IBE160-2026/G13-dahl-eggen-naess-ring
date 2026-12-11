@@ -42,6 +42,8 @@ flags:
   # with Amir (E-280, until E-281), a paid chores deal with mum running (E-287, until E-288).
   - {name: amusement_park_planned, derived: false}
   - {name: chores_deal_running, derived: false}
+  # Story 8.10: the year-5 pair's content flag, a complaint sent (E-361, until E-362).
+  - {name: headphones_complained, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

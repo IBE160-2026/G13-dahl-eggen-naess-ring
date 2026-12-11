@@ -1,0 +1,33 @@
+# Year 5 (age 19), Story 8.10: a cheap jacket at the shopping-trip figure, half a month's
+# SIFO clothes budget for ages 14-17; the budget at 19 is a little higher, so this is a
+# sale price (/code-review of PR #460). Approved by the content lead (SE, #249, 2026-12-11).
+id: E-368
+version: 1
+type: regular
+title: Jakka er slitt
+text: >-
+  Glidelåsen på jakka di har røket, og fôret er slitt. Du trenger snart en annen jakke.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+teaching_point: Det som er brukt eller arvet, kan være like bra som nytt.
+lk20: [MAT01-06]
+source:
+  - param: price_shopping_trip
+options:
+  - text: Kjøpe en ny jakke på salg
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
+    stress: -2
+    social: 1
+    result: Du kjøpte en ny jakke.
+    marker: Ny jakke
+  - text: Spørre mamma om du kan arve en jakke
+    stress: 0
+    social: 1
+    result: Du fikk en jakke av mamma.
+    marker: Arvet jakke
+  - text: Bruke den gamle jakka en stund til
+    stress: 2
+    social: 0
+    result: Du bruker den gamle jakka en stund til.
+    marker: Gammel jakke

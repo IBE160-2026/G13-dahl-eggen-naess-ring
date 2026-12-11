@@ -1,0 +1,34 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-364
+version: 1
+type: regular
+title: Amir har hatt en tung uke
+text: >-
+  Amir skriver at han har hatt en tung uke og trenger noen å prate med.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: amir
+  text: Har du tid til å prate litt i dag? Det har vært en tung uke.
+teaching_point: Å være der for en venn trenger ikke å koste noe.
+lk20: [SAF01-05]
+source:
+  - param: price_cafe
+options:
+  - text: Ta en kaffe og en bolle med Amir på kafé
+    effects:
+      - {kind: money, amount: -129, card_payable: true}
+    stress: -1
+    social: 4
+    result: Du og Amir pratet på kafeen.
+    marker: Kafé med Amir
+  - text: Gå en lang tur og prate
+    stress: -2
+    social: 4
+    result: Du og Amir gikk en lang tur.
+    marker: Gikk tur
+  - text: Si at du ikke har tid i dag
+    stress: 0
+    social: -2
+    result: Du hadde ikke tid til Amir.
+    marker: Ikke tid
