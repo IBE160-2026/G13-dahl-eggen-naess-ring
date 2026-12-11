@@ -27,8 +27,6 @@ import { Sheet } from "@/shared/ui/Sheet/Sheet";
 import { Timeline } from "@/shared/ui/Timeline/Timeline";
 import styles from "./CardWarning.module.css";
 
-/** The facts card's group name. */
-export const WARNING_FACTS_LABEL = "Kortregningen";
 /** The sheet's close button, as on the other info sheets. */
 export const SHEET_OK = "Skjønner";
 
@@ -62,6 +60,8 @@ export function CardWarning({
   const saving = action?.type === "answer_card_warning" ? action.option : null;
   const stillTrying = pendingAction?.stillTrying ?? false;
   const locked = pendingAction !== null || offline;
+  // The facts card is named by its first row, the bill, in the engine's words.
+  const factsLabel = warning.rows[0]?.label;
 
   async function answer(option: WarningOption) {
     if (locked) return;
@@ -85,7 +85,7 @@ export function CardWarning({
         {warning.heading}
       </h1>
       <p className={styles.text}>{warning.teaching}</p>
-      <dl className={styles.facts} aria-label={WARNING_FACTS_LABEL}>
+      <dl className={styles.facts} aria-label={factsLabel}>
         {warning.rows.map((row) => (
           <div key={row.key} className={styles.fact}>
             <dt>

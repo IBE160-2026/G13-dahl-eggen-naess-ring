@@ -445,7 +445,7 @@ def _follow_ups_pushed[S: BaseModel](
     """A month an earlier kind took: the new follow-ups scheduled, none taken, and in
     month 60 the waiting ones dropped (FR-46c «pushed out»)."""
     state = _schedule_follow_ups(state, ctx, month, proposers)
-    return drop_waiting(state, month)
+    return drop_waiting(state, ctx, month)
 
 
 def select_month[S: BaseModel](

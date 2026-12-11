@@ -4,9 +4,9 @@
 // `kortbruk.spec.ts` does, takes the card with «det minste» and turns «Bruk kortet» on, all
 // through the API, with high spending from February. Continuing puts February's spending on
 // the card, and February's bill pays only the minimum: interest starts, so the card warning
-// is February's event (a quiet month made active). On /hjem its heading takes focus; the facts card shows the interest,
-// the (i) on «det minste» opens its sheet, and «Ikke gjør noe nå» answers it, after which
-// the hub's heading takes focus. Checked at the four widths with axe, for horizontal scroll
+// is February's event (whether or not a regular event would have come). On /hjem its
+// heading takes focus; the facts card shows the interest, the (i) on «det minste» opens its
+// sheet, and «Ikke gjør noe nå» answers it, after which the hub's heading takes focus. Checked at the four widths with axe, for horizontal scroll
 // and for the one live region.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import {

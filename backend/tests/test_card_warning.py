@@ -16,14 +16,15 @@ from typing import Any
 import pytest
 
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
-from app.features.credit.engine.warning import WARNING_ID, AnswerCardWarningAction
+from app.features.credit.engine.warning import WARNING_ID, AnswerCardWarningAction, open_warning
 from app.features.life.engine.avatar import AvatarChoiceAction
-from app.features.life.engine.event import EventChoiceAction
+from app.features.life.engine.event import EventChoiceAction, month_event
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.year.engine.choices import ending_choices
 from app.registry import build_kernel
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
+from app.shared.engine.content_model import ContentIdMissing, ContentSet
 from app.shared.engine.draws import DrawStore, pengegave_key
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
@@ -34,7 +35,13 @@ from app.shared.engine.selection import SelectionSection, open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section, with_section
 from app.shared.engine.triggers import TriggersSection
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import config, content_set
+from app.shared.tests.engine_fixtures import (
+    FOLLOW_UP_PAIR,
+    config,
+    content_set,
+    library,
+    with_event,
+)
 
 SEED = 424242
 KERNEL = build_kernel()
@@ -72,7 +79,7 @@ def _with_card(month: int, *, current: int, owed: int, mode: str = "full") -> An
                 "month": month,
                 "current": _balance(current),
                 "savings": _balance(0),
-                "card": _balance(owed, "system:card_interest"),
+                "card": _balance(owed, "system:spending"),
                 "entries": [],
             }
         ),
@@ -155,14 +162,65 @@ def test_a_due_follow_up_is_pushed_out_and_month_60_drops_the_waiting_ones() -> 
     after = _continue(state)
     assert open_event(after) is not None and open_event(after).id == WARNING_ID  # type: ignore[union-attr]
     assert section(after, FollowUpsSection).items[0].status == "waiting"
-    # The warning takes month 60: the follow-up still waiting is dropped, no month left.
+    # The warning takes month 60: the follow-ups still waiting are dropped. A due one gets
+    # the reason `take_follow_up` would have found (E-999 isn't in the library: `no_fit`),
+    # one not yet due `no_month`.
+    later = ScheduledFollowUp(id="E-997", version=1, opener="E-996", opened=58, due=62)
     state = _with_card(LAST_MONTH - 1, current=4000, owed=6000)
-    state = with_section(state, FollowUpsSection(items=[waiting]))
+    state = with_section(state, FollowUpsSection(items=[waiting, later]))
     after = _continue(state)
     assert section(after, GameCore).current_month == LAST_MONTH
     assert open_event(after) is not None
-    item = section(after, FollowUpsSection).items[0]
-    assert (item.status, item.reason, item.month) == ("dropped", "no_month", LAST_MONTH)
+    dropped = [
+        (item.id, item.status, item.reason, item.month)
+        for item in section(after, FollowUpsSection).items
+    ]
+    assert dropped == [
+        ("E-999", "dropped", "no_fit", LAST_MONTH),
+        ("E-997", "dropped", "no_month", LAST_MONTH),
+    ]
+
+
+def test_a_follow_up_opened_in_month_59_is_recorded_dropped_when_the_warning_takes_60() -> None:
+    """The step still schedules the month's new follow-ups when the warning takes the month
+    (FR-46c), so month 60 records the one an opener in month 59 set up as dropped (FR-58's
+    report). Then the warning is answered without «pay the whole bill» (no next bill), and
+    continue ends the life."""
+    paired = ContentSet(
+        configs={"v1": config()}, libraries={"v1": library(extra_events=FOLLOW_UP_PAIR)}
+    )
+
+    def play(state: Any, action: Any) -> Any:
+        return apply(state, action, paired, SEED, KERNEL)
+
+    def shown(state: Any) -> Any:
+        return view(state, paired, KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+
+    state = _with_card(LAST_MONTH - 1, current=4000, owed=6000)
+    state = with_event(state, "E-010")
+    state = play(state, EventChoiceAction(type="event_choice", option=0))
+    plan = section(state, GameCore).plan_version
+    after = play(state, ContinueAction(type="continue", plan_version=plan))
+    assert section(after, GameCore).current_month == LAST_MONTH
+    assert open_event(after) is not None and open_event(after).id == WARNING_ID  # type: ignore[union-attr]
+    items = section(after, FollowUpsSection).items
+    assert [(item.id, item.opener, item.opened) for item in items] == [
+        ("E-011", "E-010", LAST_MONTH - 1)
+    ]
+    assert (items[0].status, items[0].reason, items[0].month) == (
+        "dropped",
+        "no_month",
+        LAST_MONTH,
+    )
+    warning = shown(after).credit.card.warning
+    assert warning is not None
+    assert "pay_full" not in [option.option for option in warning.options]
+    answered = play(after, _answer("nothing"))
+    assert shown(answered).pending == "none"
+    plan = section(answered, GameCore).plan_version
+    ended = play(answered, ContinueAction(type="continue", plan_version=plan))
+    assert section(ended, GameCore).current_month == LAST_MONTH
+    assert shown(ended).pending != "event"
 
 
 def test_the_warning_never_starts_a_crisis() -> None:
@@ -189,3 +247,21 @@ def test_the_answer_is_safe_for_every_reader_of_the_choice_records() -> None:
             state, library, config(), facts, KERNEL.effects, "Ola", hollow=hollow
         )
         assert all(choice.title for choice in choices)
+
+
+def test_only_the_card_warning_is_a_month_event_outside_the_library() -> None:
+    """`life` reads the card warning's id as «not mine»; any other id missing from the
+    pinned library still fails loudly instead of locking the month."""
+    library_v1 = content_set().libraries["v1"]
+    state = _with_card(41, current=4000, owed=0)
+    assert month_event(with_event(state, WARNING_ID), library_v1) is None
+    with pytest.raises(ContentIdMissing):
+        month_event(with_event(state, "E-404"), library_v1)
+
+
+def test_an_open_warning_without_its_bill_fails_loudly() -> None:
+    state = _warned(40)
+    credit = section(state, CreditSection)
+    broken = with_section(state, credit.model_copy(update={"bills": ()}))
+    with pytest.raises(ValueError, match="no card bill"):
+        open_warning(broken)

@@ -29,7 +29,7 @@ from app.shared.engine.effects import apply_effects, option_possible
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import append_result
-from app.shared.engine.selection import open_event
+from app.shared.engine.selection import CARD_WARNING, open_event
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.view import pending_for
 
@@ -45,11 +45,10 @@ class EventChoiceAction(ActionModel):
 
 def month_event(state: BaseModel, library: LibraryVersion) -> Event | None:
     """The month's event while it waits for a choice, from the pinned library. None when
-    the month's event isn't a library event: the card warning (Story 7.6) is `credit`'s."""
+    the month's event is the card warning (Story 7.6), which is `credit`'s and no library
+    event; any other id missing from the pinned library still fails loudly."""
     stored = open_event(state)
-    if stored is None:
-        return None
-    if stored.id not in library.events:
+    if stored is None or stored.id == CARD_WARNING:
         return None
     event = library.event(stored.id)
     if not isinstance(event, Event):

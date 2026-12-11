@@ -35,8 +35,11 @@ UX-DR27): the reason as the heading (`couldnt` or `chose`, never scolding), a te
 line, the facts card (the bill, this month's interest, what is owed after it, the yearly
 rate, and the minimum-only months, total and interest of the bill's balance, as worked
 example 7 counts them) with the (i) on «det minste» and its sheet, and the options
-possible now with what each does. Every figure is the stored bill's, so purchases later
-in the month don't move them. It is null with no warning open.
+possible now with what each does. The amounts are the stored bill's, so purchases later
+in the month don't move them; the yearly rate and the minimum-only payoff read the pinned
+config's card rate (AD-6), which stays the same for the whole life. The scene's alt text
+is the event screen's (`event` kind, T-020), as every month's event scene has it. It is
+null with no warning open.
 
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
 library texts with no placeholders, and the ranges' hint and error are engine constants
@@ -388,7 +391,7 @@ _OPTION_SUBS: dict[WarningOption, str | None] = {
     "use_off": "use.off",
     "nothing": None,
 }
-EVENT_TEXTS = "event"
+_EVENT_TEXTS = "event"
 
 
 def _warning(
@@ -439,7 +442,7 @@ def _warning(
             )
             for option in shown
         ],
-        scene_alt=render(library.text(EVENT_TEXTS, "scene_alt").text, {"nickname": vctx.nickname}),
+        scene_alt=render(library.text(_EVENT_TEXTS, "scene_alt").text, {"nickname": vctx.nickname}),
         marker=vctx.nickname,
     )
 

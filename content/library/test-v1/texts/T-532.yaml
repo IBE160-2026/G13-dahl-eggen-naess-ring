@@ -4,4 +4,4 @@ version: 1
 kind: credit
 key: warning.teaching
 placeholders: []
-text: "Det som står igjen på kortet, får renter hver måned til det er betalt. Betaler du hele regningen, slipper du renter."
+text: "Det som står igjen på kortet, får renter hver måned til det er betalt. Når hele regningen blir betalt, kommer det ingen renter."

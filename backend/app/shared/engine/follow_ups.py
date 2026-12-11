@@ -248,14 +248,26 @@ def _dropped_waiting(items: list[ScheduledFollowUp], month: int) -> list[Schedul
     ]
 
 
-def drop_waiting[S: BaseModel](state: S, month: int) -> S:
-    """In month 60, the state with every follow-up still waiting dropped (`no_month`): for a
-    month another kind took (Story 7.6, the card warning), so `take_follow_up` didn't run.
-    Before month 60 the state is unchanged: the waiting ones are pushed out."""
+def drop_waiting[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
+    """In month 60, the state with every follow-up still waiting dropped: for a month
+    another kind took (Story 7.6, the card warning), so `take_follow_up` didn't run. A due
+    one gets the reason `take_follow_up` would have found (`flag_cleared`, `no_fit`), the
+    rest `no_month`. Before month 60 the state is unchanged: the waiting ones are pushed
+    out."""
     if month < LAST_MONTH:
         return state
     stored = section(state, FollowUpsSection)
-    items = _dropped_waiting(list(stored.items), month)
+    flags = event_flags_set(ctx.facts)
+    items: list[ScheduledFollowUp] = []
+    for item in stored.items:
+        if item.status == "waiting" and item.due <= month:
+            reason = _drop_reason(ctx.content, item, month, flags)
+            if reason is not None:
+                item = item.model_copy(
+                    update={"status": "dropped", "month": month, "reason": reason}
+                )
+        items.append(item)
+    items = _dropped_waiting(items, month)
     if items == stored.items:
         return state
     return with_section(state, FollowUpsSection(items=items))

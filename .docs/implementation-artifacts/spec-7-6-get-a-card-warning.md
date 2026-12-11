@@ -2,7 +2,7 @@
 title: 'Story 7.6: Get a card warning'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_revision: '0b3ac67035e385be51ff9693598ed73483f24eda'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -10,7 +10,13 @@ context:
   - '{project-root}/.docs/implementation-artifacts/epic-7-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-7-2-use-the-card-for-purchases.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - 'No result screen after the answer: the shared result reads library events, so the hub follows the answer directly (comes with the event item).'
+  - 'The card warning as a library event item of the addendum schema (loader, content check, LK20 code, at least one for ages 18-20); Story 7.7 shows the warning''s figures in a crisis month and needs it.'
+  - 'Due rule: a card cleared with «Betal ekstra» between two bills, then a new bill not paid in full, brings no warning (the rule reads the stored bills only; closed months keep no per-cause card payments). Needs a stored «cleared since the last bill» mark.'
+  - 'A line under «Ikke gjør noe nå» saying the rest keeps earning interest, and the minimum-only row read against «Du skylder nå» (counted on the bill, worked example 7): both need text ids beyond T-530-T-539 and a playtest look.'
+  - 'Full-stack checks of `couldnt`, `pay_full` and `use_off` and of the figure values (unit tests cover them; the e2e covers one path).'
+  - 'The `credit` view borrows the event screen''s scene alt text (T-020, kind `event`); a `credit` text of its own needs an id.' 
 ---
 
 <intent-contract>
@@ -23,7 +29,7 @@ deferred: []
 
 **Decisions (taken without a human, 2026-12-11, from the story, the PRD, the Rule Set, the spine and the caller's brief):**
 - **No library event item.** The addendum's card-warning schema is an event type of its own; a new type needs the content loader and check in `shared/content`, which this story must not touch (parallel work). The warning's words are `credit` library texts (T-530–T-539, reserved on #294) and its figures view fields; E-077 stays unused. The addendum gets an «As built» note.
-- **Kernel (minimal, additive; `kernel.py` untouched):** `selection.py` gets kind `CARD_WARNING = "card_warning"` in `PROPOSER_KINDS` and `EVENT_ORDER = (CARD_WARNING, FOLLOW_UP, EVENT)`; its step takes the first proposed candidate as is (no draw, no eligibility, no repeat rule: FR-46b «the card warning can repeat»), in any month. When it takes the month, the follow-ups are still scheduled (none is taken, so a due one is pushed out), and in month 60 the waiting ones are dropped `no_month` (`follow_ups.drop_waiting`, split out of `take_follow_up`). `pipeline.py` passes `kernel.proposers(CARD_WARNING)`. The stored item is `{source: library, id: "card_warning", version: 1}`.
+- **Kernel (minimal, additive; `kernel.py` untouched):** `selection.py` gets kind `CARD_WARNING = "card_warning"` in `PROPOSER_KINDS` and `EVENT_ORDER = (CARD_WARNING, FOLLOW_UP, EVENT)`; its step takes the first proposed candidate as is (no draw, no eligibility, no repeat rule: FR-46b «the card warning can repeat»), in any month. When it takes the month, the follow-ups are still scheduled (none is taken, so a due one is pushed out), and in month 60 the waiting ones are dropped (`follow_ups.drop_waiting`, split out of `take_follow_up`: a due one gets the reason `take_follow_up` would have found, `flag_cleared` or `no_fit`, the rest `no_month`). `pipeline.py` passes `kernel.proposers(CARD_WARNING)`. The stored item is `{source: library, id: "card_warning", version: 1}`.
 - **When (rule 5, FR-31):** the bill of month M left something owed (`paid < balance + interest`), and month M−1 had no bill (no balance at its debt step) or a bill that left nothing. Example 7's next month, paid in full, brings none; a later bill not paid in full brings it again (A-21).
 - **Reason:** `couldnt` when the accounts paid less than the payment choice asked (`paid < due`), else `chose`. Example 7 is `couldnt`, 7b `chose`.
 - **Figures (FR-31, worked examples 7, UJ-4):** the bill («Kortregningen», the balance before interest), this month's interest, what is owed after the bill, the yearly rate, and the minimum-only payoff of the bill's balance with total and interest (7.1's `payoff_text`): 6 000 kr gives 26 months and 1 599 kr in interest, as example 7 states; 10 000 kr gives 51 and 5 508 kr (UJ-4). All from the stored `CardBill`, so later purchases don't move them.
@@ -93,11 +99,42 @@ deferred: []
 **Acceptance Criteria:**
 - Given a bill not paid in full after a month with no bill or a bill paid in full, when that month opens, then `/hjem` shows the card warning as the month's event, also in a quiet month, before the next bill.
 - Given the warning open, when the player answers it, then the hub follows and continue is allowed; until then continue is refused.
-- Given the reason `chose`, when the warning shows, then «Betal hele regningen fra nå» is offered and switches the bill to the whole balance from the next bill.
+- Given the reason `chose`, when the warning shows, then «Betal hele regningen fremover» is offered and switches the bill to the whole balance from the next bill.
 
 ## Spec Change Log
 
+- 2026-12-11, after review: the kernel decision's month-60 sentence now says a due follow-up gets `take_follow_up`'s reason before `no_month` (review row 3); T-537's wording in the ACs is «Betal hele regningen fremover» (row 5). No human was asked (unattended run); both follow the reviewers' evidence.
+
 ## Review Triage Log
+
+### 2026-12-11 — Review pass
+
+Four reviewers (blind hunter, edge case hunter, verification gap, intent alignment) on the diff from `0b3ac670`. B = blind hunter, E = edge case hunter, V = verification gap, I = intent alignment.
+
+| # | Finding | Source | Disposition | Action |
+|---|---|---|---|---|
+| 1 | `month_event` returned None for any id missing from the library, hiding real content errors (and `event_choice` then said `wrong_step`) | B, E, V | patch | Only the card warning's id (`selection.CARD_WARNING`, which `WARNING_ID` now is) returns None; any other missing id raises `ContentIdMissing` again. Test added. |
+| 2 | An open warning without its bill locked the month silently | B | patch | `open_warning` raises `ValueError`, as `life` does for a missing open event. Test added. |
+| 3 | Month 60 dropped every waiting follow-up `no_month`, though `take_follow_up` gives a due one `flag_cleared`/`no_fit` first (the docstring claimed «as `take_follow_up` would have done») | E | patch | `drop_waiting(state, ctx, month)` checks due ones with `_drop_reason` first. Test covers both reasons. |
+| 4 | No test that the step still schedules a new follow-up when the warning takes month 60 | V, B | patch | Real-kernel test: opener chosen in month 59 (fixture pair E-010/E-011), the warning takes 60, E-011 is recorded `dropped`/`no_month`, the answer has no `pay_full`, continue ends the life. |
+| 5 | «Betal hele regningen fra nå» against its sub-line «Gjelder fra neste regning.» | B | patch | T-537 is «Betal hele regningen fremover» (EXPERIENCE.md, tests). |
+| 6 | The teaching line reads as a reproach when the player couldn't pay | B | patch | T-532's second sentence is neutral: «Når hele regningen blir betalt, kommer det ingen renter.» |
+| 7 | Docstring «every figure is the stored bill's»; the rate and payoff read the pinned config | B | patch | Docstring says so (AD-6: the config is pinned for the life). |
+| 8 | `EVENT_TEXTS` public among private helpers; the view borrows `event`'s scene alt text | B | patch / defer | Renamed `_EVENT_TEXTS`, the borrowing written in the docstring; a `credit` text of its own deferred (needs an id). |
+| 9 | Frontend hard-coded «Kortregningen» as the facts card's name | B | patch | The `<dl>` is named by the first row's label from the engine. `SHEET_OK` stays: the same constant as the two other info sheets. |
+| 10 | Test fixtures stored the card balance under the interest cause | B | patch | `system:spending` in `test_game_api.py` and `tests/test_card_warning.py`. |
+| 11 | The e2e header claimed «a quiet month made active» and had an unwrapped line | B | patch | Reworded and rewrapped. |
+| 12 | Extra shifts attributed to Story 8.3 (they are Story 6.6) | I | patch | Addendum, `epics.md` and `warning.py` say 6.6. |
+| 13 | Due rule misses interest that starts again after a payoff with «Betal ekstra» between two bills (A-21) | B, E | defer | The rule reads the stored bills; closed months keep no per-cause card payments, so it needs a new stored mark. Recorded in `deferred`. |
+| 14 | The minimum-only row is counted on the bill's balance next to «Du skylder nå» | B, I | reject (defer the wording) | Worked example 7 counts it on the bill (26 months, 1 599 kr); the addendum and T-536 say so. A clearer label needs a new text id: deferred with the playtest. |
+| 15 | «Ikke gjør noe nå» has no line saying what it does | B | defer | Needs a text id beyond T-530–T-539. |
+| 16 | An answer in flight after the player changed the payment or card use in the bank gets `invalid_option` | B | reject | The options are checked against the card now, as every handler checks the state now; the refusal is the right answer and the view re-renders the options. |
+| 17 | Month 60 only tested in parts | B | patch | Covered by row 4's test. |
+| 18 | No library event item; Story 7.7 depends on one | B, I | defer | Recorded in `deferred` and as an open point. |
+| 19 | WE7's figures only asserted on the slice's test kernel with placeholder texts; `couldnt`, `pay_full`, `use_off` not full-stack | I | defer | Unit tests cover the engine figures and every option; the e2e covers one path. Recorded in `deferred`. |
+| 20 | FR-31's «from now on» against worked example 7's bill-based payoff | I | reject | Follows worked example 7, written in the addendum's «As built»; the PRD text itself is the group's to adjust. |
+| 21 | The answer is an `event` choice record that other readers see | I | reject | Verified by the verification-gap reviewer: explain, money, phone, selection and year either never reach it or tolerate the missing id; a real-kernel test builds the ending's ranking. |
+| 22 | `sprint-status.yaml` still `backlog` | I | patch | Set to `review` at the end of the run, as the caller asked. |
 
 ## Design Notes
 
@@ -109,3 +146,17 @@ The due rule reads two stored bills only: `left(b) = b.balance + b.interest − 
 - `cd backend && uv run pytest app/features/credit app/features/life tests/test_card_warning.py tests/test_card_use.py tests/test_kernel.py app/shared/tests` -- pass
 - `cd backend && uv run ruff check && uv run ruff format --check && uv run lint-imports --no-cache && uv run python -m app.cli content check` -- pass
 - `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm run api:check && npm test -- credit hjem` -- pass
+
+## Auto Run Result
+
+**Summary:** The card warning is built end to end. `credit` proposes it under a new selection kind `card_warning`, first in `EVENT_ORDER`, in the month whose bill left something owed after a month with no bill or one that left nothing (worked examples 7 and 7b); it is the month's event, so a quiet month turns active, and continue waits for `answer_card_warning` (`pay_full`, `use_off`, `nothing`, each only when possible). The view part `credit.card.warning` carries the reason as heading, a teaching line, the facts card (bill, interest, what is owed, yearly rate, minimum-only time and cost with an (i)), and the options; Hjem shows it at the event gate.
+
+**Files:** `backend/app/features/credit/engine/warning.py` (new), `credit/engine/view.py`, `credit/contrib.py`, `life/engine/event.py`, `shared/engine/selection.py`, `follow_ups.py`, `pipeline.py`, `content_model.py`; tests in `credit/tests/test_card_warning.py`, `tests/test_card_warning.py`, `test_kernel.py`, `test_game_api.py`, `shared/tests/test_follow_ups.py`; texts T-530–T-539 in `v1` and `test-v1`; `frontend/src/features/credit/CardWarning.tsx` (+ css, test), `HjemStatus.tsx` (+ test), `frontend/e2e/kortvarsel.spec.ts`; generated `openapi.json`, `schema.d.ts`, `tests/kernel_order.txt`; sources: spine, PRD addendum, `epics.md`, EXPERIENCE.md.
+
+**Review:** 22 findings: 14 patched, 5 deferred (some with a patched part), 4 rejected (see the triage log). `followup_review_recommended: false`: the fixes are small and each has a test or is wording.
+
+**Verification:** backend ruff, format, lint-imports, content check pass; `pytest app/features/credit app/features/life app/shared/tests tests/test_card_warning.py tests/test_card_use.py tests/test_kernel.py` 989 passed; DB tests (`test_game_api` valid-action, `test_openapi`, `test_schema`, `test_savings_cover`, `test_refusals`, `test_seed`) pass. Frontend typecheck, lint, format, stylelint, `api:check` pass; vitest credit/hjem/shared pass. Playwright not run locally (CI).
+
+**Residual risks:** the due rule's payoff gap (deferred row 13); the warning's words are drafts the group polishes; no result screen after the answer.
+
+**Process notes:** step 3 ran in this session, not in a subagent (as in 7.1 and 7.2). IDs: T-530–T-539 all used; M-077, M-078 and E-077 unused; no migration. `kernel_order.txt`: `action answer_card_warning` and `selection_proposer card_warning order=100`. `kernel.py` untouched.

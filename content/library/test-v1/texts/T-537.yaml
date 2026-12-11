@@ -4,4 +4,4 @@ version: 1
 kind: credit
 key: warning.pay_full
 placeholders: []
-text: "Betal hele regningen fra nå"
+text: "Betal hele regningen fremover"

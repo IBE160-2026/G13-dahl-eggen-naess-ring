@@ -2192,7 +2192,7 @@ So that I can fix it first (FR-32a, FR-49).
 
 **Slice:** `credit`
 **Extension points:** selection proposers (the card warning, which makes a quiet month active)
-**As built (2026-12-11):** the kind `card_warning` is first in `EVENT_ORDER` and its action is `answer_card_warning`. The warning has no event item: its words are `credit` texts (see the PRD addendum's card-warning schema). The options built are paying the whole balance, turning card use off and doing nothing; asking family, extra shifts and selling join with Stories 7.4, 7.7 and 8.3.
+**As built (2026-12-11):** the kind `card_warning` is first in `EVENT_ORDER` and its action is `answer_card_warning`. The warning has no event item: its words are `credit` texts (see the PRD addendum's card-warning schema). The options built are paying the whole balance, turning card use off and doing nothing; asking family, extra shifts and selling join with Stories 7.4, 6.6 and 8.3.
 
 As a player who didn't pay the whole card bill,
 I want a clear warning about what it costs,

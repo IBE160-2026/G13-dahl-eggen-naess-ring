@@ -1738,7 +1738,7 @@ def _valid_answer_card_warning(client: TestClient, sql: SqlRunner) -> dict[str, 
     """Story 7.6: the card owes 3 000 kr (stored by hand) on «det minste», so month 38's
     bill isn't paid in full and brings the card warning; «Ikke gjør noe nå» answers it."""
     state = _with_card(client, sql)
-    owed = {"amount": 3000, "parts": {"system:card_interest": 3000}}
+    owed = {"amount": 3000, "parts": {"system:spending": 3000}}
     sql(
         "UPDATE playthroughs SET state = jsonb_set(jsonb_set(state, '{ledger,card}', "
         "CAST(:owed AS jsonb)), '{credit,card,payment}', CAST(:payment AS jsonb)) "

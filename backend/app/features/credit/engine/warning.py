@@ -16,7 +16,7 @@ example 7: the whole bill, 4 000 of 6 000 kr), else `chose` (7b: the minimum).
 **Options**, only when possible: `pay_full` (the reason is `chose` and the month isn't 60,
 since the bill then switches to the whole balance from the next bill), `use_off` (card use
 is on: it turns off now), and `nothing` (always). Asking family (Story 7.4), extra shifts
-and selling (Story 8.3) are added by the stories that build them.
+(Story 6.6) and selling (Story 8.3) are added by the stories that build them.
 
 **The answer** `answer_card_warning{option}` refuses `wrong_step` while the start's setup
 steps are open, `already_chosen` when no warning is open (answered, or the month has
@@ -37,12 +37,13 @@ from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.context import KernelContext
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import Candidate, open_event
+from app.shared.engine.selection import CARD_WARNING, Candidate, open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 
 # The stored item of the month's event (AD-8): the warning's words are `credit` library
-# texts, so there is no event item; the version is the warning's own.
-WARNING_ID = "card_warning"
+# texts, so there is no event item; the id is the selection kind's, which `life` reads to
+# tell the warning from a library event, and the version is the warning's own.
+WARNING_ID = CARD_WARNING
 WARNING_VERSION = 1
 
 WarningReason = Literal["couldnt", "chose"]
@@ -104,11 +105,17 @@ def propose_card_warning(state: BaseModel, ctx: KernelContext, month: int) -> li
 
 
 def open_warning(state: BaseModel) -> CardBill | None:
-    """The bill of the open month while its card warning waits for an answer, else None."""
+    """The bill of the open month while its card warning waits for an answer, else None.
+    The warning was proposed from that bill and bills are never removed, so an open warning
+    without one is a broken state: it fails loudly instead of locking the month."""
     stored = open_event(state)
     if stored is None or stored.id != WARNING_ID:
         return None
-    return _bill(state, section(state, GameCore).current_month)
+    month = section(state, GameCore).current_month
+    bill = _bill(state, month)
+    if bill is None:
+        raise ValueError(f"the card warning is open in month {month}, which has no card bill")
+    return bill
 
 
 def apply_answer_card_warning[S: BaseModel](

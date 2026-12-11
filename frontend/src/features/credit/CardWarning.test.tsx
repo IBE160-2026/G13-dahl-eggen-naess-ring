@@ -9,7 +9,7 @@ import type { PendingAction } from "@/shared/api/store";
 import { QUIET_VIEW } from "@/shared/test/fixtures/envelopes";
 import { pendingAction } from "@/shared/test/fixtures/pending";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
-import { CardWarning, WARNING_FACTS_LABEL, type CardWarningPart } from "./CardWarning";
+import { CardWarning, type CardWarningPart } from "./CardWarning";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -34,7 +34,7 @@ const WARNING: CardWarningPart = {
   reason: "chose",
   heading: "Du valgte å betale en del av kortregningen",
   teaching:
-    "Det som står igjen på kortet, får renter hver måned til det er betalt. Betaler du hele regningen, slipper du renter.",
+    "Det som står igjen på kortet, får renter hver måned til det er betalt. Når hele regningen blir betalt, kommer det ingen renter.",
   rows: [
     { key: "bill", label: "Kortregningen", value: kr("3 000"), info: false },
     { key: "interest", label: "Rente denne måneden", value: kr("57"), info: false },
@@ -53,7 +53,11 @@ const WARNING: CardWarningPart = {
     text: "Det minste er det laveste banken krever at du betaler på kortet hver måned.",
   },
   options: [
-    { option: "pay_full", text: "Betal hele regningen fra nå", sub: "Gjelder fra neste regning." },
+    {
+      option: "pay_full",
+      text: "Betal hele regningen fremover",
+      sub: "Gjelder fra neste regning.",
+    },
     { option: "use_off", text: "Skru av kortet", sub: "Kjøp betales fra kontoene dine." },
     { option: "nothing", text: "Ikke gjør noe nå", sub: null },
   ],
@@ -92,7 +96,7 @@ describe("the card warning", () => {
     expect(screen.getByText(WARNING.teaching)).toBeVisible();
     expect(screen.getByTestId("scene")).toHaveAttribute("data-dim", "true");
     expect(screen.getByRole("img")).toHaveAccessibleName(WARNING.scene_alt);
-    const facts = screen.getByLabelText(WARNING_FACTS_LABEL);
+    const facts = screen.getByLabelText("Kortregningen");
     const terms = within(facts)
       .getAllByRole("term")
       .map((term) => term.textContent);
@@ -120,7 +124,7 @@ describe("the card warning", () => {
 
   it("shows each option the engine offers, with what it does read as its description", () => {
     show();
-    const payFull = screen.getByRole("button", { name: /Betal hele regningen fra nå/ });
+    const payFull = screen.getByRole("button", { name: /Betal hele regningen fremover/ });
     expect(payFull).toHaveAccessibleDescription("Gjelder fra neste regning.");
     expect(payFull).not.toHaveAttribute("aria-disabled");
     const off = screen.getByRole("button", { name: /Skru av kortet/ });
