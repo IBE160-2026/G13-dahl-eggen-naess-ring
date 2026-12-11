@@ -16,7 +16,11 @@
 
 Both book `out/costs` by FR-45's row `always`: savings cover what the current account
 lacks as far as they reach (Story 3.4, an automatic transfer `ledger.pay` books in front),
-and the rest is charged even below 0. `money` never reads `life`'s
+and the rest is charged even below 0. Story 7.2: a `card_payable` everyday cost while card
+use is on (`ledger.card_use`, from `credit`'s facts) goes whole on the card when it fits
+under the room left, else the row pays it whole and the ledger marks it declined (the
+month summary's «Kortet ble avvist»); the mobile and the ticket are never card-payable
+(FR-45's «always» row). `money` never reads `life`'s
 section; it reads costs only through the fact. A month step never refuses.
 """
 
@@ -58,11 +62,16 @@ def own_bills_due(config: ConfigVersion, owns_moped: bool) -> list[tuple[str, in
     return bills
 
 
-def _charge[S: BaseModel](state: S, amount: int, cause: str) -> S:
+def _charge[S: BaseModel](
+    state: S, amount: int, cause: str, card: ledger.CardUse | None = None
+) -> S:
     if amount <= 0:
         return state
-    # Row `always`: covered from savings first (Story 3.4), then charged even below 0.
-    return ledger.pay(state, amount, cause=cause, flow_class="out", part="costs", row="always")
+    # Row `always`: covered from savings first (Story 3.4), then charged even below 0; on
+    # the card first when it is given and the whole cost fits (Story 7.2).
+    return ledger.pay(
+        state, amount, cause=cause, flow_class="out", part="costs", row="always", card=card
+    )
 
 
 def apply_fixed_costs[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
@@ -87,10 +96,12 @@ def everyday_costs(facts: Mapping[str, object]) -> tuple[EverydayCost, ...]:
 
 
 def apply_everyday_costs[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
-    """Charges each everyday cost due in `month` under its starting choice's cause."""
+    """Charges each everyday cost due in `month` under its starting choice's cause, on the
+    card when it is card-payable and card use is on (Story 7.2)."""
+    card = ledger.card_use(ctx.facts)
     for cost in everyday_costs(ctx.facts):
         if charged_in(cost, month):
-            state = _charge(state, cost.amount, cost.id)
+            state = _charge(state, cost.amount, cost.id, card if cost.card_payable else None)
     return state
 
 

@@ -57,6 +57,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_month, format_points, render
+from app.shared.engine.ledger import CardUse, card_use
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import FactRow, MonthSummaryRow
 from app.shared.engine.wellbeing import school_hours
@@ -317,12 +318,13 @@ def _activity(
     config: ConfigVersion,
     turn: str | None,
     invitation: str | None = None,
+    card: CardUse | None = None,
 ) -> PlanActivityView:
     cost = activity_price(activity, config)
     is_placed = any(p.activity == activity.id for p in placed)
     locked = turn
     if locked is None and not is_placed:
-        missing = missing_for(state, placed, cost)
+        missing = missing_for(state, placed, cost, activity.card_payable, card)
         if free == 0:
             locked = FULL_TEXT
         elif missing > 0:
@@ -406,6 +408,7 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
                     if activity.id in invitations
                     else None
                 ),
+                card_use(vctx.facts),
             )
             for activity in eligible_activities(library, month, vctx.facts, invitations)
         ],

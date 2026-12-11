@@ -1585,6 +1585,9 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
 # card row's limit word, the panel's rows, the three payment choices with their meanings,
 # the overdue mark, the note that a change applies from the next bill, and the locked
 # reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+# Story 7.2 adds card use: the switch's label and its sub lines (on, off), the note when the
+# card has no room left, the result screen's lines (paid with the card, declined) and the
+# month summary's row of declined payments.
 CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "teaching",
     "cost.full_limit",
@@ -1604,6 +1607,14 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "locked.no_steady_wage",
     "locked.no_balance",
     "locked.no_money",
+    "use.label",
+    "use.on",
+    "use.off",
+    "use.full",
+    "result.on_card",
+    "result.declined",
+    "summary.declined",
+    "summary.declined_meta",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap

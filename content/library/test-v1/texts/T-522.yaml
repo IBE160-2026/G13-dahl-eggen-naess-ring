@@ -1,0 +1,7 @@
+# The switch's sub line while card use is off (FR-26). (Story 7.2.) A draft the group may polish.
+id: T-522
+version: 1
+kind: credit
+key: use.off
+placeholders: []
+text: "Kjøp betales fra brukskontoen og sparekontoen."

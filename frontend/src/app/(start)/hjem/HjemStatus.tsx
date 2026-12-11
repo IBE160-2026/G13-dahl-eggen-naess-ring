@@ -67,6 +67,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { cardOutcomesFor } from "@/features/credit/results";
 import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
@@ -284,6 +285,7 @@ export function HjemStatus() {
             room={view.room}
             why={whyForResult(view, result.id)}
             earlier={earlierForResult(view, result.id)}
+            extraOutcomes={cardOutcomesFor(view, result.id)}
             onContinue={closeResult}
           />
         ) : yearEnd ? (

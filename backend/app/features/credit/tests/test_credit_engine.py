@@ -8,6 +8,7 @@ first at 18, when the card's row opens.
 """
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -17,9 +18,15 @@ from app.features.credit import contrib
 from app.features.credit.engine.card import (
     PayCardAction,
     SetCardPaymentAction,
+    SetCardUseAction,
     TakeCardAction,
 )
-from app.features.credit.engine.rules import fixed_min, minimum, minimum_only, monthly_interest
+from app.features.credit.engine.rules import (
+    fixed_min,
+    minimum,
+    minimum_only,
+    monthly_interest,
+)
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
 from app.features.credit.engine.view import LOCKED_LAST_MONTH, LOCKED_SETUP
 from app.shared.engine.actions import ContinueAction, StartAction
@@ -539,3 +546,63 @@ def test_the_view_locks_the_payment_choice_in_month_60_and_in_the_setup() -> Non
     assert setup.payment_locked_reason == LOCKED_SETUP
     assert setup.extra.locked_reason == LOCKED_SETUP
     assert _view(_started(37, gift_done=False)).offer.locked_reason == LOCKED_SETUP
+
+
+def test_the_minimum_only_payoff_ends_when_the_rounded_minimum_meets_the_interest() -> None:
+    # The review of #398: 0.42 a year is 35 kr a month on 1 000 kr, and 3.51 % of it rounds
+    # to 35 kr too, though `_card_ok` passes (0.0351 × 12 > 0.42). Paying at least the
+    # interest plus 1 kr makes the balance fall every month, so the payoff ends paid.
+    near = config(
+        card_interest_rate=Decimal("0.42"),
+        card_minimum_rate=Decimal("0.0351"),
+        card_minimum_floor=1,
+    )
+    assert monthly_interest(near, 1000) == minimum(near, 1000, 1035) == 35
+    payoff = minimum_only(near, 1000)
+    assert 0 < payoff.months <= 1000
+    assert payoff.total == 1000 + payoff.interest
+    # v1's figures are unchanged by it (worked examples 4 and 12).
+    assert minimum_only(CONFIG, 3200)[:2] == (13, 3606)
+    assert minimum_only(CONFIG, 10000) == (51, 15508, 5508)
+
+
+# --- card use (Story 7.2) ------------------------------------------------------------------
+
+
+def _use(on: object = True) -> SetCardUseAction:
+    return SetCardUseAction.model_validate({"type": "set_card_use", "on": on})
+
+
+def test_set_card_use_turns_card_use_on_and_off_and_moves_nothing() -> None:
+    state = _with_card(_started(37, current=5000), 0, FULL)
+    assert _credit(state).card is not None and _credit(state).card.use_on is False
+    on = _apply(state, _use(True))
+    assert _credit(on).card is not None and _credit(on).card.use_on is True
+    facts = merged_facts(on, KERNEL)
+    assert (facts["card_use_on"], facts["card_limit"]) == (True, 10000)
+    assert _book(on).entries == _book(state).entries
+    assert section(on, ChoicesSection).records == section(state, ChoicesSection).records
+    off = _apply(on, _use(False))
+    assert merged_facts(off, KERNEL)["card_use_on"] is False
+
+
+def test_set_card_use_refusals_in_order() -> None:
+    assert _refused(_started(37, gift_done=False), _use()) == "wrong_step"
+    assert _refused(_started(37), _use()) == "no_card"
+    facts = merged_facts(_started(37), KERNEL)
+    assert (facts["card_use_on"], facts["card_limit"]) == (False, 0)
+
+
+def test_a_null_or_missing_switch_is_a_validation_error() -> None:
+    for body in ({"type": "set_card_use"}, {"type": "set_card_use", "on": None}):
+        with pytest.raises(ValidationError):
+            SetCardUseAction.model_validate(body)
+    with pytest.raises(ValidationError):
+        _use("true")
+
+
+def test_the_panel_shows_the_switch_and_a_full_card() -> None:
+    state = _with_card(_started(41, current=5000), 10188, FULL)
+    use = _view(state).card.use
+    assert (use.on, use.full_note, use.locked_reason) == (False, "Kort use.full", None)
+    assert _view(_with_card(_started(41), 9999, FULL)).card.use.full_note is None
