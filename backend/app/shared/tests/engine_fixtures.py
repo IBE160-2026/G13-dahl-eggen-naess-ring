@@ -483,6 +483,7 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "upcoming.note", "Hverdagsforbruket kommer i tillegg. Det er en del av lønna di."),
     ("explain", "upcoming.empty", "Ingen kjente kostnader neste måned."),
     ("explain", "upcoming.last_month", "Dette er siste måned. Det kommer ingen flere kostnader."),
+    ("explain", "upcoming.ended", "Livet er avsluttet, så det kommer ingen flere kostnader."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS

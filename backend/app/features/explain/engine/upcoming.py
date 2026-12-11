@@ -7,15 +7,18 @@ list, the facts and its own texts, and re-derives nothing.
 
 - Each charge is a row with its engine text and the amount as money out, signed, beside
   it (`format_signed_kroner`), never a placeholder in the text (AD-13). A row marked
-  `balance` (a debt's current balance, FR-57's card) follows the charges and is left out
-  of the total.
+  `balance` (a debt's current balance, FR-57's card) follows the charges, is left out of
+  the total and shows its amount with no sign (`format_kroner`, «0 kr»; review of #421).
 - `total` is the sum of the charges, signed, with `upcoming.total` as its label; null with
   no charge.
-- `note` says spending comes on top (`upcoming.note`) while a job is held (fact `has_job`:
-  a job taken this month runs from the next, one quit this month doesn't), since spending
-  is a share of next month's wage and isn't known (FR-23); never in month 60.
-- `empty` is set when there is no row: `upcoming.last_month` in month 60 or for a life that
-  isn't active (FR-49: no next month comes, so no provider runs), else `upcoming.empty`.
+- `note` says spending comes on top (`upcoming.note`) when there are rows and next month
+  pays a wage: an `UpcomingWage` in the list (`work` adds it from its own income and tax
+  steps, so a summer job and one-off shifts paid after a quit count too), since spending
+  is a share of next month's wage after tax and isn't known (FR-23). No provider runs in
+  month 60 or for a life that isn't active, so there is no note then.
+- `empty` is set when there is no row: `upcoming.ended` for a life ended early,
+  `upcoming.last_month` in month 60 or for a completed life (FR-49: no next month
+  comes), else `upcoming.empty` (review of #421).
 
 The unexpected expense is never listed (FR-24: it is meant to surprise), nor the planned
 activities (they are charged when the open month closes, and the bank shows them as
@@ -27,8 +30,9 @@ from pydantic import BaseModel, model_validator
 
 from app.shared.engine.content_model import LibraryVersion
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import format_signed_kroner, render
+from app.shared.engine.format import format_kroner, format_signed_kroner, render
 from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.upcoming import UpcomingCost, UpcomingWage
 
 EXPLAIN_TEXTS = "explain"
 
@@ -58,7 +62,7 @@ class ExplainUpcoming(BaseModel):
     total_text: str | None
     # «Sum neste måned».
     total_label: str
-    # That spending comes on top, while a job is held and before month 60; else null.
+    # That spending comes on top, when there are rows and next month pays a wage; else null.
     note: str | None
     # The line with no row (month 60 and a life that isn't active have their own); null
     # when there are rows.
@@ -82,16 +86,31 @@ def _text(library: LibraryVersion, key: str) -> str:
     return render(library.text(EXPLAIN_TEXTS, key).text, {})
 
 
+def _empty_key(core: GameCore) -> str:
+    """The line with no row: the last month (month 60, or a completed life), a life ended
+    early (review of #421), else no known cost."""
+    if core.status == "ended":
+        return "upcoming.ended"
+    if core.status == "completed" or core.current_month >= LAST_MONTH:
+        return "upcoming.last_month"
+    return "upcoming.empty"
+
+
 def build_upcoming(vctx: ViewContext, library: LibraryVersion, state: BaseModel) -> ExplainUpcoming:
     """Next month's known costs from the providers' list."""
     names = _Nickname(nickname=vctx.nickname)
-    costs = sorted(vctx.upcoming_costs, key=lambda cost: cost.balance)
+    listed = [item for item in vctx.upcoming_costs if isinstance(item, UpcomingCost)]
+    wage = any(isinstance(item, UpcomingWage) for item in vctx.upcoming_costs)
+    costs = sorted(listed, key=lambda cost: cost.balance)
     rows = [
         UpcomingRow(
             key=cost.key,
             text=render(cost.text, names),
             amount=-cost.amount,
-            amount_text=format_signed_kroner(-cost.amount),
+            # A balance is what is owed now, not money going out: no sign («0 kr»).
+            amount_text=format_kroner(cost.amount)
+            if cost.balance
+            else format_signed_kroner(-cost.amount),
             balance=cost.balance,
         )
         for cost in costs
@@ -99,15 +118,12 @@ def build_upcoming(vctx: ViewContext, library: LibraryVersion, state: BaseModel)
     charges = [row.amount for row in rows if not row.balance]
     total = sum(charges) if charges else None
     core = section(state, GameCore)
-    running = core.status == "active" and core.current_month < LAST_MONTH
-    empty = None
-    if not rows:
-        empty = _text(library, "upcoming.empty" if running else "upcoming.last_month")
     return ExplainUpcoming(
         rows=rows,
         total=total,
         total_text=format_signed_kroner(total) if total is not None else None,
         total_label=_text(library, "upcoming.total"),
-        note=_text(library, "upcoming.note") if running and vctx.facts.get("has_job") else None,
-        empty=empty,
+        # Spending comes on top of the rows, only while next month pays a wage.
+        note=_text(library, "upcoming.note") if rows and wage else None,
+        empty=None if rows else _text(library, _empty_key(core)),
     )

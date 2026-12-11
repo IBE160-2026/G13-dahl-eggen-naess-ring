@@ -66,7 +66,7 @@ from app.shared.engine.selection import (
 )
 from app.shared.engine.state import CORE, GameCore
 from app.shared.engine.triggers import TriggersSection
-from app.shared.engine.upcoming import UpcomingCost
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.view import (
     HUB_MONTH,
     HUB_SUMMARY,
@@ -238,7 +238,7 @@ class UpcomingCostProvider:
     from the stored state of M (FR-57, Story 9.4). It never draws and never writes."""
 
     order: int
-    provide: Callable[..., Sequence[UpcomingCost]]
+    provide: Callable[..., Sequence[Upcoming]]
     owner: str
 
 
@@ -825,9 +825,7 @@ class KernelBuilder:
             SelectionProposer(kind, order, propose, self._slice_owner())
         )
 
-    def add_upcoming_costs(
-        self, order: int, provide: Callable[..., Sequence[UpcomingCost]]
-    ) -> None:
+    def add_upcoming_costs(self, order: int, provide: Callable[..., Sequence[Upcoming]]) -> None:
         """`provide(state, ctx) -> [UpcomingCost]`, next month's known costs (FR-57, Story
         9.4). A repeated `order` is refused at `build()`."""
         self._check_open()

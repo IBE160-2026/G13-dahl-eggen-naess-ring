@@ -209,3 +209,14 @@ Status: done
 - 7.4's family-loan instalments aren't listed yet. They are part of the deferred credit providers.
 - Verification after the merge passed: the pytest set plus `test_seeded_runs` (1 554 passed), ruff, lint-imports, content check and the frontend checks (973 passed).
 - The matrix's «Mobilabonnement −249 kr (v1 figures)» is a typo in the frozen block. v1's `cost_mobile` is 299 kr, and the tests read it from config.
+
+**After /code-review on PR #421 (2026-12-11):** fixed points 1, 2, 3 and 5. Point 4, credit's providers, is Pakke A's, and the coordinator opens an issue for it.
+1. **A life ended early** shows its own line, `upcoming.ended`: T-686, «Livet er avsluttet, så det kommer ingen flere kostnader.». «Dette er siste måned» is now only for month 60 or a completed life.
+2. **The spending note** follows next month's wage instead of `has_job`.
+   - `work`'s provider also returns `UpcomingWage` (`shared/engine/upcoming.py`, no cost). It holds M+1's wage after tax, taken from work's own income and tax steps, so a summer job and one-off shifts paid after a quit count too.
+   - The seeded-runs test checks it against M+1's `wage_after_tax` in every month.
+   - This resolves the deferred item about the summer job and one-off shifts.
+3. **The note** shows only when there are rows, so it never sits under the empty line.
+4. **Balance rows** show what is owed with no sign: «0 kr», «1 200 kr».
+
+Text IDs used are now T-680–T-686, and T-687–T-689 are unused.

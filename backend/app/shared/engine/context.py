@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.draws import Draws
-from app.shared.engine.upcoming import UpcomingCost
+from app.shared.engine.upcoming import Upcoming
 
 if TYPE_CHECKING:
     from app.shared.engine.kernel import EffectHandler
@@ -83,6 +83,7 @@ class ViewContext:
     # account, never in the state, so a new life keeps them.
     seen_disclosure_ids: frozenset[str] = frozenset()
     # Next month's known costs (FR-57, Story 9.4): `pipeline.upcoming_costs`, the kernel's
-    # upcoming-cost providers run once by `view()`, in order. Empty with no playthrough, a
+    # upcoming-cost providers run once by `view()`, in order, with an `UpcomingWage` when next
+    # month pays a wage. Empty with no playthrough, a
     # life that isn't active, or in month 60 (FR-49).
-    upcoming_costs: tuple[UpcomingCost, ...] = ()
+    upcoming_costs: tuple[Upcoming, ...] = ()

@@ -2133,6 +2133,8 @@ EXPLAIN_UPCOMING_KEYS: tuple[str, ...] = (
     "upcoming.note",
     "upcoming.empty",
     "upcoming.last_month",
+    # A life ended early (review of #421).
+    "upcoming.ended",
 )
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",

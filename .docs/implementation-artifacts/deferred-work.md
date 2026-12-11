@@ -545,10 +545,10 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: spec-9-4-see-what-s-coming-next-month.md (2026-12-11)
 
 - source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
-  summary: Texts T-680-T-685 (explain `upcoming.*`, belongings `upcoming.moped_*`) and the chrome «Hva kommer neste måned» are drafts for the group; T-686-T-689 stay reserved on #294, unused.
+  summary: Texts T-680-T-686 (explain `upcoming.*`, belongings `upcoming.moped_*`; T-686 `upcoming.ended` added in the review of #421) and the chrome «Hva kommer neste måned» are drafts for the group; T-687-T-689 stay reserved on #294, unused.
   evidence: Spec 9.4 «Text IDs».
 - source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
-  summary: The spending note shows while the fact `has_job` is true (a job held runs next month). A summer job or one-off shifts paid next month without a job held give spending too, but no note.
+  summary: The spending note shows while the fact `has_job` is true (a job held runs next month). A summer job or one-off shifts paid next month without a job held give spending too, but no note. (2026-12-11, review of #421) Resolved: `work`'s provider adds `UpcomingWage` (next month's wage after tax from its own income and tax steps), and the note follows it; the seeded runs check it against M+1's `wage_after_tax`.
   evidence: `features/explain/engine/upcoming.py`; `explain` reads only facts, and no fact says whether next month pays a wage.
 - source_spec: `.docs/implementation-artifacts/spec-9-4-see-what-s-coming-next-month.md`
   summary: Half of 9.4's acceptance criterion is still open: the card shown as its current balance, and the consumer-loan, payment-plan and family-loan instalments. 7.1, 7.2 and 7.6 already built the card, but `credit` registers no upcoming-cost provider. Its next-month bill and interest aren't listed either. Pakke A (Epic 7) registers them at orders 50-59, as the note in `epics.md` says.

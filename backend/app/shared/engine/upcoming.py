@@ -15,9 +15,14 @@ books (`out/costs` and `tax/tax`).
 `balance=True` marks a row shown as a debt's current balance, not a charge (FR-57: the
 card shows its current balance, not a forecast): it is left out of the total and out of
 that test.
+
+`UpcomingWage` (review of #421) is no cost: a provider adds it when M + 1 pays a wage, with
+the wage after tax, so `explain` can say that spending comes on top (spending is a share of
+that wage, FR-23) without reading another slice. `work` adds it; it is never a row, never in
+the total and never in the test. `Upcoming` is either one.
 """
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.shared.engine.ledger import FlowClass
 
@@ -47,3 +52,15 @@ class UpcomingCost(BaseModel):
         if self.amount < 0 or (self.amount == 0 and not self.balance):
             raise ValueError("a charge is above 0 kr, a balance 0 kr or more")
         return self
+
+
+class UpcomingWage(BaseModel):
+    """M + 1 pays a wage: the wage after tax, above 0 (not a cost; see the module doc)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    amount: int = Field(gt=0)
+
+
+# What a provider returns: next month's costs, and whether it pays a wage.
+Upcoming = UpcomingCost | UpcomingWage

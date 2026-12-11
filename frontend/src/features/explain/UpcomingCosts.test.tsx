@@ -33,7 +33,7 @@ const MONTH_36: Upcoming = {
       key: "credit.card",
       text: "Kortet skylder nå",
       amount: -1200,
-      amount_text: `−1${NBSP}200${NBSP}kr`,
+      amount_text: `1${NBSP}200${NBSP}kr`,
       balance: true,
     },
   ],
@@ -88,7 +88,7 @@ describe("UpcomingCosts", () => {
       `Mobilabonnement−299${NBSP}kr`,
       `Mopedforsikring−250${NBSP}kr`,
       `Sum neste måned−961${NBSP}kr`,
-      `Kortet skylder nå−1${NBSP}200${NBSP}kr`,
+      `Kortet skylder nå1${NBSP}200${NBSP}kr`,
     ]);
     expect(within(panelOf(toggle)).getByText(MONTH_36.note!)).toBeVisible();
     // Charges are money out, the total has no key, the balance is muted (no charge).

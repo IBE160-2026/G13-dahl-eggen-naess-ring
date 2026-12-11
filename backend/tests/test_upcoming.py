@@ -40,11 +40,12 @@ from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.context import ViewContext
 from app.shared.engine.draws import DrawStore, moped_insurance_share_key, pengegave_key, store_key
+from app.shared.engine.facts import merged_facts
 from app.shared.engine.kernel import KernelBuilder, KernelError
 from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.pipeline import apply, upcoming_costs
 from app.shared.engine.state import LAST_MONTH, GameCore, new_state, section, with_section
-from app.shared.engine.upcoming import UpcomingCost
+from app.shared.engine.upcoming import Upcoming, UpcomingCost, UpcomingWage
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import content_set, with_event
 
@@ -57,6 +58,7 @@ COMPARED = frozenset({("out", "costs"), ("tax", "tax")})
 EMPTY = "Ingen kjente kostnader neste måned."
 LAST = "Dette er siste måned. Det kommer ingen flere kostnader."
 NOTE = "Hverdagsforbruket kommer i tillegg. Det er en del av lønna di."
+ENDED = "Livet er avsluttet, så det kommer ingen flere kostnader."
 
 
 def _kr(amount: int) -> str:
@@ -65,8 +67,17 @@ def _kr(amount: int) -> str:
     return f"{MINUS if amount < 0 else '+'}{digits}{NBSP}kr"
 
 
-def _listed(costs: tuple[UpcomingCost, ...]) -> Counter[tuple[str, str, str, int]]:
-    return Counter((c.flow_class, c.part, c.cause, c.amount) for c in costs if not c.balance)
+def _listed(costs: tuple[Upcoming, ...]) -> Counter[tuple[str, str, str, int]]:
+    return Counter(
+        (c.flow_class, c.part, c.cause, c.amount)
+        for c in costs
+        if isinstance(c, UpcomingCost) and not c.balance
+    )
+
+
+def _wage(costs: tuple[Upcoming, ...]) -> int:
+    """The `UpcomingWage` in a list, 0 with none."""
+    return sum(c.amount for c in costs if isinstance(c, UpcomingWage))
 
 
 def _charged(state: BaseModel) -> Counter[tuple[str, str, str, int]]:
@@ -138,6 +149,7 @@ class _Checked(Game):
     months: list[tuple[str, int]] = field(default_factory=list)
     mismatches: list[str] = field(default_factory=list)
     taxed: list[int] = field(default_factory=list)
+    paid: list[int] = field(default_factory=list)
 
     def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
         listed = None
@@ -153,8 +165,15 @@ class _Checked(Game):
             self.mismatches.append(
                 f"{key} month {month}: listed {_listed(listed)}, charged {_charged(after)}"
             )
-        if any(cost.key == "work.tax" for cost in listed):
+        if any(isinstance(c, UpcomingCost) and c.key == "work.tax" for c in listed):
             self.taxed.append(month)
+        # The wage after tax `work` lists is the `wage_after_tax` M + 1 gives (review of
+        # #421): the job, a summer job and one-off shifts alike.
+        given = merged_facts(after, self.kernel)["wage_after_tax"]
+        if _wage(listed) != given:
+            self.mismatches.append(f"{key} month {month}: wage {_wage(listed)}, given {given}")
+        if given:
+            self.paid.append(month)
         return after
 
 
@@ -179,6 +198,7 @@ def test_in_every_seeded_run_the_listed_charges_are_what_the_next_month_charges(
     # Not vacuous: every run checked its months, and the runs met a wage that was taxed.
     assert len(game.months) >= played * (LAST_MONTH - 2)
     assert game.taxed
+    assert game.paid
 
 
 # --- v1: the bills from 18 and the moped ------------------------------------------------------
@@ -364,12 +384,54 @@ def test_a_balance_row_comes_after_the_charges_and_is_out_of_the_total() -> None
         upcoming_costs=(card, charge),
     )
     upcoming = build_upcoming(vctx, library, state)
-    assert [(row.key, row.amount, row.balance) for row in upcoming.rows] == [
-        ("money.cost_mobile", -299, False),
-        ("credit.card", -1200, True),
+    assert [(row.key, row.amount, row.amount_text, row.balance) for row in upcoming.rows] == [
+        ("money.cost_mobile", -299, _kr(-299), False),
+        # A balance shows what is owed now, with no sign (review of #421).
+        ("credit.card", -1200, f"1{NBSP}200{NBSP}kr", True),
     ]
     assert (upcoming.total, upcoming.total_text) == (-299, _kr(-299))
     assert upcoming.empty is None
+    # No wage next month: no note, even with rows.
+    assert upcoming.note is None
+    paid_off = card.model_copy(update={"amount": 0})
+    (row,) = build_upcoming(_vctx(state, (paid_off,)), library, state).rows
+    assert row.amount_text == f"0{NBSP}kr"
+
+
+def _vctx(state: Any, items: tuple[Upcoming, ...]) -> ViewContext:
+    library, config = content_set().libraries["v1"], content_set().configs["v1"]
+    return ViewContext(
+        state=state,
+        content=library,
+        config=config,
+        facts={},
+        nickname="Ola",
+        start_content=None,
+        start_config=None,
+        pending="none",
+        upcoming_costs=items,
+    )
+
+
+def test_the_note_follows_next_months_wage_and_needs_a_row() -> None:
+    """Review of #421: the note shows when `work` lists next month's wage (a summer job or
+    one-off shifts after a quit count, with no job held) and there is a row; never under the
+    empty line."""
+    state = _at(5)
+    library = content_set().libraries["v1"]
+    charge = UpcomingCost(
+        key="money.cost_mobile",
+        text="Mobilabonnement",
+        amount=299,
+        cause="system:mobile",
+        flow_class="out",
+        part="costs",
+    )
+    wage = UpcomingWage(amount=4000)
+    assert build_upcoming(_vctx(state, (charge, wage)), library, state).note == NOTE
+    assert build_upcoming(_vctx(state, (charge,)), library, state).note is None
+    alone = build_upcoming(_vctx(state, (wage,)), library, state)
+    assert (alone.rows, alone.note, alone.empty) == ([], None, EMPTY)
 
 
 # --- the engine fixtures: costs an option starts and stops, the job, month 60 -----------------
@@ -437,8 +499,15 @@ def test_a_new_cost_is_listed_under_its_event_and_a_stopped_one_is_not() -> None
 
 
 def test_a_job_held_adds_the_note_that_spending_comes_on_top() -> None:
-    """The matrix row «Wage»: the note shows while a job runs next month."""
+    """The matrix row «Wage»: the note shows when next month pays a wage and there is a
+    row; with no row (month 3, no cost) it stays away, as it can't be «i tillegg» to
+    nothing (review of #421)."""
     state = _at(3)
+    taken = _apply(state, TakeJobAction(type="take_job", option="part_time_job"))
+    assert _wage(upcoming_costs(taken, content_set(), KERNEL)) > 0
+    upcoming = _view(taken).explain.upcoming
+    assert (upcoming.rows, upcoming.note, upcoming.empty) == ([], None, EMPTY)
+    state = _apply(with_event(_at(5), "E-001"), EventChoiceAction(type="event_choice", option=0))
     assert _view(state).explain.upcoming.note is None
     taken = _apply(state, TakeJobAction(type="take_job", option="part_time_job"))
     assert _view(taken).explain.upcoming.note == NOTE
@@ -474,7 +543,10 @@ def test_a_life_that_isnt_active_lists_nothing() -> None:
     assert upcoming_costs(ended, content_set(), KERNEL) == ()
     upcoming = _view(ended).explain.upcoming
     assert upcoming.rows == []
-    assert (upcoming.empty, upcoming.note) == (LAST, None)
+    # Ended early in month 5: its own line, not «Dette er siste måned» (review of #421).
+    assert (upcoming.empty, upcoming.note) == (ENDED, None)
+    completed = with_section(state, core.model_copy(update={"status": "completed"}))
+    assert _view(completed).explain.upcoming.empty == LAST
 
 
 def test_no_playthrough_has_no_explain_part() -> None:

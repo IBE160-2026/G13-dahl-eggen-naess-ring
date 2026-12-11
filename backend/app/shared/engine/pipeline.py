@@ -77,7 +77,7 @@ from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import CARD_WARNING, EVENT, FOLLOW_UP, MESSAGE, select_month
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
-from app.shared.engine.upcoming import UpcomingCost
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.wellbeing import apply_month
 
 
@@ -198,16 +198,14 @@ def apply_plan(state: BaseModel, content: ContentSet, kernel: Kernel) -> BaseMod
     return _phase(state, CONTINUE, month, content, PLAN_SEED, kernel, stop_after=PLAN_LAST_STEP)
 
 
-def upcoming_costs(
-    state: BaseModel, content: ContentSet, kernel: Kernel
-) -> tuple[UpcomingCost, ...]:
+def upcoming_costs(state: BaseModel, content: ContentSet, kernel: Kernel) -> tuple[Upcoming, ...]:
     """Next month's known costs (FR-57): every provider's rows, in order; () unless the
     life is active and the open month is before the last."""
     core = section(state, GameCore)
     if core.status != "active" or core.current_month >= LAST_MONTH:
         return ()
     ctx = _context(state, content, PLAN_SEED, kernel)
-    rows: list[UpcomingCost] = []
+    rows: list[Upcoming] = []
     for provider in kernel.upcoming_providers:
         rows += provider.provide(state, ctx)
     return tuple(rows)

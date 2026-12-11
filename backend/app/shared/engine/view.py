@@ -93,7 +93,7 @@ from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import next_unlock
-from app.shared.engine.upcoming import UpcomingCost
+from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.wellbeing import Band
 
 if TYPE_CHECKING:
@@ -687,7 +687,7 @@ def view(
         start_config = content.configs[start_versions[1]]
     pending = pending_for(core, facts, state)
     after_plan = None
-    upcoming: tuple[UpcomingCost, ...] = ()
+    upcoming: tuple[Upcoming, ...] = ()
     if state is not None and core is not None:
         # `kernel` imports this module, and `pipeline` imports `kernel` (Story 6.2).
         from app.shared.engine.pipeline import apply_plan, upcoming_costs

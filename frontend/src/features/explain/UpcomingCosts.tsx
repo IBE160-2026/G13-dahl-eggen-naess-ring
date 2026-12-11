@@ -5,9 +5,10 @@
 // with its text and its signed amount at the right, the money-out key beside it, then the
 // total («Sum neste måned») under a full-strength hairline with no visible key (it is no
 // charge; the key's column stays for alignment), then any row the engine marks as a debt's
-// current balance (the card, Epic 7) with the muted key, which the total leaves out, and the note that
-// spending comes on top while a job runs. With no row it holds the engine's one line: no
-// known cost, or in month 60 that nothing more comes (FR-49). Every text and amount is the
+// current balance (the card, Epic 7) with the muted key and no sign, which the total leaves
+// out, and, when next month pays a wage, the note that spending comes on top. With no row it
+// holds the engine's one line: no known cost, nothing more in month 60 (FR-49), or a life
+// ended early. Every text and amount is the
 // engine's (AD-13); nothing here adds or formats a figure (NFR-4). Shown with a playthrough,
 // i.e. whenever the view has an `explain` part.
 import type { components } from "@/shared/api/schema";
