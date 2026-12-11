@@ -433,14 +433,29 @@ export interface components {
         };
         /**
          * BelongingsPart
-         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift
-         *     moped's card (Story 8.4).
+         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned; the gift
+         *     moped's card (Story 8.4); and the parents' car (Story 8.5).
          */
         BelongingsPart: {
             /** Moped Offers */
             moped_offers: components["schemas"]["MopedOfferView"][];
             moped: components["schemas"]["OwnedMopedView"] | null;
             gift?: components["schemas"]["GiftMopedView"] | null;
+            car?: components["schemas"]["CarView"] | null;
+        };
+        /**
+         * BorrowCarAction
+         * @description Borrow the parents' car from next month (`borrow` true), or stop borrowing it from
+         *     next month (false); sending the state in use undoes a pick (Story 8.5, FR-30).
+         */
+        BorrowCarAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "borrow_car";
+            /** Borrow */
+            borrow: boolean;
         };
         /**
          * BsuDepositAction
@@ -524,6 +539,38 @@ export interface components {
             month_labels: string[];
             /** Next Month Name */
             next_month_name: string | null;
+        };
+        /**
+         * CarView
+         * @description The parents' car in the bank (Story 8.5, FR-30), with the car licence held.
+         */
+        CarView: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Fuel Label */
+            fuel_label: string;
+            /** Fuel */
+            fuel: number;
+            /** Fuel Text */
+            fuel_text: string;
+            /** Borrowing */
+            borrowing: boolean;
+            /** Next Borrowing */
+            next_borrowing: boolean;
+            /** Status Text */
+            status_text: string;
+            /** Change Text */
+            change_text: string | null;
+            /** Action Label */
+            action_label: string;
+            /** Action Borrow */
+            action_borrow: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * CardOfferView
@@ -1517,7 +1564,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["CrisisChoiceAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BorrowCarAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["CrisisChoiceAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult

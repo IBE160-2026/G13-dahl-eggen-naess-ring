@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the month borrowing stops from, after «Slutt å
+# låne». A draft the group may polish.
+id: T-826
+version: 1
+kind: belongings
+key: car.stopping
+placeholders: [month]
+text: "Du slutter å låne bilen fra {month}."

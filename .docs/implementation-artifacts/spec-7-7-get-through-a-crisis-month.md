@@ -27,7 +27,7 @@ deferred:
   - summary: >-
       «i-gjeld»'s targets are not hard-asserted by a test; test_seed reports an examiner scenario's misses as WARNINGs.
     evidence: |-
-      A pure replay test like test_savings_cover's for «nesten-18» would assert that Jonas stops one continue before a crisis month (month 15 with −57 kr on v1 after the Story 8.6 merge; it moves with content) and check `crisis.check.status`.
+      A pure replay test like test_savings_cover's for «nesten-18» would assert that Jonas stops one continue before a crisis month (month 17 with −160 kr on v1 after the Story 8.6 and 8.7 merges; it moves with content) and check `crisis.check.status`.
     location: >-
       backend/app/features/credit/seeds.py
     severity: medium

@@ -2384,7 +2384,7 @@ So that luck is part of life, stated as a fact (FR-29, FR-55).
 **Tier:** Can be cut (FR-30, with car fuel in FR-23)
 
 **Slice:** `belongings`
-**Extension points:** selection proposers (the licence-draw family message); effect handlers (the car licence); month-step slot (fixed costs: fuel in borrowed months, with its own `order`); facts (provides `has_car_licence`, `borrows_car`); the borrow control is `belongings`' component, composed into `/penger` by the route in `src/app/`
+**Extension points:** selection proposers (the licence-draw family message); effect handlers (the car licence); month-step slot (fixed costs: fuel in borrowed months, with its own `order`); facts (provides `has_car_licence`, `borrows_car`); the borrow control is `belongings`' component, composed into `/penger` by the route in `src/app/` (2026-12-11, spec 8.5: the draw itself is a month step too, `fixed_costs` order 21, since proposers never draw and the gift is a state change; the fuel is order 25)
 
 As a player turning 18,
 I want to get the car licence, as a gift or by paying, and borrow my parents' car,
@@ -2406,6 +2406,8 @@ So that I meet the costs and choices that come with driving (FR-30, FR-23).
 **Then** fuel is a flat amount from config (NOK 658 a month) charged as a transport cost in every month I borrow the car, on top of the transport ticket, with starting and stopping taking effect from the next month; it goes on the card first when card use is on, and borrowing opens car events and the activity «Biltur med venner», which needs `borrows_car`
 **And** the licence layer shows the car licence in the room
 **And** in a month I borrow the car while owning a moped, the car's fuel is charged on top of the moped's costs
+
+(Changed 2026-12-11, spec 8.5: the gift draw runs in `belongings`' month step (`fixed_costs` 21) in the first month the car licence's FR-18 row is open with no stored result, so a document from before the story is drawn at its next month; the proposer only reads the stored result. The gift's message M-181 is a new triggered offer arrival `family_gift` (outside the cap, no answer); without the gift M-180, the paid licence's FR-18 offer, comes from `phone`'s offer proposer. The paid licence is the open option `car_licence` (`take_option`, effect `{kind: licence, licence: car}`), which requires the derived flag `car_licence_gift_missed` (a stored miss), so it is refused before the draw and after the gift; the effect itself only needs the licence not to be held, so an event can still give it (review of PR #450). Borrowing is `belongings`' own action `borrow_car{borrow}` (from next month, undo by re-sending the state in use), not a choice record, and the fuel books under the new system cause `car_fuel`, so it isn't a choice's money on the ending. As built, the AC's «charged as a transport cost» means it is charged at the fixed-cost step with the ticket and the moped's costs, but under its own cause and its own bank row «Bensin til bilen»: borrowing has no choice cause to book it under (review of PR #450; PRD FR-23 and FR-30 say the same). No car events are written here: they are content for 8.9 and 8.10, which this story's `borrows_car` opens.)
 
 ### Story 8.6: Play the events of year 1 (age 15)
 
@@ -2462,6 +2464,18 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **When** it shows
 **Then** the tip is general, pre-written, ignorable, has no game effect and is never personal advice (FR-19)
 **And** all text is plain Norwegian a 15-year-old understands, options read as actions, nothing scolds, and there is no tobacco or alcohol (NFR-8); each event is approved by PR review
+
+**As built (2026-12-11, spec 8.7):**
+
+*Content.* Eight draft events written for age 16, E-240–E-247: six regular events that need no flags (age 16y0m-16y11m; two of them boomerang openers: a concert ticket paid to a stranger, `ticket_scam`, and saving up for a new phone, `phone_saving`) and their two follow-ups (E-241 from 16y2m, E-243 from 16y4m, both to 17y11m, so they cover every month their opener can make them due). The other four are a friend's birthday (E-244), clothes you don't use (E-245), a discount code that runs out tonight (E-246) and a Saturday's work with or without a contract (E-247). Seven of the eight have two options with no cost (E-243, the phone follow-up, has one), and every option has a wellbeing effect. Buying a new phone (E-242, E-243) clears `phone_cracked` and `phone_used`, so the room shows a whole phone; buying the used one (E-243) sets `phone_used`. E-242 is blocked while `phone_cracked` is set (`blocks_flags`), so it never drops 8.6's E-201, the cracked phone's own follow-up, and E-243 can't either (E-200 is age 15 only). The pairs' flags are `paid_unknown_seller` and `saving_for_phone` (`lists.yaml`, `# Story 8.7`). Before 18, `tax` and `saving_and_bsu` are now covered by tag and teaching point, not by running mechanics (#249): E-247 (`wages_and_hours`, `tax`) teaches the frikort and the rights a contract gives (the cash option is shown neutrally), but the game doesn't tax its pay, since it is a one-off amount and not a wage; the phone pair (`saving_and_bsu`) teaches saving up first, but no money moves to savings, since no effect kind does that.
+
+*Counts before → after.* Regular, flag-free, non-follow-up events covering age 16: 9 → 15. Invitations covering age 16: 13 → 13 (none added, minimum 6). Boomerang pairs (library): 4 → 6, leaving 2 of FR-17's 8 for Stories 8.8-8.10. Regular events before 18 with two free options: 12 of 19 → 19 of 27, and every regular event has a free option. The content check's NOK 0 run report: 36 % → 55 % (6 of 11 events met). Drawn events left at the last active month of game year 16 (least over the runs): 2 → 8.
+
+*Figures.* In config v1 and, because every `ConfigFigures` field is required, config test-v1 (library test-v1 is untouched): `pay_extra_help_day` (1 045: the sourced minimum hourly wage at 16 × 7.5 hours assumed, `partly_sourced`), `price_phone_used` (3 500, finn.no ads, `partly_sourced`), `price_used_clothes_sold` (400, finn.no and tise ads, `partly_sourced`) and `price_skin_care_set` (399, an `assumption` for the content lead), each with a typed field in `ConfigFigures`.
+
+*Choices.* Eight events, not more: year 2 already met the gate, and the new ones are written for 16. Two pairs, not three: a tax-refund pair was dropped because 16-year-olds get a frikort automatically (skatteetaten.no, read 2026-12-11), and a club-fee reminder pair because its follow-up has no honest free option. No new invitations, messages, texts or tips (FR-19, Extension, so the criterion on tips holds trivially), and no e2e: content and config only.
+
+*Open points.* No crisis events yet (Story 8.10, after Story 7.7). The prices `price_skin_care_set` (assumption) and the three `partly_sourced` figures need the content lead. All texts are drafts for PR review (NFR-8).
 
 ### Story 8.8: Play the events of year 3 (age 17)
 

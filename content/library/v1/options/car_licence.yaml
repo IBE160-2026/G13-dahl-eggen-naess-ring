@@ -1,0 +1,21 @@
+# The car licence (FR-30, FR-48 «once», FR-18 row `car_licence`, open from month 37 at 18;
+# Story 8.5). Paid only, no driving game (V2). The family gives it by chance when the row
+# opens (`belongings` draws it once, M-181 says so); without the gift M-180 offers this
+# item. Its months and its price (`price_car_licence`, NOK 32,500) are the config's FR-18
+# row; `take_option` pays it from the current account with savings covering the rest,
+# never on credit, and only after the family's draw missed (`requires`
+# car_licence_gift_missed; a late document shows the line until its draw). The effect
+# stores the licence in `belongings`, so `has_car_licence` follows and marks the item
+# held. A draft the group may polish.
+id: car_licence
+version: 1
+rule: once
+held_flag: has_car_licence
+requires:
+  - {flag: car_licence_gift_missed, missing: Familien har ikke sagt ennå om de gir deg billappen.}
+name: Billappen
+description: Kjøretimer, obligatoriske kurs og selve lappen, så du kan kjøre bil.
+action: Kjøp
+tip: Med billappen kan du låne bilen til mamma og pappa, men bensinen betaler du selv.
+effects:
+  - {kind: licence, licence: car}

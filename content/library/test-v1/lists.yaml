@@ -10,6 +10,8 @@ flags:
   - {name: has_moped_licence, derived: true}
   - {name: has_car_licence, derived: true}
   - {name: borrows_car, derived: true}
+  # Story 8.5 (review): the family's car licence draw missed; the paid licence requires it.
+  - {name: car_licence_gift_missed, derived: true}
   - {name: has_job, derived: true}
   # Story 6.3 (merge of 5.4): the held flag of the full-time job's item.
   - {name: has_full_time_job, derived: true}

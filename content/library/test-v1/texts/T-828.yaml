@@ -1,0 +1,8 @@
+# The car in the bank (Story 8.5, FR-30): the button that stops borrowing the car from next
+# month. A draft the group may polish.
+id: T-828
+version: 1
+kind: belongings
+key: car.stop
+placeholders: []
+text: "Slutt å låne"

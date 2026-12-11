@@ -1,0 +1,33 @@
+# Story 8.7 (draft, NFR-8): a discount code that runs out tonight (commercial pressure,
+# SAK01-01); waiting and scrolling on cost nothing.
+id: E-246
+version: 1
+type: regular
+title: Rabattkode som haster
+text: >-
+  En du følger på nett, viser fram et hudpleiesett og gir deg en rabattkode. Koden gjelder
+  bare til midnatt.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 16y11m}
+teaching_point: Tilbud som haster, er laget for at du skal kjøpe før du rekker å tenke deg om.
+lk20: [SAK01-01]
+source:
+  - param: price_skin_care_set
+options:
+  - text: Kjøpe settet med rabattkoden
+    effects:
+      - {kind: money, amount: -399, card_payable: true}
+    stress: -1
+    social: 2
+    result: Du kjøpte hudpleiesettet.
+    marker: Kjøpt
+  - text: Vente en uke og se om du fortsatt vil ha det
+    stress: 1
+    social: 0
+    result: Du ventet en uke med å bestemme deg.
+    marker: Ventet
+  - text: Bla videre
+    stress: 0
+    social: -1
+    result: Du bladde videre.
+    marker: Bladde videre

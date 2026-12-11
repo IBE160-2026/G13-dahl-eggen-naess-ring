@@ -13,6 +13,12 @@ derived flag come from one map (`LICENCES`), so the car licence (8.5) is one mor
 status (its `held_flag`) and the offer message all read the one fact. Content never sets
 the flag (AD-16): the effect names a licence, and its `derived_flags_changed()` tells the
 room which derived flag the handler changes.
+
+Story 8.5 adds the car licence: `{kind: licence, licence: car}` (the item `car_licence`,
+paid on its FR-18 row by `take_option`), the field `car_licence_month` and the fact
+`has_car_licence`. The family may give it when the row opens (`car.py` draws it once and
+stores the result), so the paid licence is possible only after a stored miss: never before
+the draw, and never after the gift.
 """
 
 from collections.abc import Mapping
@@ -28,9 +34,10 @@ from app.shared.engine.state import GameCore, section, with_section
 
 LICENCE = "licence"
 HAS_MOPED_LICENCE = "has_moped_licence"
+HAS_CAR_LICENCE = "has_car_licence"
 
-# The licences an effect can give. Story 8.5 adds the car licence.
-Licence = Literal["moped"]
+# The licences an effect can give: the moped's (Story 8.2) and the car's (Story 8.5).
+Licence = Literal["moped", "car"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +50,15 @@ class LicenceSpec:
 
 
 LICENCES: Mapping[str, LicenceSpec] = MappingProxyType(
-    {"moped": LicenceSpec(field="moped_licence_month", flag=HAS_MOPED_LICENCE)}
+    {
+        "moped": LicenceSpec(field="moped_licence_month", flag=HAS_MOPED_LICENCE),
+        "car": LicenceSpec(field="car_licence_month", flag=HAS_CAR_LICENCE),
+    }
 )
 
 
 class LicenceParams(EffectParams):
-    """`{kind: licence, licence: moped}`: the player gets the licence now."""
+    """`{kind: licence, licence: moped|car}`: the player gets the licence now."""
 
     licence: Licence
 
@@ -77,8 +87,15 @@ def provide_has_moped_licence(state: BaseModel) -> bool:
     return holds(state, "moped")
 
 
+def provide_has_car_licence(state: BaseModel) -> bool:
+    """`has_car_licence`: the car licence is held (Story 8.5)."""
+    return holds(state, "car")
+
+
 def licence_possible(state: BaseModel, params: LicenceParams, ctx: Any) -> bool:
-    """Possible while the licence isn't held: a licence is got once."""
+    """Possible while the licence isn't held: a licence is got once. The paid car licence
+    waits for the family's gift draw through its option's condition
+    (`car_licence_gift_missed`, Story 8.5 review), not here, so an event can still give it."""
     return not holds(state, params.licence)
 
 
