@@ -2574,7 +2574,7 @@ So that I notice how choices echo over time (FR-37).
 
 **Given** an effect with a cause link to an earlier choice
 **When** it shows on a result, the hub or the bank
-**Then** a «Tidligere valg» note shows a cobalt history icon and one sentence naming the month and the choice («Tidligere valg: Du sa ja til ekstravakter i september.»), with the text read out by screen readers (UX-DR15)
+**Then** a «Tidligere valg» note shows a cobalt history icon and one sentence naming the month and the choice («Tidligere valg: Du sa ja til ekstravakter i september.»; as built, one generic sentence, see the note below), with the text read out by screen readers (UX-DR15)
 **And** an effect with no cause link to an earlier choice never shows the note, and the note's text comes from the view (AD-13)
 **And** every note names a choice that exists in the playthrough (F10)
 

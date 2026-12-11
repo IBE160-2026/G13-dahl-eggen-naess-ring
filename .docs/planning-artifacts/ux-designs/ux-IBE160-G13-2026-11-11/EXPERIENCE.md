@@ -108,7 +108,7 @@ UI microcopy. The brand voice is in `DESIGN.md` → Brand & Style. The team's ru
 | «Denne måneden» | «Stille måned» |
 | «Kveld 1», «3 frie kvelder · 1 planlagt», «Planlegg 2 kvelder» | «Plass 1», «slots», «tar en kveld», «2 ledige» (fri and ledig mean the same) |
 | «I desember får du 4 frie kvelder i stedet for 3, og 604 kr mindre. Ekstravaktene slutter uansett etter desember.» | «4 plasser fra desember», or a monthly loss for something that lasts one month |
-| «Tidligere valg: Du sa ja til ekstravakter i september.» | «Ekko fra september» |
+| «Tidligere valg: Du sa ja til ekstravakter i september.» (as built 2026-12-11, Story 9.2: the sentence is one generic text for now, «Du valgte «{option}» i {month}.» (T-641), since a hand-written sentence per option would need a new content field) | «Ekko fra september» |
 | «+56 kr rente (i)» → a sheet explains | A paragraph about interest on the screen |
 | «Hvor mye bruker du i måneden?» Lite / Vanlig / Mye with kroner and examples | «Forbruksnivå: lav / normal / høy» |
 | «68/100 · Det går bra», «25 lavt», «55 ok» | A colour with no word, or «Dårlig trivsel!» |
