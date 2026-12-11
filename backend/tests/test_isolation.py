@@ -4,7 +4,8 @@
 Both players share one TestClient, because the app's pool is bound to the client's
 event loop (see `tests.test_logout.device`); each player's cookie jar is swapped in for
 their requests. Every case checks both sides: the caller gets only their own data, and
-the other player's user, sessions, playthrough and action log are unchanged.
+the other player's user, sessions, playthrough, action log and seen disclosures are
+unchanged.
 
 `test_every_route_is_covered` reads the routes from the app's own OpenAPI document. A
 story that adds a route adds it to `CASES` (with a two-player test) or to `PUBLIC`.
@@ -77,7 +78,8 @@ def join(client: TestClient, nickname: str, *, start: bool = True) -> Player:
 
 
 def footprint(sql: SqlRunner, player: Player) -> dict[str, Any]:
-    """Everything stored for `player`: user row, sessions, playthrough and action log.
+    """Everything stored for `player`: user row, sessions, playthrough, action log and the
+    «Forenklet» disclosures marked as seen (Story 9.3).
     The activity columns slide when `player` makes a request, so compare it before the
     player's own requests, never after."""
     (user,) = sql(
@@ -96,11 +98,17 @@ def footprint(sql: SqlRunner, player: Player) -> dict[str, Any]:
         "WHERE p.user_id = :u ORDER BY a.id",
         u=user.id,
     )
+    seen = sql(
+        "SELECT disclosure_id, seen_at FROM seen_disclosures WHERE user_id = :u "
+        "ORDER BY disclosure_id",
+        u=user.id,
+    )
     return {
         "user": tuple(user),
         "sessions": [tuple(s) for s in sessions],
         "rows": [tuple(r) for r in rows],
         "logs": [tuple(r) for r in logs],
+        "seen": [tuple(r) for r in seen],
     }
 
 
@@ -449,6 +457,58 @@ def test_a_logout_ends_only_my_sessions(
     assert game_state(client, a)["playthrough_id"] == a.playthrough_id
 
 
+# --- the «Forenklet» disclosures (Story 9.3) ------------------------------------------------
+
+
+def _disclosure_ids(state: dict[str, Any], *, seen: bool) -> set[str]:
+    return {d["id"] for d in state["explain"]["disclosures"] if d["seen"] is seen}
+
+
+def test_a_disclosure_marked_seen_is_only_mine(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    a, b = two
+    before = footprint(sql, a)
+    with playing_as(client, b) as c:
+        response = c.post("/api/disclosures/seen", json={"disclosure_id": "D6"})
+
+    assert response.status_code == 204, response.text
+    assert footprint(sql, a) == before
+    assert "D6" in _disclosure_ids(game_state(client, b), seen=True)
+    assert "D6" in _disclosure_ids(game_state(client, a), seen=False)
+
+
+def test_a_disclosure_naming_the_other_player_marks_only_mine(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """The player is the session's: a `user_id` in the body is ignored, as on the account."""
+    a, b = two
+    before = footprint(sql, a)
+    (a_id,) = sql("SELECT id FROM users WHERE email = :e", e=a.email)
+    with playing_as(client, b) as c:
+        response = c.post(
+            "/api/disclosures/seen", json={"disclosure_id": "D6", "user_id": str(a_id.id)}
+        )
+
+    assert response.status_code == 204, response.text
+    assert footprint(sql, a) == before
+    assert [r[0] for r in footprint(sql, b)["seen"]] == ["D6"]
+
+
+def test_om_tallene_reads_my_own_library(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """GET /api/disclosures stores nothing and reads no other player's data."""
+    a, b = two
+    before = footprint(sql, a)
+    with playing_as(client, b) as c:
+        response = c.get("/api/disclosures")
+
+    assert response.status_code == 200, response.text
+    assert sum(len(g["items"]) for g in response.json()["groups"]) == 26
+    assert footprint(sql, a) == before
+
+
 # --- no session ------------------------------------------------------------------------------
 
 
@@ -483,6 +543,14 @@ def _log_out_everywhere(c: TestClient, p: Player) -> Any:
     return c.delete("/api/sessions")
 
 
+def _disclosure_seen(c: TestClient, p: Player) -> Any:
+    return c.post("/api/disclosures/seen", json={"disclosure_id": "D6"})
+
+
+def _disclosure_page(c: TestClient, p: Player) -> Any:
+    return c.get("/api/disclosures")
+
+
 # Every route that takes the player from the session, with its two-player tests above
 # and the request the 401 test sends. A later story adds its route here and a test above.
 CASES: dict[tuple[str, str], Callable[[TestClient, Player], Any]] = {
@@ -493,6 +561,8 @@ CASES: dict[tuple[str, str], Callable[[TestClient, Player], Any]] = {
     ("PUT", "/api/account/password"): _password,
     ("DELETE", "/api/session"): _log_out,
     ("DELETE", "/api/sessions"): _log_out_everywhere,
+    ("POST", "/api/disclosures/seen"): _disclosure_seen,
+    ("GET", "/api/disclosures"): _disclosure_page,
 }
 
 # Routes that run without a session, so there is no player to take from it.

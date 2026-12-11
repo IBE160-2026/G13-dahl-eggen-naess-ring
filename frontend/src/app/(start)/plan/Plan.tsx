@@ -31,9 +31,13 @@
 // warning under its cost («Blir ikke noe av: mangler 78 kr.», on the warn tint), and an
 // invitation activity in the list says who invited the player («Invitasjon fra Emma»). The
 // sheet is open only while its evening is empty, so a newer view that filled it closes it.
+//
+// Story 9.3: «Forenklet» D26 (the evenings) as a note under the summary the first time, then
+// behind the (i) beside the h1 (`disclosuresFor`, `DisclosureNote`, `DisclosureInfo`).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import type { GameAction, PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
 import {
@@ -54,9 +58,10 @@ import {
   removeLabel,
   repeatedMessage,
 } from "@/shared/api/messages";
-import { getSnapshot } from "@/shared/api/store";
+import { getSnapshot, type PageSession } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { DisclosureInfo, DisclosureNote, HeadingRow } from "@/shared/ui/Disclosure/Disclosure";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
@@ -83,6 +88,8 @@ type PlanProps = {
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
+  /** The page session: the «Forenklet» disclosures marked as seen in this page (Story 9.3). */
+  session?: PageSession | null;
 };
 
 /** Whether an element is shown: false for one CSS hides at this width. Where the browser
@@ -96,7 +103,7 @@ function latestPlan(): PlanPart | null {
   return getSnapshot().envelope?.state.plan ?? null;
 }
 
-export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) {
+export function Plan({ view, plan, pendingAction, offline, chrome, session = null }: PlanProps) {
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
@@ -197,6 +204,7 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
   }
 
   const repeating = pending?.type === "repeat_plan";
+  const disclosures = disclosuresFor(view, session, "plan");
 
   return (
     <div className={styles.plan} ref={root}>
@@ -204,9 +212,13 @@ export function Plan({ view, plan, pendingAction, offline, chrome }: PlanProps) 
         <Link href="/hjem" className={styles.back} aria-label={BACK_LABEL}>
           <Icon name="back" />
         </Link>
-        <h1 tabIndex={-1}>{plan.title}</h1>
+        <HeadingRow>
+          <h1 tabIndex={-1}>{plan.title}</h1>
+          <DisclosureInfo disclosures={disclosures} />
+        </HeadingRow>
       </div>
       <p className={styles.summary}>{plan.summary}</p>
+      <DisclosureNote disclosures={disclosures} />
 
       {(chrome || stillTrying) && (
         <ChromeLine onRetry={stillTrying ? retryNow : undefined}>{chrome}</ChromeLine>

@@ -1,5 +1,5 @@
-"""The `explain` slice's view part (FR-36, FR-37, FR-38, AD-9, AD-13): «Hvorfor?» (Story 9.1)
-and «Tidligere valg» (Story 9.2). Pure.
+"""The `explain` slice's view part (FR-36, FR-37, FR-38, FR-40, AD-9, AD-13): «Hvorfor?»
+(Story 9.1), «Tidligere valg» (Story 9.2) and the «Forenklet» disclosures (Story 9.3). Pure.
 
 `explain` carries one explanation for every result and every bank entry of the open
 month, keyed by the result's id and the entry's `ledger.entry_id`, so the frontend only
@@ -47,13 +47,18 @@ cause: a `system:` cause, interest among them, gets no note (its shares are «Hv
 The event gate's note (`event`, set while `pending` is `event`) names the opener of the
 month's event when that event is a follow-up that arrived this month. A note names only a
 record that exists, so with no opener record there is none (F10).
-`explain` imports only `app.shared`.
+
+«Forenklet» (FR-40, UX-DR28, Story 9.3) is `disclosures`: every disclosure whose mechanism
+is on screen now, with its screen and whether the account has seen it (`seen_disclosure_ids`,
+from the kernel's `seen_disclosures` table). The trigger table is `engine/disclosures.py`.
+`explain` imports only itself and `app.shared`.
 """
 
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, model_validator
 
+from app.features.explain.engine.disclosures import ExplainDisclosure, build_disclosures
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion
 from app.shared.engine.context import ViewContext
@@ -135,7 +140,8 @@ class ExplainEvent(BaseModel):
 
 
 class ExplainPart(BaseModel):
-    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2)."""
+    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and
+    the disclosures on screen now (Story 9.3)."""
 
     # One per entry in the view's `results`, in the same order.
     results: list[ExplainResult]
@@ -144,6 +150,9 @@ class ExplainPart(BaseModel):
     entries: list[ExplainEntry]
     # Set while `pending` is `event`, else null.
     event: ExplainEvent | None
+    # Every active «Forenklet» disclosure, in the trigger table's order (Story 9.3); the
+    # frontend shows a screen's first unseen one as its note.
+    disclosures: list[ExplainDisclosure]
 
 
 def top_shares(shares: Mapping[str, int], n: int = TOP_SHARES) -> tuple[list[tuple[str, int]], int]:
@@ -373,4 +382,5 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
             for index, entry in enumerate(book.entries)
         ],
         event=explain_event(vctx, texts),
+        disclosures=build_disclosures(vctx),
     )

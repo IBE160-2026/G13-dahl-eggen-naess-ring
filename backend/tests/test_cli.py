@@ -128,6 +128,21 @@ def test_clear_game_data_empties_both_tables_and_keeps_accounts(
     assert sql("SELECT count(*) FROM users")[0][0] == users_before
 
 
+def test_clear_game_data_also_empties_the_seen_disclosures(
+    cli_env: pytest.MonkeyPatch, client: TestClient, sql: SqlRunner
+) -> None:
+    """Story 9.3: after the freeze's clear the testers meet every «Forenklet» note again."""
+    assert start_life(client).status_code == 200
+    assert client.post("/api/disclosures/seen", json={"disclosure_id": "D26"}).status_code == 204
+    assert sql("SELECT count(*) FROM seen_disclosures")[0][0] == 1
+    users_before = sql("SELECT count(*) FROM users")[0][0]
+
+    assert cli.main(["clear-game-data"]) == 0
+
+    assert sql("SELECT count(*) FROM seen_disclosures")[0][0] == 0
+    assert sql("SELECT count(*) FROM users")[0][0] == users_before
+
+
 def test_clear_game_data_refuses_in_playtest_without_yes(
     cli_env: pytest.MonkeyPatch,
     client: TestClient,
