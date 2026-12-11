@@ -273,6 +273,40 @@ def test_a_taken_job_is_named_by_its_fr18_name() -> None:
     assert lines[0].text == "I januar: «name part_time_job»."
 
 
+@pytest.mark.parametrize(
+    ("event_id", "activity_kind", "name"),
+    [
+        ("A-005", "friends", "Kafé med en venn"),
+        ("A-999", "concerts", "Konserter og arrangementer"),
+        ("A-999", None, "A-999"),
+    ],
+)
+def test_an_applied_activity_is_named_by_the_activity(
+    event_id: str, activity_kind: str | None, name: str
+) -> None:
+    """#388: an `activity` record (Story 6.2 records them; a prepared state here) is named
+    by the activity's name from the pinned library; with no such activity, by its kind's
+    name, else by its id; never `ContentIdMissing` as an event lookup would raise."""
+    state = _started()
+    state = ledger.receive(state, 1000, cause=GIFT, flow_class="in", part="other")
+    state, seq = record_choice(
+        state,
+        month=1,
+        event_id=event_id,
+        event_version=1,
+        option=0,
+        stress=-1,
+        social=4,
+        kind="activity",
+        activity_kind=activity_kind,
+    )
+    state = ledger.pay(
+        state, 129, cause=choice_cause(seq), flow_class="out", part="activities", row="choice"
+    )
+    lines = _explain(state).entries[-1].lines
+    assert lines[0].text == f"I januar: «{name}»."
+
+
 def test_a_wage_is_explained_by_its_rule() -> None:
     state = ledger.receive(_started(), 8452, cause="system:wage", flow_class="in", part="wage")
     lines = _explain(state).entries[-1].lines

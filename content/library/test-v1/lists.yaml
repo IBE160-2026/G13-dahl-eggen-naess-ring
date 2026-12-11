@@ -133,5 +133,13 @@ room_layers: [moped, licence, phone]
 expense_kinds: [phone_screen, moped_service, moped_repair]
 
 # The activities' kinds (FR-42, FR-53, Story 6.1; activity catalogue v1, #57). Each
-# activity in `activities/` names one; FR-42 and the money view group by it.
-activity_kinds: [friends, sport, rest, culture, concerts, trips, shopping]
+# activity in `activities/` names one by its id; FR-42 and the money view group by it, and
+# the ending names a group by its name (Story 4.5; drafts the group may polish).
+activity_kinds:
+  - {id: friends, name: "Venner"}
+  - {id: sport, name: "Trening og sport"}
+  - {id: rest, name: "Hvile"}
+  - {id: culture, name: "Kultur"}
+  - {id: concerts, name: "Konserter og arrangementer"}
+  - {id: trips, name: "Turer og reiser"}
+  - {id: shopping, name: "Shopping"}

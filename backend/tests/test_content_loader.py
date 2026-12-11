@@ -20,6 +20,7 @@ from app.shared.content.loader import ContentLoadError, collect_content, load_co
 from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
 from app.shared.engine.ledger import SYSTEM_CAUSES
 from app.shared.tests.engine_fixtures import (
+    ACTIVITY_KINDS,
     ENDING_TEXTS,
     EXPLAIN_TEXTS,
     MONEY_TEXTS,
@@ -75,8 +76,9 @@ def test_valid_tree_starts_the_app_with_every_version(
     # The fixture's texts: Epic 2's 54, the bank's (Story 3.1), then the year end's 7, the
     # teaser's 24 (Story 4.1; Story 5.5's boomerang hint), the recap's 8 (Stories 4.3, 5.2
     # and 6.1), the phone's (Story 5.1) and «Hvorfor?»'s (Story 9.1). Story 6.3 swaps the
-    # hub's two quiet sentences for one and adds the job view's (`work`), and Story 4.4 the
-    # ending's (`ending`).
+    # hub's two quiet sentences for one and adds the job view's (`work`), Story 4.4 the
+    # ending's (`ending`), and Story 4.5 the ending's three choices with their tips by
+    # mechanism and sign.
     texts = 54 + len(MONEY_TEXTS) + 39 + len(PHONE_TEXTS) + len(EXPLAIN_TEXTS)
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
@@ -1025,6 +1027,27 @@ def test_a_gift_mechanism_must_be_in_the_lists(tree: Tree) -> None:
     ]
 
 
+def test_a_listed_mechanism_needs_the_endings_tips(tree: Tree) -> None:
+    """Story 4.5: the ending's tips are written for the ten mechanisms (FR-42), so a
+    mechanism outside them fails `lists.yaml`."""
+    tree.library["lists"]["mechanisms"].append("lottery")
+    assert errors_of(tree) == [
+        "library/v1/lists.yaml: mechanisms[2]: 'lottery' isn't one of the ten mechanisms the "
+        "ending's tips are written for"
+    ]
+
+
+def test_activity_kinds_load_with_their_names_and_are_unique(tree: Tree) -> None:
+    """Story 6.1 lists the activity kinds and Story 4.5 names a group of them by its kind's
+    name (FR-42)."""
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    kinds = [(k.id, k.name) for k in library.lists.activity_kinds]
+    assert ("concerts", "Konserter og arrangementer") in kinds
+    assert [kind for kind, _ in kinds] == [k["id"] for k in ACTIVITY_KINDS]
+    tree.library["lists"]["activity_kinds"] *= 2
+    assert any("activity kind" in error for error in errors_of(tree))
+
+
 def test_a_year_in_a_gift_result_fails(tree: Tree) -> None:
     _gift(tree)["options"][0]["result"] = "Du sparte alt i 2027."
     errors = errors_of(tree)
@@ -1663,7 +1686,7 @@ def test_a_library_with_too_few_basic_activities_fails(tree: Tree) -> None:
 
 
 def test_an_activity_kind_listed_twice_fails(tree: Tree) -> None:
-    tree.library["lists"]["activity_kinds"].append("sport")
+    tree.library["lists"]["activity_kinds"].append({"id": "sport", "name": "Sport"})
     assert errors_of(tree)[0] == (
         "library/v1/lists.yaml: (top): activity kind 'sport' is listed twice"
     )

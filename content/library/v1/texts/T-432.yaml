@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism `tax` that
+# cost (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-432
+version: 1
+kind: ending
+key: tip.tax_cost
+placeholders: []
+text: "Skatten trekkes av lønna, så regn med det som er igjen."

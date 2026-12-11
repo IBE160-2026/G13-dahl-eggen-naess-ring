@@ -28,10 +28,21 @@ hours, the fact `weekly_work_hours` (`work`: the open month's paid hours, exact)
 `evenings`, rule 12's free time as free evenings (Rule Set «Activity slots»), which the job
 view's previews and Story 6.1's plan read. Until the stories that bring them, a postponed
 instalment, a crisis and activities are off.
+
+Story 4.5: `rule12` also reports what each of its rows changed (`Rule12Result.rows`, by
+row name: `spending`, `debt_interest`, `free_time`, `social_low`, `postponed_instalment`,
+`crisis`, `fall`), and `apply_month` adds them to `rule_totals`. A row's change is
+measured after clamping to 0-100 (the clamped value after it minus the clamped value
+before it, #388), so a row that pushed a part past the edge counts only what it moved;
+the ending can link a wellbeing change to a rule (FR-36) and name
+the largest one in a hollow win with no choice that lowered wellbeing (FR-42).
+`weighted` turns a stress and social total into points on rule 12's score with the goal's
+weights, exact, so choices and rules compare on one scale.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from fractions import Fraction
 from typing import Literal
 
@@ -54,6 +65,17 @@ from app.shared.engine.state import section, with_section
 Part = Literal["stress", "social"]
 Band = Literal["good", "warn", "bad"]
 Spending = Literal["low", "normal", "high"]
+# Rule 12's rows, in the rule's order (Story 4.5): the keys of `Rule12Result.rows` and
+# `WellbeingSection.rule_totals`.
+RuleRow = Literal[
+    "spending",
+    "debt_interest",
+    "free_time",
+    "social_low",
+    "postponed_instalment",
+    "crisis",
+    "fall",
+]
 
 LOW, HIGH = 0, 100
 # Free time = 100 − 2 × (school hours + weekly work hours − 30).
@@ -100,6 +122,9 @@ class WellbeingSection(BaseModel):
     months: list[MonthWellbeing] = []
     # Each choice's stress and social total by cause key (`choice:<seq>`).
     choice_totals: dict[str, PartTotals] = {}
+    # Each rule 12 row's stress and social total by row name (Story 4.5), before clamping;
+    # a row that never changed anything has none. A document from before it starts empty.
+    rule_totals: dict[str, PartTotals] = {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +148,9 @@ class MonthInputs:
 
 @dataclass(frozen=True, slots=True)
 class Rule12Result:
-    """The usual values that carry over, and this month's parts and score."""
+    """The usual values that carry over, and this month's parts and score; `rows` is what
+    each rule 12 row changed this month, before clamping (Story 4.5), a row with no change
+    left out."""
 
     usual_stress: int
     usual_social: int
@@ -131,6 +158,7 @@ class Rule12Result:
     free_time: int
     social: int
     score: int
+    rows: Mapping[str, PartTotals] = field(default_factory=dict)
 
 
 def _clamp(value: int, low: int, high: int) -> int:
@@ -184,11 +212,22 @@ def rule12(
     free = free_time(school, inputs.weekly_hours)
     s = stress + sum(effect[0] for effect in effects)
     so = social + sum(effect[1] for effect in effects)
+    rows: dict[str, PartTotals] = {}
+
+    def row(name: RuleRow, stress: tuple[int, int], social: tuple[int, int]) -> None:
+        # What the row changed after clamping (#388): each part's clamped value after the
+        # row minus its clamped value before it.
+        stress_change = _clamp(stress[1], LOW, HIGH) - _clamp(stress[0], LOW, HIGH)
+        social_change = _clamp(social[1], LOW, HIGH) - _clamp(social[0], LOW, HIGH)
+        if stress_change or social_change:
+            rows[name] = PartTotals(stress=stress_change, social=social_change)
 
     if inputs.spending == "low":
-        so -= changes.spending_social
+        before, so = so, so - changes.spending_social
+        row("spending", (s, s), (before, so))
     elif inputs.spending == "high" and not inputs.debt_interest:
-        so += changes.spending_social
+        before, so = so, so + changes.spending_social
+        row("spending", (s, s), (before, so))
 
     rose = False
 
@@ -199,18 +238,24 @@ def rule12(
         return min(changes.rise_stop, value + changes.rise)
 
     if inputs.debt_interest:
-        s, rose = rise(s), True
+        before, s, rose = s, rise(s), True
+        row("debt_interest", (before, s), (so, so))
     if free < changes.free_time_low:
-        s, rose = rise(s), True
-        so -= changes.free_time_social
+        before, s, rose = s, rise(s), True
+        social_before, so = so, so - changes.free_time_social
+        row("free_time", (before, s), (social_before, so))
     if so < changes.social_low:
-        s, rose = rise(s), True
+        before, s, rose = s, rise(s), True
+        row("social_low", (before, s), (so, so))
     if inputs.postponed_instalment:
-        s, rose = rise(s), True
+        before, s, rose = s, rise(s), True
+        row("postponed_instalment", (before, s), (so, so))
     if inputs.crisis:
-        s, rose = s + changes.crisis_rise, True
+        before, s, rose = s, s + changes.crisis_rise, True
+        row("crisis", (before, s), (so, so))
     if not rose and s > changes.fall_floor:
-        s = max(changes.fall_floor, s - changes.fall)
+        before, s = s, max(changes.fall_floor, s - changes.fall)
+        row("fall", (before, s), (so, so))
 
     usual_stress, usual_social = _clamp(s, LOW, HIGH), _clamp(so, LOW, HIGH)
     month_stress = _clamp(
@@ -226,6 +271,7 @@ def rule12(
         free_time=free,
         social=month_social,
         score=score(month_stress, free, month_social, weights),
+        rows=rows,
     )
 
 
@@ -240,6 +286,12 @@ def usual(state: BaseModel, config: ConfigVersion) -> tuple[int, int]:
 
 def weights_for(config: ConfigVersion, goal: LifeGoal) -> WellbeingWeights:
     return config.figures.wellbeing_weights.value[goal]
+
+
+def weighted(totals: PartTotals, weights: WellbeingWeights) -> Decimal:
+    """A stress and social total as points on rule 12's score (Story 4.5): `social × w.social
+    − stress × w.calm`, exact; only a display rounds it (rule 2)."""
+    return weights.social * totals.social - weights.calm * totals.stress
 
 
 def month_effects(state: BaseModel, month: int) -> list[tuple[int, int]]:
@@ -330,12 +382,27 @@ def apply_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
             }
         ),
     )
+    state = _with_rule_rows(state, figures.rows)
     for record in section(state, ChoicesSection).records:
         if record.month != month:
             continue
         state = add(state, "stress", record.stress, choice_cause(record.seq))
         state = add(state, "social", record.social, choice_cause(record.seq))
     return state
+
+
+def _with_rule_rows[S: BaseModel](state: S, rows: Mapping[str, PartTotals]) -> S:
+    """The state with the month's rule 12 rows added to `rule_totals` (Story 4.5)."""
+    if not rows:
+        return state
+    own = section(state, WellbeingSection)
+    totals = dict(own.rule_totals)
+    for name, change in rows.items():
+        kept = totals.get(name, PartTotals())
+        totals[name] = PartTotals(
+            stress=kept.stress + change.stress, social=kept.social + change.social
+        )
+    return with_section(state, own.model_copy(update={"rule_totals": totals}))
 
 
 def band(value: int, threshold: int, offset: int, *, inverted: bool = False) -> Band:

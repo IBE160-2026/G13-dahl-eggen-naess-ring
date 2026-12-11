@@ -10,6 +10,10 @@ event, `option` its index) and `option` for an open option taken (FR-48): then
 `event_id` and `event_version` hold the open option's id and version, `option` is 0 and
 the wellbeing effects are 0. An `option` record is never the month's real choice. The
 default keeps every document stored before it an `event` record, so no schema bump.
+
+Story 4.5 prepares kind `activity` for an applied activity (FR-53; Story 6.2 records
+them), with `activity_kind` naming the activity's kind: the ending groups two or more
+records of one kind into one entry (FR-42). Until 6.2 only prepared states hold them.
 """
 
 from typing import Literal
@@ -18,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.shared.engine.state import section, with_section
 
-ChoiceKind = Literal["event", "option"]
+ChoiceKind = Literal["event", "option", "activity"]
 
 
 class ChoiceRecord(BaseModel):
@@ -31,8 +35,12 @@ class ChoiceRecord(BaseModel):
     option: int
     stress: int
     social: int
-    # `event` for an event's option, `option` for an open option taken (Story 5.4).
+    # `event` for an event's option, `option` for an open option taken (Story 5.4),
+    # `activity` for an applied activity (Story 4.5 prepares it; Story 6.2 records it).
     kind: ChoiceKind = "event"
+    # An `activity` record's activity kind (`lists.activity_kinds`), which FR-42 groups
+    # by; None for the other kinds.
+    activity_kind: str | None = None
 
 
 class ChoicesSection(BaseModel):
@@ -54,6 +62,7 @@ def record_choice[S: BaseModel](
     stress: int,
     social: int,
     kind: ChoiceKind = "event",
+    activity_kind: str | None = None,
 ) -> tuple[S, int]:
     """The state with the choice recorded, and its sequence number."""
     choices = section(state, ChoicesSection)
@@ -66,6 +75,7 @@ def record_choice[S: BaseModel](
         stress=stress,
         social=social,
         kind=kind,
+        activity_kind=activity_kind,
     )
     updated = ChoicesSection(next_seq=choices.next_seq + 1, records=[*choices.records, record])
     return with_section(state, updated), record.seq

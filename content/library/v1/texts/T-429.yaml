@@ -1,0 +1,8 @@
+# Surface 25, the ending: the low-social-life row's line, for a hollow win (FR-42,
+# FR-36). (Story 4.5.) A draft the group may polish.
+id: T-429
+version: 1
+kind: ending
+key: rule.social_low
+placeholders: []
+text: "Med lite sosialt liv steg stresset."

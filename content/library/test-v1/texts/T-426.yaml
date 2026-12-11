@@ -1,0 +1,8 @@
+# Surface 25, the ending: the low-social-life row's name, for a hollow win (FR-42).
+# (Story 4.5.) A draft the group may polish.
+id: T-426
+version: 1
+kind: ending
+key: rule_name.social_low
+placeholders: []
+text: "Lite sosialt liv"

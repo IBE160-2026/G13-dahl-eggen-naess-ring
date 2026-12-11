@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip for a choice in an event of the mechanism
+# `saving_and_bsu` that paid off (FR-42). (Story 4.5.) A draft the group may polish.
+id: T-435
+version: 1
+kind: ending
+key: tip.saving_and_bsu_gain
+placeholders: []
+text: "Penger som står på sparekonto, vokser med renter."

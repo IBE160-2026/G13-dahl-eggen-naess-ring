@@ -1,0 +1,8 @@
+# Surface 25, the ending: after `line.group`: the group's summed wellbeing effect
+# (FR-39). (Story 4.5.) A draft the group may polish.
+id: T-418
+version: 1
+kind: ending
+key: line.group_wellbeing
+placeholders: [points]
+text: "Sammen ga de {points} i trivsel."

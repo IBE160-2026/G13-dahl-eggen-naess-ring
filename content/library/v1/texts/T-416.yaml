@@ -1,0 +1,10 @@
+# Surface 25, the ending: the line when the other options cost the same when you chose
+# (FR-39): a monthly cost counts as 0 at the pick, so it says only what the pick cost.
+# The wellbeing difference follows it when there is one. (Story 4.5.) A draft the group
+# may polish.
+id: T-416
+version: 1
+kind: ending
+key: line.none
+placeholders: []
+text: "Valgene kostet det samme der og da."
