@@ -210,9 +210,13 @@ def test_buy_used_pays_11_645_under_its_choice_and_the_bank_shows_the_moped() ->
     part = _view(after).belongings
     assert part.moped_offers == []
     assert part.moped is not None
+    # #423: in the buying month the value is the price less the stored same-month loss.
+    owned = section(after, BelongingsSection).moped
+    assert owned is not None and 1_165 <= owned.same_month_loss <= 2_329
+    value = f"{USED - owned.same_month_loss:,}".replace(",", NBSP)
     assert (part.moped.name, part.moped.value_text, part.moped.action_label) == (
         "Mopeden din",
-        f"11{NBSP}645{NBSP}kr",
+        f"{value}{NBSP}kr",
         "Selg",
     )
     assert part.moped.sub == [

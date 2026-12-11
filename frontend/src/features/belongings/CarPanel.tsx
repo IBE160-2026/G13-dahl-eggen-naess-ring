@@ -13,16 +13,18 @@
 //   `action_borrow` (a second press undoes a pick). In month 60 it is locked with the
 //   engine's reason as its meta line (UX-DR31), since a pick has no month left.
 //
-// The send has the Saving state («Lagrer …») and is locked offline (described by the offline
-// bar), while another action saves, and when the view says `locked` (a finished life or the
-// setup). On success the new change line (or the state) is announced; a refusal is the
-// chrome line.
+// The send has the Saving state («Lagrer …», «Prøver fortsatt …» while it is still trying,
+// with «Prøv igjen» on a chrome line under the pill, as the moped's sale sheet) and is
+// locked offline (described by the offline bar), while another action saves, and when the
+// view says `locked` (a finished life or the setup). On success the new change line (or the
+// state) is announced; a refusal is the chrome line.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction, type PendingAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE } from "@/shared/api/messages";
+import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
@@ -41,9 +43,18 @@ type CarPanelProps = {
   offline: boolean;
   /** What says why the pill is locked while another action saves. */
   savingId?: string;
+  /** The car's own send is still trying (Story 2.8). */
+  stillTrying?: boolean;
 };
 
-export function CarPanel({ view, car, pendingAction, offline, savingId }: CarPanelProps) {
+export function CarPanel({
+  view,
+  car,
+  pendingAction,
+  offline,
+  savingId,
+  stillTrying = false,
+}: CarPanelProps) {
   const router = useRouter();
   const sending = pendingAction?.action.type === "borrow_car";
   const saving = pendingAction !== null;
@@ -87,10 +98,11 @@ export function CarPanel({ view, car, pendingAction, offline, savingId }: CarPan
             aria-describedby={offline ? OFFLINE_BAR_ID : saving && !sending ? savingId : undefined}
             onClick={() => void send()}
           >
-            {sending ? SAVING_MESSAGE : car.action_label}
+            {sending ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : car.action_label}
           </Button>
         )}
       </div>
+      {sending && stillTrying && <ChromeLine className={styles.chromeGap} onRetry={retryNow} />}
     </section>
   );
 }

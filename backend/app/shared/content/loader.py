@@ -40,6 +40,7 @@ from app.shared.content.check import (
     check_item,
     disclosure_group_errors,
     expense_errors,
+    family_gift_errors,
     gift_count_errors,
     invitation_errors,
     message_errors,
@@ -355,6 +356,9 @@ def _load_library(
     message_parsed = _parsed("message", message_raws, Message, effects)
     if len(message_parsed) == len(message_raws):
         collector.add(message_folder, message_errors(message_parsed))
+        # Story 8.5: a car licence gift the config can give has its family message.
+        if figures is not None:
+            collector.add(message_folder, family_gift_errors(message_parsed, figures))
     # Checked only when every open option parsed, so a broken file isn't also a missing one.
     option_parsed = _parsed("option", option_raws, OpenOption, effects)
     if len(option_parsed) == len(option_raws):

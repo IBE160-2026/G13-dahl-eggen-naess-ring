@@ -29,8 +29,10 @@ options:
     social: 5
     result: Du lånte Jonas pengene.
     marker: Lånt bort
+    ending_text: Lån bare bort penger du klarer deg uten en stund.
   - text: Si at du ikke har penger å låne bort nå
     stress: 1
     social: -3
     result: Du sa nei til Jonas denne gangen.
     marker: Sa nei
+    ending_text: Det er lov å si nei når du ikke har råd.

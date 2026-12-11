@@ -79,6 +79,9 @@ _VALUES: dict[str, Any] = {
     **INVITATION_PRICES,
     "start_year": 2026,
     "active_months": [1, 4, 7, 10],
+    # Story 8.5 (review): the tree has no family gift message (M-181), so, as in test-v1,
+    # the car licence gift never comes; the content check refuses a chance above 0 without it.
+    "car_licence_gift_chance": "0",
     "pengegave_min": 10000,
     "pengegave_max": 30000,
     "pengegave_step": 1000,

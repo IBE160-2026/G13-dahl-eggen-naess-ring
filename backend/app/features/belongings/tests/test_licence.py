@@ -135,6 +135,7 @@ def test_the_slice_registers_the_section_the_kind_and_the_fact() -> None:
         # Story 8.5.
         "has_car_licence",
         "borrows_car",
+        "car_licence_gift_missed",
     ]
 
 

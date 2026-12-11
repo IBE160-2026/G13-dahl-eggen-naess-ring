@@ -29,6 +29,7 @@ from app.shared.engine.format import (
 )
 from app.shared.engine.kernel import Kernel, KernelBuilder, KernelError
 from app.shared.engine.pipeline import apply
+from app.shared.engine.results import ResultsSection
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import SelectionSection, StoredItem, open_event, seen_events
 from app.shared.engine.state import (
@@ -329,7 +330,8 @@ def test_a_schema_1_document_upgrades_to_the_selection_and_the_generic_results()
     }
     document["results"] = {"month": 1, "entries": [old_entry]}
     upgraded = upgrade(document)
-    assert upgraded["core"]["state_schema"] == STATE_SCHEMA == 2
+    # Through schema 2 to the current schema (Story 8.6 added 2 → 3).
+    assert upgraded["core"]["state_schema"] == STATE_SCHEMA == 3
     assert upgraded["selection"] == {"month": 0, "event": None}
     (entry,) = upgraded["results"]["entries"]
     assert "saved" not in entry and "spent" not in entry
@@ -337,10 +339,44 @@ def test_a_schema_1_document_upgrades_to_the_selection_and_the_generic_results()
         {"kind": "saved", "amount": 5000, "cause": "choice:1", "effect": None},
         {"kind": "spent", "amount": -5000, "cause": "choice:1", "effect": None},
     ]
+    assert entry["flags_before"] is None
     state = kernel.state_type.model_validate(upgraded)
     assert section(state, SelectionSection) == SelectionSection()
     # The upgrade never touches the document it was given (a read never writes back).
     assert "selection" not in document and document["core"]["state_schema"] == 1
+
+
+def test_a_schema_2_document_upgrades_each_result_entry_to_flags_not_recorded() -> None:
+    """Story 8.6 (AD-5): schema 2 → 3 gives every result entry `flags_before: null`, so the
+    room treats an older choice as before; the given document is untouched, and a newer
+    schema is still refused."""
+    kernel = _kernel()
+    document = _state(kernel).model_dump(mode="json")
+    document["core"]["state_schema"] = 2
+    entry = {
+        "id": "1-1",
+        "choice": 1,
+        "event_id": "E-000",
+        "option": 1,
+        "current_before": 10000,
+        "current_after": 0,
+        "savings_before": 0,
+        "savings_after": 5000,
+        "lines": [{"kind": "saved", "amount": 5000, "cause": "choice:1", "effect": None}],
+    }
+    document["results"] = {"month": 1, "entries": [entry, {**entry, "id": "1-2", "choice": 2}]}
+    upgraded = upgrade(document)
+    assert upgraded["core"]["state_schema"] == STATE_SCHEMA == 3
+    assert [e["flags_before"] for e in upgraded["results"]["entries"]] == [None, None]
+    assert [e["id"] for e in upgraded["results"]["entries"]] == ["1-1", "1-2"]
+    state = kernel.state_type.model_validate(upgraded)
+    assert [e.flags_before for e in section(state, ResultsSection).entries] == [None, None]
+    # The input dict is untouched (a read never writes back).
+    assert document["core"]["state_schema"] == 2
+    assert all("flags_before" not in e for e in document["results"]["entries"])
+    document["core"]["state_schema"] = STATE_SCHEMA + 1
+    with pytest.raises(ValueError, match="newer"):
+        upgrade(document)
 
 
 # --- view --------------------------------------------------------------------------------
@@ -685,7 +721,7 @@ def _hub(month: int, chips: list[HubChipView], status: str = "active") -> Any:
         state_version=1,
         config_version="v1",
         library_version="v1",
-        state_schema=2,
+        state_schema=STATE_SCHEMA,
     )
     calendar = calendar_for(month, content.configs["v1"])
     return hub_for(core, calendar, content.libraries["v1"], "Ola", chips, [])

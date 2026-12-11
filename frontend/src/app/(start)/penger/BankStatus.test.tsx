@@ -1825,12 +1825,42 @@ describe("/penger, the car (Story 8.5)", () => {
     expect(car()).toBeNull();
   });
 
-  it("shows the car panel before the month's transactions", async () => {
-    await showBank(envelope(withCar(CAR)));
+  it("shows the car panel after «Kan kjøpes eller selges» and before the month's transactions", async () => {
+    await showBank(
+      envelope({
+        ...withOption(HUB_VIEW, EXPERIENCE.available),
+        belongings: withCar(CAR).belongings,
+      }),
+    );
     const panel = car();
     expect(panel).not.toBeNull();
+    const options = screen.getByRole("region", { name: "Kan kjøpes eller selges" });
+    expect(options.compareDocumentPosition(panel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const month = screen.getByRole("heading", { level: 2, name: "Januar" });
     expect(panel!.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("a slow car send reads «Prøver fortsatt …» with «Prøv igjen» under the car, not the transfer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      await showBank(envelope(withCar(CAR)));
+      await user.click(within(car()!).getByRole("button", { name: "Lån bilen" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(
+        within(car()!).getByRole("button", { name: STILL_TRYING_MESSAGE }),
+      ).toBeInTheDocument();
+      // One «Prøv igjen» only: the car's, not the transfer section's.
+      expect(screen.getAllByRole("button", { name: "Prøv igjen" })).toHaveLength(1);
+      await user.click(within(car()!).getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({ type: "borrow_car", borrow: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("«Lån bilen» sends borrow_car and locks «Flytt» while it saves, without «Lagrer …»", async () => {
@@ -1841,6 +1871,9 @@ describe("/penger, the car (Story 8.5)", () => {
     await user.click(within(car()!).getByRole("button", { name: "Lån bilen" }));
     expect(postAction.mock.calls[0][0].action).toEqual({ type: "borrow_car", borrow: true });
     expect(flytt()).toHaveAttribute("aria-disabled", "true");
+    // The locked direction toggle points to the car's saving button, not «Lagrer …».
+    const toggle = screen.getByRole("button", { name: "Til sparekontoen" });
+    expect(toggle).toHaveAttribute("aria-describedby", "car-borrow-button");
     await act(async () => answer(ok(STARTED)));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Du låner bilen fra mai."));
     expect(within(car()!).getByRole("button", { name: "Slutt å låne" })).toBeInTheDocument();

@@ -87,6 +87,7 @@ fact has_moped_licence order=90 owner=belongings
 fact owns_moped order=91 owner=belongings
 fact has_car_licence order=92 owner=belongings
 fact borrows_car order=93 owner=belongings
+fact car_licence_gift_missed order=94 owner=belongings
 fact has_card order=100 owner=credit
 fact card_minimum_missed_months order=101 owner=credit
 fact card_use_on order=102 owner=credit
@@ -174,7 +175,7 @@ selection_proposer message order=20 owner=phone app.features.phone.engine.messag
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 selection_proposer message order=31 owner=work app.features.work.engine.offers.propose_hours_answer
 selection_proposer message order=32 owner=work app.features.work.engine.offers.propose_extra_shifts
-selection_proposer message order=33 owner=belongings app.features.belongings.engine.car.propose_car_licence_gift
+selection_proposer message order=33 owner=belongings app.features.belongings.engine.car.propose_car_licence_message
 upcoming_costs order=10 owner=work app.features.work.engine.upcoming.upcoming_tax
 upcoming_costs order=20 owner=money app.features.money.engine.upcoming.upcoming_bills
 upcoming_costs order=30 owner=belongings app.features.belongings.engine.upcoming.upcoming_moped_costs

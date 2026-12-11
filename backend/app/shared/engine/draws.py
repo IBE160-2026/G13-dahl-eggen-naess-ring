@@ -128,6 +128,14 @@ def moped_insurance_share_key() -> str:
     return "moped:parents_insurance"
 
 
+def moped_same_month_loss_key() -> str:
+    """The `belongings` slice's draw of what a bought moped loses if it is sold in the month
+    it was bought (#423): among 10 001 outcomes, a share from config's minimum to maximum,
+    stored at the buying month when the moped is bought, so the sale (and every view before
+    it) reads the same amount."""
+    return "moped:same_month_loss"
+
+
 def car_licence_gift_key() -> str:
     """The `belongings` slice's draw of whether the family gives the car licence (Story 8.5,
     FR-30), among 10 000 outcomes, stored at the first month the car licence's FR-18 row is

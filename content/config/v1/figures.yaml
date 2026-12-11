@@ -256,6 +256,24 @@ hourly_wage_rates:
   seen: 2026-12-10
   status: sourced
 
+# Story 8.6: one evening as a babysitter for a neighbour (E-206), paid once in cash; no
+# job, so not a wage the tax or the job view reads.
+pay_babysitting_evening:
+  value: 300
+  rule_set_row: "None: amount cited for event E-206, not yet a row in the Rule Set table"
+  source: "dnb.no «Hva skal en barnevakt koste?» and finn.no babysitting ads by teenagers (read 2026-12-11): about NOK 100-130 an hour under 18, YS suggests about NOK 149; an evening of about 2.5 hours at NOK 120, NOK 300"
+  seen: 2026-12-11
+  status: partly_sourced
+
+# Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, with or
+# without a contract; no job, so not a wage the tax or the job view reads.
+pay_extra_help_day:
+  value: 1045
+  rule_set_row: "None: amount cited for event E-247, not yet a row in the Rule Set table"
+  source: "hourly_wage_rates above (Virke/HK minimum NOK 139.40 an hour at 16) × a working day of 7.5 hours = NOK 1,045.50, rounded down to NOK 1,045. The 7.5 hours are an assumption. Under the frikort limit (NOK 100,000 a year, skatteetaten.no «Jobb og skatt for deg som er ung», read 2026-12-11) no tax is withheld"
+  seen: 2026-12-11
+  status: partly_sourced
+
 weekly_hours_limit_school:
   value: 12
   rule_set_row: Working-hour limits
@@ -664,6 +682,43 @@ price_shopping_trip:
   seen: 2026-11-12
   status: sourced
 
+# Story 8.6: the year-1 events' prices (E-204/E-205, E-207, E-208).
+price_used_console_bid:
+  value: 1000
+  rule_set_row: "None: price cited for event E-205, not yet a row in the Rule Set table"
+  source: "finn.no, used consoles of the previous generation for sale (read 2026-12-11): most asks NOK 500-1,200 by condition, NOK 950-1,200 for one «som ny» with a controller; a bid for one with a controller and games rounded to NOK 1,000"
+  seen: 2026-12-11
+  status: partly_sourced
+
+price_dugnad_buyout:
+  value: 500
+  rule_set_row: "None: price cited for event E-207, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead (#249 left the price policy open): what a class asks each student who pays instead of selling for the class trip's dugnad"
+  seen: 2026-12-11
+  status: assumption
+
+price_game_currency:
+  value: 100
+  rule_set_row: "None: price cited for event E-208, not yet a row in the Rule Set table"
+  source: "The smallest in-game currency packs of the big free-to-play games cost about NOK 80-120 in the Norwegian stores (seen 2026-12-11); rounded to NOK 100"
+  seen: 2026-12-11
+  status: partly_sourced
+
+# Story 8.7: the year-2 events' prices (E-245, E-246).
+price_used_clothes_sold:
+  value: 400
+  rule_set_row: "None: price cited for event E-245, not yet a row in the Rule Set table"
+  source: "finn.no and tise.com, everyday used clothes for sale by private sellers (read 2026-12-11): most asks NOK 50-450 a garment; four ordinary garments at about NOK 100 each, NOK 400"
+  seen: 2026-12-11
+  status: partly_sourced
+
+price_skin_care_set:
+  value: 399
+  rule_set_row: "None: price cited for event E-246, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead (#249 left the price policy open): a skincare set for teenagers with a discount code; used sets of this kind are listed on finn.no at NOK 375-400 (read 2026-12-11), so a new one at a discount is set at NOK 399"
+  seen: 2026-12-11
+  status: assumption
+
 # The basic activities' prices (Story 6.1, activity catalogue v1, #57). The gym's
 # «Treningssenter, én måned» is price_gym_month above.
 price_swimming_pool:
@@ -763,6 +818,14 @@ price_phone_newest:
   source: "Apple Norway's price for the newest iPhone (18 Pro), from Tek.no «Apple skrur opp iPhone-prisene», 12 Sept 2026"
   seen: 2026-12-03
   status: sourced
+
+# Story 8.7: a well-kept used phone a few models old (E-243), bought from a private seller.
+price_phone_used:
+  value: 3500
+  rule_set_row: "None: price cited for event E-243, not yet a row in the Rule Set table"
+  source: "finn.no ads for used iPhones (read 2026-12-11): a well-kept iPhone 14 128 GB at NOK 3,500; sellers' price guides put an iPhone 16 in less good condition at about NOK 3,100-4,400 and a well-kept iPhone 16 Pro at NOK 6,000-6,700"
+  seen: 2026-12-11
+  status: partly_sourced
 
 price_clothes_wardrobe:
   value: 4120
@@ -949,6 +1012,20 @@ moped_value_floor:
   seen: 2026-11-05
   status: tuning
 
+moped_same_month_loss_min:
+  value: "0.10"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): a bought moped sold in the month it was bought loses a random share of its price between this and moped_same_month_loss_max, drawn and stored when the moped is bought (AD-6)"
+  seen: 2026-12-11
+  status: tuning
+
+moped_same_month_loss_max:
+  value: "0.20"
+  rule_set_row: Moped sold in the buying month
+  source: "Game design, decided by the group 2026-12-11 (#423): the upper bound of the share a bought moped loses when sold in the month it was bought"
+  seen: 2026-12-11
+  status: tuning
+
 moped_parents_insurance_chance:
   value: "0.50"
   rule_set_row: Parents' share of the moped insurance
@@ -973,7 +1050,7 @@ gift_moped_chance:
 cost_car_fuel:
   value: 658
   rule_set_row: Moped and car fuel use
-  source: "Car, when the player borrows the parents' car: 6.0 l/100 km × 531 km a month = 31.9 l (NOK 658 a month); fuel use from Spritmonitor owner logs and Statens vegvesen (2026-08-17), distance from TØI 2138/2026 (838 million km a year by 18-19-year-old drivers, RVU 2021-2024) and SSB table 07459 (131,429 people aged 18-19, 2024): 6,376 km a year each, re-read 2026-11-29 (#43). Charged each borrowed month on top of the ticket or the moped (Story 8.5, FR-30)"
+  source: "Car, when the player borrows the parents' car: 6.0 l/100 km × 531 km a month = 31.9 l × NOK 20.64 a litre = NOK 658 a month (petrol 95, the January-September 2026 average of SSB table 09654, read 2026-11-05; research prices-moped-and-licences-2026-11-05); fuel use from Spritmonitor owner logs and Statens vegvesen (2026-08-17), distance from TØI 2138/2026 (838 million km a year by 18-19-year-old drivers, RVU 2021-2024) and SSB table 07459 (131,429 people aged 18-19, 2024): 6,376 km a year each, re-read 2026-11-29 (#43). Charged each borrowed month on top of the ticket or the moped (Story 8.5, FR-30)"
   seen: 2026-11-29
   status: partly_sourced
 

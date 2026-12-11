@@ -546,6 +546,12 @@ def test_the_moped_licence_parts_load_with_their_sum() -> None:
         ({"cost_car_fuel": -1}, "cost_car_fuel can't be negative"),
         ({"car_licence_gift_chance": "1.01"}, "car_licence_gift_chance must be a share"),
         ({"car_licence_gift_chance": "-0.5"}, "car_licence_gift_chance must be a share"),
+        # #423: the same-month loss's bounds, shares with min <= max.
+        ({"moped_same_month_loss_max": "1.5"}, "moped_same_month_loss_max must be a share"),
+        (
+            {"moped_same_month_loss_min": "0.30"},
+            "moped_same_month_loss_min can't be above moped_same_month_loss_max",
+        ),
     ],
 )
 def test_the_moped_figures_are_checked(values: dict[str, Any], message: str) -> None:

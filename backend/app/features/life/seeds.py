@@ -7,9 +7,9 @@ through the one pipeline (AD-4), never by writing state. There are two sets:
   so their states are exact: every target must equal. `dump-view-fixtures` writes their
   player views for the Vitest fixtures, so a content PR on a play library never moves
   one.
-- **Examiner users** play a rule, `first_free_option`, on the newest library, so they
-  follow content PRs; their targets are ranges, and a miss warns while that library is
-  unfrozen and fails once it is frozen (AD-7).
+- **Examiner users** play a rule, `careful_option` (D5 in the Epic 4 retro, #368), on the
+  newest library, so they follow content PRs; their targets are ranges, and a miss warns
+  while that library is unfrozen and fails once it is frozen (AD-7).
 
 A rule is a pure function of the player view, so later stories add their users the
 same way: 7.1 one that keeps a wage until 18, 7.7 one that lets the money run out, 10.5
@@ -21,7 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.shared.engine.content_model import LifeGoal
+from app.shared.engine.content_model import FULL_TIME_JOB, JOB_OPTIONS, LifeGoal
 from app.shared.engine.kernel import SeedRule, SeedScenario
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.state import GameCore, section
@@ -95,6 +95,42 @@ def first_free_option(goal: LifeGoal, until_month: int) -> SeedRule:
                 raise ValueError(f"every option of event {shown.event.event_id} is locked")
             return choose(free[0])
         return {"type": "continue", "plan_version": shown.plan_version}
+
+    return rule
+
+
+def careful_option(goal: LifeGoal, until_month: int) -> SeedRule:
+    """The examiner users' rule (D5 in the Epic 4 retro, #368): `first_free_option`, but
+    played as a careful player would, so the lives a sensor opens don't run out of money.
+
+    In an event it picks the first option that isn't locked whose cost the current account
+    alone can pay, else the first that costs nothing (FR-17 guarantees one), else the first
+    that isn't locked. A monthly cost is compared by one month's amount, the figure the
+    option shows, so the rule takes a subscription that fits this month; the replay's
+    ranges catch a content change that would tip a life below 0. Savings still cover a
+    bill the current account can't (FR-45). Holding no job, it takes the first part-time
+    job offered (never the full-time job) before it continues. Everything else is
+    `first_free_option`'s.
+    """
+    first = first_free_option(goal, until_month)
+
+    def rule(view: BaseModel) -> dict[str, Any] | None:
+        action = first(view)
+        if action is None:
+            return None
+        shown: Any = view
+        if action["type"] == "event_choice":
+            options = [o for o in shown.event.options if not o.locked and o.action is None]
+            current = next(f.amount for f in shown.event.facts if f.key == "current")
+            paid = [o for o in options if -o.amount <= max(current, 0)]
+            free = [o for o in options if o.amount >= 0]
+            return choose((paid or free or options)[0].option)
+        if action["type"] == "continue" and shown.job is not None and shown.job.current is None:
+            for offer in shown.job.offers:
+                part_time = offer.option in JOB_OPTIONS and offer.option != FULL_TIME_JOB
+                if part_time and offer.locked_reason is None:
+                    return {"type": "take_job", "option": offer.option}
+        return action
 
     return rule
 
@@ -253,29 +289,27 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
 
 # --- the examiner set: a rule on the newest library -----------------------------------------
 
-# Story 3.3: the rule picks the first option that isn't locked, and a monthly cost is never
-# locked, so these lives pay costs from the month after the pick, and from 18 the mobile
-# and the ticket. Story 3.4: savings cover what the current account can't, and an option
-# savings can pay is no longer locked, so the rule spends savings on paid options too.
-# Their run (`backend/tests/test_savings_cover.py`) empties savings before month 30, so
-# `midt-i-livet` and `siste-maned` end below 0 with savings at 0: their balance range
-# stays open, and savings must stay at 0 or more. FR-45's invariant (below 0 only with
-# savings at 0) is checked after every step of that replay. `hendelse-venter` stops
-# before any cost, so its balance stays at 0 or more.
+# D5 in the Epic 4 retro (#368): the users play `careful_option`. With `first_free_option`
+# (Stories 3.3-3.5) they took every paid option, emptied savings before month 30 and ended
+# below 0 (−5 849 kr in month 30 and −63 557 kr in month 60 on 2026-12-11), so a sensor
+# opened lives that had run out of money. Now they take the part-time job and pick what the
+# current account can pay, so every balance range is 0 or more; FR-45's invariant (below 0
+# only with savings at 0) is still checked after every step of the replay
+# (`backend/tests/test_savings_cover.py`).
 
 EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
         name="midt-i-livet",
         seed=EXAMINER_SEED,
-        rule=first_free_option("save_big", 30),
+        rule=careful_option("save_big", 30),
         targets={"month": 30, "status": "active", "pending": "none"},
-        ranges={"age": (17, 17), "balance": (None, None), "savings": (0, None)},
+        ranges={"age": (17, 17), "balance": (0, None), "savings": (0, None)},
         nickname="Ola",
     ),
     SeedScenario(
         name="hendelse-venter",
         seed=EXAMINER_SEED,
-        rule=first_free_option("debt_free", 4),
+        rule=careful_option("debt_free", 4),
         targets={"month": 4, "status": "active", "pending": "event"},
         ranges={"age": (15, 15), "balance": (0, None)},
         nickname="Kari",
@@ -283,9 +317,9 @@ EXAMINER_SCENARIOS: tuple[SeedScenario, ...] = (
     SeedScenario(
         name="siste-maned",
         seed=EXAMINER_SEED,
-        rule=first_free_option("experience", 60),
+        rule=careful_option("experience", 60),
         targets={"month": 60, "status": "active", "pending": "none"},
-        ranges={"age": (19, 19), "balance": (None, None), "savings": (0, None)},
+        ranges={"age": (19, 19), "balance": (0, None), "savings": (0, None)},
         nickname="Nora",
     ),
 )

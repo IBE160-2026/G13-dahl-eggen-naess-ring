@@ -96,7 +96,7 @@
         "type": "object"
       },
       "BelongingsSection": {
-        "description": "What the player owns: the moped licence by the game month it was got, the moped, and\nthe parents' insurance share once drawn.",
+        "description": "What the player owns: the moped licence by the game month it was got, the moped, and\nthe parents' insurance share once drawn; and (Story 8.5) the car licence by the month it\nwas got, the family's stored gift draw, and whether the parents' car is borrowed now and\nnext month.",
         "properties": {
           "car": {
             "$ref": "#/$defs/CarBorrowing",
@@ -1877,6 +1877,11 @@
             "title": "Model",
             "type": "string"
           },
+          "same_month_loss": {
+            "default": 0,
+            "title": "Same Month Loss",
+            "type": "integer"
+          },
           "start_value": {
             "title": "Start Value",
             "type": "integer"
@@ -2042,6 +2047,21 @@
           "event_id": {
             "title": "Event Id",
             "type": "string"
+          },
+          "flags_before": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Flags Before"
           },
           "id": {
             "title": "Id",
@@ -2931,5 +2951,5 @@
     "title": "GameState",
     "type": "object"
   },
-  "state_schema": 2
+  "state_schema": 3
 }

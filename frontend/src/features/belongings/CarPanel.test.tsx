@@ -15,8 +15,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 type Outcome = "sent" | "refused" | "logged-out";
 const sendAction = vi.fn<(action: GameAction, view: PlayerView) => Promise<Outcome>>();
+const retryNow = vi.fn();
 vi.mock("@/shared/api/game", () => ({
   sendAction: (action: GameAction, view: PlayerView) => sendAction(action, view),
+  retryNow: () => retryNow(),
 }));
 
 let snapshot: { envelope: unknown } = { envelope: null };
@@ -60,7 +62,11 @@ const STARTED: Car = {
 
 function show(
   car: Car = CAR,
-  { pending = null, offline = false }: { pending?: PendingAction | null; offline?: boolean } = {},
+  {
+    pending = null,
+    offline = false,
+    stillTrying = false,
+  }: { pending?: PendingAction | null; offline?: boolean; stillTrying?: boolean } = {},
 ) {
   return render(
     <CarPanel
@@ -69,6 +75,7 @@ function show(
       pendingAction={pending}
       offline={offline}
       savingId="other-saving"
+      stillTrying={stillTrying}
     />,
   );
 }
@@ -154,6 +161,16 @@ describe("the car panel", () => {
     const own = screen.getByRole("button", { name: /Lagrer/ });
     expect(own).toHaveAttribute("id", CAR_BUTTON_ID);
     expect(own).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("reads «Prøver fortsatt …» while its send is still trying, with «Prøv igjen» under it", async () => {
+    show(CAR, { pending: pending("borrow_car"), stillTrying: true });
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toHaveAttribute(
+      "id",
+      CAR_BUTTON_ID,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(retryNow).toHaveBeenCalledTimes(1);
   });
 
   it("is locked when the view says so", async () => {

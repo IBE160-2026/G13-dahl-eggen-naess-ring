@@ -1,0 +1,41 @@
+# Year 4 (age 18), Story 8.9: the opener of the pair `selling_speaker` (E-331 follows).
+# A draft the group may polish (NFR-8).
+id: E-330
+version: 1
+type: regular
+title: Ting du ikke bruker
+text: >-
+  Ida selger gamle ting på nett og tjener litt på det. Hun sier at du kan gjøre det
+  samme med høyttaleren du aldri bruker.
+mechanisms: [everyday_spending]
+age: {from: 18y0m, to: 18y11m}
+sender:
+  id: ida
+  text: Jeg solgte gamle spill på nett i dag! Har du noe du ikke bruker?
+boomerang:
+  pair: selling_speaker
+  role: opener
+  delay: {min: 2, max: 3}
+teaching_point: Ting du ikke bruker, kan bli penger hvis du selger dem.
+lk20: [SAF01-05]
+options:
+  - text: Legge høyttaleren ut for salg
+    effects:
+      - kind: flag_set
+        flag: selling_speaker
+        text: Høyttaleren din ligger ute for salg.
+    stress: 0
+    social: 0
+    result: Du la høyttaleren ut for salg.
+    marker: Til salgs
+    tip: Se hva lignende ting selges for, før du setter prisen.
+  - text: Gi høyttaleren til en bruktbutikk
+    stress: -1
+    social: 1
+    result: Du ga høyttaleren til en bruktbutikk.
+    marker: Gitt bort
+  - text: Beholde høyttaleren
+    stress: 0
+    social: 0
+    result: Du beholdt høyttaleren.
+    marker: Beholdt

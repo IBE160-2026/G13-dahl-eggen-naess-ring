@@ -31,6 +31,7 @@ from app.shared.engine.content_model import (
     EffectParams,
     FamilyGiftArrival,
     OfferArrival,
+    OptionCondition,
 )
 from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import (
@@ -846,7 +847,12 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
         "once",
         "has_car_licence",
         "Billappen",
-        [],
+        [
+            OptionCondition(
+                flag="car_licence_gift_missed",
+                missing="Familien har ikke sagt ennå om de gir deg billappen.",
+            )
+        ],
     )
     assert [(ref.kind, ref.typed and ref.typed.derived_flags_changed()) for ref in car.effects] == [
         ("licence", frozenset({"has_car_licence"}))

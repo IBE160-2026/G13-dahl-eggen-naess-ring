@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 19:38
+last_updated: 12-11-2026 20:43
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -114,8 +114,8 @@ development_status:
   8-3-buy-own-and-sell-a-moped: done
   8-4-get-a-moped-as-a-gift: done
   8-5-get-the-car-licence-and-borrow-the-car: review
-  8-6-play-the-events-of-year-1-age-15: backlog
-  8-7-play-the-events-of-year-2-age-16: backlog
+  8-6-play-the-events-of-year-1-age-15: review
+  8-7-play-the-events-of-year-2-age-16: review
   8-8-play-the-events-of-year-3-age-17: review
   8-9-play-the-events-of-year-4-age-18: backlog
   8-10-play-the-events-of-year-5-age-19: backlog
@@ -292,14 +292,14 @@ action_items:
       the worst choice (R1). Also decide whether the experience purchase should say
       that the goal would have been missed (R4)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-21-d2-write-ending_text-for-the-options-in"
     epic: 4
     action: "D2: write ending_text for the options in E-005, E-006 and E-007, so the
       tip on the ending fits the event (R2)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-22-d3-approve-the-texts-for-the-year-end-an"
     epic: 4
@@ -307,7 +307,7 @@ action_items:
       T-452), and reword T-418 so it doesn't show a number outside the 0-100 scale
       (P6, R3)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-23-d4-add-to-the-spine-s-review-row-that-a"
     epic: 4
@@ -321,7 +321,7 @@ action_items:
     action: "D5: decide #368, how the examiner users midt-i-livet and siste-maned
       play, so they don't end far below 0 (R6)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-25-d6-split-hjemstatus-test-tsx-by-hub-stat"
     epic: 4
@@ -355,7 +355,7 @@ action_items:
     epic: 5
     action: "E3: approve the texts for the phone and the messages (#310, #359)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
   - id: "epic-5-retro-item-30-e4-split-phone-spec-ts-into-shorter-test"
     epic: 5

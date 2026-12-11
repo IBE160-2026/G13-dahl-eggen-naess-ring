@@ -28,6 +28,7 @@ from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import Event, LibraryVersion
 from app.shared.engine.context import KernelContext
 from app.shared.engine.effects import apply_effects, option_possible, own_action
+from app.shared.engine.facts import event_flags_set
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import append_result
@@ -104,5 +105,8 @@ def apply_event_choice[S: BaseModel](state: S, action: EventChoiceAction, ctx: K
         current_after=after.current.amount,
         savings_before=before.savings.amount,
         savings_after=after.savings.amount,
+        # The facts were merged before this action (pipeline), so these are the flags
+        # before the choice: the room compares them with the flags after (Story 8.6).
+        flags_before=event_flags_set(ctx.facts),
     )
     return state

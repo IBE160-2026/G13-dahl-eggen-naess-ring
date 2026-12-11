@@ -255,6 +255,9 @@ assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= 
 # Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
 # rule 14 gives it two prices (new and used) and an FR-18 row has one.
 MOPED_OPTION: UnlockOption = "moped"
+# Goal 3's big experience (FR-48, Story 5.4), whose ending line names the goal (D1 in the
+# Epic 4 retro).
+EXPERIENCE_OPTION: UnlockOption = "experience"
 # The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
 # which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review), and
 # option 2 a gift moped taken (Story 8.4), which the ending explains without a purchase.
@@ -408,6 +411,13 @@ class ConfigFigures(ContentModel):
     price_cinema: Figure[int]
     price_bowling: Figure[int]
     price_shopping_trip: Figure[int]
+    # Story 8.6: the year-1 events' prices (E-205, E-207, E-208).
+    price_used_console_bid: Figure[int]
+    price_dugnad_buyout: Figure[int]
+    price_game_currency: Figure[int]
+    # Story 8.7: the year-2 events' prices (E-245, E-246).
+    price_used_clothes_sold: Figure[int]
+    price_skin_care_set: Figure[int]
     # The basic activities' prices (Story 6.1, activity catalogue v1, #57); the gym's is
     # `price_gym_month` above.
     price_swimming_pool: Figure[int]
@@ -427,6 +437,8 @@ class ConfigFigures(ContentModel):
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
+    # Story 8.7: a used phone a few models old (E-243), bought from a private seller.
+    price_phone_used: Figure[int]
     price_clothes_wardrobe: Figure[int]
     price_language_trip: Figure[int]
     price_gaming_pc: Figure[int]
@@ -477,6 +489,10 @@ class ConfigFigures(ContentModel):
     # evening and the most evenings a month; at least 1.
     job_weekly_hours: Figure[dict[JobOption, Rate]]
     hourly_wage_rates: Figure[list[HourlyWageRate]]
+    # Story 8.6: one evening's babysitting for a neighbour (E-206), paid once, not a wage.
+    pay_babysitting_evening: Figure[int]
+    # Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, not a wage.
+    pay_extra_help_day: Figure[int]
     weekly_hours_limit_school: Figure[int]
     weekly_hours_limit: Figure[int]
     evening_free_time_divisor: Figure[int]
@@ -565,6 +581,10 @@ class ConfigFigures(ContentModel):
     moped_fuel_months: Figure[list[int]]
     moped_depreciation_rate: Figure[Rate]
     moped_value_floor: Figure[Rate]
+    # #423 (decided 2026-12-11): a bought moped sold in its buying month loses a share of its
+    # price drawn between these two when it is bought.
+    moped_same_month_loss_min: Figure[Rate]
+    moped_same_month_loss_max: Figure[Rate]
     moped_parents_insurance_chance: Figure[Rate]
     moped_parents_insurance_share: Figure[Rate]
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
@@ -850,6 +870,8 @@ class ConfigFigures(ContentModel):
         for name in (
             "moped_depreciation_rate",
             "moped_value_floor",
+            "moped_same_month_loss_min",
+            "moped_same_month_loss_max",
             "moped_parents_insurance_chance",
             "moped_parents_insurance_share",
             "gift_moped_chance",
@@ -857,6 +879,8 @@ class ConfigFigures(ContentModel):
         ):
             if not 0 <= getattr(self, name).value <= 1:
                 raise ValueError(f"{name} must be a share from 0 to 1")
+        if self.moped_same_month_loss_min.value > self.moped_same_month_loss_max.value:
+            raise ValueError("moped_same_month_loss_min can't be above moped_same_month_loss_max")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1863,7 +1887,7 @@ ENDING_TEXT_KEYS: tuple[str, ...] = (
 # The three choices that mattered most (Story 4.5, FR-42, FR-39): the section's heading;
 # the «if you had chosen differently» lines (money kept, more or less; an open option not
 # taken; an activity group; debt cost; no money difference, with the wellbeing difference
-# after it; the group's wellbeing); a choice's amount when it has no kroner effect; the
+# after it); a choice's amount when it has no kroner effect; the
 # tips with no own text (a wellbeing-only choice, an activity group, an open option's cost
 # or gain); and the three rule 12 rows a hollow win can name, each with a name and a line.
 # The tips by mechanism and sign follow (`ENDING_TIP_KEYS`).
@@ -1877,7 +1901,6 @@ ENDING_CHOICE_KEYS: tuple[str, ...] = (
     "line.debt",
     "line.none",
     "line.wellbeing",
-    "line.group_wellbeing",
     "amount.wellbeing",
     "tip.wellbeing",
     "tip.activities",
@@ -1894,6 +1917,15 @@ ENDING_TIP_KEYS: tuple[str, ...] = tuple(
 # Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
 # «… mindre» for an open option that paid and for an activity group that paid.
 ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
+# Added by the Epic 4 retro (D1, D3, 2026-12-11): the group's wellbeing as a direction, up
+# or down, in place of a sum over five years that isn't on the 0-100 scale the player knows
+# (it replaced `line.group_wellbeing` with its `{points}`), and the sentence after the
+# experience's line when it is the life goal, since not taking it misses the goal.
+ENDING_RETRO_KEYS: tuple[str, ...] = (
+    "line.group_wellbeing_up",
+    "line.group_wellbeing_down",
+    "line.experience_goal",
+)
 # The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
 # buying would have kept needs each running cost grown from its month and the tickets not
 # paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
@@ -1918,7 +1950,6 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
     "line.wellbeing": frozenset({"option", "points"}),
-    "line.group_wellbeing": frozenset({"points"}),
     "amount.wellbeing": frozenset({"points"}),
 }
 
@@ -2476,13 +2507,15 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
-    # lines added after review (`ENDING_REVIEW_KEYS`).
+    # lines added after review (`ENDING_REVIEW_KEYS`); the Epic 4 retro its own
+    # (`ENDING_RETRO_KEYS`).
     "ending": (
         *ENDING_TEXT_KEYS,
         *ENDING_CHOICE_KEYS,
         *ENDING_TIP_KEYS,
         *ENDING_REVIEW_KEYS,
         *ENDING_MOPED_KEYS,
+        *ENDING_RETRO_KEYS,
     ),
     # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
     "belongings": tuple(BELONGINGS_PLACEHOLDERS),
@@ -2662,6 +2695,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *ENDING_TIP_KEYS,
             *ENDING_REVIEW_KEYS,
             *ENDING_MOPED_KEYS,
+            *ENDING_RETRO_KEYS,
         )
     },
     **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},

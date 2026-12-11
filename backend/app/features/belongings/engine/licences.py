@@ -93,12 +93,10 @@ def provide_has_car_licence(state: BaseModel) -> bool:
 
 
 def licence_possible(state: BaseModel, params: LicenceParams, ctx: Any) -> bool:
-    """Possible while the licence isn't held: a licence is got once. The car licence also
-    needs the family's gift draw to be stored as a miss (Story 8.5), so it is never paid
-    before the draw or after the gift."""
-    if holds(state, params.licence):
-        return False
-    return params.licence != "car" or belongings_section(state).car_licence_gift is False
+    """Possible while the licence isn't held: a licence is got once. The paid car licence
+    waits for the family's gift draw through its option's condition
+    (`car_licence_gift_missed`, Story 8.5 review), not here, so an event can still give it."""
+    return not holds(state, params.licence)
 
 
 def apply_licence[S: BaseModel](state: S, params: LicenceParams, cause: str, ctx: Any) -> S:

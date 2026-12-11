@@ -10,6 +10,8 @@ flags:
   - {name: has_moped_licence, derived: true}
   - {name: has_car_licence, derived: true}
   - {name: borrows_car, derived: true}
+  # Story 8.5 (review): the family's car licence draw missed; the paid licence requires it.
+  - {name: car_licence_gift_missed, derived: true}
   - {name: has_job, derived: true}
   # Story 6.3 (merge of 5.4): the held flag of the full-time job's item.
   - {name: has_full_time_job, derived: true}
@@ -24,6 +26,18 @@ flags:
   # The phone in the room (Story 8.1): set by events in Stories 8.6-8.10.
   - {name: phone_cracked, derived: false}
   - {name: phone_used, derived: false}
+  # Story 8.6: the year-1 boomerang pairs' flags (the phone pair uses `phone_cracked`).
+  # A free trial started (E-202, until E-203), a console put up for sale (E-204, until E-205).
+  - {name: free_trial_running, derived: false}
+  - {name: console_for_sale, derived: false}
+  # Story 8.7: the year-2 boomerang pairs' flags. A ticket paid to a stranger (E-240, until
+  # E-241), saving up for a new phone (E-242, until E-243).
+  - {name: paid_unknown_seller, derived: false}
+  - {name: saving_for_phone, derived: false}
+  # Story 8.9: the year-4 pairs' content flags (E-322/E-323, E-330/E-331, E-332/E-333).
+  - {name: pay_later_clothes, derived: false}
+  - {name: selling_speaker, derived: false}
+  - {name: cabin_trip_planned, derived: false}
   # Story 8.8: the year-3 boomerang pairs' flags. A day at the amusement park planned
   # with Amir (E-280, until E-281), a paid chores deal with mum running (E-287, until E-288).
   - {name: amusement_park_planned, derived: false}

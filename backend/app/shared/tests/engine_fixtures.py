@@ -112,6 +112,9 @@ MOPED_VALUES: dict[str, Any] = {
     "moped_fuel_months": [4, 5, 6, 7, 8, 9, 10],
     "moped_depreciation_rate": "0.15",
     "moped_value_floor": "0.20",
+    # #423: the loss on a bought moped sold in its buying month.
+    "moped_same_month_loss_min": "0.10",
+    "moped_same_month_loss_max": "0.20",
     "moped_parents_insurance_chance": "0.50",
     "moped_parents_insurance_share": "0.50",
     # The gift moped's chance per year (Story 8.4).
@@ -387,9 +390,9 @@ YEAR_END_TEXTS: list[tuple[str, str, str]] = [
     ("year_end", "heading", "{year} er over"),
     ("year_end", "scene_alt", "Glad: {nickname}"),
     ("year_end", "scene_marker", "Godt nytt år"),
-    ("year_end", "chip.in", "+{amount} inn"),
+    ("year_end", "chip.in", "{amount} inn"),
     ("year_end", "chip.out", "{amount} ut"),
-    ("year_end", "chip.interest", "+{amount} i rente"),
+    ("year_end", "chip.interest", "{amount} i rente"),
     ("year_end", "wellbeing", "Snitt {average}, mål {threshold}."),
     *(
         ("teaser", f"{part}.{option}", f"{part} {option}")
@@ -461,7 +464,6 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "line.debt", "Renter {amount}."),
     ("ending", "line.none", "Ingen pengeforskjell."),
     ("ending", "line.wellbeing", "Med «{option}»: trivsel {points}."),
-    ("ending", "line.group_wellbeing", "Trivsel {points}."),
     ("ending", "amount.wellbeing", "Trivsel {points}"),
     ("ending", "tip.wellbeing", "Tips trivsel."),
     ("ending", "tip.activities", "Tips aktiviteter."),
@@ -477,6 +479,10 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "line.moped_gift", "Uten gavemopeden: ingen forsikring, men bussen."),
     ("ending", "line.sold", "Salget ga {amount}."),
     ("ending", "tip.moped_sold", "Selg tidlig."),
+    # The Epic 4 retro (D1, D3).
+    ("ending", "line.group_wellbeing_up", "Trivsel opp."),
+    ("ending", "line.group_wellbeing_down", "Trivsel ned."),
+    ("ending", "line.experience_goal", "Ikke målet."),
 ]
 
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.

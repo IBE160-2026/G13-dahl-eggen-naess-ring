@@ -38,7 +38,13 @@ moped was got up to the month it is sold in (a sale is an action, after that mon
 room's moped layer, the moped expenses and the item's `held_flag` read the one fact.
 
 Resale value = `max(round(start × (1 − rate × months / 12)), round(start × floor))`, months
-= this month − the month got, exact `Fraction` and rule 2's rounding. The player's monthly
+= this month − the month got, exact `Fraction` and rule 2's rounding. #423 (decided
+2026-12-11): a bought moped sold in the month it was bought returns its price less a random
+loss, a share from `moped_same_month_loss_min` to `moped_same_month_loss_max` of the price
+(`moped:same_month_loss`, among 10 001 outcomes, rounded by rule 2). It is drawn and stored
+when the moped is bought (AD-6), in the moped's `same_month_loss`, so the bank shows the
+same value the sale gets and a reload gives the same amount. A gift moped can't be sold in
+its month (8.4, unchanged). The player's monthly
 insurance is `round(year / 12)`, less `round(insurance × share)` while the parents pay part.
 
 **The gift (Story 8.4, FR-29, FR-55).** The selection step draws the family's offer M-081
@@ -81,7 +87,7 @@ from app.shared.engine.content_model import (
     UnlockRow,
 )
 from app.shared.engine.context import KernelContext
-from app.shared.engine.draws import moped_insurance_share_key
+from app.shared.engine.draws import moped_insurance_share_key, moped_same_month_loss_key
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.rounding import round_half_up
@@ -98,6 +104,9 @@ BUY_OPTION, SELL_OPTION, GIFT_OPTION = MOPED_BUY_OPTION, MOPED_SELL_OPTION, MOPE
 MONTHS_PER_YEAR = 12
 # The parents' insurance share is drawn among this many outcomes (rule 14).
 SHARE_OUTCOMES = 10_000
+# The same-month loss's share is drawn among this many outcomes, from the minimum (index 0)
+# to the maximum (the last index) (#423).
+LOSS_STEPS = 10_000
 
 OfferStatus = Literal["locked", "available", "missing_money", "blocked", "taken", "expired"]
 GiftStatus = Literal["available", "taken", "expired", "blocked"]
@@ -175,7 +184,21 @@ def resale_value(config: ConfigVersion, moped: OwnedMoped, month: int) -> int:
     rate = Fraction(figures.moped_depreciation_rate.value)
     value = round_half_up(moped.start_value * (1 - rate * months / MONTHS_PER_YEAR))
     floor = round_half_up(moped.start_value * Fraction(figures.moped_value_floor.value))
+    if months == 0:
+        # #423: sold in the buying month, a bought moped loses its stored share.
+        return moped.start_value - moped.same_month_loss
     return max(value, floor)
+
+
+def same_month_loss(config: ConfigVersion, price: int, index: int) -> int:
+    """What a moped bought for `price` loses if it is sold in its buying month, for draw
+    `index` in 0 … `LOSS_STEPS`: the share `min + (max − min) × index / LOSS_STEPS` of the
+    price, rounded by rule 2 (#423)."""
+    figures = config.figures
+    low = Fraction(figures.moped_same_month_loss_min.value)
+    high = Fraction(figures.moped_same_month_loss_max.value)
+    share = low + (high - low) * Fraction(index, LOSS_STEPS)
+    return round_half_up(price * share)
 
 
 def monthly_insurance(config: ConfigVersion, parents_pay: bool | None) -> int:
@@ -351,7 +374,17 @@ def apply_buy_moped[S: BaseModel](state: S, action: BuyMopedAction, ctx: KernelC
             row="choice",
         )
     state, parents_pay = _parents_pay(state, ctx, month)
-    moped = OwnedMoped(model=action.model, start_value=shown.price, got_month=month, choice_seq=seq)
+    # #423: the loss if it is sold this month, drawn and stored now (AD-6). The store keeps
+    # the index, so a second moped bought in the same month gets its own price's share.
+    state, index = ctx.draws.draw(state, month, moped_same_month_loss_key(), LOSS_STEPS + 1)
+    loss = same_month_loss(ctx.config, shown.price, index)
+    moped = OwnedMoped(
+        model=action.model,
+        start_value=shown.price,
+        got_month=month,
+        choice_seq=seq,
+        same_month_loss=loss,
+    )
     updated = belongings(state).model_copy(
         update={"moped": moped, "parents_pay_insurance": parents_pay}
     )
