@@ -182,6 +182,8 @@ def lists() -> dict[str, Any]:
             "weekly",
             "start",
             "months",
+            "owed",
+            "step",
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),

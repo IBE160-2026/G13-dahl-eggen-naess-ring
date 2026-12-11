@@ -16,7 +16,8 @@ export type MessageRow = components["schemas"]["MessageRowView"];
  *  `closedYearEnd` is the month whose year end was closed (Story 4.1): with the record's
  *  `playthroughId` it keys the closed gate as (`playthrough_id`, month), so a reload may show
  *  the year end once more. `savedMonth` is the month «Ferdig for nå» closed it in: the hub
- *  shows the saved line while that month is open.
+ *  shows the saved line while that month is open. `closedCrisisEnd` is the month whose crisis
+ *  end screen was closed with «Fortsett» (Story 7.7), keyed the same way.
  *  `openedMessages` holds the keys of the phone's rows opened in this page, and
  *  `toastClosedMonth` the month whose message toast was closed (Story 5.1). Reading is
  *  never sent to the server or stored (FR-54): a reload shows the marks and the toast
@@ -35,6 +36,7 @@ export type PageSession = {
   playthroughId: string | null;
   shownResult: string | null;
   closedYearEnd?: number | null;
+  closedCrisisEnd?: number | null;
   savedMonth?: number | null;
   openedMessages: readonly string[];
   toastClosedMonth: number | null;
@@ -244,6 +246,13 @@ export function closeYearEnd(month: number, saved: boolean): void {
   if (!state.session) return;
   const session = { ...state.session, closedYearEnd: month, savedMonth: saved ? month : null };
   emit({ ...state, session });
+}
+
+/** «Fortsett» on the crisis end screen of `month` (Story 7.7): it closes in this page
+ *  session; nothing is sent. */
+export function closeCrisisEnd(month: number): void {
+  if (!state.session) return;
+  emit({ ...state, session: { ...state.session, closedCrisisEnd: month } });
 }
 
 /** The recap's button: the recap closes for the held view's break (Story 4.3). */

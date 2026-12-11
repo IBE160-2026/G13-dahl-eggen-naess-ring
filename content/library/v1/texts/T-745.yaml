@@ -1,0 +1,7 @@
+# When a crisis option's effect lands: in the open month (FR-32b). (Story 7.7.) A draft the group may polish.
+id: T-745
+version: 1
+kind: crisis
+key: lands.now
+placeholders: []
+text: "Skjer nå"

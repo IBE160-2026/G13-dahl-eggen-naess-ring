@@ -1,0 +1,7 @@
+# The label over what is owed in a crisis step (FR-32b); the amount is a view field. (Story 7.7.) A draft the group may polish.
+id: T-741
+version: 1
+kind: crisis
+key: step.owed
+placeholders: []
+text: "Dette må dekkes for at krisen skal være over"

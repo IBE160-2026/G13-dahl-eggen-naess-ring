@@ -14,6 +14,10 @@ Story 6.4 adds the summer job: `take_job` takes it, the income step pays it, the
 flag `has_summer_job` (72) holds its item, and July's note when it was cut or cancelled is
 a line in the month summary (6, after the tax row).
 
+Story 7.7 adds two crisis options (`engine/crisis.py`, `register_crisis_options`): extra
+shifts (Story 6.6's effect `extra_shifts`) and taking a job (`crisis_take_job`), with the
+provider at order 20.
+
 Story 6.1 adds the month plan: the three plan actions (`plan_action=True`, so the pipeline
 checks and raises `plan_version`), the `plan` view part (`/plan`) and the recap's «Planlagt»
 row (40, after `phone`'s messages at 30).
@@ -41,6 +45,7 @@ Story 9.4 adds next month's tax as an upcoming cost (order 10, before `money`'s 
 charged.
 """
 
+from app.features.work.engine.crisis import register_crisis_options
 from app.features.work.engine.facts import (
     average_wage_3m,
     has_full_time_job,
@@ -186,3 +191,4 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)
     builder.add_row(RECAP_FACTS, PLAN_ROW_ORDER, build_plan_row)
     builder.add_upcoming_costs(UPCOMING_TAX_ORDER, upcoming_tax)
+    register_crisis_options(builder)

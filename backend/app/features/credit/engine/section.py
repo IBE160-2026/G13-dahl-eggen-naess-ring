@@ -138,11 +138,69 @@ class LoanMonth(BaseModel):
     instalment: int
 
 
+# How a crisis month ended (FR-32c, Story 7.7): no trigger true, ignored, or the third step
+# taken with a trigger still true.
+CrisisEnding = Literal["solved", "ignored", "used_up"]
+# The crisis options a step can take (`crisis_options.CrisisOptionId`, repeated here so the
+# section's schema names them).
+CrisisStepOption = Literal[
+    "sell",
+    "extra_shifts",
+    "take_job",
+    "lower_spending",
+    "withdraw_bsu",
+    "payment_plan",
+    "card_off",
+    "ask_family",
+    "ignore",
+]
+
+
+class CrisisSnapshot(BaseModel):
+    """The money when a crisis month opened (after its opening recheck), which the end
+    screen compares with: the current account, savings, the card's balance, its overdue
+    amount, and rule 8's net debt."""
+
+    model_config = ConfigDict(frozen=True)
+
+    current: int
+    savings: int
+    card: int
+    overdue: int
+    net_debt: int
+
+
+class CrisisStep(BaseModel):
+    """A step taken in a crisis month: the option and the month it was taken in."""
+
+    model_config = ConfigDict(frozen=True)
+
+    option: CrisisStepOption
+    month: int
+
+
+class CrisisRun(BaseModel):
+    """One crisis month (Story 7.7, FR-32b, FR-32c): the month, the crisis event and its
+    version (None until the after-action hook first reads them from `selection.crisis`; the
+    run is made at the opening recheck, before the selection step picks the event), the
+    money when it opened, the steps taken, and how it ended (None while it is open)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    event_id: str | None = None
+    version: int | None = None
+    start: CrisisSnapshot
+    steps: tuple[CrisisStep, ...] = ()
+    ended: CrisisEnding | None = None
+
+
 class CreditSection(BaseModel):
     """The card (None until it is taken) and its bills, oldest first; family's answers, the
     family loan running and its instalments (Story 7.4); the consumer loan running and its
-    months (Story 7.3). Every field has a default, so a document from before Story 7.1, 7.4
-    or 7.3 loads with no upgrade step (AD-21)."""
+    months (Story 7.3); the crisis months, oldest first (Story 7.7). Every field has a
+    default, so a document from before Story 7.1, 7.4, 7.3 or 7.7 loads with no upgrade step
+    (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -153,3 +211,4 @@ class CreditSection(BaseModel):
     family_instalments: tuple[FamilyInstalment, ...] = ()
     loan: ConsumerLoan | None = None
     loan_months: tuple[LoanMonth, ...] = ()
+    crises: tuple[CrisisRun, ...] = ()

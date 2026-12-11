@@ -146,9 +146,9 @@ def test_the_months_a_follow_up_may_take() -> None:
 
 
 def test_follow_ups_come_before_the_drawn_event() -> None:
-    # The card warning (Story 7.6) comes before `follow_up`; the crisis (Story 7.7) joins
-    # before it.
-    assert EVENT_ORDER == ("card_warning", "follow_up", "event")
+    # The crisis (Story 7.7) comes first, then the card warning (Story 7.6), then
+    # `follow_up`.
+    assert EVENT_ORDER == ("crisis", "card_warning", "follow_up", "event")
 
 
 # --- Opened -----------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import pytest
 
 from app.features.belongings.engine.moped import BuyMopedAction, SellMopedAction
 from app.features.belongings.engine.section import BelongingsSection
+from app.features.credit.engine.crisis_month import CrisisChoiceAction
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
@@ -77,11 +78,14 @@ def _past_gift() -> Any:
 
 
 def _next(state: Any) -> Any:
-    """Answers the month's event with its first free option, or continues."""
+    """Answers the month's event with its first free option, ignores a crisis (Story 7.7),
+    or continues."""
     shown = _view(state)
     if shown.pending == "event":
         free = [o.option for o in shown.event.options if o.amount == 0 and not o.locked]
         return _apply(state, EventChoiceAction(type="event_choice", option=free[0]))
+    if shown.pending == "crisis_step":
+        return _apply(state, CrisisChoiceAction(type="crisis_choice", option="ignore"))
     version = section(state, GameCore).plan_version
     return _apply(state, ContinueAction(type="continue", plan_version=version))
 

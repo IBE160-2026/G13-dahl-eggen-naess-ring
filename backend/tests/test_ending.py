@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from app.features.credit.engine.crisis_month import CrisisChoiceAction
+from app.features.credit.engine.crisis_month import crisis_open as credit_crisis_open
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.phone.engine.options import TakeOptionAction
@@ -84,6 +86,10 @@ def _scores(state: Any, scores: list[int]) -> Any:
 
 
 def _continue(state: Any, content: ContentSet) -> Any:
+    """Continue, with an open crisis ignored first (Story 7.7: month 60 may open one)."""
+    if credit_crisis_open(state):
+        ignore = CrisisChoiceAction(type="crisis_choice", option="ignore")
+        state = apply(state, ignore, content, SEED, KERNEL)
     action = ContinueAction(type="continue", plan_version=section(state, GameCore).plan_version)
     return apply(state, action, content, SEED, KERNEL)
 

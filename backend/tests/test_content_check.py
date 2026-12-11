@@ -27,6 +27,7 @@ from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import (
     ContentIdMissing,
+    CrisisEvent,
     DrawnOfferArrival,
     EffectParams,
     OfferArrival,
@@ -358,7 +359,12 @@ def test_repo_content_passes_the_content_check() -> None:
     for name in ("v1", "test-v1"):
         table = content.configs[name].figures.unlock_table.value
         assert [row.model_dump(exclude_defaults=True) for row in table] == UNLOCK_TABLE, name
-    assert all(event.options for event in content.libraries["v1"].events.values())
+    # A crisis event (Story 7.7) has steps and engine options, not authored options.
+    assert all(
+        event.options
+        for event in content.libraries["v1"].events.values()
+        if not isinstance(event, CrisisEvent)
+    )
 
     # Config v1 carries every figure with its Rule Set row, source and date.
     figures = content.configs["v1"].figures

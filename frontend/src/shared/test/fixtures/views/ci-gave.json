@@ -176,7 +176,9 @@
   },
   "crisis": {
     "check": null,
-    "skipped": null
+    "ended": null,
+    "skipped": null,
+    "step": null
   },
   "event": null,
   "explain": {

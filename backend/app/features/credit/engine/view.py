@@ -590,15 +590,11 @@ def _option_sub(
 _EVENT_TEXTS = "event"
 
 
-def _warning(
-    state: BaseModel,
-    vctx: ViewContext,
-    library: LibraryVersion,
-    config: ConfigVersion,
-    bill: CardBill,
-    month: int,
-) -> CardWarningView:
-    why = reason(bill)
+def warning_rows(
+    library: LibraryVersion, config: ConfigVersion, bill: CardBill
+) -> list[CardWarningRowView]:
+    """The warning's facts card for `bill` (FR-31); the crisis step shows the same rows
+    first when the warning is due in a crisis month (Story 7.7)."""
     rows = [
         ("bill", _text(library, "warning.row_bill"), format_kroner(bill.balance), False),
         ("interest", _text(library, "row.interest"), format_kroner(bill.interest), False),
@@ -616,20 +612,37 @@ def _warning(
             True,
         ),
     ]
+    return [
+        CardWarningRowView(key=key, label=label, value=value, info=info)
+        for key, label, value, info in rows
+    ]
+
+
+def warning_info(library: LibraryVersion) -> CardWarningInfoView:
+    """The (i) on «det minste» and its sheet."""
+    return CardWarningInfoView(
+        label=_text(library, "warning.info_label"),
+        title=_text(library, "mode.minimum"),
+        text=_text(library, "warning.info"),
+    )
+
+
+def _warning(
+    state: BaseModel,
+    vctx: ViewContext,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    bill: CardBill,
+    month: int,
+) -> CardWarningView:
+    why = reason(bill)
     shown = options(state, bill, month)
     return CardWarningView(
         reason=why,
         heading=_text(library, f"warning.{why}"),
         teaching=_text(library, "warning.teaching"),
-        rows=[
-            CardWarningRowView(key=key, label=label, value=value, info=info)
-            for key, label, value, info in rows
-        ],
-        info=CardWarningInfoView(
-            label=_text(library, "warning.info_label"),
-            title=_text(library, "mode.minimum"),
-            text=_text(library, "warning.info"),
-        ),
+        rows=warning_rows(library, config, bill),
+        info=warning_info(library),
         options=[
             CardWarningOptionView(
                 option=option,

@@ -1,0 +1,7 @@
+# The label over a crisis step's options. (Story 7.7.) A draft the group may polish.
+id: T-744
+version: 1
+kind: crisis
+key: step.options
+placeholders: []
+text: "Hva vil du gjøre?"

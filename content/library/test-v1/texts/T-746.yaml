@@ -1,0 +1,7 @@
+# When a crisis option's effect lands: from a later month, filled in (FR-32b, FR-49). (Story 7.7.) A draft the group may polish.
+id: T-746
+version: 1
+kind: crisis
+key: lands.later
+placeholders: [month]
+text: "Gjelder fra {month}"

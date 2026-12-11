@@ -20,6 +20,7 @@ Story 9.4 adds the moped's upcoming costs (FR-57) at order 30, after `money`'s b
 and before its everyday costs (40), in the fixed-cost step's order.
 """
 
+from app.features.belongings.engine.crisis import register_crisis_options
 from app.features.belongings.engine.licences import (
     HAS_MOPED_LICENCE,
     LICENCE,
@@ -66,3 +67,4 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("room", RoomPart, build_room)
     builder.add_view_part("belongings", BelongingsPart, build_belongings)
     builder.add_upcoming_costs(UPCOMING_MOPED_ORDER, upcoming_moped_costs)
+    register_crisis_options(builder)

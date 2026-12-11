@@ -1,0 +1,30 @@
+# A starter crisis event for rule 8's debt trigger (FR-32b, PRD addendum «Crisis event
+# schema»). (Story 7.7.) A draft the group may polish.
+id: E-132
+version: 1
+type: crisis
+trigger: debt
+title: Gjelden har blitt for stor
+text: >-
+  Gjelden din er større enn det lønna di kan bære. Renter kommer på hver måned, så den vokser hvis ingenting skjer.
+mechanisms: [credit_card, consumer_loans]
+age: {from: 18y0m, to: 19y11m}
+teaching_point: Gjeld som er stor i forhold til lønna, tar lang tid å betale ned. Jo før du starter, jo mindre renter.
+lk20: [SAF01-05]
+steps:
+  - "Gjelden er {owed} over grensen. Hva vil du gjøre?"
+  - "Gjelden er fortsatt {owed} over grensen. Du har ett eller to valg igjen."
+  - "Gjelden er {owed} over grensen. Dette er siste valg denne måneden."
+engine_options:
+  sell: Selg mopeden
+  extra_shifts: Spør sjefen om ekstravakter
+  take_job: Ta en deltidsjobb
+  lower_spending: Bruk mindre penger fra neste måned
+  withdraw_bsu: Ta ut pengene fra BSU-en
+  card_off: Skru av kortet
+  ask_family: Spør mamma om hjelp
+  ignore: Ikke gjør noe nå
+endings:
+  solved: Gjelden er under grensen igjen.
+  ignored: Du lot gjelden være denne gangen. Den vokser med renter, og det kan komme en ny krise senere.
+  used_up: Du har brukt de tre valgene. Gjelden er fortsatt høy, men du har gjort det du kunne denne måneden.

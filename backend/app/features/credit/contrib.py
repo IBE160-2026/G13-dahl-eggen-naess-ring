@@ -33,6 +33,16 @@ main, the loan's next instalment is an upcoming cost (after every cost provider)
 #422 adds the other upcoming costs (orders 50-59, in the `debt` step's order): the family
 loan's next instalment (50), the consumer loan's (51, moved from 50), and the card as its
 current balance (59, a balance row: FR-57 shows the card, not a forecast of its bill).
+Story 7.7 adds the crisis month: its selection proposer (kind `crisis`, order 100; the kind is
+first in `EVENT_ORDER`), `crisis_choice` (now), the kernel's first after-action hook (order
+10: rule 8's money-in order and the recheck that ends a crisis), the fact `crisis_open`
+(121, the crisis facts' range 121-129), which `pending`'s `crisis_step` row reads, and the
+crisis step and its end screen in the view part `crisis` (`crisis_view.py`). It adds no
+continue guard: `life`'s `choice_guard` (order 20) already refuses continue while `pending`
+isn't `none`, so an open crisis gives `409 cannot_continue` with the reason `crisis_step`.
+The crisis options other slices own (the sale, extra shifts, a job, the spending level, the
+BSU withdrawal) are registered by those slices; `credit` collects them through the context.
+It adds the seed user «i-gjeld».
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -46,12 +56,15 @@ from app.features.credit.engine.card import (
     apply_set_card_use,
     apply_take_card,
 )
-from app.features.credit.engine.crisis import (
-    CrisisPart,
-    apply_crisis_recheck,
-    build_crisis,
-    net_debt_excl_family,
+from app.features.credit.engine.crisis import apply_crisis_recheck, net_debt_excl_family
+from app.features.credit.engine.crisis_month import (
+    CrisisChoiceAction,
+    after_crisis_action,
+    apply_crisis_choice,
+    crisis_open,
+    propose_crisis,
 )
+from app.features.credit.engine.crisis_view import CrisisPart, build_crisis
 from app.features.credit.engine.facts import (
     card_limit,
     card_minimum_missed_months,
@@ -97,7 +110,7 @@ from app.features.credit.engine.warning import (
 )
 from app.features.credit.seeds import SCENARIOS
 from app.shared.engine.kernel import KernelBuilder
-from app.shared.engine.selection import CARD_WARNING
+from app.shared.engine.selection import CARD_WARNING, CRISIS
 from app.shared.engine.view import HUB_SUMMARY
 
 SECTION_ORDER = 50
@@ -126,6 +139,12 @@ LOAN_INSTALMENT_ROW_ORDER = 103
 UPCOMING_FAMILY_ORDER = 50
 UPCOMING_LOAN_ORDER = 51
 UPCOMING_CARD_ORDER = 59
+
+# Story 7.7's crisis month: its proposer (the slice's range from 100, as the card warning's),
+# the after-action hook, and the fact in the crisis facts' range (121-129).
+CRISIS_PROPOSER_ORDER = 100
+CRISIS_HOOK_ORDER = 10
+CRISIS_OPEN_FACT_ORDER = 121
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -169,5 +188,9 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("net_debt_excl_family", NET_DEBT_FACT_ORDER, net_debt_excl_family)
     builder.add_month_step("crisis_recheck", CRISIS_RECHECK_ORDER, apply_crisis_recheck)
     builder.add_view_part("crisis", CrisisPart, build_crisis)
+    builder.add_selection_proposer(CRISIS, CRISIS_PROPOSER_ORDER, propose_crisis)
+    builder.add_action(CrisisChoiceAction, apply_crisis_choice, starts_next_month=False)
+    builder.add_after_action(CRISIS_HOOK_ORDER, after_crisis_action)
+    builder.add_fact("crisis_open", CRISIS_OPEN_FACT_ORDER, crisis_open)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

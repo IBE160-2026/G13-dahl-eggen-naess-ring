@@ -34,6 +34,7 @@ action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action buy_moped owner=belongings app.features.belongings.engine.moped.apply_buy_moped
 action continue owner=kernel
+action crisis_choice owner=credit app.features.credit.engine.crisis_month.apply_crisis_choice
 action end_early owner=kernel
 action end_extra_shifts owner=work starts_next_month app.features.work.engine.offers.apply_end_extra_shifts
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
@@ -92,6 +93,7 @@ fact has_family_loan order=104 owner=credit
 fact family_instalment_postponed order=105 owner=credit
 fact has_consumer_loan order=106 owner=credit
 fact net_debt_excl_family order=120 owner=credit
+fact crisis_open order=121 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
@@ -117,6 +119,10 @@ sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard
 on_action order=10 owner=playtest app.features.playtest.records.on_action
 extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
+effect_handler crisis_lower_spending owner=money CrisisLowerSpendingParams
+effect_handler crisis_sell owner=belongings CrisisSellParams
+effect_handler crisis_take_job owner=work CrisisTakeJobParams
+effect_handler crisis_withdraw_bsu owner=money CrisisWithdrawBsuParams
 effect_handler extra_shifts owner=work ExtraShiftsParams
 effect_handler family_help owner=credit FamilyHelpParams
 effect_handler flag_clear owner=life FlagClearParams
@@ -161,7 +167,12 @@ month after_last kernel_step goal_check
 month after_last slot ending
 month_step ending order=10 owner=year app.features.year.engine.ending.store_ending
 continue_guard order=20 owner=life app.features.life.engine.month.choice_guard
+crisis_options order=10 owner=belongings app.features.belongings.engine.crisis.provide_crisis_options
+crisis_options order=20 owner=work app.features.work.engine.crisis.provide_crisis_options
+crisis_options order=30 owner=money app.features.money.engine.crisis.provide_crisis_options
+after_action order=10 owner=credit app.features.credit.engine.crisis_month.after_crisis_action
 selection_proposer card_warning order=100 owner=credit app.features.credit.engine.warning.propose_card_warning
+selection_proposer crisis order=100 owner=credit app.features.credit.engine.crisis_month.propose_crisis
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer follow_up order=10 owner=phone app.features.phone.engine.follow_ups.propose_follow_ups
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
@@ -204,6 +215,7 @@ row recap.facts order=20 owner=year app.features.year.engine.view.build_current_
 row recap.facts order=30 owner=phone app.features.phone.engine.view.build_messages_row
 row recap.facts order=40 owner=work app.features.work.engine.plan_view.build_plan_row
 seed_scenario nesten-18 owner=credit
+seed_scenario i-gjeld owner=credit
 seed_scenario ci-ny owner=life
 seed_scenario ci-start owner=life
 seed_scenario ci-gave owner=life

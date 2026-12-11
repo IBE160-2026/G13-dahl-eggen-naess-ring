@@ -1,0 +1,7 @@
+# The crisis end screen's line for the card's balance, before the crisis and now. (Story 7.7.) A draft the group may polish.
+id: T-749
+version: 1
+kind: crisis
+key: end.card
+placeholders: [before, after]
+text: "Kortgjelden: {before} → {after}"

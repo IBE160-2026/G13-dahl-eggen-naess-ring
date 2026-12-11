@@ -10,6 +10,14 @@ with a steady wage (rule 8), the card's row open (month 37) and no card yet.
 (`tests/test_savings_cover.py`) checks them with no database; `credit`'s tests play it on
 and take the card in month 37. The rule is the slice's own (AD-21: no slice imports
 another), and it reads only the player view.
+
+«i-gjeld» (Story 7.7, nickname «Jonas») is an examiner user who plays into a crisis: the
+first thing a player could do, but the pengegave is spent (the last gift option) and no job
+is taken, so the costs from 18 push the current account below 0. It stops at the first open
+month whose band says a crisis starts next month (`crisis.check.status == "now"`) with
+nothing pending: one continue from rule 8's crisis month (FR-32b). Should a crisis open
+before that (a due month the rule continues into), it is ignored, as a player who looks
+away would.
 """
 
 from typing import Any
@@ -24,6 +32,44 @@ EXAMINER_SEED = 20_261_207
 # The month the user stops in: December, 17 years old.
 STOP_MONTH = 36
 PART_TIME_JOB = "part_time_job"
+
+
+def into_debt(goal: LifeGoal) -> SeedRule:
+    """«i-gjeld»'s rule (Story 7.7): the first thing a player could do, the last gift option
+    (the pengegave spent), no job; it stops (None) at the first open month whose band says
+    `now` with nothing pending, or once the life isn't active."""
+
+    def rule(view: BaseModel) -> dict[str, Any] | None:
+        shown: Any = view
+        if shown.status == "none":
+            return {
+                "type": "start",
+                "life_goal": goal,
+                "library_version": shown.start.library_version,
+            }
+        if shown.status != "active":
+            return None
+        if shown.pending == "setup_avatar":
+            return {"type": "avatar_choice", "look": shown.avatar.looks[0].id}
+        if shown.pending == "setup_gift":
+            return {"type": "gift_choice", "option": shown.gift.options[-1].option}
+        if shown.pending == "crisis_step":
+            return {"type": "crisis_choice", "option": "ignore"}
+        if shown.pending == "event":
+            free = [
+                option.option
+                for option in shown.event.options
+                if not option.locked and option.action is None
+            ]
+            if not free:
+                raise ValueError(f"every option of event {shown.event.event_id} is locked")
+            return {"type": "event_choice", "option": free[0]}
+        check = shown.crisis.check if shown.crisis is not None else None
+        if shown.pending == "none" and check is not None and check.status == "now":
+            return None
+        return {"type": "continue", "plan_version": shown.plan_version}
+
+    return rule
 
 
 def keeps_a_job(goal: LifeGoal, until_month: int) -> SeedRule:
@@ -79,5 +125,14 @@ SCENARIOS: tuple[SeedScenario, ...] = (
         targets={"month": STOP_MONTH, "status": "active", "pending": "none"},
         ranges={"age": (17, 17), "balance": (None, None), "savings": (0, None)},
         nickname="Emil",
+    ),
+    # Story 7.7: one continue from a crisis month, below 0.
+    SeedScenario(
+        name="i-gjeld",
+        seed=EXAMINER_SEED,
+        rule=into_debt("save_big"),
+        targets={"status": "active", "pending": "none"},
+        ranges={"age": (15, 19), "balance": (None, -1)},
+        nickname="Jonas",
     ),
 )

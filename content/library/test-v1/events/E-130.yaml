@@ -1,0 +1,30 @@
+# A starter crisis event for rule 8's below_zero trigger (FR-32b, PRD addendum «Crisis event
+# schema»). (Story 7.7.) A draft the group may polish.
+id: E-130
+version: 1
+type: crisis
+trigger: below_zero
+title: Brukskontoen er i minus
+text: >-
+  Det har gått mer penger ut enn inn, og brukskontoen har gått under null. Pengene du får inn, går først til å dekke minuset.
+mechanisms: [everyday_spending, unexpected_expenses]
+age: {from: 15y0m, to: 19y11m}
+teaching_point: Når kontoen er i minus, er det lurt å finne ut hva som skjedde, og hva du kan gjøre nå.
+lk20: [SAF01-05]
+steps:
+  - "Brukskontoen mangler {owed}. Hva vil du gjøre først?"
+  - "Det mangler fortsatt {owed}. Du har ett eller to valg igjen."
+  - "Det mangler {owed}. Dette er siste valg denne måneden."
+engine_options:
+  sell: Selg mopeden
+  extra_shifts: Spør sjefen om ekstravakter
+  take_job: Ta en deltidsjobb
+  lower_spending: Bruk mindre penger fra neste måned
+  withdraw_bsu: Ta ut pengene fra BSU-en
+  card_off: Skru av kortet
+  ask_family: Spør mamma om hjelp
+  ignore: Ikke gjør noe nå
+endings:
+  solved: Brukskontoen er over null igjen. Godt jobbet.
+  ignored: Du lot det være denne gangen. Minuset blir med videre, og neste penger går til å dekke det.
+  used_up: Du har brukt de tre valgene. Noe mangler fortsatt, men du har gjort det du kunne denne måneden.

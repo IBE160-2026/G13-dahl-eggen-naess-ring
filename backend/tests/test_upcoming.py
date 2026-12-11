@@ -74,7 +74,9 @@ def _listed(costs: tuple[Upcoming, ...]) -> Counter[tuple[str, str, str, int]]:
     return Counter(
         (c.flow_class, c.part, c.cause, c.amount)
         for c in costs
-        if isinstance(c, UpcomingCost) and not c.balance
+        # The instalments' `internal/transfer` stays out, as in `_charged` (Story 7.7: the
+        # careful crisis policy asks family, so the seeded runs now hold family loans).
+        if isinstance(c, UpcomingCost) and not c.balance and (c.flow_class, c.part) in COMPARED
     )
 
 

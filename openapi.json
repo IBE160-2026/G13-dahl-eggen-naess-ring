@@ -2071,6 +2071,37 @@
         "title": "CreditPart",
         "description": "The card: its offer before it is taken, the panel after; both None before 18."
       },
+      "CrisisActionView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "crisis_choice",
+            "title": "Type"
+          },
+          "option": {
+            "type": "string",
+            "enum": [
+              "sell",
+              "extra_shifts",
+              "take_job",
+              "lower_spending",
+              "withdraw_bsu",
+              "payment_plan",
+              "card_off",
+              "ask_family",
+              "ignore"
+            ],
+            "title": "Option"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "CrisisActionView",
+        "description": "The action an option sends."
+      },
       "CrisisCheckView": {
         "properties": {
           "status": {
@@ -2137,6 +2168,193 @@
         "title": "CrisisCheckView",
         "description": "The crisis check's status row (UX-DR26): at the top of the bank, and on Hjem above\nthe CTA unless the status is `none` or `paid`."
       },
+      "CrisisChoiceAction": {
+        "description": "Take crisis option `option` in the open crisis month's step. An option outside the\nfixed list, null or omitted is `422 invalid_input` at the request.",
+        "properties": {
+          "type": {
+            "const": "crisis_choice",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "enum": [
+              "sell",
+              "extra_shifts",
+              "take_job",
+              "lower_spending",
+              "withdraw_bsu",
+              "payment_plan",
+              "card_off",
+              "ask_family",
+              "ignore"
+            ],
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "CrisisChoiceAction",
+        "type": "object"
+      },
+      "CrisisEndView": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "solved",
+              "ignored",
+              "used_up"
+            ],
+            "title": "Outcome"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CrisisLineView"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "button": {
+            "type": "string",
+            "title": "Button"
+          },
+          "scene_alt": {
+            "type": "string",
+            "title": "Scene Alt"
+          },
+          "marker": {
+            "type": "string",
+            "title": "Marker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "outcome",
+          "title",
+          "heading",
+          "lines",
+          "button",
+          "scene_alt",
+          "marker"
+        ],
+        "title": "CrisisEndView",
+        "description": "The open month's crisis once it ended (UX-DR27)."
+      },
+      "CrisisLineView": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "better",
+              "worse",
+              "same"
+            ],
+            "title": "Tone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "tone"
+        ],
+        "title": "CrisisLineView",
+        "description": "A line of the end screen: what changed, and whether it is better, worse or the same."
+      },
+      "CrisisOptionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "sell",
+              "extra_shifts",
+              "take_job",
+              "lower_spending",
+              "withdraw_bsu",
+              "payment_plan",
+              "card_off",
+              "ask_family",
+              "ignore"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "lands": {
+            "type": "string",
+            "title": "Lands"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Text"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CrisisActionView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "lands",
+          "amount",
+          "amount_text",
+          "note",
+          "action"
+        ],
+        "title": "CrisisOptionView",
+        "description": "An option the crisis step offers now."
+      },
       "CrisisPart": {
         "properties": {
           "check": {
@@ -2159,6 +2377,26 @@
               }
             ],
             "title": "Skipped"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrisisStepView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrisisEndView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2167,7 +2405,139 @@
           "skipped"
         ],
         "title": "CrisisPart",
-        "description": "Rule 8's crisis check (Story 7.5): the band, and the note when the open month's due\ncrisis was skipped at its opening recheck."
+        "description": "Rule 8's crisis check (Story 7.5), and the crisis month (Story 7.7)."
+      },
+      "CrisisStepView": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "step_text": {
+            "type": "string",
+            "title": "Step Text"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "steps_max": {
+            "type": "integer",
+            "title": "Steps Max"
+          },
+          "counter": {
+            "type": "string",
+            "title": "Counter"
+          },
+          "owed_label": {
+            "type": "string",
+            "title": "Owed Label"
+          },
+          "owed": {
+            "type": "integer",
+            "title": "Owed"
+          },
+          "owed_text": {
+            "type": "string",
+            "title": "Owed Text"
+          },
+          "triggers_label": {
+            "type": "string",
+            "title": "Triggers Label"
+          },
+          "triggers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Triggers"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrisisWarningView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options_label": {
+            "type": "string",
+            "title": "Options Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CrisisOptionView"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "scene_alt": {
+            "type": "string",
+            "title": "Scene Alt"
+          },
+          "marker": {
+            "type": "string",
+            "title": "Marker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "title",
+          "text",
+          "step_text",
+          "step",
+          "steps_max",
+          "counter",
+          "owed_label",
+          "owed",
+          "owed_text",
+          "triggers_label",
+          "triggers",
+          "warning",
+          "options_label",
+          "options",
+          "scene_alt",
+          "marker"
+        ],
+        "title": "CrisisStepView",
+        "description": "The open crisis month's step (surface 21, UX-DR27)."
+      },
+      "CrisisWarningView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "info": {
+            "$ref": "#/components/schemas/CardWarningInfoView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "rows",
+          "info"
+        ],
+        "title": "CrisisWarningView",
+        "description": "The card warning's figures inside a crisis month (FR-31)."
       },
       "CurrentJobView": {
         "properties": {
@@ -3646,6 +4016,7 @@
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
                 "buy_moped": "#/components/schemas/BuyMopedAction",
                 "continue": "#/components/schemas/ContinueAction",
+                "crisis_choice": "#/components/schemas/CrisisChoiceAction",
                 "end_early": "#/components/schemas/EndEarlyAction",
                 "end_extra_shifts": "#/components/schemas/EndExtraShiftsAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
@@ -3700,6 +4071,9 @@
               },
               {
                 "$ref": "#/components/schemas/ContinueAction"
+              },
+              {
+                "$ref": "#/components/schemas/CrisisChoiceAction"
               },
               {
                 "$ref": "#/components/schemas/EndEarlyAction"

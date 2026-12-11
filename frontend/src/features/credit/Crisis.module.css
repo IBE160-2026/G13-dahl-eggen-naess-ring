@@ -1,0 +1,158 @@
+/* Surface 21, the crisis step, and its end screen (UX-DR27, Story 7.7): the event screen's one
+   column, the dimmed scene above the decision, the facts card (DESIGN «Facts card») as on the
+   card warning, and the end screen's outcome rows as on the year end. */
+.screen {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* The counter («Valg 1 av maks 3») and the end screen's event title: a small meta line over
+   the h1. */
+.counter {
+  margin-top: var(--space-5);
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The counter and the three step pills on one line: a reached step is filled. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.steps .counter {
+  margin-top: 0;
+}
+
+.pills {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill,
+.pillReached {
+  width: 24px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline);
+}
+
+.pillReached {
+  background: var(--color-cobalt);
+}
+
+.heading {
+  margin-top: var(--space-1);
+}
+
+.text {
+  max-width: 65ch;
+  margin-top: var(--space-2);
+}
+
+.subheading {
+  margin-top: var(--space-4);
+  font-size: 16px;
+}
+
+.facts {
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.fact + .fact {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.fact dt {
+  color: var(--color-ink-muted);
+}
+
+.fact dd {
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact dd.plain {
+  font-weight: 600;
+}
+
+.triggers {
+  display: grid;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.warning {
+  display: grid;
+}
+
+/* The end screen's rows: an icon in a ring and the engine's line, as the year end's. */
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+[data-tone="better"] .icon {
+  border-color: var(--color-money-in);
+  background: var(--color-money-in-soft);
+  color: var(--color-tag-offer-text);
+}
+
+[data-tone="worse"] .icon {
+  border-color: var(--color-money-out);
+  background: var(--color-money-out-soft);
+  color: var(--color-tag-worse-text);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* The chrome line's place under the options; its look is ChromeLine's. */
+.chromeGap {
+  margin-top: var(--space-3);
+}

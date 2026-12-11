@@ -123,6 +123,10 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "family_instalment_postponed": FactDeclaration(
             "family_instalment_postponed", "bool", False
         ),
+        # The open month's crisis waits for its steps (Story 7.7, FR-32b, FR-32c), provided by
+        # `credit`: its run exists, the selection stored its crisis event for the month, and
+        # it hasn't ended. The view's `pending` row `crisis_step` reads it.
+        "crisis_open": FactDeclaration("crisis_open", "bool", False),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

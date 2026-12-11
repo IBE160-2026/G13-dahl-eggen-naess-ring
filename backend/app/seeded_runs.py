@@ -10,8 +10,11 @@ registrations.
 
 The runs are deterministic: fixed seeds, and each random choice from
 `random.Random(f"{seed}:{run}")` here in the shell, never in an engine. A run that raises
-(a policy action refused, or a `pending` no policy answers, such as a crisis before Story
-7.7) is caught: the gates that read it report «the run stopped» and the check goes on. At
+(a policy action refused, or a `pending` no policy answers) is caught: the gates that read it
+report «the run stopped» and the check goes on. Story 7.7: a crisis step is answered by the
+policy's `crisis` (careful: the first offered of asking family (until asked), turning the
+card off, lowering the spending level, extra shifts and selling the moped, then ignoring;
+the careless runs ignore every crisis), and a crisis's end needs no action. At
 each hub every option the view shows takeable (the open options, the mopeds, the jobs, the
 credit card) is applied on the side, the run's state unchanged, again whenever the month's
 takeable set changes; an open option that makes more options takeable (the licence and the
@@ -50,6 +53,10 @@ effect limits (worked example 26c and d) or by the library's best free basic act
 (FR-33's report). The money chaser (26c) and the boundary runs at 25 h and 26 h come out
 at the Rule Set's figures on v1's config: 34/37/29 and 42/46/37 with the three goals'
 weights, and 68 and 41, 79 and 52 at the limits.
+
+Story 7.7 adds a report on the library alone: the crisis events per rule 8 trigger and age
+year (below zero 15-19, the card's two triggers 18-19), whether an event of the trigger
+covers the year, else the `general` fallback does, else the gap.
 
 Goals 1 and 2 are read from one run with goal 1, since no policy depends on the goal;
 goal 3 needs its own run, since only the experience goal is offered the experience.
@@ -158,6 +165,10 @@ WEEKLY_HOURS = re.compile(r"^(\d+(?:,\d+)?) t i uka")
 
 GiftChoice = Literal["save_all", "spend"]
 EventChoice = Literal["free_first", "first", "last", "random"]
+# Story 7.7: a crisis step taken carefully (`CAREFUL_CRISIS`), or every crisis ignored.
+CrisisChoice = Literal["careful", "ignore"]
+# The careful order: the first of these the step offers, then `ignore`.
+CAREFUL_CRISIS = ("ask_family", "card_off", "lower_spending", "extra_shifts", "sell")
 GOAL_1: LifeGoal = "save_big"
 GOAL_3: LifeGoal = "experience"
 
@@ -196,6 +207,8 @@ class Policy:
     # first entry's month the first with a target. Reached only through hours offers
     # (Story 6.6): () never asks.
     hours: tuple[tuple[int, Decimal | None], ...]
+    # A crisis step (Story 7.7): careful, or every crisis ignored.
+    crisis: CrisisChoice = "careful"
 
     def level_for(self, month: int) -> SpendingLevel:
         level: SpendingLevel = self.spending[0][1]
@@ -227,7 +240,7 @@ REFERENCE = Policy(
     hours=(),
 )
 SECOND_REFERENCE = replace(REFERENCE, free_activities=4, paid_activity=True)
-CARELESS_A = replace(REFERENCE, gift="spend", spending=((1, "high"), (55, "low")))
+CARELESS_A = replace(REFERENCE, gift="spend", spending=((1, "high"), (55, "low")), crisis="ignore")
 CARELESS: Mapping[str, Policy] = {
     "a": CARELESS_A,
     # Full-time at 40 h: 37.5 h from month 55, then asked up to 39.5 h from 57 and 40 h from 58.
@@ -235,10 +248,13 @@ CARELESS: Mapping[str, Policy] = {
     "a3": replace(CARELESS_A, spending=((1, "high"), (53, "low"))),
     "a4": replace(CARELESS_A, gift="save_all"),
     "a5": replace(CARELESS_A, spending=((1, "high"), (49, "low"))),
-    "b": replace(REFERENCE, spending=((1, "high"),)),
-    "d": replace(REFERENCE, gift="spend", part_time_month=None, spending=((1, "low"),)),
+    "b": replace(REFERENCE, spending=((1, "high"),), crisis="ignore"),
+    "d": replace(
+        REFERENCE, gift="spend", part_time_month=None, spending=((1, "low"),), crisis="ignore"
+    ),
     "e": replace(
         REFERENCE,
+        crisis="ignore",
         gift="spend",
         summer_jobs=False,
         part_time_month=None,
@@ -486,6 +502,18 @@ def _place(shown: Any, activity: str) -> dict[str, Any]:
     return {"type": "place_activity", "activity": activity, "plan_version": shown.plan_version}
 
 
+def _crisis_option(policy: Policy, step: Any) -> str:
+    """The policy's crisis step (Story 7.7): careful takes the first offered of
+    `CAREFUL_CRISIS` (asking family only until family has answered), else ignores."""
+    if policy.crisis == "careful":
+        offered = {option.id: option for option in step.options}
+        for wanted in CAREFUL_CRISIS:
+            option = offered.get(wanted)
+            if option is not None and not (wanted == "ask_family" and option.note is not None):
+                return wanted
+    return "ignore"
+
+
 def next_action(policy: Policy, shown: Any, done: set[str], rng: random.Random) -> dict[str, Any]:
     """The policy's next action on the view `shown`; `done` holds what it did this month."""
     if shown.pending == "setup_avatar":
@@ -494,6 +522,8 @@ def next_action(policy: Policy, shown: Any, done: set[str], rng: random.Random) 
         return {"type": "gift_choice", "option": _gift_option(policy, shown.gift)}
     if shown.pending == "event":
         return {"type": "event_choice", "option": _event_option(policy, shown.event, rng)}
+    if shown.pending == "crisis_step":
+        return {"type": "crisis_choice", "option": _crisis_option(policy, shown.crisis.step)}
     if shown.pending != "none":
         raise RunStopped(f"no policy answers pending {shown.pending!r}")
     action = _month_action(policy, shown, shown.calendar.month, done)
@@ -1388,6 +1418,8 @@ def run_reports(
         f"{', '.join(per_year) or 'no run'}"
     )
 
+    reports.append(f"{where}: {crisis_coverage(game.library)}")
+
     reports.append(
         f"{where}: run 21c (low spending, the gift kept): "
         f"{_goals_text(by_key['21c (goal 1)'], by_key['21c (goal 3)'])}"
@@ -1410,6 +1442,36 @@ def run_reports(
         f"{played}"
     )
     return reports
+
+
+# Rule 8's triggers and the age years each can occur in (Story 7.7): below zero from 15, the
+# card's two triggers from 18 (the card opens at 18).
+CRISIS_TRIGGER_AGES: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("below_zero", tuple(range(15, 20))),
+    ("missed_minimum", (18, 19)),
+    ("debt", (18, 19)),
+)
+
+
+def crisis_coverage(library: LibraryVersion) -> str:
+    """The report «crisis events per trigger and age (rule 8)» (Story 7.7): for each trigger
+    and age year, `fits` when a crisis event of the trigger covers the year, `via fallback`
+    when only a `general` one does, else `gap`."""
+    events = library.crisis_events
+    general = [event for event in events if event.trigger == "general"]
+    parts = []
+    for trigger, ages in CRISIS_TRIGGER_AGES:
+        own = [event for event in events if event.trigger == trigger]
+        cells = []
+        for age in ages:
+            if any(event.age.covers_year(age) for event in own):
+                cells.append(f"{age} fits")
+            elif any(event.age.covers_year(age) for event in general):
+                cells.append(f"{age} via fallback")
+            else:
+                cells.append(f"{age} gap")
+        parts.append(f"{trigger}: {', '.join(cells)}")
+    return f"crisis events per trigger and age (rule 8): {'; '.join(parts)}"
 
 
 def _set_text(sets: SetResults, run: SetRun, *, all_goals: bool = False) -> str:

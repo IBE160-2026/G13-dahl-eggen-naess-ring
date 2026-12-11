@@ -1,0 +1,30 @@
+# A starter crisis event for rule 8's missed_minimum trigger (FR-32b, PRD addendum «Crisis event
+# schema»). (Story 7.7.) A draft the group may polish.
+id: E-131
+version: 1
+type: crisis
+trigger: missed_minimum
+title: Det minste på kortet er ikke betalt
+text: >-
+  Det minste på kortregningen er ikke betalt to måneder på rad. Det som ikke er betalt, ligger igjen på kortet og får renter.
+mechanisms: [credit_card]
+age: {from: 18y0m, to: 19y11m}
+teaching_point: Det minste må betales hver måned. Ligger det igjen, vokser kortgjelden med renter.
+lk20: [SAF01-05]
+steps:
+  - "Det som må betales nå, er {owed}. Hva vil du gjøre?"
+  - "Det mangler fortsatt {owed}. Du har ett eller to valg igjen."
+  - "Det mangler {owed}. Dette er siste valg denne måneden."
+engine_options:
+  sell: Selg mopeden
+  extra_shifts: Spør sjefen om ekstravakter
+  take_job: Ta en deltidsjobb
+  lower_spending: Bruk mindre penger fra neste måned
+  withdraw_bsu: Ta ut pengene fra BSU-en
+  card_off: Skru av kortet
+  ask_family: Spør mamma om hjelp
+  ignore: Ikke gjør noe nå
+endings:
+  solved: Det minste er betalt, og kortet er i orden igjen.
+  ignored: Du lot kortet være denne gangen. Det som ikke er betalt, får renter til det blir betalt.
+  used_up: Du har brukt de tre valgene. Noe er fortsatt ikke betalt, men du har gjort det du kunne denne måneden.

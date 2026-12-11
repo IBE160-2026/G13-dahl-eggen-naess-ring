@@ -5,6 +5,10 @@ Orders are unique within each point; `backend/tests/kernel_order.txt` lists them
 Story 9.4 adds two upcoming-cost providers (FR-57): the bills from 18 at 20 (after `work`'s
 tax at 10, before `belongings`' moped at 30) and the everyday costs at 40. 50-59 are left
 for `credit`.
+
+Story 7.7 adds two crisis options (`engine/crisis.py`, `register_crisis_options`): lowering
+the spending level and withdrawing the BSU, with their effect handlers
+(`crisis_lower_spending`, `crisis_withdraw_bsu`) and the provider at order 30.
 """
 
 from app.features.money.engine.bsu import (
@@ -19,6 +23,7 @@ from app.features.money.engine.bsu import (
     has_bsu,
 )
 from app.features.money.engine.costs import apply_everyday_costs, apply_fixed_costs, own_bills
+from app.features.money.engine.crisis import register_crisis_options
 from app.features.money.engine.interest import apply_savings_interest
 from app.features.money.engine.section import MoneySection
 from app.features.money.engine.spending import (
@@ -118,3 +123,4 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(YEAR_END_MONEY, DEDUCTION_ROW_ORDER, build_deduction_row)
     builder.add_upcoming_costs(UPCOMING_BILLS_ORDER, upcoming_bills)
     builder.add_upcoming_costs(UPCOMING_EVERYDAY_COSTS_ORDER, upcoming_everyday_costs)
+    register_crisis_options(builder)

@@ -37,6 +37,15 @@ refuses by raising `ActionRefused` before it changes anything (AD-13). A plan ac
 handler when its `plan_version` isn't the state's, and raises `plan_version` by 1 after
 its handler succeeds (#123).
 
+Story 7.7 adds the after-action hooks (`kernel.after_action_hooks`): after a slice action's
+handler succeeded (and the plan version rose), each hook runs in order on the state, with a
+fresh `KernelContext` of the state it runs on, and is checked against its owner's section
+like a handler. They never run after the start, continue or end early, and never after a
+refusal (a refused handler raised before them). `credit`'s crisis hook is the first: rule
+8's money-in order and the recheck that ends a crisis. Every context carries the kernel's
+crisis-option providers (`ctx.crisis_options`), and the selection step gets the proposers of
+kind `crisis` first.
+
 `apply_plan(state, content, kernel)` (Story 6.2, AD-4) is the `continue` phase for the open
 month up to and including the kernel's wellbeing step: the planned activities applied, then
 rule 12 with them, and nothing after it (no December step, no rule 8, no month close). It
@@ -75,7 +84,14 @@ from app.shared.engine.kernel import (
 )
 from app.shared.engine.ledger import close_month, open_month
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import CARD_WARNING, EVENT, FOLLOW_UP, MESSAGE, select_month
+from app.shared.engine.selection import (
+    CARD_WARNING,
+    CRISIS,
+    EVENT,
+    FOLLOW_UP,
+    MESSAGE,
+    select_month,
+)
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 from app.shared.engine.upcoming import Upcoming
 from app.shared.engine.wellbeing import apply_month
@@ -95,6 +111,7 @@ def _context(state: BaseModel, content: ContentSet, seed: int, kernel: Kernel) -
         facts=merged_facts(state, kernel),
         draws=Draws(seed),
         effects=kernel.effects,
+        crisis_options=tuple(provider.provide for provider in kernel.crisis_option_providers),
     )
 
 
@@ -144,6 +161,7 @@ def _kernel_step(
             kernel.proposers(MESSAGE),
             kernel.proposers(FOLLOW_UP),
             kernel.proposers(CARD_WARNING),
+            kernel.proposers(CRISIS),
         )
     if name == "wellbeing":
         return apply_month(state, ctx, month)
@@ -279,4 +297,19 @@ def apply(
         # Only the pipeline writes `core` (AD-21): the plan changed, so its version rises.
         core = section(after, GameCore)
         after = with_section(after, core.model_copy(update={"plan_version": core.plan_version + 1}))
-    return after
+    return _after_action(after, action, content, seed, kernel)
+
+
+def _after_action(
+    state: BaseModel, action: BaseModel, content: ContentSet, seed: int, kernel: Kernel
+) -> BaseModel:
+    """The after-action hooks in order (Story 7.7), each with a context of the state it
+    runs on and checked against its owner's section (and the owners of the effects it ran)."""
+    for hook in kernel.after_action_hooks:
+        if section(state, GameCore).status != "active":
+            break
+        hook_ctx = _context(state, content, seed, kernel)
+        after = hook.after_action(state, action, hook_ctx)
+        check_sections(kernel, state, after, hook.owner, also=frozenset(hook_ctx.effect_owners_run))
+        state = after
+    return state
