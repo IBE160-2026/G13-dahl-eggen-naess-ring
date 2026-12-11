@@ -965,8 +965,9 @@ def _loan_current(
             value=format_percent(config.figures.consumer_loan_rate.value),
         ),
     ]
-    # In the last month no instalment comes: what is left is debt at 20 (worked example 18g).
-    if month < LAST_MONTH:
+    # In the last month, or once the life is over (ended early or finished), no instalment
+    # comes: what is left is debt at 20 (worked example 18g).
+    if month < LAST_MONTH and section(state, GameCore).status == "active":
         rows += [
             CardRowView(
                 label=_text(library, "loan.row_next"),

@@ -468,6 +468,23 @@ def test_month_60_shows_no_next_instalment() -> None:
     assert labels == ["Kort row.rate", "Kort row.interest"]
 
 
+def test_a_life_ended_early_shows_no_next_instalment() -> None:
+    """`end_early` in month 45 ends the life: no debt step runs again, so the running loan
+    shows no «Neste avdrag» or «Avdrag igjen» (what is left is debt at the ending)."""
+    taken = _taken(40, 20000, 12)
+    assert [label for label, _ in _rows(taken)] == [
+        "Kort row.rate",
+        "Kort loan.row_next",
+        "Kort loan.row_left",
+        "Kort row.interest",
+    ]
+    state = _months(taken, 5)
+    core = section(state, GameCore)
+    assert core.current_month == 45
+    ended = with_section(state, core.model_copy(update={"status": "ended"}))
+    assert [label for label, _ in _rows(ended)] == ["Kort row.rate", "Kort row.interest"]
+
+
 def test_a_document_without_the_loan_loads_with_no_loan_and_nothing_owed() -> None:
     state = _started(40, average=AVERAGE_13)
     document = state.model_dump(mode="json")

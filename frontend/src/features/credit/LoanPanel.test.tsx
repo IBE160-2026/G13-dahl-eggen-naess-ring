@@ -310,6 +310,35 @@ describe("the loan sheet", () => {
     expect(sendAction).not.toHaveBeenCalled();
   });
 
+  it("moves the field to a new most when a refetch changes it while the view's price shows", async () => {
+    const { rerender } = show();
+    const { sheet } = await openSheet();
+    const lower: Offer = {
+      ...OFFER,
+      max: 15000,
+      max_text: `15${NBSP}000${NBSP}kr`,
+      quotes: [
+        quote(15000, 12, 1354, 1356),
+        quote(15000, 24, 727, 730),
+        quote(15000, 36, 520, 523),
+      ],
+      range: { ...OFFER.range!, max: 15000, max_text: `15${NBSP}000${NBSP}kr` },
+    };
+    rerender(
+      <LoanPanel
+        view={VIEW}
+        loan={{ name: "Forbrukslån", offer: lower, current: null }}
+        pendingAction={null}
+        offline={false}
+      />,
+    );
+    expect(within(sheet).getByLabelText(AMOUNT_LABEL)).toHaveValue("15000");
+    expect(figure(sheet, QUOTE_LABELS.monthly)).toHaveTextContent("1354 m");
+    expect(within(sheet).getByRole("button", { name: TAKE_LABEL })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
   it("keeps the sheet open on an amount refusal, with the refused view's range", async () => {
     const refusedRange = `Velg et beløp fra 5${NBSP}000${NBSP}kr til 15${NBSP}000${NBSP}kr.`;
     sendAction.mockImplementation(async () => {

@@ -38,6 +38,8 @@ from tests.helpers import (
     transfer_body,
     unique_ip,
 )
+from tests.test_loan_quote import WAGE as LOAN_WAGE
+from tests.test_loan_quote import _at as loan_month
 
 ACTIONS = "/api/game/actions"
 NEW_PASSWORD = "et helt annet passord"
@@ -509,6 +511,27 @@ def test_om_tallene_reads_my_own_library(
     assert footprint(sql, a) == before
 
 
+def test_a_loan_quote_prices_only_my_own_life(
+    client: TestClient, sql: SqlRunner, two: tuple[Player, Player]
+) -> None:
+    """Story 7.3: GET /api/game/quote takes the life from the session. A can borrow; B,
+    still in month 1, gets B's own refusal, and A's game is untouched."""
+    a, b = two
+    assert a.playthrough_id is not None
+    _past_the_gift(client, a)
+    _past_the_gift(client, b)
+    loan_month(sql, a.playthrough_id, 37, wage=LOAN_WAGE)
+    before = footprint(sql, a)
+    with playing_as(client, b) as c:
+        mine = c.get("/api/game/quote", params={"kind": "loan", "amount": 5000, "term": 12})
+    assert_game_refusal(mine, 422, ErrorCode.invalid_option, None)
+    assert footprint(sql, a) == before
+    with playing_as(client, a) as c:
+        theirs = c.get("/api/game/quote", params={"kind": "loan", "amount": 5000, "term": 12})
+    assert theirs.status_code == 200, theirs.text
+    assert theirs.json()["quote"]["amount"] == 5000
+
+
 # --- no session ------------------------------------------------------------------------------
 
 
@@ -551,6 +574,10 @@ def _disclosure_page(c: TestClient, p: Player) -> Any:
     return c.get("/api/disclosures")
 
 
+def _loan_quote(c: TestClient, p: Player) -> Any:
+    return c.get("/api/game/quote", params={"kind": "loan", "amount": 5000, "term": 12})
+
+
 # Every route that takes the player from the session, with its two-player tests above
 # and the request the 401 test sends. A later story adds its route here and a test above.
 CASES: dict[tuple[str, str], Callable[[TestClient, Player], Any]] = {
@@ -563,6 +590,7 @@ CASES: dict[tuple[str, str], Callable[[TestClient, Player], Any]] = {
     ("DELETE", "/api/sessions"): _log_out_everywhere,
     ("POST", "/api/disclosures/seen"): _disclosure_seen,
     ("GET", "/api/disclosures"): _disclosure_page,
+    ("GET", "/api/game/quote"): _loan_quote,
 }
 
 # Routes that run without a session, so there is no player to take from it.

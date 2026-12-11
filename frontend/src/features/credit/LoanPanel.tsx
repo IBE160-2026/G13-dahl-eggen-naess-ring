@@ -206,6 +206,14 @@ function LoanSheet({ open, onClose, view, offer, pendingAction, offline, onSend 
   const pending = useRef<number | null>(null);
   const saving = pendingAction !== null;
   const taking = pendingAction?.action.type === "take_loan";
+  // The most the view offered when the sheet last rendered. A refetch that moves it while the
+  // view's quotes show (`asked` is "view") moves the field with it, so the field matches the
+  // figures shown and «Ta lånet» isn't locked with no reason (#429 review).
+  const [shownMax, setShownMax] = useState(offer.max);
+  if (offer.max !== shownMax) {
+    setShownMax(offer.max);
+    if (asked === "view" && offer.max !== null) setValue(String(offer.max));
+  }
 
   useEffect(() => holdAmountField(), []);
   useEffect(() => () => out.current?.abort(), []);
