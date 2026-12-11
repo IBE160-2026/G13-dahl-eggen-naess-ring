@@ -38,6 +38,10 @@ flags:
   - {name: pay_later_clothes, derived: false}
   - {name: selling_speaker, derived: false}
   - {name: cabin_trip_planned, derived: false}
+  # Story 8.8: the year-3 boomerang pairs' flags. A day at the amusement park planned
+  # with Amir (E-280, until E-281), a paid chores deal with mum running (E-287, until E-288).
+  - {name: amusement_park_planned, derived: false}
+  - {name: chores_deal_running, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

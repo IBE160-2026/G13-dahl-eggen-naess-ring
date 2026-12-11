@@ -401,6 +401,8 @@ class ConfigFigures(ContentModel):
     price_music_streaming: Figure[int]
     price_video_streaming: Figure[int]
     price_canteen_lunch: Figure[int]
+    # Story 8.8: a graphing calculator for maths (E-284).
+    price_graphing_calculator: Figure[int]
     price_phone_screen: Figure[int]
     price_gym_month: Figure[int]
     price_gym_month_no_binding: Figure[int]
@@ -430,6 +432,9 @@ class ConfigFigures(ContentModel):
     price_football_match: Figure[int]
     price_escape_room: Figure[int]
     price_cabin_trip: Figure[int]
+    # Story 8.8: an amusement park day ticket online or at the gate (E-281).
+    price_amusement_park_online: Figure[int]
+    price_amusement_park_gate: Figure[int]
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
@@ -543,6 +548,8 @@ class ConfigFigures(ContentModel):
     family_help_odds: Figure[dict[FamilyHelpKind, int]]
     family_help_part_share: Figure[Rate]
     family_loan_months: Figure[int]
+    # Story 8.8: what mum pays once for the chores deal (E-288), not a wage.
+    pay_chores_deal: Figure[int]
     # The consumer loan (rule 4, FR-25, Story 7.3): the yearly rate of its annuity, the terms
     # in months, and the smallest loan and the step amounts are picked in. Its cap's
     # multiplier is `debt_and_loan_multiplier` above.

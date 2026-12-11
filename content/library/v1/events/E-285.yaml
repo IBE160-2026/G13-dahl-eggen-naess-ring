@@ -1,0 +1,32 @@
+# Year 3 (age 17), Story 8.8. A draft the group may polish (NFR-8).
+id: E-285
+version: 1
+type: regular
+title: Mamma har bursdag
+text: >-
+  Mamma har bursdag i morgen. Du vil gjerne gjøre noe hyggelig for henne, men du har
+  ikke bestemt deg for hva.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+teaching_point: En gave trenger ikke koste penger for å bety mye.
+lk20: [SAK01-01]
+source:
+  - param: price_cafe
+options:
+  - text: Spandere kaffe og kanelbolle på mamma
+    effects:
+      - {kind: money, amount: -129, card_payable: true}
+    stress: -1
+    social: 5
+    result: Du spanderte kaffe og kanelbolle på mamma.
+    marker: Kafé
+  - text: Lage frokost til henne på senga
+    stress: 1
+    social: 4
+    result: Du laget frokost til mamma.
+    marker: Frokost
+  - text: Lage et kort og ta oppvasken for henne
+    stress: -1
+    social: 2
+    result: Du laget et kort og tok oppvasken.
+    marker: Kort
