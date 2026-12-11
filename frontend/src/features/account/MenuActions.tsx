@@ -21,12 +21,15 @@
 // client, the sheet can't close while it saves and the button reads «Lagrer …», and once it is
 // sent the player goes to /hjem, where the ended life shows the start screens. The sheet is
 // open only while the held life is active past setup, so it closes once the life has ended
-// (or another device changed it) and never sends twice. A refusal or a lost request keeps it
-// open with the client's chrome line; any other outcome closes it. On a completed or ended
-// life the row only sets the page session's `playAgain` and goes to /hjem: only the life-goal
-// screen sends the start (AD-17). The row is locked while a game action or the menu's own
-// flight is out, and offline on an active life (a finished life's row sends nothing); the
-// status line says why.
+// (or another device changed it) and never sends twice; closing it then also forgets the
+// open, so it can't open itself when a life is active past setup again. A refusal, a lost
+// request or a dropped one (the game moved on) keeps it open with the client's chrome line;
+// when the life changed under it, the sheet closes and the menu's status line carries that
+// line instead (review after merge, 2026-12-10). Any other outcome closes it. On a completed
+// or ended life the row only sets the page session's `playAgain` and goes to /hjem: only the
+// life-goal screen sends the start (AD-17). The row is locked while a game action or the
+// menu's own flight is out, and offline on an active life (a finished life's row sends
+// nothing); the status line says why.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -103,14 +106,26 @@ export function MenuActions() {
   const everywhereId = useId();
   const newLifeId = useId();
   const [newLifeOpen, setNewLifeOpen] = useState(false);
-  // This sheet's end-early didn't go through: the client's chrome line shows in the sheet.
-  const [newLifeFailed, setNewLifeFailed] = useState(false);
+  // The life whose end-early didn't go through (its playthrough id): the client's chrome line
+  // shows in the sheet, and in the status line once the life closes the sheet, for that life only.
+  const [newLifeFailed, setNewLifeFailed] = useState<string | null>(null);
+  // The end-early was dropped: the sheet stays open only while the client has a line to show.
+  const [newLifeDropped, setNewLifeDropped] = useState(false);
   const game = useGame();
   const view = game.envelope?.state ?? null;
   // The row: an active life past setup (end early), or a finished one (play again).
   const lifeOver = view?.status === "completed" || view?.status === "ended";
   const newLifeShown =
     view !== null && (lifeOver || (view.status === "active" && !SETUP_STEPS.has(view.pending)));
+  // The sheet's life: active past setup. Once it isn't, an open sheet closes for good.
+  const newLifeActive = newLifeShown && !lifeOver;
+  if (newLifeOpen && !newLifeActive) setNewLifeOpen(false);
+  // A dropped end-early with no chrome line (the recap was raised, or the check couldn't reach
+  // the server) has nothing to say in the sheet: it closes, as before (review of #380).
+  if (newLifeOpen && newLifeDropped && !game.chrome) {
+    setNewLifeOpen(false);
+    setNewLifeDropped(false);
+  }
   const endingEarly = game.pendingAction?.action.type === "end_early";
   // Offline only locks the row on an active life: on a finished one it sends nothing.
   const newLifeOffline = game.offline && !lifeOver;
@@ -225,23 +240,28 @@ export function MenuActions() {
       router.replace("/hjem");
       return;
     }
-    setNewLifeFailed(false);
+    setNewLifeFailed(null);
+    setNewLifeDropped(false);
     setNewLifeOpen(true);
   }
 
   async function endEarly() {
     if (newLifeLocked || view === null) return;
-    setNewLifeFailed(false);
+    setNewLifeFailed(null);
+    setNewLifeDropped(false);
     const outcome = await sendAction({ type: "end_early" }, view);
     if (outcome === "sent") {
       // Stays open: the page is leaving for the start screens.
       router.replace("/hjem");
     } else if (outcome === "logged-out") {
       router.replace(LOGGED_OUT_HREF);
-    } else if (outcome === "refused" || outcome === "transport") {
-      setNewLifeFailed(true);
+    } else if (outcome === "refused" || outcome === "transport" || outcome === "dropped") {
+      // Dropped: the game moved on (another device) or couldn't be checked; the client's
+      // chrome line says which, and the player may confirm again.
+      setNewLifeFailed(view.playthrough_id ?? "");
+      setNewLifeDropped(outcome === "dropped");
     } else {
-      // Dropped (the game moved on), busy, offline or aborted: nothing to say in the sheet.
+      // Busy, offline or aborted: nothing to say in the sheet.
       setNewLifeOpen(false);
     }
   }
@@ -259,6 +279,15 @@ export function MenuActions() {
   else if (nickname === null && firstGame === "failed") status = NICKNAME_FAILED;
   else if (newLifeShown && newLifeOffline) status = OFFLINE_MESSAGE;
   else if (newLifeShown && game.pendingAction !== null) status = WAITING_FOR_ANSWER;
+  // The sheet closed because the life changed under a failed end-early: its line moves here.
+  // Only while the view is still that life: a new life (another device) drops the old line.
+  else if (
+    newLifeFailed !== null &&
+    !newLifeActive &&
+    game.chrome &&
+    (view?.playthrough_id ?? "") === newLifeFailed
+  )
+    status = game.chrome;
   const describedBy = status === null ? undefined : statusId;
   // Locked rows read the status line; unlocked rows carry neither attribute.
   const lockedProps = pending
@@ -424,8 +453,11 @@ export function MenuActions() {
       />
 
       <Sheet
-        open={newLifeOpen && newLifeShown && !lifeOver}
-        onClose={() => setNewLifeOpen(false)}
+        open={newLifeOpen && newLifeActive}
+        onClose={() => {
+          setNewLifeOpen(false);
+          setNewLifeFailed(null);
+        }}
         title={NEW_LIFE_TITLE}
         describedBy={newLifeId}
         lockedBy={endingEarly && !game.offline ? NEW_LIFE_CONFIRM_ID : undefined}
@@ -452,7 +484,9 @@ export function MenuActions() {
             block
             locked={endingEarly}
             onClick={() => {
-              if (!endingEarly) setNewLifeOpen(false);
+              if (endingEarly) return;
+              setNewLifeOpen(false);
+              setNewLifeFailed(null);
             }}
           >
             Avbryt
@@ -461,7 +495,7 @@ export function MenuActions() {
         {endingEarly && game.pendingAction?.stillTrying ? (
           <ChromeLine className={styles.sheetChrome} onRetry={retryNow} />
         ) : (
-          newLifeFailed &&
+          newLifeFailed !== null &&
           game.chrome && <ChromeLine className={styles.sheetChrome}>{game.chrome}</ChromeLine>
         )}
       </Sheet>

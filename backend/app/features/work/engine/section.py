@@ -12,8 +12,10 @@ from app.shared.engine.content_model import JobOption
 class Job(BaseModel):
     """A job the player took (FR-47): its FR-18 option, its weekly hours (config's, a
     quoted decimal), the first month it runs (the month after it was taken) and its last
-    (the month it was quit or replaced in; None while it is held), and the choice record
-    taking it made (`choice:<seq>`, FR-48)."""
+    (the month it was quit or replaced in; None while it is held), the choice record
+    taking it made (`choice:<seq>`, FR-48), and for the full-time job that replaced a
+    running part-time job, that job's `choice_seq` (`replaces`), so quitting the new job
+    before it starts gives the old one back."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -22,6 +24,7 @@ class Job(BaseModel):
     start_month: int
     end_month: int | None = None
     choice_seq: int
+    replaces: int | None = None
 
     @property
     def held(self) -> bool:

@@ -130,12 +130,15 @@ def test_the_months_mark_closed_open_unknown_and_later_and_so_far_counts_from_ma
     assert july is not None and july.figures is not None
     assert (july.figures.interest_earned.amount, july.figures.interest_charged.amount) == (12, -3)
     assert july.figures.tax.text == "−4 kr"
+    # Out counts the tax with `out` (review after merge, 2026-12-10): in is the gross wage.
+    assert july.figures.money_out.model_dump() == {"amount": -4, "text": "−4 kr"}
     unknown = part.months[0]
     assert unknown is not None and unknown.figures is None and unknown.name == "Januar"
     # The year so far: May and July, counted from May.
     assert part.so_far.from_month_name == "mai"
     assert part.so_far.figures.money_in.amount == 1510
-    assert part.so_far.figures.money_out.amount == -493
+    assert part.so_far.figures.money_out.amount == -497
+    assert part.so_far.figures.tax.amount == -4
     assert part.so_far.figures.interest_earned.amount == 12
 
 

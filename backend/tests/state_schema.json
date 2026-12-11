@@ -615,7 +615,7 @@
         "type": "object"
       },
       "Job": {
-        "description": "A job the player took (FR-47): its FR-18 option, its weekly hours (config's, a\nquoted decimal), the first month it runs (the month after it was taken) and its last\n(the month it was quit or replaced in; None while it is held), and the choice record\ntaking it made (`choice:<seq>`, FR-48).",
+        "description": "A job the player took (FR-47): its FR-18 option, its weekly hours (config's, a\nquoted decimal), the first month it runs (the month after it was taken) and its last\n(the month it was quit or replaced in; None while it is held), the choice record\ntaking it made (`choice:<seq>`, FR-48), and for the full-time job that replaced a\nrunning part-time job, that job's `choice_seq` (`replaces`), so quitting the new job\nbefore it starts gives the old one back.",
         "properties": {
           "choice_seq": {
             "title": "Choice Seq",
@@ -641,6 +641,18 @@
             ],
             "title": "Option",
             "type": "string"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replaces"
           },
           "start_month": {
             "title": "Start Month",

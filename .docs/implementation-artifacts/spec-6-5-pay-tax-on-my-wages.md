@@ -99,6 +99,8 @@ deferred:
 - 2026-12-10, implementation. **Every December now has a money line:** the tax line shows for every year end, so the seed users with no wage show `tax.no_wage`. The view fixtures `ci-aarsslutt.json` and `ci-siste.json` were regenerated, and `tests/test_year_end.py` and the frontend's `YearEndScreen.test.tsx` (which asserted no money line) now expect the tax line, before the BSU line. No frontend code changed: `YearEndScreen` already renders `money_rows` in order.
 - 2026-12-10, implementation. **`money` reads the fact through one helper:** `bsu.tax_fact(facts)` gives `tax_this_year` (0 when it isn't an int) to `expected_deduction` and the year-end line, so the line's choice and the amount read the same value. `full_deduction(state, config)` is the uncapped rounded amount, as the Decisions say.
 
+- 2026-12-10, review after merge (/code-review, `fiks/review-etter-merge`). **Out counts the tax:** the year end's «kr ut» and /aaret's «Ut» are the flow classes `out` and `tax` together. Why: «Inn» is the gross wage, and the month summary already shows «Skatt» as money out, so counting it only there made the year's in and out disagree with the month's (AD-9). See the Review Triage Log's «Etter merge» section.
+
 ## Review Triage Log
 
 ### 2026-12-10 — Review pass
@@ -127,6 +129,11 @@ deferred:
   - `[false]` `[reject]` (intent) Every year end changes (a tax line even with no wages) — intended: EXPERIENCE «the year's tax (or 0 kr with why)»; fixtures and tests updated.
   - `[low]` `[reject]` (intent) Real tax never limits a deduction in a whole-kernel test — same as the stub row.
   - `[false]` `[reject]` (intent) The whole rise lands in the month wages cross the limit — rule 3 («each month deducts the increase»), and UJ-4's W+6 (2 556 kr in one month) is that case.
+
+### 2026-12-10 — Etter merge (/code-review)
+- A review of #374 after it was merged; checked against the code on `main` and fixed on `fiks/review-etter-merge`.
+- findings:
+  - `[medium]` `[patch]` Etter merge (/code-review, 2026-12-10): the year end's «kr ut» chip and «Ut» in the /aaret chart (and its table, its so-far line and the month's live-region text) sum only the flow class `out`, not `tax`, while «kr inn» counts the gross wage and the month summary shows «Skatt» as money out (AD-9: no surface counts in and out its own way). `year`'s `money_out()` is `out` + `tax`, used by the chip and `YearFigures.money_out`; `YearFigures.tax` stays as the part that is tax. Tests: a July with only tax shows it in «Ut», the year so far counts it, and the year end's chip adds a closed month's tax. The CI users earn no wage, so the `ci-*.json` view fixtures are unchanged (checked with `test_seed` on a scratch database). EXPERIENCE «Year end» and «Year chart» say it.
 
 ## Verification
 

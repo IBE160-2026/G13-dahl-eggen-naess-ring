@@ -101,6 +101,8 @@ deferred: []
 - 2026-12-10, the sheet's text «Livet du har nå, slettes …» is the mockup's: the ended row is deleted by the next start, and it can't be resumed in between, so the sentence holds for the player. avgjort uten menneske 2026-12-10
 - 2026-12-10, e2e: `new-life.spec.ts` also checks that a reload after ending early shows the start screens (AC 2's «a login later») and that the row is hidden on the look step (AC 3). It was not run locally (no Playwright, the working rules); CI runs it. avgjort uten menneske 2026-12-10
 
+- 2026-12-10, review after merge (/code-review, `fiks/review-etter-merge`). **The sheet after a dropped send and a changed life:** a dropped `end_early` keeps the sheet open with the client's chrome line (the Intent said «any other outcome closes it»), and a sheet the life closed stays closed, its failed line moved to the menu's status line. Why: the player must see why nothing happened, and a sheet that opens by itself could end a new life by mistake. See the Review Triage Log's «Etter merge» section.
+
 ## Review Triage Log
 
 ### 2026-12-10 — Review pass
@@ -139,9 +141,17 @@ deferred: []
   - `[low]` `[reject]` (edge 5) After closing the sheet offline mid-save and leaving `/meny`, a later `sent` pulls the player to `/hjem` — the player confirmed ending the life, and the start screens are where an ended life goes; guarding it needs a mounted/open ref for a rare path.
   - `[false]` `[reject]` (edge 6) The seed CLI's `start_override` could reuse the replaced row's id — the seed command's first request names no playthrough (`view(None, …)`), so with any row present the start is `game_changed` before an id is used.
 
+### 2026-12-10 — Etter merge (/code-review)
+- A review of #375 after it was merged; each finding checked against the code on `main` and fixed on `fiks/review-etter-merge`.
+- findings:
+  - `[medium]` `[patch]` Etter merge (/code-review, 2026-12-10): the confirm sheet «Starte et nytt liv?» could open by itself. When the life stopped being active past setup the sheet was only hidden (`open={newLifeOpen && newLifeShown && !lifeOver}`), and `newLifeOpen` stayed true, so it came back once a life was active past setup again (another device starting and playing past setup while /meny is open). `MenuActions` now sets `newLifeOpen` to false during render once the life isn't active past setup. Choice: `newLifeFailed` is reset when the player closes the sheet («Avbryt», Escape) and when it opens, but kept when the life closes it, so a failed send's line can move to the status line (next row); it never shows in a sheet, since every open resets it. Vitest: ended, setup, active again, no dialog.
+  - `[low]` `[patch]` Etter merge (/code-review, 2026-12-10): a `dropped` outcome closed the sheet with no visible line, though the store's `chrome` had the reason («another device», or the transport line). A dropped `end_early` now keeps the sheet open with the chrome line, as a refusal or a lost request does, and the player may confirm again; when the life itself changed (ended elsewhere), the sheet closes and the menu's status line shows `game.chrome`. Vitest for both.
+  - `[low]` `[patch]` (doc) Etter merge (/code-review, 2026-12-10): the spine, EXPERIENCE and the epics «Built» note said the row is locked offline; the code locks it offline only on an active life (triage row ed28c3e). All three say so now. The Design Notes named the playthrough lock for a second device's start; corrected to the `users` row lock, as the spine says.
+  - `[medium]` `[patch]` Review of PR #380 (/code-review, 2026-12-10): the dropped fix above kept the sheet open even when no chrome line came (the recap was raised, or the check couldn't reach the server), so the tap seemed to do nothing and the sheet could sit over the recap. A dropped `end_early` now keeps the sheet open only while `game.chrome` is set, and closes it otherwise as before. The line moved to the status line is tied to the failed life's `playthrough_id` (`newLifeFailed` holds it), so a new life from another device drops it. Two Vitest tests.
+
 ## Design Notes
 
-Deleting before inserting keeps `uq_playthroughs_user_id` satisfied inside the one transaction; the playthrough lock already taken on the old row serializes a second device's start, which then sees the new row and is `game_changed` (it named the old id).
+Deleting before inserting keeps `uq_playthroughs_user_id` satisfied inside the one transaction; the `users` row lock, taken first under AD-4's order, serializes a second device's start, which then sees the new row and is `game_changed` (it named the old id). (Corrected after merge, 2026-12-10: this note named the playthrough lock; the code and the spine take the `users` row lock, triage row ed28c3e.)
 
 ## Verification
 

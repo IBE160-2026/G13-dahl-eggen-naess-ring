@@ -15,12 +15,22 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   real choice. The job's terms are
   config (`job_weekly_hours`). The full-time job replaces a part-time one: the part-time
   job ends at M, or is removed when it hadn't started, so two jobs never run in one month.
+  The new job keeps the replaced one's `choice_seq` in `replaces` while the replaced one
+  stays (it had started).
 - Story 6.4: `take_job{option: "summer_job"}` takes the summer job (`summer.py`), with its
   own refusals after `wrong_step`; the jobs' path above is unchanged.
 - `quit_job{}` refuses `wrong_step` during the setup, then `no_job` with no job held. It
   sets the job's last month to M, or removes a job that hadn't started. It is no choice
-  and changes no wellbeing. FR-47's pending hours request, open hours offer and placed
-  shifts are Stories 6.6 and 6.7's: the section holds none of them yet.
+  and changes no wellbeing. A job removed before it started takes its choice record with
+  it (taking it is undone, so take, quit and take again in one month leave one record and
+  no 0/0 cause in FR-42's ranking), and the job it replaced this month is held again
+  (taking the full-time job and quitting it in the same month keeps the part-time job;
+  review after merge, 2026-12-10). This holds only for a part-time job that had started:
+  the swap removing a part-time job that hadn't started removes its record too, so quitting
+  the full-time job then leaves no job (review of #380; v1's offers never meet this, since
+  the part-time job opens in month 3 and the full-time job in 54). FR-47's pending hours
+  request, open hours offer and placed shifts are Stories 6.6 and 6.7's: the section holds
+  none of them yet.
 """
 
 from typing import Literal, cast
@@ -31,7 +41,7 @@ from app.features.work.engine.hours import within_limit
 from app.features.work.engine.section import Job, WorkSection
 from app.features.work.engine.summer import apply_take_summer_job
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.choices import record_choice
+from app.shared.engine.choices import record_choice, withdraw_choice
 from app.shared.engine.content_model import FULL_TIME_JOB, JobOption, LifeGoal, WorkOption
 from app.shared.engine.context import KernelContext
 from app.shared.engine.refusals import ActionRefused
@@ -74,16 +84,26 @@ def can_take(work: WorkSection, option: JobOption) -> bool:
     return held is None or (option == FULL_TIME_JOB and held.option != FULL_TIME_JOB)
 
 
-def _ended(work: WorkSection, job: Job, month: int) -> WorkSection:
-    """`work` with `job` ending at `month`, or without it when it hadn't started by then."""
-    if job.start_month > month:
-        jobs = tuple(other for other in work.jobs if other is not job)
-    else:
+def _ended[S: BaseModel](state: S, job: Job, month: int) -> S:
+    """`state` with `job` ending at `month`. A job that hadn't started by then is removed
+    with its choice record (it never ran, so it was never taken), and the job it replaced
+    this month is held again."""
+    work = work_section(state)
+    if job.start_month <= month:
         jobs = tuple(
             other.model_copy(update={"end_month": month}) if other is job else other
             for other in work.jobs
         )
-    return work.model_copy(update={"jobs": jobs})
+        return with_section(state, work.model_copy(update={"jobs": jobs}))
+    jobs = tuple(
+        other.model_copy(update={"end_month": None})
+        if other.choice_seq == job.replaces and other.end_month == month
+        else other
+        for other in work.jobs
+        if other is not job
+    )
+    state = withdraw_choice(state, job.choice_seq)
+    return with_section(state, work.model_copy(update={"jobs": jobs}))
 
 
 def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelContext) -> S:
@@ -103,8 +123,11 @@ def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelCon
     if not can_take(work, option):
         raise ActionRefused("job_held")
     held = held_job(work)
+    replaces = None
     if held is not None:
-        work = _ended(work, held, month)
+        state = _ended(state, held, month)
+        # A replaced job that had started stays (ending at M); one that hadn't is gone.
+        replaces = held.choice_seq if held.start_month <= month else None
     item = ctx.content.options.get(option)
     state, seq = record_choice(
         state,
@@ -116,7 +139,14 @@ def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelCon
         social=0,
         kind="option",
     )
-    job = Job(option=option, weekly_hours=weekly, start_month=start, choice_seq=seq)
+    job = Job(
+        option=option,
+        weekly_hours=weekly,
+        start_month=start,
+        choice_seq=seq,
+        replaces=replaces,
+    )
+    work = work_section(state)
     return with_section(state, work.model_copy(update={"jobs": (*work.jobs, job)}))
 
 
@@ -128,4 +158,4 @@ def apply_quit_job[S: BaseModel](state: S, action: QuitJobAction, ctx: KernelCon
     if held is None:
         raise ActionRefused("no_job")
     month = section(state, GameCore).current_month
-    return with_section(state, _ended(work, held, month))
+    return _ended(state, held, month)
