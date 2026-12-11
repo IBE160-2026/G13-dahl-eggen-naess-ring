@@ -1,0 +1,31 @@
+# Year 4 (age 18), Story 8.9: the first event that gives extra shifts (Story 6.6's
+# `extra_shifts` effect, config's hours and months). A draft the group may polish (NFR-8).
+id: E-321
+version: 1
+type: regular
+title: Travelt på jobben
+text: >-
+  Det er travelt der du jobber, og sjefen spør om du kan jobbe noen ekstra timer i uka
+  de neste månedene.
+mechanisms: [wages_and_hours]
+age: {from: 18y0m, to: 18y11m}
+requires_flags: [has_job]
+sender:
+  id: boss
+  text: Vi har det travelt. Kan du ta noen ekstra vakter fremover?
+teaching_point: Flere timer gir mer lønn, men mindre fritid.
+lk20: [SAF01-05]
+options:
+  - text: Si ja til ekstravaktene
+    effects:
+      - {kind: extra_shifts}
+    stress: 3
+    social: -2
+    result: Du sa ja til ekstravakter.
+    marker: Ekstravakter
+    tip: Sjekk at du fortsatt har tid til skole og venner.
+  - text: Si nei takk og beholde fritiden
+    stress: -1
+    social: 1
+    result: Du beholdt fritiden.
+    marker: Fritid
