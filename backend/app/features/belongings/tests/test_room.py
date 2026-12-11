@@ -21,14 +21,21 @@ from pydantic import BaseModel
 from app.features.belongings import contrib
 from app.features.belongings.engine.section import BelongingsSection, OwnedMoped
 from app.features.belongings.engine.view import RoomPart, build_room, layer_flags
-from app.shared.engine.content_model import EffectParams, Name, Text
+from app.shared.engine.content_model import ContentSet, EffectParams, Name, Text
 from app.shared.engine.context import ViewContext
 from app.shared.engine.facts import default_facts, event_flags_set, merged_facts
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.results import ResultLine, append_result, reset_results
 from app.shared.engine.state import new_state, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import content_set, library
+from app.shared.tests.engine_fixtures import (
+    config,
+    content_set,
+    flag_set,
+    library,
+    regular_event,
+    regular_option,
+)
 
 SAME = "Rommet er likt."
 DEFAULT_ALT = "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel."
@@ -79,8 +86,23 @@ def _state(kernel: Kernel, *, moped: bool = False, car_licence: bool = False) ->
     return reset_results(state, 1)
 
 
+# Story 8.6: an event whose option 0 swaps to the used, grey phone (`flag_set phone_used`),
+# beside the fixtures' E-008 (option 0 `flag_set phone_cracked`).
+SWAP_PHONE = {
+    "E-012": regular_event(
+        "E-012",
+        regular_option("Ta mammas gamle", flag_set("phone_used", "Du har mammas gamle mobil.")),
+        regular_option("Beholde den", stress=1),
+    )
+}
+
+
+def _content() -> ContentSet:
+    return ContentSet(configs={"v1": config()}, libraries={"v1": library(extra_events=SWAP_PHONE)})
+
+
 def _room(kernel: Kernel, state: Any) -> RoomPart:
-    room = view(state, content_set(), kernel, nickname="Ola", start_versions=None).room  # type: ignore[attr-defined]
+    room = view(state, _content(), kernel, nickname="Ola", start_versions=None).room  # type: ignore[attr-defined]
     assert isinstance(room, RoomPart)
     return room
 
@@ -89,8 +111,12 @@ def _layers(room: RoomPart) -> dict[str, tuple[str, str]]:
     return {layer.layer: (layer.state, layer.picture) for layer in room.layers}
 
 
-def _with_result(state: Any, event_id: str, option: int, *effects: int) -> Any:
-    """The state with one more result entry, its lines from the option's `effects`."""
+def _with_result(
+    state: Any, event_id: str, option: int, *effects: int, before: set[str] | None = None
+) -> Any:
+    """The state with one more result entry, its lines from the option's `effects`, and
+    the flags before the choice (`flags_before`) when `before` is given; without it the
+    entry records none, as one stored before schema 3 (Story 8.6)."""
     lines = [
         ResultLine(kind="flag_set", amount=0, cause="choice:2", effect=index) for index in effects
     ]
@@ -104,6 +130,7 @@ def _with_result(state: Any, event_id: str, option: int, *effects: int) -> Any:
         current_after=0,
         savings_before=0,
         savings_after=0,
+        flags_before=before,
     )
     return state
 
@@ -225,6 +252,101 @@ def test_a_flag_outside_every_layer_leaves_the_room_as_before() -> None:
     state = _with_result(_state(kernel), "E-006", 0, 2)  # flag_set lent_money
     (result,) = _room(kernel, state).results
     assert [o.text for o in result.outcomes] == [SAME]
+
+
+# --- before and after (Story 8.6) ---------------------------------------------------------------
+
+
+def _outcomes(room: RoomPart) -> list[list[str]]:
+    return [[o.text for o in result.outcomes] for result in room.results]
+
+
+def test_a_recorded_result_that_cracks_a_whole_phone_says_so() -> None:
+    """Matrix «Crack»: whole before, cracked after."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0, before=set())
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("cracked", "phone_cracked")
+    assert _outcomes(room) == [["Mobilen er sprukket nå."]]
+    assert room.results[0].alt.startswith("Mobilen er sprukket nå. ")
+
+
+def test_cracking_a_used_phone_changes_nothing_and_says_the_room_is_as_before() -> None:
+    """Matrix «No-op»: the used phone wins over the crack, so the state stays `used`."""
+    kernel = _kernel(content_flags=frozenset({"phone_used", "phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0, before={"phone_used"})
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("used", "phone_used")
+    assert _outcomes(room) == [[SAME]]
+    assert room.results[0].alt == room.alt
+
+
+def test_setting_a_flag_already_set_says_the_room_is_as_before() -> None:
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0, before={"phone_cracked"})
+    assert _outcomes(_room(kernel, state)) == [[SAME]]
+
+
+def test_two_changes_to_the_phone_in_a_month_each_show_their_own_state() -> None:
+    """Matrix «Two changes in a month»: result 1's «after» is result 2's «before»."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked", "phone_used"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0, before=set())
+    state = _with_result(state, "E-012", 0, 0, before={"phone_cracked"})
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("used", "phone_used")
+    assert _outcomes(room) == [["Mobilen er sprukket nå."], ["Nå har du en brukt, grå mobil."]]
+    first, second = room.results
+    assert first.alt.startswith("Mobilen er sprukket nå. ")
+    assert second.alt.startswith("Nå har du en brukt, grå mobil. ")
+    # Both end with the room as it is now.
+    assert first.alt.endswith(room.alt) and second.alt.endswith(room.alt)
+
+
+def test_after_skips_a_later_entry_that_recorded_no_flags() -> None:
+    """A family-help entry (`flags_before: null`, naming no layer) between two recorded
+    results: the first result's «after» is the third entry's `flags_before`, not the flags
+    now (which have moved on to the used phone)."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked", "phone_used"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0, before=set())
+    state = _with_result(state, "E-008", 1)  # no lines, no flags recorded
+    state = _with_result(state, "E-012", 0, 0, before={"phone_cracked"})
+    room = _room(kernel, state)
+    assert _outcomes(room) == [
+        ["Mobilen er sprukket nå."],
+        [SAME],
+        ["Nå har du en brukt, grå mobil."],
+    ]
+
+
+def test_a_legacy_entry_counts_as_changed_when_an_effect_names_the_layer() -> None:
+    """Matrix «Legacy entry»: no `flags_before`, so nothing to compare; as before Story
+    8.6 the named layer counts as changed even though the phone was already cracked."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel), "E-008", 0, 0)
+    assert _outcomes(_room(kernel, state)) == [["Mobilen er sprukket nå."]]
+
+
+def test_a_legacy_entry_shows_its_state_after_from_the_next_recorded_entry() -> None:
+    """A legacy crack (no `flags_before`), then a recorded mend: the crack shows the state
+    the mend started from, not the whole phone now."""
+    kernel = _kernel(content_flags=frozenset())
+    state = _with_result(_state(kernel), "E-008", 0, 0)
+    state = _with_result(state, "E-008", 2, 0, before={"phone_cracked"})
+    room = _room(kernel, state)
+    assert _layers(room)["phone"] == ("whole", "phone")
+    assert _outcomes(room) == [["Mobilen er sprukket nå."], ["Mobilen er hel nå."]]
+
+
+def test_a_layer_no_effect_names_never_counts_even_if_its_state_differs() -> None:
+    """A moped got after the result with no result of its own (`take_option`) is never
+    credited to the event: the result names the phone, and the moped layer differs between
+    before and after, but only the phone's change is reported."""
+    kernel = _kernel(content_flags=frozenset({"phone_cracked"}))
+    state = _with_result(_state(kernel, moped=True), "E-008", 0, 0, before=set())
+    room = _room(kernel, state)
+    assert _layers(room)["moped"] == ("owned", "moped")
+    assert _outcomes(room) == [["Mobilen er sprukket nå."]]
+    assert "Mopeden står nå utenfor vinduet." not in room.results[0].alt
 
 
 def test_no_playthrough_has_the_default_states_from_the_start_library() -> None:

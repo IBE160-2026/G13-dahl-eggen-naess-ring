@@ -1,0 +1,36 @@
+# Story 8.6 (draft, NFR-8): in-game currency bought with real money
+# (`price_game_currency`).
+id: E-208
+version: 1
+type: regular
+title: Skins i spillet
+text: >-
+  Det har kommet en ny skin i spillet dere spiller, og flere i gjengen har allerede
+  kjøpt den. Den koster spillvaluta, som du kjøper med ekte penger.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 15y11m}
+sender:
+  id: jonas
+  text: Har du sett den nye skinnen? Halve gjengen har den allerede!
+teaching_point: Spillvaluta gjør det vanskeligere å se hvor mye ekte penger du bruker.
+lk20: [SAF01-05]
+source:
+  - param: price_game_currency
+options:
+  - text: Kjøpe den minste pakken med spillvaluta
+    effects:
+      - {kind: money, amount: -100, card_payable: true}
+    stress: -1
+    social: 3
+    result: Du kjøpte spillvaluta.
+    marker: Ny skin
+  - text: Spille med det du har
+    stress: 0
+    social: -1
+    result: Du spiller med det du har.
+    marker: Som før
+  - text: Spare opp gratis valuta ved å spille
+    stress: 3
+    social: 1
+    result: Du sparer opp gratis valuta.
+    marker: Sparer opp

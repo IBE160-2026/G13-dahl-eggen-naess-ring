@@ -229,5 +229,8 @@ def test_goal_3s_experience_is_compared_with_not_taking_it(real: ContentSet) -> 
     (experience,) = [c for c in shown.choices if c.title == "Den store opplevelsen"]
     assert experience.amount_text == f"−60{NBSP}000{NBSP}kr"
     assert experience.line.startswith("Hadde du latt være å ta «Den store opplevelsen», ")
-    assert experience.line.endswith("kr mer da du fylte 20.")
+    # Goal 3: not taking it would have missed the goal (D1 in the Epic 4 retro).
+    assert experience.line.endswith(
+        "kr mer da du fylte 20. Men da hadde du ikke nådd livsmålet ditt."
+    )
     assert experience.tip == "Det du har igjen etterpå, er bufferen din fram til du fyller 20."

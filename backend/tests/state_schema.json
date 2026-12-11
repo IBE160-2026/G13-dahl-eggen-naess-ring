@@ -2048,6 +2048,21 @@
             "title": "Event Id",
             "type": "string"
           },
+          "flags_before": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Flags Before"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -2936,5 +2951,5 @@
     "title": "GameState",
     "type": "object"
   },
-  "state_schema": 2
+  "state_schema": 3
 }

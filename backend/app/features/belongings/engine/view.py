@@ -9,19 +9,23 @@ each layer's default state from the library a start would pin now.
 
 `alt` names every layer's state in layer order (NFR-2, UX-DR7); the frontend adds it
 after the scene's own text alternative. For each of the open month's results, the room
-says what the choice changed: a result changed a layer when one of its lines came from an
-effect whose `changed_flag()` or `derived_flags_changed()` names one of the flags the
-layer's states name. Each changed layer adds its current state's `changed` text to the
-outcome list, and those texts come first in that result's `alt`; a result that changed no
-layer gets «Rommet er som før.». The part names no effect kind. `changed_flag()` is a
+says what the choice changed (Story 8.6): a layer changed when one of the result's lines
+came from an effect whose `changed_flag()` or `derived_flags_changed()` names one of the
+flags the layer's states name, AND the layer's state before the result differs from its
+state after it. «Before» is the entry's `flags_before`; «after» is the next entry's
+`flags_before` that was recorded, else the playthrough's flags now. So an effect that
+changes nothing (a flag already set, or outranked by another flag) leaves the room as
+before, two changes to one layer in a month each show their own state, and a belonging
+got between two results with no result of its own (`take_option`) is never credited to
+an event. An entry with no `flags_before` (stored before schema 3, or `credit`'s family
+help) has nothing to compare: it changed a layer when its effects name the layer's flags,
+as before Story 8.6. Each changed layer adds its state after the result's `changed` text to
+the outcome list, and those texts come first in that result's `alt`; a result that changed
+no layer gets «Rommet er som før.». The part names no effect kind. `changed_flag()` is a
 content flag's hook, and the content check refuses a derived flag there (AD-16); a typed
 belonging effect names the derived flags its handler changes in `derived_flags_changed()`
 instead (Story 8.2), which the check wants to be derived flags. An effect applied by
 `take_option` leaves no result, so its layer simply follows the facts on the next view.
-Known limits until Story 8.6 makes the room compare states: the state before and after
-isn't compared, so an effect on a flag that changes nothing (already set, or outranked by
-another flag) still shows the `changed` text; and when one layer changes twice in a
-month, both results show its latest state.
 """
 
 from pydantic import BaseModel
@@ -91,19 +95,55 @@ def layer_flags(library: LibraryVersion, layer: str) -> frozenset[str]:
     )
 
 
-def changed_layers(entry: ResultEntry, library: LibraryVersion, effects: EffectTable) -> set[str]:
-    """The layers a result changed: those with a flag one of its lines' effects changed,
-    a content flag (`changed_flag()`) or a derived one (`derived_flags_changed()`)."""
-    changed: set[str] = set()
+def named_layers(entry: ResultEntry, library: LibraryVersion, effects: EffectTable) -> set[str]:
+    """The layers a result's effects name: those with a flag one of its lines' effects
+    changes, a content flag (`changed_flag()`) or a derived one (`derived_flags_changed()`)."""
+    named: set[str] = set()
     for line in entry.lines:
         params = line_params(entry, line, library, effects)
         if params is None:
             continue
         flag = params.changed_flag()
         if flag is not None:
-            changed.add(flag)
-        changed |= params.derived_flags_changed()
-    return {layer for layer in library.lists.room_layers if layer_flags(library, layer) & changed}
+            named.add(flag)
+        named |= params.derived_flags_changed()
+    return {layer for layer in library.lists.room_layers if layer_flags(library, layer) & named}
+
+
+def flags_after(entries: list[ResultEntry], index: int, now: frozenset[str]) -> frozenset[str]:
+    """The flags after entry `index`: the next entry's `flags_before` that was recorded,
+    else the flags `now`."""
+    for later in entries[index + 1 :]:
+        if later.flags_before is not None:
+            return frozenset(later.flags_before)
+    return now
+
+
+def changed_states(
+    entries: list[ResultEntry],
+    index: int,
+    library: LibraryVersion,
+    effects: EffectTable,
+    now: frozenset[str],
+) -> list[RoomState]:
+    """The states entry `index` put its changed layers in, in layer order: each layer its
+    effects name whose state after the result differs from its state before (any it names
+    when the entry has no `flags_before`)."""
+    entry = entries[index]
+    named = named_layers(entry, library, effects)
+    if not named:
+        return []
+    after = current_states(library, flags_after(entries, index, now))
+    if entry.flags_before is None:
+        return [state for state in after if state.layer in named]
+    before = {
+        state.layer: state for state in current_states(library, frozenset(entry.flags_before))
+    }
+    return [
+        state
+        for state in after
+        if state.layer in named and before[state.layer].state != state.state
+    ]
 
 
 def build_room(vctx: ViewContext) -> RoomPart | None:
@@ -112,13 +152,14 @@ def build_room(vctx: ViewContext) -> RoomPart | None:
     library = vctx.content if vctx.content is not None else vctx.start_content
     if library is None:
         return None
-    states = current_states(library, event_flags_set(vctx.facts))
+    now = event_flags_set(vctx.facts)
+    states = current_states(library, now)
     alt = " ".join(state.text for state in states)
     results = []
     if vctx.state is not None and vctx.content is not None:
-        for entry in section(vctx.state, ResultsSection).entries:
-            changed = changed_layers(entry, library, vctx.effects)
-            entered = [state for state in states if state.layer in changed]
+        entries = section(vctx.state, ResultsSection).entries
+        for index, entry in enumerate(entries):
+            entered = changed_states(entries, index, library, vctx.effects, now)
             if entered:
                 outcomes = [OutcomeView(direction="same", text=state.changed) for state in entered]
             else:
