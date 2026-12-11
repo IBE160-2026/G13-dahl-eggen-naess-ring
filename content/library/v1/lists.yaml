@@ -24,6 +24,10 @@ flags:
   # The phone in the room (Story 8.1): set by events in Stories 8.6-8.10.
   - {name: phone_cracked, derived: false}
   - {name: phone_used, derived: false}
+  # Story 8.8: the year-3 boomerang pairs' flags. A day at the amusement park planned
+  # with Amir (E-280, until E-281), a paid chores deal with mum running (E-287, until E-288).
+  - {name: amusement_park_planned, derived: false}
+  - {name: chores_deal_running, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

@@ -1,0 +1,36 @@
+# Year 3 (age 17), Story 8.8. A draft the group may polish (NFR-8).
+id: E-286
+version: 1
+type: regular
+title: Frivillig på festival
+text: >-
+  Ida skal jobbe som frivillig på en festival i byen. Festivalen tar frivillige fra
+  16 år, og de frivillige jobber noen vakter og kommer gratis inn resten av tiden.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+sender:
+  id: ida
+  text: Jeg skal være frivillig på festivalen og kommer inn gratis. Bli med?
+teaching_point: Noen ganger kan du bytte litt av tiden din mot noe du ellers måtte betale for.
+lk20: [SAK01-01]
+source:
+  - param: price_festival_day
+options:
+  - text: Kjøpe dagspass og bare være publikum
+    effects:
+      - {kind: money, amount: -1500, card_payable: true}
+    stress: -1
+    social: 7
+    result: Du kjøpte dagspass til festivalen.
+    marker: Dagspass
+  - text: Melde deg som frivillig sammen med Ida
+    stress: 2
+    social: 5
+    result: Du jobbet som frivillig og kom gratis inn.
+    marker: Frivillig
+    tip: Mange festivaler gir gratis inngang til frivillige som tar noen vakter.
+  - text: Bli hjemme denne gangen
+    stress: -2
+    social: -1
+    result: Du ble hjemme denne gangen.
+    marker: Hjemme

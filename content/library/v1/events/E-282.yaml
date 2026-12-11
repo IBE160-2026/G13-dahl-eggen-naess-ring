@@ -1,0 +1,37 @@
+# Year 3 (age 17), Story 8.8: a common ticket scam. Paying loses the money and no ticket
+# comes; the result says only what happened. The payment goes by mobile payment to a
+# stranger, so not on the card (no `card_payable`), and it is the one paid option that
+# buys no wellbeing, on purpose. A draft the group may polish (NFR-8).
+id: E-282
+version: 1
+type: regular
+title: Billig billett på nett
+text: >-
+  En konsert du har lyst på, er utsolgt. På en kjøp-og-salg-side selger en profil du
+  ikke kjenner, en billett til vanlig pris, mens andre tar mye mer. Du må betale før du
+  får billetten.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+teaching_point: Betaler du en du ikke kjenner på forhånd, har du ingen garanti for å få noe tilbake.
+lk20: [SAK01-01]
+source:
+  - param: price_arena_concert
+options:
+  - text: Betale selgeren på forhånd
+    effects:
+      - {kind: money, amount: -750}
+    stress: 4
+    social: -1
+    result: Du betalte, men billetten kom aldri.
+    marker: Ingen billett
+    tip: Kjøp brukte billetter der du får pengene tilbake hvis billetten ikke kommer.
+  - text: Spørre Emma om hun vet noe om selgeren
+    stress: -1
+    social: 2
+    result: Emma hadde aldri hørt om selgeren, og du lot være å kjøpe.
+    marker: Spurte Emma
+  - text: Melde fra om profilen til nettsiden
+    stress: -2
+    social: -1
+    result: Du meldte fra om profilen.
+    marker: Meldt fra

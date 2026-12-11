@@ -1,0 +1,65 @@
+# Year 3 (age 17), Story 8.8: the follow-up of the pair `amusement_park` (after E-280).
+# E-280 makes it taken in months 31 or 34 (July or October); its age ends at 17y11m, so a
+# push-out into January drops it, which is fine: nothing else reads the flag. A draft the
+# group may polish (NFR-8).
+id: E-281
+version: 1
+type: regular
+title: Dagen i fornøyelsesparken
+text: >-
+  Dagen dere satte av, er her. Billetten er billigere hvis du kjøper den på nett før
+  dere drar, og dyrere i luka ved inngangen.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 17y6m, to: 17y11m}
+requires_flags: [amusement_park_planned]
+sender:
+  id: amir
+  text: I dag er dagen! Har du kjøpt billett?
+boomerang:
+  pair: amusement_park
+  role: follow_up
+teaching_point: Samme billett kan koste forskjellig, alt etter når og hvor du kjøper den.
+lk20: [SAK01-01]
+source:
+  - param: price_amusement_park_online
+  - param: price_amusement_park_gate
+options:
+  - text: Kjøpe billetten på nett før dere drar
+    effects:
+      - {kind: money, amount: -409, card_payable: true}
+      - kind: flag_clear
+        flag: amusement_park_planned
+        text: Dagen i fornøyelsesparken er brukt.
+    stress: -2
+    social: 6
+    result: Du kjøpte billetten på nett og hadde en fin dag.
+    marker: Berg-og-dal!
+    tip: Billetter på nett er ofte billigere enn i luka, særlig når du kjøper tidlig.
+  - text: Kjøpe billetten i luka når dere kommer fram
+    effects:
+      - {kind: money, amount: -619, card_payable: true}
+      - kind: flag_clear
+        flag: amusement_park_planned
+        text: Dagen i fornøyelsesparken er brukt.
+    stress: 1
+    social: 6
+    result: Du kjøpte billetten i luka og hadde en fin dag.
+    marker: Kjøpt i luka
+  - text: Foreslå en gratis spillkveld hjemme i stedet
+    effects:
+      - kind: flag_clear
+        flag: amusement_park_planned
+        text: Dere hadde spillkveld i stedet for fornøyelsesparken.
+    stress: -1
+    social: 3
+    result: Du og Amir hadde spillkveld hjemme i stedet.
+    marker: Spillkveld
+  - text: Si at du heller vil spare pengene
+    effects:
+      - kind: flag_clear
+        flag: amusement_park_planned
+        text: Du ble ikke med i fornøyelsesparken.
+    stress: -2
+    social: -2
+    result: Du sparte pengene og ble hjemme.
+    marker: Sparte

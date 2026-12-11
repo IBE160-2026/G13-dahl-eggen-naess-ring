@@ -2475,6 +2475,12 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **Then** the tip is general, pre-written, ignorable, has no game effect and is never personal advice (FR-19)
 **And** all text is plain Norwegian a 15-year-old understands, options read as actions, nothing scolds, and there is no tobacco or alcohol (NFR-8); each event is approved by PR review
 
+**As built (2026-12-11, spec 8.8):** drafts for the group's approval.
+- **Events:** 11 regular events, E-280-E-290. Each has at least two free options, and every option a wellbeing effect. Six are flag-free, cover the year and aren't follow-ups (E-282-E-287), so `events at age 17` goes from 9 to 15. E-289 (the tax return, `has_job`, month 28 only, MAT05-04) and E-290 (lending the moped, `owns_moped`) need a derived flag. Tips sit on four options.
+- **Pairs:** `amusement_park` (E-280, 17y0m-17y3m, delay 4-6, so E-281 comes in month 31 or 34, July or October) and `chores_deal` (E-287, delay 4-5, so E-288 comes in month 31, 34, 37 or 40). Neither follow-up takes month 28, which E-289 needs. Both openers set their flag from the option the seeded reference runs take, and every option of each follow-up clears it.
+- **Figures** in config v1 and test-v1, with source and date (AD-7): `price_graphing_calculator` (NOK 1,500, partly sourced), `price_amusement_park_online` (409, partly sourced: the lowest of dynamic prices), `price_amusement_park_gate` (619, sourced) and `pay_chores_deal` (NOK 500, an assumption for the content lead, #249).
+- **Left out:** crisis events (Story 7.7 wasn't merged; they are 8.10's), car events (the car licence comes in month 37) and new invitations (13 at 17 already).
+
 ### Story 8.9: Play the events of year 4 (age 18)
 
 **Tier:** Core; events beyond the minimum of 40 can be cut, invitations can be cut to their minimum, and tips are Extension (FR-19)

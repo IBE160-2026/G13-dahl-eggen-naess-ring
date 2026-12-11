@@ -507,6 +507,15 @@ family_loan_months:
   seen: 2026-12-11
   status: tuning
 
+# Story 8.8: what mum pays for a few weekends' chores she asked for (E-288), paid once;
+# no job, so not a wage the tax or the job view reads.
+pay_chores_deal:
+  value: 500
+  rule_set_row: "None: amount cited for event E-288, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead (#249 left the price policy open): no Norwegian survey of what 16-17-year-olds are paid for chores at home was found (searched 2026-12-11); NOK 500 for a few weekends' work"
+  seen: 2026-12-11
+  status: assumption
+
 # --- consumer loan (rule 4, FR-25, Story 7.3) -----------------------------------------
 # From 18, with a steady wage, the player can take one consumer loan at a time: an annuity
 # at the rate below, over one of the terms, from the smallest amount up to the cap (the
@@ -586,6 +595,14 @@ price_canteen_lunch:
   source: "Bjertnes vgs (Akershus fylkeskommune), canteen price list «oppdatert januar 2026»: baguette NOK 49, three days a week = 49 × 3 × 52 / 12"
   seen: 2026-11-29
   status: sourced
+
+# Story 8.8: a new graphing calculator for maths at upper secondary school (E-284).
+price_graphing_calculator:
+  value: 1500
+  rule_set_row: "None: price cited for event E-284, not yet a row in the Rule Set table"
+  source: "finn.no, ads for graphing calculators (read 2026-12-11) giving a new one's price as NOK 1,450-1,539; rounded to NOK 1,500"
+  seen: 2026-12-11
+  status: partly_sourced
 
 price_phone_screen:
   value: 2500
@@ -715,6 +732,21 @@ price_cabin_trip:
   rule_set_row: Activity prices
   source: "Activity catalogue v1, a-hyttetur: DNT Oslo og Omegn, «Priser 2026, betjente hytter», dormitory NOK 445 a night for members, half for members 13-25, two nights = 2 × 222.50 = 445"
   seen: 2026-11-29
+  status: sourced
+
+# Story 8.8: a day ticket to an amusement park (E-281), bought online ahead or at the gate.
+price_amusement_park_online:
+  value: 409
+  rule_set_row: "None: price cited for event E-281, not yet a row in the Rule Set table"
+  source: "tusenfryd.no, day ticket 2026 bought online from NOK 409 (dynamic prices, the lowest shown)"
+  seen: 2026-12-11
+  status: partly_sourced
+
+price_amusement_park_gate:
+  value: 619
+  rule_set_row: "None: price cited for event E-281, not yet a row in the Rule Set table"
+  source: "tusenfryd.no, day ticket 2026 bought at the gate NOK 619"
+  seen: 2026-12-11
   status: sourced
 
 # --- prices the pengegave's purchases cite (FR-11, Story 2.3) ------------------------

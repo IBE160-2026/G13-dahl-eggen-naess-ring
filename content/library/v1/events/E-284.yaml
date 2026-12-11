@@ -1,0 +1,33 @@
+# Year 3 (age 17), Story 8.8 (`price_graphing_calculator`). A draft the group may polish
+# (NFR-8).
+id: E-284
+version: 1
+type: regular
+title: Ny kalkulator til matte
+text: >-
+  Mattelæreren sier at dere skal bruke grafisk kalkulator i timene og på prøver. En ny
+  koster mye, men det finnes også et gratis program til PC-en som gjør det samme.
+mechanisms: [everyday_spending]
+age: {from: 17y0m, to: 17y11m}
+teaching_point: Før du kjøper noe nytt, lønner det seg å sjekke om det finnes en gratis løsning.
+lk20: [SAK01-01]
+source:
+  - param: price_graphing_calculator
+options:
+  - text: Kjøpe en ny kalkulator
+    effects:
+      - {kind: money, amount: -1500, card_payable: true}
+    stress: -3
+    social: 1
+    result: Du kjøpte en ny kalkulator.
+    marker: Ny kalkulator
+  - text: Laste ned det gratis programmet til PC-en
+    stress: 1
+    social: -1
+    result: Du bruker det gratis programmet.
+    marker: Gratis program
+  - text: Låne en gammel kalkulator av en venn
+    stress: 2
+    social: 2
+    result: Du lånte en kalkulator av en venn.
+    marker: Lånt

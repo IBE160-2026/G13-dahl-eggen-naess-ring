@@ -1,0 +1,37 @@
+# Year 3 (age 17), Story 8.8: the opener of the pair `amusement_park` (E-281 follows
+# 4-6 months later). Its age keeps it to months 25 and 28, and the delay from 4 makes the
+# follow-up taken only in months 31 or 34 (July or October), while the park is open and
+# never in month 28, which E-289 needs. A draft the group may polish (NFR-8).
+id: E-280
+version: 1
+type: regular
+title: Fornøyelsespark med Amir
+text: >-
+  Amir vil at dere skal ta en dag i fornøyelsesparken. Han foreslår at dere bestemmer
+  datoen allerede nå, så har dere god tid til å spare til billetten.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 17y0m, to: 17y3m}
+sender:
+  id: amir
+  text: Skal vi ta en dag i fornøyelsesparken? Vi kan bestemme datoen nå!
+boomerang:
+  pair: amusement_park
+  role: opener
+  delay: {min: 4, max: 6}
+teaching_point: Når du vet om et kjøp i god tid, kan du spare til det og lete etter den billigste billetten.
+lk20: [SAK01-01]
+options:
+  - text: Si ja og sette av datoen
+    effects:
+      - kind: flag_set
+        flag: amusement_park_planned
+        text: Du og Amir skal i fornøyelsesparken.
+    stress: 1
+    social: 4
+    result: Du og Amir har satt av datoen.
+    marker: Avtale!
+  - text: Si nei og heller ta en tur i nærheten sammen
+    stress: -1
+    social: 1
+    result: Du og Amir tar en tur i nærheten i stedet.
+    marker: Gåtur
