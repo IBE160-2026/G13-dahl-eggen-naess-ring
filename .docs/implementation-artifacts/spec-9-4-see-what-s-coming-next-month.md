@@ -202,3 +202,10 @@ Status: done
 - The spending note follows `has_job`, so it is missed for a summer job or one-off shifts alone (in deferred-work).
 - The UI was not seen in a browser; the row uses the existing closed-row styles.
 
+
+**After merging main (Story 7.4, 2026-12-11):** `Bank.tsx` now has 7.4's `FamilyLoanPanel` after `CardPanel`. «Hva kommer neste måned» sits after both credit panels, which keeps credit together and still puts the panel after the card panel. Bank.tsx's comment and EXPERIENCE say so.
+- The spine conflict was resolved by keeping both sides.
+- `kernel_order.txt`, `openapi.json`, `schema.d.ts` and the view fixtures were regenerated, and nothing changed.
+- 7.4's family-loan instalments aren't listed yet. They are part of the deferred credit providers.
+- Verification after the merge passed: the pytest set plus `test_seeded_runs` (1 554 passed), ruff, lint-imports, content check and the frontend checks (973 passed).
+- The matrix's «Mobilabonnement −249 kr (v1 figures)» is a typo in the frozen block. v1's `cost_mobile` is 299 kr, and the tests read it from config.
