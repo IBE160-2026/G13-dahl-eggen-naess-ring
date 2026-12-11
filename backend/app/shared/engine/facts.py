@@ -100,6 +100,10 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # deduction is limited to it. Provided by `work` (Story 6.5): the tax charged in
         # the open month's game year so far, the year's tax once December's step has run.
         "tax_this_year": FactDeclaration("tax_this_year", "int", 0),
+        # How many card bills in a row missed their minimum while an overdue amount is
+        # still owed, else 0 (rule 5, rule 8's missed-minimum trigger), provided by
+        # `credit` (Story 7.1).
+        "card_minimum_missed_months": FactDeclaration("card_minimum_missed_months", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

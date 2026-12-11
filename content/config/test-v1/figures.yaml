@@ -345,6 +345,47 @@ personfradrag:
   seen: 2026-12-10
   status: sourced
 
+# --- the credit card (rule 5, FR-26, Story 7.1) --------------------------------------
+# The limit is copied onto the card when it is taken, so it stays fixed for the
+# playthrough. Each bill not paid in full charges balance × rate / 12 first; the minimum is
+# the larger of the share and the floor, or the whole balance after interest if smaller. A
+# fixed payment is set in steps.
+
+card_limit:
+  value: 10000
+  rule_set_row: First card limit
+  source: "Game design, PRD FR-26: NOK 5,000-10,000, default NOK 10,000"
+  seen: 2026-12-11
+  status: tuning
+
+card_interest_rate:
+  value: "0.226"
+  rule_set_row: Credit card interest (when interest is paid)
+  source: "SSB table 12844, households, 2026 Q2"
+  seen: 2026-12-11
+  status: sourced
+
+card_minimum_rate:
+  value: "0.035"
+  rule_set_row: "None: Rule Set rule 5, the card's minimum payment"
+  source: "Rule Set rule 5: the larger of 3.5 % of the balance before the month's interest and NOK 300"
+  seen: 2026-12-11
+  status: settled
+
+card_minimum_floor:
+  value: 300
+  rule_set_row: "None: Rule Set rule 5, the card's minimum payment"
+  source: "Rule Set rule 5: the larger of 3.5 % of the balance before the month's interest and NOK 300"
+  seen: 2026-12-11
+  status: settled
+
+card_fixed_step:
+  value: 100
+  rule_set_row: "None: Rule Set rule 5, the fixed card payment"
+  source: "Rule Set rule 5 and PRD FR-26: a fixed amount is set in steps of NOK 100"
+  seen: 2026-12-11
+  status: settled
+
 income_tax_rate:
   value: "0.22"
   rule_set_row: Tax 2026

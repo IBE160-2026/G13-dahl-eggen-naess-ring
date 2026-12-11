@@ -49,6 +49,14 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "job_held": "turn",
         # Quitting with no job held (409).
         "no_job": "turn",
+        # Story 7.1 (rule 5, rule 6, FR-26): a second card in the playthrough (409), a card
+        # without a steady wage (409), a card action with no card (409), and a fixed card
+        # payment that isn't in the config's steps (an amount refusal shown at the field,
+        # 422).
+        "card_held": "turn",
+        "no_steady_wage": "turn",
+        "no_card": "turn",
+        "amount_not_in_steps": "input",
     }
 )
 

@@ -1,0 +1,6 @@
+# The label of the minimum-only cost of a full limit (FR-19, NFR-4); the months and kroner are view fields. (Story 7.1.) A draft the group may polish.
+id: T-491
+version: 1
+kind: credit
+key: cost.full_limit
+text: "Bruker du hele grensen og bare betaler det minste hver måned"

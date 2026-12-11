@@ -1,0 +1,6 @@
+# The card panel's row: the yearly rate. (Story 7.1.) A draft the group may polish.
+id: T-494
+version: 1
+kind: credit
+key: row.rate
+text: "Rente per år"

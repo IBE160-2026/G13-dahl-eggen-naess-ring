@@ -437,6 +437,14 @@ class ConfigFigures(ContentModel):
     minstefradrag_rate: Figure[Rate]
     minstefradrag_max: Figure[int]
     personfradrag: Figure[int]
+    # The credit card (rule 5, FR-26, Story 7.1): the limit, fixed for the playthrough
+    # (NOK 5,000-10,000), the yearly rate, the minimum's share of the balance and its
+    # floor, and the fixed payment's step.
+    card_limit: Figure[int]
+    card_interest_rate: Figure[Rate]
+    card_minimum_rate: Figure[Rate]
+    card_minimum_floor: Figure[int]
+    card_fixed_step: Figure[int]
     income_tax_rate: Figure[Rate]
     trinnskatt_threshold: Figure[int]
     trinnskatt_rate: Figure[Rate]
@@ -506,6 +514,7 @@ class ConfigFigures(ContentModel):
             raise ValueError("unexpected_expenses_per_year must be 0-11")
         self._work_ok()
         self._tax_ok()
+        self._card_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -588,6 +597,19 @@ class ConfigFigures(ContentModel):
         ):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
+
+    def _card_ok(self) -> None:
+        """Story 7.1: the card's limit is NOK 5,000-10,000 (FR-26), its rates are shares
+        from 0 up to 1, and the minimum's floor and the fixed payment's step are 1 or more
+        (rule 5)."""
+        if not 5000 <= self.card_limit.value <= 10000:
+            raise ValueError("card_limit must be 5000-10000 (FR-26)")
+        for name in ("card_interest_rate", "card_minimum_rate"):
+            if not 0 <= getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be a share from 0 up to 1")
+        for name in ("card_minimum_floor", "card_fixed_step"):
+            if getattr(self, name).value < 1:
+                raise ValueError(f"{name} must be 1 or more")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1517,6 +1539,7 @@ TextKind = Literal[
     "explain",
     "work",
     "ending",
+    "credit",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -1547,6 +1570,33 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_earned",
     "interest_earned_bsu",
     "interest_charged",
+    # Story 7.1: the card bill and an extra card payment, a move onto the card.
+    "to_card",
+)
+# The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
+# the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
+# card row's limit word, the panel's rows, the three payment choices with their meanings,
+# the overdue mark, the note that a change applies from the next bill, and the locked
+# reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+CREDIT_TEXT_KEYS: tuple[str, ...] = (
+    "teaching",
+    "cost.full_limit",
+    "account.limit",
+    "row.used",
+    "row.rate",
+    "row.interest",
+    "row.minimum_cost",
+    "mode.full",
+    "mode.full_meaning",
+    "mode.minimum",
+    "mode.minimum_meaning",
+    "mode.fixed",
+    "mode.fixed_meaning",
+    "overdue",
+    "applies",
+    "locked.no_steady_wage",
+    "locked.no_balance",
+    "locked.no_money",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
@@ -1815,6 +1865,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # adds the year end's tax line and the month summary's tax row (`WORK_TAX_PLACEHOLDERS`),
     # Story 6.4 the summer job's cap lines (`WORK_SUMMER_PLACEHOLDERS`).
     "work": (*WORK_TEXT_KEYS, *WORK_TAX_PLACEHOLDERS, *WORK_SUMMER_PLACEHOLDERS),
+    # The card panel and the card offer (Story 7.1).
+    "credit": CREDIT_TEXT_KEYS,
     # Surface 25, the ending (Story 4.4): one heading per ending, the leads (a loss's by
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
@@ -1854,6 +1906,8 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
     # lines their hours (Story 6.4), each key's own set below.
     "work": frozenset().union(*WORK_TAX_PLACEHOLDERS.values(), *WORK_SUMMER_PLACEHOLDERS.values()),
+    # The card's figures are view fields beside the texts (AD-13, Story 7.1).
+    "credit": frozenset(),
     # The goal's target (`fact.target`) and the trivselsmål (`fact.threshold`); every
     # measured figure is a view field beside the text (AD-13). Story 4.5's lines name the
     # compared option and fill the engine's amount and wellbeing points (each key's own

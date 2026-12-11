@@ -102,13 +102,15 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "(ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: "
             "there is no BSU to withdraw; `cost_not_running`: no running everyday cost has "
             "that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job "
-            "is already held; `no_job`: there is no job to quit.",
+            "is already held; `no_job`: there is no job to quit; `card_held`: a card was "
+            "already taken; `no_steady_wage`: no wage in each of the last three months; "
+            "`no_card`: there is no card.",
         },
         422: {
             "model": error_type,
             "description": "`invalid_input` (state null), `request_id_reused`, `invalid_option`, "
             "or a money action's amount: `amount_not_whole`, `amount_not_positive`, "
-            "`amount_out_of_range`, `bsu_cap_used`.",
+            "`amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`.",
         },
         500: {
             "model": error_type,

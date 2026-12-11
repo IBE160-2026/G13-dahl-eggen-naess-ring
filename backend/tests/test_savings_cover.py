@@ -71,13 +71,14 @@ def _invariant(state: BaseModel) -> None:
     assert book.current.amount >= 0 or book.savings.amount == 0, (
         f"month {book.month}: current {book.current.amount} with savings {book.savings.amount}"
     )
-    for balance in (book.current, book.savings, book.bsu):
+    for balance in (book.current, book.savings, book.bsu, book.card):
         assert sum(balance.parts.values()) == max(balance.amount, 0)
     assert cause_link_errors(state) == []
     net = sum(_net(closed.totals) for closed in book.closed)
     if not book.closed or book.closed[-1].month != book.month:
         net += _net(book.totals)
-    assert book.current.amount + book.savings.amount + book.bsu.amount == net
+    # Story 7.1: the card is owed, so it counts against the balances (AD-9's identity).
+    assert book.current.amount + book.savings.amount + book.bsu.amount - book.card.amount == net
 
 
 def _replay(scenario: SeedScenario) -> tuple[BaseModel | None, Any, int]:
@@ -224,3 +225,66 @@ def test_an_option_is_paid_from_savings_on_the_real_kernel() -> None:
     ]
     outcomes = [outcome.text for outcome in shown.results[-1].outcomes]
     assert f"Spar: 10{NBSP}000{NBSP}kr → 7{NBSP}500{NBSP}kr" in outcomes
+
+
+def _act(state: BaseModel, shown: Any, action: dict[str, Any], seed: int) -> BaseModel:
+    """`action` validated as a game request from `shown`, applied, stored and loaded."""
+    adapter: TypeAdapter[Any] = TypeAdapter(KERNEL.game_request_type)
+    body = adapter.validate_json(
+        json.dumps(
+            {
+                "request_id": str(uuid.uuid4()),
+                "playthrough_id": str(shown.playthrough_id),
+                "month": shown.calendar.month,
+                "action": action,
+            }
+        )
+    )
+    state = apply(state, body.action, _content(), seed, KERNEL)
+    state = load_state(KERNEL, state.model_dump(mode="json"))
+    _invariant(state)
+    return state
+
+
+def test_nesten_18_takes_the_card_at_18_and_pays_its_bills() -> None:
+    """Story 7.1 (NFR-6): «nesten-18» stops in month 36 with a steady wage and no card. One
+    continue opens month 37, where the bank offers the card unlocked (v1's item, «Ta
+    kortet»); the card is taken paying the minimum, an extra payment can't be made with
+    nothing owed, and the next months' debt steps run with the totals holding."""
+    (scenario,) = [s for s in KERNEL.seed_scenarios if s.name == "nesten-18"]
+    state, shown, _ = _replay(scenario)
+    assert state is not None and shown.calendar.month == 36
+    assert shown.credit.offer is None and shown.credit.card is None
+    content = _content()
+    library = seed_library(scenario, content)
+    versions = (library, content.libraries[library].manifest.config)
+
+    def look(state: BaseModel) -> Any:
+        return view(state, content, KERNEL, nickname="Emil", start_versions=versions)
+
+    def onward(state: BaseModel) -> BaseModel:
+        shown = look(state)
+        if shown.pending == "event":
+            free = [o.option for o in shown.event.options if not o.locked]
+            state = _act(state, shown, {"type": "event_choice", "option": free[0]}, scenario.seed)
+            shown = look(state)
+        action = {"type": "continue", "plan_version": shown.plan_version}
+        return _act(state, shown, action, scenario.seed)
+
+    state = onward(state)
+    shown = look(state)
+    assert shown.calendar.month == 37
+    offer = shown.credit.offer
+    assert offer is not None and offer.locked_reason is None
+    assert offer.action_label == "Ta kortet"
+    assert offer.cost_text == f"51 måneder, 5{NBSP}508{NBSP}kr i renter"
+    state = _act(state, shown, {"type": "take_card", "payment": {"mode": "minimum"}}, scenario.seed)
+    shown = look(state)
+    card = shown.credit.card
+    assert card is not None and card.balance == 0
+    assert card.extra.locked_reason == "Du skylder ingenting på kortet."
+    for _ in range(3):
+        state = onward(state)
+    assert look(state).calendar.month == 40
+    # Nothing was bought on the card (card use is Story 7.2), so no bill was due.
+    assert section(state, LedgerSection).card.amount == 0

@@ -1,0 +1,6 @@
+# The overdue mark on the card panel (UX-DR24). (Story 7.1.) A draft the group may polish.
+id: T-503
+version: 1
+kind: credit
+key: overdue
+text: "Ikke betalt"

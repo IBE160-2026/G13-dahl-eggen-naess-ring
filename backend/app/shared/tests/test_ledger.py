@@ -745,7 +745,7 @@ def test_the_row_current_still_raises_above_the_current_account() -> None:
 
 def test_an_unknown_payment_row_is_a_ledger_error() -> None:
     with pytest.raises(LedgerError, match="isn't a payment row"):
-        ledger.pay(_with_money(100), 5, cause=MOBILE, flow_class="out", part="costs", row="card")  # type: ignore[arg-type]
+        ledger.pay(_with_money(100), 5, cause=MOBILE, flow_class="out", part="costs", row="debt")  # type: ignore[arg-type]
 
 
 def test_income_into_a_negative_balance_fills_the_deficit_first() -> None:
@@ -1028,3 +1028,79 @@ def test_charged_interest_is_kept_per_choice_beside_its_money() -> None:
     ]
     # Interest earned is no debt cost.
     assert LedgerSection().choice_interest == {}
+
+
+# --- the card (Story 7.1) -----------------------------------------------------------------
+
+CARD_INTEREST = system_cause("card_interest")
+CARD_BILL = system_cause("card_bill")
+
+
+def _owing(state: Any, amount: int) -> Any:
+    """The state with the card owing `amount`, held by card interest."""
+    book = section(state, LedgerSection)
+    card = ledger.Balance(amount=amount, parts={CARD_INTEREST: amount})
+    return with_section(state, book.model_copy(update={"card": card}))
+
+
+def test_card_interest_adds_to_the_debt_under_its_cause() -> None:
+    state = ledger.charge_interest(
+        _owing(_with_money(100), 3200), 60, debt="card", cause=CARD_INTEREST
+    )
+    book = section(state, LedgerSection)
+    assert book.card.amount == 3260
+    assert book.current.amount == 100
+    entry = book.entries[-1]
+    assert (entry.flow_class, entry.part, entry.source, entry.target) == (
+        "interest",
+        "charged",
+        None,
+        "card",
+    )
+    assert entry.shares == {CARD_INTEREST: 60}
+    assert cause_link_errors(state) == []
+    with pytest.raises(LedgerError):
+        ledger.charge_interest(_with_money(100), 5, debt="card", cause=CARD_INTEREST)
+
+
+def test_a_card_payment_moves_money_from_current_to_the_card() -> None:
+    state = ledger.pay(
+        _owing(_with_money(500), 3200),
+        300,
+        cause=CARD_BILL,
+        flow_class="internal",
+        part="transfer",
+        row="card",
+    )
+    book = section(state, LedgerSection)
+    assert (book.current.amount, book.card.amount) == (200, 2900)
+    entry = book.entries[-1]
+    assert (entry.source, entry.target) == ("current", "card")
+    # Never more than the card owes, never more than the accounts hold, and only a transfer.
+    with pytest.raises(LedgerError):
+        ledger.pay(
+            _owing(_with_money(5000), 100),
+            200,
+            cause=CARD_BILL,
+            flow_class="internal",
+            part="transfer",
+            row="card",
+        )
+    with pytest.raises(LedgerError):
+        ledger.pay(
+            _owing(_with_money(100), 3200),
+            300,
+            cause=CARD_BILL,
+            flow_class="internal",
+            part="transfer",
+            row="card",
+        )
+    with pytest.raises(LedgerError):
+        ledger.pay(
+            _owing(_with_money(500), 3200),
+            300,
+            cause=CARD_BILL,
+            flow_class="out",
+            part="costs",
+            row="card",
+        )
