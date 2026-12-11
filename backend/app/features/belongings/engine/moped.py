@@ -1,5 +1,5 @@
 """The moped (FR-29, FR-23, FR-48, NFR-7, rule 14, worked example 19; AD-6, AD-9, AD-16,
-AD-21; Story 8.3): buying, owning and selling one. Pure.
+AD-21; Stories 8.3 and 8.4): buying, getting as a gift, owning and selling one. Pure.
 
 **Buying.** Rule 14 has two prices (new and used), and an FR-18 row has one, so the moped
 is bought with the slice's own action `buy_moped{model}`, not `phone`'s `take_option`
@@ -40,6 +40,20 @@ room's moped layer, the moped expenses and the item's `held_flag` read the one f
 Resale value = `max(round(start × (1 − rate × months / 12)), round(start × floor))`, months
 = this month − the month got, exact `Fraction` and rule 2's rounding. The player's monthly
 insurance is `round(year / 12)`, less `round(insurance × share)` while the parents pay part.
+
+**The gift (Story 8.4, FR-29, FR-55).** The selection step draws the family's offer M-081
+(a drawn offer of kind `gift_moped`, `phone`'s drawn proposer proposes it); this slice has
+no proposer and no draw of its own for it. `gift_offer` finds it among the kernel section
+`messages`' arrivals. `gift_state` decides the gift card's status, in this order: `taken`
+once a gift record exists (option 2 on `moped`; at most once, also after a sale), `expired`
+when the open month isn't the month it arrived, `blocked` while a moped is owned or the
+item's condition (the licence) isn't met, else `available`. `take_gift_moped{}` refuses
+`wrong_step` during the setup, then `invalid_option` unless the gift is `available`. Then it
+records a choice of kind `option` on `moped` with option 2, moves no money and makes no
+ledger call, and stores a used moped with the used price as its start value (rule 14), so
+every rule above applies to it: its insurance and fuel from the next month under the gift
+choice's cause, its resale value, the sale, the parents' share (drawn now if it hasn't
+been) and `owns_moped`.
 """
 
 from collections.abc import Mapping
@@ -52,10 +66,12 @@ from pydantic import BaseModel
 from app.features.belongings.engine.section import BelongingsSection, MopedModel, OwnedMoped
 from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.choices import record_choice
+from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
+    GIFT_MOPED,
     MOPED_OPTION,
     ConfigVersion,
+    DrawnOfferArrival,
     LibraryVersion,
     LifeGoal,
     OpenOption,
@@ -66,19 +82,21 @@ from app.shared.engine.draws import moped_insurance_share_key
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.rounding import round_half_up
+from app.shared.engine.selection import ArrivedMessage, MessagesSection
 from app.shared.engine.state import GameCore, section, with_section
 from app.shared.engine.unlocks import has_closed, has_opened, require_open, row_for
 
 OWNS_MOPED = "owns_moped"
 # Used first, then new: the order of the bank's rows.
 MOPED_MODELS: tuple[MopedModel, ...] = ("used", "new")
-# The buy and the sale's option index in their choice records.
-BUY_OPTION, SELL_OPTION = 0, 1
+# The buy, the sale and the gift's option index in their choice records (Story 8.4: 2).
+BUY_OPTION, SELL_OPTION, GIFT_OPTION = 0, 1, 2
 MONTHS_PER_YEAR = 12
 # The parents' insurance share is drawn among this many outcomes (rule 14).
 SHARE_OUTCOMES = 10_000
 
 OfferStatus = Literal["locked", "available", "missing_money", "blocked", "taken", "expired"]
+GiftStatus = Literal["available", "taken", "expired", "blocked"]
 
 
 class BuyMopedAction(ActionModel):
@@ -94,6 +112,13 @@ class SellMopedAction(ActionModel):
     type: Literal["sell_moped"]
 
 
+class TakeGiftMopedAction(ActionModel):
+    """Take the used moped the family offers as a gift, in the month the offer came (FR-29,
+    Story 8.4)."""
+
+    type: Literal["take_gift_moped"]
+
+
 @dataclass(frozen=True, slots=True)
 class OfferState:
     """A model's status for a player in a month, with what its row shows."""
@@ -104,6 +129,18 @@ class OfferState:
     # The kroner it lacks while `missing_money`, else 0.
     missing: int = 0
     # The unmet condition's line while `blocked`.
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GiftState:
+    """The gift card's status for a player in a month (Story 8.4)."""
+
+    status: GiftStatus
+    # The game month the offer arrived in.
+    month: int
+    # The item's unmet condition's line while `blocked` by it; None while `blocked` by a
+    # moped owned, and for every other status.
     reason: str | None = None
 
 
@@ -217,6 +254,59 @@ def can_act(state: BaseModel, facts: Mapping[str, object]) -> bool:
     return section(state, GameCore).status == "active" and bool(facts.get("gift_done"))
 
 
+def _parents_pay[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tuple[S, bool]:
+    """Whether the parents pay part of the moped insurance: the stored result, or at the
+    first moped a draw among 10 000 outcomes, yes below `chance × 10 000` (rule 14)."""
+    stored = belongings(state).parents_pay_insurance
+    if stored is not None:
+        return state, stored
+    state, index = ctx.draws.draw(state, month, moped_insurance_share_key(), SHARE_OUTCOMES)
+    chance = Fraction(ctx.config.figures.moped_parents_insurance_chance.value)
+    return state, index < chance * SHARE_OUTCOMES
+
+
+def gift_offer(state: BaseModel, library: LibraryVersion) -> ArrivedMessage | None:
+    """The gift moped's offer that arrived (M-081: the drawn offer of kind `gift_moped`),
+    with its month; None before it arrives. It arrives at most once."""
+    for arrived in section(state, MessagesSection).arrived:
+        message = library.messages.get(arrived.id)
+        if message is None:
+            continue
+        arrival = message.arrival
+        if isinstance(arrival, DrawnOfferArrival) and arrival.offer == GIFT_MOPED:
+            return arrived
+    return None
+
+
+def gift_taken(state: BaseModel) -> bool:
+    """A gift moped has been taken: its choice record (option 2 on `moped`) exists."""
+    return any(
+        record.kind == "option" and record.event_id == MOPED_OPTION and record.option == GIFT_OPTION
+        for record in section(state, ChoicesSection).records
+    )
+
+
+def gift_state(
+    state: BaseModel, library: LibraryVersion, facts: Mapping[str, object], month: int
+) -> GiftState | None:
+    """The gift card's status in `month`; None before the offer arrives, or with no item."""
+    offer = gift_offer(state, library)
+    item = moped_item(library)
+    if offer is None or item is None:
+        return None
+    if gift_taken(state):
+        return GiftState("taken", offer.month)
+    if offer.month != month:
+        return GiftState("expired", offer.month)
+    if owned_moped(state) is not None:
+        return GiftState("blocked", offer.month)
+    flags = derived_flags_set(facts)
+    unmet = next((c for c in item.requires if c.flag not in flags), None)
+    if unmet is not None:
+        return GiftState("blocked", offer.month, reason=unmet.missing)
+    return GiftState("available", offer.month)
+
+
 def apply_buy_moped[S: BaseModel](state: S, action: BuyMopedAction, ctx: KernelContext) -> S:
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
@@ -249,11 +339,7 @@ def apply_buy_moped[S: BaseModel](state: S, action: BuyMopedAction, ctx: KernelC
             part="purchases",
             row="choice",
         )
-    parents_pay = belongings(state).parents_pay_insurance
-    if parents_pay is None:
-        state, index = ctx.draws.draw(state, month, moped_insurance_share_key(), SHARE_OUTCOMES)
-        chance = Fraction(ctx.config.figures.moped_parents_insurance_chance.value)
-        parents_pay = index < chance * SHARE_OUTCOMES
+    state, parents_pay = _parents_pay(state, ctx, month)
     moped = OwnedMoped(model=action.model, start_value=shown.price, got_month=month, choice_seq=seq)
     updated = belongings(state).model_copy(
         update={"moped": moped, "parents_pay_insurance": parents_pay}
@@ -287,3 +373,39 @@ def apply_sell_moped[S: BaseModel](state: S, action: SellMopedAction, ctx: Kerne
             state, value, cause=ledger.choice_cause(seq), flow_class="in", part="other"
         )
     return with_section(state, belongings(state).model_copy(update={"moped": None}))
+
+
+def apply_take_gift_moped[S: BaseModel](
+    state: S, action: TakeGiftMopedAction, ctx: KernelContext
+) -> S:
+    if not ctx.facts["gift_done"]:
+        raise ActionRefused("wrong_step")
+    month = section(state, GameCore).current_month
+    shown = gift_state(state, ctx.content, ctx.facts, month)
+    item = moped_item(ctx.content)
+    if shown is None or item is None or shown.status != "available":
+        raise ActionRefused("invalid_option")
+
+    # Every refusal is above; the writes follow. A gift moves no money: no ledger call.
+    state, seq = record_choice(
+        state,
+        month=month,
+        event_id=item.id,
+        event_version=item.version,
+        option=GIFT_OPTION,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    state, parents_pay = _parents_pay(state, ctx, month)
+    moped = OwnedMoped(
+        model="used",
+        start_value=moped_price(ctx.config, "used"),
+        got_month=month,
+        choice_seq=seq,
+        gift=True,
+    )
+    updated = belongings(state).model_copy(
+        update={"moped": moped, "parents_pay_insurance": parents_pay}
+    )
+    return with_section(state, updated)

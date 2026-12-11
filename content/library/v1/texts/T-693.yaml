@@ -1,0 +1,7 @@
+# The gift moped (Story 8.4): the gift card's value, the used moped's price, at the right of its name. A draft the group may polish.
+id: T-693
+version: 1
+kind: belongings
+key: gift.value
+placeholders: [amount]
+text: "Verdi {amount}"

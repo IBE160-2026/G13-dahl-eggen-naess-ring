@@ -478,6 +478,9 @@ class ConfigFigures(ContentModel):
     moped_value_floor: Figure[Rate]
     moped_parents_insurance_chance: Figure[Rate]
     moped_parents_insurance_share: Figure[Rate]
+    # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
+    # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
+    gift_moped_chance: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -663,7 +666,8 @@ class ConfigFigures(ContentModel):
 
     def _moped_ok(self) -> None:
         """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
-        distinct calendar months 1-12 in order, and its rates shares from 0 to 1."""
+        distinct calendar months 1-12 in order, and its rates shares from 0 to 1. Story 8.4
+        adds the gift moped's chance per year, also from 0 to 1."""
         for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
             if getattr(self, name).value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -675,6 +679,7 @@ class ConfigFigures(ContentModel):
             "moped_value_floor",
             "moped_parents_insurance_chance",
             "moped_parents_insurance_share",
+            "gift_moped_chance",
         ):
             if not 0 <= getattr(self, name).value <= 1:
                 raise ValueError(f"{name} must be a share from 0 to 1")
@@ -1276,8 +1281,37 @@ class OfferArrival(ContentModel):
         return self
 
 
+# The drawn offers (Story 8.4): what a drawn offer gives, which the slice that answers it
+# finds it by. 6.6's extra shifts can add their own kind.
+DrawnOfferKind = Literal["gift_moped"]
+GIFT_MOPED: DrawnOfferKind = "gift_moped"
+
+
+class DrawnOfferArrival(ContentModel):
+    """A drawn offer (FR-55, FR-29, Story 8.4): an offer that comes now and then, not in an
+    FR-18 offer month. The selection step draws once per game year, with the `chance` the
+    config figure it names (a `Rate` from 0 to 1) gives, whether it comes that year and in
+    which month; it comes only while every required flag is set and no blocking flag is,
+    and at most once per playthrough. `offer` says what it gives (`gift_moped`), so the
+    slice that answers it finds it among the arrived messages. Kind `offer`."""
+
+    type: Literal["drawn_offer"]
+    offer: DrawnOfferKind
+    chance: Name
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        return self
+
+
 Arrival = Annotated[
-    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival,
+    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival | DrawnOfferArrival,
     Field(discriminator="type"),
 ]
 # The placeholders a message's text may use: the two the view fills in, and the ones its
@@ -1288,6 +1322,7 @@ ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "goal_threshold": frozenset({"amount"}),
     "savings_interest": frozenset({"amount"}),
     "offer": frozenset(),
+    "drawn_offer": frozenset(),
 }
 
 
@@ -1299,7 +1334,8 @@ class Message(ContentModel):
     message comes: drawn by age, flags and the one-off rule, or triggered by goal 1's
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
-    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
+    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together. Story
+    8.4 adds the drawn offer: kind `offer` with arrival `drawn_offer`.
 
     Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
     on an invitation), which the player can place in the month it arrived. Its arrival is
@@ -1318,8 +1354,10 @@ class Message(ContentModel):
 
     @model_validator(mode="after")
     def _kind_matches_arrival(self) -> Self:
-        if (self.kind == "offer") != isinstance(self.arrival, OfferArrival):
-            raise ValueError("kind offer and arrival offer go together")
+        if (self.kind == "offer") != isinstance(self.arrival, OfferArrival | DrawnOfferArrival):
+            raise ValueError(
+                "kind offer and arrival offer go together, as kind offer and arrival drawn_offer do"
+            )
         if (self.kind == "invitation") != (self.activity is not None):
             raise ValueError("an invitation names its activity, and only an invitation does")
         if self.kind == "invitation" and not (
@@ -1776,7 +1814,10 @@ PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
 # the two buy rows' names and descriptions, a row's missing kroner, the owned moped's row
 # (its name, the value's label, the bought line with the price, the insurance line with the
 # player's monthly insurance, or with the parents paying part of it), «Selg», and the sell
-# sheet (its heading, the value the player gets, what changes, the confirm button).
+# sheet (its heading, the value the player gets, what changes, the confirm button). Story
+# 8.4 adds the gift moped: the owned row's line for a gift, and the gift card in M-081's
+# thread (its name, description, value, «Ta imot», and the lines once taken, after its
+# month, or with a moped already owned).
 BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "moped.used": frozenset(),
     "moped.used_sub": frozenset(),
@@ -1793,6 +1834,14 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "sheet.value": frozenset({"amount"}),
     "sheet.changes": frozenset(),
     "sheet.confirm": frozenset(),
+    "moped.gift": frozenset(),
+    "gift.name": frozenset(),
+    "gift.description": frozenset(),
+    "gift.value": frozenset({"amount"}),
+    "gift.take": frozenset(),
+    "gift.taken": frozenset(),
+    "gift.expired": frozenset({"month"}),
+    "gift.owned": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its

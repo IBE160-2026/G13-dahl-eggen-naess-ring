@@ -1451,6 +1451,68 @@ def test_an_offers_kind_and_arrival_go_together(tree: Tree) -> None:
     assert "kind offer and arrival offer go together" in errors[0]
 
 
+def _drawn_offer(id: str, chance: str = "gift_moped_chance", **extra: Any) -> dict[str, Any]:
+    """A drawn offer (Story 8.4), the gift moped's, blocked while a moped is owned."""
+    arrival = {
+        "type": "drawn_offer",
+        "offer": "gift_moped",
+        "chance": chance,
+        "blocks_flags": ["owns_moped"],
+    } | extra
+    return message(id, "Hei {nickname}, du kan få en moped.", arrival) | {"kind": "offer"}
+
+
+def test_a_drawn_offer_with_a_rate_chance_and_listed_flags_loads(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007")
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    message = library.message("M-007")
+    assert (message.kind, message.arrival.type) == ("offer", "drawn_offer")
+
+
+@pytest.mark.parametrize(
+    ("chance", "error"),
+    [
+        ("nope", "'nope' isn't a figure in the config"),
+        ("price_moped_used", "'price_moped_used' isn't a rate figure"),
+    ],
+)
+def test_a_drawn_offers_chance_names_a_rate_figure(tree: Tree, chance: str, error: str) -> None:
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007", chance)
+    assert errors_of(tree) == [f"library/v1/messages/M-007.yaml: arrival.chance: {error}"]
+
+
+def test_a_drawn_offers_chance_is_from_0_to_1(tree: Tree) -> None:
+    """`summer_job_hours` is a rate figure, but 120 (hours) is no chance: refused."""
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007", "summer_job_hours")
+    errors = errors_of(tree)
+    assert errors == [
+        "library/v1/messages/M-007.yaml: arrival.chance: 'summer_job_hours' must be from 0 to 1"
+    ]
+
+
+def test_a_drawn_offers_flags_are_listed(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007", requires_flags=["nope"])
+    assert errors_of(tree) == [
+        "library/v1/messages/M-007.yaml: arrival.requires_flags: 'nope' isn't a flag in lists.yaml"
+    ]
+
+
+def test_two_drawn_offers_of_one_kind_fail(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007")
+    tree.library["messages"]["M-008"] = _drawn_offer("M-008")
+    assert errors_of(tree) == [
+        "library/v1/messages: drawn_offer gift_moped: needs at most one message, found 2 "
+        "(M-007, M-008)"
+    ]
+
+
+def test_a_drawn_offer_is_kind_offer(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _drawn_offer("M-007") | {"kind": "info"}
+    errors = errors_of(tree)
+    assert len(errors) == 1
+    assert "kind offer and arrival drawn_offer do" in errors[0]
+
+
 def test_an_events_sender_text_uses_only_the_nickname_and_the_month(tree: Tree) -> None:
     tree.library["events"]["E-002"]["sender"]["text"] = "Kan du låne meg {amount}, {nickname}?"
     assert errors_of(tree) == [

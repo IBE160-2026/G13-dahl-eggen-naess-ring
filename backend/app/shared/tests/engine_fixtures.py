@@ -105,6 +105,8 @@ MOPED_VALUES: dict[str, Any] = {
     "moped_value_floor": "0.20",
     "moped_parents_insurance_chance": "0.50",
     "moped_parents_insurance_share": "0.50",
+    # The gift moped's chance per year (Story 8.4).
+    "gift_moped_chance": "0.25",
 }
 
 # The basic activities' prices, as in config v1 (Story 6.1).
@@ -537,6 +539,19 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
         "forsvinner fra rommet ditt.",
     ),
     ("belongings", "sheet.confirm", "Selg mopeden"),
+    # The gift moped (Story 8.4).
+    ("belongings", "moped.gift", "Fikk den i gave."),
+    ("belongings", "gift.name", "Brukt moped i gave"),
+    (
+        "belongings",
+        "gift.description",
+        "Rundt sju-åtte år gammel. Den er gratis, men forsikring og bensin kommer i tillegg.",
+    ),
+    ("belongings", "gift.value", "Verdi {amount}"),
+    ("belongings", "gift.take", "Ta imot"),
+    ("belongings", "gift.taken", "Du tok imot mopeden."),
+    ("belongings", "gift.expired", "Tilbudet varte ut {month}."),
+    ("belongings", "gift.owned", "Du har allerede en moped."),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.
@@ -565,7 +580,7 @@ def offer(option: str, *blocks_flags: str) -> dict[str, Any]:
 
 
 def _message(id: str, sender: str, text: str, arrival: dict[str, Any]) -> dict[str, Any]:
-    kind = "offer" if arrival["type"] == "offer" else "info"
+    kind = "offer" if arrival["type"] in {"offer", "drawn_offer"} else "info"
     return {"id": id, "version": 1, "kind": kind, "sender": sender, "text": text} | {
         "arrival": arrival
     }
@@ -576,6 +591,32 @@ def offer_message(id: str, option: str, *blocks_flags: str, sender: str = "bank"
     none, as v1 has none: a test adds the one it needs."""
     return Message.model_validate(
         _message(id, sender, f"Tilbud: {option}.", offer(option, *blocks_flags))
+    )
+
+
+def drawn_offer(
+    offer: str = "gift_moped",
+    chance: str = "gift_moped_chance",
+    *,
+    requires_flags: list[str] | None = None,
+    blocks_flags: list[str] | None = None,
+) -> dict[str, Any]:
+    """A drawn offer's arrival (Story 8.4): what it offers, the figure its chance per year
+    is, and its flags; by default the gift moped's (the licence, and no moped)."""
+    return {
+        "type": "drawn_offer",
+        "offer": offer,
+        "chance": chance,
+        "requires_flags": ["has_moped_licence"] if requires_flags is None else requires_flags,
+        "blocks_flags": ["owns_moped"] if blocks_flags is None else blocks_flags,
+    }
+
+
+def gift_moped_message(id: str = "M-081", **arrival: Any) -> Message:
+    """The gift moped's drawn offer (Story 8.4), test wording, from family. The fixture
+    library has none: a test adds it."""
+    return Message.model_validate(
+        _message(id, "family", "{nickname}, du kan få en moped.", drawn_offer(**arrival))
     )
 
 

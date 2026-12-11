@@ -30,7 +30,14 @@ from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.selection import ArrivedMessage, MessagesSection
 from app.shared.engine.state import CORE, GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import config, drawn, library, offer_message, with_event
+from app.shared.tests.engine_fixtures import (
+    config,
+    drawn,
+    gift_moped_message,
+    library,
+    offer_message,
+    with_event,
+)
 
 IDA_TEXT = "Har du sett siste episode, {nickname}?"
 NBSP = " "
@@ -293,6 +300,18 @@ def test_an_invitation_is_an_invitation_row_that_names_its_activity() -> None:
         ("m4-1", "info", None),
     ]
     assert phone.rows[0].text == "Kino i april?"
+
+
+def test_a_drawn_offer_is_an_offer_row_that_names_what_it_offers() -> None:
+    """Story 8.4: M-081 is an offer row with `drawn_offer` `gift_moped` and no open option,
+    so the thread shows `belongings`' gift card; any other row has no `drawn_offer`."""
+    lib = _library(**{"M-081": gift_moped_message()})
+    phone = _phone(_state(17, _arrived("M-081", 17), _arrived("M-001", 17)), _content(lib))
+    assert [(row.key, row.kind, row.drawn_offer, row.option) for row in phone.rows] == [
+        ("m17-0", "offer", "gift_moped", None),
+        ("m17-1", "info", None, None),
+    ]
+    assert phone.rows[0].text == "Ola, du kan få en moped."
 
 
 def test_a_taken_jobs_choice_has_no_event_copy() -> None:

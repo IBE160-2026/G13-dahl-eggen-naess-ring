@@ -271,6 +271,61 @@ export function withMoped(
   return { ...view, belongings: { moped_offers: offers, moped } };
 }
 
+// The gift moped (Story 8.4): M-081 from Mamma in month 17 (May), a drawn offer, and the
+// gift card `belongings` gives, in v1's texts. test-v1 has no M-081, so the dumped views
+// have none.
+export type GiftMopedView = NonNullable<BelongingsPart["gift"]>;
+const GIFT_BASE: GiftMopedView = {
+  month: 17,
+  name: "Brukt moped i gave",
+  description:
+    "Rundt sju-åtte år gammel. Den er gratis, men forsikring og bensin kommer i tillegg.",
+  tip: MOPED_TIP,
+  value_text: `Verdi 11\u00a0645\u00a0kr`,
+  status: "available",
+  status_text: null,
+  action_label: "Ta imot",
+  locked: false,
+};
+export const GIFT_MOPED: Record<GiftMopedView["status"], GiftMopedView> = {
+  available: GIFT_BASE,
+  taken: { ...GIFT_BASE, status: "taken", status_text: "Du tok imot mopeden.", locked: true },
+  expired: {
+    ...GIFT_BASE,
+    status: "expired",
+    status_text: "Tilbudet varte ut mai.",
+    locked: true,
+  },
+  blocked: {
+    ...GIFT_BASE,
+    status: "blocked",
+    status_text: "Du har allerede en moped.",
+    locked: true,
+  },
+};
+/** A view whose phone holds M-081 (row `m17-0`) and whose `belongings` has `gift`. */
+export function withGift(view: PlayerView, gift: GiftMopedView | null): PlayerView {
+  const row: PhoneRow = {
+    ...NEW_COPY,
+    key: "m17-0",
+    kind: "offer",
+    sender_name: "Mamma",
+    sender_initial: "M",
+    sender_colour: "family",
+    text: "Ola, du har flaks! Onkel Per skal kvitte seg med den gamle mopeden sin.",
+    month: 17,
+    month_label: "mai",
+    month_name: "mai",
+    option: null,
+    drawn_offer: "gift_moped",
+  };
+  return {
+    ...view,
+    phone: { ...view.phone!, rows: [row], options: [] },
+    belongings: { moped_offers: [], moped: null, gift },
+  };
+}
+
 type BankPart = NonNullable<PlayerView["bank"]>;
 type Direction = BankPart["directions"][number];
 

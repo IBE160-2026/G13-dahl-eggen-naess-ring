@@ -86,6 +86,8 @@ export function optionTakenMessage(name: string): string {
 }
 /** Announced after the moped is sold from the bank (Story 8.3). */
 export const MOPED_SOLD_MESSAGE = "Mopeden er solgt.";
+/** Announced after the gift moped is taken in its offer's thread (Story 8.4). */
+export const GIFT_MOPED_TAKEN_MESSAGE = "Du tok imot mopeden.";
 
 // The month plan's chrome (Story 6.1; EXPERIENCE word table, «Add list», «No job»). The
 // evenings, the activities, their cost and effect, the locks and the totals come from the

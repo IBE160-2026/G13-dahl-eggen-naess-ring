@@ -1,0 +1,7 @@
+# The gift moped (Story 8.4): the gift card's line once the gift is taken. A draft the group may polish.
+id: T-695
+version: 1
+kind: belongings
+key: gift.taken
+placeholders: []
+text: "Du tok imot mopeden."

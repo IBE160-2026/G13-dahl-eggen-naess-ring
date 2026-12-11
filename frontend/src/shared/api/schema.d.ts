@@ -306,12 +306,14 @@ export interface components {
         };
         /**
          * BelongingsPart
-         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned.
+         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned; and the gift
+         *     moped's card (Story 8.4).
          */
         BelongingsPart: {
             /** Moped Offers */
             moped_offers: components["schemas"]["MopedOfferView"][];
             moped: components["schemas"]["OwnedMopedView"] | null;
+            gift?: components["schemas"]["GiftMopedView"] | null;
         };
         /**
          * BsuDepositAction
@@ -967,7 +969,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -991,6 +993,33 @@ export interface components {
             type: "gift_choice";
             /** Option */
             option: number;
+        };
+        /**
+         * GiftMopedView
+         * @description The gift moped's card in its offer's thread (Story 8.4, FR-29).
+         */
+        GiftMopedView: {
+            /** Month */
+            month: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Tip */
+            tip: string | null;
+            /** Value Text */
+            value_text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "taken" | "expired" | "blocked";
+            /** Status Text */
+            status_text: string | null;
+            /** Action Label */
+            action_label: string;
+            /** Locked */
+            locked: boolean;
         };
         /** GiftOptionView */
         GiftOptionView: {
@@ -1262,6 +1291,8 @@ export interface components {
             option?: components["schemas"]["OptionView"] | null;
             /** Activity */
             activity?: string | null;
+            /** Drawn Offer */
+            drawn_offer?: "gift_moped" | null;
         };
         /**
          * MinimumPayment
@@ -1960,6 +1991,18 @@ export interface components {
             type: "take_card";
             /** Payment */
             payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
+        };
+        /**
+         * TakeGiftMopedAction
+         * @description Take the used moped the family offers as a gift, in the month the offer came (FR-29,
+         *     Story 8.4).
+         */
+        TakeGiftMopedAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_gift_moped";
         };
         /**
          * TakeJobAction

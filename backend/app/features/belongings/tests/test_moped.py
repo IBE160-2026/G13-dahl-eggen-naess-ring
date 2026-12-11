@@ -496,6 +496,7 @@ def test_the_slice_registers_the_actions_the_cost_step_the_fact_and_the_part() -
     assert {a.type for a in KERNEL.actions if a.owner == "belongings"} == {
         "buy_moped",
         "sell_moped",
+        "take_gift_moped",
     }
     assert [(s.owner, s.order) for s in KERNEL.slot_steps("fixed_costs")] == [("belongings", 20)]
     assert [(f.name, f.order) for f in KERNEL.facts if f.name == OWNS_MOPED] == [(OWNS_MOPED, 91)]

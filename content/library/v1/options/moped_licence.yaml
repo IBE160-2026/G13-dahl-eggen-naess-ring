@@ -12,6 +12,6 @@ held_flag: has_moped_licence
 name: Mopedlappen
 description: Kjøretimer, obligatorisk kurs og selve lappen, så du kan kjøre moped.
 action: Kjøp
-tip: Med mopedlappen kan du kjøpe moped, men den koster forsikring og bensin hver måned.
+tip: Med mopedlappen kan du kjøpe moped, men den koster forsikring hver måned og bensin deler av året.
 effects:
   - {kind: licence, licence: moped}
