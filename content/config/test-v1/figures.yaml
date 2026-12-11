@@ -268,6 +268,15 @@ pay_babysitting_evening:
   seen: 2026-12-11
   status: partly_sourced
 
+# Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, with or
+# without a contract; no job, so not a wage the tax or the job view reads.
+pay_extra_help_day:
+  value: 1045
+  rule_set_row: "None: amount cited for event E-247, not yet a row in the Rule Set table"
+  source: "hourly_wage_rates above (Virke/HK minimum NOK 139.40 an hour at 16) × a working day of 7.5 hours = NOK 1,045.50, rounded down to NOK 1,045. The 7.5 hours are an assumption. Under the frikort limit (NOK 100,000 a year, skatteetaten.no «Jobb og skatt for deg som er ung», read 2026-12-11) no tax is withheld"
+  seen: 2026-12-11
+  status: partly_sourced
+
 weekly_hours_limit_school:
   value: 12
   rule_set_row: Working-hour limits
@@ -681,6 +690,21 @@ price_game_currency:
   seen: 2026-12-11
   status: partly_sourced
 
+# Story 8.7: the year-2 events' prices (E-245, E-246).
+price_used_clothes_sold:
+  value: 400
+  rule_set_row: "None: price cited for event E-245, not yet a row in the Rule Set table"
+  source: "finn.no and tise.com, everyday used clothes for sale by private sellers (read 2026-12-11): most asks NOK 50-450 a garment; four ordinary garments at about NOK 100 each, NOK 400"
+  seen: 2026-12-11
+  status: partly_sourced
+
+price_skin_care_set:
+  value: 399
+  rule_set_row: "None: price cited for event E-246, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead (#249 left the price policy open): a skincare set for teenagers with a discount code; used sets of this kind are listed on finn.no at NOK 375-400 (read 2026-12-11), so a new one at a discount is set at NOK 399"
+  seen: 2026-12-11
+  status: assumption
+
 # The basic activities' prices (Story 6.1, activity catalogue v1, #57). The gym's
 # «Treningssenter, én måned» is price_gym_month above.
 price_swimming_pool:
@@ -765,6 +789,14 @@ price_phone_newest:
   source: "Apple Norway's price for the newest iPhone (18 Pro), from Tek.no «Apple skrur opp iPhone-prisene», 12 Sept 2026"
   seen: 2026-12-03
   status: sourced
+
+# Story 8.7: a well-kept used phone a few models old (E-243), bought from a private seller.
+price_phone_used:
+  value: 3500
+  rule_set_row: "None: price cited for event E-243, not yet a row in the Rule Set table"
+  source: "finn.no ads for used iPhones (read 2026-12-11): a well-kept iPhone 14 128 GB at NOK 3,500; sellers' price guides put an iPhone 16 in less good condition at about NOK 3,100-4,400 and a well-kept iPhone 16 Pro at NOK 6,000-6,700"
+  seen: 2026-12-11
+  status: partly_sourced
 
 price_clothes_wardrobe:
   value: 4120

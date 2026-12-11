@@ -413,6 +413,9 @@ class ConfigFigures(ContentModel):
     price_used_console_bid: Figure[int]
     price_dugnad_buyout: Figure[int]
     price_game_currency: Figure[int]
+    # Story 8.7: the year-2 events' prices (E-245, E-246).
+    price_used_clothes_sold: Figure[int]
+    price_skin_care_set: Figure[int]
     # The basic activities' prices (Story 6.1, activity catalogue v1, #57); the gym's is
     # `price_gym_month` above.
     price_swimming_pool: Figure[int]
@@ -429,6 +432,8 @@ class ConfigFigures(ContentModel):
     # Prices the pengegave's purchases cite (FR-11, Story 2.3).
     price_phone_new: Figure[int]
     price_phone_newest: Figure[int]
+    # Story 8.7: a used phone a few models old (E-243), bought from a private seller.
+    price_phone_used: Figure[int]
     price_clothes_wardrobe: Figure[int]
     price_language_trip: Figure[int]
     price_gaming_pc: Figure[int]
@@ -481,6 +486,8 @@ class ConfigFigures(ContentModel):
     hourly_wage_rates: Figure[list[HourlyWageRate]]
     # Story 8.6: one evening's babysitting for a neighbour (E-206), paid once, not a wage.
     pay_babysitting_evening: Figure[int]
+    # Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, not a wage.
+    pay_extra_help_day: Figure[int]
     weekly_hours_limit_school: Figure[int]
     weekly_hours_limit: Figure[int]
     evening_free_time_divisor: Figure[int]

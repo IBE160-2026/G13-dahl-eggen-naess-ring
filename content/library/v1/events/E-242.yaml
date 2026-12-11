@@ -1,0 +1,50 @@
+# Story 8.7 (draft, NFR-8): the phone savings pair's opener. Starting to save sets
+# `saving_for_phone`, which E-243 follows up 4-8 months later. Buying a new phone clears
+# the room's phone flags, so the room shows a whole phone. Blocked while `phone_cracked` is
+# set: a cracked phone has its own follow-up (E-201), which this event would otherwise drop.
+id: E-242
+version: 1
+type: regular
+title: Alle har ny mobil
+text: >-
+  Flere i klassen har fått nye mobiler, og din begynner å bli treg. En ny mobil koster
+  mye, men du har lyst på en.
+mechanisms: [everyday_spending, saving_and_bsu]
+age: {from: 16y0m, to: 16y11m}
+blocks_flags: [phone_cracked]
+boomerang:
+  pair: phone_saving
+  role: opener
+  delay: {min: 4, max: 8}
+teaching_point: Når du sparer til noe først, kan du kjøpe det uten å tømme kontoen på én dag.
+lk20: [MAT01-06]
+source:
+  - param: price_phone_new
+options:
+  - text: Kjøpe en ny mobil med en gang
+    effects:
+      - {kind: money, amount: -9490, card_payable: true}
+      - kind: flag_clear
+        flag: phone_cracked
+        text: Den nye mobilen har hel skjerm.
+      - kind: flag_clear
+        flag: phone_used
+        text: Den gamle mobilen er lagt bort.
+    stress: -1
+    social: 4
+    result: Du kjøpte en ny mobil.
+    marker: Ny mobil
+  - text: Begynne å spare til en ny
+    effects:
+      - kind: flag_set
+        flag: saving_for_phone
+        text: Du sparer til en ny mobil.
+    stress: 1
+    social: -1
+    result: Du begynte å spare til en ny mobil.
+    marker: Sparer
+  - text: Beholde mobilen du har
+    stress: 0
+    social: -2
+    result: Du beholder mobilen du har.
+    marker: Beholder

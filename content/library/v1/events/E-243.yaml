@@ -1,0 +1,63 @@
+# Story 8.7 (draft, NFR-8): the phone savings pair's follow-up. Every option clears
+# `saving_for_phone`. E-242 can make it due in months 17-32; its age runs to 17y11m
+# (month 36), which leaves room for a push-out.
+id: E-243
+version: 1
+type: regular
+title: Spart til ny mobil
+text: >-
+  Du har spart en stund nå. En ny mobil koster fortsatt like mye, men du har sett en
+  pent brukt mobil til salgs for mye mindre.
+mechanisms: [everyday_spending, saving_and_bsu]
+age: {from: 16y4m, to: 17y11m}
+requires_flags: [saving_for_phone]
+boomerang:
+  pair: phone_saving
+  role: follow_up
+teaching_point: En pent brukt ting kan gjøre samme nytten som en ny for mye mindre penger.
+lk20: [MAT01-06]
+source:
+  - param: price_phone_new
+  - param: price_phone_used
+options:
+  - text: Kjøpe en ny mobil
+    effects:
+      - {kind: money, amount: -9490, card_payable: true}
+      - kind: flag_clear
+        flag: saving_for_phone
+        text: Du er ferdig med å spare til mobilen.
+      - kind: flag_clear
+        flag: phone_cracked
+        text: Den nye mobilen har hel skjerm.
+      - kind: flag_clear
+        flag: phone_used
+        text: Den gamle mobilen er lagt bort.
+    stress: -1
+    social: 4
+    result: Du kjøpte en ny mobil.
+    marker: Ny mobil
+  - text: Kjøpe den brukte mobilen
+    effects:
+      - {kind: money, amount: -3500}
+      - kind: flag_clear
+        flag: saving_for_phone
+        text: Du er ferdig med å spare til mobilen.
+      - kind: flag_clear
+        flag: phone_cracked
+        text: Den gamle mobilen er lagt bort.
+      - kind: flag_set
+        flag: phone_used
+        text: Du har kjøpt en pent brukt mobil.
+    stress: 0
+    social: 2
+    result: Du kjøpte den brukte mobilen.
+    marker: Brukt mobil
+  - text: Beholde den gamle og la pengene stå
+    effects:
+      - kind: flag_clear
+        flag: saving_for_phone
+        text: Du lar pengene stå på kontoen.
+    stress: -2
+    social: -1
+    result: Du beholdt den gamle mobilen.
+    marker: Beholder

@@ -1,0 +1,43 @@
+# Story 8.7 (draft, NFR-8): the ticket pair's opener. Paying a stranger first sets
+# `paid_unknown_seller`, which E-241 follows up 2-4 months later.
+id: E-240
+version: 1
+type: regular
+title: Billett til utsolgt konsert
+text: >-
+  Konserten alle snakker om, er utsolgt. På en kjøp-og-salg-side finner du en som selger
+  en billett til vanlig pris, men du må betale med en gang og få billetten etterpå.
+mechanisms: [everyday_spending]
+age: {from: 16y0m, to: 16y11m}
+sender:
+  id: emma
+  text: Fant en som selger billett! Men du må være rask.
+boomerang:
+  pair: ticket_scam
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: Betal aldri en fremmed på forhånd for noe du ikke har sett. Når noe haster veldig, kan det være svindel.
+lk20: [SAK01-01]
+source:
+  - param: price_arena_concert
+options:
+  - text: Betale selgeren med en gang
+    effects:
+      - {kind: money, amount: -750}
+      - kind: flag_set
+        flag: paid_unknown_seller
+        text: Du har betalt en fremmed for en billett du ikke har fått ennå.
+    stress: 2
+    social: 3
+    result: Du betalte for billetten.
+    marker: Betalt
+  - text: Be om å møtes og betale når du får billetten
+    stress: 1
+    social: -1
+    result: Du ba om å møtes først, og selgeren svarte ikke.
+    marker: Møtes først
+  - text: Droppe konserten
+    stress: -1
+    social: -2
+    result: Du droppet konserten.
+    marker: Droppet
