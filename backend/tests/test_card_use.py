@@ -143,6 +143,26 @@ def test_an_event_purchase_that_fits_goes_on_the_card_and_the_result_says_so() -
     assert cause_link_errors(state) == []
 
 
+def test_the_bank_shows_a_card_payment_as_a_move_not_money_out_of_the_accounts() -> None:
+    # The review of #401: the bank's rows add up to what the accounts did, so a purchase
+    # the card paid is «Betalt med kortet» with no sign, not «Kjøp» −2 500 kr.
+    state = _repair(_with_card(current=100))
+    rows = [(e.key, e.kind, e.amount) for e in _view(state).bank.entries]
+    assert ("move", "on_card", REPAIR) in rows
+    assert not any(key == "out" for key, _, _ in rows)
+    (row,) = [e for e in _view(state).bank.entries if e.kind == "on_card"]
+    assert row.text == "Post on_card" and "−" not in row.amount_text
+
+
+def test_the_event_screen_shows_what_the_card_owes_as_debt() -> None:
+    # The review of #401: «Gjeld» reads `goals.debt`, no longer 0 kr.
+    state = with_event(_with_card(current=1000, owed=8000), "E-004")
+    debt = next(f for f in _view(state).event.facts if f.key == "debt")
+    assert debt.amount == 8000 and debt.text.startswith("8")
+    clear = with_event(_with_card(current=1000), "E-004")
+    assert next(f for f in _view(clear).event.facts if f.key == "debt").amount == 0
+
+
 def test_an_event_purchase_that_doesnt_fit_is_paid_whole_from_the_accounts_and_declined() -> None:
     state = _repair(_with_card(current=1000, savings=2000, owed=8000))
     book = _book(state)
@@ -198,6 +218,12 @@ def test_a_card_payable_monthly_cost_goes_on_the_card_and_one_that_doesnt_fit_is
     card_costs = [e.amount for e in entries if e.source == "card"]
     assert 139 in card_costs
     assert all(row.id != "credit.declined" for row in _view(fits).hub.month_summary)
+    # «Hva gikk pengene til?»: the cost the card paid is named «på kortet» and left out of
+    # the amount, which is what the accounts paid (the review of #401).
+    costs = next(row for row in _view(fits).hub.month_summary if row.id == "money.costs")
+    from_accounts = sum(e.amount for e in entries if e.source != "card")
+    assert costs.amount == -from_accounts
+    assert costs.meta is not None and "på kortet" in costs.meta
 
     full = _continue(_with_cost(_with_card(current=0, savings=20000, owed=LIMIT)))
     declined = [e for e in _book(full).entries if e.card_declined]

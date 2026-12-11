@@ -38,6 +38,7 @@ from app.shared.content.check import (
     Kind,
     activity_errors,
     check_item,
+    disclosure_group_errors,
     expense_errors,
     gift_count_errors,
     invitation_errors,
@@ -343,6 +344,9 @@ def _load_library(
         collector.add(folder / "events", gift_count_errors(ctx.events))
     if texts_folder.is_dir():
         collector.add(texts_folder, missing_text_keys(ctx.texts))
+    # Story 9.3: «Om tallene» lists every disclosure once.
+    if lists is not None:
+        collector.add(folder / "lists.yaml", disclosure_group_errors(lists))
     # Checked only when every room state parsed, so a broken file isn't also a gap.
     room_parsed = _parsed("room", room_raws, RoomState, effects)
     if lists is not None and len(room_parsed) == len(room_raws):

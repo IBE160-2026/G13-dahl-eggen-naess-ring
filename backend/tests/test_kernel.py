@@ -147,6 +147,8 @@ LOOK = {"type": "avatar_choice", "look": "look-1"}
 # A gift of 30 000 (pre-drawn) spent on the gaming PC leaves 11 505 on the current account.
 GIFT = 30000
 PC = {"type": "gift_choice", "option": 6}
+SAVE_ALL = {"type": "gift_choice", "option": 0}
+BUY_USED = {"type": "buy_moped", "model": "used"}
 BSU_DEPOSIT = {"type": "bsu_deposit", "amount": 2000}
 TAKE_PART_TIME = {"type": "take_job", "option": "part_time_job"}
 PLACE_CAFE = {"type": "place_activity", "activity": "A-005", "plan_version": 0}
@@ -171,9 +173,14 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         [LOOK, PC, TAKE_PART_TIME],
         {"type": "quit_job"},
     ),
-    # Story 5.4: a prepared moped (no price, open from month 13 for every goal); a job is
-    # taken with `take_job` (Story 6.3).
-    "take_option": ([LOOK, PC], {"type": "take_option", "option": "moped"}),
+    # Story 5.4: a prepared consumer loan item (no price, open from month 37 for every goal);
+    # a job is taken with `take_job` (Story 6.3), the card with `take_card` (Story 7.1) and
+    # the moped with `buy_moped` (Story 8.3).
+    "take_option": ([LOOK, PC], {"type": "take_option", "option": "consumer_loan"}),
+    # Story 8.3: a used moped in month 13 (the gift all saved pays its 11 645 kr), and
+    # selling it.
+    "buy_moped": ([LOOK, SAVE_ALL], BUY_USED),
+    "sell_moped": ([LOOK, SAVE_ALL, BUY_USED], {"type": "sell_moped"}),
     # Story 6.1: the month plan's actions: place, remove the one placed, and repeat last
     # month's in the next month.
     "place_activity": ([LOOK, PC], PLACE_CAFE),
@@ -197,17 +204,27 @@ PREPARED_EVENT = {"event_choice": "E-006"}
 PREPARED_BEFORE = {"stop_cost": "E-001"}
 # The open month moved on after the earlier actions, for a member that needs it: a cost
 # runs from the month after the choice that started it (Story 3.3).
-PREPARED_MONTH = {"stop_cost": 2, "take_option": 13, "repeat_plan": 2}
+PREPARED_MONTH = {"stop_cost": 2, "take_option": 37, "repeat_plan": 2}
 # The open month moved on before the earlier actions: the part-time job opens in month 3
 # (FR-18, Story 6.3).
-PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3}
-# The content a member needs beyond the fixtures': an open option to take (Story 5.4).
+PREPARED_MONTH_BEFORE = {"take_job": 3, "quit_job": 3, "buy_moped": 13, "sell_moped": 13}
+# The content a member needs beyond the fixtures': an open option to take (Story 5.4), and
+# the moped's item with no condition, so no licence is needed (Story 8.3).
+LOAN = open_option("consumer_loan", "one_at_a_time", held_flag="has_consumer_loan")
 MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
 PREPARED_CONTENT = {
     "take_option": lambda: ContentSet(
         configs={"v1": config()},
+        libraries={"v1": fixture_library(options={"consumer_loan": LOAN})},
+    ),
+    "buy_moped": lambda: ContentSet(
+        configs={"v1": config()},
         libraries={"v1": fixture_library(options={"moped": MOPED})},
-    )
+    ),
+    "sell_moped": lambda: ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": fixture_library(options={"moped": MOPED})},
+    ),
 }
 EVENT_FIRST = {"type": "event_choice", "option": 0}
 

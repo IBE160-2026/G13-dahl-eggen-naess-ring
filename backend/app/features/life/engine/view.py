@@ -33,6 +33,7 @@ from app.shared.engine.content_model import ConfigFigures, LibraryVersion, LifeG
 from app.shared.engine.context import ViewContext
 from app.shared.engine.effects import handler_for, option_cost, option_possible, typed_params
 from app.shared.engine.format import format_kroner, render
+from app.shared.engine.goals import debt as total_debt
 from app.shared.engine.ledger import LedgerSection, card_use, missing_for_choice
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import SceneView
@@ -329,11 +330,13 @@ def build_event(vctx: ViewContext) -> EventPart | None:
     # 3.3).
     fixed = int(vctx.facts["fixed_costs"]) + int(vctx.facts["own_bills"])  # type: ignore[call-overload]
     per_month = _event_text(library, "per_month", {"amount": format_kroner(-fixed)})
-    # Debt is 0 until Epic 7 brings the card and loans.
+    # The debt is the one definition `goals.debt` gives (the card from Story 7.1, which
+    # purchases raise from Story 7.2; the loans join with their stories), what is owed.
+    debt = total_debt(vctx.state)
     facts = [
         ("current", book.current.amount, format_kroner(book.current.amount)),
         ("savings", book.savings.amount, format_kroner(book.savings.amount)),
-        ("debt", 0, format_kroner(0)),
+        ("debt", debt, format_kroner(debt)),
         ("fixed", -fixed, per_month),
     ]
     nickname = _Kept(nickname=vctx.nickname)

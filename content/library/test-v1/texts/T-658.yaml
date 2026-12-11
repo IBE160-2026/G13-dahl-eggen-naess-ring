@@ -1,0 +1,9 @@
+# «Forenklet» D9 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-658
+version: 1
+kind: disclosure
+key: d9
+placeholders: []
+text: "Forsikringen koster et fast beløp hver måned i spillet, og drivstoffet et fast beløp hver måned fra april til oktober. I virkeligheten bruker du mer drivstoff jo mer du kjører, og prisen på forsikring avhenger blant annet av alderen din, hvor du bor og hvilken moped du har."

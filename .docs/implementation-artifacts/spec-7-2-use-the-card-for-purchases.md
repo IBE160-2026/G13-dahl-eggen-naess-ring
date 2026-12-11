@@ -42,7 +42,7 @@ deferred:
   - summary: >-
       The event screen's «Gjeld» is still hardcoded to 0 kr while the card can owe money.
     evidence: |-
-      life/engine/view.py:328-332 has ("debt", 0, format_kroner(0)) with the comment "Debt is 0 until Epic 7 brings the card and loans". Story 7.2 is the first story where purchases make the card owe, so the line is wrong whenever the card holds a balance. Pre-existing placeholder, outside this story's slices (life is only passed the card here).
+      Resolved 2026-12-11 in the review of #401: «Gjeld» now reads goals.debt. Before that, life/engine/view.py:328-332 had ("debt", 0, format_kroner(0)) with the comment "Debt is 0 until Epic 7 brings the card and loans". Story 7.2 is the first story where purchases make the card owe, so the line is wrong whenever the card holds a balance. Pre-existing placeholder, outside this story's slices (life is only passed the card here).
     location: >-
       backend/app/features/life/engine/view.py:328
     severity: medium
@@ -166,6 +166,13 @@ deferred:
   - `[low]` `[patch]` (gap, other) A declined event purchase shows the row too — same patch as the filter above.
   - `[medium]` `[defer]` (gap, other) The event screen's «Gjeld» is hardcoded 0 — pre-existing placeholder from before Epic 7; deferred.
 
+### 2026-12-11 — Review pass (code review of PR #401, sent by the coordinator)
+- verdicts: 3 findings — high 0, medium 2, low 1, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` `_on_card` books an ordinary `out/<part>` entry, so the bank's list and the costs row showed a card payment as money out of the accounts (with a full bill the rows said −6 000 kr while the current account fell 3 000) — the bank shows an entry with `source == "card"` as a move with no sign, kind `on_card`, «Betalt med kortet» (T-528); the costs row's amount is what the accounts paid, and a cost the card paid is named «… på kortet» (T-529). Tests in `tests/test_card_use.py`.
+  - `[medium]` `[patch]` The event screen's «Gjeld» was hardcoded 0 kr — reads `goals.debt(state)`; test with a card owing 8 000 kr and one owing nothing. Closes the deferred item.
+  - `[low]` `[patch]` `money_for_choices`' docstring said «the card joins in Epic 7» — it says now that it is the accounts only and where the card's check is.
+
 ## Design Notes
 
 `pay()` decides card or accounts, and `missing_in_order` mirrors exactly that decision on numbers (card if `cost ≤ room`, else accounts if `cost ≤ money`), so a plan check and continue never disagree. Example: room 400, money 0, plan [concert 400 card, cinema 129 not card] → [0, 129].
@@ -179,7 +186,7 @@ deferred:
 
 ## Auto Run Result
 
-**Summary.** The card is a payment source inside `ledger.pay()` for card-payable items while «Bruk kortet» is on (facts `card_use_on` 102 and `card_limit` 103). Event purchases, card-payable everyday costs and activities go on the card whole when they fit and are otherwise paid whole from the accounts and marked `card_declined`; spending goes on the card as far as it fits and the rest from the current account (rule 16). The plan's check, its place and repeat actions and continue read the same card (`missing_in_order`, `missing_for_choice`). `credit.card` has the switch (`use`) and the result lines (`results`); the month summary has «Kortet ble avvist» for a declined everyday cost. Texts T-520–T-527 (T-528 and T-529 unused).
+**Summary.** The card is a payment source inside `ledger.pay()` for card-payable items while «Bruk kortet» is on (facts `card_use_on` 102 and `card_limit` 103). Event purchases, card-payable everyday costs and activities go on the card whole when they fit and are otherwise paid whole from the accounts and marked `card_declined`; spending goes on the card as far as it fits and the rest from the current account (rule 16). The plan's check, its place and repeat actions and continue read the same card (`missing_in_order`, `missing_for_choice`). `credit.card` has the switch (`use`) and the result lines (`results`); the month summary has «Kortet ble avvist» for a declined everyday cost. Texts T-520–T-529 (T-528 and T-529 added in the review of #401: the bank's «Betalt med kortet» and the costs row's «på kortet»).
 
 **Also on this branch, by the coordinator's request (review of #398, Story 7.1):** `rules.minimum_only` pays at least the interest + 1 kr a month (no 600-month guard any more), with a test; `CardPanel` lifts the fixed amount to the current `fixed.min` when «Fast beløp» is picked and the card isn't on fixed already, with tests. Both are in the Story 7.2 commits as asked.
 
@@ -187,7 +194,8 @@ deferred:
 - `backend/app/shared/engine/ledger.py` -- `CardUse`, `card_use`, `card_room`, `pay(card=)`, `missing_for_choice(card=)`, `missing_in_order`, `LedgerEntry.card_declined`.
 - `backend/app/shared/engine/{facts,content_model}.py` -- the two facts, the eight text keys.
 - `backend/app/features/credit/**` -- `use_on`, `set_card_use`, facts, `CardUseView`, `CardResultView`, `build_declined_row` (costs only), registrations; `rules.minimum_only` (#398).
-- `backend/app/features/life/engine/{effects,view}.py` -- the money effect and its «Mangler» pass the card.
+- `backend/app/features/life/engine/{effects,view}.py` -- the money effect and its «Mangler» pass the card; «Gjeld» on the event screen reads `goals.debt`.
+- `backend/app/features/money/engine/view.py` -- a card payment is an unsigned move «Betalt med kortet» in the bank; the costs row counts what the accounts paid.
 - `backend/app/features/money/engine/{costs,spending}.py` -- card-payable costs and spending on the card.
 - `backend/app/features/work/engine/{section,plan,plan_view,live}.py` -- `card_payable` on planned activities, the plan's check and continue with the card.
 - `backend/tests/{test_card_use,test_kernel,test_game_api}.py`, `kernel_order.txt`, `state_schema.json`, `app/shared/tests/test_ledger_card.py`, `app/features/credit/tests/test_credit_engine.py` -- tests and golden files.

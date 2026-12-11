@@ -1,0 +1,132 @@
+/* DESIGN «Disclosure» (`components.disclosure`; mockup `.note.disc`, lines 261-266): the
+   past-choice note's paper card with a 32px round cobalt (i), the cobalt label at 13px/800,
+   the text at 14px/600 and at most 62ch wide, then a small secondary «Skjønner». */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+}
+
+.icon svg {
+  stroke-width: 2.6;
+}
+
+.body {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.label {
+  color: var(--color-cobalt);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.text {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  max-width: 62ch;
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+/* The mockup's `.btn.sm`: 40px tall, 14px text. */
+.understood {
+  min-height: 40px;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  font-size: 14px;
+}
+
+/* The 24px (i) beside the heading (mockup `.ibtn`), with a 24px target (WCAG 2.5.8). */
+.info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.info svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheetBody {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 62ch;
+}
+
+.sheetItem {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sheetTitle {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pointer {
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+}
+
+.sheetActions {
+  margin-top: var(--space-4);
+}
+
+@media (forced-colors: active) {
+  .icon,
+  .info {
+    border: 1px solid CanvasText;
+  }
+}

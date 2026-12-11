@@ -26,7 +26,11 @@ export type MessageRow = components["schemas"]["MessageRowView"];
  *  `recapDue` puts the recap gate up (Story 4.3): raised by `acceptEnvelope`'s one rule,
  *  cleared by the recap's button (`closeRecap`) and by any view that can't show a recap (a
  *  setup step, or a life no longer active). `recapClosedFor` is the `last_action_at` the
- *  recap was closed for, so one break never raises it twice. */
+ *  recap was closed for, so one break never raises it twice.
+ *  `seenDisclosures` holds the «Forenklet» disclosures marked as seen in this page (Story
+ *  9.3): `seeDisclosure` adds one after the server stored it, so the note goes with no
+ *  refetch. The view's own `seen` is the account's record; this only bridges the page until
+ *  the next view carries it. Never written before the server answered (AD-18). */
 export type PageSession = {
   playthroughId: string | null;
   shownResult: string | null;
@@ -38,6 +42,7 @@ export type PageSession = {
   recapDue?: boolean;
   recapClosedFor?: string | null;
   playAgain?: boolean;
+  seenDisclosures?: readonly string[];
 };
 
 /** A fresh page-session record for `playthroughId`. */
@@ -262,6 +267,14 @@ export function openMessage(key: string): void {
   if (!state.session || state.session.openedMessages.includes(key)) return;
   const openedMessages = [...state.session.openedMessages, key];
   emit({ ...state, session: { ...state.session, openedMessages } });
+}
+
+/** A «Forenklet» disclosure the server stored as seen (Story 9.3): its note goes, and it
+ *  stays behind the (i). Only ./disclosures.ts calls it, after a 204. */
+export function seeDisclosure(id: string): void {
+  if (!state.session || (state.session.seenDisclosures ?? []).includes(id)) return;
+  const seenDisclosures = [...(state.session.seenDisclosures ?? []), id];
+  emit({ ...state, session: { ...state.session, seenDisclosures } });
 }
 
 /** The message toast was closed with × or Esc (Story 5.1): it stays closed this month. */

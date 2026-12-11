@@ -606,8 +606,10 @@ def _covered[S: BaseModel](state: S, amount: int) -> S:
 
 
 def money_for_choices(state: BaseModel) -> int:
-    """What a choice can use (FR-45, #123): the current account plus savings, never
-    counted below 0. The BSU never counts; the card joins in Epic 7."""
+    """What the accounts give a choice (FR-45, #123): the current account plus savings,
+    never counted below 0. The BSU never counts. The card is never in it: the card bill
+    and an extra payment read this, and the card's own check for a card-payable item is in
+    `missing_for_choice` and `missing_in_order` (Story 7.2)."""
     ledger = section(state, LedgerSection)
     return max(ledger.current.amount + ledger.savings.amount, 0)
 

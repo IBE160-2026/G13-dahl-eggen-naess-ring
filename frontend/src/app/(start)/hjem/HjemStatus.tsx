@@ -74,6 +74,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CardWarning } from "@/features/credit/CardWarning";
 import { cardOutcomesFor } from "@/features/credit/results";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
 import { EventScreen } from "@/features/life/EventScreen";
@@ -270,9 +271,19 @@ export function HjemStatus() {
       {bar}
       <FocusManager gateKey={gateKey} title={title} message={message}>
         {recap ? (
-          <RecapScreen view={view} recap={recap} onContinue={closeRecap} />
+          <RecapScreen
+            view={view}
+            recap={recap}
+            onContinue={closeRecap}
+            disclosures={disclosuresFor(view, session, "recap")}
+          />
         ) : ending ? (
-          <EndingScreen view={view} ending={ending} onPlayAgain={playAgain} />
+          <EndingScreen
+            view={view}
+            ending={ending}
+            onPlayAgain={playAgain}
+            disclosures={disclosuresFor(view, session, "ending")}
+          />
         ) : gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />
         ) : gate === "setup" && avatar ? (

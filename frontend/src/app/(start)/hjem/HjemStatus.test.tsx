@@ -42,6 +42,7 @@ import {
   YEAR_END_VIEW,
   envelope,
   withNewRows,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 /** «Denne måneden» in a month with no wage or spending chip (Story 6.3, #276). */
@@ -131,6 +132,8 @@ const INFO = () => screen.getByRole("button", { name: "Hva er trivselsmålet?" }
 /** Month 60's «Hva gikk pengene til?» (Story 3.3): ci-ferdig pays the bills from 18. Its
  *  savings paid them until they ran out (Story 3.4), so month 60 has no interest chip. */
 const SUMMARY = () => screen.getByRole("button", { name: "Hva gikk pengene til?" });
+/** «Skjønner» on the screen's «Forenklet» note (Story 9.3): the CI lives have seen none. */
+const UNDERSTOOD = () => screen.getByRole("button", { name: "Skjønner" });
 // A completed life whose view has no `year.ending`: the hub and its completed text show.
 const WITHOUT_ENDING: PlayerView = {
   ...COMPLETED_VIEW,
@@ -182,8 +185,13 @@ describe("/hjem, the game root", () => {
     const month = screen.getByRole("region", { name: "Denne måneden" });
     // #257: January's sentence names the pengegave, the month's only choice.
     expect(month).toHaveTextContent(FIRST_SUMMARY);
-    // One CTA; the wellbeing tile's (i) is the only other button (Story 2.7).
-    expect(screen.getAllByRole("button")).toEqual([INFO(), screen.getByRole("button", CTA)]);
+    // One CTA; the wellbeing tile's (i) (Story 2.7) and the first «Forenklet» note's
+    // «Skjønner» after «Denne måneden» (Story 9.3) are the only other buttons.
+    expect(screen.getAllByRole("button")).toEqual([
+      UNDERSTOOD(),
+      INFO(),
+      screen.getByRole("button", CTA),
+    ]);
     // The scene's one sticker is the phone's (Story 5.1): «Mobil», with nothing new in
     // January. «Meny» and the timeline's «Året» (Story 4.2) are the only other links
     // outside the tabs.
@@ -213,7 +221,8 @@ describe("/hjem, the game root", () => {
     await expectHub("Hjem, april");
     const month = screen.getByRole("region", { name: "Denne måneden" });
     expect(APRIL_DONE_VIEW.hub!.summary).toBe(NO_WAGE_SUMMARY);
-    expect(month.querySelectorAll("h2 + p")).toHaveLength(1);
+    expect(within(month).getAllByText(NO_WAGE_SUMMARY)).toHaveLength(1);
+    expect(month.querySelectorAll(":scope > p")).toHaveLength(1);
   });
 
   it("falls back to a plain «Hjem» when a start view comes without the start texts", async () => {
@@ -962,10 +971,12 @@ describe("/hjem, the game root", () => {
     expect(announce).toHaveBeenLastCalledWith(ending.heading);
     expect(screen.getByText(ending.lead)).toBeInTheDocument();
     expect(screen.queryByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeNull();
-    // No tabs, «Meny», and the one live «Spill på nytt» (Story 4.6).
+    // No tabs, «Meny», the «Forenklet» note on «if you had chosen differently» (D15, Story
+    // 9.3), and the one live «Spill på nytt» (Story 4.6).
     expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
     expect(screen.getByRole("link", { name: "Meny" })).toHaveAttribute("href", "/meny");
     expect(screen.getAllByRole("button")).toEqual([
+      UNDERSTOOD(),
       screen.getByRole("button", { name: "Spill på nytt" }),
     ]);
     expect(screen.getByRole("button", { name: "Spill på nytt" })).not.toHaveAttribute(
@@ -1148,9 +1159,10 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     expect(screen.getByText("Livet ditt er ferdig. Slutten kommer snart.")).toBeInTheDocument();
-    // No CTA: month 60's month summary and the wellbeing tile's (i) are the only buttons
-    // (savings ran out before month 60, so there is no interest chip, Story 3.4).
-    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), INFO()]);
+    // No CTA: month 60's month summary, the «Forenklet» note's «Skjønner» after the month's
+    // section (Story 9.3) and the wellbeing tile's (i) are the only buttons (savings ran out
+    // before month 60, so there is no interest chip, Story 3.4).
+    expect(screen.getAllByRole("button")).toEqual([SUMMARY(), UNDERSTOOD(), INFO()]);
     // Month 60's footer leads with the average (ci-ferdig).
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
@@ -1167,7 +1179,7 @@ describe("/hjem, the game root", () => {
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
     const chip = screen.getByRole("button", { name: INTEREST_CHIP.text });
-    expect(screen.getAllByRole("button")).toEqual([chip, SUMMARY(), INFO()]);
+    expect(screen.getAllByRole("button")).toEqual([chip, SUMMARY(), UNDERSTOOD(), INFO()]);
   });
 
   it("a 401 on the CTA resets the client and goes to the login page", async () => {
@@ -1475,5 +1487,49 @@ describe("the recap (surface 24, Story 4.3)", () => {
     expect(announce).toHaveBeenLastCalledWith(RECAP.heading);
     expect(screen.queryByText(OTHER_DEVICE_MESSAGE)).toBeNull();
     spy.mockRestore();
+  });
+});
+
+describe("/hjem, «Forenklet» (Story 9.3)", () => {
+  it("shows the hub's first disclosure after «Denne måneden», and the seen ones behind its (i)", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(APRIL_DONE_VIEW) });
+    const { unmount } = render(<HjemStatus />);
+    await expectHub("Hjem, april");
+    const month = screen.getByRole("region", { name: "Denne måneden" });
+    // The note sits after the month's section: the region keeps only the month's content, so
+    // its «Skjønner» isn't one of the region's buttons (e2e penger.spec.ts counts them).
+    expect(within(month).queryByRole("note")).toBeNull();
+    expect(within(month).queryByRole("button", { name: "Skjønner" })).toBeNull();
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+      "data-disclosure",
+      "D17",
+    );
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+    unmount();
+
+    getGameAnswer.mockResolvedValue({
+      kind: "ok",
+      data: envelope(withSeenDisclosures(APRIL_DONE_VIEW, ["D17"])),
+    });
+    render(<HjemStatus />);
+    await expectHub("Hjem, april");
+    const again = screen.getByRole("region", { name: "Denne måneden" });
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+      "data-disclosure",
+      "D16",
+    );
+    const info = within(again).getByRole("button", { name: "Forenklet: Kalenderen" });
+    expect(info.parentElement).toBe(within(again).getByRole("heading", { level: 2 }).parentElement);
+  });
+
+  it("passes D14 (time stands still while away) to the recap screen", async () => {
+    reset({ recap: true });
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(HUB_VIEW) });
+    render(<HjemStatus />);
+    await screen.findByRole("heading", { level: 1, name: HUB_VIEW.year!.recap!.heading });
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+      "data-disclosure",
+      "D14",
+    );
   });
 });

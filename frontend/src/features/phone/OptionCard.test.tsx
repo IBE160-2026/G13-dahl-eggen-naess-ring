@@ -151,4 +151,29 @@ describe("OptionCard (Story 5.4)", () => {
     );
     await waitFor(() => expect(onTaken).toHaveBeenCalled());
   });
+
+  it("sends the action it is given (Story 8.3: the bank's moped rows send buy_moped)", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "ok",
+      data: envelope(
+        { ...VIEW, state_version: VIEW.state_version + 1 },
+        {
+          result: { result_id: null, replayed: false },
+        },
+      ),
+    });
+    render(
+      <OptionCard
+        view={VIEW}
+        option={EXPERIENCE.available}
+        variant="row"
+        saving={false}
+        offline={false}
+        action={{ type: "buy_moped", model: "used" }}
+      />,
+    );
+    await user.click(buy());
+    expect(postAction.mock.calls[0][0].action).toEqual({ type: "buy_moped", model: "used" });
+  });
 });

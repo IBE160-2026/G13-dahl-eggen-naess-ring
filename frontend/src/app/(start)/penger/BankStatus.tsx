@@ -98,6 +98,7 @@ export function BankStatus() {
           offline={offline}
           chrome={chrome}
           refusal={refusal}
+          session={session}
         />
       </FocusManager>
     </AppShell>

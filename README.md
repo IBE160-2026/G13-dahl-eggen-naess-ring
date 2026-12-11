@@ -71,12 +71,12 @@ Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` m
 ```sh
 python -m app.cli seed --if-empty        # gjør ingenting hvis det finnes brukere (det entrypoint kjører)
 python -m app.cli seed                   # lager testspillerne som mangler
-python -m app.cli clear-game-data && python -m app.cli seed   # sletter ALLE liv i databasen, også ditt eget, og spiller testspillernes liv på nytt
+python -m app.cli clear-game-data && python -m app.cli seed   # sletter ALLE liv og hvilke «Forenklet»-merknader som er sett, også dine egne, og spiller testspillernes liv på nytt
 ```
 
 `dump-view-fixtures` kjører du fra `backend/` på din egen maskin, ikke i containeren: der finnes ikke `frontend/`, så filene havner ingen nyttig plass.
 
-Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-spillerne, og `backend/tests/test_seed.py` feiler når de er utdaterte. Endrer du motoren eller visningen så en CI-spiller endrer seg, lager du dem på nytt fra `backend/` på din egen maskin, mot den lokale databasen (livene spilles på nytt med den nye motoren): `uv run python -m app.cli clear-game-data && uv run python -m app.cli seed && uv run python -m app.cli dump-view-fixtures`, og committer filene. `clear-game-data` sletter alle liv i den databasen, også ditt eget; kontoene beholdes.
+Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-spillerne, og `backend/tests/test_seed.py` feiler når de er utdaterte. Endrer du motoren eller visningen så en CI-spiller endrer seg, lager du dem på nytt fra `backend/` på din egen maskin, mot den lokale databasen (livene spilles på nytt med den nye motoren): `uv run python -m app.cli clear-game-data && uv run python -m app.cli seed && uv run python -m app.cli dump-view-fixtures`, og committer filene. `clear-game-data` sletter alle liv i den databasen, også ditt eget, og hvilke «Forenklet»-merknader kontoene har sett; kontoene beholdes.
 
 ### Tester og sjekker (for utviklere)
 

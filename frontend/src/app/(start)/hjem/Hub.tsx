@@ -44,8 +44,14 @@
 // Story 6.2: under the sentence, a «Ble ikke noe av» note card for each planned activity
 // last month's end dropped (UX-DR15, the plan's `dropped`); the month summary lists the
 // evenings that happened («Kveldene i <måned>»).
+//
+// Story 9.3: the hub's «Forenklet» disclosures (the calendar, the month summary, wellbeing).
+// The h1 is hidden, so the (i) sits beside «Denne måneden». The note, one at a time, sits
+// right after the month's section, outside it: the region keeps only the month's own
+// content, and the timeline, scene, heading and CTA stay in view at 320 px (UX-DR38).
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { disclosuresFor } from "@/features/explain/disclosures";
 import { WellbeingTile } from "@/features/life/WellbeingTile";
 import { Toast } from "@/features/phone/Toast";
 import type { PlayerView } from "@/shared/api/client";
@@ -62,6 +68,7 @@ import {
 import { closeToast, toastOf, unreadMessages, type PageSession } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import { DisclosureInfo, DisclosureNote, HeadingRow } from "@/shared/ui/Disclosure/Disclosure";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { MoneyChip, type MoneyKey } from "@/shared/ui/MoneyChip/MoneyChip";
@@ -131,6 +138,7 @@ export function Hub({
   const stickers = view.phone ? [phoneSticker(unreadMessages(view, session).length)] : [];
   if (view.job?.sticker) stickers.push(jobSticker(view.job.sticker));
   const toast = toastOf(view, session);
+  const disclosures = disclosuresFor(view, session, "hub");
 
   function onCloseToast() {
     if (view.calendar) closeToast(view.calendar.month);
@@ -160,9 +168,12 @@ export function Hub({
         stickers={stickers}
       />
       <section className={styles.month} aria-labelledby="hub-month">
-        <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
-          {MONTH_HEADING}
-        </h2>
+        <HeadingRow>
+          <h2 id="hub-month" ref={monthHeading} tabIndex={-1}>
+            {MONTH_HEADING}
+          </h2>
+          <DisclosureInfo disclosures={disclosures} />
+        </HeadingRow>
         {hub.summary && <p>{hub.summary}</p>}
         <NoteCards notes={droppedNotes(view)} name={DROPPED_NOTES_LABEL} />
         {hub.chips.length > 0 && (
@@ -182,6 +193,7 @@ export function Hub({
         {/* Keyed by the open month: a new month's summary starts closed. */}
         <MonthSummary key={view.calendar?.month} rows={hub.month_summary} />
       </section>
+      <DisclosureNote disclosures={disclosures} className={styles.disclosure} />
       <InterestSheet sheet={sheet} onClose={() => setSheetKind(null)} />
       {view.wellbeing && <WellbeingTile wellbeing={view.wellbeing} />}
       {saved && <p className={styles.saved}>{saved}</p>}

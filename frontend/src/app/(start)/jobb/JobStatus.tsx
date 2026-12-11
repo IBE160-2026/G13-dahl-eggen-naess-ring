@@ -94,6 +94,7 @@ export function JobStatus() {
           pendingAction={pendingAction}
           offline={offline}
           chrome={chrome}
+          session={session}
         />
       </FocusManager>
     </AppShell>
