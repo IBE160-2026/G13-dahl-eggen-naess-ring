@@ -6,10 +6,10 @@
 // devices are two browser contexts logged in as the same user.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
+  copySeededLife,
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
-  prepareEvent,
   WIDTHS,
 } from "./helpers";
 
@@ -22,13 +22,19 @@ function uniqueEmail(): string {
   return `e2e.connection.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@eksempel.no`;
 }
 
-/** Signs up and plays to the gift; returns the address. */
-async function toTheGift(page: Page): Promise<string> {
+/** Signs up; returns the address. */
+async function signUp(page: Page): Promise<string> {
   const email = uniqueEmail();
-  const signUp = await page.request.post("/api/account", {
+  const response = await page.request.post("/api/account", {
     data: { email, password: PASSWORD, nickname: "Mak", stay_logged_in: false },
   });
-  expect(signUp.status()).toBe(204);
+  expect(response.status()).toBe(204);
+  return email;
+}
+
+/** Signs up and plays to the gift; returns the address. */
+async function toTheGift(page: Page): Promise<string> {
+  const email = await signUp(page);
   await page.goto("/hjem");
   await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
   await page.getByRole("button", { name: /Velg utseende/ }).click();
@@ -136,14 +142,11 @@ test("on two devices, B's event choice wins and A's tap shows the notice", async
   page,
   browser,
 }) => {
-  // A plays to the gift, saves the whole gift and closes its result; then E-004 is the
-  // month's event (spec 2.5's helper) on both devices.
-  const email = await toTheGift(page);
-  await page.getByRole("button", { name: /Sett alt på sparekontoen/ }).click();
-  await page.getByRole("button", { name: "Fortsett" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem" })).toBeFocused();
-  prepareEvent(email, "E-004");
-  await page.reload();
+  // A's life is a copy of the seeded `ci-hendelse`, whose April event E-004 waits (#339);
+  // both devices show it.
+  const email = await signUp(page);
+  copySeededLife(email, "ci-hendelse");
+  await page.goto("/hjem");
   const deviceB = await anotherDevice(browser, email);
   await deviceB.goto("/hjem");
   for (const device of [page, deviceB]) {

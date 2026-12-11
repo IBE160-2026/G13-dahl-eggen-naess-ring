@@ -58,8 +58,9 @@ test("a new player gets the pengegave, chooses, and sees the result", async ({
   browserName,
 }) => {
   // The goal and look steps, two gates at four widths with axe, and two reloads: close to 30 s
-  // in WebKit alone and past it beside other tests, so WebKit gets the slow-test budget.
-  test.slow(browserName === "webkit");
+  // in WebKit alone and past it beside other tests, and 24 s in Firefox (past 30 s on a
+  // laptop on battery), so both get the slow-test budget.
+  test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
   const heading = await startLife(page, "Mak");
   await expect(page).toHaveTitle("Pengegave · LifeMode");
