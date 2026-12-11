@@ -61,10 +61,15 @@ test("the month's event is shown, an option savings can pay is pickable, and a c
   // No wellbeing effect of an option before the pick (FR-13, AD-13). The wellbeing tile and
   // the results' chips name stress and social life (Story 2.7), so they are left out, as
   // in the backend's test_game_api.py; the event part and every other part are searched.
-  const { state: shown } = (await game.json()) as { state: Record<string, unknown> };
+  // «Om tallene» is left out too: its D16 (Story 9.3) says what wellbeing measures, the same
+  // words for every player, whatever the event.
+  const { state: shown } = (await game.json()) as {
+    state: Record<string, unknown> & { explain: Record<string, unknown> };
+  };
   const rest = Object.fromEntries(
     Object.entries(shown).filter(([key]) => key !== "wellbeing" && key !== "results"),
   );
+  rest.explain = { ...shown.explain, disclosures: undefined };
   for (const part of [JSON.stringify(shown.event), JSON.stringify(rest)]) {
     expect(part).not.toContain("stress");
     expect(part).not.toContain("social");
