@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 16:21
+last_updated: 12-11-2026 19:38
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -314,7 +314,7 @@ action_items:
     action: "D4: add to the spine's review row that a PR with code gets a fresh-context
       /code-review before merge, not only the review inside the build session (P1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-24-d5-decide-368-how-the-examiner-users-mid"
     epic: 4

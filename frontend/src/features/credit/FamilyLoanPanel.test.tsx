@@ -1,7 +1,7 @@
 // The family loan panel (Story 7.4, FR-27, FR-45, UX-DR44): what it shows from the view's
 // `credit.family.loan`, what «Betal» sends, the locked state with no money and an amount
 // refusal at the field. The sends are mocked.
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAction, PlayerView } from "@/shared/api/client";
@@ -112,8 +112,10 @@ describe("the family loan panel", () => {
     await user.type(screen.getByLabelText(PAYOFF_LABEL), "500");
     await user.click(screen.getByRole("button", { name: "Betal" }));
     expect(sendAction).toHaveBeenCalledWith({ type: "pay_family_loan", amount: 500 }, VIEW);
-    expect(announce).toHaveBeenCalledWith(`Betalt tilbake til mamma: −500${NBSP}kr`);
-    expect(screen.getByLabelText(PAYOFF_LABEL)).toHaveValue("");
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(`Betalt tilbake til mamma: −500${NBSP}kr`),
+    );
+    await waitFor(() => expect(screen.getByLabelText(PAYOFF_LABEL)).toHaveValue(""));
   });
 
   it("shows an amount refusal at the field with the refused view's range", async () => {
@@ -128,8 +130,8 @@ describe("the family loan panel", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(PAYOFF_LABEL), "9000");
     await user.click(screen.getByRole("button", { name: "Betal" }));
-    expect(dismissRefusal).toHaveBeenCalled();
-    expect(screen.getByText(RANGE_ERROR)).toBeInTheDocument();
+    await waitFor(() => expect(dismissRefusal).toHaveBeenCalled());
+    expect(await screen.findByText(RANGE_ERROR)).toBeInTheDocument();
   });
 
   it("locks «Betal» with the engine's reason when the accounts hold nothing", async () => {
