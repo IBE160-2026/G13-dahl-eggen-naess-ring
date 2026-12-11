@@ -14,6 +14,8 @@
 // two sit under «Tidligere» with no mark, and a third stored for February is the only new
 // one. Every phone screen is
 // checked at every width with axe, for horizontal scroll and for the one live region.
+// (E4 in the Epic 5 retro, 2026-12-11: one test became three, each with its own life, so
+// WebKit has a whole time limit for each part.)
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -73,11 +75,22 @@ async function throughTheGift(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
 }
 
-test("the inbox, the thread and the toast, with marks that live in the page only", async ({
+/** Signs up, goes through the gift, and stores January's two messages. */
+async function twoInJanuary(page: Page): Promise<string> {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const email = await signUp(page);
+  await throughTheGift(page);
+  prepareMessages(email, [FIRST, SECOND]);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
+  return email;
+}
+
+test("the toast and the counts, and the inbox in the pane from 1100 px", async ({
   page,
   baseURL,
 }) => {
-  // Many screens at four widths with axe, and several reloads.
+  // Two screens at four widths with axe, and a reload.
   test.slow();
   const requests = watchRequests(page, baseURL!);
   await page.setViewportSize({ width: 390, height: 800 });
@@ -130,7 +143,20 @@ test("the inbox, the thread and the toast, with marks that live in the page only
   await page.reload();
   await expect(toast).toBeVisible();
 
+  expect(requests.offOrigin).toEqual([]);
+});
+
+test("the thread, with marks that live in the page only, and an unknown key", async ({
+  page,
+  baseURL,
+}) => {
+  // Three screens at four widths with axe, and a reload.
+  test.slow();
+  const requests = watchRequests(page, baseURL!);
+  await twoInJanuary(page);
+
   // The toast opens the thread: read-only, with a back link to the inbox.
+  const toast = page.getByTestId("message-toast");
   await toast.getByRole("link").click();
   await expect(page).toHaveURL(/\/mobil\/m1-0$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mamma" })).toBeFocused();
@@ -172,6 +198,7 @@ test("the inbox, the thread and the toast, with marks that live in the page only
   await checkEveryWidth(page);
 
   // From 1100 px a row in the pane opens the thread in the centre column.
+  const pane = page.getByRole("complementary", { name: "Mobilen" });
   await page.goto("/hjem");
   await page.setViewportSize({ width: 1280, height: 800 });
   await pane.getByTestId("message-row").nth(1).click();
@@ -181,6 +208,15 @@ test("the inbox, the thread and the toast, with marks that live in the page only
   ).toBeFocused();
   await expect(page.getByRole("complementary")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 800 });
+
+  expect(requests.offOrigin).toEqual([]);
+});
+
+test("next month the two are earlier, and a third is new", async ({ page, baseURL }) => {
+  // A month continued and one screen at four widths with axe (/code-review of PR #461).
+  test.slow();
+  const requests = watchRequests(page, baseURL!);
+  const email = await twoInJanuary(page);
 
   // Next month the two are earlier, unmarked and uncounted; a third is February's.
   await page.goto("/hjem");

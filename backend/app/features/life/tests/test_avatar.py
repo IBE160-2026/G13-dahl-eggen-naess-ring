@@ -1,7 +1,7 @@
 """The avatar look (FR-10; Story 2.4): the step, the choice, its refusals and the view.
 
 Each row of the spec's I/O matrix that the engine decides is tested here; the HTTP rows
-(bad body, wrong month or id, a reused or replayed request) are in `test_game_api.py`.
+(bad body, wrong month or id, a reused or replayed request) are in `tests/game_api/test_setup.py`.
 """
 
 import json

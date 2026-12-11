@@ -60,7 +60,8 @@ test("the month's event is shown, an option savings can pay is pickable, and a c
   expect(game.status()).toBe(200);
   // No wellbeing effect of an option before the pick (FR-13, AD-13). The wellbeing tile and
   // the results' chips name stress and social life (Story 2.7), so they are left out, as
-  // in the backend's test_game_api.py; the event part and every other part are searched.
+  // in the backend's tests/game_api/test_event.py; the event part and every other part are
+  // searched.
   // «Om tallene» is left out too: its D16 (Story 9.3) says what wellbeing measures, the same
   // words for every player, whatever the event.
   const { state: shown } = (await game.json()) as {
