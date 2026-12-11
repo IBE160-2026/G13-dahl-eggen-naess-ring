@@ -1,0 +1,30 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-371
+version: 1
+type: regular
+title: Lønnsslippen
+text: >-
+  Du ser på lønnsslippen din. Det kommer mindre inn på kontoen enn det som står øverst
+  på slippen.
+mechanisms: [tax, wages_and_hours]
+age: {from: 19y0m, to: 19y11m}
+requires_flags: [has_job]
+teaching_point: Skattetrekket står på lønnsslippen. Det er penger som går til skatten, ikke penger som forsvinner.
+lk20: [SAF01-05]
+options:
+  - text: Lese lønnsslippen linje for linje
+    stress: -1
+    social: 0
+    result: Du fant skattetrekket på lønnsslippen.
+    marker: Lest slippen
+    tip: Brutto er lønna før skatt, og netto er det du får utbetalt.
+  - text: Spørre sjefen hva trekket er
+    stress: -1
+    social: 1
+    result: Sjefen forklarte deg skattetrekket.
+    marker: Spurte sjefen
+  - text: Ikke bry deg om det
+    stress: 1
+    social: 0
+    result: Du lot lønnsslippen ligge.
+    marker: Ikke lest

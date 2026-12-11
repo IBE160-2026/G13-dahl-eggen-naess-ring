@@ -1,0 +1,34 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-360
+version: 1
+type: regular
+title: Escape room med gjengen
+text: >-
+  Amir har booket et escape room for gjengen på lørdag. Han spør om du blir med.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: amir
+  text: Escape room på lørdag? Vi trenger en til på laget!
+teaching_point: Det finnes nesten alltid en billigere måte å være sammen på.
+lk20: [SAF01-05]
+source:
+  - param: price_escape_room
+options:
+  - text: Bli med på escape room
+    effects:
+      - {kind: money, amount: -395, card_payable: true}
+    stress: -2
+    social: 5
+    result: Dere klarte escape room sammen.
+    marker: Escape room
+  - text: Foreslå filmkveld hjemme hos deg i stedet
+    stress: 0
+    social: 3
+    result: Gjengen så film hjemme hos deg.
+    marker: Filmkveld
+  - text: Si at du ikke har tid denne gangen
+    stress: -1
+    social: -1
+    result: Du sa nei til escape room.
+    marker: Sa nei

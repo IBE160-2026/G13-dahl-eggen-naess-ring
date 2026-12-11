@@ -1,0 +1,30 @@
+# Year 5 (age 19), Story 8.10: the tax return comes in the spring (Skatteetaten), so the
+# event is 19y2m-19y4m and doesn't cover the year. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-370
+version: 1
+type: regular
+title: Skattemeldingen
+text: >-
+  Skattemeldingen din er klar hos Skatteetaten. Der står det hva du tjente og betalte i
+  skatt i fjor.
+mechanisms: [tax]
+age: {from: 19y2m, to: 19y4m}
+teaching_point: Det er du som har ansvaret for at skattemeldingen stemmer, så det lønner seg å se over den.
+lk20: [SAF01-05]
+options:
+  - text: Lese gjennom og sjekke at tallene stemmer
+    stress: 1
+    social: 0
+    result: Du sjekket skattemeldingen.
+    marker: Sjekket
+    tip: Sammenlign med lønnsslippene dine fra i fjor.
+  - text: Gå gjennom den sammen med mamma
+    stress: -1
+    social: 1
+    result: Du og mamma så over skattemeldingen.
+    marker: Sjekket sammen
+  - text: La den gå gjennom uten å se på den
+    stress: -1
+    social: 0
+    result: Du lot skattemeldingen gå gjennom.
+    marker: Ikke sjekket

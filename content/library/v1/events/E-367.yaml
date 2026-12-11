@@ -1,0 +1,36 @@
+# Year 5 (age 19), Story 8.10: a day's moving help for a neighbour, paid as a day of
+# extra help. Pay from a private person for work in the home is tax-free up to a yearly
+# limit per household (skatteetaten.no). Approved by the content lead (SE, #249, 2026-12-11).
+id: E-367
+version: 1
+type: regular
+title: Naboen skal flytte
+text: >-
+  Naboen skal flytte og trenger hjelp til å bære en hel lørdag. Han vil betale deg for
+  dagen.
+mechanisms: [wages_and_hours, tax]
+age: {from: 19y0m, to: 19y11m}
+teaching_point: Småjobber for privatpersoner kan være skattefrie opp til en grense i året. Skatteetaten forklarer reglene.
+lk20: [SAF01-05]
+source:
+  - param: pay_extra_help_day
+  - citation: "skatteetaten.no, «Lønn for arbeid i hjemmet»: pay from one household for small jobs in its home is tax-free up to NOK 6,000 a year"
+    seen: 2026-12-11
+options:
+  - text: Hjelpe til hele dagen
+    effects:
+      - {kind: money, amount: 1045}
+    stress: 3
+    social: 0
+    result: Du hjalp naboen hele dagen og fikk betalt.
+    marker: Flyttehjelp
+  - text: Hjelpe til en times tid uten betaling
+    stress: 1
+    social: 2
+    result: Du hjalp naboen en times tid.
+    marker: Hjalp litt
+  - text: Si at du ikke har tid
+    stress: 0
+    social: 0
+    result: Du sa nei til flyttejobben.
+    marker: Sa nei

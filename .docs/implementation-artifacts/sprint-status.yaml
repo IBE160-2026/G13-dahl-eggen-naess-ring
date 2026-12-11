@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 20:43
+last_updated: 12-11-2026 22:24
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -108,6 +108,7 @@ development_status:
   7-8-split-my-card-debt-into-a-payment-plan: backlog
   epic-7-retrospective: optional
 
+  # Content lead (PRD §4.4, #249): SE (Sara-se-dev), from 2026-12-11 (E1 in the Epic 5 retro).
   epic-8: in-progress
   8-1-see-my-belongings-in-the-room: done
   8-2-take-the-moped-licence: done
@@ -118,7 +119,7 @@ development_status:
   8-7-play-the-events-of-year-2-age-16: review
   8-8-play-the-events-of-year-3-age-17: backlog
   8-9-play-the-events-of-year-4-age-18: backlog
-  8-10-play-the-events-of-year-5-age-19: backlog
+  8-10-play-the-events-of-year-5-age-19: review
   8-11-check-the-content-on-every-pull-request: done
   epic-8-retrospective: optional
 
@@ -342,7 +343,7 @@ action_items:
     action: "E1: decide #249 (who writes the events, how many, prices and mechanisms),
       and start 8.6-8.10 with events and follow-ups for months 34-58 (R1, R3, #386)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
   - id: "epic-5-retro-item-28-e2-add-a-confirm-sheet-to-the-60-000-kr"
     epic: 5

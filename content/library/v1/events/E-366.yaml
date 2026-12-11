@@ -1,0 +1,36 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-366
+version: 1
+type: regular
+title: Språkreise med Emma
+text: >-
+  Emma skal på språkreise til London i to uker og vil at du blir med. Turen er dyr, men
+  hun har spart lenge.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: emma
+  text: Bli med til London! To uker med engelskkurs og masse moro.
+teaching_point: En stor drøm er lettere å nå hvis du sparer til den i god tid.
+lk20: [MAT01-06]
+source:
+  - param: price_language_trip
+options:
+  - text: Bli med på språkreisen
+    effects:
+      - {kind: money, amount: -12800, card_payable: true}
+    stress: -4
+    social: 6
+    result: Du var på språkreise med Emma.
+    marker: Språkreise
+  - text: Lære engelsk med en gratis app hjemme
+    stress: 0
+    social: -1
+    result: Du øver engelsk med en app.
+    marker: Språkapp
+  - text: Si nei og heller spare til en tur senere
+    stress: 1
+    social: -1
+    result: Du sa nei og sparer til en tur senere.
+    marker: Sparer
+    tip: Sett av litt hver måned, så er pengene der neste gang.

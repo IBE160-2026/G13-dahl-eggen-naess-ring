@@ -2232,6 +2232,8 @@ As a player in a crisis,
 I want up to three chances to fix it, with a way out every time,
 So that I learn to handle a money crisis (FR-32b, FR-32c).
 
+**Note (Story 8.10, 2026-12-11, E1 in the Epic 5 retro):** Stories 8.9 and 8.10 were built before this story, so neither wrote crisis events. This story also writes the crisis events for years 4 and 5 (ages 18 and 19): at least one per rule 8 trigger at each age it can occur, each with an option to ask family and one to ignore the crisis (PRD addendum «Crisis event schema»).
+
 **Acceptance Criteria:**
 
 **Given** a crisis month
@@ -2533,6 +2535,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 
 **Note (Story 8.9, 2026-12-11):** Story 7.7 wasn't merged when 8.9 was built, so 8.9 wrote no crisis events. This story writes the crisis events for years 4 and 5: at least one per rule 8 trigger at each age it can occur, each with an option to ask family and one to ignore the crisis (PRD addendum «Crisis event schema»).
 
+**Changed (Story 8.10, 2026-12-11, E1 in the Epic 5 retro):** 8.10 was built before Story 7.7 too, so the crisis events for years 4 and 5 move to Story 7.7 (see the note there). This story writes the regular events of year 5.
+
 **Acceptance Criteria:**
 
 **Given** `content/library/v1/` and in-game year 5 (months 49-60)
@@ -2552,6 +2556,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **Given** the game with zero AI calls
 **When** a playthrough is played end to end
 **Then** it works with the library alone (F6)
+
+**As built (2026-12-11, spec 8.10):** 12 regular events E-360-E-371 for age 19, approved by the content lead (SE, #249). 9 are flag-free, cover the year and aren't follow-ups (E-360, E-361, E-363-E-369); E-361 opens the boomerang pair `headphones_complaint` (a complaint under forbrukerkjøpsloven § 27) from the option the seeded reference runs take, and E-362 follows it with two free ways. E-370 (the tax return) is 19y2m-19y4m, since it comes in the spring, and E-371 (the pay slip) requires `has_job`. Every amount is an existing config figure, so `figures.yaml` is unchanged; E-367 (a day's paid help, `pay_extra_help_day`) also cites Skatteetaten's tax-free limit for small jobs in a home. No crisis events (moved to Story 7.7) and no new invitations (v1 has 15 at age 19). With 8.6, 8.7 and 8.9: 55 regular events, 10 boomerang pairs and 15 invitation activities; events at 19 go from 7 to 16. The only mechanism gap left is `moped_and_licences` before 18, for Story 8.8.
 
 ### Story 8.11: Check the content on every pull request
 

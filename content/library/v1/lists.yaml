@@ -38,6 +38,8 @@ flags:
   - {name: pay_later_clothes, derived: false}
   - {name: selling_speaker, derived: false}
   - {name: cabin_trip_planned, derived: false}
+  # Story 8.10: the year-5 pair's content flag, a complaint sent (E-361, until E-362).
+  - {name: headphones_complained, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

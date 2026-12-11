@@ -1,0 +1,37 @@
+# Year 5 (age 19), Story 8.10: the cheapest ready-built gaming desktop, as the config
+# figure. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-365
+version: 1
+type: regular
+title: Ny gaming-PC
+text: >-
+  Jonas har kjøpt en ny gaming-PC. Han vil at du skal kjøpe en lignende, så dere kan
+  spille de nye spillene sammen.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: jonas
+  text: Den nye PC-en er rå! Kjøp en du også, så kan vi spille sammen.
+teaching_point: Et stort kjøp blir lettere å vurdere hvis du venter litt før du bestemmer deg.
+lk20: [SAF01-05]
+source:
+  - param: price_gaming_pc
+options:
+  - text: Kjøpe en ny gaming-PC
+    effects:
+      - {kind: money, amount: -18495, card_payable: true}
+    stress: -2
+    social: 3
+    result: Du kjøpte en ny gaming-PC.
+    marker: Ny PC
+    tip: Sammenlign prisene i flere butikker før du kjøper noe dyrt.
+  - text: Spille på den gamle maskinen din
+    stress: 1
+    social: 0
+    result: Du spiller videre på den gamle maskinen.
+    marker: Gammel PC
+  - text: Spille hjemme hos Jonas av og til
+    stress: 0
+    social: 3
+    result: Du spiller hjemme hos Jonas av og til.
+    marker: Hos Jonas
