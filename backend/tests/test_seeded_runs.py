@@ -33,6 +33,7 @@ from app.seeded_runs import (
     MONEY_CHASER_SET,
     REFERENCE,
     RUN_21C,
+    EventChoice,
     Game,
     GiftChoice,
     MonthRecord,
@@ -440,15 +441,32 @@ def test_the_gift_policy_reads_the_signed_amounts(gift: GiftChoice, expected: in
 
 def test_the_event_policy_takes_the_first_free_unlocked_option() -> None:
     options = [
-        _View(option=0, amount=-2_500, locked=False),
-        _View(option=1, amount=0, locked=True),
-        _View(option=2, amount=0, locked=False),
+        _View(option=0, amount=-2_500, locked=False, action=None),
+        _View(option=1, amount=0, locked=True, action=None),
+        _View(option=2, amount=0, locked=False, action=None),
     ]
     shown = _View(pending="event", event=_View(event_id="E-001", options=options))
     rng = random.Random(0)
     assert next_action(REFERENCE, shown, set(), rng)["option"] == 2
     assert next_action(replace(REFERENCE, events="first"), shown, set(), rng)["option"] == 0
     assert next_action(replace(REFERENCE, events="last"), shown, set(), rng)["option"] == 2
+
+
+@pytest.mark.parametrize("events", ["free_first", "first", "last", "random"])
+def test_the_event_policy_never_picks_an_option_answered_by_its_own_action(
+    events: EventChoice,
+) -> None:
+    """Story 8.6: E-004's «Spør mamma om hjelp» is answered with `ask_family`, which
+    `event_choice` refuses, so no policy picks it; it stopped 6 of the 36 runs."""
+    options = [
+        _View(option=0, amount=-2_500, locked=True, action=None),
+        _View(option=1, amount=0, locked=False, action=None),
+        _View(option=2, amount=0, locked=False, action="ask_family"),
+    ]
+    shown = _View(pending="event", event=_View(event_id="E-004", options=options))
+    policy = replace(REFERENCE, events=events)
+    for seed in range(20):
+        assert next_action(policy, shown, set(), random.Random(seed))["option"] == 1
 
 
 def _hub(month: int, pending: str = "none", **parts: Any) -> Any:

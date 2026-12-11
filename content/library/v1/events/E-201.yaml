@@ -1,0 +1,48 @@
+# Story 8.6 (draft, NFR-8): the phone pair's follow-up, while the crack from E-200 is
+# still there. E-200 can make it due in months 7-19; its age runs to 16y11m (month 24),
+# which leaves room for a push-out.
+id: E-201
+version: 1
+type: regular
+title: Sprekken vokser
+text: >-
+  Sprekken i skjermen har vokst over hele glasset. Det er vanskelig å lese meldinger,
+  og fingeren kjenner kanten når du scroller.
+mechanisms: [unexpected_expenses, family_help]
+age: {from: 15y3m, to: 16y11m}
+requires_flags: [phone_cracked]
+boomerang:
+  pair: cracked_phone
+  role: follow_up
+teaching_point: Å vente med en reparasjon gir deg tid, men problemet kan bli større imens.
+lk20: [SAF01-05]
+source:
+  - param: price_phone_screen
+options:
+  - text: Reparere skjermen nå
+    effects:
+      - {kind: money, amount: -2500, card_payable: true}
+      - kind: flag_clear
+        flag: phone_cracked
+        text: Skjermen er hel igjen.
+    stress: -3
+    social: 0
+    result: Du reparerte skjermen.
+    marker: Hel igjen
+  - text: Ta over den gamle mobilen til mamma
+    effects:
+      - kind: flag_clear
+        flag: phone_cracked
+        text: Den sprukne mobilen ligger i skuffen nå.
+      - kind: flag_set
+        flag: phone_used
+        text: Du har tatt over den gamle mobilen til mamma.
+    stress: -1
+    social: -1
+    result: Du tok over den gamle mobilen til mamma.
+    marker: Mammas mobil
+  - text: Leve med sprekken litt til
+    stress: 3
+    social: -1
+    result: Du lever med sprekken litt til.
+    marker: Sprekk

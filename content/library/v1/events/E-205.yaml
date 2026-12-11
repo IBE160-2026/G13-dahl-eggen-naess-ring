@@ -1,0 +1,40 @@
+# Story 8.6 (draft, NFR-8): the console pair's follow-up. Both options clear
+# `console_for_sale`. E-204 can make it due in months 6-16; its age runs to 16y11m
+# (month 24), which leaves room for a push-out.
+id: E-205
+version: 1
+type: regular
+title: Bud på konsollen
+text: >-
+  Noen har gitt bud på konsollen. Budet er litt lavere enn du hadde håpet, men
+  kjøperen kan hente den i morgen.
+mechanisms: [everyday_spending]
+age: {from: 15y3m, to: 16y11m}
+requires_flags: [console_for_sale]
+boomerang:
+  pair: old_console
+  role: follow_up
+teaching_point: En brukt ting er verdt det noen faktisk vil betale for den.
+lk20: [MAT01-06]
+source:
+  - param: price_used_console_bid
+options:
+  - text: Selge konsollen for budet
+    effects:
+      - {kind: money, amount: 1000}
+      - kind: flag_clear
+        flag: console_for_sale
+        text: Konsollen er solgt.
+    stress: -2
+    social: 0
+    result: Du solgte konsollen.
+    marker: Solgt
+  - text: Si nei og ta ned annonsen
+    effects:
+      - kind: flag_clear
+        flag: console_for_sale
+        text: Du tok ned annonsen.
+    stress: 1
+    social: 0
+    result: Du sa nei og beholdt konsollen.
+    marker: Beholdt

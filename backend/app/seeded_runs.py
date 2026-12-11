@@ -352,9 +352,15 @@ def _gift_option(policy: Policy, gift: Any) -> int:
 
 
 def _event_option(policy: Policy, event: Any, rng: random.Random) -> int:
-    unlocked = [o for o in event.options if not o.locked]
+    """The option the policy answers with `event_choice`. An option answered by its own
+    action (Story 7.4: asking family, `action: "ask_family"`) is never picked: the policies
+    are `event_choice` policies, and `event_choice` refuses such an option (Story 8.6)."""
+    unlocked = [o for o in event.options if not o.locked and o.action is None]
     if not unlocked:
-        raise RunStopped(f"every option of event {event.event_id} is locked")
+        raise RunStopped(
+            f"no option of event {event.event_id} can be chosen with event_choice "
+            "(each is locked or answered by its own action)"
+        )
     if policy.events == "first":
         return unlocked[0].option
     if policy.events == "last":

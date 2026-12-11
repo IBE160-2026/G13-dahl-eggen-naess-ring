@@ -1,5 +1,8 @@
+# Story 8.6 (#445, /code-review of PR #448): «Leve med sprekkene» sets `phone_cracked`, so the
+# room shows the crack the result names, and the event is blocked while the phone is
+# already cracked (by E-200 or here), so a repair is never paid for a crack the room keeps.
 id: E-004
-version: 1
+version: 2
 type: regular
 title: Skjermen sprakk
 text: >-
@@ -7,6 +10,7 @@ text: >-
   den virker fortsatt.
 mechanisms: [unexpected_expenses, family_help]
 age: {from: 15y0m, to: 19y11m}
+blocks_flags: [phone_cracked]
 teaching_point: En buffer på sparekontoen gjør en uventet regning mindre skummel.
 lk20: [SAK01-01]
 source:
@@ -21,6 +25,10 @@ options:
     marker: Hel igjen
     tip: Spør et uavhengig verksted om pris før du bestemmer deg.
   - text: Leve med sprekkene
+    effects:
+      - kind: flag_set
+        flag: phone_cracked
+        text: Mobilen har sprekker i skjermen.
     stress: 4
     social: -1
     result: Du lever med sprekkene.
