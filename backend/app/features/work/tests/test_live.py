@@ -530,15 +530,18 @@ def test_a_drop_in_month_60_completes_the_life_and_is_listed() -> None:
     assert [n.text for n in part.dropped] == [
         kr("Kafé med en venn ble ikke noe av. Du manglet 29 kr da desember var over.")
     ]
-    # Month 60's evenings: what it applied, not a new plan.
+    # Month 60's evenings: what it applied, not a new plan, and no «Blir ikke noe av» in
+    # the future tense for a month already lived (review of #389).
     assert part.total == 0
-    assert part.evenings[0].warning == kr("Blir ikke noe av: mangler 29 kr.")
+    assert [e.warning for e in part.evenings[:2]] == [None, None]
     row = next(r for r in _view(after).hub.month_summary if r.id == "work.evenings")
     assert (row.title, row.amount_text) == ("Kveldene i desember", "Gratis")
 
 
-def test_month_1_and_an_ended_life_have_no_notes() -> None:
+def test_month_1_has_no_notes_and_an_ended_life_keeps_last_months() -> None:
+    """Review of #389: a life ended early looks back on the month before the one it ended
+    in, as an active life does."""
     assert _plan(_started(1)).dropped == []
     state = _continue(_planned(_started(current=0), (CAFE, 129)))
     ended = with_section(state, section(state, GameCore).model_copy(update={"status": "ended"}))
-    assert _plan(ended).dropped == []
+    assert [n.activity for n in _plan(ended).dropped] == [CAFE]

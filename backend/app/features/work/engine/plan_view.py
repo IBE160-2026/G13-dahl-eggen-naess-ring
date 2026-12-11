@@ -284,12 +284,12 @@ def _dropped(
 
 def lived_month(state: BaseModel) -> int | None:
     """The month whose lived plan the open view looks back on (Story 6.2): the one before
-    the open month, or month 60 on a completed life; None in month 1 or a life that ended
-    early (its last month was never lived)."""
+    the open month (also on a life that ended early: the month it ended in was never
+    lived; review of #389), or month 60 on a completed life; None in month 1."""
     core = section(state, GameCore)
     if core.status == "completed":
         return LAST_MONTH
-    if core.status == "active" and core.current_month > 1:
+    if core.current_month > 1:
         return core.current_month - 1
     return None
 
@@ -373,7 +373,10 @@ def build_plan(vctx: ViewContext) -> PlanPart | None:
     drops: dict[int, DroppedActivity] = {}
     if lived is not None and (lived.applied or lived.dropped):
         total = sum(item.cost for item in lived.applied)
-        drops = {item.slot: item for item in lived.dropped}
+        # «Blir ikke noe av» speaks of the coming continue: only the copy's drops, never
+        # a month already lived (month 60 on a completed life; review of #389).
+        if copy is not None:
+            drops = {item.slot: item for item in copy.dropped}
     else:
         total = sum(p.cost for p in placed)
     repeat_text = None
