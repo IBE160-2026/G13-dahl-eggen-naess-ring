@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the sell sheet's value line; the resale value is the engine's. A draft the group may polish.
+id: T-622
+version: 1
+kind: belongings
+key: sheet.value
+placeholders: [amount]
+text: "Du får {amount} nå."

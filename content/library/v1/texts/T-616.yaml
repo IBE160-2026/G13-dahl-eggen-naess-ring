@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the label of the owned moped's value now. A draft the group may polish.
+id: T-616
+version: 1
+kind: belongings
+key: moped.value
+placeholders: []
+text: "Verdi nå"

@@ -243,6 +243,13 @@ WorkOption = Literal["part_time_job", "part_time_job_after_school", "full_time_j
 WORK_OPTIONS: tuple[WorkOption, ...] = get_args(WorkOption)
 SUMMER_JOB: WorkOption = "summer_job"
 assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= set(UNLOCK_OPTIONS)
+# Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
+# rule 14 gives it two prices (new and used) and an FR-18 row has one.
+MOPED_OPTION: UnlockOption = "moped"
+# The options taken with a slice's own action, never `phone`'s `take_option`: the jobs and the
+# summer job (`work`'s `take_job`) and the moped (`belongings`' `buy_moped`). The bank's open
+# options leave them out, and `take_option` refuses them.
+OWN_ACTION_OPTIONS: tuple[UnlockOption, ...] = (*WORK_OPTIONS, MOPED_OPTION)
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -452,6 +459,21 @@ class ConfigFigures(ContentModel):
     price_moped_licence_lessons: Figure[int]
     price_moped_licence_course: Figure[int]
     price_moped_licence_fees: Figure[int]
+    # The moped (rule 14, Story 8.3), after the licence's parts as in `figures.yaml`: the two
+    # prices (new and used, the start value), the yearly insurance (charged monthly as
+    # `round(year / 12)`), the fuel in each of `moped_fuel_months` (calendar months 1-12),
+    # the yearly depreciation and the floor as shares of the start value, and the parents'
+    # insurance share: drawn once at the first moped with `moped_parents_insurance_chance`,
+    # they then pay `moped_parents_insurance_share` of it. `_moped_ok` checks the ranges.
+    price_moped_new: Figure[int]
+    price_moped_used: Figure[int]
+    cost_moped_insurance_year: Figure[int]
+    cost_moped_fuel: Figure[int]
+    moped_fuel_months: Figure[list[int]]
+    moped_depreciation_rate: Figure[Rate]
+    moped_value_floor: Figure[Rate]
+    moped_parents_insurance_chance: Figure[Rate]
+    moped_parents_insurance_share: Figure[Rate]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -518,6 +540,7 @@ class ConfigFigures(ContentModel):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
         self._licence_parts_ok()
+        self._moped_ok()
         for name, figure in self:
             if name.startswith("price_") and figure.value < 0:
                 raise ValueError(f"{name} can't be negative")
@@ -612,6 +635,24 @@ class ConfigFigures(ContentModel):
                 "price_moped_licence_course and price_moped_licence_fees "
                 f"(parts {parts}, price_moped_licence {self.price_moped_licence.value})"
             )
+
+    def _moped_ok(self) -> None:
+        """Story 8.3 (rule 14): the moped's running costs are 0 or more, its fuel months
+        distinct calendar months 1-12 in order, and its rates shares from 0 to 1."""
+        for name in ("cost_moped_insurance_year", "cost_moped_fuel"):
+            if getattr(self, name).value < 0:
+                raise ValueError(f"{name} can't be negative")
+        months = self.moped_fuel_months.value
+        if months != sorted(set(months)) or not all(1 <= m <= 12 for m in months):
+            raise ValueError("moped_fuel_months must be distinct calendar months 1-12, in order")
+        for name in (
+            "moped_depreciation_rate",
+            "moped_value_floor",
+            "moped_parents_insurance_chance",
+            "moped_parents_insurance_share",
+        ):
+            if not 0 <= getattr(self, name).value <= 1:
+                raise ValueError(f"{name} must be a share from 0 to 1")
 
     def _unlock_table_ok(self) -> None:
         rows = self.unlock_table.value
@@ -1549,6 +1590,7 @@ TextKind = Literal[
     "explain",
     "work",
     "ending",
+    "belongings",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
 # (flow class, part) of the ledger has one, and a transfer between the current account
@@ -1675,6 +1717,29 @@ PHONE_OPTION_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "option.missing": frozenset({"amount"}),
     "option.taken": frozenset(),
     "option.expired": frozenset({"month"}),
+}
+
+# The moped in the bank (Story 8.3, rule 14), each with the placeholders its view fills:
+# the two buy rows' names and descriptions, a row's missing kroner, the owned moped's row
+# (its name, the value's label, the bought line with the price, the insurance line with the
+# player's monthly insurance, or with the parents paying part of it), «Selg», and the sell
+# sheet (its heading, the value the player gets, what changes, the confirm button).
+BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "moped.used": frozenset(),
+    "moped.used_sub": frozenset(),
+    "moped.new": frozenset(),
+    "moped.new_sub": frozenset(),
+    "moped.missing": frozenset({"amount"}),
+    "moped.owned": frozenset(),
+    "moped.value": frozenset(),
+    "moped.bought": frozenset({"amount"}),
+    "moped.costs": frozenset({"amount"}),
+    "moped.costs_shared": frozenset({"amount"}),
+    "moped.sell": frozenset(),
+    "sheet.heading": frozenset(),
+    "sheet.value": frozenset({"amount"}),
+    "sheet.changes": frozenset(),
+    "sheet.confirm": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
@@ -1859,6 +1924,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`).
     "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
+    # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
+    "belongings": tuple(BELONGINGS_PLACEHOLDERS),
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -1895,6 +1962,9 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # compared option and fill the engine's amount and wellbeing points (each key's own
     # set in `ENDING_PLACEHOLDERS`).
     "ending": frozenset({"amount", "threshold", "option", "points"}),
+    # The moped's price, value and monthly insurance, filled by `format_kroner` (each key's
+    # own set in `BELONGINGS_PLACEHOLDERS`).
+    "belongings": frozenset().union(*BELONGINGS_PLACEHOLDERS.values()),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -2003,6 +2073,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
         for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
     },
+    **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},
 }
 
 

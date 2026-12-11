@@ -1084,6 +1084,7 @@ From age 16, the player can own a moped. They choose whether to buy one, and now
 - **Resale value:** it starts at the price paid, or at the used price for a gift. It drops by 15% of that each year, a little each month, but never below 20% (rule 14). A used moped sold after two years fetches NOK 8,152 (worked example 19). Tracking actual use comes later.
 - **Costs only while owned:** insurance and fuel are charged only in months the player owns the moped (FR-23). Moped repairs follow FR-24, and moped events are drawn only while they own one. Whether the parents pay part of the insurance is drawn once, when the player gets the moped, and stored (cut list: the parents' share of the moped insurance).
 - **Selling:** the player can sell the moped in any month at its current resale value. Public transport comes back from the next month, and the moped disappears from the room.
+- (Story 8.3, 2026-12-11) Built: the bank's «Kan kjøpes eller selges» has a used and a new moped (rule 14's two prices), each bought with one tap like an open option, and the moped owned with its value now and «Selg», which asks once. Insurance and fuel are charged from the month after buying, under the buying choice, so FR-42's ranking counts what owning cost. Selling the moped as a crisis option (FR-32b) is built with the crisis months in Story 7.7, since it needs `credit`'s crisis step; until then it is sold from the bank only.
 
 #### FR-30: Car licence
 

@@ -137,6 +137,10 @@
       "note": "Du har ingen lønn ennå, så du bruker ingenting."
     }
   },
+  "belongings": {
+    "moped": null,
+    "moped_offers": []
+  },
   "calendar": {
     "age": 15,
     "calendar_month": 12,

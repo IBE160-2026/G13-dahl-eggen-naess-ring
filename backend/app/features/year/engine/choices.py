@@ -28,7 +28,8 @@ the one whose direct effect differs most from the chosen one's (ties to the one 
 first), and the difference is grown with savings interest month by month from the month
 after the choice to month 60 (rule 2), «… kr mer …» or «… kr mindre …» by its sign, with a
 positive amount; an open option is compared with not taking it («… mer» when not taking it
-would have kept more, «… mindre» when it paid); (3) otherwise a line that no money would
+would have kept more, «… mindre» when it paid; the moped's buy and sale, whose FR-18 row has
+no price, by their choice money, Story 8.3); (3) otherwise a line that no money would
 differ, with the wellbeing difference to the compared option when it isn't 0. A group's
 line is its cost (what it paid, without its interest) grown from each record's month,
 plus the interest it was charged («… mer», «… mindre» when it paid, or no money
@@ -66,6 +67,7 @@ from pydantic import BaseModel
 from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ENDING_RULE_ROWS,
+    MOPED_OPTION,
     ConfigVersion,
     EffectRef,
     Event,
@@ -433,9 +435,14 @@ class _Texts:
         return f"{none} {_text(self.library, 'line.wellbeing', params)}"
 
     def open_direct(self, record: ChoiceRecord) -> int:
-        """An open option's direct kroner effect: −price (its FR-18 row) + its effects."""
+        """An open option's direct kroner effect: −price (its FR-18 row) + its effects. The
+        moped's buy and sale (Story 8.3), whose row has no price because `belongings` prices
+        them itself, have their choice money instead."""
         row = row_for(self.config, cast(UnlockOption, record.event_id), self.goal)
         price = self.config.figures.unlock_price(row) if row is not None else None
+        if record.event_id == MOPED_OPTION:
+            money = section(self.state, LedgerSection).choice_money
+            return money.get(choice_cause(record.seq), 0)
         item = self.library.options.get(record.event_id)
         effects = _money(item.effects, self.effects) if item is not None else 0
         return -(price or 0) + effects

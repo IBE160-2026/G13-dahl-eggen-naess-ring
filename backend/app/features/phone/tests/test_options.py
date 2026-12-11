@@ -84,6 +84,9 @@ def _kernel() -> Kernel:
     builder.add_fact(
         "has_summer_job", 14, lambda state: "has_summer_job" in section(state, Stub).flags
     )
+    builder.add_fact(
+        "has_consumer_loan", 15, lambda state: "has_consumer_loan" in section(state, Stub).flags
+    )
     builder.add_effect_handler("flag_set", StubFlagParams, lambda *_: True, _apply_flag)
     builder.add_slice("phone")
     contrib.contribute(builder)
@@ -92,10 +95,12 @@ def _kernel() -> Kernel:
 
 KERNEL = _kernel()
 OFFER = offer_message("M-040", "experience")
-# Prepared options (FR-48's rules): the moped is held while the player owns one; the card
-# needs a job; the part-time job is held while the player has a job; the car licence
-# sets a content flag when it is taken.
+# Prepared options (FR-48's rules): the moped is held while the player owns one (and bought
+# with `belongings`' own action, Story 8.3), a consumer loan while one runs; the card needs
+# a job; the part-time job is held while the player has a job; the car licence sets a
+# content flag when it is taken.
 MOPED = open_option("moped", "one_at_a_time", held_flag="owns_moped")
+LOAN = open_option("consumer_loan", "one_at_a_time", held_flag="has_consumer_loan")
 CARD = open_option(
     "credit_card",
     "one_card",
@@ -343,16 +348,25 @@ def test_an_option_with_no_item_is_refused() -> None:
 
 
 def test_a_held_one_at_a_time_option_isnt_listed_and_is_refused_until_it_is_let_go() -> None:
-    content = _content(moped=MOPED)
-    held = _state(20, goal="save_big", flags=("owns_moped",), offer_in=None)
-    assert _listed(_phone(held, content), "moped") is None
-    assert _refused(held, "moped", content) == "invalid_option"
-    free = _state(20, goal="save_big", offer_in=None)
-    listed = _listed(_phone(free, content), "moped")
+    content = _content(consumer_loan=LOAN)
+    held = _state(40, goal="save_big", flags=("has_consumer_loan",), offer_in=None)
+    assert _listed(_phone(held, content), "consumer_loan") is None
+    assert _refused(held, "consumer_loan", content) == "invalid_option"
+    free = _state(40, goal="save_big", offer_in=None)
+    listed = _listed(_phone(free, content), "consumer_loan")
     assert listed is not None and listed.status == "available"
-    after = _take(free, "moped", content)
+    after = _take(free, "consumer_loan", content)
     # Taken while not held: one at a time is held only by its flag, so it is open again.
-    assert _listed(_phone(after, content), "moped") is not None
+    assert _listed(_phone(after, content), "consumer_loan") is not None
+
+
+def test_the_moped_is_never_taken_or_listed_here() -> None:
+    """Story 8.3: the moped has two prices, so `belongings` buys it with `buy_moped` and
+    lists its own rows; `take_option` refuses it and the bank's list here leaves it out."""
+    content = _content(moped=MOPED)
+    free = _state(20, goal="save_big", offer_in=None)
+    assert _listed(_phone(free, content), "moped") is None
+    assert _refused(free, "moped", content) == "invalid_option"
 
 
 def test_a_held_options_offer_isnt_proposed() -> None:

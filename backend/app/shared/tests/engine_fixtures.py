@@ -93,6 +93,19 @@ LICENCE_PRICES: dict[str, int] = {
     "price_moped_licence_fees": 1200,
 }
 
+# The moped's figures, as in config v1 (Story 8.3, rule 14).
+MOPED_VALUES: dict[str, Any] = {
+    "price_moped_new": 29000,
+    "price_moped_used": 11645,
+    "cost_moped_insurance_year": 3000,
+    "cost_moped_fuel": 186,
+    "moped_fuel_months": [4, 5, 6, 7, 8, 9, 10],
+    "moped_depreciation_rate": "0.15",
+    "moped_value_floor": "0.20",
+    "moped_parents_insurance_chance": "0.50",
+    "moped_parents_insurance_share": "0.50",
+}
+
 # The basic activities' prices, as in config v1 (Story 6.1).
 ACTIVITY_PRICES: dict[str, int] = {
     "price_swimming_pool": 40,
@@ -481,6 +494,43 @@ PHONE_TEXTS: list[tuple[str, str, str]] = [
     ("phone", "option.missing", "Mangler {amount}"),
     ("phone", "option.taken", "Kjøpt."),
     ("phone", "option.expired", "Tilbudet varte ut {month}."),
+]
+
+# The moped in the bank (Story 8.3), in v1's wording.
+BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
+    ("belongings", "moped.used", "Brukt moped"),
+    (
+        "belongings",
+        "moped.used_sub",
+        "Rundt sju-åtte år gammel, fra en privat selger. Forsikring og bensin kommer i tillegg.",
+    ),
+    ("belongings", "moped.new", "Ny moped"),
+    (
+        "belongings",
+        "moped.new_sub",
+        "Helt ny, rett fra butikken. Forsikring og bensin kommer i tillegg.",
+    ),
+    ("belongings", "moped.missing", "Mangler {amount}"),
+    ("belongings", "moped.owned", "Mopeden din"),
+    ("belongings", "moped.value", "Verdi nå"),
+    ("belongings", "moped.bought", "Kjøpt for {amount}."),
+    ("belongings", "moped.costs", "Forsikring {amount} i måneden, og bensin deler av året."),
+    (
+        "belongings",
+        "moped.costs_shared",
+        "Forsikring {amount} i måneden, fordi foreldrene dine betaler en del. Bensin deler av "
+        "året.",
+    ),
+    ("belongings", "moped.sell", "Selg"),
+    ("belongings", "sheet.heading", "Selge mopeden?"),
+    ("belongings", "sheet.value", "Du får {amount} nå."),
+    (
+        "belongings",
+        "sheet.changes",
+        "Fra neste måned slipper du forsikring og bensin, og du tar bussen igjen. Mopeden "
+        "forsvinner fra rommet ditt.",
+    ),
+    ("belongings", "sheet.confirm", "Selg mopeden"),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.
@@ -972,6 +1022,7 @@ WORK_VALUES: dict[str, Any] = {
 _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
+    **MOPED_VALUES,
     **EXPENSE_PRICES,
     **ACTIVITY_PRICES,
     **INVITATION_PRICES,
@@ -1053,6 +1104,7 @@ def library(
     rows = [("start", key, text) for key, text in START_TEXTS.items()]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
+    rows += BELONGINGS_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

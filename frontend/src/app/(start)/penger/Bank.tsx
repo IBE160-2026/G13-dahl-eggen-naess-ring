@@ -42,7 +42,9 @@
 // view has one.
 //
 // Story 5.4: «Kan kjøpes eller selges» (`OpenOptions`) after the everyday costs, from the
-// view's `phone.options`, locked like «Flytt».
+// view's `phone.options`, locked like «Flytt». Story 8.3 adds the moped's rows and the moped
+// owned with «Selg» and its sheet, from the view's `belongings` part; while the sale saves,
+// its confirm button says why the bank's controls are locked.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -64,6 +66,7 @@ import {
   STILL_TRYING_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { SELL_BUTTON_ID } from "@/features/belongings/OwnedMoped";
 import { AccountRow, accountListClass } from "@/shared/ui/AccountRow/AccountRow";
 import { AmountField, parseAmount } from "@/shared/ui/AmountField/AmountField";
 import { Button } from "@/shared/ui/Button/Button";
@@ -164,16 +167,25 @@ export function Bank({
   const withdrawing = pendingAction?.action.type === "bsu_withdraw";
   // A spending level, a cost stop or an option saving: the transfer's «Flytt» doesn't read
   // «Lagrer …».
+  const selling = pendingAction?.action.type === "sell_moped";
   const otherSaving =
     pendingAction?.action.type === "set_spending_level" ||
     pendingAction?.action.type === "stop_cost" ||
-    pendingAction?.action.type === "take_option";
+    pendingAction?.action.type === "take_option" ||
+    pendingAction?.action.type === "buy_moped" ||
+    selling;
   const direction = bank.directions.find((d) => d.id === selected) ?? bank.directions[0];
   const locked = direction.locked_reason;
   const withdraw = bank.bsu_withdraw;
   const sheetWithdraw = withdraw ?? opened;
   // What says why the bank's controls are locked while an action saves.
-  const savingId = withdrawing ? WITHDRAW_BUTTON_ID : otherSaving ? undefined : SAVING_BUTTON_ID;
+  const savingId = withdrawing
+    ? WITHDRAW_BUTTON_ID
+    : selling
+      ? SELL_BUTTON_ID
+      : otherSaving
+        ? undefined
+        : SAVING_BUTTON_ID;
   const moveSaving = saving && !withdrawing && !otherSaving;
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
@@ -470,9 +482,13 @@ export function Bank({
       <OpenOptions
         view={view}
         options={view.phone?.options ?? []}
+        mopedOffers={view.belongings?.moped_offers ?? []}
+        moped={view.belongings?.moped ?? null}
         saving={saving}
         offline={offline}
         savingId={savingId}
+        selling={selling}
+        stillTrying={stillTrying}
         onEmptied={() => monthHeading.current?.focus()}
       />
 

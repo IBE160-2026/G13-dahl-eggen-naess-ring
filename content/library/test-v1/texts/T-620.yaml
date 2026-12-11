@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the owned moped's button. A draft the group may polish.
+id: T-620
+version: 1
+kind: belongings
+key: moped.sell
+placeholders: []
+text: "Selg"

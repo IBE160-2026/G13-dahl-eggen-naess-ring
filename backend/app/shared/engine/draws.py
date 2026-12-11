@@ -100,6 +100,13 @@ def unexpected_general_key(slot: int) -> str:
     return f"unexpected:general:{slot}"
 
 
+def moped_insurance_share_key() -> str:
+    """The `belongings` slice's draw of whether the parents pay part of the moped insurance
+    (rule 14), among 10 000 outcomes, stored at the month the player gets the first moped;
+    a later moped reads the slice's stored result and draws nothing (Story 8.3)."""
+    return "moped:parents_insurance"
+
+
 # --- the bound draw functions -------------------------------------------------------
 
 

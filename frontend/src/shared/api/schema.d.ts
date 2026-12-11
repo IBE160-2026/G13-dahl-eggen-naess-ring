@@ -284,6 +284,15 @@ export interface components {
             everyday_costs: components["schemas"]["EverydayCostView"][];
         };
         /**
+         * BelongingsPart
+         * @description The moped in the bank (Story 8.3): the buy rows and the moped owned.
+         */
+        BelongingsPart: {
+            /** Moped Offers */
+            moped_offers: components["schemas"]["MopedOfferView"][];
+            moped: components["schemas"]["OwnedMopedView"] | null;
+        };
+        /**
          * BsuDepositAction
          * @description Put `amount` kroner from the current account into the BSU.
          */
@@ -325,6 +334,22 @@ export interface components {
             sentence: string;
             /** Locked Reason */
             locked_reason: string | null;
+        };
+        /**
+         * BuyMopedAction
+         * @description Buy a moped now: `used` or `new` (rule 14).
+         */
+        BuyMopedAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "buy_moped";
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "used" | "new";
         };
         /**
          * Calendar
@@ -799,7 +824,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1120,6 +1145,43 @@ export interface components {
             key: "out" | "move";
         };
         /**
+         * MopedOfferView
+         * @description A moped the bank offers: `phone`'s `OptionView` fields and the model it buys.
+         */
+        MopedOfferView: {
+            /**
+             * Option
+             * @enum {string}
+             */
+            option: "savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job";
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "used" | "new";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Tip */
+            tip: string | null;
+            /** Price */
+            price: number;
+            /** Price Text */
+            price_text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "locked" | "available" | "missing_money" | "blocked" | "taken" | "expired";
+            /** Status Text */
+            status_text: string | null;
+            /** Action Label */
+            action_label: string;
+            /** Locked */
+            locked: boolean;
+        };
+        /**
          * NicknameRequest
          * @description Required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -1180,6 +1242,39 @@ export interface components {
             direction: "up" | "down" | "same";
             /** Text */
             text: string;
+        };
+        /**
+         * OwnedMopedView
+         * @description The moped owned, as the bank shows it, with its sell sheet's texts.
+         */
+        OwnedMopedView: {
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "used" | "new";
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /** Value Text */
+            value_text: string;
+            /** Value Label */
+            value_label: string;
+            /** Sub */
+            sub: string[];
+            /** Action Label */
+            action_label: string;
+            /** Locked */
+            locked: boolean;
+            /** Sheet Heading */
+            sheet_heading: string;
+            /** Sheet Value */
+            sheet_value: string;
+            /** Sheet Changes */
+            sheet_changes: string;
+            /** Sheet Confirm */
+            sheet_confirm: string;
         };
         /**
          * PhonePart
@@ -1327,6 +1422,7 @@ export interface components {
             last_action_at: string | null;
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
+            belongings: components["schemas"]["BelongingsPart"] | null;
             event: components["schemas"]["EventPart"] | null;
             explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
@@ -1494,6 +1590,17 @@ export interface components {
             alt: string;
             /** Marker */
             marker: string;
+        };
+        /**
+         * SellMopedAction
+         * @description Sell the moped owned now, for its resale value (FR-29).
+         */
+        SellMopedAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sell_moped";
         };
         /**
          * SetSpendingLevelAction

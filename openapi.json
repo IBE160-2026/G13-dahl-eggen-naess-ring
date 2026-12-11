@@ -843,6 +843,34 @@
         "title": "BankPart",
         "description": "Surface 17 (Stories 3.1, 3.2, 3.3, 3.6): the accounts, the life goal's progress,\nthe month's transactions, the transfer with the BSU deposit, the BSU withdrawal, the\nspending level and the running everyday costs."
       },
+      "BelongingsPart": {
+        "properties": {
+          "moped_offers": {
+            "items": {
+              "$ref": "#/components/schemas/MopedOfferView"
+            },
+            "type": "array",
+            "title": "Moped Offers"
+          },
+          "moped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnedMopedView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "moped_offers",
+          "moped"
+        ],
+        "title": "BelongingsPart",
+        "description": "The moped in the bank (Story 8.3): the buy rows and the moped owned."
+      },
       "BsuDepositAction": {
         "description": "Put `amount` kroner from the current account into the BSU.",
         "properties": {
@@ -930,6 +958,30 @@
         ],
         "title": "BsuWithdrawView",
         "description": "The BSU withdrawal's confirm sheet (Story 3.2): what comes to the current account,\nthe deductions taken back, and what it means."
+      },
+      "BuyMopedAction": {
+        "description": "Buy a moped now: `used` or `new` (rule 14).",
+        "properties": {
+          "type": {
+            "const": "buy_moped",
+            "title": "Type",
+            "type": "string"
+          },
+          "model": {
+            "enum": [
+              "used",
+              "new"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "model"
+        ],
+        "title": "BuyMopedAction",
+        "type": "object"
       },
       "Calendar": {
         "properties": {
@@ -2150,6 +2202,7 @@
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
+                "buy_moped": "#/components/schemas/BuyMopedAction",
                 "continue": "#/components/schemas/ContinueAction",
                 "end_early": "#/components/schemas/EndEarlyAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
@@ -2158,6 +2211,7 @@
                 "quit_job": "#/components/schemas/QuitJobAction",
                 "remove_activity": "#/components/schemas/RemoveActivityAction",
                 "repeat_plan": "#/components/schemas/RepeatPlanAction",
+                "sell_moped": "#/components/schemas/SellMopedAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
@@ -2176,6 +2230,9 @@
               },
               {
                 "$ref": "#/components/schemas/BsuWithdrawAction"
+              },
+              {
+                "$ref": "#/components/schemas/BuyMopedAction"
               },
               {
                 "$ref": "#/components/schemas/ContinueAction"
@@ -2200,6 +2257,9 @@
               },
               {
                 "$ref": "#/components/schemas/RepeatPlanAction"
+              },
+              {
+                "$ref": "#/components/schemas/SellMopedAction"
               },
               {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
@@ -3074,6 +3134,109 @@
         "title": "MonthSummaryRow",
         "description": "One row of «Hva gikk pengene til?» (UX-DR29, Story 3.3): a slice's row in the\n`hub_summary` slot, in its order. A row with no amount is a line of text (the bills\nline at 18)."
       },
+      "MopedOfferView": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "enum": [
+              "savings_bsu",
+              "part_time_job",
+              "moped_licence",
+              "moped",
+              "summer_job",
+              "part_time_job_after_school",
+              "car_licence",
+              "credit_card",
+              "consumer_loan",
+              "experience",
+              "full_time_job"
+            ],
+            "title": "Option"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "used",
+              "new"
+            ],
+            "title": "Model"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "price_text": {
+            "type": "string",
+            "title": "Price Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "available",
+              "missing_money",
+              "blocked",
+              "taken",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "model",
+          "name",
+          "description",
+          "tip",
+          "price",
+          "price_text",
+          "status",
+          "status_text",
+          "action_label",
+          "locked"
+        ],
+        "title": "MopedOfferView",
+        "description": "A moped the bank offers: `phone`'s `OptionView` fields and the model it buys."
+      },
       "NicknameRequest": {
         "properties": {
           "nickname": {
@@ -3242,6 +3405,82 @@
           "text"
         ],
         "title": "OutcomeView"
+      },
+      "OwnedMopedView": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "used",
+              "new"
+            ],
+            "title": "Model"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text"
+          },
+          "value_label": {
+            "type": "string",
+            "title": "Value Label"
+          },
+          "sub": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sub"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "sheet_heading": {
+            "type": "string",
+            "title": "Sheet Heading"
+          },
+          "sheet_value": {
+            "type": "string",
+            "title": "Sheet Value"
+          },
+          "sheet_changes": {
+            "type": "string",
+            "title": "Sheet Changes"
+          },
+          "sheet_confirm": {
+            "type": "string",
+            "title": "Sheet Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "name",
+          "value",
+          "value_text",
+          "value_label",
+          "sub",
+          "action_label",
+          "locked",
+          "sheet_heading",
+          "sheet_value",
+          "sheet_changes",
+          "sheet_confirm"
+        ],
+        "title": "OwnedMopedView",
+        "description": "The moped owned, as the bank shows it, with its sell sheet's texts."
       },
       "PhonePart": {
         "properties": {
@@ -3665,6 +3904,16 @@
               }
             ]
           },
+          "belongings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BelongingsPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "event": {
             "anyOf": [
               {
@@ -3792,6 +4041,7 @@
           "last_action_at",
           "avatar",
           "bank",
+          "belongings",
           "event",
           "explain",
           "gift",
@@ -4132,6 +4382,21 @@
         ],
         "title": "SceneView",
         "description": "The mirror's text alternative and its Kalam marker (UX-DR7)."
+      },
+      "SellMopedAction": {
+        "description": "Sell the moped owned now, for its resale value (FR-29).",
+        "properties": {
+          "type": {
+            "const": "sell_moped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "SellMopedAction",
+        "type": "object"
       },
       "SetSpendingLevelAction": {
         "description": "Spend at `level` from next month.",

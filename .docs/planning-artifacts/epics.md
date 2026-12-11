@@ -2239,6 +2239,8 @@ So that I learn to handle a money crisis (FR-32b, FR-32c).
 **And** ignored debt keeps growing and starts new crises after each cooldown, the loss ending's tests (Story 4.4) now run on played states, and the seeded user «in debt with a crisis due» is added and asserted in CI (NFR-6)
 **And** when no crisis event fits the most urgent trigger and my age, an event for the next most urgent trigger is used, then a general crisis event, and the content check reports the gap
 
+(Changed 2026-12-11, spec 8.3: this story also adds the crisis option «sell the moped» (FR-32b), moved here from Story 8.3: `belongings` registers its crisis-option provider in its own slice, at the moped's resale value (rule 14), reusing 8.3's sale; Touches gains `belongings`.)
+
 ### Story 7.8: Split my card debt into a payment plan
 
 **Tier:** Core
@@ -2336,6 +2338,8 @@ So that I learn what owning something costs over time (FR-29, FR-23).
 **Given** I own a moped
 **When** I sell it in any month
 **Then** I get its current resale value, selling it is also a crisis option (FR-32b), public transport comes back from the next month, the moped leaves the room, and the sale counts as a money effect when it happens (FR-42)
+
+(Changed 2026-12-11, spec 8.3: selling the moped as a crisis option moves to Story 7.7, which builds the crisis month and its options in `credit`; 8.3 sells it from the bank. The moped is bought with `belongings`' own actions `buy_moped{model}` and `sell_moped`, not `take_option`, because rule 14 has two prices and an FR-18 row has one. Insurance and fuel are charged in `fixed_costs` at order 20 under the buying choice's cause, so no new system cause is needed; the bank's own labels for them («Mopedforsikring», «Bensin») are deferred until `ledger.py` can take new system causes (`deferred-work.md`). The moped repairs U-002–U-005 already require `owns_moped`; v1 has no other moped event yet.)
 
 ### Story 8.4: Get a moped as a gift
 

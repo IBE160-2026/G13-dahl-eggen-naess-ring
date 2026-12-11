@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the new moped's row name. A draft the group may polish.
+id: T-612
+version: 1
+kind: belongings
+key: moped.new
+placeholders: []
+text: "Ny moped"

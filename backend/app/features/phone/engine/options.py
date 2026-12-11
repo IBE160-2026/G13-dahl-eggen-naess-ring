@@ -45,6 +45,10 @@ Story 6.3: the jobs (`WORK_OPTIONS`, with Story 6.4's summer job) are taken with
 the offer's thread the name, description and tip, and their `held_flag` (`has_job`,
 `has_full_time_job`, `has_summer_job`) makes one held read as `taken` with the item's own
 `held` line («Du har en jobb.») instead of «Kjøpt.».
+
+Story 8.3: the moped has two prices (rule 14), so `belongings` sells it with its own
+`buy_moped{model}` and lists its two rows itself. `OWN_ACTION_OPTIONS` (the jobs and the
+moped) are the options `take_option` refuses and the bank's list here leaves out.
 """
 
 from collections.abc import Mapping
@@ -57,7 +61,7 @@ from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
-    WORK_OPTIONS,
+    OWN_ACTION_OPTIONS,
     ConfigVersion,
     LibraryVersion,
     LifeGoal,
@@ -250,11 +254,12 @@ def listed_options(
 ) -> list[OptionView]:
     """The bank's «Kan kjøpes eller selges» (EXPERIENCE «Open options»): the player's
     goal's options with an item, in table order, that are neither taken nor expired. A
-    locked one shows with its age. The jobs are on /jobb, not here (Story 6.3)."""
+    locked one shows with its age. The jobs are on /jobb, not here (Story 6.3), and the
+    moped's two rows are `belongings`' (Story 8.3)."""
     shown = []
     for row in unlock_rows(config, _goal(facts)):
         item = library.options.get(row.option)
-        if item is None or item.id in WORK_OPTIONS:
+        if item is None or item.id in OWN_ACTION_OPTIONS:
             continue
         view = option_view(state, library, config, facts, item, month)
         if view is not None and view.status not in ("taken", "expired"):
@@ -266,8 +271,9 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     item = ctx.content.options.get(action.option)
-    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), never here.
-    if item is None or item.id in WORK_OPTIONS:
+    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), and the moped
+    # bought with `buy_moped` (Story 8.3), never here.
+    if item is None or item.id in OWN_ACTION_OPTIONS:
         raise ActionRefused("invalid_option")
     month = section(state, GameCore).current_month
     require_open(ctx.config, item.id, month, _goal(ctx.facts))

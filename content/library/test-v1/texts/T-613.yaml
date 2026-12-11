@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the new moped's row description. A draft the group may polish.
+id: T-613
+version: 1
+kind: belongings
+key: moped.new_sub
+placeholders: []
+text: "Helt ny, rett fra butikken. Forsikring og bensin kommer i tillegg."
