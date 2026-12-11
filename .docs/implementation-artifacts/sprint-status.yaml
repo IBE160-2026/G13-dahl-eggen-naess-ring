@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 22:13
+last_updated: 12-11-2026 23:19
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -328,14 +328,14 @@ action_items:
     action: "D6: split HjemStatus.test.tsx by hub state and test_game_api.py by action
       (G1)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-26-d7-add-an-e2e-test-for-the-ending-with-c"
     epic: 4
     action: "D7: add an e2e test for the ending with ci-ferdig: the facts, the three
       choices, axe and «Spill på nytt». It doesn't need to wait for 10.5 (R7, #383)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-5-retro-item-27-e1-decide-249-who-writes-the-events-how"
     epic: 5
@@ -362,5 +362,5 @@ action_items:
     action: "E4: split phone.spec.ts into shorter tests, so WebKit has room within
       the time limit (P7)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
