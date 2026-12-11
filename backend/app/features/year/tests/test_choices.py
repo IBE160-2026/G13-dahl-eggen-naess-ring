@@ -179,8 +179,14 @@ def _choices(
     lib: LibraryVersion = LIBRARY,
     goal: str | None = "save_big",
     costs: tuple[EverydayCost, ...] = (),
+    bought: bool = True,
 ) -> list[EndingChoice]:
-    facts: dict[str, object] = {"life_goal": goal, "everyday_costs": costs}
+    # Goal 3 is reached when the experience is bought and available money is 0 or more.
+    facts: dict[str, object] = {
+        "life_goal": goal,
+        "everyday_costs": costs,
+        "experience_bought": bought,
+    }
     return ending_choices(state, lib, CONFIG, facts, KERNEL.effects, "Ola", hollow=hollow)
 
 
@@ -609,6 +615,17 @@ def test_an_open_option_that_paid_reads_less() -> None:
     (choice,) = _choices(state, lib=lib, goal="experience")
     kept = format_kroner(grown(20000, 50, RATE))
     assert choice.line == f"Uten «Den store opplevelsen»: {kept} mindre. Ikke målet."
+
+
+def test_the_experience_names_the_goal_only_when_it_was_reached() -> None:
+    """Review of #442: a goal 3 life that bought the experience and ended below 0 missed
+    the goal, so its line never says that not taking it would have missed it."""
+    state = _state([rec(1, 50, "experience", kind="option")], {1: -60000}, goal="experience")
+    book = section(state, LedgerSection)
+    below = with_section(state, book.model_copy(update={"current": Balance(amount=-2000)}))
+    (choice,) = _choices(below, goal="experience")
+    assert choice.line.endswith("mer.")
+    assert "Ikke målet." not in choice.line
 
 
 def test_the_experience_names_the_goal_only_when_it_is_the_goal() -> None:

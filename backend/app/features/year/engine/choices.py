@@ -39,7 +39,7 @@ plus the interest it was charged («… mer», «… mindre» when it paid, or n
 difference at 0), then whether its summed wellbeing effect raised or lowered wellbeing
 (none when it shows as 0; D3 in the Epic 4 retro: a sum over five years isn't on the
 0-100 scale the player knows). Goal 3's experience adds after its line that not taking it
-would have missed the goal (D1). A rule's line is its own text. The
+would have missed the goal, when the goal was reached (D1). A rule's line is its own text. The
 entry a hollow win adds in third place with a kroner effect also gets `line.hollow`, the
 wellbeing it lowered, so the player sees why it is there (#388).
 
@@ -73,6 +73,7 @@ from typing import Literal, cast
 
 from pydantic import BaseModel
 
+from app.features.year.engine.ending import goal_result_of
 from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ENDING_RULE_ROWS,
@@ -360,6 +361,12 @@ class _Texts:
     facts: Mapping[str, object]
 
     @property
+    def reached(self) -> bool:
+        """Whether rule 13's check after month 60 found the goal reached."""
+        result = goal_result_of(self.state, self.facts, self.config)
+        return result is not None and result.reached
+
+    @property
     def rate(self) -> Decimal:
         return self.config.figures.savings_interest_rate.value
 
@@ -479,8 +486,9 @@ class _Texts:
             return _text(self.library, "line.none")
         key = "line.skipped" if diff > 0 else "line.skipped_less"
         line = self.kept(key, self.item_name(record.event_id), diff, record.month)
-        if record.event_id == EXPERIENCE_OPTION and self.goal == EXPERIENCE:
-            # Not taking it would have missed the goal (D1 in the Epic 4 retro).
+        if record.event_id == EXPERIENCE_OPTION and self.goal == EXPERIENCE and self.reached:
+            # Not taking it would have missed the goal (D1 in the Epic 4 retro); said only
+            # when the goal was reached, never on a goal 3 life that ended below 0.
             return f"{line} {_text(self.library, 'line.experience_goal')}"
         return line
 

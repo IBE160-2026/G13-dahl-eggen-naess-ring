@@ -1,7 +1,7 @@
 # Surface 25, the ending: after the experience's line (T-413 or T-451) when it is the
 # life goal, since not taking it would have missed the goal (FR-39, FR-48). (The Epic 4
 # retro, D1.) Copied from library v1.
-id: T-740
+id: T-881
 version: 1
 kind: ending
 key: line.experience_goal

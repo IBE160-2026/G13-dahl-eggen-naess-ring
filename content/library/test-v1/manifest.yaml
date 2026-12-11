@@ -12,7 +12,7 @@
 # Story 9.3 copied in library v1's disclosures (T-650-T-676) and `disclosure_groups` on
 # 2026-12-11, so the CI seed users' views carry the «Forenklet» notes.
 # The Epic 4 retro (D1, D3) copied in the ending texts the engine now requires (T-418's
-# new key, T-739, T-740) and the year end's chips without their «+» (T-082, T-084) on
+# new key, T-880, T-881) and the year end's chips without their «+» (T-082, T-084) on
 # 2026-12-11.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
