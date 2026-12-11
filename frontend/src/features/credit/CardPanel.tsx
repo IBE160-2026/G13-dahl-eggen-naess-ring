@@ -20,7 +20,11 @@
 // Every send is a money action with the Saving state: the button sent reads «Lagrer …», the
 // panel's other controls are locked meanwhile, and everything is locked offline (described
 // by the offline bar). An amount refusal shows at the field it came from; any other refusal
-// is the chrome line. The «Bruk kortet» switch is Story 7.2's.
+// is the chrome line. Story 7.2 adds «Bruk kortet» (`UseSwitch`) between two hairlines
+// before the payment choice: a press sends `set_card_use`, focus stays on the switch, and
+// the engine's new sub line is announced. Picking «Fast beløp» while another mode is in use
+// starts the stepper at the engine's lowest amount now, so a balance that grew during the
+// visit (purchases on the card) never pre-fills an amount the server would refuse.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PlayerView } from "@/shared/api/client";
@@ -38,6 +42,7 @@ import styles from "./Credit.module.css";
 import { PAYMENT_HEADING, PaymentChoices, type PaymentMode } from "./PaymentChoices";
 import { takeAmountRefusal } from "./refusal";
 import { Stepper } from "./Stepper";
+import { UseSwitch } from "./UseSwitch";
 
 export const CARD_HEADING = "Kredittkort";
 export const FIXED_LABEL = "Fast beløp hver måned";
@@ -147,7 +152,11 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
     if (saving || offline || paymentLocked) return;
     setPicked(mode);
     setFixedError(null);
-    if (mode === "fixed") return;
+    if (mode === "fixed") {
+      // The lowest amount now, unless the card already pays a fixed amount (its own value).
+      if (current !== "fixed") setFixedValue(String(card.fixed.min));
+      return;
+    }
     const outcome = await send({ type: "set_card_payment", payment: { mode } });
     setPicked(null);
     if (outcome !== "sent") return;
@@ -184,6 +193,17 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
         fixedField.current?.focus();
       }
     }
+  }
+
+  async function toggleUse(on: boolean) {
+    if (saving || offline) return;
+    const outcome = await send({ type: "set_card_use", on });
+    if (outcome !== "sent") return;
+    // The new sub line, and the full note with it when the card has no room (the review
+    // of Story 7.2: «on» alone would say purchases go on a card that takes none).
+    const use = getSnapshot().envelope?.state.credit?.card?.use;
+    const said = [use?.sub, on ? use?.full_note : null].filter(Boolean).join(" ");
+    if (said) announce(said);
   }
 
   async function payOverdue() {
@@ -289,6 +309,14 @@ function HeldCard({ view, card, pendingAction, offline, onSend }: HeldCardProps)
           {overdueError && <p className={styles.error}>{overdueError}</p>}
         </div>
       )}
+
+      <UseSwitch
+        use={card.use}
+        saving={sending === "set_card_use"}
+        locked={offline || (saving && sending !== "set_card_use")}
+        describedBy={describedBy}
+        onToggle={(on) => void toggleUse(on)}
+      />
 
       <h3 className={styles.subheading}>{PAYMENT_HEADING}</h3>
       <PaymentChoices

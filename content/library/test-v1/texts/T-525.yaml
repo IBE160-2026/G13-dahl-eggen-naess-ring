@@ -1,0 +1,7 @@
+# The result screen's line when the card declined a card-payable purchase and the accounts paid it whole (FR-26, FR-45). (Story 7.2.) A draft the group may polish.
+id: T-525
+version: 1
+kind: credit
+key: result.declined
+placeholders: []
+text: "Kortet ble avvist fordi det ikke var plass under grensen. Kontoene betalte i stedet."

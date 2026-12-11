@@ -14,7 +14,9 @@
 // list, as in the mockup, with the engine's explanation for this result (`why`, from the
 // route); a result with none shows no button. «Tidligere valg» (UX-DR15, Story 9.2) sits
 // between the chips and «Hvorfor?», as in the mockup, when the engine traces the result
-// back to an earlier choice (`earlier`, from the route); else nothing shows.
+// back to an earlier choice (`earlier`, from the route); else nothing shows. A slice's own
+// lines for this result (`extraOutcomes`, from the route: Story 7.2's «Betalt med kortet.»
+// or the card declined) follow the room's line at the end of the outcome list.
 import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
@@ -28,6 +30,7 @@ import styles from "./ResultView.module.css";
 
 export type ResultEntry = components["schemas"]["ResultView"];
 export type Room = components["schemas"]["RoomPart"];
+export type Outcome = ResultEntry["outcomes"][number];
 
 export const CHANGES_LABEL = "Hva endret seg";
 export const CONTINUE_LABEL = "Fortsett";
@@ -54,6 +57,8 @@ type ResultViewProps = {
   why?: readonly WhyLine[];
   /** The «Tidligere valg» note for this result (the view's `explain` part), or none. */
   earlier?: PastChoice | null;
+  /** More lines for this result from another part of the view, passed down by the route. */
+  extraOutcomes?: readonly Outcome[];
   onContinue: () => void;
 };
 
@@ -64,13 +69,14 @@ export function ResultView({
   room,
   why,
   earlier,
+  extraOutcomes,
   onContinue,
 }: ResultViewProps) {
   const roomResult = room?.results.find((entry) => entry.result_id === result.id);
   const sceneRoom: SceneRoom | null = room
     ? { layers: room.layers, alt: roomResult?.alt ?? room.alt }
     : null;
-  const outcomes = [...result.outcomes, ...(roomResult?.outcomes ?? [])];
+  const outcomes = [...result.outcomes, ...(roomResult?.outcomes ?? []), ...(extraOutcomes ?? [])];
   return (
     <div className={styles.result}>
       <GateTop />

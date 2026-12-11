@@ -1729,6 +1729,12 @@ def _valid_pay_card(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(state["playthrough_id"], {"type": "pay_card", "amount": 100}, 37)
 
 
+def _valid_set_card_use(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.2: «Bruk kortet» on, on the card taken in month 37."""
+    state = _with_card(client, sql)
+    return plan_body(state["playthrough_id"], {"type": "set_card_use", "on": True}, 37)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1827,6 +1833,7 @@ VALID_ACTIONS = {
     "take_card": _valid_take_card,
     "set_card_payment": _valid_set_card_payment,
     "pay_card": _valid_pay_card,
+    "set_card_use": _valid_set_card_use,
 }
 
 

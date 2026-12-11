@@ -1,0 +1,7 @@
+# The switch's sub line while card use is on (FR-26). (Story 7.2.) A draft the group may polish.
+id: T-521
+version: 1
+kind: credit
+key: use.on
+placeholders: []
+text: "Kjøp som kan betales med kort, går på kortet når det er plass under grensen."

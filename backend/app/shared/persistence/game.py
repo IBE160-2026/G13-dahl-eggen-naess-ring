@@ -25,6 +25,9 @@
   seed CLI passes one (Story 2.9, AD-4), so seeded lives are deterministic; no route
   does, and the request body can't carry one.
 - `load_envelope(...)`: `GET /api/game`. It reads, never writes.
+- `seen_disclosure_ids(...)`: the account's seen «Forenklet» disclosures (Story 9.3),
+  read once per game request and passed to `view()`. The table is written only by the
+  disclosure endpoint (`shared/api/disclosures.py`), never by the pipeline (AD-5).
 
 Read paths and refusals read rows as data (Core selects), never ORM objects, because
 the request session commits on a normal exit and on an `AppError`.
@@ -52,7 +55,13 @@ from app.shared.engine.refusals import ActionRefused, RefusalTag
 from app.shared.engine.results import result_ids
 from app.shared.engine.state import GameCore, load_state, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.persistence.models import ActionLog, Playthrough, User, UserSession
+from app.shared.persistence.models import (
+    ActionLog,
+    Playthrough,
+    SeenDisclosure,
+    User,
+    UserSession,
+)
 
 logger = logging.getLogger("app.game")
 
@@ -133,12 +142,22 @@ def _not_logged_in(user_id: uuid.UUID) -> AppError:
     return AppError(ErrorCode.not_logged_in, 401)
 
 
+async def seen_disclosure_ids(db: AsyncSession, user_id: uuid.UUID) -> frozenset[str]:
+    """The disclosures the account has seen (FR-40, FR-43): kept per account, so a new
+    life and every device see the same record."""
+    rows = await db.scalars(
+        select(SeenDisclosure.disclosure_id).where(SeenDisclosure.user_id == user_id)
+    )
+    return frozenset(rows)
+
+
 def _view(
     row: Row[Any] | None,
     content: ContentSet,
     kernel: Kernel,
     nickname: str,
     versions: tuple[str, str],
+    seen: frozenset[str],
 ) -> BaseModel:
     state = load_state(kernel, row.state) if row is not None else None
     return view(
@@ -148,6 +167,7 @@ def _view(
         nickname=nickname,
         start_versions=versions,
         last_action_at=row.last_played_at if row is not None else None,
+        seen_disclosure_ids=seen,
     )
 
 
@@ -214,7 +234,8 @@ async def load_envelope(
     if nickname is None:
         raise _not_logged_in(user_id)
     row = (await db.execute(select(PLAYTHROUGHS).where(PLAYTHROUGHS.c.user_id == user_id))).first()
-    return GameAnswer(view=_view(row, content, kernel, nickname, versions))
+    seen = await seen_disclosure_ids(db, user_id)
+    return GameAnswer(view=_view(row, content, kernel, nickname, versions, seen))
 
 
 async def run_game_request(
@@ -268,7 +289,8 @@ async def run_game_request(
         for entry in kernel.extra_locks:
             await entry.lock(db, user_id)
     game_user = GameUser(user_id=user.id, created_at=user.created_at, is_test=user.is_test)
-    current = _view(row, content, kernel, user.nickname, versions)
+    seen = await seen_disclosure_ids(db, user_id)
+    current = _view(row, content, kernel, user.nickname, versions, seen)
     action = body.action
     action_json = action.model_dump(mode="json")
 
@@ -302,6 +324,7 @@ async def run_game_request(
             versions=versions,
             now=now,
             playtest_records=settings.playtest_records,
+            seen=seen,
         )
     # A start: refused on an active row (one life in progress, FR-9), when the request
     # names another playthrough (a finished row must be named: play again, Story 4.6), or
@@ -370,6 +393,7 @@ async def run_game_request(
             nickname=user.nickname,
             start_versions=versions,
             last_action_at=now,
+            seen_disclosure_ids=seen,
         ),
         result={"result_id": None, "replayed": False},
     )
@@ -390,6 +414,7 @@ async def _apply_action(
     versions: tuple[str, str],
     now: datetime,
     playtest_records: bool,
+    seen: frozenset[str],
 ) -> GameAnswer:
     """Every registered action other than the start, on the user's current row."""
     if row is None or body.playthrough_id != row.id:
@@ -451,6 +476,7 @@ async def _apply_action(
             nickname=nickname,
             start_versions=versions,
             last_action_at=now,
+            seen_disclosure_ids=seen,
         ),
         result={"result_id": result_id, "replayed": False},
     )

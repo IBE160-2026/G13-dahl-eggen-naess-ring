@@ -133,7 +133,8 @@ describe("/meny: the page", () => {
       within(lists[0])
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Kallenavn Mak", "Endre passord", "Dette lagrer vi"]);
+    ).toEqual(["Kallenavn Mak", "Endre passord", "Om tallene", "Dette lagrer vi"]);
+    expect(screen.getByRole("link", { name: "Om tallene" })).toHaveAttribute("href", "/om-tallene");
     expect(
       within(lists[1])
         .getAllByRole("button")
@@ -1403,7 +1404,13 @@ describe("/meny: «Start et nytt liv» (Story 4.6)", () => {
       within(first)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Kallenavn Mak", "Endre passord", "Dette lagrer vi", "Start et nytt liv"]);
+    ).toEqual([
+      "Kallenavn Mak",
+      "Endre passord",
+      "Om tallene",
+      "Dette lagrer vi",
+      "Start et nytt liv",
+    ]);
     expect(newLifeRow()).toHaveAttribute("aria-haspopup", "dialog");
     expect(newLifeRow().querySelector("[data-icon='past']")).not.toBeNull();
     expect(newLifeRow()).not.toHaveAttribute("aria-disabled");

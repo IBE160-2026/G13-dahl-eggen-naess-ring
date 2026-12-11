@@ -282,6 +282,96 @@
   },
   "event": null,
   "explain": {
+    "disclosures": [
+      {
+        "id": "D23",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "I spillet betaler foreldrene mobilen og bussen din til du fyller 18. Da overtar du regningene. Lommepenger er ikke med i denne versjonen.",
+        "title": "Regninger før 18"
+      },
+      {
+        "id": "D16",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "Trivsel er mye mer enn tre tall. Spillet måler bare stress, fritid og sosialt liv, for å vise at et godt liv handler om mer enn penger. Tallet sier ikke noe om hvordan du har det i virkeligheten.",
+        "title": "Trivsel"
+      },
+      {
+        "id": "D6",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Alle satser og beløp er 2026-tall. De holdes faste gjennom hele spillet, selv om spillet varer fra du er 15 til du er 20.",
+        "title": "Alle satser"
+      },
+      {
+        "id": "D19",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Går du i minus i spillet, betaler du ikke renter eller gebyrer, men det starter en krisemåned. I virkeligheten kan ubetalte regninger gi purregebyr og inkasso.",
+        "title": "Minus på kontoen"
+      },
+      {
+        "id": "D10",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet betaler du for lappen, og så har du den. I virkeligheten må du gjennom kurs og bestå prøver, og det tar tid. Prisen er et anslag, og trafikkskolene tar ulike priser.",
+        "title": "Lappen"
+      },
+      {
+        "id": "D11",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Kortet ditt har én fast kredittgrense i spillet, og du betaler ingen gebyrer, verken for å gå over grensen eller for å betale for sent. I virkeligheten setter banken grensen ut fra inntekten og gjelden din, den kan endres senere, og det koster ofte gebyr.",
+        "title": "Kredittkortet"
+      },
+      {
+        "id": "D12",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Jobben har faste timer i uka. Du kan spørre sjefen om flere eller færre, eller ta enkeltvakter. Spillet gjør timene om til lønn for hele måneden, med 52 uker delt på 12 måneder. Skolen regnes som 30 timer i uka. Spillet følger arbeidstidsreglene for alderen din, men holder ikke oversikt over enkeltdager eller om du jobber kveld eller natt.",
+        "title": "Timer og lønn"
+      },
+      {
+        "id": "D2",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Timelønna i spillet er minstesatsen i tariffavtalen for varehandelen (Virke/HK) fra 1. april 2026. Norge har ingen lovbestemt minstelønn, så den ekte lønna di kan bli både høyere og lavere.",
+        "title": "Lønn"
+      },
+      {
+        "id": "D13",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "I spillet kan du ikke begynne å studere etter videregående, så det finnes ikke studielån. I virkeligheten er studielån fra Lånekassen rentefritt så lenge du studerer på heltid, og det er noe helt annet enn kredittkortgjeld.",
+        "title": "Fulltidsjobb"
+      },
+      {
+        "id": "D14",
+        "label": "Forenklet",
+        "screen": "recap",
+        "seen": false,
+        "text": "Tiden i spillet går bare når du spiller. Mens du er borte, kommer det ingen renter, regninger eller hendelser, uansett hvor lenge du er borte.",
+        "title": "Pauser"
+      },
+      {
+        "id": "D15",
+        "label": "Forenklet",
+        "screen": "ending",
+        "seen": false,
+        "text": "Når spillet viser hva som kunne skjedd hvis du hadde valgt annerledes, regner det bare på pengene i det ene valget, som om alt annet var likt, og som om pengene sto på sparekonto. For en gruppe aktiviteter regner det på det de kostet til sammen. I virkeligheten kunne et annet valg også ha endret det som skjedde senere.",
+        "title": "«Hvis du hadde valgt annerledes»"
+      }
+    ],
     "entries": [
       {
         "earlier": null,

@@ -50,6 +50,7 @@ from pydantic import (
 )
 from pydantic.fields import FieldInfo
 
+from app.shared.engine.format import render
 from app.shared.engine.ledger import SYSTEM_CAUSES
 
 # --- text markers -----------------------------------------------------------------
@@ -125,6 +126,11 @@ LookId = Annotated[str, StringConstraints(pattern=r"^look-[1-6]$")]
 LOOK_COUNT = 6
 Lk20Code = Annotated[str, StringConstraints(pattern=r"^([A-Z]{3}[0-9]{2}-[0-9]{2}|none)$")]
 NO_LK20 = "none"
+# A «Forenklet» disclosure (FR-40, Story 9.3): its D-number from the brief's addendum,
+# `D1`-`D26`. The id keeps its meaning across library versions, since the account's seen
+# record (`seen_disclosures`) stores it.
+DisclosureId = Annotated[str, StringConstraints(pattern=r"^D([1-9]|1[0-9]|2[0-6])$")]
+DISCLOSURE_IDS: tuple[str, ...] = tuple(f"D{n}" for n in range(1, 27))
 
 MIN_AGE_MONTHS = 15 * 12
 MAX_AGE_MONTHS = 19 * 12 + 11
@@ -756,6 +762,21 @@ MECHANISMS: tuple[str, ...] = (
 )
 
 
+class ListedDisclosure(ContentModel):
+    """One row of «Om tallene» (Story 9.3): a disclosure's id and its short title
+    («Skatt»); the text itself is `texts/` kind `disclosure`, key `d<n>`."""
+
+    id: DisclosureId
+    title: Text
+
+
+class DisclosureGroup(ContentModel):
+    """One theme of «Om tallene» (surface 27, UX-DR39): its name and its rows in order."""
+
+    name: Text
+    items: list[ListedDisclosure]
+
+
 class ListedEffectKind(ContentModel):
     """An option effect kind and the slice that owns its handler (AD-21, Story 2.5)."""
 
@@ -783,6 +804,9 @@ class Lists(ContentModel):
     # The activities' kinds (FR-42, FR-53, Story 6.1); each activity names one by its id,
     # and the ending names a group of applied activities by its kind's name (Story 4.5).
     activity_kinds: list[ListedActivityKind] = []
+    # «Om tallene»'s themes and each disclosure's short title (FR-40, Story 9.3), display
+    # names like `senders`; the content check wants each of `DISCLOSURE_IDS` listed once.
+    disclosure_groups: list[DisclosureGroup] = []
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:
@@ -795,6 +819,7 @@ class Lists(ContentModel):
         _unique(self.room_layers, "room layer")
         _unique(self.expense_kinds, "expense kind")
         _unique([kind.id for kind in self.activity_kinds], "activity kind")
+        _unique([group.name for group in self.disclosure_groups], "disclosure group")
         if NO_LK20 in self.lk20_codes:
             raise ValueError(f"{NO_LK20!r} isn't a code; events write it without listing it")
         ids = [look.id for look in self.looks]
@@ -1630,6 +1655,7 @@ TextKind = Literal[
     "explain",
     "work",
     "ending",
+    "disclosure",
     "credit",
 ]
 # The bank's transaction kinds (Story 3.1): one `money` text `entry.<kind>` each. Every
@@ -1663,12 +1689,18 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_charged",
     # Story 7.1: the card bill and an extra card payment, a move onto the card.
     "to_card",
+    # Story 7.2: a purchase, cost, activity or spending paid with the card: no account
+    # moved, so it is not money out of them.
+    "on_card",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
 # card row's limit word, the panel's rows, the three payment choices with their meanings,
 # the overdue mark, the note that a change applies from the next bill, and the locked
 # reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+# Story 7.2 adds card use: the switch's label and its sub lines (on, off), the note when the
+# card has no room left, the result screen's lines (paid with the card, declined) and the
+# month summary's row of declined payments.
 CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "teaching",
     "cost.full_limit",
@@ -1688,6 +1720,14 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "locked.no_steady_wage",
     "locked.no_balance",
     "locked.no_money",
+    "use.label",
+    "use.on",
+    "use.off",
+    "use.full",
+    "result.on_card",
+    "result.declined",
+    "summary.declined",
+    "summary.declined_meta",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
@@ -1777,6 +1817,9 @@ WORK_SUMMER_PLACEHOLDERS: dict[str, frozenset[str]] = {
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 # The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
 MONEY_UNEXPECTED_KEYS: tuple[str, ...] = ("summary.unexpected",)
+# The month summary's costs row (Story 7.2): the word after a cost the card paid, no
+# placeholder.
+MONEY_CARD_KEYS: tuple[str, ...] = ("summary.on_card",)
 
 # An open option's statuses (Story 5.4), each with the placeholders its view fills: the
 # kroner it lacks, and the last month it could be taken.
@@ -1808,6 +1851,30 @@ EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     *EXPLAIN_SYSTEM_KEYS,
     *EXPLAIN_SHARE_KEYS,
 )
+# «Forenklet» (FR-40, Story 9.3): the note's label and one text per disclosure, `d1`-`d26`
+# (the D-number in lower case, as a key must be).
+DISCLOSURE_LABEL_KEY = "label"
+DISCLOSURE_TEXT_KEYS: tuple[str, ...] = (
+    DISCLOSURE_LABEL_KEY,
+    *(id.lower() for id in DISCLOSURE_IDS),
+)
+
+
+def disclosure_key(disclosure_id: str) -> str:
+    """The text key of disclosure `D26`: `d26`."""
+    return disclosure_id.lower()
+
+
+def disclosure_text(library: "LibraryVersion", disclosure_id: str) -> str:
+    """Disclosure `disclosure_id`'s text from `library`, rendered (it takes no placeholder)."""
+    return render(library.text("disclosure", disclosure_key(disclosure_id)).text, {})
+
+
+def disclosure_label(library: "LibraryVersion") -> str:
+    """The disclosures' label from `library` («Forenklet»), rendered."""
+    return render(library.text("disclosure", DISCLOSURE_LABEL_KEY).text, {})
+
+
 # Every key the engine asks for, by kind; the loader fails a library that lacks one.
 REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     "start": (
@@ -1906,6 +1973,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
         *MONEY_UNEXPECTED_KEYS,
+        *MONEY_CARD_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
         *MONEY_CHIP_KEYS,
     ),
@@ -1970,6 +2038,11 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`).
     "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
+    # The «Forenklet» notes (UX-DR28) and «Om tallene» (surface 27, Story 9.3): the note's
+    # label and the 26 disclosures, copied from the brief without its leading «Forenklet: ».
+    # The only game texts exempt from the year and month-name rules: they name the real
+    # dates the figures come from (AD-13).
+    "disclosure": DISCLOSURE_TEXT_KEYS,
 }
 # The placeholders a kind may use: the ones its view fills in (AD-13).
 TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
@@ -2008,6 +2081,8 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # compared option and fill the engine's amount and wellbeing points (each key's own
     # set in `ENDING_PLACEHOLDERS`).
     "ending": frozenset({"amount", "threshold", "option", "points"}),
+    # Shown as written: in the view and on «Om tallene» alike (Story 9.3).
+    "disclosure": frozenset(),
 }
 # Keys whose view fills fewer placeholders than their kind: each uses only its own.
 TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
@@ -2081,6 +2156,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *MONEY_SPENDING_KEYS,
             *MONEY_COVER_KEYS,
             *MONEY_UNEXPECTED_KEYS,
+            *MONEY_CARD_KEYS,
             *MONEY_CHIP_KEYS,
         )
     },

@@ -104,6 +104,12 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # still owed, else 0 (rule 5, rule 8's missed-minimum trigger), provided by
         # `credit` (Story 7.1).
         "card_minimum_missed_months": FactDeclaration("card_minimum_missed_months", "int", 0),
+        # Card use («Bruk kortet») is on for a card held, and the card's limit in kroner (0
+        # without a card), provided by `credit` (Story 7.2): `ledger.card_use` reads them,
+        # and `ledger.pay` works the room left out live from the limit, since a step's
+        # facts are merged once and a second card payment in it must see the first.
+        "card_use_on": FactDeclaration("card_use_on", "bool", False),
+        "card_limit": FactDeclaration("card_limit", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

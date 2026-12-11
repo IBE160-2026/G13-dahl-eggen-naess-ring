@@ -41,6 +41,7 @@ action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply
 action remove_activity owner=work plan_action app.features.work.engine.plan.apply_remove_activity
 action repeat_plan owner=work plan_action app.features.work.engine.plan.apply_repeat_plan
 action set_card_payment owner=credit starts_next_month app.features.credit.engine.card.apply_set_card_payment
+action set_card_use owner=credit app.features.credit.engine.card.apply_set_card_use
 action set_spending_level owner=money starts_next_month app.features.money.engine.spending.apply_set_spending_level
 action start owner=kernel
 action stop_cost owner=life starts_next_month app.features.life.engine.costs.apply_stop_cost
@@ -75,6 +76,8 @@ fact ending order=80 owner=year
 fact has_moped_licence order=90 owner=belongings
 fact has_card order=100 owner=credit
 fact card_minimum_missed_months order=101 owner=credit
+fact card_use_on order=102 owner=credit
+fact card_limit order=103 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part credit owner=credit CreditPart
@@ -155,6 +158,7 @@ row hub_summary order=22 owner=money app.features.money.engine.view.build_unexpe
 row hub_summary order=25 owner=money app.features.money.engine.view.build_cover_row
 row hub_summary order=30 owner=money app.features.money.engine.view.build_bills_row
 row hub_summary order=40 owner=work app.features.work.engine.plan_view.build_evenings_row
+row hub_summary order=100 owner=credit app.features.credit.engine.view.build_declined_row
 row_slot year_end.changed ChangedRow
 row year_end.changed order=90 owner=year app.features.year.engine.view.build_wellbeing_row
 row_slot year_end.money YearMoneyRow

@@ -9,7 +9,10 @@
   then spends `round_half_up(spending_shares[level] × wage_after_tax)`, never more than
   the current account holds at that point: FR-45's row `current`, which never takes it
   below 0 and never draws on savings. With no wage (`wage_after_tax` 0 until Epic 6) it
-  spends nothing. It records `money.spent` every month, 0 kr included.
+  spends nothing. It records `money.spent` every month, 0 kr included. Story 7.2: with card
+  use on (`ledger.card_use`), spending goes on the card first as far as it fits under the
+  room left after the costs, and only the rest comes from the current account, up to what
+  it holds; that rest is never a declined purchase (rule 16, FR-23).
 - The facts: `spending_level` is the level in use; `next_spending_level` (Story 6.3) the
   level next month spends at, for the job view's previews; `spending_this_month` is the
   level of the open month's spending when it spent above 0, else None, rule 12's spending
@@ -76,10 +79,18 @@ def apply_spending[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
     if record.chosen is not None:
         record = SpendingRecord(level=record.chosen)
     wanted = spending_amount(record.level, wage_after_tax(ctx.facts), ctx.config)
-    amount = min(wanted, max(section(state, LedgerSection).current.amount, 0))
+    card = ledger.card_use(ctx.facts)
+    room = ledger.card_room(state, card)
+    amount = min(wanted, room + max(section(state, LedgerSection).current.amount, 0))
     if amount > 0:
         state = ledger.pay(
-            state, amount, cause=SPENDING_CAUSE, flow_class="out", part="spending", row="current"
+            state,
+            amount,
+            cause=SPENDING_CAUSE,
+            flow_class="out",
+            part="spending",
+            row="current",
+            card=card,
         )
     spent = SpentRecord(month=month, level=record.level, amount=max(amount, 0))
     money = section(state, MoneySection)

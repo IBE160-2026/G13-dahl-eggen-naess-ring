@@ -30,6 +30,9 @@
 // life-goal screen sends the start (AD-17). The row is locked while a game action or the
 // menu's own flight is out, and offline on an active life (a finished life's row sends
 // nothing); the status line says why.
+//
+// Story 9.3 (FR-40, UX-DR39): «Om tallene» links to /om-tallene, before «Dette lagrer vi» as in
+// the mockup, locked like it while the menu's flight is out.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -43,7 +46,13 @@ import {
   type GameErrorEnvelope,
 } from "@/shared/api/client";
 import { retryNow, sendAction, useGame } from "@/shared/api/game";
-import { OFFLINE_MESSAGE, SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
+import {
+  ABOUT_NUMBERS_HREF,
+  ABOUT_NUMBERS_TITLE,
+  OFFLINE_MESSAGE,
+  SAVING_MESSAGE,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
 import { reset } from "@/shared/api/reset";
 import { playAgain } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
@@ -339,6 +348,20 @@ export function MenuActions() {
             Endre passord
             <Icon name="chev" size="sm" className={styles.end} />
           </button>
+        </li>
+        <li>
+          <Link
+            href={ABOUT_NUMBERS_HREF}
+            className={styles.row}
+            {...lockedProps}
+            onClick={(event) => {
+              if (pendingRef.current) event.preventDefault();
+            }}
+          >
+            <Icon name="about" />
+            {ABOUT_NUMBERS_TITLE}
+            <Icon name="chev" size="sm" className={styles.end} />
+          </Link>
         </li>
         <li>
           <Link

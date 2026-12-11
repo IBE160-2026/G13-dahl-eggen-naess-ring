@@ -5,6 +5,10 @@
 - `card_minimum_missed_months`: how many bills in a row missed their minimum while an
   overdue amount is still owed, else 0 (rule 8's missed-minimum trigger reads it from
   Story 7.5).
+- `card_use_on` and `card_limit` (Story 7.2): card use is on for a card held, and the
+  card's limit (0 without a card). `ledger.card_use` builds the card as a payment source
+  from them, and `ledger.pay` works out the room left from the limit and its own card
+  balance, so no fact holds a room that a payment earlier in the same step has changed.
 """
 
 from pydantic import BaseModel
@@ -23,3 +27,15 @@ def card_minimum_missed_months(state: BaseModel) -> int:
     if card is None or card.overdue <= 0:
         return 0
     return card.missed_months
+
+
+def card_use_on(state: BaseModel) -> bool:
+    """`card_use_on`: a card is held and «Bruk kortet» is on."""
+    card = credit_section(state).card
+    return card is not None and card.use_on
+
+
+def card_limit(state: BaseModel) -> int:
+    """`card_limit`: the card's limit in kroner, 0 without a card."""
+    card = credit_section(state).card
+    return card.limit if card is not None else 0

@@ -1,0 +1,9 @@
+# «Forenklet» D15 (FR-40, Story 9.3): the brief addendum's text, without its leading
+# «Forenklet: » (the note's label says it). Shown in the note, behind the (i) and on
+# «Om tallene»; exempt from the year and month-name rules (AD-13).
+id: T-664
+version: 1
+kind: disclosure
+key: d15
+placeholders: []
+text: "Når spillet viser hva som kunne skjedd hvis du hadde valgt annerledes, regner det bare på pengene i det ene valget, som om alt annet var likt, og som om pengene sto på sparekonto. For en gruppe aktiviteter regner det på det de kostet til sammen. I virkeligheten kunne et annet valg også ha endret det som skjedde senere."

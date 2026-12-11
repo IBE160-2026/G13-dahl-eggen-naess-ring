@@ -105,7 +105,9 @@ class TaxRecord(BaseModel):
 class PlannedActivity(BaseModel):
     """An activity placed on a free evening (FR-52, FR-53, Story 6.1): the evening (1-based,
     «Kveld n»), the activity's id and version, and its price in whole kroner when it was
-    placed (0 for a free one)."""
+    placed (0 for a free one). Story 7.2: whether it is card-payable, stored with the price,
+    so the plan's check and continue pay it the same way; a plan from before it pays from
+    the accounts."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -113,6 +115,7 @@ class PlannedActivity(BaseModel):
     activity: str
     version: int
     cost: int
+    card_payable: bool = False
 
 
 NotPlacedReason = Literal["no_evening", "not_available", "missing"]

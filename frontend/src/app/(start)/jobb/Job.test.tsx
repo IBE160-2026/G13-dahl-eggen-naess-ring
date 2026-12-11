@@ -16,6 +16,7 @@ import {
   SETUP_ENVELOPE,
   envelope,
   withNewRows,
+  withSeenDisclosures,
 } from "@/shared/test/fixtures/envelopes";
 
 const replace = vi.fn();
@@ -719,5 +720,24 @@ describe("/mobil/[id], an employer offer's thread (Story 6.6)", () => {
     expect(postAction.mock.calls[0][0].action).toMatchObject({ type: "answer_work_offer" });
     const line = await screen.findByText("Du sa ja takk.");
     await waitFor(() => expect(line).toHaveFocus());
+  });
+});
+
+describe("/jobb, «Forenklet» (Story 9.3)", () => {
+  it("shows D12 first once the part-time job has opened, then D2 with D12 behind the (i)", async () => {
+    await showJob();
+    const first = screen.getByRole("note", { name: "Forenklet" });
+    expect(first).toHaveAttribute("data-disclosure", "D12");
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("with D12 seen shows D2 as the note and D12 behind the (i)", async () => {
+    const h1 = await showJob(withSeenDisclosures(APRIL_DONE_VIEW, ["D12"]));
+    expect(screen.getByRole("note", { name: "Forenklet" })).toHaveAttribute(
+      "data-disclosure",
+      "D2",
+    );
+    const info = screen.getByRole("button", { name: "Forenklet: Timer og lønn" });
+    expect(info.parentElement).toBe(h1.parentElement);
   });
 });

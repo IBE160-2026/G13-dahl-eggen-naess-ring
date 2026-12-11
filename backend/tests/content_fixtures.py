@@ -5,7 +5,8 @@ the tree it needs: config `v1` and `test-v1`, and library `v1` with the gift eve
 `E-000` (as in the engine fixtures), three regular events (a free-standing event and a
 boomerang pair), the six looks, the effect kinds, the texts of kinds `start`, `gift`,
 `event`, `result`, `avatar`, `hub`, `wellbeing`, `money`, `year_end`, `teaser`, `recap`,
-`phone`, `explain`, `work` and `ending`, a room with one layer, `moped`, in two states (Story 8.1),
+`phone`, `explain`, `work`, `ending` and `disclosure` (with `disclosure_groups`), a room
+with one layer, `moped`, in two states (Story 8.1),
 and one info message from Emma (Story 5.1) with the bank messages every library needs
 (Story 5.2). Like
 test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
@@ -32,6 +33,8 @@ from app.shared.tests.engine_fixtures import (
     ACTIVITY_PRICES,
     AVATAR_TEXTS,
     CREDIT_TEXTS,
+    DISCLOSURE_GROUPS,
+    DISCLOSURE_TEXTS,
     EFFECT_KINDS,
     ENDING_TEXTS,
     EVENT_TEXTS,
@@ -180,6 +183,7 @@ def lists() -> dict[str, Any]:
         "room_layers": ["moped"],
         "expense_kinds": deepcopy(EXPENSE_KINDS),
         "activity_kinds": deepcopy(ACTIVITY_KINDS),
+        "disclosure_groups": deepcopy(DISCLOSURE_GROUPS),
     }
 
 
@@ -275,6 +279,7 @@ def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
+    rows += DISCLOSURE_TEXTS
     rows += CREDIT_TEXTS
     return {
         f"T-{index:03d}": text(f"T-{index:03d}", key, value, kind)

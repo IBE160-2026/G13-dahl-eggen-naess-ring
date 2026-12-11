@@ -146,6 +146,18 @@ export function withNewRows(view: PlayerView, rows: PhoneRow[]): PlayerView {
   return { ...view, phone: { ...view.phone!, rows } };
 }
 
+/** `view` with the «Forenklet» disclosures `ids` seen by the account (Story 9.3). */
+export function withSeenDisclosures(view: PlayerView, ids: readonly string[]): PlayerView {
+  const explain = view.explain!;
+  return {
+    ...view,
+    explain: {
+      ...explain,
+      disclosures: explain.disclosures.map((d) => ({ ...d, seen: ids.includes(d.id) })),
+    },
+  };
+}
+
 // Open options (Story 5.4). The CI users play test-v1, which has no open option, so the
 // dumped views list none: these are the shapes the engine's `OptionView` takes for goal 3's
 // experience (v1's texts), by status.
