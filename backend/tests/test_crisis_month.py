@@ -420,6 +420,7 @@ def test_month_60_hides_the_options_that_land_in_month_61() -> None:
     state = _continue(state)
     offered = _offered(state)
     assert "lower_spending" not in offered and "take_job" not in offered
+    # FR-32b: asking family and ignoring are always offered, also in month 60.
     assert offered[-2:] == ["ask_family", "ignore"]
 
 
@@ -435,8 +436,43 @@ def test_owed_adds_the_minus_the_overdue_and_the_debt_above_the_line() -> None:
     state = _money(_at(_setup(), ADULT), current=-100, card=6000)
     state = _card(state, overdue=200, missed=2)
     facts = merged_facts(state, KERNEL)
-    # Net debt 6 000 (a negative current account isn't debt) against the 5 000 kr floor.
-    assert owed(state, facts, CONTENT.configs["v1"]) == 100 + 200 + 1000
+    # Net debt 6 000 (a negative current account isn't debt) against the 5 000 kr floor:
+    # 100 lifts the current account to 0, then 1 000 both pays the 200 overdue and brings
+    # net debt down to the line, so the two share it (review of spec 7.7).
+    assert owed(state, facts, CONTENT.configs["v1"]) == 100 + max(200, 1000)
+    # With more overdue than debt above the line, the overdue decides.
+    state = _card(state, overdue=1500, missed=2)
+    assert owed(state, merged_facts(state, KERNEL), CONTENT.configs["v1"]) == 100 + 1500
+
+
+def test_a_money_action_that_clears_the_triggers_solves_the_crisis_with_no_step() -> None:
+    # FR-32b: a /penger action uses no step, and the triggers are rechecked after it.
+    state = _opened(10, current=-1000, savings=5000)
+    assert _view(state).pending == "crisis_step"
+    state = _act(state, {"type": "transfer", "source": "savings", "amount": 2000})
+    run = run_for(state, 10)
+    assert run is not None and run.ended == "solved" and run.steps == ()
+    assert _view(state).pending == "none"
+
+
+def test_a_money_action_that_leaves_a_trigger_true_keeps_the_crisis_open() -> None:
+    state = _opened(10, current=-3000, savings=1000)
+    state = _act(state, {"type": "transfer", "source": "savings", "amount": 1000})
+    run = run_for(state, 10)
+    assert run is not None and run.ended is None and run.steps == ()
+    assert _view(state).pending == "crisis_step"
+
+
+def test_an_ignored_crisis_never_pays_the_card_afterwards() -> None:
+    # The money-in order ends with the crisis: after ignoring it, money moved to the current
+    # account stays there and the overdue minimum stays unpaid (review of spec 7.7).
+    state = _opened(ADULT)
+    state = _money(_card(state, overdue=600, missed=2), current=-1000, savings=5000, card=600)
+    state = _step(state, "ignore")
+    state = _act(state, {"type": "transfer", "source": "savings", "amount": 3000})
+    card = section(state, CreditSection).card
+    assert card is not None and card.overdue == 600
+    assert section(state, LedgerSection).current.amount == 2000
 
 
 # --- refusals --------------------------------------------------------------------------------
@@ -497,9 +533,9 @@ def test_the_other_choices_in_a_crisis_month_are_refused_as_before() -> None:
     state = _opened(ADULT, current=-5000)
     assert _refused(state, {"type": "event_choice", "option": 0}).code == "already_chosen"
     warning = {"type": "answer_card_warning", "option": "pay_full"}
-    assert _refused(state, warning).code in ("already_chosen", "wrong_step")
+    assert _refused(state, warning).code == "already_chosen"
     ask = {"type": "ask_family", "option": 0}
-    assert _refused(state, ask).code in ("already_chosen", "wrong_step")
+    assert _refused(state, ask).code == "already_chosen"
 
 
 # --- the cadence over a life -----------------------------------------------------------------
@@ -561,11 +597,12 @@ def test_ignoring_every_crisis_on_test_v1_ends_in_a_loss() -> None:
         if pending == "crisis_step":
             crises += 1
             state = _act(state, {"type": "crisis_choice", "option": "ignore"}, content)
+        elif pending == "event" and shown.event is None:
+            # The card warning (Story 7.6) is the month's event too.
+            state = _act(state, {"type": "answer_card_warning", "option": "nothing"}, content)
         elif pending == "event":
             free = [o.option for o in shown.event.options if not o.locked and o.action is None]
             state = _act(state, {"type": "event_choice", "option": free[0]}, content)
-        elif pending == "card_warning":
-            state = _act(state, {"type": "answer_card_warning", "option": "minimum"}, content)
         elif pending != "none":
             pytest.fail(f"unexpected pending {pending}")
         else:
@@ -585,7 +622,10 @@ def test_the_crisis_option_list_order_is_the_fixed_lists() -> None:
     assert offered[-1] == "ignore"
 
 
-def test_a_crisis_run_waits_for_its_event_to_be_stored() -> None:
+def test_a_due_crisis_with_no_run_and_no_stored_event_shows_no_step() -> None:
+    # Only the triggers' record (no run, no `selection.crisis`): the month isn't a crisis.
     state = _at(_setup(), 10)
     state = with_section(state, TriggersSection(crisis=CrisisMonth(month=10, true=("below_zero",))))
-    assert _view(state).pending == "none"
+    assert run_for(state, 10) is None and crisis_item(state, 10) is None
+    shown = _view(state)
+    assert shown.pending == "none" and shown.crisis.step is None

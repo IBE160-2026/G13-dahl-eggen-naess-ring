@@ -20,9 +20,10 @@ open or no crisis is open, and `invalid_option` for an option not offered now. T
 (`step_options`) come from the kernel's crisis-option providers (`ctx.crisis_options`:
 `belongings`' sale, `work`'s extra shifts and job, `money`'s lower spending level and BSU
 withdrawal) and `credit`'s own: `card_off` (card use is on), `ask_family` and `ignore`
-(always). A duplicate id from two providers is a `KernelError`. An option is offered when
-the event has its text, it is possible now, and it lands by month 60 (FR-32b), in the fixed
-list's order. Taking one:
+(always, FR-32b; unlike the card warning, asking family is offered in month 60 too). A
+duplicate id from two providers is a `KernelError`. An option is offered when the event has
+its text, it is possible now, and it lands by month 60 (FR-32b), in the fixed list's order.
+Taking one:
 
 - `ignore` ends the crisis `ignored` at once;
 - `ask_family` asks family for what is owed (`owed`) over config's `family_loan_months`
@@ -40,17 +41,21 @@ record (an AD-9 deviation, recorded in the spine): the underlying actions keep t
 
 **After every slice action** (`after_crisis_action`, the kernel's after-action hook, order
 10): in a crisis month whose event is stored, the run gets its event id and version the
-first time; then rule 8's money-in order (FR-32b): money arriving has already filled a
-negative current account (the ledger fills a deficit first), so what the current account
-holds above 0 pays the card's overdue minimums (`min(current, overdue)`, `internal/transfer`
-under `system:card_payment`, as `pay_card`); then, while the run is open, the recheck: no
-trigger true ends it `solved`, else three steps taken end it `used_up` (FR-32c). Continue is
-refused while it is open by `life`'s `choice_guard` (`pending` isn't `none`): `409
-cannot_continue` with the reason `crisis_step`.
+first time; then, while the run is open, rule 8's money-in order (FR-32b): money arriving
+has already filled a negative current account (the ledger fills a deficit first), so what
+the current account holds above 0 pays the card's overdue minimums (`min(current,
+overdue)`, `internal/transfer` under `system:card_payment`, as `pay_card`); then the
+recheck: no trigger true ends it `solved`, else three steps taken end it `used_up`
+(FR-32c). Continue is refused while it is open by `life`'s `choice_guard` (`pending`
+isn't `none`): `409 cannot_continue` with the reason `crisis_step`.
 
-**Owed** (`owed`): what clears the triggers now, in whole kroner: what the current account
-is below 0, the card's overdue amount, and net debt above rule 8's debt line (rounded down,
-since net debt is whole kroner and must come to the line or under it).
+An ended run (solved, ignored, used up) is left alone: an ignored crisis never pays the card.
+
+**Owed** (`owed`): what money arriving must bring to clear the triggers now, in whole kroner:
+what the current account is below 0, then the larger of the card's overdue amount and net
+debt above rule 8's debt line (rounded down, since net debt is whole kroner and must come
+to the line or under it). Not their sum: every krone above 0 lowers net debt by one and can
+also pay the overdue minimum.
 """
 
 import math
@@ -146,7 +151,12 @@ def owed(state: BaseModel, facts: Mapping[str, object], config: ConfigVersion) -
     card = credit_section(state).card
     overdue = card.overdue if card is not None else 0
     line = math.floor(triggers.debt_line(facts, config))
-    return max(-current, 0) + overdue + max(net_debt_excl_family(state) - line, 0)
+    # Money arriving first lifts a negative current account (net debt unchanged), then both
+    # pays the overdue minimum and lowers net debt by what it brings, so the overdue and the
+    # debt above the line share the rest: the larger of them, never their sum (review of
+    # spec 7.7).
+    excess = max(net_debt_excl_family(state) - line, 0)
+    return max(-current, 0) + max(overdue, excess)
 
 
 # --- the event ------------------------------------------------------------------------------
@@ -193,6 +203,7 @@ def _own_options(state: BaseModel, month: int) -> list[CrisisOption]:
     card = credit_section(state).card
     return [
         CrisisOption(id="card_off", possible=card is not None and card.use_on, lands_month=month),
+        # FR-32b: asking family is always offered, also in month 60 (its money lands now).
         CrisisOption(id="ask_family", possible=True, lands_month=month),
         CrisisOption(id="ignore", possible=True, lands_month=month),
     ]
@@ -316,9 +327,11 @@ def after_crisis_action[S: BaseModel](state: S, action: BaseModel, ctx: KernelCo
     if run.event_id is None:
         run = run.model_copy(update={"event_id": stored.id, "version": stored.version})
         state = _with_run(state, run)
-    state = _pay_overdue(state)
     if run.ended is not None:
+        # Ended (solved, ignored or used up): the money-in order stops with it, so an
+        # ignored crisis never pays the card behind the player's back (review of spec 7.7).
         return state
+    state = _pay_overdue(state)
     # The facts `credit` owns, fresh after the payment; the rest are the context's.
     facts = {
         **ctx.facts,

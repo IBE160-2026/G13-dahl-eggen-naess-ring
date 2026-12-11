@@ -2,15 +2,77 @@
 title: 'Story 7.7: Get through a crisis month'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'e973951d9725c60fa792aebc34c94d65fcab468a'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context:
   - '{project-root}/.docs/implementation-artifacts/epic-7-context.md'
-  - 'C:/Users/Dahl/AppData/Local/Temp/claude/s/747418272718/scratchpad/pakkeC-felles.md'
 warnings: [oversized]
-deferred: []
+deferred:
+  - summary: >-
+      The per-trigger crisis gate (#406) is a report line only, not a failing gate.
+    evidence: |-
+      The gate list is `check_runner.GATE_KINDS` in shared/content, which this story must not touch; the content check reports «crisis events per trigger and age» instead (v1: every trigger and age fits).
+    location: >-
+      backend/app/shared/content/check_runner.py
+    severity: medium
+  - summary: >-
+      The gift-count check is skipped for a library with crisis events.
+    evidence: |-
+      The loader keeps only Event/GiftEvent in the check context, so a CrisisEvent in the library skips that check; the fix is in shared/content, outside this story.
+    location: >-
+      backend/app/shared/content (loader, check context)
+    severity: medium
+  - summary: >-
+      «i-gjeld»'s targets are not hard-asserted by a test; test_seed reports an examiner scenario's misses as WARNINGs.
+    evidence: |-
+      A pure replay test like test_savings_cover's for «nesten-18» would assert that Jonas stops one continue before a crisis month (balance −324 at month 12) and check `crisis.check.status`.
+    location: >-
+      backend/app/features/credit/seeds.py
+    severity: medium
+  - summary: >-
+      The crisis end screen leaves out savings and is computed live, so actions later in the same month change its lines.
+    evidence: |-
+      crisis_view compares the run's start snapshot (current, overdue, card, net debt) with the state now; a savings line needs a new crisis text key in v1 and test-v1.
+    location: >-
+      backend/app/features/credit/engine/crisis_view.py
+    severity: low
+  - summary: >-
+      A duplicate crisis option id is caught only at runtime, and three id lists can drift (CrisisOptionId, section.CrisisStepOption, CrisisEngineOptions).
+    evidence: |-
+      all_options raises KernelError on a duplicate when a step is built, not when the kernel is built; the three lists are separate literals.
+    location: >-
+      backend/app/shared/engine/crisis_options.py
+    severity: low
+  - summary: >-
+      Gaps in the seeded-run coverage: CAREFUL_CRISIS never takes withdraw_bsu or take_job, and crisis stress is not checked end to end.
+    evidence: |-
+      The careful policy's order in seeded_runs.py is ask_family, card_off, lower_spending, extra_shifts, sell, ignore; the unit tests cover the other options.
+    location: >-
+      backend/app/shared/content/seeded_runs.py
+    severity: low
+  - summary: >-
+      A content gap changes the rules (the cooldown starts with no crisis event), and CRISIS_TRIGGER_AGES is hard-coded.
+    evidence: |-
+      Recorded in the Spec Change Log; v1 covers every trigger and age, so no player meets the gap today.
+    location: >-
+      backend/app/features/credit/engine/crisis_month.py
+    severity: low
+  - summary: >-
+      The card warning's (i) info sheet is computed in the crisis step's warning but not rendered.
+    evidence: |-
+      CrisisStep.tsx renders the warning's rows, not its info button and sheet; the card warning has them (CardWarning.tsx), so the code can be reused.
+    location: >-
+      frontend/src/features/credit/CrisisStep.tsx
+    severity: low
+  - summary: >-
+      When asking family clears every trigger, the crisis ends solved and family's answer (loan or gift) is not shown.
+    evidence: |-
+      The end screen lists «Du valgte: Spør mamma om hjelp» and the money lines, not the answer itself; the loan shows on the card page.
+    location: >-
+      frontend/src/features/credit/CrisisEnd.tsx
+    severity: low
 ---
 
 <intent-contract>
@@ -129,7 +191,7 @@ IDs: FR-32a, FR-32b, FR-32c, FR-31, FR-27, FR-33, FR-41, FR-46c, FR-49; NFR-6, N
 
 Effects apply through `effects.apply_effects` with cause `system:family` for family and the handler's own cause elsewhere (sell/job make their own records). The crisis step itself makes **no choice record** (AD-9 deviation, record it): the underlying actions keep their own records, so «Hvorfor?», the ending and `explain` never meet a record whose id is a crisis event.
 
-**Owed** (shown, and family's `need`): `max(-current, 0) + card overdue + max(net_debt - ceil(debt_line), 0)` on the state now.
+**Owed** (shown, and family's `need`): `max(-current, 0) + max(card overdue, max(net_debt - floor(debt_line), 0))` on the state now (review: money above 0 both pays the overdue and lowers net debt, so they share it).
 
 **View** `CrisisPart.step` (null unless `crisis_open`): `event_id`, `title`, `text`, `step_text` (step n's text, the last one past its length, `owed` filled), `step` (1–3), `steps_max` 3, `counter` («Valg 1 av maks 3»), `owed` (int + formatted), `triggers` (texts of the triggers true now), `warning` (the card-warning figures when `warning_bill` is due this month, else null), `options[{id, label, lands, amount, amount_text, note, action: {type: crisis_choice, option}}]`. `CrisisPart.ended` (the open month's run ended): `outcome`, `heading` (the event's ending), `lines[{text, tone: better|worse|same}]` comparing the run's snapshot with now (current, overdue, card, net debt; only non-zero ones) plus one line per step taken. Every figure formatted by AD-13's formatter.
 
@@ -155,3 +217,48 @@ Effects apply through `effects.apply_effects` with cause `system:family` for fam
 - 2026-12-11 (build): the crisis end view and the step carry `scene_alt` and `marker` (the mirror needs a marker); the step has labels (`owed_label`, `triggers_label`, `options_label`) as `crisis` texts. New texts T-740–T-752; `lists.yaml` gains the placeholders `owed` and `step` in a Story 7.7 block (v1 and test-v1).
 - 2026-12-11 (build): `test-v1` now has crisis events, so the CI users that go below 0 meet crises: `ci-siste` ignores the crises of months 27, 30, …, 57 and 60 (`life/seeds.py` `ignoring_crises`; money unchanged, wellbeing lower), and the examiner rule ignores a crisis (also one open in its last month). Its month-60 view now holds a crisis end screen, so the Vitest fixture `LAST_MONTH_VIEW` closes it and `LAST_MONTH_CRISIS_VIEW` keeps it. Test helpers that continue through months (`test_moped`, `test_ending`, `test_replay`) answer a crisis; `test_upcoming` compares only `COMPARED` rows on both sides, as its docstring says (the careful policy now asks family, so the runs hold family loans whose instalment may be postponed).
 - 2026-12-11 (build): the per-trigger crisis gate is a report only («crisis events per trigger and age (rule 8)»: fits / via fallback / gap per age year); the gate needs `check_runner.GATE_KINDS`. Open point. Also open: the loader keeps only `Event`/`GiftEvent` in the check context, so the gift-count check is skipped for a library with crisis events (`shared/content`, not touched here).
+- 2026-12-11 (review): the after-action hook leaves an ended run alone (no money-in order after `solved`/`ignored`/`used_up`); «owed» is `max(-current, 0) + max(overdue, debt above the line)`, since money above 0 both pays the overdue and lowers net debt. The step-2 text in E-130–E-133 says «Du har to valg igjen.» (after one step, two remain).
+
+## Review Triage Log
+
+### 2026-12-11 — Review pass
+- verdicts: 26 findings — high 0, medium 9, low 17, false 0, maybe-false 0
+- findings:
+  - `[low]` `[reject]` Intent: the continue guard is the pending row through `life`'s `choice_guard`, not a `credit` continue guard (R3, not R2) — the behaviour is the AC's (`409 cannot_continue`, reason `crisis_step`); the deviation is recorded in the spec, the spine and epics.
+  - `[medium]` `[patch]` Intent: the after-action hook isn't tested through a /penger action — added `test_a_money_action_that_clears_the_triggers_solves_the_crisis_with_no_step` and `..._leaves_a_trigger_true_keeps_the_crisis_open` (`transfer`).
+  - `[low]` `[patch]` Intent: epics «As built» says the step pills aren't built, but they are — note fixed in epics.md.
+  - `[medium]` `[defer]` Intent: «i-gjeld»'s targets aren't hard-asserted (test_seed gives WARNINGs for an examiner scenario) — deferred (a pure replay test as for «nesten-18»).
+  - `[low]` `[reject]` Intent: no direct test that a crisis never ends the game before 20 — the loss-ending test plays test-v1 ignoring every crisis to month 60, and the cooldown test continues through three crises; both would fail on an early end.
+  - `[low]` `[patch]` Blind: the spec's `context` held a local temp path with a user name — removed.
+  - `[low]` `[patch]` Blind: the epics step-pills note — same fix as above.
+  - `[medium]` `[defer]` Blind: the gift-count check is skipped for a library with crisis events — the fix is in shared/content (not touched here); deferred, an open point.
+  - `[medium]` `[patch]` Blind: no test of a /penger action solving the crisis — same tests as above.
+  - `[medium]` `[patch]` Blind: the end screen leaves out savings, is live, and the hook pays the overdue after `ended` — the hook now returns before `_pay_overdue` when the run has ended (`test_an_ignored_crisis_never_pays_the_card_afterwards`); savings and the live lines deferred.
+  - `[low]` `[reject]` Blind: `ask_family` is offered in month 60, unlike the card warning — FR-32b (prd.md «Options that work») says asking family and ignoring are always offered, and its money lands now; the PRD wins over the card warning's Story 7.4 choice. A comment in `_own_options` says so.
+  - `[low]` `[defer]` Blind: a duplicate crisis option id is caught at runtime only, and three id lists can drift — deferred.
+  - `[low]` `[patch]` Blind: weak tests — the refusal test asserts `already_chosen` exactly; the run-wait test is renamed and asserts no run, no stored crisis and no step; the loss loop's dead `card_warning` branch (invalid option `minimum`) now answers the warning (pending `event` with no event view) with `nothing`. The warning test that adds the bill after opening is kept: it is a view test, and the view reads the bills as stored.
+  - `[low]` `[reject]` Blind: `test_upcoming` `_listed` was loosened — it now compares the `COMPARED` rows on both sides, as its docstring says (the careful policy asks family, so family-loan instalments may be postponed); recorded in the Spec Change Log.
+  - `[low]` `[defer]` Blind: CAREFUL_CRISIS skips withdraw_bsu/take_job, i-gjeld's targets don't check `crisis.check.status`, crisis stress isn't checked end to end — deferred.
+  - `[low]` `[defer]` Blind: a content gap changes the rules (cooldown with no crisis), `CRISIS_TRIGGER_AGES` hard-coded — deferred; v1 has no gap (the content check's report).
+  - `[low]` `[defer]` Blind: the warning's (i) info is computed but not rendered in CrisisStep — deferred.
+  - `[low]` `[patch]` Blind: E-131 «to måneder på rad» and step 2 «ett eller to valg igjen» — the first is right (`missed_minimum` is two months in a row, `triggers.py`); step 2 now says «Du har to valg igjen.» in E-130–E-133, v1 and test-v1.
+  - `[medium]` `[patch]` Verification gap: an ordinary `transfer` during an open crisis that solves it — added (see above).
+  - `[medium]` `[patch]` Verification gap: `select_month` with a crisis pushing out a due follow-up and dropping the waiting ones in month 60 — added `test_a_crisis_month_pushes_a_due_follow_up_out_and_stores_no_event` and `test_a_crisis_in_month_60_drops_the_waiting_follow_ups_as_no_month` (test_follow_ups.py).
+  - `[low]` `[patch]` Verification gap: the epics step-pills mismatch — fixed (see above).
+  - `[medium]` `[patch]` Edge: `crisis_month.py` hook pays the overdue when `run.ended` — guard moved before `_pay_overdue`.
+  - `[medium]` `[patch]` Edge: `owed` counts the overdue twice with the debt excess — now `max(-current, 0) + max(overdue, excess)`; `test_owed_...` covers both orders.
+  - `[low]` `[reject]` Edge: `ask_family` in month 60 — rejected as above (FR-32b: always offered).
+  - `[low]` `[patch]` Edge: the loss loop's dead `card_warning` branch with the invalid option `minimum` — fixed (see above).
+  - `[low]` `[defer]` Edge: asking family that clears every trigger ends the crisis with family's answer not shown — deferred.
+
+## Auto Run Result
+
+**Summary.** The crisis month (FR-32b, FR-32c): two additive kernel points (crisis options, after-action hooks), the selection kind `crisis` first in `EVENT_ORDER`, `credit`'s crisis run, step action, money-in hook and view, option providers in `money`, `work` and `belongings` («Selg mopeden» in `belongings/engine/crisis.py`), the Hjem gates `crisis` and `crisisEnd`, four starter crisis events (E-130–E-133, T-740–T-752) in v1 and test-v1, the seed user «i-gjeld», the seeded-run crisis policy and coverage report, and `e2e/krise.spec.ts`.
+
+**Files** (generated files regenerated, not edited): `shared/engine/kernel.py` (additions only, listed in Design Notes), `crisis_options.py` (new), `context.py`, `pipeline.py`, `selection.py`, `view.py`, `wellbeing.py`, `facts.py`, `content_model.py`; `credit/engine/crisis_month.py`, `crisis_view.py` (new), `crisis.py`, `section.py`, `view.py`, `contrib.py`, `seeds.py`; `money|work|belongings/engine/crisis.py` (new) and their `contrib.py`; `life/seeds.py`; `seeded_runs.py`; content events/texts and `lists.yaml`; frontend `CrisisStep.tsx`, `CrisisEnd.tsx`, `Crisis.module.css`, `gateFor`, `store.ts`, `HjemStatus.tsx`; tests (`test_crisis_month.py`, `test_crisis_points.py` new; others adjusted); docs (epics, spine, PRD addendum).
+
+**Review.** 26 findings: 14 patched (medium 7, low 7, duplicates counted), 7 deferred (9 frontmatter items, with #406 and the rest of the end-screen finding), 0 false, 5 rejected with reasons above (the continue-guard route, the no-early-end test, `_listed`, and asking family in month 60 twice: FR-32b says always). Follow-up review recommended: **true**: 7 medium patches; the unverified risk is that the new «owed» formula changes family's `need` and the seeded runs' careful policy, and the hook no longer pays the overdue after a crisis ends. Unit tests and the content check pass, but no end-to-end play has checked them.
+
+**Verification.** ruff check/format clean; lint-imports 5 kept; full backend `pytest -n 4`: 3622 passed, 1 failed (`test_month_p90`: one 480 ms month under 4-worker load; passes alone, p90 33.9 ms); affected backend tests after the patches: 2630 passed, and 453 passed after the month-60 revert; `content check`: passed (0 schema errors, 0 failed gates, 23 warnings; crisis coverage: every trigger and age fits); frontend typecheck, lint, vitest 1042 passed. e2e `krise.spec.ts` not run: the compose stack isn't running here.
+
+**Residual risks.** The per-trigger crisis gate is a report only (#406); the gift-count check is skipped with crisis events; e2e not run locally.

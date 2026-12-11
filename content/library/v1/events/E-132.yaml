@@ -13,7 +13,7 @@ teaching_point: Gjeld som er stor i forhold til lønna, tar lang tid å betale n
 lk20: [SAF01-05]
 steps:
   - "Gjelden er {owed} over grensen. Hva vil du gjøre?"
-  - "Gjelden er fortsatt {owed} over grensen. Du har ett eller to valg igjen."
+  - "Gjelden er fortsatt {owed} over grensen. Du har to valg igjen."
   - "Gjelden er {owed} over grensen. Dette er siste valg denne måneden."
 engine_options:
   sell: Selg mopeden

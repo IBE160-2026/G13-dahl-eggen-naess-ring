@@ -13,7 +13,7 @@ teaching_point: Når pengene ikke strekker til, hjelper det å se på hva som ko
 lk20: [SAF01-05]
 steps:
   - "Det som mangler nå, er {owed}. Hva vil du gjøre?"
-  - "Det mangler fortsatt {owed}. Du har ett eller to valg igjen."
+  - "Det mangler fortsatt {owed}. Du har to valg igjen."
   - "Det mangler {owed}. Dette er siste valg denne måneden."
 engine_options:
   sell: Selg mopeden

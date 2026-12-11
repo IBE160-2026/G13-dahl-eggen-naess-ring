@@ -306,6 +306,34 @@ def test_month_60_taken_by_another_kind_drops_as_take_follow_up_checks() -> None
     assert drop_waiting(before, _ctx(LENT, BOTH), 59) is before
 
 
+def _crisis_proposer(state: BaseModel, ctx: KernelContext, month: int) -> list[Candidate]:
+    """A stand-in for `credit`'s crisis proposer (Story 7.7): always one crisis event."""
+    return [Candidate(id="E-130", version=1)]
+
+
+def _select_crisis(state: Any, month: int) -> Any:
+    return select_month(state, _ctx(), month, [_drawn_events], [], [], [], [_crisis_proposer])
+
+
+def test_a_crisis_month_pushes_a_due_follow_up_out_and_stores_no_event() -> None:
+    """Story 7.7: the crisis takes the month first; the due follow-up waits, as for the
+    card warning, and arrives in the next active month."""
+    state = _select_crisis(_state(_waiting(7)), 7)
+    stored = section(state, SelectionSection)
+    assert stored.crisis is not None and stored.crisis.id == "E-130"
+    assert stored.event is None
+    assert [(i.id, i.status, i.due) for i in _items(state)] == [("E-011", "waiting", 7)]
+    assert _event(_select(state, 10)) == "E-011"
+
+
+def test_a_crisis_in_month_60_drops_the_waiting_follow_ups_as_no_month() -> None:
+    state = _select_crisis(_state(_waiting(59, opened=54)), 60)
+    assert section(state, SelectionSection).crisis is not None
+    assert [(i.id, i.status, i.month, i.reason) for i in _items(state)] == [
+        ("E-011", "dropped", 60, "no_month"),
+    ]
+
+
 def test_a_month_after_58_with_nothing_waiting_stays_quiet() -> None:
     state = _select(_state(), 59)
     assert _event(state) is None

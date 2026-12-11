@@ -13,7 +13,7 @@ teaching_point: Når kontoen er i minus, er det lurt å finne ut hva som skjedde
 lk20: [SAF01-05]
 steps:
   - "Brukskontoen mangler {owed}. Hva vil du gjøre først?"
-  - "Det mangler fortsatt {owed}. Du har ett eller to valg igjen."
+  - "Det mangler fortsatt {owed}. Du har to valg igjen."
   - "Det mangler {owed}. Dette er siste valg denne måneden."
 engine_options:
   sell: Selg mopeden
