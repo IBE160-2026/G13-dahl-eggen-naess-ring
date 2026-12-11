@@ -265,6 +265,22 @@ describe("the card panel", () => {
     expect(sendAction).toHaveBeenCalledWith({ type: "pay_card", amount: 200 }, VIEW);
   });
 
+  it("moves focus to the crisis check after paying the overdue amount (Story 7.5)", async () => {
+    const user = userEvent.setup();
+    sendAction.mockResolvedValue("sent");
+    const overdue = { overdue: 200, overdue_text: `200${NBSP}kr`, overdue_label: "Ikke betalt" };
+    render(
+      <>
+        <div id="crisis-check" tabIndex={-1}>
+          Kortet er betalt
+        </div>
+        <CardPanel view={VIEW} credit={credit(overdue)} pendingAction={null} offline={false} />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: payOverdueLabel(overdue.overdue_text) }));
+    await vi.waitFor(() => expect(document.getElementById("crisis-check")).toHaveFocus());
+  });
+
   it("pays extra, and shows an out-of-range refusal with the refused view's range", async () => {
     const user = userEvent.setup();
     sendAction.mockResolvedValue("refused");

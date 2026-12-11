@@ -361,6 +361,8 @@ def test_view_without_a_state_has_no_playthrough() -> None:
         "no_effect_actions": [],
         "year_end": False,
         "last_action_at": None,
+        "continue_warning": "none",
+        "continue_warning_text": None,
     }
 
 

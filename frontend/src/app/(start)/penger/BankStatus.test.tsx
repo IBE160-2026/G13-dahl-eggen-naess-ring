@@ -1753,3 +1753,28 @@ describe("/penger, «Forenklet» (Story 9.3)", () => {
     expect(info.parentElement).toBe(h1.parentElement);
   });
 });
+
+describe("/penger, the crisis check (Story 7.5)", () => {
+  it("shows «Ingen krise på vei» on top, under the heading row (ci-resultat)", async () => {
+    await showBank();
+    const band = document.getElementById("crisis-check")!;
+    const check = HUB_ENVELOPE.state.crisis!.check!;
+    expect(check.status).toBe("none");
+    expect(band).toHaveTextContent(check.heading);
+    expect(band).toHaveTextContent(check.sentence);
+    expect(band).toHaveAttribute("data-tone", "good");
+    expect(band).toHaveAttribute("tabindex", "-1");
+    // On top: before the accounts.
+    const accounts = screen.getByRole("region", { name: "Kontoene dine" });
+    expect(band.compareDocumentPosition(accounts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("month 60 with the loss ahead: the band says so, in the bad tone (ci-siste)", async () => {
+    await showBank(envelope(LAST_MONTH_VIEW));
+    const band = document.getElementById("crisis-check")!;
+    const check = LAST_MONTH_VIEW.crisis!.check!;
+    expect(check.status).toBe("last");
+    expect(band).toHaveTextContent(check.heading);
+    expect(band).toHaveAttribute("data-tone", "bad");
+  });
+});

@@ -199,10 +199,16 @@
     "next_month_name": "Februar",
     "year": 2026
   },
+  "continue_warning": "none",
+  "continue_warning_text": null,
   "credit": {
     "card": null,
     "family": null,
     "offer": null
+  },
+  "crisis": {
+    "check": null,
+    "skipped": null
   },
   "event": null,
   "explain": {

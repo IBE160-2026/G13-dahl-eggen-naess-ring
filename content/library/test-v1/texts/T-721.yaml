@@ -1,0 +1,7 @@
+# The crisis check's band when the missed-minimum trigger was true at last month's end and the overdue amount is paid now (EXPERIENCE «Crisis check»). (Story 7.5.) A draft the group may polish.
+id: T-721
+version: 1
+kind: crisis
+key: check.paid
+placeholders: []
+text: "Kortet er betalt"

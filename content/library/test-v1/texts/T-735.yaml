@@ -1,0 +1,7 @@
+# The confirm sheet's title in month 60 (continue_warning `month_60`, FR-41, FR-49). (Story 7.5.) A draft the group may polish.
+id: T-735
+version: 1
+kind: crisis
+key: warning.month_60
+placeholders: []
+text: "Spillet slutter med gjeld hvis du fortsetter nå"

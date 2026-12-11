@@ -88,10 +88,12 @@ fact card_use_on order=102 owner=credit
 fact card_limit order=103 owner=credit
 fact has_family_loan order=104 owner=credit
 fact family_instalment_postponed order=105 owner=credit
+fact net_debt_excl_family order=120 owner=credit
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
 view_part credit owner=credit CreditPart
+view_part crisis owner=credit CrisisPart
 view_part event owner=life EventPart
 view_part explain owner=explain ExplainPart
 view_part gift owner=life GiftPart
@@ -140,6 +142,7 @@ month open slot savings_interest
 month_step savings_interest order=10 owner=money app.features.money.engine.interest.apply_savings_interest
 month_step savings_interest order=20 owner=money app.features.money.engine.bsu.apply_bsu_interest
 month open slot crisis_recheck
+month_step crisis_recheck order=10 owner=credit app.features.credit.engine.crisis.apply_crisis_recheck
 month open kernel_step selection
 month continue slot planned_activities
 month_step planned_activities order=10 owner=work app.features.work.engine.live.apply_planned_activities

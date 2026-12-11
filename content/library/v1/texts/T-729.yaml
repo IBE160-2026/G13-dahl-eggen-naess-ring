@@ -1,0 +1,7 @@
+# The crisis check's line in month 59: a crisis in month 60 is the last chance (FR-49); the month is filled in. (Story 7.5.) A draft the group may polish.
+id: T-729
+version: 1
+kind: crisis
+key: line.month_59
+placeholders: [month]
+text: "Krisen i {month} er siste sjanse før slutten."

@@ -42,6 +42,7 @@ from pydantic import BaseModel, TypeAdapter
 from app.shared.engine.content_model import (
     CREDIT_FAMILY_PLACEHOLDERS,
     CREDIT_TEXT_KEYS,
+    CRISIS_PLACEHOLDERS,
     DISCLOSURE_IDS,
     DISCLOSURE_TEXT_KEYS,
     ENDING_RULE_ROWS,
@@ -419,6 +420,12 @@ CREDIT_TEXTS: list[tuple[str, str, str]] = [
         f"Kort {key} {{amount}}" if key in CREDIT_FAMILY_PLACEHOLDERS else f"Kort {key}",
     )
     for key in CREDIT_TEXT_KEYS
+]
+
+# Rule 8's crisis check (Story 7.5), test wording: the month fills `{month}`.
+CRISIS_TEXTS: list[tuple[str, str, str]] = [
+    ("crisis", key, f"Krise {key} {{month}}" if keys else f"Krise {key}")
+    for key, keys in CRISIS_PLACEHOLDERS.items()
 ]
 
 ENDING_TEXTS: list[tuple[str, str, str]] = [
@@ -1128,6 +1135,10 @@ WORK_VALUES: dict[str, Any] = {
     "minstefradrag_rate": "0.46",
     "minstefradrag_max": 95700,
     "personfradrag": 114540,
+    # Rule 8's crisis (Story 7.5), as in config v1.
+    "crisis_cooldown_months": 2,
+    "crisis_debt_floor": 5000,
+    "debt_wage_multiplier": 3,
     # Hours offers and extra shifts (Story 6.6).
     "hours_offer_step": "2",
     "hours_floor": "4",
@@ -1245,6 +1256,7 @@ def library(
     rows += BELONGINGS_TEXTS
     rows += DISCLOSURE_TEXTS
     rows += CREDIT_TEXTS
+    rows += CRISIS_TEXTS
     texts = {}
     for index, (kind, key, text) in enumerate(rows, start=1):
         item = TextItem(

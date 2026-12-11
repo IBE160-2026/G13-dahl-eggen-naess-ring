@@ -1,0 +1,7 @@
+# The confirm sheet's title (continue_warning `trigger`) when continuing would start a crisis month; the month is filled in (FR-49). (Story 7.5.) A draft the group may polish.
+id: T-733
+version: 1
+kind: crisis
+key: warning.trigger
+placeholders: [month]
+text: "Krise i {month} hvis du fortsetter nå"

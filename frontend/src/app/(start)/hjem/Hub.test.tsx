@@ -5,9 +5,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { newPageSession, type PageSession, type PendingAction } from "@/shared/api/store";
+import type { PlayerView } from "@/shared/api/client";
 import {
   HUB_VIEW,
   INTEREST_CHIP,
+  LAST_MONTH_VIEW,
   NEW_COPY,
   NEW_COPY_2,
   PLAYTHROUGH_ID,
@@ -18,7 +20,8 @@ import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { Hub } from "./Hub";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push }) }));
 const sendAction = vi.fn();
 const retryNow = vi.fn();
 vi.mock("@/shared/api/game", () => ({
@@ -28,6 +31,7 @@ vi.mock("@/shared/api/game", () => ({
 
 afterEach(() => {
   replace.mockReset();
+  push.mockReset();
   sendAction.mockReset();
   retryNow.mockReset();
 });
@@ -338,5 +342,174 @@ describe("Hub, «Ble ikke noe av» (Story 6.2)", () => {
   it("shows none when nothing was dropped", () => {
     show();
     expect(screen.queryByRole("list", { name: "Aktiviteter som ikke ble noe av" })).toBeNull();
+  });
+});
+
+// The crisis check (Story 7.5, UX-DR26): the band above the CTA when something would start a
+// crisis, and the confirm sheet while `continue_warning` isn't `none`. The `now` and `later`
+// checks are the engine's shapes with v1's words; month 60's comes from ci-siste's dump.
+type Check = NonNullable<NonNullable<PlayerView["crisis"]>["check"]>;
+const BELOW_ZERO = "Brukskontoen er i minus.";
+const NOW: Check = {
+  status: "now",
+  tone: "bad",
+  heading: "Krise i februar hvis du fortsetter nå",
+  sentence: BELOW_ZERO,
+  month: 2,
+  triggers: ["below_zero"],
+};
+const LATER: Check = {
+  ...NOW,
+  status: "later",
+  heading: "Krise i april hvis det fortsatt gjelder da",
+  sentence: `${BELOW_ZERO} Det har nettopp vært en krise, så en ny kan ikke starte med en gang.`,
+  month: 4,
+};
+const NONE: Check = {
+  status: "none",
+  tone: "good",
+  heading: "Ingen krise på vei",
+  sentence: "Ingenting av det som starter en krise, gjelder nå.",
+  month: null,
+  triggers: [],
+};
+
+function withCrisis(
+  check: Check,
+  warning: PlayerView["continue_warning"] = "none",
+  text: string | null = null,
+  skipped: string | null = null,
+): PlayerView {
+  return {
+    ...HUB_VIEW,
+    crisis: { check, skipped },
+    continue_warning: warning,
+    continue_warning_text: text,
+  };
+}
+
+function hubTree(view: PlayerView, offline = false) {
+  return (
+    <>
+      <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
+      <Hub view={view} hub={view.hub!} pendingAction={null} offline={offline} chrome={null} />
+    </>
+  );
+}
+
+function showView(view: PlayerView, offline = false) {
+  return render(hubTree(view, offline));
+}
+
+describe("Hub, the crisis check (Story 7.5)", () => {
+  it("with nothing coming, no band and the CTA continues at once", async () => {
+    sendAction.mockResolvedValue("sent");
+    showView(withCrisis(NONE));
+    expect(document.getElementById("crisis-check")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: /Fortsett til februar/ }));
+    expect(sendAction).toHaveBeenCalledWith(CONTINUE, expect.anything());
+  });
+
+  it("«Kortet er betalt» stays in the bank: no band on the hub", () => {
+    showView(withCrisis({ ...NONE, status: "paid", heading: "Kortet er betalt" }));
+    expect(document.getElementById("crisis-check")).toBeNull();
+  });
+
+  it("a trigger during a cooldown shows the band and continues with no sheet", async () => {
+    sendAction.mockResolvedValue("sent");
+    showView(withCrisis(LATER));
+    const band = document.getElementById("crisis-check")!;
+    expect(band).toHaveTextContent(LATER.heading);
+    expect(band).toHaveTextContent(LATER.sentence);
+    expect(band).toHaveAttribute("tabindex", "-1");
+    expect(band).toHaveAttribute("data-tone", "bad");
+    const cta = screen.getByRole("button", { name: /Fortsett til februar/ });
+    expect(cta).not.toHaveAttribute("aria-haspopup");
+    await userEvent.setup().click(cta);
+    expect(sendAction).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a crisis next month: the CTA opens the sheet, «Til banken» first and sends nothing", async () => {
+    const user = userEvent.setup();
+    showView(withCrisis(NOW, "trigger", NOW.heading));
+    expect(document.getElementById("crisis-check")).toHaveTextContent(NOW.heading);
+    const cta = screen.getByRole("button", { name: /Fortsett til februar/ });
+    expect(cta).toHaveAttribute("aria-haspopup", "dialog");
+    await user.click(cta);
+    const sheet = await screen.findByRole("dialog", { name: NOW.heading });
+    expect(sheet).toHaveAccessibleDescription(BELOW_ZERO);
+    const buttons = within(sheet)
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(buttons.filter((t) => t === "Til banken" || t === "Fortsett likevel")).toEqual([
+      "Til banken",
+      "Fortsett likevel",
+    ]);
+    expect(sendAction).not.toHaveBeenCalled();
+    await user.click(within(sheet).getByRole("button", { name: "Til banken" }));
+    expect(push).toHaveBeenCalledWith("/penger");
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("«Fortsett likevel» sends the one continue", async () => {
+    const user = userEvent.setup();
+    sendAction.mockResolvedValue("sent");
+    showView(withCrisis(NOW, "trigger", NOW.heading));
+    await user.click(screen.getByRole("button", { name: /Fortsett til februar/ }));
+    const sheet = await screen.findByRole("dialog", { name: NOW.heading });
+    await user.click(within(sheet).getByRole("button", { name: "Fortsett likevel" }));
+    expect(sendAction).toHaveBeenCalledOnce();
+    expect(sendAction).toHaveBeenCalledWith(CONTINUE, expect.anything());
+  });
+
+  it("offline: «Fortsett likevel» is locked, described by the bar, and sends nothing", async () => {
+    const user = userEvent.setup();
+    const view = withCrisis(NOW, "trigger", NOW.heading);
+    const { rerender } = showView(view);
+    await user.click(screen.getByRole("button", { name: /Fortsett til februar/ }));
+    const sheet = await screen.findByRole("dialog", { name: NOW.heading });
+    // The connection drops while the sheet is open.
+    rerender(hubTree(view, true));
+    const anyway = within(sheet).getByRole("button", { name: "Fortsett likevel" });
+    expect(anyway).toHaveAttribute("aria-disabled", "true");
+    expect(anyway).toHaveAccessibleDescription("Ingen nett.");
+    await user.click(anyway);
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("closes the open sheet when continuing stops asking, and doesn't reopen it unasked", async () => {
+    const user = userEvent.setup();
+    const asking = withCrisis(NOW, "trigger", NOW.heading);
+    const { rerender } = showView(asking);
+    const cta = screen.getByRole("button", { name: /Fortsett til februar/ });
+    await user.click(cta);
+    await screen.findByRole("dialog", { name: NOW.heading });
+    // Another device fixed it: the view no longer asks.
+    rerender(hubTree(withCrisis(NONE)));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: /Fortsett til februar/ })).toHaveFocus();
+    // It asks again later the same month: the sheet waits for the CTA.
+    rerender(hubTree(asking));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("month 60 asks with its own text and the band's last line (ci-siste)", async () => {
+    const user = userEvent.setup();
+    const view = LAST_MONTH_VIEW;
+    expect(view.continue_warning).toBe("month_60");
+    showView(view);
+    const band = document.getElementById("crisis-check")!;
+    expect(band).toHaveTextContent(view.crisis!.check!.heading);
+    await user.click(screen.getByRole("button", { name: /Se hvordan det gikk/ }));
+    const sheet = await screen.findByRole("dialog", { name: view.continue_warning_text! });
+    expect(sheet).toHaveAccessibleDescription(view.crisis!.check!.sentence);
+  });
+
+  it("shows the skipped note in «Denne måneden»", () => {
+    const note = "Ingen krise likevel: det var i orden igjen da måneden startet.";
+    showView(withCrisis(NONE, "none", null, note));
+    expect(screen.getByRole("region", { name: "Denne måneden" })).toHaveTextContent(note);
   });
 });

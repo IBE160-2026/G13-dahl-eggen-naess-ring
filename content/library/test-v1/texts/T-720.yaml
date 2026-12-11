@@ -1,0 +1,7 @@
+# The crisis check's band when no trigger is true (UX-DR26, FR-49). (Story 7.5.) A draft the group may polish.
+id: T-720
+version: 1
+kind: crisis
+key: check.none
+placeholders: []
+text: "Ingen krise på vei"

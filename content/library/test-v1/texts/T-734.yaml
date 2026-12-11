@@ -1,0 +1,7 @@
+# The confirm sheet's title in month 59 (continue_warning `month_59`, FR-49). (Story 7.5.) A draft the group may polish.
+id: T-734
+version: 1
+kind: crisis
+key: warning.month_59
+placeholders: [month]
+text: "Krise i {month} hvis du fortsetter nå. Det er siste sjanse før slutten."

@@ -53,6 +53,17 @@ The plan (Story 6.2, AD-4): while the life is active and past the setup, `view()
 `pipeline.apply_plan` once on a copy of the state (the open month's planned activities
 applied, then rule 12's step) and passes it on as `ViewContext.after_plan`, so the goal
 card, the wellbeing tile and the plan read one after-the-plan state. It is never stored.
+
+The crisis check (Story 7.5, FR-49, UX-DR26): on that copy, with its own merged facts,
+`view()` runs `triggers.crisis_check` once (in December on `pipeline.apply_plan_to_bsu`'s
+copy instead, which runs on to the December BSU deduction, since the month-end trigger
+record is taken after it) and passes it on as `ViewContext.crisis_check`
+(`credit`'s band reads it). `continue_warning` is a single-winner field: the first row of
+`CONTINUE_WARNING_PRECEDENCE` that holds wins (month 60 with a trigger that was true at the
+end of month 59 too, month 59 with a trigger, a trigger when the next month can be a crisis
+month), else `none`; a trigger during a cooldown asks nothing. `continue_warning_text` is
+its `crisis` text (`warning.<kind>`) with the month a crisis would start (`format_month`),
+null for `none`.
 """
 
 import uuid
@@ -81,12 +92,14 @@ from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
     format_kroner,
+    format_month,
     format_points,
     render,
 )
 from app.shared.engine.results import ResultEntry, ResultLine, ResultsSection
 from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.triggers import CrisisCheck, crisis_check
 from app.shared.engine.unlocks import next_unlock
 from app.shared.engine.wellbeing import Band
 
@@ -95,6 +108,9 @@ if TYPE_CHECKING:
 
 ViewStatus = Literal["none", "active", "completed", "ended"]
 Pending = Literal["none", "setup_avatar", "setup_gift", "event", "crisis_step"]
+# What continuing asks first (Story 7.5, FR-49): nothing, a crisis next month, or month 59's
+# and month 60's own texts.
+ContinueWarning = Literal["none", "trigger", "month_59", "month_60"]
 
 # The age the game starts at: month 1 is January of the year the player turns 15.
 START_AGE = 15
@@ -119,6 +135,8 @@ YEAR_END_CHANGED = "year_end.changed"
 YEAR_END_MONEY = "year_end.money"
 # The recap's facts (surface 24, Story 4.3), a view-row slot with the row model `FactRow`.
 RECAP_FACTS = "recap.facts"
+# The crisis check's texts (Story 7.5): `continue_warning`'s are `warning.<kind>`.
+CRISIS_TEXTS = "crisis"
 
 
 class Calendar(BaseModel):
@@ -340,6 +358,12 @@ class ViewBase(BaseModel):
     # When the last action was applied (the row's `last_played_at`); null with no row. The
     # client measures a break as `server_time − last_action_at` (Story 4.3).
     last_action_at: datetime | None
+    # What continuing asks first (Story 7.5, FR-49), from `CONTINUE_WARNING_PRECEDENCE`:
+    # `none` with no life, an inactive one or during the setup.
+    continue_warning: ContinueWarning
+    # The confirm sheet's title for it («Krise i desember hvis du fortsetter nå»); null
+    # for `none`.
+    continue_warning_text: str | None
 
 
 # The single-winner `pending` (AD-21): the first true row wins, else `none`. Each row
@@ -389,6 +413,44 @@ def pending_for(
         if holds(core, facts, state):
             return value
     return "none"
+
+
+# The single-winner `continue_warning` (AD-21, Story 7.5): the first true row wins, else
+# `none`. Each row reads the open month and the crisis check on the after-the-plan copy.
+ContinueWarningRow = Callable[[int, CrisisCheck], bool]
+CONTINUE_WARNING_PRECEDENCE: tuple[tuple[ContinueWarning, ContinueWarningRow], ...] = (
+    ("month_60", lambda month, check: month == LAST_MONTH and bool(check.loss)),
+    ("month_59", lambda month, check: month == LAST_MONTH - 1 and bool(check.true)),
+    ("trigger", lambda month, check: bool(check.true) and check.month == month + 1),
+)
+
+
+def continue_warning_for(month: int, check: CrisisCheck | None) -> ContinueWarning:
+    """The first row of `CONTINUE_WARNING_PRECEDENCE` that holds, else `none`; `none` with
+    no check (no active life past the setup)."""
+    if check is None:
+        return "none"
+    for value, holds in CONTINUE_WARNING_PRECEDENCE:
+        if holds(month, check):
+            return value
+    return "none"
+
+
+def continue_warning_text(
+    library: LibraryVersion,
+    warning: ContinueWarning,
+    check: CrisisCheck | None,
+    open_month: int,
+    start_year: int,
+) -> str | None:
+    """`warning`'s `crisis` text with the month a crisis would start, by AD-13's one month
+    formatter (lower case, with the year in another calendar year); None for `none`."""
+    if warning == "none" or check is None:
+        return None
+    month = ""
+    if check.month is not None:
+        month = format_month(check.month, open_month=open_month, start_year=start_year)
+    return render(library.text(CRISIS_TEXTS, f"warning.{warning}").text, {"month": month})
 
 
 def is_year_end(core: GameCore | None, pending: str) -> bool:
@@ -683,9 +745,18 @@ def view(
     after_plan = None
     if state is not None and core is not None and core.status == "active" and facts["gift_done"]:
         # `kernel` imports this module, and `pipeline` imports `kernel` (Story 6.2).
-        from app.shared.engine.pipeline import apply_plan
+        from app.shared.engine.pipeline import apply_plan, apply_plan_to_bsu
 
         after_plan = apply_plan(state, content, kernel)
+    check = None
+    if state is not None and after_plan is not None and core is not None and config is not None:
+        # Rule 8 on the after-the-plan copy, with its own facts (Story 7.5, FR-49). In
+        # December the month-end record follows the BSU deduction, so the check does too.
+        checked = after_plan
+        if core.current_month % 12 == 0:
+            checked = apply_plan_to_bsu(state, content, kernel)
+        plan_facts = merged_facts(checked, kernel)
+        check = crisis_check(checked, plan_facts, config, core.current_month)
     vctx = ViewContext(
         state=state,
         content=library,
@@ -699,6 +770,7 @@ def view(
         last_action_at=last_action_at,
         after_plan=after_plan,
         seen_disclosure_ids=seen_disclosure_ids,
+        crisis_check=check,
     )
     # Every view-row slot's rows, built before the parts, which read theirs in `vctx.rows`
     # (the year end's «Hva endret seg i år», Story 4.1).
@@ -711,7 +783,13 @@ def view(
     hub = None
     no_effect: list[str] = []
     results: list[ResultView] = []
+    warning: ContinueWarning = "none"
+    warning_text = None
     if core is not None and library is not None and config is not None and state is not None:
+        warning = continue_warning_for(core.current_month, check)
+        warning_text = continue_warning_text(
+            library, warning, check, core.current_month, config.figures.start_year.value
+        )
         calendar = calendar_for(core.current_month, config)
         # The kernel checked each row's model at build (AD-21).
         chips = cast(list[HubChipView], rows[HUB_MONTH])
@@ -738,6 +816,8 @@ def view(
             "no_effect_actions": no_effect,
             "year_end": is_year_end(core, pending),
             "last_action_at": last_action_at,
+            "continue_warning": warning,
+            "continue_warning_text": warning_text,
             **parts,
         }
     )

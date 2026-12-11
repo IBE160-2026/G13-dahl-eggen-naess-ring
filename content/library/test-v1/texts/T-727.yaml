@@ -1,0 +1,7 @@
+# The crisis check's sentence for rule 8's debt trigger (net debt above 3 × the 3-month average wage, at least the floor). No amounts: the line is config. (Story 7.5.) A draft the group may polish.
+id: T-727
+version: 1
+kind: crisis
+key: trigger.debt
+placeholders: []
+text: "Gjelden din er over grensen for hvor mye du kan skylde."

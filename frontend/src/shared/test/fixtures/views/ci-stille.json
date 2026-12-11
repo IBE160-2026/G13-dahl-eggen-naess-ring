@@ -166,10 +166,23 @@
     "next_month_name": "Mars",
     "year": 2026
   },
+  "continue_warning": "none",
+  "continue_warning_text": null,
   "credit": {
     "card": null,
     "family": null,
     "offer": null
+  },
+  "crisis": {
+    "check": {
+      "heading": "Ingen krise på vei",
+      "month": null,
+      "sentence": "Ingenting av det som starter en krise, gjelder nå.",
+      "status": "none",
+      "tone": "good",
+      "triggers": []
+    },
+    "skipped": null
   },
   "event": null,
   "explain": {
