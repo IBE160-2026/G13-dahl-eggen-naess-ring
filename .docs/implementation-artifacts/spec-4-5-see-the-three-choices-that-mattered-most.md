@@ -3,7 +3,7 @@ title: 'Story 4.5: See the three choices that mattered most'
 type: 'feature'
 created: '2026-12-10'
 baseline_commit: '5df027d9a2c8dd1b8f890e4ef4d4788f9211ebe4'
-status: 'in-review'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -181,3 +181,31 @@ The weighted wellbeing effect turns stress and social totals into points on rule
 - Postgres tests, `openapi.json` and the view fixtures: a scratch database on the running `lifemode-db-1` container (127.0.0.1:55432; credentials from `docker inspect lifemode-db-1`), e.g. `lifemode_s45`, dropped after with its `_test*` databases; never the dev database `lifemode`. See how `backend/tests/conftest.py` and `app.cli` pick their database URL. Only `tests/test_openapi.py`, `tests/test_ending.py` (if it needs the DB) and `dump-view-fixtures` need it.
 - Search `frontend/e2e/*.spec.ts` for anything the ending's change affects and update expectations (Playwright runs only in CI).
 - Decide open questions yourself from the PRD, spine, UX and ruleset; record each choice and why in the Spec Change Log (dated 2026-12-10, «avgjort uten menneske 2026-12-10»). Don't stop for questions. Don't edit the `<intent-contract>` block.
+
+## Auto Run Result
+
+Status: done (2026-12-11, resumed from the review step after the building session died).
+
+**Summary:** The ending (surface 25) lists «Valgene som betydde mest»: up to three choices ranked by kroner effect (`ledger.choice_money`), activity groups of two or more by kind, and in a hollow win the choice, group or rule 12 row that lowered wellbeing most in third place. Each row opens to its FR-39 line (debt cost, money kept grown with savings interest to month 60, or «Valgene kostet det samme der og da.» with the wellbeing difference) and a tip (an option's `ending_text`, a tip per mechanism and sign, an open option's tip, or the shared ones). Texts T-410–T-449 (kind `ending`), on #294.
+
+**Files changed (main ones):**
+- `backend/app/features/year/engine/choices.py` (new) — ranking, hollow place, lines, tips, growth.
+- `backend/app/features/year/engine/view.py` — `EndingView.choices` and `choices_heading`.
+- `backend/app/shared/engine/{ledger,choices,wellbeing,content_model,causes}.py` — `choice_interest`, `activity` records with `activity_kind`, `rule_totals`/`Rule12Result.rows`, the ending text keys, `MECHANISMS`, `lists.activity_kinds` as `{id, name}`.
+- `backend/app/shared/content/check.py` — mechanisms limited to the ten with tips; activity kinds read by id (after the merge with 6.1).
+- `content/library/{v1,test-v1}/texts/T-410..T-449.yaml`, `lists.yaml` — the texts and the kinds' names.
+- `frontend/src/features/year/EndingScreen.{tsx,module.css,test.tsx}` — the `<details>` list.
+- Generated: `openapi.json`, `schema.d.ts`, `state_schema.json`, `kernel_order.txt`, view fixtures.
+- Docs: spine, PRD FR-42 as-built and addendum (activity kinds), EXPERIENCE row 25, `epics.md` Built note, `sprint-status.yaml` 4.5 → review.
+
+**Review findings:** 30 findings (high 0, medium 4, low 17, false 9). Patched 4 (all low): the hollow place needs a change that shows as −1 or lower; tests for a rule-row tie and a stray `choice_interest` key; FR-42's as-built note in `prd.md`. Deferred 3 (medium): the monthly-cost and gift line bases, the hollow entry's missing wellbeing reason, and the integration with Story 6.2's activity records. Rejected 23, each with its reason in the Review Triage Log.
+
+**Follow-up review recommended:** false (patched: high 0, medium 0, low 4).
+
+**Verification (2026-12-11, after merging main #377, #379, #387):**
+- `uv run pytest -n auto app/shared app/features/year app/features/explain app/features/work tests/test_kernel.py tests/test_content_check.py tests/test_content_loader.py tests/test_ending.py tests/test_openapi.py` — 1156 passed (scratch database `lifemode_s45`, dropped after).
+- `tests/test_seed.py -k view_fixtures` — passed (fixtures fresh); `ruff check`, `ruff format --check`, `lint-imports`, `app.cli content check` — pass.
+- Frontend: `typecheck`, `lint`, `format:check`, `vitest run src/features/year` (29 passed), `api:check` — pass.
+- e2e: no spec reaches the ending, and none names an activity kind; no expectation changed. Playwright runs in CI.
+
+**Residual risks:** the three deferred items; activity groups, `choice_interest` and the debt line are tested only on prepared states until Stories 6.2 and Epic 7 write them; the kind names and most texts are drafts for the group.
