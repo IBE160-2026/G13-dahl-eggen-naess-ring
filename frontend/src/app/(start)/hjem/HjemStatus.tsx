@@ -46,6 +46,11 @@
 // the result's id. Story 9.2: the result and the event gate get their «Tidligere valg»
 // note from the same part (`EventScreen` can't import `explain`, so it is passed in here).
 //
+// Story 7.6: the card warning (surface 20) is the month's event too: with `pending` `event`
+// and no `view.event`, the event gate shows `credit`'s warning from `view.credit.card`,
+// composed here. Its title is its heading and its key holds the month, so the answer moves
+// focus to the hub's h1.
+//
 // Story 4.4: a completed life shows the ending (surface 25), a full-screen gate right after
 // the start screens: no tabs, its title is its heading and its key is `ending`, so the
 // completing continue moves focus to its h1 and announces the heading. After the ending a
@@ -67,6 +72,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CardWarning } from "@/features/credit/CardWarning";
 import { cardOutcomesFor } from "@/features/credit/results";
 import { earlierForEvent, earlierForResult, whyForResult } from "@/features/explain/why";
 import { AvatarScreen, AVATAR_TITLE } from "@/features/life/AvatarScreen";
@@ -182,9 +188,11 @@ export function HjemStatus() {
   const avatar = view.pending === "setup_avatar" ? view.avatar : null;
   const gift = view.pending === "setup_gift" ? view.gift : null;
   const monthEvent = view.pending === "event" ? view.event : null;
+  const cardWarning =
+    view.pending === "event" && !monthEvent ? (view.credit?.card?.warning ?? null) : null;
   if (gate === "start" && !view.start) gate = "hub";
   if (gate === "setup" && !avatar && !gift) gate = "hub";
-  if (gate === "event" && !monthEvent) gate = "hub";
+  if (gate === "event" && !monthEvent && !cardWarning) gate = "hub";
   const ending = gate === "ending" ? (view.year?.ending ?? null) : null;
   if (gate === "ending" && !ending) gate = "hub";
   const yearEnd = gate === "yearEnd" ? (view.year?.end ?? null) : null;
@@ -194,6 +202,7 @@ export function HjemStatus() {
   if (result) title = result.heading;
   else if (gate === "setup") title = avatar ? AVATAR_TITLE : GIFT_TITLE;
   else if (gate === "event" && monthEvent) title = monthEvent.title;
+  else if (gate === "event" && cardWarning) title = cardWarning.heading;
   else if (recap) title = recap.heading;
   else if (ending) title = ending.heading;
   else if (yearEnd) title = yearEnd.heading;
@@ -219,11 +228,13 @@ export function HjemStatus() {
           ? `setup:${view.pending}`
           : gate === "event" && monthEvent
             ? `event:${monthEvent.event_id}`
-            : yearEnd
-              ? `year-end:${view.calendar?.month ?? 0}`
-              : gate === "hub"
-                ? hubKey
-                : gate;
+            : gate === "event" && cardWarning
+              ? `card-warning:${view.calendar?.month ?? 0}`
+              : yearEnd
+                ? `year-end:${view.calendar?.month ?? 0}`
+                : gate === "hub"
+                  ? hubKey
+                  : gate;
 
   const state = { pendingAction, offline, chrome };
   // The completed text replaces the CTA without its own heading, so it is read with the
@@ -276,6 +287,8 @@ export function HjemStatus() {
             earlier={earlierForEvent(view, monthEvent.event_id)}
             {...state}
           />
+        ) : gate === "event" && cardWarning ? (
+          <CardWarning view={view} warning={cardWarning} room={view.room} {...state} />
         ) : result ? (
           <ResultView
             key={result.id}

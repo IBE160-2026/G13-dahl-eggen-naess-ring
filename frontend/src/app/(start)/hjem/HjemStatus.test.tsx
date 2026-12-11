@@ -688,6 +688,44 @@ describe("/hjem, the game root", () => {
     expect(items.at(-1)).toHaveTextContent(onCard);
   });
 
+  it("the card warning is the month's event: its heading is the title, and the answer leads to the hub (Story 7.6)", async () => {
+    const user = userEvent.setup();
+    // Only the warning matters here; the rest of the card part is the bank's.
+    const warning = {
+      reason: "couldnt",
+      heading: "Du kunne ikke betale hele kortregningen",
+      teaching: "Det som står igjen på kortet, får renter hver måned til det er betalt.",
+      rows: [{ key: "interest", label: "Rente denne måneden", value: "113 kr", info: false }],
+      info: { label: "Hva er det minste?", title: "Det minste", text: "Det laveste beløpet." },
+      options: [{ option: "nothing", text: "Ikke gjør noe nå", sub: null }],
+      scene_alt: "Speilet: Mak tenker seg om.",
+      marker: "Mak",
+    };
+    const card = { warning } as unknown as NonNullable<NonNullable<PlayerView["credit"]>["card"]>;
+    const warned: PlayerView = {
+      ...QUIET_VIEW,
+      pending: "event",
+      event: null,
+      credit: { offer: null, card },
+    };
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(warned) });
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<HjemStatus />);
+    const h1 = await screen.findByRole("heading", { level: 1, name: warning.heading });
+    expect(h1).toHaveFocus();
+    expect(document.title).toBe(`${warning.heading} · LifeMode`);
+    // Hjem's tabs stay (the bank is reachable), as on the event gate.
+    expect(screen.getAllByRole("link", { name: /Penger/ }).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /Ikke gjør noe nå/ }));
+    expect(postAction.mock.calls[0][0].action).toEqual({
+      type: "answer_card_warning",
+      option: "nothing",
+    });
+    await act(async () => answer({ kind: "ok", data: envelope(QUIET_VIEW) }));
+    await expectHub(QUIET_VIEW.hub!.heading);
+  });
+
   it("a refusal on the event shows the server's message under the options", async () => {
     const message = "Det valget finnes ikke her. Velg et av alternativene du ser.";
     getGameAnswer.mockResolvedValue({ kind: "ok", data: EVENT_ENVELOPE });

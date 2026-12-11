@@ -60,6 +60,14 @@ info, and the month's count is drawn first from 0 up to that cap (`invitation_co
 review of #389: FR-55 «0-2 a month are drawn»), only in a month with an eligible one. The
 `work` slice reads which invitations arrived in the open month: an invitation
 activity can be placed only then.
+
+Story 7.6 adds the card warning (FR-31, FR-46c), proposer kind `card_warning`, first in
+`EVENT_ORDER` (the crisis, Story 7.7, goes before it). Its proposer decides the warning is
+due, so the step takes the first candidate as it is: no draw, no eligibility and no
+repeat rule (FR-46b: the card warning can repeat), in any month, so it makes a quiet month
+active (FR-46a). A month an earlier kind takes still schedules the new follow-ups, but
+takes none: a due one waits, pushed out, and in month 60 every one still waiting is
+dropped (`no_month`), as `take_follow_up` would have done. The drawn event is not drawn.
 """
 
 from collections.abc import Callable, Sequence
@@ -74,6 +82,7 @@ from app.shared.engine.draws import invitation_count_key, message_slot_key, sele
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.follow_ups import (
     FollowUpCandidate,
+    drop_waiting,
     is_active,
     opener_drawable,
     schedule,
@@ -83,15 +92,15 @@ from app.shared.engine.ledger import year_of
 from app.shared.engine.state import GameCore, age_in_months, section, with_section
 
 # The kinds a proposer may propose; Story 2.6 builds the drawn event, Story 5.2 messages,
-# Story 5.5 the boomerang follow-ups.
+# Story 5.5 the boomerang follow-ups, Story 7.6 the card warning.
 EVENT = "event"
 MESSAGE = "message"
 FOLLOW_UP = "follow_up"
-PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE, FOLLOW_UP})
+CARD_WARNING = "card_warning"
+PROPOSER_KINDS: frozenset[str] = frozenset({EVENT, MESSAGE, FOLLOW_UP, CARD_WARNING})
 # Which kind takes the month's event, first that gives one (FR-46c's collision order).
-# The crisis (Story 7.7) and the card warning (Story 7.6) add their kinds here, before
-# `follow_up`, in that order.
-EVENT_ORDER: tuple[str, ...] = (FOLLOW_UP, EVENT)
+# The crisis (Story 7.7) adds its kind here, before `card_warning`.
+EVENT_ORDER: tuple[str, ...] = (CARD_WARNING, FOLLOW_UP, EVENT)
 
 
 class SelectionError(Exception):
@@ -395,21 +404,48 @@ def _drawn_event[S: BaseModel](
     return state, eligible[index]
 
 
-def _follow_up_event[S: BaseModel](
+def _schedule_follow_ups[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
-) -> tuple[S, StoredItem | None]:
-    """The new follow-ups scheduled, then the one that takes `month`, or None (FR-46c)."""
+) -> S:
+    """The state with the new follow-ups scheduled (FR-46c)."""
     candidates = [
         candidate
         for propose in proposers
         for candidate in propose(state, ctx, month)
         if isinstance(candidate, FollowUpCandidate)
     ]
-    state = schedule(state, ctx, candidates)
+    return schedule(state, ctx, candidates)
+
+
+def _follow_up_event[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> tuple[S, StoredItem | None]:
+    """The new follow-ups scheduled, then the one that takes `month`, or None (FR-46c)."""
+    state = _schedule_follow_ups(state, ctx, month, proposers)
     state, taken = take_follow_up(state, ctx, month)
     if taken is None:
         return state, None
     return state, StoredItem(id=taken.id, version=taken.version)
+
+
+def _triggered_event(
+    state: BaseModel, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> StoredItem | None:
+    """The first candidate a triggered kind's proposers give for `month`, as it is (Story
+    7.6: the card warning); its proposer decided it is due, so nothing is drawn."""
+    for propose in proposers:
+        for candidate in propose(state, ctx, month):
+            return StoredItem(id=candidate.id, version=candidate.version)
+    return None
+
+
+def _follow_ups_pushed[S: BaseModel](
+    state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
+) -> S:
+    """A month an earlier kind took: the new follow-ups scheduled, none taken, and in
+    month 60 the waiting ones dropped (FR-46c «pushed out»)."""
+    state = _schedule_follow_ups(state, ctx, month, proposers)
+    return drop_waiting(state, month)
 
 
 def select_month[S: BaseModel](
@@ -419,13 +455,19 @@ def select_month[S: BaseModel](
     proposers: Sequence[Propose],
     message_proposers: Sequence[Propose] = (),
     follow_up_proposers: Sequence[Propose] = (),
+    card_warning_proposers: Sequence[Propose] = (),
 ) -> S:
     """The selection step for the month just opened: its messages (Story 5.2), then its
-    event in `EVENT_ORDER`, a follow-up (Story 5.5) or the drawn one, or none (AD-8)."""
+    event in `EVENT_ORDER`, the card warning (Story 7.6), a follow-up (Story 5.5) or the
+    drawn one, or none (AD-8)."""
     state = select_messages(state, ctx, month, message_proposers)
     event: StoredItem | None = None
     for kind in EVENT_ORDER:
-        if kind == FOLLOW_UP:
+        if kind == CARD_WARNING:
+            event = _triggered_event(state, ctx, month, card_warning_proposers)
+            if event is not None:
+                state = _follow_ups_pushed(state, ctx, month, follow_up_proposers)
+        elif kind == FOLLOW_UP:
             state, event = _follow_up_event(state, ctx, month, follow_up_proposers)
         elif kind == EVENT:
             state, event = _drawn_event(state, ctx, month, proposers)

@@ -1,0 +1,7 @@
+# The card warning's option that is always there (FR-31). (Story 7.6.) A draft the group may polish.
+id: T-539
+version: 1
+kind: credit
+key: warning.nothing
+placeholders: []
+text: "Ikke gjør noe nå"
