@@ -26,7 +26,7 @@ type Ending = {
   heading: string;
   lead: string;
   choices_heading: string;
-  facts: { id: string; label: string; text: string }[];
+  facts: { id: string; label: string; sub: string | null; text: string }[];
   choices: { title: string; amount_text: string; line: string; tip: string | null }[];
 };
 
@@ -78,11 +78,15 @@ test("the ending shows the facts and the choices that mattered, and «Spill på 
   // A full-screen gate: no tab bar.
   await expect(page.getByRole("navigation", { name: "Hovedmeny" })).toHaveCount(0);
 
-  // The facts card: each fact's label and value.
-  for (const fact of ENDING.facts) {
-    const term = page.getByRole("term").filter({ hasText: fact.label });
-    await expect(term).toBeVisible();
-    await expect(page.getByRole("definition").filter({ hasText: fact.text })).toBeVisible();
+  // The facts card: each fact's label, its line under it and its value, in one group, so a
+  // label is tied to its own value.
+  const facts = page.locator("dl > div");
+  await expect(facts).toHaveCount(ENDING.facts.length);
+  for (const [index, fact] of ENDING.facts.entries()) {
+    const group = facts.nth(index);
+    await expect(group.getByRole("term")).toContainText(fact.label);
+    if (fact.sub) await expect(group.getByRole("term")).toContainText(fact.sub);
+    await expect(group.getByRole("definition")).toHaveText(fact.text);
   }
 
   // «Valgene som betydde mest»: one closed `<details>` per choice, which opens to its line
@@ -106,11 +110,17 @@ test("the ending shows the facts and the choices that mattered, and «Spill på 
   }
   await checkEveryWidth(page);
 
-  // One «Spill på nytt»: the start screens follow, and nothing is sent.
+  // One «Spill på nytt»: the start screens follow, and nothing is sent (no action, and the
+  // life is still `completed`).
+  const actions: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/game/actions")) actions.push(request.method());
+  });
   const playAgain = page.getByRole("button", { name: "Spill på nytt" });
   await expect(playAgain).toHaveCount(1);
   await playAgain.click();
   await expect(page.getByRole("radio", { name: /Spare til noe stort/ })).toBeVisible();
+  expect(actions).toEqual([]);
   const game = await page.request.get("/api/game");
   expect(game.status()).toBe(200);
   const { state } = (await game.json()) as { state: { status: string } };

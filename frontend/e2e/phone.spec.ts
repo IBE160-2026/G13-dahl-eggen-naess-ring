@@ -86,7 +86,10 @@ async function twoInJanuary(page: Page): Promise<string> {
   return email;
 }
 
-test("the toast and the counts, and the pane from 1100 px", async ({ page, baseURL }) => {
+test("the toast and the counts, and the inbox in the pane from 1100 px", async ({
+  page,
+  baseURL,
+}) => {
   // Two screens at four widths with axe, and a reload.
   test.slow();
   const requests = watchRequests(page, baseURL!);
@@ -210,6 +213,8 @@ test("the thread, with marks that live in the page only, and an unknown key", as
 });
 
 test("next month the two are earlier, and a third is new", async ({ page, baseURL }) => {
+  // A month continued and one screen at four widths with axe (/code-review of PR #461).
+  test.slow();
   const requests = watchRequests(page, baseURL!);
   const email = await twoInJanuary(page);
 
