@@ -412,9 +412,10 @@ def has_family_loan(state: BaseModel) -> bool:
 
 
 def family_instalment_postponed(state: BaseModel) -> bool:
-    """`family_instalment_postponed`: the open month's instalment moved to the end."""
+    """`family_instalment_postponed`: the open month's instalment moved to the end, and the
+    loan still runs (paid off later in the month, nothing is left to be late with)."""
     month = section(state, GameCore).current_month
-    return any(
-        record.month == month and not record.paid
-        for record in credit_section(state).family_instalments
+    credit = credit_section(state)
+    return credit.family_loan is not None and any(
+        record.month == month and not record.paid for record in credit.family_instalments
     )

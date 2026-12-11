@@ -473,3 +473,35 @@ def _view_rows(state: Any) -> list[Any]:
 def test_the_credit_section_loads_without_the_family_fields() -> None:
     assert CreditSection.model_validate({}).family_loan is None
     assert CreditSection.model_validate({}).family_answers == ()
+
+
+# --- review of #409 ------------------------------------------------------------------------
+
+
+def test_the_postponed_fact_and_row_end_with_the_loan() -> None:
+    moved = _continue(_with_loan(_started(20, current=500), (833, 835), taken=19))
+    assert family_instalment_postponed(moved)
+    rich = with_section(moved, _book(moved).model_copy(update={"current": _balance(5000)}))
+    paid = _apply(rich, _payoff(1668))
+    assert _credit(paid).family_loan is None
+    assert not family_instalment_postponed(paid)
+    assert "credit.family_postponed" not in {row.id for row in _view_rows(paid)}
+
+
+def test_the_warning_asks_for_what_the_card_owes_now_and_never_in_month_60() -> None:
+    warned = _continue(_with_card(_started(37, current=4000), 6000, FULL))
+    # An extra payment the same month: the card owes 1 000 kr of the 2 113 kr left.
+    book = _book(warned)
+    paid_down = with_section(warned, book.model_copy(update={"card": _balance(1000)}))
+    state = _forced(paid_down, "lend_all", "card_warning")
+    after = _apply(state, _warning_ask())
+    assert _book(after).family_loan.amount == 1000
+    # Paid off: nothing to ask for, so the option isn't offered.
+    cleared = with_section(warned, book.model_copy(update={"card": Balance()}))
+    assert "ask_family" not in [o.option for o in _view(cleared).card.warning.options]
+    assert _refused(cleared, _warning_ask()) == "invalid_option"
+    # Month 60: a loan's instalments would never come.
+    last = _continue(_with_card(_started(59, current=4000), 6000, FULL))
+    assert open_warning(last) is not None
+    assert "ask_family" not in [o.option for o in _view(last).card.warning.options]
+    assert _refused(last, _warning_ask()) == "invalid_option"

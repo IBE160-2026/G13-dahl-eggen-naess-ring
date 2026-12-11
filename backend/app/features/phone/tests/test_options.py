@@ -491,6 +491,36 @@ def test_an_effect_that_isnt_possible_refuses_the_option() -> None:
     assert refused.value.code == "invalid_option"
 
 
+class StubOwnParams(EffectParams):
+    """An effect answered by its own action, as `credit`'s `family_help` (Story 7.4)."""
+
+    flag: str
+    text: str
+
+    def own_action(self) -> str | None:
+        return "stub_action"
+
+
+def test_an_effect_with_its_own_action_refuses_the_option() -> None:
+    """Story 7.4: an effect answered by its own action (asking family) belongs to an
+    event's option; on an open option `take_option` refuses it instead of failing."""
+    own = KernelBuilder()
+    own.add_slice("stub")
+    own.add_state_section("stub", Stub, 90)
+    own.add_fact("life_goal", 10, lambda state: section(state, Stub).goal)
+    own.add_fact("gift_done", 11, lambda state: True)
+    own.add_effect_handler("flag_set", StubOwnParams, lambda *_: True, _apply_flag)
+    own.add_slice("phone")
+    contrib.contribute(own)
+    kernel = own.build()
+    content = _content(car_licence=CAR_LICENCE)
+    state = _state(37, goal="save_big", offer_in=None)
+    action = TakeOptionAction(type="take_option", option="car_licence")
+    with pytest.raises(ActionRefused) as refused:
+        apply(state, action, content, 1, kernel)
+    assert refused.value.code == "invalid_option"
+
+
 # --- the one status ----------------------------------------------------------------------------
 
 

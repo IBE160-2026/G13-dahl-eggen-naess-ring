@@ -639,9 +639,12 @@ def build_instalment_row(vctx: ViewContext) -> MonthSummaryRow | None:
 
 
 def build_postponed_row(vctx: ViewContext) -> MonthSummaryRow | None:
-    """The line when the open month's instalment moved to the end of the loan (rule 4)."""
+    """The line when the open month's instalment moved to the end of the loan (rule 4),
+    while the loan still runs (none once it is paid off)."""
     found = _instalment(vctx)
-    if found is None or found[2]:
+    if found is None or found[2] or vctx.state is None:
+        return None
+    if credit_section(vctx.state).family_loan is None:
         return None
     library = found[0]
     return MonthSummaryRow(

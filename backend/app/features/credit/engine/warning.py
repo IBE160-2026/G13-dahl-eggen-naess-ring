@@ -15,9 +15,10 @@ example 7: the whole bill, 4 000 of 6 000 kr), else `chose` (7b: the minimum).
 
 **Options**, only when possible: `pay_full` (the reason is `chose` and the month isn't 60,
 since the bill then switches to the whole balance from the next bill), `use_off` (card use
-is on: it turns off now), `nothing` (always) and `ask_family` (Story 7.4: always, as in a
-crisis, FR-32). Extra shifts (Story 6.6) and selling (Story 8.3) are added by the stories
-that build them.
+is on: it turns off now), `nothing` (always) and `ask_family` (Story 7.4: as in a crisis,
+FR-32, whenever there is something to ask for and the month isn't 60, since a loan's
+instalments start the month after). Extra shifts (Story 6.6) and selling (Story 8.3) are
+added by the stories that build them.
 
 **The answer** `answer_card_warning{option}` refuses `wrong_step` while the start's setup
 steps are open or the month's open event is a library event, `already_chosen` when no
@@ -49,6 +50,7 @@ from app.features.credit.engine.section import CardBill, CardPayment
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.context import KernelContext
+from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import CARD_WARNING, Candidate, open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
@@ -98,6 +100,13 @@ def reason(bill: CardBill) -> WarningReason:
     return "couldnt" if bill.paid < bill.due else "chose"
 
 
+def family_need(state: BaseModel, bill: CardBill) -> int:
+    """What asking family asks for: what the bill left owed, or less when the card has been
+    paid down since (an extra payment in the same month), never below 0."""
+    owed = section(state, LedgerSection).card.amount
+    return max(min(left_after(bill), owed), 0)
+
+
 def options(state: BaseModel, bill: CardBill, month: int) -> list[WarningOption]:
     """The options possible now, in the order shown: `nothing` last."""
     card = credit_section(state).card
@@ -107,7 +116,8 @@ def options(state: BaseModel, bill: CardBill, month: int) -> list[WarningOption]
             shown.append("pay_full")
     if card is not None and card.use_on:
         shown.append("use_off")
-    shown.append("ask_family")
+    if month < LAST_MONTH and family_need(state, bill) > 0:
+        shown.append("ask_family")
     shown.append("nothing")
     return shown
 
@@ -155,7 +165,7 @@ def apply_answer_card_warning[S: BaseModel](
             state,
             ctx,
             source=WARNING_ID,
-            need=left_after(bill),
+            need=family_need(state, bill),
             months=ctx.config.figures.family_loan_months.value,
         )
         return take_money(state, answer, FAMILY_CAUSE)

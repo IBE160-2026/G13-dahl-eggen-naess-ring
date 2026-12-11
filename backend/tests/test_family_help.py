@@ -10,17 +10,20 @@ asking family for 2 500 kr over 6 months).
 """
 
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from app.features.credit.engine.family import AskFamilyAction
 from app.features.credit.engine.section import CreditSection, FamilyLoan
+from app.features.credit.seeds import keeps_a_job
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
+from app.features.life.seeds import first_free_option
 from app.registry import build_kernel
-from app.shared.content.loader import load_content
+from app.shared.content.loader import collect_content, load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
@@ -33,7 +36,13 @@ from app.shared.engine.selection import open_event
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.engine.wellbeing import WellbeingSection
-from app.shared.tests.engine_fixtures import FAMILY_EVENT_ID, family_content_set, with_event
+from app.shared.tests.engine_fixtures import (
+    FAMILY_EVENT_ID,
+    family_content_set,
+    money,
+    with_event,
+)
+from tests.content_fixtures import FAMILY_HELP_KIND, Tree, family_event, option
 
 SEED = 424242
 KERNEL = build_kernel()
@@ -178,3 +187,38 @@ def test_v1_offers_asking_family_with_another_free_option() -> None:
         others = [option for index, option in enumerate(event.options) if index not in asks]
         assert any(option.is_free for option in others), event.id
     assert "E-004" in with_family
+
+
+def test_the_family_option_is_never_an_events_free_option(tmp_path: Any) -> None:
+    """Review of #409: family may say no and leave the event open, so an event whose only
+    other option costs money fails FR-17's free-option check."""
+    tree = Tree(tmp_path / "content")
+    tree.library["lists"]["effect_kinds"].append(FAMILY_HELP_KIND)
+    tree.library["events"]["E-001"] = family_event() | {
+        "id": "E-001",
+        "requires_flags": [],
+        "source": [{"param": "price_cinema"}, {"param": "price_clothes_wardrobe"}],
+    }
+    tree.library["events"]["E-001"]["options"][0] = option("Betale", money(-100))
+    errors = collect_content(tree.write(), KERNEL.effect_table).errors
+    assert errors == [
+        "library/v1/events/E-001.yaml: (top): a regular event needs an option with no cost (FR-17)"
+    ]
+
+
+def test_the_seed_rules_never_send_the_family_option_as_event_choice() -> None:
+    """Review of #409: the examiner rules pick the first unlocked option `event_choice` can
+    choose, never one answered by its own action."""
+    options = [
+        SimpleNamespace(option=0, locked=True, action=None),
+        SimpleNamespace(option=1, locked=False, action="ask_family"),
+        SimpleNamespace(option=2, locked=False, action=None),
+    ]
+    shown = SimpleNamespace(
+        status="active",
+        calendar=SimpleNamespace(month=5),
+        pending="event",
+        event=SimpleNamespace(event_id="E-004", options=options),
+    )
+    assert first_free_option("save_big", 60)(shown) == {"type": "event_choice", "option": 2}
+    assert keeps_a_job("save_big", 60)(shown) == {"type": "event_choice", "option": 2}

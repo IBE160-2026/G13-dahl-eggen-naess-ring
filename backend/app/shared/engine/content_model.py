@@ -1097,8 +1097,13 @@ class Option(ContentModel):
 
     @property
     def is_free(self) -> bool:
-        """No effect costs money, at the pick or a month (FR-17). Needs typed effects."""
+        """No effect costs money, at the pick or a month (FR-17), and the option is chosen
+        with `event_choice`: an option answered by its own action (Story 7.4: asking family,
+        which may say no and leave the event open) is never the event's free way out. Needs
+        typed effects."""
         typed = self.typed_effects or []
+        if any(effect.own_action() is not None for effect in typed):
+            return False
         return all(effect.cost() == 0 and effect.monthly_cost() == 0 for effect in typed)
 
     @property
