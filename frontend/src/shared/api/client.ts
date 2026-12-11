@@ -25,6 +25,10 @@ export type ResetCompleteBody = components["schemas"]["ResetComplete"];
 export type SeenBody = components["schemas"]["SeenRequest"];
 /** «Om tallene» (surface 27, Story 9.3): every disclosure, grouped by theme. */
 export type DisclosurePage = components["schemas"]["DisclosurePage"];
+/** A consumer loan's quote (Story 7.3): the engine's figures, raw and formatted. */
+export type LoanQuote = components["schemas"]["LoanQuote"];
+/** `GET /api/game/quote`'s answer: the quote and when the server made it. */
+export type QuoteAnswer = components["schemas"]["QuoteAnswer"];
 /** Who gives the player a reset link: an email, or the team in the playtest (AD-11). */
 export type ResetBy = ResetRequested["reset_by"];
 
@@ -194,6 +198,26 @@ export function markDisclosureSeen(body: SeenBody): Promise<ApiResult<undefined>
  *  A plain read: the page keeps the answer in its own state, never in the store. */
 export function getDisclosures(signal?: AbortSignal): Promise<ApiResult<DisclosurePage>> {
   return send((inner) => api().GET("/api/disclosures", { signal: inner }), signal);
+}
+
+/** `GET /api/game/quote?kind=loan&amount=&term=` (FR-25, AD-13, Story 7.3): what a consumer
+ *  loan of `amount` kroner over `term` months costs, from the engine. A plain typed read made
+ *  when the player asks for a price: never retried, and the caller keeps the answer in the
+ *  loan sheet's own state, never in the store (AD-18). */
+export function getLoanQuote(
+  amount: number,
+  term: number,
+  signal?: AbortSignal,
+): Promise<ApiResult<QuoteAnswer>> {
+  return send(
+    (inner) =>
+      api().GET("/api/game/quote", {
+        params: { query: { kind: "loan", amount, term } },
+        signal: inner,
+      }),
+    signal,
+    GAME_TIMEOUT_MS,
+  );
 }
 
 /** `POST /api/password-reset`: ask for a reset link. Always `200 {reset_by}`, the same for

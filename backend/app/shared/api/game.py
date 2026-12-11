@@ -107,7 +107,9 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "`offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra "
             "shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage "
             "in each of the last three months; `no_card`: there is no card; "
-            "`no_family_loan`: there is no family loan.",
+            "`no_family_loan`: there is no family loan; `loan_held`: a consumer loan is "
+            "running; `loan_cap_too_low`: the most the player can borrow is below the "
+            "smallest loan; `no_loan`: there is no consumer loan.",
         },
         422: {
             "model": error_type,

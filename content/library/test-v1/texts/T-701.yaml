@@ -1,0 +1,7 @@
+# Surface 17: the consumer loan's tip (FR-19). (Story 7.3.) A draft the group may polish.
+id: T-701
+version: 1
+kind: credit
+key: consumer.tip
+placeholders: []
+text: "Lån bare til noe du trenger, og velg kortest tid du klarer å betale. Jo lengre tid, jo mer koster lånet."

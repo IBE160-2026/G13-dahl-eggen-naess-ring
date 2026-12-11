@@ -524,6 +524,14 @@ class ConfigFigures(ContentModel):
     family_help_odds: Figure[dict[FamilyHelpKind, int]]
     family_help_part_share: Figure[Rate]
     family_loan_months: Figure[int]
+    # The consumer loan (rule 4, FR-25, Story 7.3): the yearly rate of its annuity, the terms
+    # in months, the smallest loan and the step amounts are picked in, and how many times
+    # the 3-month average wage the cap is (before other debt but family loans is taken off).
+    consumer_loan_rate: Figure[Rate]
+    consumer_loan_terms: Figure[list[int]]
+    consumer_loan_min: Figure[int]
+    consumer_loan_step: Figure[int]
+    consumer_loan_cap_multiplier: Figure[int]
     income_tax_rate: Figure[Rate]
     trinnskatt_threshold: Figure[int]
     trinnskatt_rate: Figure[Rate]
@@ -623,6 +631,7 @@ class ConfigFigures(ContentModel):
         self._card_ok()
         self._family_ok()
         self._crisis_ok()
+        self._loan_ok()
         if set(self.wellbeing_weights.value) != set(get_args(LifeGoal)):
             raise ValueError("wellbeing_weights needs one entry per life goal")
         self._unlock_table_ok()
@@ -783,6 +792,23 @@ class ConfigFigures(ContentModel):
             raise ValueError("crisis_debt_floor can't be negative")
         if self.debt_wage_multiplier.value < 1:
             raise ValueError("debt_wage_multiplier must be 1 or more")
+
+    def _loan_ok(self) -> None:
+        """Story 7.3: the loan's rate is a share from 0 up to 1, its terms are months in
+        rising order with none twice, the smallest loan and the step are above 0 with the
+        smallest a whole number of steps (the cap is rounded down to steps, so a cap at the
+        smallest is a loan), and the cap is at least once the average wage (rule 4)."""
+        if not 0 <= self.consumer_loan_rate.value < 1:
+            raise ValueError("consumer_loan_rate must be a share from 0 up to 1")
+        terms = self.consumer_loan_terms.value
+        if not terms or terms[0] < 1 or terms != sorted(set(terms)):
+            raise ValueError("consumer_loan_terms must be months from 1, rising, none twice")
+        if self.consumer_loan_min.value < 1 or self.consumer_loan_step.value < 1:
+            raise ValueError("consumer_loan_min and consumer_loan_step must be above 0")
+        if self.consumer_loan_min.value % self.consumer_loan_step.value:
+            raise ValueError("consumer_loan_min must be a whole number of consumer_loan_step")
+        if self.consumer_loan_cap_multiplier.value < 1:
+            raise ValueError("consumer_loan_cap_multiplier must be 1 or more")
 
     def _licence_parts_ok(self) -> None:
         """Story 8.2 (FR-28): the moped licence's three parts add up to its price, the
@@ -1916,6 +1942,9 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     # Story 7.4: a family loan paid out, and an instalment or an early payoff on it.
     "from_family",
     "to_family",
+    # Story 7.3: a consumer loan paid out, and an instalment or an early payoff on it.
+    "from_loan",
+    "to_loan",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
@@ -1980,6 +2009,20 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     # Family's answers (Story 7.4), the amount filled in by the view
     # (`CREDIT_FAMILY_PLACEHOLDERS`).
     *(f"family.{kind}" for kind in ("lend_all", "lend_part", "gift", "advice", "no", "owed")),
+    # The consumer loan (Story 7.3, FR-19, FR-25, UX-DR25): its teaching point and tip, the
+    # label before what can be borrowed, the running loan's sub line, why it can't be taken
+    # (months 59-60, no steady wage, a cap below the smallest loan), and the month
+    # summary's instalment row. The rows reuse `row.rate`, `row.interest` and the family
+    # loan's `loan.row_next`, `loan.row_left` and `loan.payoff`.
+    "consumer.teaching",
+    "consumer.tip",
+    "consumer.max",
+    "consumer.sub",
+    "consumer.locked_last_months",
+    "consumer.locked_no_steady_wage",
+    "consumer.locked_cap_too_low",
+    "consumer.payoff",
+    "summary.loan_instalment",
 )
 # The family answers that name the kroner lent or given (Story 7.4); the other credit texts
 # have no placeholder.

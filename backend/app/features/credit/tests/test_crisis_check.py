@@ -16,7 +16,9 @@ from pydantic import BaseModel, ConfigDict
 
 from app.features.credit import contrib
 from app.features.credit.engine.crisis import net_debt_excl_family
+from app.features.credit.engine.loan import TakeLoanAction
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
+from app.features.credit.tests import test_credit_engine as engine
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -140,13 +142,36 @@ def _with_card(state: Any, *, overdue: int, missed: int) -> Any:
 
 
 def test_worked_example_9_net_debt() -> None:
-    # (a) card 9 000 + a consumer loan of 17 000 (a 26 000 card stands in until Story 7.3).
+    # (a) card 9 000 + a consumer loan of 17 000 (a 26 000 card stands in here; the real loan
+    # is the next test).
     assert net_debt_excl_family(_started(43, card=26000)) == 26000
     # (b) the 17 000 is a family loan: it doesn't count.
     assert net_debt_excl_family(_started(43, card=9000, family=17000)) == 9000
     # (c) 2 000 in savings and (f) 2 000 on the current account are taken off.
     assert net_debt_excl_family(_started(43, card=26000, savings=2000)) == 24000
     assert net_debt_excl_family(_started(43, card=26000, current=2000)) == 24000
+
+
+def test_worked_example_9a_with_a_real_consumer_loan() -> None:
+    # A 17 000 kr consumer loan taken through `take_loan` (Story 7.3; a wage whose cap fits
+    # it), its money spent, and 9 000 kr on the card: 9 000 + 17 000 = 26 000 kr.
+    take = TakeLoanAction.model_validate({"type": "take_loan", "amount": 17000, "term": 24})
+    state = engine._apply(engine._started(37, average=20000), take)
+    book = section(state, LedgerSection)
+    assert book.consumer_loan.amount == 17000
+    spent = book.model_copy(
+        update={
+            "current": _balance(0),
+            "card": Balance(amount=9000, parts={"system:spending": 9000}),
+        }
+    )
+    state = with_section(state, spent)
+    assert net_debt_excl_family(state) == 26000
+    assert merged_facts(state, engine.KERNEL)["net_debt_excl_family"] == 26000
+    # With example 9's average wage of 8 452 kr the limit is 25 356 kr: the debt trigger.
+    state = with_section(state, section(state, engine.Stub).model_copy(update={"average": 8452}))
+    shown = view(state, content_set(), engine.KERNEL, nickname="Ola", start_versions=("v1", "v1"))
+    assert shown.crisis.check.triggers == ["debt"]
 
 
 def test_net_debt_ignores_a_negative_account_and_the_bsu_and_is_never_below_0() -> None:

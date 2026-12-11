@@ -88,8 +88,8 @@ def net_debt_excl_family(state: BaseModel) -> int:
     """The fact `net_debt_excl_family` (rule 8): card + consumer loans + payment plans −
     max(current, 0) − savings, never below 0; the BSU and the family loan excluded."""
     book = section(state, LedgerSection)
-    # Story 7.3 adds the consumer loan's balance here, and Story 7.8 the payment plan's.
-    debt = book.card.amount
+    # The consumer loan's balance (Story 7.3); Story 7.8 adds the payment plan's.
+    debt = book.card.amount + book.consumer_loan.amount
     return max(debt - max(book.current.amount, 0) - book.savings.amount, 0)
 
 

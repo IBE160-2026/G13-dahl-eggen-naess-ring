@@ -1,0 +1,7 @@
+# Why the consumer loan can't be taken: no steady wage (rule 6, rule 8, FR-25). (Story 7.3.) A draft the group may polish.
+id: T-705
+version: 1
+kind: credit
+key: consumer.locked_no_steady_wage
+placeholders: []
+text: "Du trenger fast lønn de siste tre månedene for å få lån."

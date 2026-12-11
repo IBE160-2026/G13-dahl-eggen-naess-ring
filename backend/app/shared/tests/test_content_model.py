@@ -405,6 +405,17 @@ def test_valid_figures_load() -> None:
         ({"crisis_cooldown_months": 13}, "crisis_cooldown_months must be 0-12"),
         ({"crisis_debt_floor": -1}, "crisis_debt_floor can't be negative"),
         ({"debt_wage_multiplier": 0}, "debt_wage_multiplier must be 1 or more"),
+        # Story 7.3: the consumer loan's figures (rule 4, FR-25).
+        ({"consumer_loan_rate": "1"}, "consumer_loan_rate must be a share"),
+        ({"consumer_loan_rate": "-0.1"}, "consumer_loan_rate must be a share"),
+        ({"consumer_loan_terms": []}, "consumer_loan_terms must be months"),
+        ({"consumer_loan_terms": [24, 12]}, "consumer_loan_terms must be months"),
+        ({"consumer_loan_terms": [12, 12]}, "consumer_loan_terms must be months"),
+        ({"consumer_loan_terms": [0, 12]}, "consumer_loan_terms must be months"),
+        ({"consumer_loan_min": 0}, "must be above 0"),
+        ({"consumer_loan_step": 0}, "must be above 0"),
+        ({"consumer_loan_min": 5500}, "whole number of consumer_loan_step"),
+        ({"consumer_loan_cap_multiplier": 0}, "consumer_loan_cap_multiplier must be 1"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

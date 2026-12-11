@@ -207,3 +207,39 @@
   border-radius: var(--radius-md);
   background: var(--color-paper);
 }
+
+/* The consumer loan's sheet (UX-DR25, Story 7.3): the term toggles as DESIGN «Segmented»,
+   one row of the config's terms in a pill track, ink when pressed. */
+.segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin-top: var(--space-2);
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-soft);
+}
+
+.toggle {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.toggle:hover {
+  color: var(--color-ink);
+}
+
+.toggle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}

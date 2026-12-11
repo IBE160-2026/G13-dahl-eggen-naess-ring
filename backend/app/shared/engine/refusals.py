@@ -67,6 +67,11 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "amount_not_in_steps": "input",
         # Story 7.4 (FR-45, FR-27): paying off a family loan with none running (409).
         "no_family_loan": "turn",
+        # Story 7.3 (rule 4, FR-25, FR-45): a second consumer loan while one runs (409), a
+        # cap below the smallest loan (409), and paying off a loan with none running (409).
+        "loan_held": "turn",
+        "loan_cap_too_low": "turn",
+        "no_loan": "turn",
     }
 )
 

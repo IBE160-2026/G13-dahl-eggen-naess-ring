@@ -171,6 +171,7 @@
   "credit": {
     "card": null,
     "family": null,
+    "loan": null,
     "offer": null
   },
   "crisis": {

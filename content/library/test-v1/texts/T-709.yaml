@@ -1,0 +1,7 @@
+# Surface 17: a consumer-loan instalment or an early payoff (rule 4, FR-45). (Story 7.3.) A draft the group may polish.
+id: T-709
+version: 1
+kind: money
+key: entry.to_loan
+placeholders: []
+text: "Betalt på forbrukslånet"
