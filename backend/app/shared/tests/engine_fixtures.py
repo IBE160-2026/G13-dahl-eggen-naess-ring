@@ -444,6 +444,9 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "line.hollow", "Hul {points}."),
     ("ending", "line.skipped_less", "Uten «{option}»: {amount} mindre."),
     ("ending", "line.group_less", "Uten {option}: {amount} mindre."),
+    ("ending", "line.moped", "Uten mopeden: ingen pris, men bussen."),
+    ("ending", "line.sold", "Salget ga {amount}."),
+    ("ending", "tip.moped_sold", "Selg tidlig."),
 ]
 
 # (kind, key, text) of «Hvorfor?» (Story 9.1), test wording: one rule text per system cause.
@@ -537,6 +540,7 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
         "forsvinner fra rommet ditt.",
     ),
     ("belongings", "sheet.confirm", "Selg mopeden"),
+    ("belongings", "moped.sale", "Selge mopeden"),
 ]
 
 # v1's senders (`lists.yaml`): the fictional names the phone shows.

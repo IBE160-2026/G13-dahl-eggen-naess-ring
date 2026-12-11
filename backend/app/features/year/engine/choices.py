@@ -28,8 +28,8 @@ the one whose direct effect differs most from the chosen one's (ties to the one 
 first), and the difference is grown with savings interest month by month from the month
 after the choice to month 60 (rule 2), «… kr mer …» or «… kr mindre …» by its sign, with a
 positive amount; an open option is compared with not taking it («… mer» when not taking it
-would have kept more, «… mindre» when it paid; the moped's buy and sale, whose FR-18 row has
-no price, by their choice money, Story 8.3); (3) otherwise a line that no money would
+would have kept more, «… mindre» when it paid; the moped, Story 8.3, has its own lines: a
+buy's with no figure, a sale's with what it brought in); (3) otherwise a line that no money would
 differ, with the wellbeing difference to the compared option when it isn't 0. A group's
 line is its cost (what it paid, without its interest) grown from each record's month,
 plus the interest it was charged («… mer», «… mindre» when it paid, or no money
@@ -68,6 +68,7 @@ from app.shared.engine.choices import ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     ENDING_RULE_ROWS,
     MOPED_OPTION,
+    MOPED_SELL_OPTION,
     ConfigVersion,
     EffectRef,
     Event,
@@ -90,6 +91,8 @@ from app.shared.engine.view import MONTHS_PER_YEAR, TEASER_TEXTS
 from app.shared.engine.wellbeing import PartTotals, WellbeingSection, weighted, weights_for
 
 ENDING_TEXTS = "ending"
+# The moped's texts (Story 8.3): a sale's name.
+BELONGINGS_TEXTS = "belongings"
 EXPLAIN_TEXTS = "explain"
 # FR-42: up to three choices.
 SHOWN = 3
@@ -151,6 +154,15 @@ class _Kept(dict[str, str]):
 
     def __missing__(self, key: str) -> str:
         return "{" + key + "}"
+
+
+def _sold(record: ChoiceRecord) -> bool:
+    """Whether the record is a moped sale: kind `option` on `moped`, option 1 (Story 8.3)."""
+    return (
+        record.kind == "option"
+        and record.event_id == MOPED_OPTION
+        and record.option == MOPED_SELL_OPTION
+    )
 
 
 def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = None) -> str:
@@ -364,6 +376,8 @@ class _Texts:
         if entry.kind == "group":
             return self.group_name(entry.name)
         record = entry.records[0]
+        if _sold(record):
+            return render(self.library.text(BELONGINGS_TEXTS, "moped.sale").text, {})
         if record.kind == "option":
             return self.item_name(record.event_id)
         event = self.library.event(record.event_id)
@@ -435,24 +449,33 @@ class _Texts:
         return f"{none} {_text(self.library, 'line.wellbeing', params)}"
 
     def open_direct(self, record: ChoiceRecord) -> int:
-        """An open option's direct kroner effect: −price (its FR-18 row) + its effects. The
-        moped's buy and sale (Story 8.3), whose row has no price because `belongings` prices
-        them itself, have their choice money instead."""
+        """An open option's direct kroner effect: −price (its FR-18 row) + its effects."""
         row = row_for(self.config, cast(UnlockOption, record.event_id), self.goal)
         price = self.config.figures.unlock_price(row) if row is not None else None
-        if record.event_id == MOPED_OPTION:
-            money = section(self.state, LedgerSection).choice_money
-            return money.get(choice_cause(record.seq), 0)
         item = self.library.options.get(record.event_id)
         effects = _money(item.effects, self.effects) if item is not None else 0
         return -(price or 0) + effects
 
     def option_line(self, record: ChoiceRecord) -> str:
+        if record.event_id == MOPED_OPTION:
+            return self.moped_line(record)
         diff = -self.open_direct(record)
         if not diff:
             return _text(self.library, "line.none")
         key = "line.skipped" if diff > 0 else "line.skipped_less"
         return self.kept(key, self.item_name(record.event_id), diff, record.month)
+
+    def moped_line(self, record: ChoiceRecord) -> str:
+        """The moped's lines (Story 8.3, PR #400 review). A sale says what it brought in (its
+        choice money, not grown). A buy has no figure: what not buying would have kept is the
+        price and each month's insurance and fuel grown from the month it was paid, less the
+        ticket each month the moped saved; the ledger keeps only the sum under the buying
+        choice's cause, so a figure grown from the buying month would overstate it."""
+        if record.option == MOPED_SELL_OPTION:
+            money = section(self.state, LedgerSection).choice_money
+            amount = format_kroner(money.get(choice_cause(record.seq), 0))
+            return _text(self.library, "line.sold", {"amount": amount})
+        return _text(self.library, "line.moped")
 
     def group_line(self, entry: _Entry) -> str:
         book = section(self.state, LedgerSection)
@@ -491,6 +514,8 @@ class _Texts:
         if entry.kind == "group":
             return _text(self.library, "tip.activities")
         record = entry.records[0]
+        if _sold(record):
+            return _text(self.library, "tip.moped_sold")
         if record.kind == "option":
             item = self.library.options.get(record.event_id)
             if item is not None and item.tip is not None:

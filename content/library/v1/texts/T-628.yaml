@@ -1,0 +1,8 @@
+# Surface 25, the ending: the tip of a moped sold (Story 8.3, PR #400 review). A draft the
+# group may polish.
+id: T-628
+version: 1
+kind: ending
+key: tip.moped_sold
+placeholders: []
+text: "Jo før du selger, jo mer får du igjen, fordi mopeden taper seg i verdi hvert år."

@@ -246,6 +246,9 @@ assert set(WORK_OPTIONS) == {*JOB_OPTIONS, SUMMER_JOB} and set(WORK_OPTIONS) <= 
 # Story 8.3: the moped (FR-18 row `moped`) is bought with `belongings`' own `buy_moped`, since
 # rule 14 gives it two prices (new and used) and an FR-18 row has one.
 MOPED_OPTION: UnlockOption = "moped"
+# The moped's choice records (kind `option` on `moped`): option 0 is a buy, option 1 a sale,
+# which «Hvorfor?» and the ending name and explain as a sale (Story 8.3, PR #400 review).
+MOPED_BUY_OPTION, MOPED_SELL_OPTION = 0, 1
 # The ages the game covers (rule 11): 15 in month 1 to 19 in month 60.
 FIRST_AGE, LAST_AGE = 15, 19
 # Grunnskole ends with month 18 (rule 11): its weekly hour limit is the school one.
@@ -1582,6 +1585,10 @@ ENDING_TIP_KEYS: tuple[str, ...] = tuple(
 # Added after the review of #388: the wellbeing the hollow win's added entry lowered, and
 # «… mindre» for an open option that paid and for an activity group that paid.
 ENDING_REVIEW_KEYS: tuple[str, ...] = ("line.hollow", "line.skipped_less", "line.group_less")
+# The moped's ending texts (Story 8.3, PR #400 review): a buy's line (no figure: what not
+# buying would have kept needs each running cost grown from its month and the tickets not
+# paid, which the ending can't yet reckon), a sale's line (what it brought in) and its tip.
+ENDING_MOPED_KEYS: tuple[str, ...] = ("line.moped", "line.sold", "tip.moped_sold")
 # The ending's keys with a placeholder; the others use none.
 ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "fact.target": frozenset({"amount"}),
@@ -1591,6 +1598,7 @@ ENDING_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "line.skipped": frozenset({"option", "amount"}),
     "line.group": frozenset({"option", "amount"}),
     "line.group_less": frozenset({"option", "amount"}),
+    "line.sold": frozenset({"amount"}),
     "line.skipped_less": frozenset({"option", "amount"}),
     "line.hollow": frozenset({"points"}),
     "line.debt": frozenset({"amount"}),
@@ -1793,6 +1801,8 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "sheet.value": frozenset({"amount"}),
     "sheet.changes": frozenset(),
     "sheet.confirm": frozenset(),
+    # A sale's name in «Hvorfor?» and the ending (PR #400 review).
+    "moped.sale": frozenset(),
 }
 
 # «Hvorfor?»'s keys (Story 9.1): for every rule in `SYSTEM_CAUSES`, `system.<name>` (its
@@ -1978,7 +1988,13 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # and the loans' notes). Story 4.5 adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`).
-    "ending": (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS),
+    "ending": (
+        *ENDING_TEXT_KEYS,
+        *ENDING_CHOICE_KEYS,
+        *ENDING_TIP_KEYS,
+        *ENDING_REVIEW_KEYS,
+        *ENDING_MOPED_KEYS,
+    ),
     # The moped in the bank (Story 8.3): the buy rows, the owned moped and its sell sheet.
     "belongings": tuple(BELONGINGS_PLACEHOLDERS),
 }
@@ -2128,7 +2144,13 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
     **{
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
-        for key in (*ENDING_TEXT_KEYS, *ENDING_CHOICE_KEYS, *ENDING_TIP_KEYS, *ENDING_REVIEW_KEYS)
+        for key in (
+            *ENDING_TEXT_KEYS,
+            *ENDING_CHOICE_KEYS,
+            *ENDING_TIP_KEYS,
+            *ENDING_REVIEW_KEYS,
+            *ENDING_MOPED_KEYS,
+        )
     },
     **{("belongings", key): allowed for key, allowed in BELONGINGS_PLACEHOLDERS.items()},
 }

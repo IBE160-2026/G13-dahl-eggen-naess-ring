@@ -1603,6 +1603,55 @@ describe("/penger, the moped (Story 8.3)", () => {
     }
   });
 
+  /** A sale sent, then the connection lost and the sheet closed with Esc while it waits. */
+  async function closeWhileSelling(user: ReturnType<typeof userEvent.setup>) {
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(BOUGHT));
+    await user.click(sellButton());
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    onLine.mockRestore();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    return async () => {
+      await act(async () => answer(ok(SOLD)));
+      await waitFor(() => expect(announce).toHaveBeenCalledWith(MOPED_SOLD_MESSAGE));
+      // settle() moves focus in the next frame.
+      await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    };
+  }
+
+  it("a sale that ends after the sheet was closed leaves focus where the player moved it", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => flytt().focus());
+    await finish();
+    expect(flytt()).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+    ).not.toHaveFocus();
+  });
+
+  it("a sale that ends after the sheet was closed, with focus still in the section, moves it to the heading", async () => {
+    const user = userEvent.setup();
+    const finish = await closeWhileSelling(user);
+    act(() => sellButton().focus());
+    await finish();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Kan kjøpes eller selges" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("a slow sale reads «Prøver fortsatt …» in the sheet, whose «Prøv igjen» resends it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
