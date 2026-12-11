@@ -18,7 +18,8 @@ chosen with an option that sets a flag its follow-up requires (selection kind
   required flag not set drops one (`flag_cleared`); an age out of range or a blocking
   flag set drops it (`no_fit`), so it is never shown out of range; the first that fits
   is the month's event and `arrived`; the rest wait unchecked (pushed out) until a
-  month they may take. In month 60 every one still waiting is dropped (`no_month`).
+  month they may take. In month 60 every one still waiting is dropped (`no_month`);
+  `drop_waiting` does the same in a month another kind took (Story 7.6).
 
 Dropped items stay in the section: that is the engine's report of dropped follow-ups,
 which the seeded-run report reads (FR-58, Story 8.11). Only the selection step writes the
@@ -200,6 +201,19 @@ def _drop_reason(
     return None
 
 
+def _due(items: list[ScheduledFollowUp], month: int) -> list[int]:
+    """The indexes of the follow-ups waiting and due by `month`, in the order they are
+    checked: by due month, then the opener's month, then id."""
+    return sorted(
+        (
+            index
+            for index, item in enumerate(items)
+            if item.status == "waiting" and item.due <= month
+        ),
+        key=lambda index: (items[index].due, items[index].opened, items[index].id),
+    )
+
+
 def take_follow_up[S: BaseModel](
     state: S, ctx: KernelContext, month: int
 ) -> tuple[S, ScheduledFollowUp | None]:
@@ -210,14 +224,7 @@ def take_follow_up[S: BaseModel](
     stored = section(state, FollowUpsSection)
     items = list(stored.items)
     flags = event_flags_set(ctx.facts)
-    due = sorted(
-        (
-            index
-            for index, item in enumerate(items)
-            if item.status == "waiting" and item.due <= month
-        ),
-        key=lambda index: (items[index].due, items[index].opened, items[index].id),
-    )
+    due = _due(items, month)
     taken: ScheduledFollowUp | None = None
     for index in due:
         item = items[index]
@@ -232,12 +239,42 @@ def take_follow_up[S: BaseModel](
         # The rest wait unchecked: they are checked in the month they may take.
         break
     if month >= LAST_MONTH:
-        items = [
-            item.model_copy(update={"status": "dropped", "month": month, "reason": "no_month"})
-            if item.status == "waiting"
-            else item
-            for item in items
-        ]
+        items = _dropped_waiting(items, month)
     if items == stored.items:
         return state, taken
     return with_section(state, FollowUpsSection(items=items)), taken
+
+
+def _dropped_waiting(items: list[ScheduledFollowUp], month: int) -> list[ScheduledFollowUp]:
+    return [
+        item.model_copy(update={"status": "dropped", "month": month, "reason": "no_month"})
+        if item.status == "waiting"
+        else item
+        for item in items
+    ]
+
+
+def drop_waiting[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
+    """In month 60, the state with every follow-up still waiting dropped: for a month
+    another kind took (Story 7.6, the card warning), so `take_follow_up` didn't run. The
+    due ones are checked as `take_follow_up` checks them, in the same order: each that
+    can't arrive gets its reason (`flag_cleared`, `no_fit`) until the first that fits,
+    which the other kind took the month from; it and the rest get `no_month`. Before
+    month 60 the state is unchanged: the waiting ones are pushed out."""
+    if month < LAST_MONTH:
+        return state
+    stored = section(state, FollowUpsSection)
+    items = list(stored.items)
+    flags = event_flags_set(ctx.facts)
+    for index in _due(items, month):
+        item = items[index]
+        reason = _drop_reason(ctx.content, item, month, flags)
+        if reason is None:
+            break
+        items[index] = item.model_copy(
+            update={"status": "dropped", "month": month, "reason": reason}
+        )
+    items = _dropped_waiting(items, month)
+    if items == stored.items:
+        return state
+    return with_section(state, FollowUpsSection(items=items))

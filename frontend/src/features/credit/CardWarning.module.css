@@ -1,0 +1,79 @@
+/* Surface 20, the card warning (mockup V.kort): the event screen's one column, the dimmed
+   scene above the decision, and the facts card (DESIGN «Facts card») as one white card of
+   label and bold value rows. */
+.screen {
+  display: grid;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.heading {
+  margin-top: var(--space-5);
+}
+
+.text {
+  margin-top: var(--space-2);
+}
+
+/* The facts card (mockup `ul.kv.card.facts`): label left, bold value right, wrapping under
+   it when the row is narrow. */
+.facts {
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.fact + .fact {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.fact dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-muted);
+}
+
+.fact dd {
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The 24px cobalt (i) (mockup `.ibtn`), as on the wellbeing tile. */
+.info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-cobalt);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.info svg {
+  stroke-width: 2.6;
+}
+
+/* The chrome line's place under the options; its look is ChromeLine's. */
+.chromeGap {
+  margin-top: var(--space-3);
+}
+
+.sheetActions {
+  margin-top: var(--space-4);
+}

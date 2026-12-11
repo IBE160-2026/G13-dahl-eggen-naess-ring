@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from app.features.credit.engine.section import Card, CardPayment, CreditSection
+from app.features.credit.engine.section import Card, CardBill, CardPayment, CreditSection
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
 from app.features.work.engine.section import (
@@ -43,7 +43,7 @@ from app.shared.engine.kernel import Kernel
 from app.shared.engine.ledger import Balance, LedgerSection, open_month
 from app.shared.engine.pipeline import apply, check_sections
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.selection import open_event
+from app.shared.engine.selection import SelectionSection, StoredItem, open_event
 from app.shared.engine.state import (
     STATE_SCHEMA,
     UPGRADES,
@@ -209,6 +209,7 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "set_card_payment": ([LOOK, PC], {"type": "set_card_payment", "payment": {"mode": "minimum"}}),
     "pay_card": ([LOOK, PC], {"type": "pay_card", "amount": 100}),
     "set_card_use": ([LOOK, PC], {"type": "set_card_use", "on": True}),
+    "answer_card_warning": ([LOOK, PC], {"type": "answer_card_warning", "option": "pay_full"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -287,12 +288,30 @@ def _card_month(state: BaseModel, *, card: bool) -> BaseModel:
     return state
 
 
+def _warning_month(state: BaseModel) -> BaseModel:
+    """`_card_month` with the card taken in month 36 on the minimum, month 37's bill not
+    paid in full and its card warning the open month's event (Story 7.6)."""
+    state = _card_month(state, card=True)
+    credit = section(state, CreditSection)
+    assert credit.card is not None
+    card = credit.card.model_copy(
+        update={"taken_month": 36, "payment": CardPayment(mode="minimum")}
+    )
+    bill = CardBill(
+        month=37, balance=1000, interest=19, minimum=300, due=300, paid=300, missed=False
+    )
+    state = with_section(state, CreditSection(card=card, bills=(bill,)))
+    warning = StoredItem(id="card_warning", version=1)
+    return with_section(state, SelectionSection(month=37, event=warning))
+
+
 # The state a member needs after the earlier actions (Story 7.1).
 PREPARED_STATE = {
     "take_card": lambda state: _card_month(state, card=False),
     "set_card_payment": lambda state: _card_month(state, card=True),
     "pay_card": lambda state: _card_month(state, card=True),
     "set_card_use": lambda state: _card_month(state, card=True),
+    "answer_card_warning": _warning_month,
 }
 
 

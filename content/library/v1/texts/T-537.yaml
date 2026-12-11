@@ -1,0 +1,7 @@
+# The card warning's option when the player chose to pay less: pay the whole bill from the next bill (FR-31). (Story 7.6.) A draft the group may polish.
+id: T-537
+version: 1
+kind: credit
+key: warning.pay_full
+placeholders: []
+text: "Betal hele regningen fremover"

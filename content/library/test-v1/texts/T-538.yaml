@@ -1,0 +1,7 @@
+# The card warning's option while card use is on: turn it off (FR-31). (Story 7.6.) A draft the group may polish.
+id: T-538
+version: 1
+kind: credit
+key: warning.use_off
+placeholders: []
+text: "Skru av kortet"

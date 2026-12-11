@@ -1,0 +1,7 @@
+# The (i) button's name beside «det minste» on the card warning (UX-DR27). (Story 7.6.) A draft the group may polish.
+id: T-535
+version: 1
+kind: credit
+key: warning.info_label
+placeholders: []
+text: "Hva er det minste?"
