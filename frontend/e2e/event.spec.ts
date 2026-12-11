@@ -1,21 +1,20 @@
 // Surface 12 «Hendelse» and its result (spec 2.5), in all three browsers against the
-// compose stack: sign up, pick a goal and a look, save the whole pengegave (0 kr left on
-// the current account), close its result, then store E-004 «Skjermen sprakk» as the
-// month's event with `prepareEvent` (month 1 is never drawn; continue.spec.ts reaches a
-// drawn event) and reload. The event shows the dimmed mirror, the four facts and the
+// compose stack: sign up, then get a copy of the seeded life `ci-hendelse` (`copySeededLife`,
+// #339), where E-004 «Skjermen sprakk» on the frozen test content waits in April with 0 kr on
+// the current account. The event shows the dimmed mirror, the four facts and the
 // options; the repair is pickable with no «Mangler», since savings cover what the current
 // account can't (FR-45, Story 3.4; a locked option's «Mangler» is checked in Vitest's
 // HjemStatus.test.tsx and the backend's tests). Choosing to live with the cracks
-// shows its result, and «Fortsett» leads to the hub («Hjem, januar», Story 2.6). Each gate
+// shows its result, and «Fortsett» leads to the hub («Hjem, april», Story 2.6). Each gate
 // is checked at every width with axe, for horizontal scroll and for the one live region.
 // The result's «Hvorfor?» (Story 9.1) names the choice and says it set the wellbeing; the
 // choice moved no money, so there is no account line. It is checked open at every width.
 import { expect, test, type Page } from "@playwright/test";
 import {
+  copySeededLife,
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
-  prepareEvent,
   watchRequests,
   WIDTHS,
 } from "./helpers";
@@ -35,54 +34,48 @@ async function checkEveryWidth(page: Page) {
   }
 }
 
-/** Signs up, picks a goal and a look, and saves the whole gift; returns the address. */
-async function throughTheGift(page: Page): Promise<string> {
+/** Signs up and gets the seeded life whose April event waits. */
+async function toTheEvent(page: Page): Promise<void> {
   const email = uniqueEmail();
   const signUp = await page.request.post("/api/account", {
     data: { email, password: "riktig hest batteri", nickname: "Mak", stay_logged_in: false },
   });
   expect(signUp.status()).toBe(204);
-  await page.goto("/hjem");
-  await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
-  await page.getByRole("button", { name: /Velg utseende/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" })).toBeFocused();
-  await page.getByRole("button", { name: /Start som 15-åring/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Du har fått / })).toBeFocused();
-  await page.getByRole("button", { name: /Sett alt på sparekontoen/ }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Du sparte hele pengegaven." }),
-  ).toBeFocused();
-  return email;
+  copySeededLife(email, "ci-hendelse");
 }
 
-test("a stored event is shown, an option savings can pay is pickable, and a choice shows its result", async ({
+test("the month's event is shown, an option savings can pay is pickable, and a choice shows its result", async ({
   page,
   baseURL,
   browserName,
 }) => {
-  // Three setup gates, two gates at four widths with axe, and two reloads: WebKit gets the
+  // Two gates at four widths with axe, and a reload: WebKit gets the
   // slow-test budget, as in gift.spec.ts.
   // Firefox too since Story 5.1, whose inbox in the pane axe also checks at 1280 px
   // (26-28 s alone, against a 30 s limit).
   test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
-  const email = await throughTheGift(page);
-  prepareEvent(email, "E-004");
+  await toTheEvent(page);
   const game = await page.request.get("/api/game");
   expect(game.status()).toBe(200);
   // No wellbeing effect of an option before the pick (FR-13, AD-13). The wellbeing tile and
   // the results' chips name stress and social life (Story 2.7), so they are left out, as
   // in the backend's test_game_api.py; the event part and every other part are searched.
-  const { state: shown } = (await game.json()) as { state: Record<string, unknown> };
+  // «Om tallene» is left out too: its D16 (Story 9.3) says what wellbeing measures, the same
+  // words for every player, whatever the event.
+  const { state: shown } = (await game.json()) as {
+    state: Record<string, unknown> & { explain: Record<string, unknown> };
+  };
   const rest = Object.fromEntries(
     Object.entries(shown).filter(([key]) => key !== "wellbeing" && key !== "results"),
   );
+  rest.explain = { ...shown.explain, disclosures: undefined };
   for (const part of [JSON.stringify(shown.event), JSON.stringify(rest)]) {
     expect(part).not.toContain("stress");
     expect(part).not.toContain("social");
   }
 
-  await page.reload();
+  await page.goto("/hjem");
   const heading = page.getByRole("heading", { level: 1, name: "Hva gjør du?" });
   await expect(heading).toBeFocused();
   await expect(page).toHaveTitle("Skjermen sprakk · LifeMode");
@@ -139,16 +132,16 @@ test("a stored event is shown, an option savings can pay is pickable, and a choi
   await expect(why).toBeFocused();
   const panel = page.locator(`[id="${await why.getAttribute("aria-controls")}"]`);
   await expect(panel.getByRole("listitem")).toHaveText([
-    "I januar valgte du «Leve med sprekkene».",
+    "I april valgte du «Leve med sprekkene».",
     "Trivselen endret seg fordi du valgte dette.",
   ]);
   await checkEveryWidth(page);
 
   await page.getByRole("button", { name: "Fortsett" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeFocused();
   await expect(page).toHaveTitle("Hjem · LifeMode");
   // After a reload neither the event nor its result shows.
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hjem, januar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hjem, april" })).toBeVisible();
   expect(requests.offOrigin).toEqual([]);
 });

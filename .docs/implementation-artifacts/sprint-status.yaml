@@ -283,7 +283,7 @@ action_items:
       event e2e tests from prepareEvent and v1 texts to the seeded test-v1 users (P8,
       R7)."
     owner: "next hardening PR"
-    status: in-progress
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-4-retro-item-20-d1-decide-how-the-ending-explains-a-holl"
     epic: 4

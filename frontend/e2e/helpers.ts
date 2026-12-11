@@ -1,7 +1,9 @@
 // Page-level checks shared by the e2e specs (AD-20, NFR-1, NFR-2, NFR-3), and the helpers
-// that write game state behind the app's back (`prepareEvent`, Story 2.5;
-// `prepareMessages`, Story 5.1).
+// that write game state behind the app's back (`copySeededLife`, #339;
+// `prepareEvent`, Story 2.5; `prepareMessages`, Story 5.1).
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
@@ -91,12 +93,60 @@ export async function expectOneLiveRegion(page: Page) {
   expect(await all.count()).toBeLessThanOrEqual(2);
 }
 
+/** Gives the user with `email`, who has no life yet, a copy of the life of the seeded user
+ *  `seeded` (README, «Testspillere»), such as `ci-hendelse`: the same state and versions,
+ *  with its own playthrough id. The state is one the engine made by playing on the frozen
+ *  `test-v1` content, so a content change in v1 can't move it, and no test or browser uses
+ *  up the seeded user itself. `last_played_at` is now, so the recap gate doesn't show. The
+ *  history (`action_log`) isn't copied. Fails first when the seeded life isn't the expected
+ *  one (`expectFreshSeededLife`). psql in the compose stack's `db` container: set
+ *  COMPOSE_PROJECT_NAME when the stack runs under another project name. */
+export function copySeededLife(email: string, seeded: string): void {
+  expectFreshSeededLife(seeded);
+  const sql = `INSERT INTO playthroughs (id, user_id, status, current_month, state_version, seed,
+      config_version, library_version, state_schema, last_played_at, state)
+    SELECT new.id, u.id, p.status, p.current_month, p.state_version, p.seed,
+      p.config_version, p.library_version, p.state_schema, now(),
+      jsonb_set(p.state, '{core,playthrough_id}', to_jsonb(new.id::text), false)
+    FROM playthroughs p
+      JOIN users s ON s.id = p.user_id AND s.email = :'seeded_email'
+      JOIN users u ON u.email = :'email'
+      CROSS JOIN (SELECT gen_random_uuid() AS id) new;`;
+  runPsql(sql, { email, seeded_email: `${seeded}@lifemode.test` }, "INSERT 0 1");
+}
+
+/** Where `dump-view-fixtures` writes each CI seed user's view; `test_seed.py` keeps it current. */
+const SEED_VIEWS = join(__dirname, "../src/shared/test/fixtures/views");
+
+/** Fails with the way out when the stack's seeded life `seeded` is missing, or differs from
+ *  its committed view: someone played on as that user (a new `state_version`), or the engine
+ *  changed after the life was seeded (another savings balance). */
+function expectFreshSeededLife(seeded: string): void {
+  const view = JSON.parse(readFileSync(join(SEED_VIEWS, `${seeded}.json`), "utf8")) as {
+    state_version: number;
+    bank: { accounts: { key: string; amount: number }[] };
+  };
+  const savings = view.bank.accounts.find((account) => account.key === "savings")?.amount;
+  const sql = `SELECT p.state_version, p.state #>> '{ledger,savings,amount}'
+    FROM playthroughs p JOIN users u ON u.id = p.user_id WHERE u.email = :'email';`;
+  const found = psql(sql, { email: `${seeded}@lifemode.test` });
+  const expected = `${view.state_version}|${savings}`;
+  if (found === expected) return;
+  const problem = found
+    ? `has been played on, or is from an older engine (state_version|savings is ${found}, not ${expected})`
+    : "has no life in this database";
+  throw new Error(
+    `The seeded user ${seeded}@lifemode.test ${problem}. Seed the lives again; this deletes ` +
+      "EVERY life in the database, also your own: docker compose exec backend sh -c " +
+      '"python -m app.cli clear-game-data && python -m app.cli seed" (README, «Testspillere»).',
+  );
+}
+
 /** Stores `eventId` as the current month's event in the playthrough of the user with
  *  `email`, in AD-8's stored-item shape as the selection step (Story 2.6) stores a drawn
- *  one: how an e2e test puts a given event in month 1, which is never drawn. It runs psql
- *  in the compose stack's `db` container; the values go in as psql variables, never
- *  spliced into the SQL. Set COMPOSE_PROJECT_NAME when the stack runs under another
- *  project name. */
+ *  one. Only for an event or option that `test-v1` lacks, such as asking family for help
+ *  (Story 7.4): the engine never draws one in month 1, and a v1 text change can break the
+ *  test. Every other test uses `copySeededLife` (#339), whose notes on psql hold here too. */
 export function prepareEvent(email: string, eventId: string, version = 1): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
       'month', (p.state->'core'->>'current_month')::int,
@@ -110,18 +160,22 @@ export function prepareEvent(email: string, eventId: string, version = 1): void 
 export type PreparedMessage = { id: string; month: number; params?: Record<string, string> };
 
 /** Runs `sql` with psql in the compose stack's `db` container; the values go in as psql
- *  variables, never spliced into the SQL. One row must change. */
-function runPsql(sql: string, variables: Record<string, string>): void {
+ *  variables, never spliced into the SQL. Returns psql's answer: bare rows, or the tag. */
+function psql(sql: string, variables: Record<string, string>): string {
   const args = ["compose", "exec", "-T", "db", "psql", "-U", "lifemode", "-d", "lifemode"];
-  args.push("-v", "ON_ERROR_STOP=1");
+  args.push("-At", "-v", "ON_ERROR_STOP=1");
   for (const [name, value] of Object.entries(variables)) args.push("-v", `${name}=${value}`);
-  const out = execFileSync("docker", args, { encoding: "utf8", input: sql }).trim();
-  expect(out).toBe("UPDATE 1");
+  return execFileSync("docker", args, { encoding: "utf8", input: sql }).trim();
+}
+
+/** `psql` for a write: one row must change (`done` is psql's answer). */
+function runPsql(sql: string, variables: Record<string, string>, done = "UPDATE 1"): void {
+  expect(psql(sql, variables)).toBe(done);
 }
 
 /** Sets this calendar year's BSU deposits to `deposited` in the playthrough of the user
  *  with `email` (Story 3.2): how an e2e test reaches the year's cap without a 27 500 kr
- *  gift. psql in the compose stack's `db` container, as `prepareEvent`. */
+ *  gift. psql in the compose stack's `db` container, as `copySeededLife`. */
 export function setBsuDeposited(email: string, deposited: number): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{money,bsu,deposited}',
       to_jsonb(:'deposited'::int))
@@ -132,7 +186,7 @@ export function setBsuDeposited(email: string, deposited: number): void {
 /** Replaces the arrived messages (the kernel section `messages`, Story 5.2) in the
  *  playthrough of the user with `email`, and empties the carried ones: how an e2e test
  *  fixes which messages a month holds, whatever the selection step drew. psql in the
- *  compose stack's `db` container, as `prepareEvent`. */
+ *  compose stack's `db` container, as `copySeededLife`. */
 export function prepareMessages(email: string, messages: PreparedMessage[]): void {
   const stored = messages.map(({ id, month, params }) => ({
     source: "library",

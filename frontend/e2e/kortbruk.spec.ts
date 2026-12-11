@@ -135,7 +135,8 @@ test("«Bruk kortet» puts the month's spending on the card", async ({ page, bas
   await expect(toggle).toHaveAccessibleDescription(/fra kontoene dine/);
   await expect(panel.getByText("Du skylder ingenting på kortet.")).toBeVisible();
 
-  await toggle.click();
+  // By key, so WebKit, which doesn't focus a clicked button on every system, keeps focus on it.
+  await toggle.press("Enter");
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect(toggle).toHaveAccessibleDescription(/går på kortet/);
   await expect(toggle).toBeFocused();
