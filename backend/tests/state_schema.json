@@ -96,8 +96,19 @@
         "type": "object"
       },
       "BelongingsSection": {
-        "description": "What the player owns: for now the moped licence, by the game month it was got.",
+        "description": "What the player owns: the moped licence by the game month it was got, the moped, and\nthe parents' insurance share once drawn.",
         "properties": {
+          "moped": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/OwnedMoped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "moped_licence_month": {
             "anyOf": [
               {
@@ -109,6 +120,18 @@
             ],
             "default": null,
             "title": "Moped Licence Month"
+          },
+          "parents_pay_insurance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parents Pay Insurance"
           }
         },
         "title": "BelongingsSection",
@@ -1509,6 +1532,39 @@
           "reason"
         ],
         "title": "NotPlaced",
+        "type": "object"
+      },
+      "OwnedMoped": {
+        "description": "The moped the player owns (Story 8.3, rule 14): which one, its start value (the price\npaid), the game month it was got, and the choice that got it, whose cause its insurance\nand fuel are charged under.",
+        "properties": {
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "got_month": {
+            "title": "Got Month",
+            "type": "integer"
+          },
+          "model": {
+            "enum": [
+              "used",
+              "new"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "start_value": {
+            "title": "Start Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "start_value",
+          "got_month",
+          "choice_seq"
+        ],
+        "title": "OwnedMoped",
         "type": "object"
       },
       "PartTotals": {

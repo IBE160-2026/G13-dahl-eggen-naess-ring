@@ -1,0 +1,18 @@
+# The moped (FR-29, FR-48 «one at a time», FR-18 row `moped`, open from month 13 at 16;
+# rule 14; Story 8.3). Bought with `belongings`' own `buy_moped{model}`, never with
+# `take_option`: rule 14 has two prices (new and used, `price_moped_new` and
+# `price_moped_used`), and an FR-18 row has one. The bank's two rows take their names and
+# descriptions from the `belongings` texts; this item gives the condition (the moped
+# licence), the button's label, the tip, and the `held_flag` that marks one owned, which
+# /aaret and the bank read. Selling is `sell_moped`. A draft the group may polish.
+id: moped
+version: 1
+rule: one_at_a_time
+held_flag: owns_moped
+requires:
+  - {flag: has_moped_licence, missing: Du trenger mopedlappen først.}
+name: Egen moped
+description: Kjøp en brukt eller ny moped. Den koster forsikring hver måned og bensin deler av året.
+action: Kjøp
+tip: En moped taper seg i verdi for hvert år du har den.
+held: Du har en moped.

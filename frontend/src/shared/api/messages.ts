@@ -94,6 +94,8 @@ export const OPEN_OPTIONS_HEADING = "Kan kjøpes eller selges";
 export function optionTakenMessage(name: string): string {
   return `${name} er kjøpt.`;
 }
+/** Announced after the moped is sold from the bank (Story 8.3). */
+export const MOPED_SOLD_MESSAGE = "Mopeden er solgt.";
 
 // The month plan's chrome (Story 6.1; EXPERIENCE word table, «Add list», «No job»). The
 // evenings, the activities, their cost and effect, the locks and the totals come from the

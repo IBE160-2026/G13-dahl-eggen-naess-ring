@@ -1,0 +1,8 @@
+# Surface 25, the ending: the line of a moped sold (Story 8.3, PR #400 review): what the sale
+# brought in. A draft the group may polish.
+id: T-627
+version: 1
+kind: ending
+key: line.sold
+placeholders: [amount]
+text: "Salget ga deg {amount}, og etter det slapp du forsikring og bensin."

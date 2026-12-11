@@ -32,6 +32,7 @@ from app.shared.tests.engine_fixtures import (
     EFFECT_KINDS,
     LICENCE_PRICES,
     LOOKS,
+    MOPED_VALUES,
     UNLOCK_TABLE,
     WORK_VALUES,
     drawn,
@@ -231,6 +232,7 @@ def _figures(**values: Any) -> dict[str, Any]:
         "unlock_table": deepcopy(UNLOCK_TABLE),
         **deepcopy(WORK_VALUES),
         **LICENCE_PRICES,
+        **deepcopy(MOPED_VALUES),
     } | values
     return {
         name: {
@@ -472,6 +474,39 @@ def test_the_moped_licence_parts_load_with_their_sum() -> None:
     )
     assert parts == (5400, 5400, 1200)
     assert sum(parts) == figures.price_moped_licence.value == 12000
+
+
+@pytest.mark.parametrize(
+    ("values", "message"),
+    [
+        ({"cost_moped_insurance_year": -1}, "cost_moped_insurance_year can't be negative"),
+        ({"cost_moped_fuel": -1}, "cost_moped_fuel can't be negative"),
+        ({"price_moped_used": -1}, "price_moped_used can't be negative"),
+        ({"moped_fuel_months": [4, 4, 5]}, "moped_fuel_months must be distinct"),
+        ({"moped_fuel_months": [10, 4]}, "moped_fuel_months must be distinct"),
+        ({"moped_fuel_months": [0, 4]}, "moped_fuel_months must be distinct"),
+        ({"moped_fuel_months": [4, 13]}, "moped_fuel_months must be distinct"),
+        ({"moped_depreciation_rate": "1.01"}, "moped_depreciation_rate must be a share"),
+        ({"moped_value_floor": "-0.01"}, "moped_value_floor must be a share"),
+        ({"moped_parents_insurance_chance": "1.5"}, "moped_parents_insurance_chance must be"),
+        ({"moped_parents_insurance_share": "2"}, "moped_parents_insurance_share must be"),
+    ],
+)
+def test_the_moped_figures_are_checked(values: dict[str, Any], message: str) -> None:
+    """Story 8.3 (rule 14): the running costs are 0 or more, the fuel months distinct
+    calendar months in order, and the rates shares from 0 to 1."""
+    with pytest.raises(ValidationError, match=message):
+        ConfigFigures.model_validate(_figures(**values))
+
+
+def test_the_moped_figures_load_with_rule_14s_values() -> None:
+    figures = ConfigFigures.model_validate(_figures())
+    assert (figures.price_moped_new.value, figures.price_moped_used.value) == (29000, 11645)
+    assert figures.moped_fuel_months.value == [4, 5, 6, 7, 8, 9, 10]
+    assert str(figures.moped_depreciation_rate.value) == "0.15"
+    # An empty fuel list (no fuel at all) and the rates' ends load.
+    edge = _figures(moped_fuel_months=[], moped_value_floor="0", moped_depreciation_rate="1")
+    assert ConfigFigures.model_validate(edge).moped_fuel_months.value == []
 
 
 def test_unlock_table_rows_carry_offer_months_and_the_last_month() -> None:

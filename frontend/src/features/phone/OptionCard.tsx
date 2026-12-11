@@ -11,10 +11,11 @@
 // life or the setup); `locked` (before its month, «fra 18 år»), `missing_money` («Mangler
 // 12 000 kr») and `blocked` (the condition's line) have the button locked with the status
 // as its reason, so it can't be tapped (UX-DR31); `taken` and `expired` have no button,
-// only the status line. A tap sends `take_option{option}`; on success «<name> er kjøpt.» is
-// announced and `onTaken` runs after the render. A refusal is the chrome line.
+// only the status line. A tap sends `take_option{option}`, or the `action` the caller gives
+// (Story 8.3: the bank's moped rows send `buy_moped{model}`); on success «<name> er kjøpt.»
+// is announced and `onTaken` runs after the render. A refusal is the chrome line.
 import { useRouter } from "next/navigation";
-import type { PlayerView } from "@/shared/api/client";
+import type { GameAction, PlayerView } from "@/shared/api/client";
 import { sendAction } from "@/shared/api/game";
 import { LOGGED_OUT_HREF, optionTakenMessage } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
@@ -40,6 +41,8 @@ type OptionCardProps = {
   savingId?: string;
   /** Runs after the render that follows a successful take. */
   onTaken?: () => void;
+  /** What a tap sends; `take_option{option}` when not given. */
+  action?: GameAction;
 };
 
 export function OptionCard({
@@ -50,12 +53,13 @@ export function OptionCard({
   offline,
   savingId,
   onTaken,
+  action: sent,
 }: OptionCardProps) {
   const router = useRouter();
 
   async function take() {
     if (saving || offline || option.locked) return;
-    const outcome = await sendAction({ type: "take_option", option: option.option }, view);
+    const outcome = await sendAction(sent ?? { type: "take_option", option: option.option }, view);
     if (outcome === "logged-out") {
       router.replace(LOGGED_OUT_HREF);
       return;

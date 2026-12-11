@@ -665,8 +665,15 @@ def _summary_row(vctx: Any) -> MonthSummaryRow | None:
     )
 
 
-def _disclosure_kernel(*, has_bsu: bool = False, bsu_closed: bool = False, summary: bool = False):
-    """The stub kernel with the BSU facts set and, when `summary`, one month-summary row."""
+def _disclosure_kernel(
+    *,
+    has_bsu: bool = False,
+    bsu_closed: bool = False,
+    summary: bool = False,
+    owns_moped: bool = False,
+):
+    """The stub kernel with the BSU facts and `owns_moped` set and, when `summary`, one
+    month-summary row."""
     builder = KernelBuilder()
     builder.add_slice("goal")
     builder.add_fact("life_goal", 10, lambda state: "save_big")
@@ -675,6 +682,8 @@ def _disclosure_kernel(*, has_bsu: bool = False, bsu_closed: bool = False, summa
     builder.add_slice("money")
     builder.add_fact("has_bsu", 20, lambda state: has_bsu)
     builder.add_fact("bsu_closed", 21, lambda state: bsu_closed)
+    builder.add_slice("belongings")
+    builder.add_fact("owns_moped", 91, lambda state: owns_moped)
     if summary:
         builder.add_row(HUB_SUMMARY, 10, _summary_row)
     builder.add_slice("explain")
@@ -839,6 +848,51 @@ def test_the_licence_offer_and_the_card_follow_the_unlock_table() -> None:
     assert [(item.id, item.screen) for item in opened] == [("D10", "bank"), ("D11", "bank")]
 
 
+def _moped(state: Any, month: int, option: int) -> tuple[Any, int]:
+    """A moped buy (option 0) or sale (option 1): a choice record of kind `option`."""
+    return record_choice(
+        state,
+        month=month,
+        event_id="moped",
+        event_version=1,
+        option=option,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+
+
+def test_the_owned_moped_shows_d8_and_its_running_costs_d9_on_the_bank() -> None:
+    """Story 8.3: D8 while a moped is owned (`owns_moped`); D9 while the open month has a
+    running cost under a moped buy's cause: not in the buying month (only the purchase),
+    from the next month on, and not for a sale's money or another choice's cost."""
+    owner = _disclosure_kernel(owns_moped=True)
+    state, seq = _moped(_at(_started(), 16), 16, 0)
+    buy = choice_cause(seq)
+    assert not {"D8", "D9"} & set(_ids(_disclosures(state)))
+    bought = ledger.pay(state, 11_645, cause=buy, flow_class="out", part="purchases", row="always")
+    assert [i for i in _ids(_disclosures(bought, owner)) if i in {"D8", "D9"}] == ["D8"]
+    charged = ledger.pay(
+        _at(bought, 17), 250, cause=buy, flow_class="out", part="costs", row="always"
+    )
+    shown = [item for item in _disclosures(charged, owner) if item.id in {"D8", "D9"}]
+    assert [(item.id, item.screen) for item in shown] == [("D8", "bank"), ("D9", "bank")]
+    # The moped's rows sit after the licence's offer and before the card's (month 37).
+    later = ledger.pay(
+        _at(bought, 37), 250, cause=buy, flow_class="out", part="costs", row="always"
+    )
+    bank = [i for i in _ids(_disclosures(later, owner)) if i in {"D10", "D8", "D9", "D11"}]
+    assert bank == ["D10", "D8", "D9", "D11"]
+    # A sale's record (option 1) and another choice's cost don't count as running costs.
+    sold, sale = _moped(_at(bought, 40), 40, 1)
+    sold = ledger.receive(sold, 8_152, cause=choice_cause(sale), flow_class="in", part="other")
+    other, cost = _record(sold, 40, "E-000")
+    other = ledger.pay(
+        other, 100, cause=choice_cause(cost), flow_class="out", part="costs", row="always"
+    )
+    assert not {"D8", "D9"} & set(_ids(_disclosures(other)))
+
+
 def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> None:
     state = _status(_started(), "completed")
     ids = _ids(_disclosures(state))
@@ -859,7 +913,7 @@ def test_the_trigger_table_lists_each_disclosure_once_on_one_of_six_screens() ->
         "recap",
         "ending",
     }
-    # Later stories of Epics 7 and 8 add these with their mechanisms (8.3: D8 and D9).
-    later = {"D4", "D5", "D7", "D8", "D9", "D20", "D21"}
+    # Later stories of Epic 7 add these with their mechanisms (8.3 added D8 and D9).
+    later = {"D4", "D5", "D7", "D20", "D21"}
     assert not later & set(ids)
     assert len(ids) + len(later) == 26

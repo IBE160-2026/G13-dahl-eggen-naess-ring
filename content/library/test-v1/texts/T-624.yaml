@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): the sell sheet's confirm button. A draft the group may polish.
+id: T-624
+version: 1
+kind: belongings
+key: sheet.confirm
+placeholders: []
+text: "Selg mopeden"

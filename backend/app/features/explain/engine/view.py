@@ -60,7 +60,12 @@ from pydantic import BaseModel, model_validator
 
 from app.features.explain.engine.disclosures import ExplainDisclosure, build_disclosures
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
-from app.shared.engine.content_model import ConfigVersion, LibraryVersion
+from app.shared.engine.content_model import (
+    MOPED_OPTION,
+    MOPED_SELL_OPTION,
+    ConfigVersion,
+    LibraryVersion,
+)
 from app.shared.engine.context import ViewContext
 from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.format import format_month, format_percent, format_signed_kroner, render
@@ -79,6 +84,8 @@ from app.shared.engine.state import section
 EXPLAIN_TEXTS = "explain"
 # A taken open option (Story 6.3) is named by its FR-18 name.
 TEASER_TEXTS = "teaser"
+# The moped's texts (Story 8.3): a sale's name.
+BELONGINGS_TEXTS = "belongings"
 # How many shares an explanation lists before it sums the rest (FR-36).
 TOP_SHARES = 3
 
@@ -205,10 +212,13 @@ class _Texts:
     def option_name(self, record: ChoiceRecord) -> str:
         """The name of what was chosen: an event's option's text, an open option taken
         (Story 5.4) by the item's name, a job with no item (Story 6.3) by its teaser name
-        (`name.<option>`), an applied activity by `activity_name`."""
+        (`name.<option>`), a moped sold (Story 8.3) by «Selge mopeden», an applied activity by
+        `activity_name`."""
         if record.kind == ACTIVITY_CHOICE:
             return self.activity_name(record)
         if record.kind == "option":
+            if record.event_id == MOPED_OPTION and record.option == MOPED_SELL_OPTION:
+                return render(self.library.text(BELONGINGS_TEXTS, "moped.sale").text, {})
             item = self.library.options.get(record.event_id)
             if item is not None:
                 return item.name

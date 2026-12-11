@@ -32,6 +32,7 @@ from app.shared.tests.engine_fixtures import (
     ACTIVITY_KINDS,
     ACTIVITY_PRICES,
     AVATAR_TEXTS,
+    BELONGINGS_TEXTS,
     CREDIT_TEXTS,
     DISCLOSURE_GROUPS,
     DISCLOSURE_TEXTS,
@@ -47,6 +48,7 @@ from app.shared.tests.engine_fixtures import (
     LICENCE_PRICES,
     LOOKS,
     MONEY_TEXTS,
+    MOPED_VALUES,
     PHONE_TEXTS,
     PRICES,
     RECAP_TEXTS,
@@ -71,6 +73,7 @@ SEEN = date(2026, 11, 29)
 _VALUES: dict[str, Any] = {
     **PRICES,
     **LICENCE_PRICES,
+    **MOPED_VALUES,
     **ACTIVITY_PRICES,
     **INVITATION_PRICES,
     "start_year": 2026,
@@ -279,6 +282,7 @@ def texts() -> dict[str, dict[str, Any]]:
     rows = [("start", key, value) for key, value in START_TEXTS]
     rows += GIFT_TEXTS + AVATAR_TEXTS + EVENT_TEXTS + HUB_TEXTS + WELLBEING_TEXTS + MONEY_TEXTS
     rows += YEAR_END_TEXTS + RECAP_TEXTS + PHONE_TEXTS + EXPLAIN_TEXTS + WORK_TEXTS + ENDING_TEXTS
+    rows += BELONGINGS_TEXTS
     rows += DISCLOSURE_TEXTS
     rows += CREDIT_TEXTS
     return {

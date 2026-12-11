@@ -308,6 +308,44 @@ def take_option_body(
     return body
 
 
+def buy_moped_body(
+    playthrough_id: str, model: Any = "used", month: Any = 1, **overrides: Any
+) -> dict[str, Any]:
+    """A `buy_moped` request (Story 8.3): buy the `model` moped now."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "buy_moped", "model": model},
+    }
+    body.update(overrides)
+    return body
+
+
+def sell_moped_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
+    """A `sell_moped` request (Story 8.3): sell the moped owned."""
+    body: dict[str, Any] = {
+        "request_id": str(uuid.uuid4()),
+        "playthrough_id": playthrough_id,
+        "month": month,
+        "action": {"type": "sell_moped"},
+    }
+    body.update(overrides)
+    return body
+
+
+def set_savings(sql: SqlRunner, playthrough_id: str, amount: int) -> None:
+    """Puts `amount` on the savings account under the pengegave's cause, for a test that
+    needs money a played life may not have (Story 8.3)."""
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{ledger,savings}', "
+        "jsonb_build_object('amount', CAST(:amount AS int), 'parts', "
+        "jsonb_build_object('system:pengegave', CAST(:amount AS int)))) WHERE id = :id",
+        amount=amount,
+        id=uuid.UUID(playthrough_id),
+    )
+
+
 def bsu_withdraw_body(playthrough_id: str, month: Any = 1, **overrides: Any) -> dict[str, Any]:
     """A `bsu_withdraw` request (Story 3.2): the whole BSU out."""
     body: dict[str, Any] = {

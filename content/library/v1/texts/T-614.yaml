@@ -1,0 +1,7 @@
+# The moped in the bank (Story 8.3): a row's locked reason while the money doesn't reach; the amount is the engine's. A draft the group may polish.
+id: T-614
+version: 1
+kind: belongings
+key: moped.missing
+placeholders: [amount]
+text: "Mangler {amount}"
