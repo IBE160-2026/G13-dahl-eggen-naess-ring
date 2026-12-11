@@ -23,17 +23,19 @@
 - `later`: a trigger is true during a cooldown, «Krise i <måned> hvis det fortsatt gjelder
   da», naming the first month after it;
 - `last`: month 60 with a trigger that was true at the end of month 59 too (the loss);
+- `final`: month 60 with a trigger true now that wasn't at the end of month 59: no crisis
+  and no loss, but it holds, and the ending names it (`new_at_last`, FR-41; review of #430);
 - `paid`: none of these, and the missed-minimum trigger was true at the end of last month
   and isn't now, «Kortet er betalt»;
-- `none`: none of these, «Ingen krise på vei». Month 60 without the loss is `none`, since no
-  crisis comes after it.
+- `none`: none of these, «Ingen krise på vei».
 
 For `now` and `later` the sentence names every true trigger in rule 8's order, then the
 cooldown line (`later`) or month 59's line (`now` in month 59: the crisis in month 60 is the
 last chance). For `last` it names only the triggers that carried over from month 59 (the
-loss), then month 60's line. `none` and `paid` read only their own sentence, so the good
-band never names a trigger. The texts are `crisis` library texts; the month is the only
-placeholder, filled by AD-13's one month formatter (`format_month`, lower case, with the
+loss), then month 60's line; for `final` every true trigger, then its own line. `none` and
+`paid` read only their own sentence, so the good band never names a trigger. The texts are
+`crisis` library texts; the month is the only placeholder, filled by AD-13's one month
+formatter (`format_month`, lower case, with the
 year when the month lies in another calendar year than the open one).
 """
 
@@ -50,7 +52,7 @@ from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.triggers import CrisisCheck, Trigger
 
 CRISIS_TEXTS = "crisis"
-CrisisStatus = Literal["none", "paid", "now", "later", "last"]
+CrisisStatus = Literal["none", "paid", "now", "later", "last", "final"]
 CrisisTone = Literal["good", "bad"]
 _GOOD: frozenset[CrisisStatus] = frozenset({"none", "paid"})
 
@@ -101,6 +103,9 @@ def status_for(state: BaseModel, check: CrisisCheck, month: int) -> CrisisStatus
     if month >= LAST_MONTH:
         if check.loss:
             return "last"
+        if check.true:
+            # A trigger new in month 60: no crisis and no loss, but it holds (FR-41).
+            return "final"
     elif check.true:
         return "now" if check.month == month + 1 else "later"
     record = triggers.at_month_end(state, month - 1)
@@ -125,6 +130,8 @@ def _sentence(library: LibraryVersion, status: CrisisStatus, check: CrisisCheck,
         parts.append(_text(library, "line.month_59", named))
     elif status == "last":
         parts.append(_text(library, "line.month_60"))
+    elif status == "final":
+        parts.append(_text(library, "line.final"))
     return " ".join(parts)
 
 

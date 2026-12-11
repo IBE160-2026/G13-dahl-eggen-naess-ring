@@ -314,15 +314,27 @@ def test_month_60_skipped_and_true_again_is_last_and_month_60() -> None:
     assert shown.crisis.skipped == "Krise skipped"
 
 
-def test_month_60_with_a_trigger_new_since_59_is_none() -> None:
+def test_month_60_with_a_trigger_new_since_59_is_final() -> None:
     state = _triggers(_started(LAST_MONTH, current=-1), latest=_end(59))
     shown = _view(state)
     check = shown.crisis.check
-    # No crisis comes after month 60, and a new trigger is no loss.
-    assert (check.status, check.tone, check.month) == ("none", "good", None)
-    # The good band names no trigger: only its own sentence.
-    assert check.sentence == "Krise sentence.none"
+    # No crisis comes after month 60, and a new trigger is no loss, but it holds: the band
+    # says so and names it (review of #430), and continuing asks nothing.
+    assert (check.status, check.tone, check.month) == ("final", "bad", None)
+    assert check.heading == "Krise check.final"
+    assert check.sentence == "Krise trigger.below_zero Krise line.final"
     assert check.triggers == ["below_zero"]
+    assert shown.continue_warning == "none"
+
+
+def test_month_60_never_falls_through_to_paid_while_another_trigger_holds() -> None:
+    # The minimum was missed at the end of month 59 and is paid now, but the account is
+    # below 0 (new in month 60): the band is `final`, never «Kortet er betalt».
+    state = _triggers(_started(LAST_MONTH, current=-1), latest=_end(59, "missed_minimum"))
+    shown = _view(state)
+    check = shown.crisis.check
+    assert check.triggers == ["below_zero"]
+    assert check.status == "final"
     assert shown.continue_warning == "none"
 
 

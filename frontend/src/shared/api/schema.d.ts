@@ -764,7 +764,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "none" | "paid" | "now" | "later" | "last";
+            status: "none" | "paid" | "now" | "later" | "last" | "final";
             /**
              * Tone
              * @enum {string}

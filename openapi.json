@@ -1968,7 +1968,8 @@
               "paid",
               "now",
               "later",
-              "last"
+              "last",
+              "final"
             ],
             "title": "Status"
           },

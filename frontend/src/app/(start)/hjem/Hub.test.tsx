@@ -415,6 +415,25 @@ describe("Hub, the crisis check (Story 7.5)", () => {
     expect(document.getElementById("crisis-check")).toBeNull();
   });
 
+  it("a trigger new in month 60 shows the band, never «Kortet er betalt», and asks nothing", async () => {
+    sendAction.mockResolvedValue("sent");
+    const FINAL: Check = {
+      status: "final",
+      tone: "bad",
+      heading: "Ingen krise, men dette gjelder nå",
+      sentence: "Brukskontoen er i minus. Det gir ikke tap, men det står i oppsummeringen når livet er slutt.",
+      month: null,
+      triggers: ["below_zero"],
+    };
+    showView(withCrisis(FINAL));
+    const band = document.getElementById("crisis-check")!;
+    expect(band).toHaveTextContent(FINAL.heading);
+    expect(band).not.toHaveTextContent("Kortet er betalt");
+    await userEvent.setup().click(screen.getByRole("button", { name: /Fortsett til februar/ }));
+    expect(sendAction).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("a trigger during a cooldown shows the band and continues with no sheet", async () => {
     sendAction.mockResolvedValue("sent");
     showView(withCrisis(LATER));
