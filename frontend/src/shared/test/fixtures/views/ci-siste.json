@@ -236,6 +236,7 @@
   },
   "credit": {
     "card": null,
+    "family": null,
     "offer": {
       "action_label": "Kredittkort",
       "choices": [

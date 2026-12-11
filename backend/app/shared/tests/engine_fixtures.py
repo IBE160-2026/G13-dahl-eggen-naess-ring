@@ -40,6 +40,7 @@ from typing import Any
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.engine.content_model import (
+    CREDIT_FAMILY_PLACEHOLDERS,
     CREDIT_TEXT_KEYS,
     DISCLOSURE_IDS,
     DISCLOSURE_TEXT_KEYS,
@@ -405,8 +406,14 @@ RECAP_TEXTS: list[tuple[str, str, str]] = [
 
 # (kind, key, text) of the ending (surface 25, Story 4.4), test wording.
 # The card's texts (Story 7.1): no placeholders, every figure is a view field.
+# Story 7.4: family's answers that name the kroner fill `{amount}`.
 CREDIT_TEXTS: list[tuple[str, str, str]] = [
-    ("credit", key, f"Kort {key}") for key in CREDIT_TEXT_KEYS
+    (
+        "credit",
+        key,
+        f"Kort {key} {{amount}}" if key in CREDIT_FAMILY_PLACEHOLDERS else f"Kort {key}",
+    )
+    for key in CREDIT_TEXT_KEYS
 ]
 
 ENDING_TEXTS: list[tuple[str, str, str]] = [
@@ -763,6 +770,11 @@ def flag_clear(flag: str, text: str) -> dict[str, Any]:
     return {"kind": "flag_clear", "flag": flag, "text": text}
 
 
+def family_help(amount: int, months: int) -> dict[str, Any]:
+    """Story 7.4: ask family for `amount` kroner, paid back over `months` if they lend it."""
+    return {"kind": "family_help", "amount": amount, "months": months}
+
+
 def regular_option(
     text: str, *effects: dict[str, Any], stress: int = 0, social: int = 0, **extra: Any
 ) -> dict[str, Any]:
@@ -1054,6 +1066,10 @@ WORK_VALUES: dict[str, Any] = {
     "card_minimum_rate": "0.035",
     "card_minimum_floor": 300,
     "card_fixed_step": 100,
+    # Family help (Story 7.4), as in config v1.
+    "family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25, "no": 25},
+    "family_help_part_share": "0.5",
+    "family_loan_months": 6,
     "income_tax_rate": "0.22",
     "trinnskatt_threshold": 226100,
     "trinnskatt_rate": "0.017",
@@ -1219,6 +1235,27 @@ def library(
             for id, raw in sorted((ACTIVITIES if activities is None else activities).items())
         },
         fingerprint="0" * 64,
+    )
+
+
+# Story 7.4: an event that offers asking family (2 500 kr over 6 months), beside a cost and a
+# free option. Not in `REGULAR_EVENTS`, so the drawn events of other tests don't change; a
+# test passes it as `extra_events`.
+FAMILY_EVENT_ID = "E-090"
+FAMILY_EVENT: dict[str, Any] = regular_event(
+    FAMILY_EVENT_ID,
+    regular_option("Reparere", money(-2500)),
+    regular_option("Leve med det", stress=2),
+    regular_option("Spør mamma", family_help(2500, 6), stress=-1),
+    mechanisms=["everyday_spending"],
+)
+
+
+def family_content_set() -> ContentSet:
+    """`content_set` with the family event in the library (Story 7.4)."""
+    return ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": library(extra_events={FAMILY_EVENT_ID: FAMILY_EVENT})},
     )
 
 

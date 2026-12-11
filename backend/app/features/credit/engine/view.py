@@ -41,10 +41,22 @@ config's card rate (AD-6), which stays the same for the whole life. The scene's 
 is the event screen's (`event` kind, T-020), as every month's event scene has it. It is
 null with no warning open.
 
+Story 7.4 adds `family` (FR-27, FR-45, UX-DR44): `loan`, the bank's family-loan row while a
+loan runs (what is left as a signed amount, the next instalment, how many are left, and the
+early payoff's range: 1 kr to the lower of what is left and what the accounts hold, locked
+with «Du har ingen penger å betale med.» or the turn lock); `answers`, family's answer under
+the option it was asked about while the month's event stays open (advice, no, or owed);
+and `results`, the answer's line on the result screen of the choice that took family's
+money. In the card warning, `ask_family`'s sub line is the stored answer once asked.
+`family` is null when it has none of these. `build_instalment_row` and
+`build_postponed_row` are the month summary's rows «Avdrag til mamma» (the instalment the
+open month paid) and the line when it moved to the end of the loan.
+
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
-library texts with no placeholders, and the ranges' hint and error are engine constants
-as the bank's transfer has them. `locked` is the turn lock: a life that is over, the
-setup steps, or (for the payment choice, which applies from the next bill) month 60.
+library texts with no placeholders but family's answers (their kroner), and the ranges'
+hint and error are engine constants as the bank's transfer has them. `locked` is the turn
+lock: a life that is over, the setup steps, or (for the payment choice, which applies from
+the next bill) month 60.
 """
 
 from typing import cast
@@ -59,9 +71,25 @@ from app.features.credit.engine.card import (
     credit_section,
     extra_max,
 )
+from app.features.credit.engine.family import (
+    FAMILY_HELP,
+    PAYOFF_MIN,
+    PAYOFF_STEP,
+    family_left,
+    payoff_max,
+    stored_answer,
+)
 from app.features.credit.engine.rules import Payoff, fixed_min, minimum_only
-from app.features.credit.engine.section import Card, CardBill, CardMode
+from app.features.credit.engine.section import (
+    MONEY_ANSWERS,
+    Card,
+    CardBill,
+    CardMode,
+    FamilyAnswer,
+    FamilyLoan,
+)
 from app.features.credit.engine.warning import (
+    WARNING_ID,
     WarningOption,
     WarningReason,
     left_after,
@@ -70,11 +98,12 @@ from app.features.credit.engine.warning import (
     reason,
 )
 from app.shared.engine import ledger
-from app.shared.engine.content_model import ConfigVersion, LibraryVersion, LifeGoal
+from app.shared.engine.content_model import ConfigVersion, Event, LibraryVersion, LifeGoal
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_percent, format_signed_kroner, render
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.results import ResultsSection
+from app.shared.engine.selection import open_event
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import is_open
 from app.shared.engine.view import MonthSummaryRow, OutcomeView
@@ -82,6 +111,9 @@ from app.shared.engine.view import MonthSummaryRow, OutcomeView
 CREDIT_TEXTS = "credit"
 # The month summary's row of declined card payments (`hub_summary`, Story 7.2).
 DECLINED_ROW_ID = "credit.declined"
+# The month summary's family-loan rows (Story 7.4).
+INSTALMENT_ROW_ID = "credit.family_instalment"
+POSTPONED_ROW_ID = "credit.family_postponed"
 TEASER_TEXTS = "teaser"
 MODES: tuple[CardMode, ...] = ("full", "minimum", "fixed")
 
@@ -256,11 +288,48 @@ class CardView(BaseModel):
     warning: CardWarningView | None = None
 
 
+class FamilyAnswerView(BaseModel):
+    """Family's answer under the option it was asked about, while the event stays open."""
+
+    # The month's event and the index of its family-help option.
+    event_id: str
+    option: int
+    text: str
+
+
+class FamilyLoanView(BaseModel):
+    """The family loan in the bank (Story 7.4, FR-27, FR-45)."""
+
+    # «Lån fra mamma».
+    name: str
+    # «Ingen rente».
+    sub: str
+    # What is left, raw kroner, and as a signed amount («−4 167 kr»).
+    left: int
+    left_text: str
+    # «Neste avdrag» and «Avdrag igjen».
+    rows: list[CardRowView]
+    # «Betal ned lånet».
+    payoff_label: str
+    payoff: ExtraPaymentView
+
+
+class FamilyView(BaseModel):
+    """Family help (Story 7.4): the loan running, the open event's answers, and the lines
+    of results whose choice took family's money."""
+
+    loan: FamilyLoanView | None
+    answers: list[FamilyAnswerView]
+    results: list[CardResultView]
+
+
 class CreditPart(BaseModel):
     """The card: its offer before it is taken, the panel after; both None before 18."""
 
     offer: CardOfferView | None = None
     card: CardView | None = None
+    # Family help and the family loan (Story 7.4); null with nothing to show.
+    family: FamilyView | None = None
 
 
 def _text(library: LibraryVersion, key: str) -> str:
@@ -278,6 +347,12 @@ def payoff_text(payoff: Payoff) -> str:
         total=format_kroner(payoff.total),
         interest=format_kroner(payoff.interest),
     )
+
+
+def answer_text(library: LibraryVersion, answer: FamilyAnswer) -> str:
+    """Family's answer in words, with the kroner lent or given (FR-27)."""
+    text = library.text(CREDIT_TEXTS, f"family.{answer.kind}").text
+    return render(text, {"amount": format_kroner(answer.amount)})
 
 
 def _range(low: int, high: int, step: int, hint: str, error: str) -> AmountRangeView:
@@ -385,12 +460,28 @@ def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
     return views
 
 
-# The words under each option: what it does, or when it lands (`credit` texts).
+# The words under each option: what it does, or when it lands (`credit` texts). Asking
+# family shows family's answer once asked (Story 7.4).
 _OPTION_SUBS: dict[WarningOption, str | None] = {
     "pay_full": "applies",
     "use_off": "use.off",
     "nothing": None,
+    "ask_family": None,
 }
+# An option's text when it isn't `warning.<option>` (Story 7.4: «Spør mamma om hjelp»).
+_OPTION_TEXTS: dict[WarningOption, str] = {"ask_family": "family.ask"}
+
+
+def _option_sub(
+    state: BaseModel, library: LibraryVersion, option: WarningOption, month: int
+) -> str | None:
+    if option == "ask_family":
+        answer = stored_answer(state, month, WARNING_ID)
+        return answer_text(library, answer) if answer is not None else None
+    sub = _OPTION_SUBS[option]
+    return _text(library, sub) if sub else None
+
+
 _EVENT_TEXTS = "event"
 
 
@@ -437,13 +528,127 @@ def _warning(
         options=[
             CardWarningOptionView(
                 option=option,
-                text=_text(library, f"warning.{option}"),
-                sub=_text(library, sub) if (sub := _OPTION_SUBS[option]) else None,
+                text=_text(library, _OPTION_TEXTS.get(option, f"warning.{option}")),
+                sub=_option_sub(state, library, option, month),
             )
             for option in shown
         ],
         scene_alt=render(library.text(_EVENT_TEXTS, "scene_alt").text, {"nickname": vctx.nickname}),
         marker=vctx.nickname,
+    )
+
+
+def _family_loan(
+    state: BaseModel, vctx: ViewContext, library: LibraryVersion, loan: FamilyLoan
+) -> FamilyLoanView:
+    left = family_left(state)
+    locked = _turn_lock(state, vctx)
+    if locked is None and ledger.money_for_choices(state) <= 0:
+        locked = _text(library, "locked.no_money")
+    high = payoff_max(state)
+    return FamilyLoanView(
+        name=_text(library, "loan.name"),
+        sub=_text(library, "loan.sub"),
+        left=left,
+        left_text=format_signed_kroner(-left) if left else format_kroner(0),
+        rows=[
+            CardRowView(
+                label=_text(library, "loan.row_next"), value=format_kroner(loan.instalments[0])
+            ),
+            CardRowView(label=_text(library, "loan.row_left"), value=str(len(loan.instalments))),
+        ],
+        payoff_label=_text(library, "loan.payoff"),
+        payoff=ExtraPaymentView(
+            range=_range(PAYOFF_MIN, max(high, PAYOFF_MIN), PAYOFF_STEP, RANGE_HINT, RANGE_ERROR),
+            locked_reason=locked,
+        ),
+    )
+
+
+def _family_answers(
+    state: BaseModel, vctx: ViewContext, library: LibraryVersion, month: int
+) -> list[FamilyAnswerView]:
+    """The open event's answer under its family-help option while the event stays open."""
+    stored = open_event(state)
+    if vctx.pending != "event" or stored is None or stored.id == WARNING_ID:
+        return []
+    answer = stored_answer(state, month, stored.id)
+    event = library.event(stored.id)
+    if answer is None or not isinstance(event, Event):
+        return []
+    views = []
+    for index, option in enumerate(event.options):
+        if any(ref.kind == FAMILY_HELP for ref in option.effects):
+            views.append(
+                FamilyAnswerView(
+                    event_id=stored.id, option=index, text=answer_text(library, answer)
+                )
+            )
+    return views
+
+
+def _family_results(state: BaseModel, library: LibraryVersion, month: int) -> list[CardResultView]:
+    """Each open-month result whose choice took family's money: the answer's line."""
+    views = []
+    for result in section(state, ResultsSection).entries:
+        answer = stored_answer(state, month, result.event_id)
+        if answer is None or answer.kind not in MONEY_ANSWERS or not answer.taken:
+            continue
+        line = OutcomeView(direction="same", text=answer_text(library, answer))
+        views.append(CardResultView(result_id=result.id, outcomes=[line]))
+    return views
+
+
+def _family(state: BaseModel, vctx: ViewContext, library: LibraryVersion) -> FamilyView | None:
+    month = section(state, GameCore).current_month
+    loan = credit_section(state).family_loan
+    shown = FamilyView(
+        loan=_family_loan(state, vctx, library, loan) if loan is not None else None,
+        answers=_family_answers(state, vctx, library, month),
+        results=_family_results(state, library, month),
+    )
+    if shown.loan is None and not shown.answers and not shown.results:
+        return None
+    return shown
+
+
+def _instalment(vctx: ViewContext) -> tuple[LibraryVersion, int, bool] | None:
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    month = section(state, GameCore).current_month
+    record = next((r for r in credit_section(state).family_instalments if r.month == month), None)
+    return None if record is None else (library, record.amount, record.paid)
+
+
+def build_instalment_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """«Avdrag til mamma» with the instalment the open month paid (Story 7.4)."""
+    found = _instalment(vctx)
+    if found is None or not found[2]:
+        return None
+    library, amount, _ = found
+    return MonthSummaryRow(
+        id=INSTALMENT_ROW_ID,
+        title=_text(library, "summary.instalment"),
+        amount=-amount,
+        amount_text=format_signed_kroner(-amount),
+        meta=None,
+        key="move",
+    )
+
+
+def build_postponed_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """The line when the open month's instalment moved to the end of the loan (rule 4)."""
+    found = _instalment(vctx)
+    if found is None or found[2]:
+        return None
+    library = found[0]
+    return MonthSummaryRow(
+        id=POSTPONED_ROW_ID,
+        title=_text(library, "summary.postponed"),
+        amount=None,
+        amount_text=None,
+        meta=_text(library, "summary.postponed_meta"),
     )
 
 
@@ -562,11 +767,12 @@ def build_credit(vctx: ViewContext) -> CreditPart | None:
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
         return None
+    family = _family(state, vctx, library)
     card = credit_section(state).card
     if card is not None:
-        return CreditPart(card=_card(state, vctx, library, config, card))
+        return CreditPart(card=_card(state, vctx, library, config, card), family=family)
     month = section(state, GameCore).current_month
     goal = cast("LifeGoal | None", vctx.facts.get("life_goal"))
     if not is_open(config, CREDIT_CARD, month, goal):
-        return CreditPart()
-    return CreditPart(offer=_offer(state, vctx, library, config))
+        return CreditPart(family=family)
+    return CreditPart(offer=_offer(state, vctx, library, config), family=family)

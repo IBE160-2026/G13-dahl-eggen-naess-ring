@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { PlayerView } from "@/shared/api/client";
 import { CALENDAR, HUB_VIEW, ROOM, ROOM_SAME } from "@/shared/test/fixtures/envelopes";
 import { ResultView } from "@/shared/ui/ResultView/ResultView";
-import { cardOutcomesFor } from "./results";
+import { cardOutcomesFor, familyNotesFor } from "./results";
 
 const RESULT = HUB_VIEW.results[0];
 const DECLINED =
@@ -47,5 +47,34 @@ describe("the card's result lines", () => {
       ROOM_SAME,
       DECLINED,
     ]);
+  });
+});
+
+// Story 7.4: family's line for a choice that took family's money comes after the card's,
+// and family's answers for the open event are by option.
+describe("family's lines", () => {
+  const LENT = "Mamma lånte deg 2 500 kr.";
+  const view = {
+    credit: {
+      offer: null,
+      card: { results: [{ result_id: "20-1", outcomes: [{ direction: "same", text: "Kort" }] }] },
+      family: {
+        loan: null,
+        answers: [
+          { event_id: "E-004", option: 2, text: "Mamma sier nei." },
+          { event_id: "E-009", option: 1, text: "Annet." },
+        ],
+        results: [{ result_id: "20-1", outcomes: [{ direction: "same", text: LENT }] }],
+      },
+    },
+  } as unknown as PlayerView;
+
+  it("end the result's lines after the card's", () => {
+    expect(cardOutcomesFor(view, "20-1").map((o) => o.text)).toEqual(["Kort", LENT]);
+  });
+
+  it("are the open event's answers by option", () => {
+    expect(familyNotesFor(view, "E-004")).toEqual({ 2: "Mamma sier nei." });
+    expect(familyNotesFor({ credit: null } as unknown as PlayerView, "E-004")).toEqual({});
   });
 });

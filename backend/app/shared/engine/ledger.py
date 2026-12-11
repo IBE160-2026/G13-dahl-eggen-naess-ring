@@ -37,6 +37,13 @@ part) from `FLOW_PARTS`:
   card purchase raises the card under the payment's cause, with its own flow class and
   part (`out` counts when the purchase is made), entry `card → outside`.
   `missing_for_choice` and `missing_in_order` answer with the card the same way.
+- Story 7.4 adds the family loan, a second debt balance (rule 4, FR-27, FR-45): `lend`
+  pays a loan out (the current account and the debt rise by the same amount,
+  `internal/transfer`, entry `family_loan → current`: borrowed money is never `in` or
+  `out`), and `pay(row="family_loan")` is FR-45's row «Family-loan instalment» and its
+  early payoff, paid like the card's row: covered from savings first, never below 0,
+  refused above what the accounts hold or what the loan owes, entry `current →
+  family_loan`, under `system:family`.
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -103,7 +110,8 @@ Account = Literal["current", "savings", "bsu"]
 # Story 7.1: the balances the player owes. The card is the first; the loans and the
 # payment plan join with their stories. Its own type, so `Account` (the bank's rows and
 # the transfer's directions) doesn't change.
-Debt = Literal["card"]
+# Story 7.4 adds the family loan.
+Debt = Literal["card", "family_loan"]
 # What a ledger entry's money left or reached.
 EntryAccount = Account | Debt
 
@@ -163,6 +171,10 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         "card_interest",
         "card_bill",
         "card_payment",
+        # Story 7.4: family's money that no choice record names: a family-loan instalment,
+        # paying the family loan off early, and help asked for from the card warning (rule
+        # 4, FR-27, FR-45).
+        "family",
     }
 )
 
@@ -176,9 +188,13 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
 # `choice` and raises when they can't cover it, or when it is more than the card owes; it
 # moves the money onto the card, `internal/transfer`, so the current account never goes
 # below 0.
-PayRow = Literal["current", "choice", "always", "card"]
+# `family_loan` (Story 7.4, a family-loan instalment and its early payoff) is paid the same
+# way onto the family loan.
+PayRow = Literal["current", "choice", "always", "card", "family_loan"]
 # The rows savings cover (Story 3.4).
-_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always", "card"})
+_COVERED_ROWS: frozenset[str] = frozenset({"choice", "always", "card", "family_loan"})
+# The rows that pay a debt down, by the debt they pay (Stories 7.1 and 7.4).
+_DEBT_ROWS: Mapping[str, Debt] = MappingProxyType({"card": "card", "family_loan": "family_loan"})
 SAVINGS_COVER = "savings_cover"
 
 
@@ -259,6 +275,9 @@ class LedgerSection(BaseModel):
     bsu: Balance = Balance()
     # The card balance owed (Story 7.1), 0 or more; a document from before it has none.
     card: Balance = Balance()
+    # What is left of the family loan (Story 7.4), 0 or more; a document from before it
+    # has none.
+    family_loan: Balance = Balance()
     # The open month; 0 before the start opens month 1.
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
@@ -535,12 +554,13 @@ def pay[S: BaseModel](
     the rest on the current account, never marked."""
     _checked(amount, flow_class, part)
     cause_order(cause)
-    if row not in ("current", "choice", "always", "card"):
+    if row not in ("current", "choice", "always", "card", "family_loan"):
         raise LedgerError(f"{row!r} isn't a payment row")
+    debt = _DEBT_ROWS.get(row)
     declined = False
     if card is not None:
-        if row == "card":
-            raise LedgerError("the card can't pay its own bill")
+        if debt is not None:
+            raise LedgerError("the card can't pay a debt")
         room = card_room(state, card)
         if row == "current":
             on_card = min(amount, room)
@@ -553,13 +573,13 @@ def pay[S: BaseModel](
             return _on_card(state, amount, cause, flow_class, part)
         else:
             declined = True
-    if row == "card":
+    if debt is not None:
         if (flow_class, part) != ("internal", "transfer"):
-            raise LedgerError("a card payment is internal/transfer")
-        if amount > _ledger(state).card.amount:
-            owed = _ledger(state).card.amount
-            raise LedgerError(f"can't pay {amount} on a card that owes {owed}")
-    if row in ("choice", "card") and missing_for_choice(state, amount):
+            raise LedgerError(f"a payment on the {debt} is internal/transfer")
+        owed = getattr(_ledger(state), debt).amount
+        if amount > owed:
+            raise LedgerError(f"can't pay {amount} on a {debt} that owes {owed}")
+    if (row == "choice" or debt is not None) and missing_for_choice(state, amount):
         raise LedgerError(
             f"can't pay {amount} from {money_for_choices(state)} on the current account and savings"
         )
@@ -570,10 +590,9 @@ def pay[S: BaseModel](
         _charged(ledger.current, amount) if row == "always" else _reduced(ledger.current, amount)
     )
     update: dict[str, Balance] = {"current": current}
-    target: Debt | None = None
-    if row == "card":
-        update["card"] = _reduced(ledger.card, amount)
-        target = "card"
+    if debt is not None:
+        update[debt] = _reduced(getattr(ledger, debt), amount)
+    target = debt
     ledger = ledger.model_copy(update=update)
     booked = _booked(ledger, amount, cause, flow_class, part, source="current", target=target)
     if declined:
@@ -688,6 +707,23 @@ def add_interest[S: BaseModel](state: S, amount: int, *, account: Account, cause
     booked = _booked(
         ledger, amount, cause, "interest", "earned", source=None, target=account, shares=shares
     )
+    return with_section(state, booked)
+
+
+def lend[S: BaseModel](state: S, amount: int, *, debt: Debt, cause: str) -> S:
+    """A loan paid out now (Story 7.4: the family loan, rule 4): the current account and
+    `debt` both rise by `amount` under `cause`, booked `internal/transfer` with the entry
+    `debt → current`, since borrowed money is never `in` or `out` (AD-9). The caller pays
+    it back by the debt's row of `pay`."""
+    _checked(amount, "internal", "transfer")
+    ledger = _ledger(state)
+    ledger = ledger.model_copy(
+        update={
+            "current": _added(ledger.current, amount, cause),
+            debt: _added(getattr(ledger, debt), amount, cause),
+        }
+    )
+    booked = _booked(ledger, amount, cause, "internal", "transfer", source=debt, target="current")
     return with_section(state, booked)
 
 

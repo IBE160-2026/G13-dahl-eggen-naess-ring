@@ -2125,6 +2125,8 @@ So that I understand borrowing before I do it (FR-25).
 **Slice:** `credit`
 **Extension points:** effect handlers (family help from events and messages); month-step slot (instalments); facts (provides `has_family_loan`); calls `wellbeing.add()` (a kernel call, not an extension point) for the stress of a postponed instalment
 
+*As built (2026-12-11):* the stress of a postponed instalment goes through rule 12's existing `postponed_instalment` row, fed by `credit`'s fact `family_instalment_postponed`, not a `wellbeing.add()` call (the row was already in the kernel). The family option of an event is answered by `credit`'s own action `ask_family`, not `event_choice`. The card warning (Story 7.6) gets «Spør mamma om hjelp». Messages carry no options with effects yet, so only events and the card warning ask (spec-7-4).
+
 As a player in trouble,
 I want to ask my family for help,
 So that I learn what family can and can't do (FR-27).

@@ -1,0 +1,7 @@
+# Surface 17: the family loan's next instalment (rule 4); the amount is the engine's. (Story 7.4.) A draft the group may polish.
+id: T-549
+version: 1
+kind: credit
+key: loan.row_next
+placeholders: []
+text: "Neste avdrag"

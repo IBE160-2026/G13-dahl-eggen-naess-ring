@@ -110,6 +110,15 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # facts are merged once and a second card payment in it must see the first.
         "card_use_on": FactDeclaration("card_use_on", "bool", False),
         "card_limit": FactDeclaration("card_limit", "int", 0),
+        # A family loan is running (rule 4, FR-27), provided by `credit` (Story 7.4): family
+        # lends nothing more while it runs. Not a derived flag: no content reads it.
+        "has_family_loan": FactDeclaration("has_family_loan", "bool", False),
+        # The open month's family-loan instalment couldn't be covered in full and moved to
+        # the end of the loan (rule 4), provided by `credit` (Story 7.4): rule 12's row
+        # «a postponed family-loan instalment» reads it at the month's wellbeing step.
+        "family_instalment_postponed": FactDeclaration(
+            "family_instalment_postponed", "bool", False
+        ),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

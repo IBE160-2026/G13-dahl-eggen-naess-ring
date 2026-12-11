@@ -104,7 +104,7 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job "
             "is already held; `no_job`: there is no job to quit; `card_held`: a card was "
             "already taken; `no_steady_wage`: no wage in each of the last three months; "
-            "`no_card`: there is no card.",
+            "`no_card`: there is no card; `no_family_loan`: there is no family loan.",
         },
         422: {
             "model": error_type,

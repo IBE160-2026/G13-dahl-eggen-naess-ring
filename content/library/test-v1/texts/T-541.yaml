@@ -1,0 +1,7 @@
+# Family's answer: a loan of all that was asked for, at 0 % (FR-27, rule 4); the amount is the engine's. (Story 7.4.) A draft the group may polish.
+id: T-541
+version: 1
+kind: credit
+key: family.lend_all
+placeholders: [amount]
+text: "Mamma låner deg {amount}. Du betaler henne tilbake litt hver måned, fra neste måned."

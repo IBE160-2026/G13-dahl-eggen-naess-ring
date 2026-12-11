@@ -194,3 +194,61 @@ describe("the event screen", () => {
     expect(sendAction).not.toHaveBeenCalled();
   });
 });
+
+// Story 7.4 (FR-27): an option whose `action` is `ask_family` sends credit's action, and
+// family's answer (`notes`) is a meta line under it that the option reads.
+describe("asking family in an event", () => {
+  const FAMILY_VIEW: PlayerView = {
+    ...EVENT_VIEW,
+    event: {
+      ...EVENT,
+      options: [
+        ...EVENT.options,
+        {
+          ...EVENT.options[1],
+          option: EVENT.options.length,
+          text: "Spør mamma om hjelp",
+          action: "ask_family",
+        },
+      ],
+    },
+  };
+  const ASK = EVENT.options.length;
+
+  function showFamily(notes: Record<number, string> = {}, pending: PendingAction | null = null) {
+    return render(
+      <EventScreen
+        view={FAMILY_VIEW}
+        event={FAMILY_VIEW.event!}
+        notes={notes}
+        pendingAction={pending}
+        offline={false}
+        chrome={null}
+      />,
+    );
+  }
+
+  it("sends ask_family for the family option and event_choice for the others", async () => {
+    sendAction.mockResolvedValue("sent");
+    showFamily();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Spør mamma om hjelp/ }));
+    expect(sendAction).toHaveBeenLastCalledWith({ type: "ask_family", option: ASK }, FAMILY_VIEW);
+    await user.click(screen.getByRole("button", { name: /Reparere skjermen nå/ }));
+    expect(sendAction).toHaveBeenLastCalledWith({ type: "event_choice", option: 0 }, FAMILY_VIEW);
+  });
+
+  it("shows family's answer under the option, read as its description", () => {
+    showFamily({ [ASK]: "Mamma sier nei denne gangen." });
+    const option = screen.getByRole("button", { name: /Spør mamma om hjelp/ });
+    expect(option).toHaveAccessibleDescription("Mamma sier nei denne gangen.");
+    expect(option).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("reads «Lagrer …» on the family option while it saves", () => {
+    showFamily({}, pendingAction({ type: "ask_family", option: ASK }));
+    const option = screen.getByRole("button", { name: /Spør mamma om hjelp/ });
+    expect(option).toHaveTextContent("Lagrer");
+    expect(option).toHaveAttribute("aria-disabled", "true");
+  });
+});

@@ -386,6 +386,35 @@ card_fixed_step:
   seen: 2026-12-11
   status: settled
 
+# --- family help (rule 4, FR-27, Story 7.4) ------------------------------------------
+# When the player asks family for help, one of 100 outcomes is drawn and stored. About half
+# of those in need got family help in the survey (PRD addendum UJ-4: 17 % of all asked,
+# half of the 36 % with a hard-to-pay expense), so half the outcomes bring money: the whole
+# amount lent, part of it lent, or part of it given. A part is the share below of what was
+# asked. A family loan asked for outside an event (the card warning, a crisis) runs over
+# the months below, as worked example 8 does.
+
+family_help_odds:
+  value: {lend_all: 25, lend_part: 15, gift: 10, advice: 25, "no": 25}
+  rule_set_row: "None: PRD FR-27, how often family helps"
+  source: "PRD addendum UJ-4 «Family help»: about half of those in need got family help (survey); the split between a loan, a part loan and a gift is game design, mostly a loan so the player learns from paying it back"
+  seen: 2026-12-11
+  status: tuning
+
+family_help_part_share:
+  value: "0.5"
+  rule_set_row: "None: PRD FR-27, family often covers only part"
+  source: "PRD FR-27: help often covers only part of the amount; half is game design"
+  seen: 2026-12-11
+  status: tuning
+
+family_loan_months:
+  value: 6
+  rule_set_row: "None: Rule Set rule 4, a family loan's instalments"
+  source: "Rule Set worked example 8: a family loan of NOK 5,000 over 6 months"
+  seen: 2026-12-11
+  status: tuning
+
 income_tax_rate:
   value: "0.22"
   rule_set_row: Tax 2026

@@ -15,8 +15,9 @@ example 7: the whole bill, 4 000 of 6 000 kr), else `chose` (7b: the minimum).
 
 **Options**, only when possible: `pay_full` (the reason is `chose` and the month isn't 60,
 since the bill then switches to the whole balance from the next bill), `use_off` (card use
-is on: it turns off now), and `nothing` (always). Asking family (Story 7.4), extra shifts
-(Story 6.6) and selling (Story 8.3) are added by the stories that build them.
+is on: it turns off now), `nothing` (always) and `ask_family` (Story 7.4: always, as in a
+crisis, FR-32). Extra shifts (Story 6.6) and selling (Story 8.3) are added by the stories
+that build them.
 
 **The answer** `answer_card_warning{option}` refuses `wrong_step` while the start's setup
 steps are open, `already_chosen` when no warning is open (answered, or the month has
@@ -25,6 +26,14 @@ choice as an `event` record (`event_id` `card_warning`, `option` the index in
 `WARNING_OPTIONS`, no wellbeing), which closes the warning (`selection.open_event`), and
 changes the card with no money: the payment choice (never a choice of its own, AD-9) or
 card use. Null, an omitted or an unknown option is `422 invalid_input` at the request.
+
+**Asking family** (Story 7.4, FR-27) is never the warning's answer: `ask_family` asks for
+what the bill left owed, over config's `family_loan_months`, and the warning stays open
+with family's answer under the option. An answer with money moves it at once (a loan paid
+out, or a gift) under `system:family`, since no choice record names it (the warning's
+record would point at an id no library has, and «Hvorfor?» and the ending look choices up
+by id). Asking again shows the stored answer and moves nothing; then the player answers
+the warning with one of the other options.
 """
 
 from typing import Literal
@@ -32,6 +41,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.features.credit.engine.card import credit_section
+from app.features.credit.engine.family import FAMILY_CAUSE, ask, take_money
 from app.features.credit.engine.section import CardBill, CardPayment
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
@@ -47,9 +57,10 @@ WARNING_ID = CARD_WARNING
 WARNING_VERSION = 1
 
 WarningReason = Literal["couldnt", "chose"]
-WarningOption = Literal["pay_full", "use_off", "nothing"]
-# The record's `option` is the index in this list, whichever options were shown.
-WARNING_OPTIONS: tuple[WarningOption, ...] = ("pay_full", "use_off", "nothing")
+WarningOption = Literal["pay_full", "use_off", "nothing", "ask_family"]
+# The record's `option` is the index in this list, whichever options were shown. Asking
+# family is never recorded (it doesn't answer the warning), so its index is never stored.
+WARNING_OPTIONS: tuple[WarningOption, ...] = ("pay_full", "use_off", "nothing", "ask_family")
 
 
 class AnswerCardWarningAction(ActionModel):
@@ -85,7 +96,7 @@ def reason(bill: CardBill) -> WarningReason:
 
 
 def options(state: BaseModel, bill: CardBill, month: int) -> list[WarningOption]:
-    """The options possible now, in `WARNING_OPTIONS` order."""
+    """The options possible now, in the order shown: `nothing` last."""
     card = credit_section(state).card
     shown: list[WarningOption] = []
     if reason(bill) == "chose" and month < LAST_MONTH:
@@ -93,6 +104,7 @@ def options(state: BaseModel, bill: CardBill, month: int) -> list[WarningOption]
             shown.append("pay_full")
     if card is not None and card.use_on:
         shown.append("use_off")
+    shown.append("ask_family")
     shown.append("nothing")
     return shown
 
@@ -131,6 +143,15 @@ def apply_answer_card_warning[S: BaseModel](
         raise ActionRefused("invalid_option")
 
     # Every refusal is above; the writes follow.
+    if action.option == "ask_family":
+        state, answer = ask(
+            state,
+            ctx,
+            source=WARNING_ID,
+            need=left_after(bill),
+            months=ctx.config.figures.family_loan_months.value,
+        )
+        return take_money(state, answer, FAMILY_CAUSE)
     state, _ = record_choice(
         state,
         month=month,

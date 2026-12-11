@@ -1,0 +1,7 @@
+# Family's answer when a loan was drawn while a family loan is still running: family lends nothing more (FR-27). (Story 7.4.) A draft the group may polish.
+id: T-546
+version: 1
+kind: credit
+key: family.owed
+placeholders: []
+text: "Mamma vil ikke låne deg mer før du har betalt tilbake det du skylder henne."

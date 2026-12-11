@@ -61,11 +61,64 @@ class CardBill(BaseModel):
     missed: bool
 
 
+# Family's answer as stored (Story 7.4): the drawn answer (`FamilyHelpKind`), or `owed`
+# when the draw said lend while a family loan is still running (FR-27: family lends nothing
+# more until it is paid back).
+FamilyAnswerKind = Literal["lend_all", "lend_part", "gift", "advice", "no", "owed"]
+# The answers that bring money.
+MONEY_ANSWERS: frozenset[str] = frozenset({"lend_all", "lend_part", "gift"})
+
+
+class FamilyAnswer(BaseModel):
+    """Family's answer when the player asked for help in `month` from `source` (an event's
+    content id, or `card_warning`), stored the first time (FR-27): what was asked for and
+    over how many months, the answer, the kroner lent or given (0 for advice, no and
+    owed), and whether that money has moved (asking again moves none)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    source: str
+    need: int
+    months: int
+    kind: FamilyAnswerKind
+    amount: int = 0
+    taken: bool = False
+
+
+class FamilyLoan(BaseModel):
+    """The family loan running (rule 4, FR-27): the month it was taken in (its first
+    instalment is the next month's), the kroner lent, and the instalments left in the order
+    they come. A postponed instalment moves to the end; an early payoff takes from the end.
+    What the ledger's `family_loan` owes is always their sum."""
+
+    model_config = ConfigDict(frozen=True)
+
+    taken_month: int
+    amount: int
+    instalments: tuple[int, ...]
+
+
+class FamilyInstalment(BaseModel):
+    """What the debt step did with the family loan's instalment when `month` opened: the
+    instalment, and whether it was paid (else it moved to the end of the loan)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    amount: int
+    paid: bool
+
+
 class CreditSection(BaseModel):
-    """The card (None until it is taken) and its bills, oldest first. Every field has a
-    default, so a document from before Story 7.1 loads with no upgrade step (AD-21)."""
+    """The card (None until it is taken) and its bills, oldest first; family's answers, the
+    family loan running and its instalments (Story 7.4). Every field has a default, so a
+    document from before Story 7.1 or 7.4 loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
     card: Card | None = None
     bills: tuple[CardBill, ...] = ()
+    family_answers: tuple[FamilyAnswer, ...] = ()
+    family_loan: FamilyLoan | None = None
+    family_instalments: tuple[FamilyInstalment, ...] = ()

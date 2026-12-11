@@ -57,6 +57,8 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "no_steady_wage": "turn",
         "no_card": "turn",
         "amount_not_in_steps": "input",
+        # Story 7.4 (FR-45, FR-27): paying off a family loan with none running (409).
+        "no_family_loan": "turn",
     }
 )
 

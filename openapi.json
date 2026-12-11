@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -861,7 +861,8 @@
             "enum": [
               "pay_full",
               "use_off",
-              "nothing"
+              "nothing",
+              "ask_family"
             ],
             "title": "Option",
             "type": "string"
@@ -872,6 +873,26 @@
           "option"
         ],
         "title": "AnswerCardWarningAction",
+        "type": "object"
+      },
+      "AskFamilyAction": {
+        "description": "Ask family for help with the month's event's option at index `option`.",
+        "properties": {
+          "type": {
+            "const": "ask_family",
+            "title": "Type",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "option"
+        ],
+        "title": "AskFamilyAction",
         "type": "object"
       },
       "AvatarChoiceAction": {
@@ -1583,7 +1604,8 @@
             "enum": [
               "pay_full",
               "use_off",
-              "nothing"
+              "nothing",
+              "ask_family"
             ],
             "title": "Option"
           },
@@ -1849,6 +1871,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CardView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "family": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyView"
               },
               {
                 "type": "null"
@@ -2352,6 +2384,7 @@
           "no_steady_wage",
           "no_card",
           "amount_not_in_steps",
+          "no_family_loan",
           "reset_link_invalid",
           "wrong_password",
           "sign_up_closed",
@@ -2496,6 +2529,18 @@
               }
             ],
             "title": "Missing Text"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "ask_family"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
           }
         },
         "type": "object",
@@ -2887,6 +2932,112 @@
         "title": "FactRow",
         "description": "One row of the recap's facts card (AD-21, Story 4.3): a slice's row in the\n`recap.facts` slot, in its order. The label on the left, the value on the right."
       },
+      "FamilyAnswerView": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "option": {
+            "type": "integer",
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "option",
+          "text"
+        ],
+        "title": "FamilyAnswerView",
+        "description": "Family's answer under the option it was asked about, while the event stays open."
+      },
+      "FamilyLoanView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "left": {
+            "type": "integer",
+            "title": "Left"
+          },
+          "left_text": {
+            "type": "string",
+            "title": "Left Text"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CardRowView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "payoff_label": {
+            "type": "string",
+            "title": "Payoff Label"
+          },
+          "payoff": {
+            "$ref": "#/components/schemas/ExtraPaymentView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sub",
+          "left",
+          "left_text",
+          "rows",
+          "payoff_label",
+          "payoff"
+        ],
+        "title": "FamilyLoanView",
+        "description": "The family loan in the bank (Story 7.4, FR-27, FR-45)."
+      },
+      "FamilyView": {
+        "properties": {
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyLoanView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyAnswerView"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CardResultView"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loan",
+          "answers",
+          "results"
+        ],
+        "title": "FamilyView",
+        "description": "Family help (Story 7.4): the loan running, the open event's answers, and the lines\nof results whose choice took family's money."
+      },
       "FieldCode": {
         "type": "string",
         "enum": [
@@ -3068,6 +3219,7 @@
             "discriminator": {
               "mapping": {
                 "answer_card_warning": "#/components/schemas/AnswerCardWarningAction",
+                "ask_family": "#/components/schemas/AskFamilyAction",
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
@@ -3077,6 +3229,7 @@
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "pay_card": "#/components/schemas/PayCardAction",
+                "pay_family_loan": "#/components/schemas/PayFamilyLoanAction",
                 "place_activity": "#/components/schemas/PlaceActivityAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
                 "remove_activity": "#/components/schemas/RemoveActivityAction",
@@ -3097,6 +3250,9 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AnswerCardWarningAction"
+              },
+              {
+                "$ref": "#/components/schemas/AskFamilyAction"
               },
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
@@ -3124,6 +3280,9 @@
               },
               {
                 "$ref": "#/components/schemas/PayCardAction"
+              },
+              {
+                "$ref": "#/components/schemas/PayFamilyLoanAction"
               },
               {
                 "$ref": "#/components/schemas/PlaceActivityAction"
@@ -4410,6 +4569,33 @@
           "amount"
         ],
         "title": "PayCardAction",
+        "type": "object"
+      },
+      "PayFamilyLoanAction": {
+        "description": "Pay `amount` kroner of the family loan back now.",
+        "properties": {
+          "type": {
+            "const": "pay_family_loan",
+            "title": "Type",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "type",
+          "amount"
+        ],
+        "title": "PayFamilyLoanAction",
         "type": "object"
       },
       "PaymentChoiceView": {

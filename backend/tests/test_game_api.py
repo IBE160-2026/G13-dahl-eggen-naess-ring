@@ -1154,6 +1154,7 @@ def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
             "amount_text": f"\u2212100{NBSP}kr",
             "locked": True,
             "missing_text": f"Mangler 60{NBSP}kr",
+            "action": None,
         },
         {
             "option": 1,
@@ -1162,6 +1163,7 @@ def test_a_stored_event_is_shown_with_the_facts_and_locked_options(
             "amount_text": f"0{NBSP}kr",
             "locked": False,
             "missing_text": None,
+            "action": None,
         },
     ]
     # No wellbeing effect of an option before the pick (FR-13, AD-13): the event part's
@@ -1776,6 +1778,32 @@ def _valid_answer_card_warning(client: TestClient, sql: SqlRunner) -> dict[str, 
     return plan_body(warned["playthrough_id"], action, 38)
 
 
+def _valid_ask_family(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.4: asking family in the API content's family event (E-090), stored as month
+    1's event."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    prepare_event(sql, gifted["playthrough_id"], "E-090")
+    return plan_body(gifted["playthrough_id"], {"type": "ask_family", "option": 1}, 1)
+
+
+def _valid_pay_family_loan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.4: 100 kr of a family loan of 1 000 kr (stored by hand) paid back from the
+    gift on the current account."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    owed = {"amount": 1000, "parts": {"system:family": 1000}}
+    loan = {"taken_month": 1, "amount": 1000, "instalments": [500, 500]}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(jsonb_set(state, '{ledger,family_loan}', "
+        "CAST(:owed AS jsonb)), '{credit,family_loan}', CAST(:loan AS jsonb)) "
+        "WHERE id = :id",
+        owed=json.dumps(owed),
+        loan=json.dumps(loan),
+        id=uuid.UUID(gifted["playthrough_id"]),
+    )
+    action = {"type": "pay_family_loan", "amount": 100}
+    return plan_body(gifted["playthrough_id"], action, 1)
+
+
 def _place(state: dict[str, Any], activity: str = "A-005", **extra: Any) -> dict[str, Any]:
     action = {"type": "place_activity", "activity": activity}
     action |= {"plan_version": state["plan_version"]} | extra
@@ -1826,6 +1854,8 @@ VALID_ACTIONS = {
     "pay_card": _valid_pay_card,
     "set_card_use": _valid_set_card_use,
     "answer_card_warning": _valid_answer_card_warning,
+    "ask_family": _valid_ask_family,
+    "pay_family_loan": _valid_pay_family_loan,
 }
 
 
