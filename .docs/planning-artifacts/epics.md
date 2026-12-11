@@ -2017,7 +2017,7 @@ A player can take a credit card and a consumer loan, borrow from family, gets th
 **Tier:** Core; the tip is Extension (FR-19); the cost in kroner stays
 
 **Slice:** `credit`
-**Extension points:** selection proposers (the card offer); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
+**Extension points:** the card offer (M-070) through `phone`'s offer proposer, which proposes every offer message of a due FR-18 row, so `credit` has no proposer of its own (changed in Story 7.1: the shared proposer already covers it); message actions (taking the card); month-step slot (card bill and debt interest); facts (reads `steady_monthly_wage`; provides `has_card`, `card_minimum_missed_months`); seeds (the «just before 18 with a steady wage» user); the card panel is `credit`'s component, composed into `/penger` by the route in `src/app/`
 
 As a player from 18,
 I want to get a credit card and decide how the bill is paid,

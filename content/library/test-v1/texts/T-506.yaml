@@ -1,0 +1,6 @@
+# Why an extra card payment is locked: nothing owed (EXPERIENCE «No amount possible»). (Story 7.1.) A draft the group may polish.
+id: T-506
+version: 1
+kind: credit
+key: locked.no_balance
+text: "Du skylder ingenting på kortet."

@@ -235,6 +235,27 @@ export interface components {
             amount_text: string;
         };
         /**
+         * AmountRangeView
+         * @description An amount control's range (UX-DR44): integers for the stepper or the field and
+         *     their formatted strings, with the hint and the out-of-range text.
+         */
+        AmountRangeView: {
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+            /** Step */
+            step: number;
+            /** Min Text */
+            min_text: string;
+            /** Max Text */
+            max_text: string;
+            /** Range Hint */
+            range_hint: string;
+            /** Range Error */
+            range_error: string;
+        };
+        /**
          * AvatarChoiceAction
          * @description Pick the preset look `look` (`look-1`..`look-6`).
          */
@@ -351,6 +372,87 @@ export interface components {
             next_month_name: string | null;
         };
         /**
+         * CardOfferView
+         * @description The card before it is taken: in the bank from 18, and under M-070 in its thread.
+         */
+        CardOfferView: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Tip */
+            tip: string | null;
+            /** Teaching */
+            teaching: string;
+            /** Limit */
+            limit: number;
+            /** Limit Label */
+            limit_label: string;
+            /** Limit Text */
+            limit_text: string;
+            /** Rate Label */
+            rate_label: string;
+            /** Rate Text */
+            rate_text: string;
+            /** Cost Label */
+            cost_label: string;
+            /** Cost Text */
+            cost_text: string;
+            /** Choices */
+            choices: components["schemas"]["PaymentChoiceView"][];
+            fixed: components["schemas"]["AmountRangeView"];
+            /** Action Label */
+            action_label: string;
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
+        /**
+         * CardRowView
+         * @description A key-value row of the card panel.
+         */
+        CardRowView: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * CardView
+         * @description The card panel (UX-DR24) once the card is taken.
+         */
+        CardView: {
+            /** Name */
+            name: string;
+            /** Sub */
+            sub: string;
+            /** Balance */
+            balance: number;
+            /** Balance Text */
+            balance_text: string;
+            /** Limit */
+            limit: number;
+            /** Rows */
+            rows: components["schemas"]["CardRowView"][];
+            /** Overdue */
+            overdue: number;
+            /** Overdue Text */
+            overdue_text: string;
+            /** Overdue Label */
+            overdue_label: string | null;
+            /** Overdue Locked Reason */
+            overdue_locked_reason: string | null;
+            /** Choices */
+            choices: components["schemas"]["PaymentChoiceView"][];
+            fixed: components["schemas"]["AmountRangeView"];
+            /** Fixed Amount */
+            fixed_amount: number | null;
+            /** Applies Text */
+            applies_text: string;
+            /** Payment Locked Reason */
+            payment_locked_reason: string | null;
+            extra: components["schemas"]["ExtraPaymentView"];
+        };
+        /**
          * ChangePasswordRequest
          * @description Both required. Strict: a JSON `null` or another type is `wrong_type`.
          */
@@ -413,6 +515,14 @@ export interface components {
             type: "continue";
             /** Plan Version */
             plan_version: number;
+        };
+        /**
+         * CreditPart
+         * @description The card: its offer before it is taken, the panel after; both None before 18.
+         */
+        CreditPart: {
+            offer?: components["schemas"]["CardOfferView"] | null;
+            card?: components["schemas"]["CardView"] | null;
         };
         /**
          * CurrentJobView
@@ -577,7 +687,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
+        ErrorCode: "not_found" | "method_not_allowed" | "invalid_input" | "internal_error" | "unavailable" | "not_logged_in" | "login_failed" | "email_in_use" | "rate_limited" | "game_changed" | "wrong_month" | "request_id_reused" | "already_chosen" | "wrong_step" | "invalid_option" | "cannot_continue" | "plan_changed" | "game_ended" | "amount_not_whole" | "amount_not_positive" | "amount_out_of_range" | "bsu_cap_used" | "bsu_closed" | "no_bsu" | "cost_not_running" | "cost_bound" | "job_held" | "no_job" | "card_held" | "no_steady_wage" | "no_card" | "amount_not_in_steps" | "reset_link_invalid" | "wrong_password" | "sign_up_closed" | "origin_refused";
         /** ErrorEnvelope */
         ErrorEnvelope: {
             code: components["schemas"]["ErrorCode"];
@@ -736,6 +846,15 @@ export interface components {
             earlier: components["schemas"]["ExplainNote"] | null;
         };
         /**
+         * ExtraPaymentView
+         * @description «Betal ekstra» (FR-26): its range, and why no amount is possible.
+         */
+        ExtraPaymentView: {
+            range: components["schemas"]["AmountRangeView"];
+            /** Locked Reason */
+            locked_reason: string | null;
+        };
+        /**
          * FactRow
          * @description One row of the recap's facts card (AD-21, Story 4.3): a slice's row in the
          *     `recap.facts` slot, in its order. The label on the left, the value on the right.
@@ -758,6 +877,30 @@ export interface components {
             /** Field */
             field: string;
             code: components["schemas"]["FieldCode"];
+        };
+        /**
+         * FixedPayment
+         * @description Pay a fixed amount each month, at least the minimum.
+         */
+        FixedPayment: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "fixed";
+            /** Amount */
+            amount: number;
+        };
+        /**
+         * FullPayment
+         * @description Pay the whole balance each month.
+         */
+        FullPayment: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "full";
         };
         /**
          * GameEnvelope
@@ -799,7 +942,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -1096,6 +1239,17 @@ export interface components {
             activity?: string | null;
         };
         /**
+         * MinimumPayment
+         * @description Pay the minimum each month.
+         */
+        MinimumPayment: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "minimum";
+        };
+        /**
          * MonthSummaryRow
          * @description One row of «Hva gikk pengene til?» (UX-DR29, Story 3.3): a slice's row in the
          *     `hub_summary` slot, in its order. A row with no amount is a line of text (the bills
@@ -1180,6 +1334,38 @@ export interface components {
             direction: "up" | "down" | "same";
             /** Text */
             text: string;
+        };
+        /**
+         * PayCardAction
+         * @description Pay `amount` kroner extra on the card now.
+         */
+        PayCardAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pay_card";
+            /** Amount */
+            amount: number;
+        };
+        /**
+         * PaymentChoiceView
+         * @description One of «Slik betaler du kortregningen»'s three option radio cards (UX-DR24).
+         */
+        PaymentChoiceView: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "full" | "minimum" | "fixed";
+            /** Title */
+            title: string;
+            /** Meaning */
+            meaning: string;
+            /** Figures */
+            figures: string | null;
+            /** Current */
+            current: boolean;
         };
         /**
          * PhonePart
@@ -1327,6 +1513,7 @@ export interface components {
             last_action_at: string | null;
             avatar: components["schemas"]["AvatarPart"] | null;
             bank: components["schemas"]["BankPart"] | null;
+            credit: components["schemas"]["CreditPart"] | null;
             event: components["schemas"]["EventPart"] | null;
             explain: components["schemas"]["ExplainPart"] | null;
             gift: components["schemas"]["GiftPart"] | null;
@@ -1496,6 +1683,19 @@ export interface components {
             marker: string;
         };
         /**
+         * SetCardPaymentAction
+         * @description Change how the card's bill is paid, from the next bill.
+         */
+        SetCardPaymentAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_card_payment";
+            /** Payment */
+            payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
+        };
+        /**
          * SetSpendingLevelAction
          * @description Spend at `level` from next month.
          */
@@ -1640,6 +1840,19 @@ export interface components {
             terms: string;
             /** Status Text */
             status_text: string;
+        };
+        /**
+         * TakeCardAction
+         * @description Take the credit card now, with how its bill is paid.
+         */
+        TakeCardAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_card";
+            /** Payment */
+            payment: components["schemas"]["FullPayment"] | components["schemas"]["MinimumPayment"] | components["schemas"]["FixedPayment"];
         };
         /**
          * TakeJobAction
@@ -2462,7 +2675,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2471,7 +2684,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2522,7 +2735,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit. */
+            /** @description `game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2531,7 +2744,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameErrorEnvelope"];
                 };
             };
-            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`. */
+            /** @description `invalid_input` (state null), `request_id_reused`, `invalid_option`, or a money action's amount: `amount_not_whole`, `amount_not_positive`, `amount_out_of_range`, `bsu_cap_used`, `amount_not_in_steps`. */
             422: {
                 headers: {
                     [name: string]: unknown;

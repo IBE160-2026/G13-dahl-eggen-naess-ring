@@ -1,0 +1,6 @@
+# Why an extra card payment is locked: no money in the current account or savings. (Story 7.1.) A draft the group may polish.
+id: T-507
+version: 1
+kind: credit
+key: locked.no_money
+text: "Du har ingen penger å betale med."

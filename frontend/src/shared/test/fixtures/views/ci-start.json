@@ -194,6 +194,10 @@
     "next_month_name": "Februar",
     "year": 2026
   },
+  "credit": {
+    "card": null,
+    "offer": null
+  },
   "event": null,
   "explain": {
     "entries": [

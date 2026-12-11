@@ -241,10 +241,10 @@ def test_repo_content_passes_the_content_check() -> None:
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
     # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
     # and full-time jobs' (M-020, M-021, with their items), Story 6.4 the summer job's
-    # (M-022), Story 8.2 the moped licence's (M-080): 5 of 8 rows have one. test-v1 has
-    # none (its seeds stay).
+    # (M-022), Story 7.1 the card's (M-070) and Story 8.2 the moped licence's (M-080):
+    # 6 of 8 rows have one. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.minimum, offers.blocking) == (5, 8, False)
+    assert (offers.actual, offers.minimum, offers.blocking) == (6, 8, False)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
     # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
     # it may be pushed to (no note), and the notes report the LK20 aims without failing.
@@ -668,12 +668,22 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     content = load_content(CONTENT_ROOT, EFFECTS)
     v1, test_v1 = content.libraries["v1"], content.libraries["test-v1"]
     assert sorted(v1.options) == [
+        "credit_card",
         "experience",
         "full_time_job",
         "moped_licence",
         "part_time_job",
         "summer_job",
     ]
+    # Story 7.1: the card, one per playthrough and held by `has_card`; its offer M-070 from
+    # the bank, blocked once a card is held.
+    card = v1.option("credit_card")
+    assert (card.rule, card.held_flag) == ("one_card", "has_card")
+    card_offer = v1.message("M-070")
+    assert (card_offer.kind, card_offer.sender) == ("offer", "bank")
+    assert card_offer.arrival == OfferArrival(
+        type="offer", option="credit_card", blocks_flags=["has_card"]
+    )
     licence = v1.option("moped_licence")
     assert (licence.rule, licence.held_flag, licence.name) == (
         "once",

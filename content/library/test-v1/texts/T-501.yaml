@@ -1,0 +1,6 @@
+# «Slik betaler du kortregningen»: a fixed amount. (Story 7.1.) A draft the group may polish.
+id: T-501
+version: 1
+kind: credit
+key: mode.fixed
+text: "Fast beløp"

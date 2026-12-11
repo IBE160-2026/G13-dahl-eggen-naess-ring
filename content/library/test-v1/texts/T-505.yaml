@@ -1,0 +1,6 @@
+# Why the card can't be taken: no steady wage (rule 6, rule 8, FR-26). (Story 7.1.) A draft the group may polish.
+id: T-505
+version: 1
+kind: credit
+key: locked.no_steady_wage
+text: "Du trenger fast lønn de siste tre månedene for å få kredittkort."

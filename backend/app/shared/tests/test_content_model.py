@@ -348,6 +348,17 @@ def test_valid_figures_load() -> None:
         ({"weekly_hours_limit": 169}, "weekly hour limits"),
         ({"evening_free_time_divisor": 0}, "evening_free_time_divisor must be 1 or more"),
         ({"evenings_max": 0}, "evenings_max must be 1 or more"),
+        # Story 7.1: the card's figures (FR-26, rule 5).
+        ({"card_limit": 4999}, "card_limit must be 5000-10000"),
+        ({"card_limit": 10001}, "card_limit must be 5000-10000"),
+        ({"card_interest_rate": "1"}, "card_interest_rate must be a share"),
+        ({"card_minimum_rate": "-0.01"}, "card_minimum_rate must be a share"),
+        ({"card_minimum_floor": 0}, "card_minimum_floor must be 1 or more"),
+        ({"card_minimum_floor": 10001}, "not above card_limit"),
+        ({"card_minimum_rate": "0.018"}, "above a month's card interest"),
+        ({"card_fixed_step": 0}, "card_fixed_step must be 100"),
+        ({"card_fixed_step": 50}, "card_fixed_step must be 100"),
+        ({"card_limit": 7550}, "whole number of card_fixed_step"),
     ],
 )
 def test_figure_refusals(values: dict[str, Any], message: str) -> None:

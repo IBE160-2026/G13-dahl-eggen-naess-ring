@@ -1,0 +1,6 @@
+# A payment choice applies from the next bill (FR-26). (Story 7.1.) A draft the group may polish.
+id: T-504
+version: 1
+kind: credit
+key: applies
+text: "Gjelder fra neste regning."

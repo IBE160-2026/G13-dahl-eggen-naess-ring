@@ -230,6 +230,56 @@
     "next_month_name": null,
     "year": 2030
   },
+  "credit": {
+    "card": null,
+    "offer": {
+      "action_label": "Kredittkort",
+      "choices": [
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler alt du skylder hver måned. Har du nok penger til det, blir det ingen renter.",
+          "mode": "full",
+          "title": "Hele regningen"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler bare det minste banken krever. Da får du renter på alt du skylder.",
+          "mode": "minimum",
+          "title": "Det minste"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler det samme hver måned, men aldri mindre enn det minste.",
+          "mode": "fixed",
+          "title": "Fast beløp"
+        }
+      ],
+      "cost_label": "Bruker du hele grensen og bare betaler det minste hver måned",
+      "cost_text": "51 måneder, 15 508 kr i alt, 5 508 kr i renter",
+      "description": null,
+      "fixed": {
+        "max": 10000,
+        "max_text": "10 000 kr",
+        "min": 100,
+        "min_text": "100 kr",
+        "range_error": "Velg et beløp fra 100 kr til 10 000 kr, i hele hundrelapper.",
+        "range_hint": "Fra 100 kr til 10 000 kr, i hele hundrelapper",
+        "step": 100
+      },
+      "limit": 10000,
+      "limit_label": "Grense",
+      "limit_text": "10 000 kr",
+      "locked_reason": "Du trenger fast lønn de siste tre månedene for å få kredittkort.",
+      "name": "Kredittkort",
+      "rate_label": "Rente per år",
+      "rate_text": "22,6 %",
+      "teaching": "Et kredittkort er et lån. Betaler du hele regningen hver måned, koster det ingenting. Betaler du mindre, får du renter på alt du skylder.",
+      "tip": null
+    }
+  },
   "event": null,
   "explain": {
     "entries": [
@@ -410,6 +460,7 @@
   "nickname": "Mak",
   "no_effect_actions": [
     "quit_job",
+    "set_card_payment",
     "set_spending_level",
     "stop_cost",
     "take_job"

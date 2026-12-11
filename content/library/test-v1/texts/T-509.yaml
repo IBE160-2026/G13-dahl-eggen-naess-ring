@@ -1,0 +1,7 @@
+# «Hvorfor?» (surface 14): the rule behind card interest (system cause `card_interest`, rule 5). No amount: the entry shows it. (Story 7.1.) A draft the group may polish.
+id: T-509
+version: 1
+kind: explain
+key: system.card_interest
+placeholders: []
+text: "Når du ikke betaler hele kortregningen, legger banken renter til det du skylder. Hver måned er renten en tolvdel av årsrenten."

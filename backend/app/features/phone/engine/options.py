@@ -45,6 +45,10 @@ Story 6.3: the jobs (`WORK_OPTIONS`, with Story 6.4's summer job) are taken with
 the offer's thread the name, description and tip, and their `held_flag` (`has_job`,
 `has_full_time_job`, `has_summer_job`) makes one held read as `taken` with the item's own
 `held` line («Du har en jobb.») instead of «Kjøpt.».
+
+Story 7.1: the credit card is taken the same way, with `credit`'s `take_card` (it picks how
+the bill is paid), so it is in `OWN_ACTION_OPTIONS` with the jobs: `take_option` refuses it
+and the bank's list leaves it out (the card panel offers it).
 """
 
 from collections.abc import Mapping
@@ -83,6 +87,9 @@ from app.shared.engine.view import TEASER_AGE
 
 PHONE_TEXTS = "phone"
 EXPERIENCE: UnlockOption = "experience"
+# The options another slice's own action takes (Stories 6.3, 6.4 and 7.1): never
+# `take_option`, and never in the bank's list.
+OWN_ACTION_OPTIONS: frozenset[str] = frozenset({*WORK_OPTIONS, "credit_card"})
 # The options bought after debt (rule 13): goal 3's experience is refused while
 # `goals.available_money` (current account plus savings, less debt) is below its price.
 AFTER_DEBT_OPTIONS: frozenset[str] = frozenset({EXPERIENCE})
@@ -254,7 +261,7 @@ def listed_options(
     shown = []
     for row in unlock_rows(config, _goal(facts)):
         item = library.options.get(row.option)
-        if item is None or item.id in WORK_OPTIONS:
+        if item is None or item.id in OWN_ACTION_OPTIONS:
             continue
         view = option_view(state, library, config, facts, item, month)
         if view is not None and view.status not in ("taken", "expired"):
@@ -266,8 +273,9 @@ def apply_take_option[S: BaseModel](state: S, action: TakeOptionAction, ctx: Ker
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     item = ctx.content.options.get(action.option)
-    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), never here.
-    if item is None or item.id in WORK_OPTIONS:
+    # A job, and the summer job, is taken with `take_job` (Stories 6.3, 6.4), and the card
+    # with `take_card` (Story 7.1), never here.
+    if item is None or item.id in OWN_ACTION_OPTIONS:
         raise ActionRefused("invalid_option")
     month = section(state, GameCore).current_month
     require_open(ctx.config, item.id, month, _goal(ctx.facts))

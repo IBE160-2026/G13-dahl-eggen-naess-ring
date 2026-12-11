@@ -190,6 +190,119 @@
         "title": "BsuRecord",
         "type": "object"
       },
+      "Card": {
+        "description": "The card taken (FR-26, rule 5): the month it was taken in, its limit in kroner, how\nits bill is paid (a change applies from the next bill: the open month's has run), the\noverdue amount (the minimums not paid, still owed first), how many bills in a row\nmissed their minimum, and the choice record taking it made (`choice:<seq>`, FR-48).",
+        "properties": {
+          "choice_seq": {
+            "title": "Choice Seq",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "missed_months": {
+            "default": 0,
+            "title": "Missed Months",
+            "type": "integer"
+          },
+          "overdue": {
+            "default": 0,
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "payment": {
+            "$ref": "#/$defs/CardPayment"
+          },
+          "taken_month": {
+            "title": "Taken Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken_month",
+          "limit",
+          "payment",
+          "choice_seq"
+        ],
+        "title": "Card",
+        "type": "object"
+      },
+      "CardBill": {
+        "description": "What the debt step did when `month` opened (rule 5): the balance it found, the\ninterest it charged first (0 when the whole balance was paid), the month's minimum,\nwhat the payment choice asked for (`due`, the overdue amount included), what the\naccounts paid, and whether this month's minimum was missed.",
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "integer"
+          },
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "boolean"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "balance",
+          "interest",
+          "minimum",
+          "due",
+          "paid",
+          "missed"
+        ],
+        "title": "CardBill",
+        "type": "object"
+      },
+      "CardPayment": {
+        "description": "The payment choice: its mode, and the fixed amount in kroner for `fixed` (None for\nthe other two).",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Amount"
+          },
+          "mode": {
+            "enum": [
+              "full",
+              "minimum",
+              "fixed"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "CardPayment",
+        "type": "object"
+      },
       "ChoiceRecord": {
         "properties": {
           "activity_kind": {
@@ -298,6 +411,32 @@
           "month"
         ],
         "title": "ClosedMonth",
+        "type": "object"
+      },
+      "CreditSection": {
+        "description": "The card (None until it is taken) and its bills, oldest first. Every field has a\ndefault, so a document from before Story 7.1 loads with no upgrade step (AD-21).",
+        "properties": {
+          "bills": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/CardBill"
+            },
+            "title": "Bills",
+            "type": "array"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Card"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "CreditSection",
         "type": "object"
       },
       "DrawStore": {
@@ -767,6 +906,10 @@
                 "type": "string"
               },
               {
+                "const": "card",
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -780,6 +923,10 @@
                   "savings",
                   "bsu"
                 ],
+                "type": "string"
+              },
+              {
+                "const": "card",
                 "type": "string"
               },
               {
@@ -804,6 +951,13 @@
         "description": "The kernel section `ledger`.",
         "properties": {
           "bsu": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
+          },
+          "card": {
             "$ref": "#/$defs/Balance",
             "default": {
               "amount": 0,
@@ -1952,6 +2106,9 @@
       },
       "core": {
         "$ref": "#/$defs/GameCore"
+      },
+      "credit": {
+        "$ref": "#/$defs/CreditSection"
       },
       "draws": {
         "$ref": "#/$defs/DrawStore"

@@ -97,8 +97,8 @@ development_status:
   6-7-take-one-off-shifts: backlog
   epic-6-retrospective: optional
 
-  epic-7: backlog
-  7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: backlog
+  epic-7: in-progress
+  7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: review
   7-2-use-the-card-for-purchases: backlog
   7-3-take-a-consumer-loan: backlog
   7-4-ask-my-family-for-help: backlog
