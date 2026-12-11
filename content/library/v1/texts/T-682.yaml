@@ -1,0 +1,8 @@
+# The bank's «Hva kommer neste måned» (Story 9.4, FR-57, UX-DR23): the line when next month has no known cost.
+# A draft the group may polish.
+id: T-682
+version: 1
+kind: explain
+key: upcoming.empty
+placeholders: []
+text: "Ingen kjente kostnader neste måned."

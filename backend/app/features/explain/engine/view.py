@@ -51,6 +51,10 @@ record that exists, so with no opener record there is none (F10).
 «Forenklet» (FR-40, UX-DR28, Story 9.3) is `disclosures`: every disclosure whose mechanism
 is on screen now, with its screen and whether the account has seen it (`seen_disclosure_ids`,
 from the kernel's `seen_disclosures` table). The trigger table is `engine/disclosures.py`.
+
+«Hva kommer neste måned» (FR-57, UX-DR23, Story 9.4) is `upcoming`: next month's known
+costs from the kernel's upcoming-cost providers (`ViewContext.upcoming_costs`), built in
+`engine/upcoming.py`.
 `explain` imports only itself and `app.shared`.
 """
 
@@ -59,6 +63,7 @@ from collections.abc import Mapping, Sequence
 from pydantic import BaseModel, model_validator
 
 from app.features.explain.engine.disclosures import ExplainDisclosure, build_disclosures
+from app.features.explain.engine.upcoming import ExplainUpcoming, build_upcoming
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
     MOPED_OPTION,
@@ -147,8 +152,8 @@ class ExplainEvent(BaseModel):
 
 
 class ExplainPart(BaseModel):
-    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), and
-    the disclosures on screen now (Story 9.3)."""
+    """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the
+    disclosures on screen now (Story 9.3) and next month's known costs (Story 9.4)."""
 
     # One per entry in the view's `results`, in the same order.
     results: list[ExplainResult]
@@ -160,6 +165,8 @@ class ExplainPart(BaseModel):
     # Every active «Forenklet» disclosure, in the trigger table's order (Story 9.3); the
     # frontend shows a screen's first unseen one as its note.
     disclosures: list[ExplainDisclosure]
+    # The bank's «Hva kommer neste måned» (Story 9.4).
+    upcoming: ExplainUpcoming
 
 
 def top_shares(shares: Mapping[str, int], n: int = TOP_SHARES) -> tuple[list[tuple[str, int]], int]:
@@ -393,4 +400,5 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
         ],
         event=explain_event(vctx, texts),
         disclosures=build_disclosures(vctx),
+        upcoming=build_upcoming(vctx, library, state),
     )

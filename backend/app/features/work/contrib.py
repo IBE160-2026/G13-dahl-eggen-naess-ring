@@ -35,6 +35,10 @@ month step `one_off_shifts` (30 in the `income` slot, after `employer_offers`), 
 the month's shifts. The income step pays them the month after. No new fact or proposer:
 the shifts are the `work` slice's own draw (AD-6), so fact orders 73-79 and message
 proposer orders 33-39 stay free.
+
+Story 9.4 adds next month's tax as an upcoming cost (order 10, before `money`'s bills at 20):
+`work`'s own income and tax steps for M + 1 run on a copy, so the listed tax is the tax
+charged.
 """
 
 from app.features.work.engine.facts import (
@@ -91,6 +95,7 @@ from app.features.work.engine.shifts import (
     apply_place_shift,
 )
 from app.features.work.engine.tax import apply_tax
+from app.features.work.engine.upcoming import upcoming_tax
 from app.features.work.engine.view import (
     JobPart,
     build_job,
@@ -131,6 +136,8 @@ HOURS_ANSWER_PROPOSER_ORDER = 31
 EXTRA_SHIFTS_PROPOSER_ORDER = 32
 # Story 6.7: one-off shifts.
 ONE_OFF_SHIFTS_ORDER = 30
+# Story 9.4: next month's tax, first of the upcoming costs.
+UPCOMING_TAX_ORDER = 10
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -178,3 +185,4 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(HUB_SUMMARY, EVENINGS_ROW_ORDER, build_evenings_row)
     builder.add_row(YEAR_END_MONEY, TAX_YEAR_ROW_ORDER, build_tax_year_row)
     builder.add_row(RECAP_FACTS, PLAN_ROW_ORDER, build_plan_row)
+    builder.add_upcoming_costs(UPCOMING_TAX_ORDER, upcoming_tax)
