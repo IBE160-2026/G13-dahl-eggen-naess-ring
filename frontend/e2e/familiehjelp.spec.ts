@@ -96,7 +96,7 @@ async function current(page: Page): Promise<Shown> {
 /** Through the gift, E-004 stored with mum's answer `roll`, on the event gate. */
 async function toTheEvent(page: Page, roll: number): Promise<void> {
   const email = await throughTheGift(page);
-  prepareEvent(email, "E-004");
+  prepareEvent(email, "E-004", 2); // E-004 is version 2 since Story 8.6 (#445)
   prepareFamilyAnswer(email, roll);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeFocused();

@@ -256,6 +256,15 @@ hourly_wage_rates:
   seen: 2026-12-10
   status: sourced
 
+# Story 8.6: one evening as a babysitter for a neighbour (E-206), paid once in cash; no
+# job, so not a wage the tax or the job view reads.
+pay_babysitting_evening:
+  value: 300
+  rule_set_row: "None: amount cited for event E-206, not yet a row in the Rule Set table"
+  source: "dnb.no «Hva skal en barnevakt koste?» and finn.no babysitting ads by teenagers (read 2026-12-11): about NOK 100-130 an hour under 18, YS suggests about NOK 149; an evening of about 2.5 hours at NOK 120, NOK 300"
+  seen: 2026-12-11
+  status: partly_sourced
+
 weekly_hours_limit_school:
   value: 12
   rule_set_row: Working-hour limits
@@ -646,6 +655,28 @@ price_shopping_trip:
   source: "Activity catalogue v1, a-shopping: SIFO referansebudsjett 2026, clothes and shoes NOK 1,010-1,030 a month for ages 14-17; half a month's clothes budget"
   seen: 2026-11-12
   status: sourced
+
+# Story 8.6: the year-1 events' prices (E-204/E-205, E-207, E-208).
+price_used_console_bid:
+  value: 1000
+  rule_set_row: "None: price cited for event E-205, not yet a row in the Rule Set table"
+  source: "finn.no, used consoles of the previous generation for sale (read 2026-12-11): most asks NOK 500-1,200 by condition, NOK 950-1,200 for one «som ny» with a controller; a bid for one with a controller and games rounded to NOK 1,000"
+  seen: 2026-12-11
+  status: partly_sourced
+
+price_dugnad_buyout:
+  value: 500
+  rule_set_row: "None: price cited for event E-207, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead (#249 left the price policy open): what a class asks each student who pays instead of selling for the class trip's dugnad"
+  seen: 2026-12-11
+  status: assumption
+
+price_game_currency:
+  value: 100
+  rule_set_row: "None: price cited for event E-208, not yet a row in the Rule Set table"
+  source: "The smallest in-game currency packs of the big free-to-play games cost about NOK 80-120 in the Norwegian stores (seen 2026-12-11); rounded to NOK 100"
+  seen: 2026-12-11
+  status: partly_sourced
 
 # The basic activities' prices (Story 6.1, activity catalogue v1, #57). The gym's
 # «Treningssenter, én måned» is price_gym_month above.

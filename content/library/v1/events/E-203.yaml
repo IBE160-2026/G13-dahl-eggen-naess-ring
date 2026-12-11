@@ -1,0 +1,49 @@
+# Story 8.6 (draft, NFR-8): the free trial pair's follow-up. Every option clears
+# `free_trial_running`; keeping it starts the monthly cost. E-202 can make it due in
+# months 6-13; its age runs to 16y11m (month 24), which leaves room for a push-out.
+id: E-203
+version: 1
+type: regular
+title: Prøvemåneden er over
+text: >-
+  Strømmetjenesten sender en melding: prøvemåneden er over, og abonnementet fortsetter
+  til full pris fra neste måned hvis du ikke sier det opp.
+mechanisms: [fixed_costs]
+age: {from: 15y3m, to: 16y11m}
+requires_flags: [free_trial_running]
+boomerang:
+  pair: free_trial
+  role: follow_up
+teaching_point: Sett en påminnelse når du starter noe gratis, så bestemmer du selv om det skal koste.
+lk20: [MAT01-06]
+source:
+  - param: price_video_streaming
+options:
+  - text: Beholde abonnementet
+    effects:
+      - {kind: monthly_cost, amount: 119, card_payable: true}
+      - kind: flag_clear
+        flag: free_trial_running
+        text: Prøvemåneden er over, og du betaler hver måned.
+    stress: -1
+    social: 3
+    result: Du beholdt abonnementet.
+    marker: Eget abo
+  - text: Si opp abonnementet
+    effects:
+      - kind: flag_clear
+        flag: free_trial_running
+        text: Du sa opp før det kostet noe.
+    stress: 0
+    social: -1
+    result: Du sa opp abonnementet.
+    marker: Sagt opp
+  - text: Si opp og heller se serier hjemme hos Amir
+    effects:
+      - kind: flag_clear
+        flag: free_trial_running
+        text: Du sa opp og ser serier hos Amir.
+    stress: 1
+    social: 2
+    result: Du sa opp og ser serier hos Amir.
+    marker: Hos Amir
