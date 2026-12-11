@@ -1,5 +1,7 @@
 # Story 8.6 (draft, NFR-8): the phone pair's opener. Living with the crack sets
-# `phone_cracked`, which the room shows and E-201 follows up 3-9 months later.
+# `phone_cracked`, which the room shows and E-201 follows up 3-9 months later. Blocked
+# while the phone is already cracked (E-004), like E-004, so a repair here never leaves the
+# room's crack in place; the follow-up E-201 requires the flag and blocks nothing.
 id: E-200
 version: 1
 type: regular
@@ -9,6 +11,7 @@ text: >-
   fått en lang sprekk, men alt virker.
 mechanisms: [unexpected_expenses]
 age: {from: 15y0m, to: 15y11m}
+blocks_flags: [phone_cracked]
 boomerang:
   pair: cracked_phone
   role: opener

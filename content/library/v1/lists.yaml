@@ -32,6 +32,10 @@ flags:
   # E-241), saving up for a new phone (E-242, until E-243).
   - {name: paid_unknown_seller, derived: false}
   - {name: saving_for_phone, derived: false}
+  # Story 8.9: the year-4 pairs' content flags (E-322/E-323, E-330/E-331, E-332/E-333).
+  - {name: pay_later_clothes, derived: false}
+  - {name: selling_speaker, derived: false}
+  - {name: cabin_trip_planned, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

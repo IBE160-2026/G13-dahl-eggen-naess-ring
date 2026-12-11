@@ -2433,9 +2433,11 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 
 *Content.* Nine draft events for age 15, E-200–E-208: six regular events that need no flags (three of them boomerang openers: the cracked phone, the free trial and the old console) and their three follow-ups. Each has at least two options with no cost and a wellbeing effect on every option. E-200 and E-201 set `phone_cracked` and `phone_used`, so the room's phone now changes; the other pairs use `free_trial_running` and `console_for_sale` (`lists.yaml`, `# Story 8.6`). New figures: `price_used_console_bid` (1 000), `price_dugnad_buyout` (500, an assumption for the content lead), `price_game_currency` (100) and `pay_babysitting_evening` (300), in config v1 and, because every `ConfigFigures` field is required, in config test-v1 too (library test-v1 is untouched). The content check counts 13 events at age 15 and 4 boomerang pairs. Year 1 already has 12 invitations (minimum 6), so none were added. The two-free-options criterion is met as a library property: 12 of the 19 regular events before 18 have two options with no cost (E-001–E-010: 3 of 10; E-200–E-208: 9 of 9). The content check's 36 % is a report over the events one NOK 0 run happens to meet, never a gate. No tips were written (FR-19, Extension), so the criterion on tips holds trivially.
 
+*E-004 (after /code-review of PR #448, #445).* E-004 (version 2) and E-200 are blocked while `phone_cracked` is set, and E-004's «Leve med sprekkene» sets it, so the room shows the crack and no phone event charges a repair for a crack the room keeps.
+
 *Engine change.* Each result entry stores the flags from before its choice (`flags_before`, STATE_SCHEMA 3; the upgrade from 2 sets it to `null`, and `credit`'s family help records none). The room shows a layer as changed only when one of the result's own effects names its flags and its state before differs from its state after (the next recorded entry's `flags_before`, else the flags now); an entry with no `flags_before` behaves as before. The `state_schema` step makes this deploy forward-only: the spine allows a rollback only for a deploy with no `state_schema` step. The seeded runs' event policies skip an option answered by its own action (E-004's family help), which had stopped 6 of the 36 runs.
 
-*Open points.* E-004 still sets no phone flag (another story's event). No crisis events yet (Story 8.10, after Story 7.7). The NOK 0 run's free-option report rises only as later stories add events with two free options at 16-17 (Stories 8.7 and 8.8).
+*Open points.* No crisis events yet (Story 8.10, after Story 7.7). The NOK 0 run's free-option report rises only as later stories add events with two free options at 16-17 (Stories 8.7 and 8.8).
 
 ### Story 8.7: Play the events of year 2 (age 16)
 
@@ -2515,6 +2517,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **Then** the tip is general, pre-written, ignorable, has no game effect and is never personal advice (FR-19)
 **And** all text is plain Norwegian a 15-year-old understands, options read as actions, nothing scolds, and there is no tobacco or alcohol (NFR-8); each event is approved by PR review
 
+**As built (2026-12-11, spec 8.9):** 16 regular events E-320-E-335 and three info messages M-260-M-262, drafts for the group's approval. Of the 16: 8 are flag-free, cover the year and aren't follow-ups (E-322, E-324, E-328, E-329, E-330, E-332, E-334, E-335; three of them open a boomerang pair, `pay_later`, `selling_speaker` and `cabin_trip`, from the option the seeded reference runs take); 3 are those pairs' follow-ups (E-323, E-331, E-333), each with a free way out; 4 need `has_job`, `has_card` or `owns_moped` (E-320, E-321, E-325, E-327; E-321 is the first event to give Story 6.6's extra shifts); and E-326 (the russedress) is 18y8m-19y3m, ordered in Vg3 before russetiden in the spring of year 5 (Rule Set worked example 7). E-334 is blocked by `has_car_licence`. With them every mechanism has an event from 18, and the LK20 report covers all four codes (MAT05-04 for the card and loan events). New prices are dated citations in the events' `source`, not config figures (a figure needs `ConfigFigures`, shared code). No crisis events (Story 7.7 wasn't merged; they are 8.10's), no new invitation activities (15 of at most 20 already, 15 invitations at 18) and no new unexpected expenses (a new figure each).
+
 ### Story 8.10: Play the events of year 5 (age 19)
 
 **Tier:** Core; events beyond the minimum of 40 can be cut, invitations can be cut to their minimum, and tips are Extension (FR-19)
@@ -2524,6 +2528,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 As a player aged 19,
 I want varied events written for my age,
 So that this year of my life feels different (FR-17, FR-19, NFR-8).
+
+**Note (Story 8.9, 2026-12-11):** Story 7.7 wasn't merged when 8.9 was built, so 8.9 wrote no crisis events. This story writes the crisis events for years 4 and 5: at least one per rule 8 trigger at each age it can occur, each with an option to ask family and one to ignore the crisis (PRD addendum «Crisis event schema»).
 
 **Acceptance Criteria:**
 

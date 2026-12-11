@@ -79,6 +79,8 @@ Cites: FR-17, FR-19, FR-34 (room), FR-58 (content check); NFR-2, NFR-4, NFR-8; A
 
 ## Spec Change Log
 
+- 2026-12-11, after /code-review of PR #448 (high): the Never line's «other stories' events (E-004 included)» is overridden by the main session's decision: E-004 is v1 baseline content from Epic 2, which the story's Note points at, not an event of the parallel package. Amended: choice 1 (Design Notes); E-004 and E-200 block `phone_cracked`, E-004's «Leve med sprekkene» sets it. Avoids: a 2 500 kr repair that leaves the room cracked, and E-201 following a repaired crack. KEEP: the rule still holds for every other story's event; no follow-up blocks its opener's flag.
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass
@@ -115,6 +117,11 @@ Cites: FR-17, FR-19, FR-34 (room), FR-58 (content check); NFR-2, NFR-4, NFR-8; A
     - `[low]` `[patch]` The skip branch of `flags_after` is never exercised — same as the blind-hunter test row.
     - `[false]` `[reject]` The spec's AC (NOK 0 share ≥ half) reads as met when it isn't — its fix is an edit of this spec; the story criterion itself is met (12 of 19) and the 36 % is recorded below.
 
+### 2026-12-11 — /code-review of PR #448
+- verdicts: 1 finding — high 1
+- findings:
+  - `[high]` `[patch]` E-004 (age 15-19, no blocks) can be drawn after E-200 set `phone_cracked`; its repair costs 2 500 kr but clears no flag, so the room stays cracked, and E-201 later follows a crack just repaired — fixed: E-004 version 2 with `blocks_flags: [phone_cracked]` and `flag_set phone_cracked` on «Leve med sprekkene»; E-200 also blocks `phone_cracked`. Resolves the deferred E-004 item and #445. Content check unchanged (age 15: 13 events, 4 pairs, 0 errors); targeted tests green.
+
 ## Design Notes
 
 Events (all `type: regular`, drafts; age 15y0m-15y11m unless noted):
@@ -129,7 +136,7 @@ Events (all `type: regular`, drafts; age 15y0m-15y11m unless noted):
 - E-208 «Skins i spillet» (`everyday_spending`; SAF01-05): buy the smallest currency pack (−`price_game_currency`), play with what you have, earn free currency.
 
 Choices made unattended (and why):
-1. E-004 keeps setting no flag (the rule: don't change other stories' events); E-200/E-201 set the phone flags instead. Fixing E-004 is an open point.
+1. E-200/E-201 set the phone flags. E-004 was first left alone (the rule: don't change other stories' events), but /code-review of PR #448 showed it could be drawn after E-200 cracked the phone and charge a repair that left the room cracked (and E-201 then followed a repaired crack). The main session decided E-004 is Epic 2 baseline content the story's own Note points at, so it is fixed here (#445): E-004 (version 2) gets `blocks_flags: [phone_cracked]` and «Leve med sprekkene» sets `phone_cracked`; E-200 also blocks `phone_cracked`, so neither phone event charges a repair for a crack the room keeps. E-201 requires the flag and blocks nothing, so no follow-up is blocked by its opener's flag.
 2. The STATE_SCHEMA bump is kept although a defaulted field needs none (`test_kernel.py`): the story and its note ask for it, and `null` documents "not recorded" explicitly. No branch on origin has schema 3 (checked 2026-12-11).
 3. «After» for a result is the next recorded entry's `flags_before`, else the current flags; a layer counts only if one of the result's own effects names its flags AND its state differs — so a moped bought between results (no result) is never credited to an event.
 4. No new invitations: year 1 has 12 (min 6). No texts or messages: nothing needs them.

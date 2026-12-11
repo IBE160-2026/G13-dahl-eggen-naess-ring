@@ -1,0 +1,36 @@
+# Year 4 (age 18), Story 8.9: the opener of the pair `cabin_trip` (E-333 follows).
+# A draft the group may polish (NFR-8).
+id: E-332
+version: 1
+type: regular
+title: Hyttetur med Emma
+text: >-
+  Emma foreslår at dere drar på hyttetur i fjellet sammen om noen måneder. Da har dere
+  tid til å sette av penger til turen.
+mechanisms: [saving_and_bsu]
+age: {from: 18y0m, to: 18y11m}
+sender:
+  id: emma
+  text: Hyttetur i fjellet om noen måneder? Da rekker vi å sette av penger!
+boomerang:
+  pair: cabin_trip
+  role: opener
+  delay: {min: 4, max: 8}
+teaching_point: Når du vet om en utgift i god tid, kan du sette av penger til den.
+lk20: [SAF01-05]
+options:
+  - text: Si ja til hytteturen
+    effects:
+      - kind: flag_set
+        flag: cabin_trip_planned
+        text: Du og Emma skal på hyttetur.
+    stress: 0
+    social: 3
+    result: Du sa ja til hytteturen.
+    marker: Hyttetur snart
+    tip: Sett av litt hver måned, så er pengene der når turen kommer.
+  - text: Si nei og heller bruke pengene på noe annet
+    stress: 0
+    social: -1
+    result: Du sa nei til hytteturen.
+    marker: Sa nei
