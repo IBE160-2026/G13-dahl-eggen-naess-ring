@@ -1,0 +1,7 @@
+# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8).
+id: M-261
+version: 1
+kind: info
+sender: ida
+text: "Jeg fikk endelig skattekortet mitt. Har du sjekket ditt?"
+arrival: {type: drawn, age: {from: 18y0m, to: 18y11m}, requires_flags: [has_job], once: true}

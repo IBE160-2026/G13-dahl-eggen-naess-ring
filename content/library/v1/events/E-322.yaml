@@ -1,0 +1,42 @@
+# Year 4 (age 18), Story 8.9: the opener of the pair `pay_later` (E-323 follows).
+# A draft the group may polish (NFR-8).
+id: E-322
+version: 1
+type: regular
+title: Kjøp nå, betal senere
+text: >-
+  Du har fylt handlekurven med klær i en nettbutikk. I kassen kan du velge «betal
+  senere» og slippe å betale nå.
+mechanisms: [consumer_loans, everyday_spending]
+age: {from: 18y0m, to: 18y11m}
+boomerang:
+  pair: pay_later
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: «Betal senere» er et lite lån. Du må fortsatt betale, bare senere.
+lk20: [MAT05-04]
+source:
+  - param: price_shopping_trip
+options:
+  - text: Betale klærne med en gang
+    effects:
+      - {kind: money, amount: -510, card_payable: true}
+    stress: 0
+    social: 3
+    result: Du betalte klærne med en gang.
+    marker: Nye klær
+  - text: Velge «betal senere»
+    effects:
+      - kind: flag_set
+        flag: pay_later_clothes
+        text: Du skylder nettbutikken for klærne.
+    stress: -1
+    social: 3
+    result: Du betaler klærne senere.
+    marker: Betal senere
+    tip: Sjekk hvor lang fristen er, og hva det koster å betale for sent.
+  - text: La klærne ligge i handlekurven
+    stress: 1
+    social: -1
+    result: Du lot klærne ligge.
+    marker: Venter

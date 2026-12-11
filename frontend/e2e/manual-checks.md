@@ -79,9 +79,10 @@ through the API reaches a rule 8 trigger in reasonable time (every money action 
 wage). Story 7.7 adds the seeded user «in debt with a crisis due», which an e2e spec can use.
 Vitest covers the band, the sheet and the focus move; the backend covers the cadence on the
 real kernel (`backend/tests/test_crisis_check.py`). By hand, on a local stack with the test
-players: `siste-maned@lifemode.test` is in month 60 with the current account below 0 at the
+players: `ci-siste@lifemode.test` is in month 60 with the current account below 0 at the
 end of month 59 too, so the bank and Hjem show «Spillet slutter med gjeld hvis du fortsetter
-nå», and «Se hvordan det gikk» opens the confirm sheet.
+nå», and «Se hvordan det gikk» opens the confirm sheet. (2026-12-11, D5 in the Epic 4
+retro: `siste-maned` now plays carefully and ends above 0, so it shows no crisis.)
 
 | Check                                                                                | Device / tool | Result | Date | By  |
 | ------------------------------------------------------------------------------------ | ------------- | ------ | ---- | --- |

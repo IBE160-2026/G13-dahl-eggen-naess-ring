@@ -28,6 +28,10 @@ flags:
   # A free trial started (E-202, until E-203), a console put up for sale (E-204, until E-205).
   - {name: free_trial_running, derived: false}
   - {name: console_for_sale, derived: false}
+  # Story 8.9: the year-4 pairs' content flags (E-322/E-323, E-330/E-331, E-332/E-333).
+  - {name: pay_later_clothes, derived: false}
+  - {name: selling_speaker, derived: false}
+  - {name: cabin_trip_planned, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

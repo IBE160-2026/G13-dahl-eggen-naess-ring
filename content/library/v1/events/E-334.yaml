@@ -1,0 +1,36 @@
+# Year 4 (age 18), Story 8.9: one driving lesson before the car licence, blocked once
+# the player has it (Story 8.5). A draft the group may polish (NFR-8).
+id: E-334
+version: 1
+type: regular
+title: Første kjøretime
+text: >-
+  Mange i klassen har begynt å ta billappen. Trafikkskolen har ledige kjøretimer, og du
+  kan prøve en time for å se hvordan det går.
+mechanisms: [moped_and_licences]
+age: {from: 18y0m, to: 18y11m}
+blocks_flags: [has_car_licence]
+teaching_point: Lappen koster mye til sammen, og hver kjøretime er en del av prisen.
+lk20: [MAT01-06]
+source:
+  - citation: "A driving school in Oslo: one 45-minute lesson NOK 790; klikk.no gives NOK 500-800 a lesson"
+    seen: 2026-12-11
+options:
+  - text: Bestille en kjøretime
+    effects:
+      - {kind: money, amount: -790, card_payable: true}
+    stress: -1
+    social: 2
+    result: Du tok din første kjøretime.
+    marker: Kjøretime
+    tip: Spør trafikkskolen hva hele lappen koster, ikke bare én time.
+  - text: Øvelseskjøre med mamma i helgene
+    stress: 1
+    social: 1
+    result: Du øvelseskjører med mamma.
+    marker: Øvelseskjøring
+  - text: Vente med lappen til du har spart mer
+    stress: 0
+    social: -1
+    result: Du venter med lappen.
+    marker: Venter

@@ -1,0 +1,40 @@
+# Year 4 (age 18), Story 8.9: the follow-up of the pair `selling_speaker` (after E-330).
+# A draft the group may polish (NFR-8).
+id: E-331
+version: 1
+type: regular
+title: En kjøper har svart
+text: >-
+  Noen har svart på annonsen din. Kjøperen vil hente høyttaleren hos deg og betale med
+  en gang.
+mechanisms: [everyday_spending]
+age: {from: 18y2m, to: 19y11m}
+requires_flags: [selling_speaker]
+boomerang:
+  pair: selling_speaker
+  role: follow_up
+teaching_point: Brukte ting har en verdi, men bare hvis noen vil betale for dem.
+lk20: [SAF01-05]
+source:
+  - citation: "Used JBL Flip 3 and Flip 4 speakers listed at NOK 450 on finn.no"
+    seen: 2026-12-11
+options:
+  - text: Selge høyttaleren
+    effects:
+      - {kind: money, amount: 450}
+      - kind: flag_clear
+        flag: selling_speaker
+        text: Høyttaleren er solgt.
+    stress: -1
+    social: 0
+    result: Du solgte høyttaleren.
+    marker: Solgt
+  - text: Ta annonsen ned og beholde høyttaleren
+    effects:
+      - kind: flag_clear
+        flag: selling_speaker
+        text: Du tok annonsen ned.
+    stress: 0
+    social: 0
+    result: Du beholdt høyttaleren.
+    marker: Beholdt

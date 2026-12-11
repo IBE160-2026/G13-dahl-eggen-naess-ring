@@ -1,0 +1,36 @@
+# Year 4 (age 18), Story 8.9: from 18 the player pays the mobile (rule 14); this adds a
+# dearer plan on top. A draft the group may polish (NFR-8).
+id: E-329
+version: 1
+type: regular
+title: Mer data på mobilen
+text: >-
+  Nå som du er 18, betaler du mobilregningen selv. Mobilselskapet foreslår at du
+  bytter til et abonnement med fri data.
+mechanisms: [fixed_costs]
+age: {from: 18y0m, to: 18y11m}
+teaching_point: Faste utgifter er lette å glemme, fordi de trekkes hver måned.
+lk20: [MAT01-06]
+source:
+  - param: cost_mobile
+  - citation: "Youth plans cost NOK 229-449 a month (tek.no, talkmore.no, the research behind cost_mobile); the dearest less the game's NOK 299 is NOK 150 more a month"
+    seen: 2026-11-12
+options:
+  - text: Bytte til abonnementet med fri data
+    effects:
+      - {kind: monthly_cost, amount: 150, card_payable: true}
+    stress: -1
+    social: 2
+    result: Du byttet til fri data.
+    marker: Fri data
+    tip: Sjekk hvor mye data du faktisk bruker før du bytter.
+  - text: Beholde abonnementet du har
+    stress: 0
+    social: 0
+    result: Du beholdt abonnementet.
+    marker: Som før
+  - text: Bruke wifi mer og beholde abonnementet
+    stress: 1
+    social: 0
+    result: Du bruker wifi når du kan.
+    marker: Wifi

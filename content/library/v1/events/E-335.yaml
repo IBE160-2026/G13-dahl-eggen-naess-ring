@@ -1,0 +1,38 @@
+# Year 4 (age 18), Story 8.9: a share of a used speaker as a birthday gift, three
+# friends sharing it. A draft the group may polish (NFR-8).
+id: E-335
+version: 1
+type: regular
+title: Amir fyller 18
+text: >-
+  Amir fyller 18 snart. Jonas vil at dere spleiser på en brukt høyttaler til ham.
+mechanisms: [everyday_spending]
+age: {from: 18y0m, to: 18y11m}
+sender:
+  id: jonas
+  text: Skal vi spleise på en høyttaler til Amir? Vi blir tre stykker.
+teaching_point: En gave trenger ikke å koste mye for å bety mye.
+lk20: [SAF01-05]
+source:
+  - citation: "Used JBL Flip 3 and Flip 4 speakers listed at NOK 450 on finn.no, shared by three friends: 450 / 3 = 150"
+    seen: 2026-12-11
+options:
+  - text: Spleise på høyttaleren
+    # Paid to Jonas (as a Vipps between friends), not to a shop: not card-payable, as
+    # lending to Jonas in E-006 isn't.
+    effects:
+      - {kind: money, amount: -150}
+    stress: 0
+    social: 4
+    result: Dere spleiset på en høyttaler til Amir.
+    marker: Spleiset
+  - text: Lage en spilleliste og et kort til ham
+    stress: 1
+    social: 3
+    result: Du laget en spilleliste til Amir.
+    marker: Spilleliste
+  - text: Bare gratulere ham på chatten
+    stress: 0
+    social: -1
+    result: Du gratulerte Amir på chatten.
+    marker: Gratulerte

@@ -42,7 +42,7 @@ Playtesten kjører det samme oppsettet på Vercel, Railway og Supabase. Hvordan 
 
 Første gang `docker compose up` starter på en tom database, lager backenden testspillere, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten.
 
-For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres):
+For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres). De spiller som en forsiktig spiller: de tar deltidsjobben og velger det første de har råd til på brukskontoen, ellers det første som er gratis, så pengene ikke går tomme (D5 i retrospektiven for Epic 4, #368):
 
 | E-post | Tilstand |
 |---|---|
