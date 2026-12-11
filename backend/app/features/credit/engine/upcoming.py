@@ -1,26 +1,73 @@
-"""The consumer loan's upcoming cost (FR-57, FR-25, rule 4, Stories 7.3 and 9.4, AD-21).
-Pure.
+"""`credit`'s upcoming costs (FR-57, FR-25, FR-26, FR-27, rule 4, rule 5, Stories 7.3, 7.4,
+9.4 and #422, AD-21). Pure.
 
-`upcoming_loan` (order 50, after `work`'s tax at 10, `money`'s bills at 20, `belongings`'
-moped at 30 and `money`'s everyday costs at 40, as the `debt` step comes after the cost
-steps when a month opens) lists the instalment the `debt` step will charge in M + 1 for a
-loan running in M: `loan.next_instalment`, the same function the bank's «Neste avdrag»
-reads, under `system:consumer_loan` as `internal/transfer`, named by `credit`'s
-`summary.loan_instalment`. A loan taken in M is charged from M + 1, so it is listed the
-month it is taken. It never draws and never writes. `tests/test_upcoming.py` compares it
-with the instalment M + 1 books.
+Three providers, at orders 50-59 (after `work`'s tax at 10, `money`'s bills at 20,
+`belongings`' moped at 30 and `money`'s everyday costs at 40, as the `debt` step comes after
+the cost steps when a month opens), in the order the `debt` step charges:
+
+- `upcoming_family` (order 50) lists the family loan's next instalment, the first of its
+  stored instalments, as the `debt` step's `family_instalment` (order 20) will pay it in
+  M + 1: the same amount (the last instalment makes the total exact, and a postponed one
+  has moved to the end), under `system:family` as `internal/transfer`, named by `credit`'s
+  `summary.instalment` («Avdrag til mamma»). A loan taken in M is charged from M + 1, so it
+  is listed the month it is taken. It is listed as what M + 1 charges when the accounts
+  cover it; when they don't, M + 1 postpones it (rule 12's stress) and charges nothing.
+- `upcoming_loan` (order 51) lists the consumer loan's next instalment, as the `debt`
+  step's `loan_instalment` (order 30) charges it in M + 1: `loan.next_instalment`, the same
+  function the bank's «Neste avdrag» reads, the term's last instalment included, under
+  `system:consumer_loan` as `internal/transfer`, named by `summary.loan_instalment`.
+- `upcoming_card` (order 59) lists the card as its current balance (FR-57: «the card is
+  shown as its current balance, not a forecast»): `UpcomingCost(balance=True)`, the
+  ledger's card balance, 0 kr included, named as the card panel names the card. It is left
+  out of the total and out of `tests/test_upcoming.py`'s comparison. The card bill is not
+  listed as a charge (#422, decided with the main session on 2026-12-11): what M + 1's bill
+  takes depends on what M + 1 puts on the card before the `debt` step (everyday costs and
+  spending go on the card while card use is on), on the interest a bill not paid in full
+  charges first, and on what the accounts hold then, so no figure read from M's state is
+  what M + 1 charges.
+
+They never draw and never write. All three book `internal/transfer`, which savings cover
+too, so the pair isn't in `tests/test_upcoming.py`'s `COMPARED`: `credit`'s own tests
+(`test_family.py`, `test_loan.py`, `test_credit_engine.py`) compare what they list with
+what M + 1 books.
 """
 
 from pydantic import BaseModel
 
-from app.features.credit.engine.card import credit_section
+from app.features.credit.engine.bill import CARD_BILL_CAUSE
+from app.features.credit.engine.card import CREDIT_CARD, card_balance, credit_section
+from app.features.credit.engine.family import FAMILY_CAUSE
 from app.features.credit.engine.loan import LOAN_CAUSE, loan_left, next_instalment
 from app.shared.engine.context import KernelContext
 from app.shared.engine.format import render
 from app.shared.engine.upcoming import UpcomingCost
 
 CREDIT_TEXTS = "credit"
+TEASER_TEXTS = "teaser"
+UPCOMING_FAMILY_KEY = "credit.family_loan"
 UPCOMING_LOAN_KEY = "credit.consumer_loan"
+UPCOMING_CARD_KEY = "credit.card"
+
+
+def _text(ctx: KernelContext, key: str) -> str:
+    return render(ctx.content.text(CREDIT_TEXTS, key).text, {})
+
+
+def upcoming_family(state: BaseModel, ctx: KernelContext) -> list[UpcomingCost]:
+    """The family loan's next instalment, or nothing with no family loan running."""
+    loan = credit_section(state).family_loan
+    if loan is None or not loan.instalments:
+        return []
+    return [
+        UpcomingCost(
+            key=UPCOMING_FAMILY_KEY,
+            text=_text(ctx, "summary.instalment"),
+            amount=loan.instalments[0],
+            cause=FAMILY_CAUSE,
+            flow_class="internal",
+            part="transfer",
+        )
+    ]
 
 
 def upcoming_loan(state: BaseModel, ctx: KernelContext) -> list[UpcomingCost]:
@@ -28,15 +75,36 @@ def upcoming_loan(state: BaseModel, ctx: KernelContext) -> list[UpcomingCost]:
     loan = credit_section(state).loan
     if loan is None or loan_left(state) <= 0:
         return []
-    amount = next_instalment(state, ctx.config, loan)
-    text = ctx.content.text(CREDIT_TEXTS, "summary.loan_instalment").text
     return [
         UpcomingCost(
             key=UPCOMING_LOAN_KEY,
-            text=render(text, {}),
-            amount=amount,
+            text=_text(ctx, "summary.loan_instalment"),
+            amount=next_instalment(state, ctx.config, loan),
             cause=LOAN_CAUSE,
             flow_class="internal",
             part="transfer",
+        )
+    ]
+
+
+def upcoming_card(state: BaseModel, ctx: KernelContext) -> list[UpcomingCost]:
+    """The card held, as what it owes now (a balance row), or nothing with no card."""
+    if credit_section(state).card is None:
+        return []
+    item = ctx.content.options.get(CREDIT_CARD)
+    if item is not None:
+        name = item.name
+    else:
+        name = ctx.content.text(TEASER_TEXTS, "name.credit_card").text
+    return [
+        UpcomingCost(
+            key=UPCOMING_CARD_KEY,
+            text=name,
+            amount=card_balance(state),
+            # A balance books nothing; the cause is the entry its bill books.
+            cause=CARD_BILL_CAUSE,
+            flow_class="internal",
+            part="transfer",
+            balance=True,
         )
     ]

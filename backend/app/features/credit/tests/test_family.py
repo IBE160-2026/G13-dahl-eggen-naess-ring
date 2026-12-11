@@ -43,7 +43,7 @@ from app.shared.engine.draws import DrawStore, family_help_key, store_key
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import debt
 from app.shared.engine.ledger import Balance, LedgerSection
-from app.shared.engine.pipeline import apply
+from app.shared.engine.pipeline import apply, upcoming_costs
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import ResultsSection
 from app.shared.engine.selection import open_event
@@ -505,3 +505,74 @@ def test_the_warning_asks_for_what_the_card_owes_now_and_never_in_month_60() -> 
     assert open_warning(last) is not None
     assert "ask_family" not in [o.option for o in _view(last).card.warning.options]
     assert _refused(last, _warning_ask()) == "invalid_option"
+
+
+# --- next month's upcoming costs (#422, FR-57) ------------------------------------------------
+
+
+def _upcoming(state: Any) -> list[Any]:
+    return [
+        row
+        for row in upcoming_costs(state, family_content_set(), KERNEL)
+        if getattr(row, "key", None) == "credit.family_loan"
+    ]
+
+
+def _booked(state: Any) -> list[int]:
+    """The family instalments the month just opened booked."""
+    month = section(state, GameCore).current_month
+    return [
+        record.amount
+        for record in _credit(state).family_instalments
+        if record.month == month and record.paid
+    ]
+
+
+def test_the_next_family_instalment_is_listed_as_the_next_month_books_it() -> None:
+    # Worked example 8's last two instalments: 833, then the 835 that makes the total exact.
+    state = _with_loan(_started(20, current=10000), (833, 835), taken=19)
+    (row,) = _upcoming(state)
+    assert (row.amount, row.cause, row.flow_class, row.part, row.balance) == (
+        833,
+        FAMILY_CAUSE,
+        "internal",
+        "transfer",
+        False,
+    )
+    # The engine fixtures name every credit text «Kort <key>».
+    assert row.text == "Kort summary.instalment"
+    state = _continue(state)
+    assert _booked(state) == [833]
+    entry = _book(state).entries[-1]
+    assert (entry.cause, entry.amount, entry.flow_class, entry.part) == (
+        FAMILY_CAUSE,
+        833,
+        "internal",
+        "transfer",
+    )
+    (row,) = _upcoming(state)
+    assert row.amount == 835
+    state = _continue(state)
+    assert _booked(state) == [835]
+    assert _upcoming(state) == []
+
+
+def test_a_loan_taken_this_month_lists_its_first_instalment() -> None:
+    taken = _apply(_event_month("lend_all", current=1000), _ask())
+    (row,) = _upcoming(taken)
+    assert row.amount == 417
+    assert _booked(_continue(taken)) == [417]
+
+
+def test_a_postponed_instalment_is_listed_at_the_end_of_the_loan() -> None:
+    """An instalment the accounts can't cover isn't charged: it moves to the end, and the
+    next month lists the instalment the debt step will try then."""
+    state = _with_loan(_started(20, current=500), (833, 835), taken=19)
+    assert [row.amount for row in _upcoming(state)] == [833]
+    moved = _continue(state)
+    assert _booked(moved) == []
+    assert [row.amount for row in _upcoming(moved)] == [835]
+
+
+def test_no_upcoming_family_cost_without_a_family_loan() -> None:
+    assert _upcoming(_started(20, current=1000)) == []

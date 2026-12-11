@@ -37,7 +37,7 @@ from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import debt
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, LedgerSection, system_cause
-from app.shared.engine.pipeline import apply
+from app.shared.engine.pipeline import apply, upcoming_costs
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
@@ -613,3 +613,34 @@ def test_the_panel_shows_the_switch_and_a_full_card() -> None:
     use = _view(state).card.use
     assert (use.on, use.full_note, use.locked_reason) == (False, "Kort use.full", None)
     assert _view(_with_card(_started(41), 9999, FULL)).card.use.full_note is None
+
+
+# --- next month's upcoming costs (#422, FR-57) ------------------------------------------------
+
+
+def _upcoming_card(state: Any) -> list[Any]:
+    return [
+        row
+        for row in upcoming_costs(state, content_set(), KERNEL)
+        if getattr(row, "key", None) == "credit.card"
+    ]
+
+
+def test_the_card_is_listed_as_its_current_balance_not_its_bill() -> None:
+    """FR-57: the card shows what it owes now, a balance row (out of the total and the
+    test), named as the card panel names it; no row forecasts its bill."""
+    state = _with_card(_started(40, current=5000), 1200, MINIMUM)
+    (row,) = _upcoming_card(state)
+    assert (row.amount, row.balance, row.cause) == (1200, True, BILL)
+    assert row.text == _view(state).card.name
+    keys = [getattr(r, "key", None) for r in upcoming_costs(state, content_set(), KERNEL)]
+    assert keys == ["credit.card"]
+    # It follows the balance: an extra payment lowers it now.
+    paid = _apply(state, _pay(200))
+    assert [r.amount for r in _upcoming_card(paid)] == [1000]
+
+
+def test_a_card_that_owes_nothing_is_listed_at_0_and_no_card_lists_nothing() -> None:
+    (row,) = _upcoming_card(_with_card(_started(40), 0, FULL))
+    assert (row.amount, row.balance) == (0, True)
+    assert _upcoming_card(_started(40)) == []

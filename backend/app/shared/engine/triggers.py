@@ -14,7 +14,7 @@ use prepared trigger records; Story 7.5 added the other two, below.
 Story 7.5 evaluates the other two from facts and config only, never from a slice's
 section: `missed_minimum` is the fact `card_minimum_missed_months` at 2 or more (the fact
 is 0 once nothing is overdue), and `debt` is the fact `net_debt_excl_family` above the
-larger of config's `debt_wage_multiplier` × the fact `average_wage_3m` and config's
+larger of config's `debt_and_loan_multiplier` × the fact `average_wage_3m` and config's
 `crisis_debt_floor`, compared exactly (the average is a `Fraction`). Before 18 both are
 false by themselves: there is no card and no bank loan, and family loans don't count.
 
@@ -127,11 +127,11 @@ def true_triggers(
 
 
 def debt_line(facts: Mapping[str, object], config: ConfigVersion) -> Fraction:
-    """Rule 8's debt line: the larger of `debt_wage_multiplier` × the 3-month average wage
+    """Rule 8's debt line: the larger of `debt_and_loan_multiplier` × the 3-month average wage
     (exact) and `crisis_debt_floor`. Worked example 9: 3 × 8 452 = 25 356 kr."""
     figures = config.figures
     average = cast(Fraction, facts.get("average_wage_3m", Fraction(0)))
-    wages = figures.debt_wage_multiplier.value * Fraction(average)
+    wages = figures.debt_and_loan_multiplier.value * Fraction(average)
     return max(wages, Fraction(figures.crisis_debt_floor.value))
 
 
