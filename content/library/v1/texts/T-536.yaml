@@ -1,0 +1,7 @@
+# The (i) sheet on the card warning: what «det minste» is, and that the figures are the whole bill's. No amounts: the figures are view fields. (Story 7.6.) A draft the group may polish.
+id: T-536
+version: 1
+kind: credit
+key: warning.info
+placeholders: []
+text: "Det minste er det laveste banken krever at du betaler på kortet hver måned. Betaler du bare det, går mye av pengene til renter, og det tar lang tid å bli ferdig. Tallene gjelder hele kortregningen denne måneden."

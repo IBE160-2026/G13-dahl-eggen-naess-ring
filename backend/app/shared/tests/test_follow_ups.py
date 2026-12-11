@@ -21,6 +21,7 @@ from app.shared.engine.follow_ups import (
     FollowUpCandidate,
     FollowUpsSection,
     ScheduledFollowUp,
+    drop_waiting,
     first_active_from,
     last_active_month,
     may_take,
@@ -145,8 +146,9 @@ def test_the_months_a_follow_up_may_take() -> None:
 
 
 def test_follow_ups_come_before_the_drawn_event() -> None:
-    # The crisis and the card warning (Stories 7.6, 7.7) join before `follow_up`.
-    assert EVENT_ORDER == ("follow_up", "event")
+    # The card warning (Story 7.6) comes before `follow_up`; the crisis (Story 7.7) joins
+    # before it.
+    assert EVENT_ORDER == ("card_warning", "follow_up", "event")
 
 
 # --- Opened -----------------------------------------------------------------------------
@@ -283,6 +285,25 @@ def test_month_60_takes_one_and_drops_the_rest_as_no_month() -> None:
         ("E-013", "dropped", 60, "no_month"),
         ("E-011", "arrived", 60, None),
     ]
+
+
+def test_month_60_taken_by_another_kind_drops_as_take_follow_up_checks() -> None:
+    """Story 7.6: the card warning took month 60. The due ones are checked in
+    `take_follow_up`'s order until the first that fits: E-013 (its flag cleared) gets its
+    reason, E-011 fits and loses the month (`no_month`), and E-099 after it is never
+    checked (`no_month`, though it isn't in the library)."""
+    game = _waiting(58, id="E-013", opener="E-012", opened=55)
+    money = _waiting(59, opened=54)
+    later = _waiting(60, id="E-099", opener="E-098", opened=56)
+    state = drop_waiting(_state(later, game, money), _ctx(LENT, BOTH), 60)
+    assert [(i.id, i.status, i.month, i.reason) for i in _items(state)] == [
+        ("E-099", "dropped", 60, "no_month"),
+        ("E-013", "dropped", 60, "flag_cleared"),
+        ("E-011", "dropped", 60, "no_month"),
+    ]
+    # Before month 60 nothing changes: they are pushed out.
+    before = _state(later, game, money)
+    assert drop_waiting(before, _ctx(LENT, BOTH), 59) is before
 
 
 def test_a_month_after_58_with_nothing_waiting_stays_quiet() -> None:

@@ -55,6 +55,9 @@ the event's first mechanism (`cost` for a negative effect, `gain` for a positive
 open option's own tip, else `tip.cost` or `tip.gain`; a choice with no kroner effect
 `tip.wellbeing`; a group `tip.activities`; a rule none. Every text is the library's
 `ending` texts; `year` imports only `app.shared`.
+
+The card warning's answer (Story 7.6) is an `event` record with no library event (id
+`card_warning`), no money and no wellbeing: it is never ranked, nor the hollow win.
 """
 
 from collections.abc import Mapping, Sequence
@@ -86,6 +89,7 @@ from app.shared.engine.effects import handler_for, typed_params
 from app.shared.engine.format import format_kroner, format_points, format_signed_kroner, render
 from app.shared.engine.ledger import LedgerSection, choice_cause
 from app.shared.engine.rounding import round_half_up
+from app.shared.engine.selection import CARD_WARNING
 from app.shared.engine.state import LAST_MONTH, section
 from app.shared.engine.unlocks import row_for
 from app.shared.engine.view import MONTHS_PER_YEAR, TEASER_TEXTS
@@ -205,7 +209,7 @@ def _entries(
     records = section(state, ChoicesSection).records
     entries: list[_Entry] = []
     for record in records:
-        if record.kind == "activity":
+        if record.kind == "activity" or record.event_id == CARD_WARNING:
             continue
         effect = money.get(choice_cause(record.seq), 0)
         entries.append(_Entry("choice", (record,), effect, _wellbeing(state, [record], weights)))
