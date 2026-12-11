@@ -9,7 +9,10 @@ evening order, it checks again:
    `available` in the month (age, flags, and for an invitation activity an invitation
    that arrived in the month), else it is dropped as `not_available`;
 2. the current account and savings can pay what it cost when it was placed
-   (`ledger.missing_for_choice`), else it is dropped as `missing` with the kroner.
+   (`ledger.missing_for_choice`), else it is dropped as `missing` with the kroner. Story
+   7.2: a card-payable one (as stored when placed) while card use is on can also go on the
+   card when it fits whole under the room left, which `ledger.pay` then does; one that
+   doesn't fit is paid whole from the accounts (worked example 27).
 
 An activity that passes is applied: a choice record of kind `activity` (the activity's id
 and version, the evening as `option`, its stress and social effects, FR-36), and, above
@@ -31,7 +34,7 @@ from app.features.work.engine.plan import available, invitations_in, placed_in, 
 from app.features.work.engine.section import AppliedActivity, DroppedActivity
 from app.shared.engine.choices import ACTIVITY_CHOICE, record_choice
 from app.shared.engine.context import KernelContext
-from app.shared.engine.ledger import choice_cause, missing_for_choice, pay
+from app.shared.engine.ledger import card_use, choice_cause, missing_for_choice, pay
 from app.shared.engine.state import with_section
 
 
@@ -44,6 +47,7 @@ def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: 
     if plan is None or not placed:
         return state
     invited = invitations_in(state, ctx.content, month)
+    card = card_use(ctx.facts)
     applied: list[AppliedActivity] = []
     dropped: list[DroppedActivity] = []
     for planned in placed:
@@ -62,7 +66,8 @@ def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: 
                 )
             )
             continue
-        missing = missing_for_choice(state, planned.cost)
+        planned_card = card if planned.card_payable else None
+        missing = missing_for_choice(state, planned.cost, card=planned_card)
         if missing > 0:
             dropped.append(
                 DroppedActivity(
@@ -93,6 +98,7 @@ def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: 
                 flow_class="out",
                 part="activities",
                 row="choice",
+                card=planned_card,
             )
         applied.append(
             AppliedActivity(

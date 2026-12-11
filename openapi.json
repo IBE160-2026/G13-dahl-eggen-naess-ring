@@ -1295,6 +1295,28 @@
         "title": "CardOfferView",
         "description": "The card before it is taken: in the bank from 18, and under M-070 in its thread."
       },
+      "CardResultView": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeView"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "outcomes"
+        ],
+        "title": "CardResultView",
+        "description": "The card's lines for one result of the open month (surface 13, Story 7.2): paid\nwith the card, or the card declined and the accounts paid."
+      },
       "CardRowView": {
         "properties": {
           "label": {
@@ -1313,6 +1335,54 @@
         ],
         "title": "CardRowView",
         "description": "A key-value row of the card panel."
+      },
+      "CardUseView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "full_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Note"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "on",
+          "sub",
+          "full_note",
+          "locked_reason"
+        ],
+        "title": "CardUseView",
+        "description": "The switch «Bruk kortet» (UX-DR24, Story 7.2): where purchases go."
       },
       "CardView": {
         "properties": {
@@ -1411,6 +1481,16 @@
           },
           "extra": {
             "$ref": "#/components/schemas/ExtraPaymentView"
+          },
+          "use": {
+            "$ref": "#/components/schemas/CardUseView"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CardResultView"
+            },
+            "type": "array",
+            "title": "Results"
           }
         },
         "type": "object",
@@ -1430,7 +1510,9 @@
           "fixed_amount",
           "applies_text",
           "payment_locked_reason",
-          "extra"
+          "extra",
+          "use",
+          "results"
         ],
         "title": "CardView",
         "description": "The card panel (UX-DR24) once the card is taken."
@@ -2818,6 +2900,7 @@
                 "repeat_plan": "#/components/schemas/RepeatPlanAction",
                 "sell_moped": "#/components/schemas/SellMopedAction",
                 "set_card_payment": "#/components/schemas/SetCardPaymentAction",
+                "set_card_use": "#/components/schemas/SetCardUseAction",
                 "set_spending_level": "#/components/schemas/SetSpendingLevelAction",
                 "start": "#/components/schemas/StartAction",
                 "stop_cost": "#/components/schemas/StopCostAction",
@@ -2873,6 +2956,9 @@
               },
               {
                 "$ref": "#/components/schemas/SetCardPaymentAction"
+              },
+              {
+                "$ref": "#/components/schemas/SetCardUseAction"
               },
               {
                 "$ref": "#/components/schemas/SetSpendingLevelAction"
@@ -5164,6 +5250,26 @@
           "payment"
         ],
         "title": "SetCardPaymentAction",
+        "type": "object"
+      },
+      "SetCardUseAction": {
+        "description": "Turn card use («Bruk kortet») on or off now.",
+        "properties": {
+          "type": {
+            "const": "set_card_use",
+            "title": "Type",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "on"
+        ],
+        "title": "SetCardUseAction",
         "type": "object"
       },
       "SetSpendingLevelAction": {

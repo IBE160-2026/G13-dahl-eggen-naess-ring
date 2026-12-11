@@ -1,0 +1,7 @@
+# The result screen's line when the choice was paid with the card (FR-26). (Story 7.2.) A draft the group may polish.
+id: T-524
+version: 1
+kind: credit
+key: result.on_card
+placeholders: []
+text: "Betalt med kortet."

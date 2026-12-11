@@ -20,6 +20,16 @@ before 18:
   current account and savings hold (FR-45, #123), locked with «Du skylder ingenting på
   kortet.» or «Du har ingen penger å betale med.».
 
+Story 7.2 adds card use to `card`: `use` is the switch «Bruk kortet» with its sub line
+(where purchases go now), `full_note` when the card has no room left (interest can take
+the balance above the limit, so it takes nothing until the balance is below it again), and
+the turn lock; `results` names, for each of the open month's results whose choice paid on
+the card or whose card-payable purchase the card declined, the line the result screen adds
+to its outcome list (as the room adds its line). Both live in `card`, so nothing changes
+before a card is held. `build_declined_row` is the month summary's row «Kortet ble avvist»
+when a card-payable everyday cost the card couldn't take was paid from the accounts this
+month (FR-26, FR-45); an event purchase says it on its result screen instead.
+
 Every figure is formatted by `format_kroner` or `format_percent`; the texts are `credit`
 library texts with no placeholders, and the ranges' hint and error are engine constants
 as the bank's transfer has them. `locked` is the turn lock: a life that is over, the
@@ -44,10 +54,15 @@ from app.shared.engine import ledger
 from app.shared.engine.content_model import ConfigVersion, LibraryVersion, LifeGoal
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_percent, format_signed_kroner, render
+from app.shared.engine.ledger import LedgerSection
+from app.shared.engine.results import ResultsSection
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import is_open
+from app.shared.engine.view import MonthSummaryRow, OutcomeView
 
 CREDIT_TEXTS = "credit"
+# The month summary's row of declined card payments (`hub_summary`, Story 7.2).
+DECLINED_ROW_ID = "credit.declined"
 TEASER_TEXTS = "teaser"
 MODES: tuple[CardMode, ...] = ("full", "minimum", "fixed")
 
@@ -127,6 +142,27 @@ class ExtraPaymentView(BaseModel):
     locked_reason: str | None
 
 
+class CardUseView(BaseModel):
+    """The switch «Bruk kortet» (UX-DR24, Story 7.2): where purchases go."""
+
+    label: str
+    on: bool
+    # What the switch does now: purchases on the card when they fit, or from the accounts.
+    sub: str
+    # The card has no room left under its limit, so it takes nothing now; else None.
+    full_note: str | None
+    # Why the switch can't be sent: the turn lock; None while it can.
+    locked_reason: str | None
+
+
+class CardResultView(BaseModel):
+    """The card's lines for one result of the open month (surface 13, Story 7.2): paid
+    with the card, or the card declined and the accounts paid."""
+
+    result_id: str
+    outcomes: list[OutcomeView]
+
+
 class CardView(BaseModel):
     """The card panel (UX-DR24) once the card is taken."""
 
@@ -153,6 +189,10 @@ class CardView(BaseModel):
     # Why the payment choice can't be changed now (the turn lock, month 60); None if it can.
     payment_locked_reason: str | None
     extra: ExtraPaymentView
+    # «Bruk kortet» (Story 7.2).
+    use: CardUseView
+    # The open month's results the card paid or declined (Story 7.2), in result order.
+    results: list[CardResultView]
 
 
 class CreditPart(BaseModel):
@@ -256,6 +296,55 @@ def _this_month_interest(state: BaseModel, month: int) -> int:
     return bill.interest if bill is not None else 0
 
 
+def _use(state: BaseModel, library: LibraryVersion, card: Card, turn: str | None) -> CardUseView:
+    room = max(card.limit - card_balance(state), 0)
+    return CardUseView(
+        label=_text(library, "use.label"),
+        on=card.use_on,
+        sub=_text(library, "use.on" if card.use_on else "use.off"),
+        full_note=_text(library, "use.full") if room == 0 else None,
+        locked_reason=turn,
+    )
+
+
+def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
+    """Each open-month result whose choice paid on the card or was declined by it."""
+    entries = section(state, LedgerSection).entries
+    views: list[CardResultView] = []
+    for result in section(state, ResultsSection).entries:
+        cause = ledger.choice_cause(result.choice)
+        mine = [entry for entry in entries if entry.cause == cause]
+        outcomes: list[OutcomeView] = []
+        if any(entry.source == "card" for entry in mine):
+            outcomes.append(OutcomeView(direction="same", text=_text(library, "result.on_card")))
+        if any(entry.card_declined for entry in mine):
+            outcomes.append(OutcomeView(direction="same", text=_text(library, "result.declined")))
+        if outcomes:
+            views.append(CardResultView(result_id=result.id, outcomes=outcomes))
+    return views
+
+
+def build_declined_row(vctx: ViewContext) -> MonthSummaryRow | None:
+    """«Kortet ble avvist» in the month summary when the card declined a card-payable
+    everyday cost this month and the accounts paid it; none otherwise. An event purchase
+    says it on its result screen instead (`_results`). A planned activity is paid in the
+    continue that closes its month, so its entry is gone when the next month opens: the
+    row can't show it (an open point of Story 7.2)."""
+    state, library = vctx.state, vctx.content
+    if state is None or library is None:
+        return None
+    entries = section(state, LedgerSection).entries
+    if not any(entry.card_declined and entry.part == "costs" for entry in entries):
+        return None
+    return MonthSummaryRow(
+        id=DECLINED_ROW_ID,
+        title=_text(library, "summary.declined"),
+        amount=None,
+        amount_text=None,
+        meta=_text(library, "summary.declined_meta"),
+    )
+
+
 def _card(
     state: BaseModel,
     vctx: ViewContext,
@@ -323,6 +412,8 @@ def _card(
             range=_range(EXTRA_MIN, max(high, EXTRA_MIN), EXTRA_STEP, RANGE_HINT, RANGE_ERROR),
             locked_reason=extra_locked,
         ),
+        use=_use(state, library, card, turn),
+        results=_results(state, library),
     )
 
 

@@ -1683,12 +1683,18 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     "interest_charged",
     # Story 7.1: the card bill and an extra card payment, a move onto the card.
     "to_card",
+    # Story 7.2: a purchase, cost, activity or spending paid with the card: no account
+    # moved, so it is not money out of them.
+    "on_card",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
 # card row's limit word, the panel's rows, the three payment choices with their meanings,
 # the overdue mark, the note that a change applies from the next bill, and the locked
 # reasons. Every figure is a view field beside the text (AD-13), so none has a placeholder.
+# Story 7.2 adds card use: the switch's label and its sub lines (on, off), the note when the
+# card has no room left, the result screen's lines (paid with the card, declined) and the
+# month summary's row of declined payments.
 CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "teaching",
     "cost.full_limit",
@@ -1708,6 +1714,14 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "locked.no_steady_wage",
     "locked.no_balance",
     "locked.no_money",
+    "use.label",
+    "use.on",
+    "use.off",
+    "use.full",
+    "result.on_card",
+    "result.declined",
+    "summary.declined",
+    "summary.declined_meta",
 )
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its
 # view fills: the BSU row's name and sub lines, the deposit's range hint (with the cap
@@ -1797,6 +1811,9 @@ WORK_SUMMER_PLACEHOLDERS: dict[str, frozenset[str]] = {
 MONEY_COVER_KEYS: tuple[str, ...] = ("summary.cover",)
 # The month summary's unexpected-expense row (Story 3.5): its meta line, no placeholder.
 MONEY_UNEXPECTED_KEYS: tuple[str, ...] = ("summary.unexpected",)
+# The month summary's costs row (Story 7.2): the word after a cost the card paid, no
+# placeholder.
+MONEY_CARD_KEYS: tuple[str, ...] = ("summary.on_card",)
 
 # An open option's statuses (Story 5.4), each with the placeholders its view fills: the
 # kroner it lacks, and the last month it could be taken.
@@ -1975,6 +1992,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_SPENDING_KEYS,
         *MONEY_COVER_KEYS,
         *MONEY_UNEXPECTED_KEYS,
+        *MONEY_CARD_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
         *MONEY_CHIP_KEYS,
     ),
@@ -2168,6 +2186,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
             *MONEY_SPENDING_KEYS,
             *MONEY_COVER_KEYS,
             *MONEY_UNEXPECTED_KEYS,
+            *MONEY_CARD_KEYS,
             *MONEY_CHIP_KEYS,
         )
     },
