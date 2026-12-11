@@ -165,6 +165,7 @@
   "explain": {
     "entries": [
       {
+        "earlier": null,
         "entry_id": "12-1",
         "lines": [
           {
@@ -180,6 +181,7 @@
         ]
       }
     ],
+    "event": null,
     "results": []
   },
   "gift": null,

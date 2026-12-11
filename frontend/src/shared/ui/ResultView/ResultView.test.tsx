@@ -5,6 +5,8 @@ import { CALENDAR, HUB_VIEW, ROOM, ROOM_ALT, ROOM_SAME } from "@/shared/test/fix
 import { ResultView } from "./ResultView";
 
 const RESULT = HUB_VIEW.results[0];
+const NOTE = { label: "Tidligere valg", text: "Du valgte «Låne Jonas pengene» i mai." };
+const NOTE_READ = "Tidligere valg: Du valgte «Låne Jonas pengene» i mai.";
 
 describe("ResultView", () => {
   it("shows the heading, the chips without a live region, and the outcomes in engine order", () => {
@@ -94,6 +96,31 @@ describe("ResultView", () => {
       why.map((line) => (line.amount_text ? `${line.text}, ${line.amount_text}` : line.text)),
     );
     expect(panel).not.toHaveAttribute("aria-live");
+  });
+
+  it("puts «Tidligere valg» between the chips and «Hvorfor?», read as one sentence", () => {
+    const why = HUB_VIEW.explain!.results[0].lines;
+    const { container } = render(
+      <ResultView result={RESULT} calendar={null} why={why} earlier={NOTE} onContinue={() => {}} />,
+    );
+    const note = container.querySelector("[data-note='past-choice']")!;
+    expect(note.textContent).toBe(NOTE_READ);
+    expect(
+      note.querySelector("[data-icon='past']")?.closest("[aria-hidden='true']"),
+    ).not.toBeNull();
+    const button = screen.getByRole("button", { name: "Hvorfor?" });
+    const chip = screen.getByText(RESULT.chips[0].text, { normalizer: (text) => text });
+    expect(chip.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.closest("[aria-live]")).toBeNull();
+  });
+
+  it("shows no «Tidligere valg» when the engine sent none", () => {
+    const { container } = render(
+      <ResultView result={RESULT} calendar={null} earlier={null} onContinue={() => {}} />,
+    );
+    expect(container.querySelector("[data-note='past-choice']")).toBeNull();
+    expect(screen.queryByText("Tidligere valg")).toBeNull();
   });
 
   it("shows no «Hvorfor?» without an explanation", () => {

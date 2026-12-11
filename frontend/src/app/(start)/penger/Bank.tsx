@@ -32,7 +32,8 @@
 //
 // Story 9.1: each transaction has its «Hvorfor?» under it, from the view's `explain` part,
 // keyed by the row's engine id; the rows are keyed by it too, so a new row never moves an
-// open explanation or the focus on its button.
+// open explanation or the focus on its button. Story 9.2: a row whose own cause traces back
+// to an earlier choice has its compact «Tidligere valg» note from the same part.
 //
 // Story 3.3: after the transfer, «Hvor mye bruker du i måneden?» (`SpendingLevels`) and the
 // running everyday costs with «Stopp» (`EverydayCosts`), both locked like «Flytt».
@@ -45,7 +46,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { whyForEntry } from "@/features/explain/why";
+import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
 import {
   AMOUNT_REFUSALS,
@@ -488,6 +489,7 @@ export function Bank({
                 text={entry.text}
                 amount={entry.amount_text}
                 why={whyForEntry(view, entry.id)}
+                earlier={earlierForEntry(view, entry.id)}
               />
             ))}
           </ul>
