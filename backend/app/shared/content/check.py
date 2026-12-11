@@ -1020,18 +1020,18 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
                 if name not in lists.flag_names
             ]
     if item.price is not None:
+        value = getattr(ctx.figures, item.price, None) if ctx.figures is not None else None
         if item.price not in ConfigFigures.model_fields:
             errors.append(f"price: {item.price!r} isn't a figure in the config")
+        elif value is not None and (
+            isinstance(value.value, bool) or not isinstance(value.value, int)
+        ):
+            errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
         elif not item.price.startswith(PRICE_PREFIX):
+            # A whole-kroner figure that isn't a price, like `start_year` (PR #379).
             errors.append(f"price: {item.price!r} isn't a price figure (price_…)")
-        elif ctx.figures is not None:
-            value = getattr(ctx.figures, item.price).value
-            if isinstance(value, bool) or not isinstance(value, int):
-                errors.append(f"price: {item.price!r} isn't a figure of whole kroner")
-            elif value <= 0:
-                errors.append(
-                    f"price: {item.price!r} must be above 0 kr; a free activity has no price"
-                )
+        elif value is not None and value.value <= 0:
+            errors.append(f"price: {item.price!r} must be above 0 kr; a free activity has no price")
     for where, text in (("name", item.name), ("description", item.description)):
         for token in PLACEHOLDER.findall(text):
             errors.append(

@@ -116,9 +116,20 @@ export function eveningEmptyMessage(evening: string): string {
   return `${evening} er tom igjen.`;
 }
 /** Announced after «Samme kvelder som i <måned>»: whether any of last month's activities
- *  were placed, the plan's summary, and how many didn't fit. */
-export function repeatedMessage(summary: string, placed: number, notPlaced: number): string {
-  const lead = placed > 0 ? "Planen er fylt ut." : "Ingen av aktivitetene kom med.";
+ *  were placed («Planen er fylt ut.» only when no free evening is left, PR #379), the
+ *  plan's summary, and how many didn't fit. */
+export function repeatedMessage(
+  summary: string,
+  placed: number,
+  notPlaced: number,
+  free: number,
+): string {
+  const lead =
+    placed === 0
+      ? "Ingen av aktivitetene kom med."
+      : free === 0
+        ? "Planen er fylt ut."
+        : "Aktivitetene fra forrige måned er lagt inn.";
   if (notPlaced === 0 || placed === 0) return `${lead} ${summary}.`;
   const rest =
     notPlaced === 1 ? "1 aktivitet kom ikke med" : `${notPlaced} aktiviteter kom ikke med`;
