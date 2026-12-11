@@ -34,6 +34,16 @@ export function jobTakenMessage(startsText: string): string {
 }
 /** Announced after the player quits (Story 6.3). */
 export const JOB_QUIT_MESSAGE = "Du har sagt opp jobben.";
+/** Announced after the player asks for hours (Story 6.6): the answer comes next month. */
+export function hoursAskedMessage(direction: "more" | "fewer"): string {
+  return `Du har spurt om ${direction === "more" ? "flere" : "færre"} timer. Sjefen svarer neste måned.`;
+}
+/** Announced after an employer offer is answered (Story 6.6). */
+export function offerAnsweredMessage(answer: "yes" | "no"): string {
+  return answer === "yes" ? "Du sa ja takk." : "Du sa nei takk.";
+}
+/** Announced after the extra shifts are ended (Story 6.6). */
+export const EXTRA_SHIFTS_ENDED_MESSAGE = "Ekstravaktene er avsluttet.";
 /** Announced after an everyday cost is stopped from the bank (Story 3.3). */
 export function costStoppedMessage(title: string): string {
   return `${title} er stoppet.`;

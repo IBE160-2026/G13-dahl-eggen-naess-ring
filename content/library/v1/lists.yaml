@@ -99,6 +99,11 @@ placeholders:
   - tax
   # Story 6.4: `hours` takes hours the engine formats («43 t»), in the summer job's lines.
   - hours
+  # Story 6.6: the employer's offers take `weekly` (weekly hours the engine formats, «12 t»),
+  # `start` (the month a change starts, a month name) and `months` («3 måneder»).
+  - weekly
+  - start
+  - months
 
 # The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
 # `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.
@@ -120,6 +125,8 @@ effect_kinds:
   - {kind: monthly_cost, owner: life}
   - {kind: flag_set, owner: life}
   - {kind: flag_clear, owner: life}
+  # Story 6.6: an event option gives extra shifts (config's hours and months).
+  - {kind: extra_shifts, owner: work}
   # Story 8.2: `{kind: licence, licence: moped}`, the moped licence item's effect. It sets
   # no flag itself: `belongings` stores the licence, and `has_moped_licence` follows.
   - {kind: licence, owner: belongings}

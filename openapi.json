@@ -562,7 +562,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
             }
           },
           "409": {
-            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
+            "description": "`game_changed`, `wrong_month`, `already_chosen`, `plan_changed`: the turn or the game has moved on (a start on an active life, or one that doesn't name the finished life it replaces, is `game_changed`); `wrong_step`: an earlier setup step comes first, or the life is ended early during setup; `cannot_continue`: the month's choice isn't made; `game_ended`: the life is over (ending it early again included); `bsu_closed`: the BSU is closed; `no_bsu`: there is no BSU to withdraw; `cost_not_running`: no running everyday cost has that id; `cost_bound`: the cost's binding period isn't over; `job_held`: a job is already held; `no_job`: there is no job to quit or ask for hours in; `request_pending`: an hours request or offer is already open; `offer_not_open`: the employer's offer isn't open; `no_extra_shifts`: no extra shifts to end; `card_held`: a card was already taken; `no_steady_wage`: no wage in each of the last three months; `no_card`: there is no card; `no_family_loan`: there is no family loan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -875,6 +875,39 @@
         "title": "AnswerCardWarningAction",
         "type": "object"
       },
+      "AnswerWorkOfferAction": {
+        "description": "Say yes or no to this month's hours offer or extra-shift offer.",
+        "properties": {
+          "type": {
+            "const": "answer_work_offer",
+            "title": "Type",
+            "type": "string"
+          },
+          "offer": {
+            "enum": [
+              "hours",
+              "extra_shifts"
+            ],
+            "title": "Offer",
+            "type": "string"
+          },
+          "answer": {
+            "enum": [
+              "yes",
+              "no"
+            ],
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "offer",
+          "answer"
+        ],
+        "title": "AnswerWorkOfferAction",
+        "type": "object"
+      },
       "AskFamilyAction": {
         "description": "Ask family for help with the month's event's option at index `option`.",
         "properties": {
@@ -893,6 +926,30 @@
           "option"
         ],
         "title": "AskFamilyAction",
+        "type": "object"
+      },
+      "AskHoursAction": {
+        "description": "Ask the employer for more or fewer hours; the answer comes next month.",
+        "properties": {
+          "type": {
+            "const": "ask_hours",
+            "title": "Type",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "more",
+              "fewer"
+            ],
+            "title": "Direction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "direction"
+        ],
+        "title": "AskHoursAction",
         "type": "object"
       },
       "AvatarChoiceAction": {
@@ -2134,6 +2191,21 @@
         "title": "EndEarlyAction",
         "type": "object"
       },
+      "EndExtraShiftsAction": {
+        "description": "End the extra shifts running, from next month.",
+        "properties": {
+          "type": {
+            "const": "end_extra_shifts",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EndExtraShiftsAction",
+        "type": "object"
+      },
       "EndingChoice": {
         "properties": {
           "id": {
@@ -2390,6 +2462,9 @@
           "cost_bound",
           "job_held",
           "no_job",
+          "request_pending",
+          "offer_not_open",
+          "no_extra_shifts",
           "card_held",
           "no_steady_wage",
           "no_card",
@@ -2918,6 +2993,53 @@
         "title": "ExtraPaymentView",
         "description": "«Betal ekstra» (FR-26): its range, and why no amount is possible."
       },
+      "ExtraShiftsView": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "ended": {
+            "type": "boolean",
+            "title": "Ended"
+          },
+          "end_preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPreviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "status_text",
+          "ended",
+          "end_preview",
+          "locked_reason"
+        ],
+        "title": "ExtraShiftsView",
+        "description": "The extra shifts taken (Story 6.6), from the take through their last month."
+      },
       "FactRow": {
         "properties": {
           "id": {
@@ -3229,13 +3351,16 @@
             "discriminator": {
               "mapping": {
                 "answer_card_warning": "#/components/schemas/AnswerCardWarningAction",
+                "answer_work_offer": "#/components/schemas/AnswerWorkOfferAction",
                 "ask_family": "#/components/schemas/AskFamilyAction",
+                "ask_hours": "#/components/schemas/AskHoursAction",
                 "avatar_choice": "#/components/schemas/AvatarChoiceAction",
                 "bsu_deposit": "#/components/schemas/BsuDepositAction",
                 "bsu_withdraw": "#/components/schemas/BsuWithdrawAction",
                 "buy_moped": "#/components/schemas/BuyMopedAction",
                 "continue": "#/components/schemas/ContinueAction",
                 "end_early": "#/components/schemas/EndEarlyAction",
+                "end_extra_shifts": "#/components/schemas/EndExtraShiftsAction",
                 "event_choice": "#/components/schemas/EventChoiceAction",
                 "gift_choice": "#/components/schemas/GiftChoiceAction",
                 "pay_card": "#/components/schemas/PayCardAction",
@@ -3263,7 +3388,13 @@
                 "$ref": "#/components/schemas/AnswerCardWarningAction"
               },
               {
+                "$ref": "#/components/schemas/AnswerWorkOfferAction"
+              },
+              {
                 "$ref": "#/components/schemas/AskFamilyAction"
+              },
+              {
+                "$ref": "#/components/schemas/AskHoursAction"
               },
               {
                 "$ref": "#/components/schemas/AvatarChoiceAction"
@@ -3282,6 +3413,9 @@
               },
               {
                 "$ref": "#/components/schemas/EndEarlyAction"
+              },
+              {
+                "$ref": "#/components/schemas/EndExtraShiftsAction"
               },
               {
                 "$ref": "#/components/schemas/EventChoiceAction"
@@ -3575,6 +3709,39 @@
         ],
         "title": "HealthOk"
       },
+      "HoursView": {
+        "properties": {
+          "pending_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Text"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending_text",
+          "locked_reason"
+        ],
+        "title": "HoursView",
+        "description": "Asking for more or fewer hours (FR-47, Story 6.6), for the job held."
+      },
       "HubChipView": {
         "properties": {
           "kind": {
@@ -3857,6 +4024,37 @@
                 "type": "null"
               }
             ]
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoursView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extra_shifts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtraShiftsView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "employer_offers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkOfferView"
+            },
+            "type": "array",
+            "title": "Employer Offers"
+          },
+          "dot": {
+            "type": "boolean",
+            "title": "Dot"
           }
         },
         "type": "object",
@@ -3865,7 +4063,11 @@
           "offers",
           "next_text",
           "sticker",
-          "summer"
+          "summer",
+          "hours",
+          "extra_shifts",
+          "employer_offers",
+          "dot"
         ],
         "title": "JobPart",
         "description": "The job view (surface 16)."
@@ -6566,6 +6768,103 @@
         ],
         "title": "WellbeingPartLabels",
         "description": "The three bars' labels: «Stress», «Fritid», «Sosialt»."
+      },
+      "WorkOfferView": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hours",
+              "extra_shifts"
+            ],
+            "title": "Kind"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "message_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPreviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summer_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summer Warning"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "accepted",
+              "declined",
+              "expired",
+              "refused"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "month",
+          "message_key",
+          "title",
+          "terms",
+          "preview",
+          "summer_warning",
+          "status",
+          "status_text",
+          "locked_reason"
+        ],
+        "title": "WorkOfferView",
+        "description": "An offer from the employer (Story 6.6): an answer to an hours request or extra\nshifts, the same card in /jobb and in its message's thread."
       },
       "YearChip": {
         "properties": {

@@ -41,6 +41,10 @@ message's arrival is `offer` and no blocking flag is set; it is never counted to
 cap, never carried, and stored before the capped messages. The capped fill and its slot
 numbers are as before.
 
+Story 6.6 adds the employer's offers: an offer candidate may also have an `employer`
+arrival (the answer to an hours request, or the drawn extra shifts), which the `work`
+slice proposes for the offers its month step made. It is let through like an FR-18 offer.
+
 What arrives is appended to the kernel section `messages`' `arrived`, which is never
 rewritten (the phone's row keys are its indexes), and `carried` is replaced. `phone` can't
 write a kernel section, so the arrivals live here and not in its own section (AD-8).
@@ -96,6 +100,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import (
+    OFFER_ARRIVALS,
     DrawnArrival,
     DrawnOfferArrival,
     Event,
@@ -311,7 +316,8 @@ def eligible_messages(
     """The candidates that may arrive in `month`, the first of each id, in proposal order.
     Only a message of the pinned library at the proposed version is a candidate, a drawn
     candidate only with a drawn arrival, and an offer candidate only with an offer arrival
-    (and the other way round); a drawn offer (Story 8.4) is both."""
+    or, since Story 6.6, an employer arrival (and the other way round); a drawn offer
+    (Story 8.4) is both."""
     flags = event_flags_set(ctx.facts)
     stored = section(state, MessagesSection).arrived
     arrived = frozenset(message.id for message in stored)
@@ -325,8 +331,7 @@ def eligible_messages(
         drawn = isinstance(message.arrival, DrawnArrival | DrawnOfferArrival)
         if candidate.drawn != drawn:
             continue
-        offer = isinstance(message.arrival, OfferArrival | DrawnOfferArrival)
-        if (candidate.category == OFFER) != offer:
+        if (candidate.category == OFFER) != isinstance(message.arrival, OFFER_ARRIVALS):
             continue
         if message_eligible(message, month, flags, arrived, this_year):
             kept[candidate.id] = candidate

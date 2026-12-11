@@ -351,6 +351,11 @@ def test_valid_figures_load() -> None:
         ({"weekly_hours_limit": 169}, "weekly hour limits"),
         ({"evening_free_time_divisor": 0}, "evening_free_time_divisor must be 1 or more"),
         ({"evenings_max": 0}, "evenings_max must be 1 or more"),
+        # Story 6.6: the employer's offers.
+        ({"hours_offer_step": "0"}, "hours_offer_step must be above 0"),
+        ({"hours_floor": "10.5"}, "hours_floor can't be above a job's weekly hours"),
+        ({"extra_shift_months": 0}, "extra_shift_months must be 1 or more"),
+        ({"extra_shift_chance": "1.5"}, "extra_shift_chance must be a share from 0 to 1"),
         # Story 7.1: the card's figures (FR-26, rule 5).
         ({"card_limit": 4999}, "card_limit must be 5000-10000"),
         ({"card_limit": 10001}, "card_limit must be 5000-10000"),
@@ -575,6 +580,11 @@ def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
     [
         ("info", offer("credit_card"), "kind offer and arrival offer go together"),
         ("offer", drawn(once=True), "kind offer and arrival offer go together"),
+        (
+            "info",
+            {"type": "employer", "answer": "hours_more"},
+            "kind offer and arrival offer go together",
+        ),
         # Story 8.4: a drawn offer is kind offer, with distinct flags and a known kind.
         ("info", drawn_offer(), "arrival drawn_offer do"),
         ("offer", drawn_offer("hoverboard"), "offer"),

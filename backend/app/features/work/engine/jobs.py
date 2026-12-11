@@ -28,9 +28,11 @@ quit in M is still paid in M (its wage came at M's income step) and not from M +
   review after merge, 2026-12-10). This holds only for a part-time job that had started:
   the swap removing a part-time job that hadn't started removes its record too, so quitting
   the full-time job then leaves no job (review of #380; v1's offers never meet this, since
-  the part-time job opens in month 3 and the full-time job in 54). FR-47's pending hours
-  request, open hours offer and placed shifts are Stories 6.6 and 6.7's: the section holds
-  none of them yet.
+  the part-time job opens in month 3 and the full-time job in 54). Placed shifts are Story
+  6.7's.
+- Story 6.6: a quit or a replacement (`_ended`) winds down FR-47's hours (`offers.wind_down`):
+  this month's hours request is cancelled (no answer comes), an open offer lapses at once,
+  and extra shifts end after this month (or are removed when they hadn't started).
 """
 
 from typing import Literal, cast
@@ -38,7 +40,8 @@ from typing import Literal, cast
 from pydantic import BaseModel
 
 from app.features.work.engine.hours import within_limit
-from app.features.work.engine.section import Job, WorkSection
+from app.features.work.engine.offers import wind_down
+from app.features.work.engine.section import Job, WorkSection, WoundDown
 from app.features.work.engine.summer import apply_take_summer_job
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice, withdraw_choice
@@ -87,8 +90,23 @@ def can_take(work: WorkSection, option: JobOption) -> bool:
 def _ended[S: BaseModel](state: S, job: Job, month: int) -> S:
     """`state` with `job` ending at `month`. A job that hadn't started by then is removed
     with its choice record (it never ran, so it was never taken), and the job it replaced
-    this month is held again."""
+    this month is held again, with the hours request, offers and extra shifts the take wound
+    down. Otherwise they wind down."""
     work = work_section(state)
+    undo = work.wound_down
+    if job.start_month > month and undo is not None and undo.choice_seq == job.choice_seq:
+        work = work.model_copy(
+            update={
+                "requests": undo.requests,
+                "offers": undo.offers,
+                "extra_shifts": undo.extra_shifts,
+                "wound_down": None,
+            }
+        )
+        state = with_section(state, work)
+    else:
+        state = wind_down(state, month)
+        work = work_section(state)
     if job.start_month <= month:
         jobs = tuple(
             other.model_copy(update={"end_month": month}) if other is job else other
@@ -124,6 +142,7 @@ def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelCon
         raise ActionRefused("job_held")
     held = held_job(work)
     replaces = None
+    before = work
     if held is not None:
         state = _ended(state, held, month)
         # A replaced job that had started stays (ending at M); one that hadn't is gone.
@@ -147,7 +166,20 @@ def apply_take_job[S: BaseModel](state: S, action: TakeJobAction, ctx: KernelCon
         replaces=replaces,
     )
     work = work_section(state)
-    return with_section(state, work.model_copy(update={"jobs": (*work.jobs, job)}))
+    # What the replacement wound down, put back if the new job is quit before it starts.
+    wound = (
+        WoundDown(
+            choice_seq=seq,
+            requests=before.requests,
+            offers=before.offers,
+            extra_shifts=before.extra_shifts,
+        )
+        if replaces is not None
+        else None
+    )
+    return with_section(
+        state, work.model_copy(update={"jobs": (*work.jobs, job), "wound_down": wound})
+    )
 
 
 def apply_quit_job[S: BaseModel](state: S, action: QuitJobAction, ctx: KernelContext) -> S:

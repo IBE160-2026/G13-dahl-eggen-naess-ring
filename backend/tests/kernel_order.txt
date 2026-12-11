@@ -26,13 +26,16 @@ section credit order=50 owner=credit
 section year order=60 owner=year
 section belongings order=70 owner=belongings
 action answer_card_warning owner=credit app.features.credit.engine.warning.apply_answer_card_warning
+action answer_work_offer owner=work starts_next_month app.features.work.engine.offers.apply_answer_work_offer
 action ask_family owner=credit app.features.credit.engine.family.apply_ask_family
+action ask_hours owner=work starts_next_month app.features.work.engine.offers.apply_ask_hours
 action avatar_choice owner=life app.features.life.engine.avatar.apply_avatar_choice
 action bsu_deposit owner=money app.features.money.engine.bsu.apply_bsu_deposit
 action bsu_withdraw owner=money app.features.money.engine.bsu.apply_bsu_withdraw
 action buy_moped owner=belongings app.features.belongings.engine.moped.apply_buy_moped
 action continue owner=kernel
 action end_early owner=kernel
+action end_extra_shifts owner=work starts_next_month app.features.work.engine.offers.apply_end_extra_shifts
 action event_choice owner=life app.features.life.engine.event.apply_event_choice
 action gift_choice owner=life app.features.life.engine.gift.apply_gift_choice
 action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
@@ -108,6 +111,7 @@ sign_up_guard order=10 owner=playtest app.features.playtest.guard.sign_up_guard
 on_action order=10 owner=playtest app.features.playtest.records.on_action
 extra_lock order=10 owner=playtest app.features.playtest.records.lock
 cli_command playtest owner=playtest
+effect_handler extra_shifts owner=work ExtraShiftsParams
 effect_handler family_help owner=credit FamilyHelpParams
 effect_handler flag_clear owner=life FlagClearParams
 effect_handler flag_set owner=life FlagSetParams
@@ -116,6 +120,7 @@ effect_handler money owner=life MoneyParams
 effect_handler monthly_cost owner=life MonthlyCostParams
 month open slot income
 month_step income order=10 owner=work app.features.work.engine.income.apply_income
+month_step income order=20 owner=work app.features.work.engine.offers.apply_employer_offers
 month open slot tax
 month_step tax order=10 owner=work app.features.work.engine.tax.apply_tax
 month open slot fixed_costs
@@ -152,6 +157,8 @@ selection_proposer follow_up order=10 owner=phone app.features.phone.engine.foll
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
+selection_proposer message order=31 owner=work app.features.work.engine.offers.propose_hours_answer
+selection_proposer message order=32 owner=work app.features.work.engine.offers.propose_extra_shifts
 row_slot hub_month HubChipView
 row hub_month order=10 owner=work app.features.work.engine.view.build_wage_chip
 row hub_month order=20 owner=money app.features.money.engine.view.build_spending_chip

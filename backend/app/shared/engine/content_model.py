@@ -446,6 +446,15 @@ class ConfigFigures(ContentModel):
     # The summer job's hours in its July (rule 10, FR-20, Story 6.4; Rule Set worked
     # example 1): above 0, cut to the monthly cap that month's job hours leave.
     summer_job_hours: Figure[Rate]
+    # Hours offers and extra shifts (rule 10, FR-47, FR-55, Story 6.6; Rule Set «Hours
+    # offers», «Employer extra-shift offers»): an hours offer's step in hours a week (2) and
+    # the floor no offer goes below (4); the extra shifts' hours a week (4) and months (3),
+    # and the chance per in-game year that the employer offers them (a share from 0 to 1).
+    hours_offer_step: Figure[Rate]
+    hours_floor: Figure[Rate]
+    extra_shift_hours: Figure[Rate]
+    extra_shift_months: Figure[int]
+    extra_shift_chance: Figure[Rate]
     # Tax (rule 3, FR-21, Story 6.5; Rule Set «Tax 2026», Skatteetaten satser 2026):
     # trygdeavgift's rate by age and its lower limit, above which it is never more than
     # `trygdeavgift_cap_rate` of the income over the limit; the minstefradrag's share and
@@ -501,6 +510,9 @@ class ConfigFigures(ContentModel):
     # The gift moped (Story 8.4, FR-29, FR-55): the chance per in-game year that the drawn
     # offer M-081 comes, which its arrival names (`DrawnOfferArrival.chance`).
     gift_moped_chance: Figure[Rate]
+    # The content check's minimum of invitations whose age range covers each in-game year
+    # (FR-17, Story 8.11); right after the moped's figures, as in `figures.yaml`.
+    check_min_invitations_per_year: Figure[int]
     # The content check's minimums (FR-17, FR-58).
     check_min_regular_events: Figure[int]
     check_min_events_per_year: Figure[int]
@@ -562,6 +574,7 @@ class ConfigFigures(ContentModel):
         if not 0 <= self.unexpected_expenses_per_year.value <= 11:
             raise ValueError("unexpected_expenses_per_year must be 0-11")
         self._work_ok()
+        self._offers_ok()
         self._tax_ok()
         self._card_ok()
         self._family_ok()
@@ -626,6 +639,21 @@ class ConfigFigures(ContentModel):
                         raise ValueError(
                             "summer_job_hours is over the monthly cap of a July it can be taken for"
                         )
+
+    def _offers_ok(self) -> None:
+        """Story 6.6: an hours offer's step and the extra shifts' hours are above 0, the
+        floor is above 0 and not above any job's weekly hours (so asking for fewer can be
+        answered from the first hours), the extra shifts run at least a month, and the
+        yearly chance is a share from 0 to 1."""
+        for name in ("hours_offer_step", "hours_floor", "extra_shift_hours"):
+            if getattr(self, name).value <= 0:
+                raise ValueError(f"{name} must be above 0")
+        if any(self.hours_floor.value > hours for hours in self.job_weekly_hours.value.values()):
+            raise ValueError("hours_floor can't be above a job's weekly hours")
+        if self.extra_shift_months.value < 1:
+            raise ValueError("extra_shift_months must be 1 or more")
+        if not 0 <= self.extra_shift_chance.value <= 1:
+            raise ValueError("extra_shift_chance must be a share from 0 to 1")
 
     def _tax_ok(self) -> None:
         """Story 6.5: rule 3's rates are shares from 0 up to 1, its amounts 0 or more, and
@@ -754,6 +782,15 @@ class LibraryManifest(ContentModel):
     config: Annotated[str, StringConstraints(pattern=r"^(test-)?v[1-9][0-9]*$")]
     frozen: bool
     fingerprint: str | None = None
+    # The content check's size and variety gates that report instead of fail for this
+    # frozen version (AD-7, Story 8.11). Only the freeze PR adds them, and they are in the
+    # fingerprint; the check refuses an unknown id and a playtest-minimum gate.
+    waived_gates: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.waived_gates, "waived gate")
+        return self
 
 
 SenderKind = Literal["friend", "family", "employer", "bank"]
@@ -1379,18 +1416,47 @@ class DrawnOfferArrival(ContentModel):
         return self
 
 
+# The employer's offers (Story 6.6, FR-47, FR-55): the answer to an hours request (more,
+# fewer, or no at the limit or the floor) and the drawn extra shifts.
+EmployerAnswer = Literal[
+    "hours_more", "hours_fewer", "hours_at_limit", "hours_at_floor", "extra_shifts"
+]
+EMPLOYER_ANSWERS: tuple[EmployerAnswer, ...] = get_args(EmployerAnswer)
+
+
+class EmployerArrival(ContentModel):
+    """An offer from the employer (Story 6.6): triggered by the `work` slice when the
+    month's offer is the answer to last month's hours request (`hours_more`,
+    `hours_fewer`, or a no: `hours_at_limit`, `hours_at_floor`), or the drawn extra
+    shifts (`extra_shifts`). Like an FR-18 offer it is outside the cap and never carried."""
+
+    type: Literal["employer"]
+    answer: EmployerAnswer
+
+
 Arrival = Annotated[
-    DrawnArrival | GoalThresholdArrival | SavingsInterestArrival | OfferArrival | DrawnOfferArrival,
+    DrawnArrival
+    | GoalThresholdArrival
+    | SavingsInterestArrival
+    | OfferArrival
+    | EmployerArrival
+    | DrawnOfferArrival,
     Field(discriminator="type"),
 ]
+# The arrivals of kind `offer` (Story 5.3's FR-18 offers, Story 6.6's employer offers and
+# Story 8.4's drawn offers).
+OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (OfferArrival, EmployerArrival, DrawnOfferArrival)
 # The placeholders a message's text may use: the two the view fills in, and the ones its
-# arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none.
+# arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none;
+# an employer offer (Story 6.6) stores the hours it changes or adds (`hours`), the weekly
+# hours it gives (`weekly`), the month it starts (`start`) and the extra shifts' months.
 MESSAGE_VIEW_PLACEHOLDERS = frozenset({"nickname", "month"})
 ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "drawn": frozenset(),
     "goal_threshold": frozenset({"amount"}),
     "savings_interest": frozenset({"amount"}),
     "offer": frozenset(),
+    "employer": frozenset({"hours", "weekly", "start", "months"}),
     "drawn_offer": frozenset(),
 }
 
@@ -1403,7 +1469,9 @@ class Message(ContentModel):
     message comes: drawn by age, flags and the one-off rule, or triggered by goal 1's
     threshold or the savings interest. The text may use `{nickname}`, `{month}` (the month
     the message arrived) and the parameters its arrival stores (AD-13); the view fills them
-    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together. Story
+    in. Story 5.3 adds the offer kind: kind `offer` and arrival `offer` go together.
+    Story 6.6 widens it: kind `offer` also goes with arrival `employer` (the answer to an
+    hours request and the drawn extra shifts), and an employer arrival only with it. Story
     8.4 adds the drawn offer: kind `offer` with arrival `drawn_offer`.
 
     Story 6.2 adds the invitation kind: it names an invitation activity (`activity`, only
@@ -1423,9 +1491,10 @@ class Message(ContentModel):
 
     @model_validator(mode="after")
     def _kind_matches_arrival(self) -> Self:
-        if (self.kind == "offer") != isinstance(self.arrival, OfferArrival | DrawnOfferArrival):
+        if (self.kind == "offer") != isinstance(self.arrival, OFFER_ARRIVALS):
             raise ValueError(
-                "kind offer and arrival offer go together, as kind offer and arrival drawn_offer do"
+                "kind offer and arrival offer go together, as kind offer and arrival "
+                "drawn_offer do (or kind offer and arrival employer)"
             )
         if (self.kind == "invitation") != (self.activity is not None):
             raise ValueError("an invitation names its activity, and only an invitation does")

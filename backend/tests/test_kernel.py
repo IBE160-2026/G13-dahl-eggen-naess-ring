@@ -30,7 +30,13 @@ from app.features.credit.engine.section import (
 )
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
-from app.features.work.engine.section import Job, WageRecord, WorkSection
+from app.features.work.engine.section import (
+    ExtraShifts,
+    Job,
+    WageRecord,
+    WorkOffer,
+    WorkSection,
+)
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
@@ -207,6 +213,14 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
         {"type": "remove_activity", "slot": 1, "plan_version": 1},
     ),
     "repeat_plan": ([LOOK, PC, PLACE_CAFE], {"type": "repeat_plan", "plan_version": 0}),
+    # Story 6.6: asking for more hours with the part-time job taken; answering a prepared
+    # hours offer; ending prepared extra shifts (they start next month, so they go).
+    "ask_hours": ([LOOK, PC, TAKE_PART_TIME], {"type": "ask_hours", "direction": "more"}),
+    "answer_work_offer": (
+        [LOOK, PC, TAKE_PART_TIME],
+        {"type": "answer_work_offer", "offer": "hours", "answer": "yes"},
+    ),
+    "end_extra_shifts": ([LOOK, PC, TAKE_PART_TIME], {"type": "end_extra_shifts"}),
     # Story 7.1: the card in month 37 with a steady wage, and a payment change and an
     # extra payment on a card that owes 1 000 kr (`PREPARED_STATE`).
     "take_card": ([LOOK, PC], {"type": "take_card", "payment": {"mode": "full"}}),
@@ -235,6 +249,29 @@ PREPARED_MONTH_BEFORE = {
     "buy_moped": 13,
     "sell_moped": 13,
     "take_gift_moped": 13,
+    "ask_hours": 3,
+    "answer_work_offer": 3,
+    "end_extra_shifts": 3,
+}
+
+
+def _with_work(state: BaseModel, **update: Any) -> BaseModel:
+    return with_section(state, section(state, WorkSection).model_copy(update=update))
+
+
+# The work a member needs after the earlier actions (Story 6.6): month 3's hours offer, or
+# extra shifts from month 4.
+HOURS_OFFER = WorkOffer(
+    month=3,
+    kind="hours",
+    direction="more",
+    weekly_hours=Decimal(12),
+    extra_hours=Decimal(2),
+)
+SHIFTS = ExtraShifts(start_month=4, end_month=6, hours=Decimal(2), offered_month=3)
+PREPARED_WORK = {
+    "answer_work_offer": {"offers": (HOURS_OFFER,)},
+    "end_extra_shifts": {"extra_shifts": (SHIFTS,)},
 }
 # The content a member needs beyond the fixtures': an open option to take (Story 5.4), and
 # the moped's item with no condition, so no licence is needed (Story 8.3).
@@ -378,6 +415,8 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
             core = section(state, GameCore)
             month = PREPARED_MONTH[registration.type]
             state = with_section(state, core.model_copy(update={"current_month": month}))
+        if registration.type in PREPARED_WORK:
+            state = _with_work(state, **PREPARED_WORK[registration.type])
         if registration.type in PREPARED_STATE:
             state = PREPARED_STATE[registration.type](state)
         action = registration.model.model_validate(member)
@@ -396,9 +435,10 @@ def test_every_action_handler_writes_only_its_owners_section() -> None:
 
 def test_every_effect_handler_writes_only_its_owners_section() -> None:
     """Every effect of the fixtures' regular events, one after another, on a state past
-    the gift: each kind's `apply` writes only its owner's section (AD-21). Story 8.2's
-    `licence` is only an open option's effect in v1 (the fixtures have no moped licence
-    item), so it is added as v1's item writes it."""
+    the gift: each kind's `apply` writes only its owner's section (AD-21). Story 6.6's
+    `extra_shifts` is in no fixture event (Epic 8's content uses it): it runs with a
+    part-time job held. Story 8.2's `licence` is only an open option's effect in v1 (the
+    fixtures have no moped licence item), so it is added as v1's item writes it."""
     kernel = build_kernel()
     content = content_set()
     library = content.libraries["v1"]
@@ -412,6 +452,11 @@ def test_every_effect_handler_writes_only_its_owners_section() -> None:
         for option in event.options
         for ref in option.effects
     ]
+    refs.append(EffectRef(kind="extra_shifts"))
+    state = _with_work(
+        state,
+        jobs=(Job(option="part_time_job", weekly_hours=Decimal(10), start_month=1, choice_seq=1),),
+    )
     refs.append(EffectRef.model_validate({"kind": "licence", "licence": "moped"}))
     # Story 7.4: family help moves the stored answer's money, so one is prepared first.
     refs.append(EffectRef.model_validate({"kind": "family_help", "amount": 500, "months": 2}))
