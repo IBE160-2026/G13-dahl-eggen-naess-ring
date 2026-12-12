@@ -33,9 +33,10 @@ Starte Story 7.8 «Split my card debt into a payment plan» med `bmad-build`, og
 - `sprint-status.yaml` er ikke rørt, fordi specen sier det. Status settes i en egen status-PR, som før.
 - PR-en skal ha `Closes #432` og vise til #426 (D20-utløseren er utsatt dit).
 - Etter `/code-review high` (kl. 09): brukeren valgte å rette funn 11 i 7.8. Avdragene telles bare til måned 60, og den nye teksten T-795 sier at resten blir gjeld når du fyller 20. Commits `684b8ee8` og `ab610c6f` (triage-loggen). Backend 984 passed; ruff, format og lint-imports er rene. #467 er snevret inn til forbrukslånet.
+- Pushet og PR #474 åpnet (kl. 10:35). Nettlesertesten feilet først i CI: en krise i måned 54 gir «i 6 måneder», men testen forventet alltid 12. Testen regner nå `min(12, 60 − måneden)` (`dabc9d9f`). Etter det er CI grønn med 87 bestått, `nedbetalingsplan.spec.ts` på første forsøk.
 
 ### Åpne punkter
-- Nettlesertesten `nedbetalingsplan.spec.ts` er ikke kjørt, og stien kan feile uten jobb før kortet (#466)
+- Nettlesertesten `nedbetalingsplan.spec.ts` kjører og består i CI, men dekker bare Chromium (#466)
 - Forbrukslån tatt sent viser avdrag etter måned 60; planen er rettet (#467)
 - «igjen hver måned» trekker ikke fra lånenes avdrag (#468)
 - Ustabile databasetester i `tests/game_api` (#469)
