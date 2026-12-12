@@ -1,5 +1,6 @@
-/* The wellbeing tile (mockup lines 229-247: `.tile`, `.bars`, `.bar`, `.sdot`, `.pill`,
-   `.wb-foot`) on DESIGN's tokens. The status colours belong to wellbeing only. */
+/* The wellbeing tile (mockup lines 229-247: `.tile`, `.bars`, `.bar`, `.wb-foot`) on
+   DESIGN's tokens; the pill and the dots (`.pill`, `.sdot`) are `shared/ui/StatusPill`
+   (#383). The status colours belong to wellbeing only. */
 .tile {
   margin-top: var(--space-4);
   padding: var(--space-4);
@@ -66,30 +67,9 @@
   letter-spacing: 0;
 }
 
+/* The shared status pill (`shared/ui/StatusPill`) centred against the score. */
 .pill {
-  display: inline-flex;
   align-self: center;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 8px;
-  border-radius: var(--radius-full);
-  color: var(--color-ink-muted);
-  font-family: var(--font-pill-family);
-  font-size: var(--font-pill-size);
-  font-weight: var(--font-pill-weight);
-  white-space: nowrap;
-}
-
-.pill[data-band="good"] {
-  background: var(--color-status-good-soft);
-}
-
-.pill[data-band="warn"] {
-  background: var(--color-status-warn-soft);
-}
-
-.pill[data-band="bad"] {
-  background: var(--color-status-bad-soft);
 }
 
 .bars {
@@ -143,31 +123,16 @@
   border-radius: var(--radius-full);
 }
 
-.dot {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-}
-
-.fill[data-band="good"],
-.dot[data-band="good"] {
+/* The bars' fills in the band's colour; the dots are the shared `StatusDot`. */
+.fill[data-band="good"] {
   background: var(--color-status-good);
 }
 
-.fill[data-band="warn"],
-.dot[data-band="warn"] {
+.fill[data-band="warn"] {
   background: var(--color-status-warn);
 }
 
-/* status-warn is weak on white (2.45:1): its dot keeps a thin ink ring (DESIGN). */
-.dot[data-band="warn"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 35%, transparent);
-}
-
-.fill[data-band="bad"],
-.dot[data-band="bad"] {
+.fill[data-band="bad"] {
   background: var(--color-status-bad);
 }
 

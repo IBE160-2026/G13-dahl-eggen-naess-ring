@@ -155,6 +155,33 @@ def test_a_new_life_keeps_the_record(client: TestClient, sql: SqlRunner) -> None
     assert seen_rows(sql, email) == ["D26"]
 
 
+def test_play_again_from_a_completed_life_keeps_the_record(
+    client: TestClient, sql: SqlRunner
+) -> None:
+    # «Spill på nytt» (Story 4.6) replaces a completed life; the seen record is the
+    # account's, so it survives (Story 9.3, #383).
+    state, email = past_gift(client)
+    assert client.post(SEEN, json={"disclosure_id": "D26"}).status_code == 204
+    old = state["playthrough_id"]
+    complete(sql, old)
+    shown = client.get("/api/game").json()["state"]
+    assert shown["status"] == "completed" and shown["start"] is not None
+    # D15 is the ending's, unseen; marked as its «Skjønner» does, the ending shows it seen.
+    assert disclosures(shown)["D15"] is False
+    assert client.post(SEEN, json={"disclosure_id": "D15"}).status_code == 204
+    assert disclosures(client.get("/api/game").json()["state"])["D15"] is True
+    start = start_body(shown["start"]["library_version"], playthrough_id=old)
+    new = post(client, start)
+    new = post(client, avatar_body(new["playthrough_id"]))
+    new = post(client, gift_body(new["playthrough_id"], 0))
+
+    assert new["playthrough_id"] != old
+    assert new["status"] == "active"
+    assert sql("SELECT 1 FROM playthroughs WHERE id = :id", id=uuid.UUID(old)) == []
+    assert seen_rows(sql, email) == ["D15", "D26"]
+    assert disclosures(new)["D26"] is True
+
+
 def test_another_device_sees_the_record(client: TestClient) -> None:
     _, email = past_gift(client)
     assert client.post(SEEN, json={"disclosure_id": "D26"}).status_code == 204
