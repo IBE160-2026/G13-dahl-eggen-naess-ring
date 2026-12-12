@@ -1684,10 +1684,31 @@ class EmployerArrival(ContentModel):
     """An offer from the employer (Story 6.6): triggered by the `work` slice when the
     month's offer is the answer to last month's hours request (`hours_more`,
     `hours_fewer`, or a no: `hours_at_limit`, `hours_at_floor`), or the drawn extra
-    shifts (`extra_shifts`). Like an FR-18 offer it is outside the cap and never carried."""
+    shifts (`extra_shifts`). Like an FR-18 offer it is outside the cap and never carried.
+
+    The drawn extra shifts have FR-55's required and blocking flags (#416): `work` offers
+    them only while every required flag is set and no blocking flag is (`flags_hold`, read
+    with `facts.event_flags_set`). An answer about hours always arrives (FR-55), so only
+    `extra_shifts` may name flags."""
 
     type: Literal["employer"]
     answer: EmployerAnswer
+    requires_flags: list[Name] = []
+    blocks_flags: list[Name] = []
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        _unique(self.requires_flags, "required flag")
+        _unique(self.blocks_flags, "blocking flag")
+        if set(self.requires_flags) & set(self.blocks_flags):
+            raise ValueError("a flag can't be both required and blocking")
+        if self.answer != "extra_shifts" and (self.requires_flags or self.blocks_flags):
+            raise ValueError("only extra shifts read flags: an answer about hours always arrives")
+        return self
+
+    def flags_hold(self, flags: frozenset[str]) -> bool:
+        """Every required flag is in `flags` and no blocking flag is (FR-55)."""
+        return set(self.requires_flags) <= flags and not set(self.blocks_flags) & flags
 
 
 # The family's gifts (Story 8.5): what the family gives, which the slice that drew it finds

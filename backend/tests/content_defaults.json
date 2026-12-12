@@ -20,6 +20,8 @@
   "app.shared.engine.content_model.DrawnOfferArrival.blocks_flags": [],
   "app.shared.engine.content_model.DrawnOfferArrival.requires_flags": [],
   "app.shared.engine.content_model.EffectRef.params": null,
+  "app.shared.engine.content_model.EmployerArrival.blocks_flags": [],
+  "app.shared.engine.content_model.EmployerArrival.requires_flags": [],
   "app.shared.engine.content_model.Event.blocks_flags": [],
   "app.shared.engine.content_model.Event.boomerang": null,
   "app.shared.engine.content_model.Event.requires_flags": [],

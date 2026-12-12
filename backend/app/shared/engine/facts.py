@@ -116,7 +116,8 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # (not BSU), never below 0; family loans don't count. Rule 8's debt trigger reads it.
         "net_debt_excl_family": FactDeclaration("net_debt_excl_family", "int", 0),
         # A family loan is running (rule 4, FR-27), provided by `credit` (Story 7.4): family
-        # lends nothing more while it runs. Not a derived flag: no content reads it.
+        # lends nothing more while it runs; `explain`'s D7 shows while it does (#419). Not a
+        # derived flag: no content reads it.
         "has_family_loan": FactDeclaration("has_family_loan", "bool", False),
         # The open month's family-loan instalment couldn't be covered in full and moved to
         # the end of the loan (rule 4), provided by `credit` (Story 7.4): rule 12's row

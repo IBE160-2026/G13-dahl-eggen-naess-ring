@@ -23,8 +23,13 @@ next month. Every change applies from the month after it is said yes to (FR-49).
     month). So the chance a year actually brings an offer is below `extra_shift_chance`:
     when the drawn month falls before the job runs, at the limit or while extra shifts
     run, that year's offer is lost (tuned at the playtest, `deferred-work.md`). FR-55's
-    required and blocking flags for drawn offers aren't modelled; no content needs them
-    yet (`deferred-work.md`).
+    required and blocking flags (#416): the library's extra-shift message (the lowest id
+    with `answer: extra_shifts`) may name them on its arrival, and the offer comes only
+    while they hold over the event flags (`facts.event_flags_set`: the content flags and
+    the derived flags set), checked with the rest, before the draws. No content names any
+    yet, and without the message nothing is checked. Like the other conditions, a drawn
+    month before the flags start to hold loses that year's offer. They gate the drawn
+    offer only: an event option's `extra_shifts` effect reads its own event's flags.
 - **The messages** (proposer kind `message`, orders 31 and 32): each of the month's offers
   is proposed as the library's message with the matching `employer` arrival
   (`hours_more`, `hours_fewer`, `hours_at_limit`, `hours_at_floor`, `extra_shifts`, the
@@ -86,6 +91,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import extra_shift_chance_key, extra_shift_month_key
+from app.shared.engine.facts import event_flags_set
 from app.shared.engine.format import format_month
 from app.shared.engine.ledger import year_of
 from app.shared.engine.refusals import ActionRefused
@@ -370,6 +376,14 @@ def _drawn_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tupl
     return state, drawn == month
 
 
+def _extra_flags_hold(ctx: KernelContext) -> bool:
+    """The extra-shift message's FR-55 flags hold now (#416); True without the message."""
+    message = employer_message(ctx.content, "extra_shifts")
+    if message is None or not isinstance(message.arrival, EmployerArrival):
+        return True
+    return message.arrival.flags_hold(event_flags_set(ctx.facts))
+
+
 def apply_employer_offers[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
     """Makes `month`'s offers: the answer to last month's request, and the drawn extra
     shifts when they come this month."""
@@ -380,7 +394,7 @@ def apply_employer_offers[S: BaseModel](state: S, ctx: KernelContext, month: int
     if request is not None and job is not None:
         offers.append(hours_answer(job, request.direction, month, ctx.config))
     terms = extra_shift_terms(work, month, ctx.config)
-    if terms is not None and job is not None:
+    if terms is not None and job is not None and _extra_flags_hold(ctx):
         state, comes = _drawn_month(state, ctx, month)
         if comes:
             hours, months = terms

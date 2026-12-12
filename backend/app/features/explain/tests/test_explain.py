@@ -680,9 +680,11 @@ def _disclosure_kernel(
     summary: bool = False,
     owns_moped: bool = False,
     payment_plan_offered: bool = False,
+    has_family_loan: bool = False,
 ):
-    """The stub kernel with the BSU facts, `owns_moped` and `credit`'s fact
-    `payment_plan_offered` set and, when `summary`, one month-summary row."""
+    """The stub kernel with the BSU facts, `owns_moped` and `credit`'s facts
+    `has_family_loan` and `payment_plan_offered` set and, when `summary`, one month-summary
+    row."""
     builder = KernelBuilder()
     builder.add_slice("goal")
     builder.add_fact("life_goal", 10, lambda state: "save_big")
@@ -694,6 +696,7 @@ def _disclosure_kernel(
     builder.add_slice("belongings")
     builder.add_fact("owns_moped", 91, lambda state: owns_moped)
     builder.add_slice("credit")
+    builder.add_fact("has_family_loan", 104, lambda state: has_family_loan)
     builder.add_fact("payment_plan_offered", 122, lambda state: payment_plan_offered)
     if summary:
         builder.add_row(HUB_SUMMARY, 10, _summary_row)
@@ -933,6 +936,24 @@ def test_a_gift_mopeds_running_costs_show_d9_too() -> None:
     assert [i for i in _ids(_disclosures(charged, owner)) if i in {"D8", "D9"}] == ["D8", "D9"]
 
 
+# --- D7: a family loan runs (#419) ----------------------------------------------------------
+
+
+def test_a_running_family_loan_shows_d7_on_the_bank_after_the_loans() -> None:
+    """D7 while `credit`'s fact `has_family_loan` is true, on the bank, after D5 (the
+    consumer loan's rate), with its `d7` text; none without a loan."""
+    lender = _disclosure_kernel(has_family_loan=True)
+    assert "D7" not in _ids(_disclosures(_at(_started(), 16)))
+    shown = [item for item in _disclosures(_at(_started(), 16), lender) if item.id == "D7"]
+    assert [(item.screen, item.title, item.text, item.seen) for item in shown] == [
+        ("bank", "Tittel D7", "Forenklet D7.", False)
+    ]
+    later = [i for i in _ids(_disclosures(_at(_started(), 37), lender)) if i in {"D5", "D7"}]
+    assert later == ["D5", "D7"]
+    seen = _disclosures(_at(_started(), 16), lender, seen=frozenset({"D7"}))
+    assert [item.seen for item in seen if item.id == "D7"] == [True]
+
+
 # --- D20: the crisis step offers the payment plan (#426) --------------------------------------
 
 CRISIS = crisis_content_set()
@@ -1002,7 +1023,5 @@ def test_the_trigger_table_lists_each_disclosure_once_on_one_of_seven_screens() 
         "ending",
         "crisis",
     }
-    # D7 (family loans) waits for #419; every other disclosure has its row (#426).
-    later = {"D7"}
-    assert not later & set(ids)
-    assert len(ids) + len(later) == 26
+    # Every disclosure has its row: D7 (family loans) was the last (#419).
+    assert set(ids) == {f"D{n}" for n in range(1, 27)}

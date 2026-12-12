@@ -119,6 +119,7 @@ from app.shared.engine.content_model import (
     DrawnOfferArrival,
     EffectParams,
     EffectRef,
+    EmployerArrival,
     Event,
     Expense,
     FamilyGiftArrival,
@@ -881,10 +882,10 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
 
 
 def _arrival_flags(item: Message) -> list[tuple[str, list[str]]]:
-    """The flags a message's arrival reads, by field: a drawn one's, an offer's and a drawn
-    offer's (Story 8.4)."""
+    """The flags a message's arrival reads, by field: a drawn one's, an offer's, a drawn
+    offer's (Story 8.4) and the employer's extra shifts' (#416)."""
     arrival = item.arrival
-    if isinstance(arrival, DrawnArrival | DrawnOfferArrival):
+    if isinstance(arrival, DrawnArrival | DrawnOfferArrival | EmployerArrival):
         return [
             ("arrival.requires_flags", arrival.requires_flags),
             ("arrival.blocks_flags", arrival.blocks_flags),
@@ -1018,6 +1019,18 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
                 f"family_gift {gift}: needs at most one message, found {len(ids)} "
                 f"({', '.join(sorted(ids))})"
             )
+    # #416: `work` reads the extra shifts' FR-55 flags from the lowest id only, so a second
+    # message's flags would be loaded and never read.
+    extra = sorted(
+        message.id
+        for message in messages.values()
+        if isinstance(message.arrival, EmployerArrival) and message.arrival.answer == "extra_shifts"
+    )
+    if len(extra) > 1:
+        errors.append(
+            f"employer extra_shifts: needs at most one message, found {len(extra)} "
+            f"({', '.join(extra)})"
+        )
     return errors
 
 
