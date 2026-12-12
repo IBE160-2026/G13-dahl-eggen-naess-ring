@@ -557,7 +557,18 @@ async def seed_users(
             refused = True
             if scenario.starts_a_life:
                 try:
-                    await _play_seed(sessionmaker, scenario, user_id, settings, content, kernel)
+                    # One connection per life, not one per action: a life is hundreds of
+                    # actions, and a connection per action ran Windows out of sockets in
+                    # the tests (WinError 10055, #477). Each action keeps its transaction.
+                    async with engine.connect() as connection:
+                        await _play_seed(
+                            create_sessionmaker(connection),
+                            scenario,
+                            user_id,
+                            settings,
+                            content,
+                            kernel,
+                        )
                 except Exception as exc:  # any error in the run is a miss (AD-7)
                     error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
                     refused = isinstance(exc, AppError)
