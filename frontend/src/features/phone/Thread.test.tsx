@@ -27,7 +27,9 @@ describe("Thread (surface 11)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: EARLIER_COPY.sender_name }),
     ).toBeInTheDocument();
-    expect(screen.getByText(`I ${EARLIER_COPY.month_name}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`I ${EARLIER_COPY.month_name} · ${EARLIER_COPY.age_label}`),
+    ).toBeInTheDocument();
     expect(screen.getByText(EARLIER_COPY.text)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tilbake til meldingene" })).toHaveAttribute(
       "href",

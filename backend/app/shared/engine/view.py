@@ -97,6 +97,7 @@ from app.shared.engine.follow_ups import has_flag_cleared, waiting
 from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
+    format_age,
     format_kroner,
     format_month,
     format_points,
@@ -610,7 +611,7 @@ def calendar_for(month: int, config: ConfigVersion) -> Calendar:
     year = config.figures.start_year.value + year_index
     age = START_AGE + year_index
     month_name = MONTH_NAMES[month_index]
-    meta = f"{age} år · {year}"
+    meta = f"{format_age(age)} · {year}"
     return Calendar(
         month=month,
         calendar_month=month_index + 1,

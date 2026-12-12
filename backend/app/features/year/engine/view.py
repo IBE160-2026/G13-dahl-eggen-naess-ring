@@ -77,6 +77,7 @@ from app.shared.engine.context import ViewContext
 from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
+    format_age,
     format_kroner,
     format_month,
     format_signed_kroner,
@@ -324,8 +325,7 @@ def _chip(library: LibraryVersion, kind: YearChipKind, amount: int) -> YearChip:
     return YearChip(kind=kind, amount=amount, text=text)
 
 
-# The life bar's text for a screen reader (draft copy, #291).
-LIFE_AGE = "{age} år"
+# The life bar's text for a screen reader (draft copy, #291); its age is `format_age`.
 LIFE_MONTHS = "{months} av 12 måneder"
 LIFE_AGES = 5
 
@@ -387,7 +387,7 @@ def _life(month: int) -> list[LifeYear]:
         life.append(
             LifeYear(
                 age=age,
-                label=LIFE_AGE.format(age=age),
+                label=format_age(age),
                 months=played,
                 months_text=LIFE_MONTHS.format(months=played),
                 current=index == current,
@@ -670,9 +670,7 @@ def _ending(
         kind=record.kind,
         heading=_ending_text(library, f"heading.{record.kind}"),
         lead=_lead(library, record),
-        scene=SceneView(
-            alt=_ending_text(library, SCENE_ALTS[art]), marker=LIFE_AGE.format(age=ENDING_AGE)
-        ),
+        scene=SceneView(alt=_ending_text(library, SCENE_ALTS[art]), marker=format_age(ENDING_AGE)),
         scene_art=art,
         facts=facts,
         note=_ending_text(library, f"note.{noted}") if noted is not None else None,

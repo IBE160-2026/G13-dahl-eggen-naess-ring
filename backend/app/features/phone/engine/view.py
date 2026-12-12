@@ -43,6 +43,12 @@ Story 8.4: a drawn offer's row (kind `offer`, arrival `drawn_offer`) carries wha
 (`drawn_offer`, `gift_moped`) and no open option; the thread finds the answer by it
 (`belongings`' gift card).
 
+#348: a row also carries the player's age the month it arrived (`age`,
+`age_in_months(month) // 12`) and its text (`age_label`, «16 år», from `format_age`), the
+same for a stored message and an event copy. The inbox shows it under an earlier row's
+month and the thread's month line reads «I mars · 16 år», so March of year 1 and March of
+year 3 differ. Never a four-digit year.
+
 `build_messages_row` is the recap's «Nye meldinger» row (`recap.facts`, order 30, Story
 5.2): how many messages arrived in the open month. The event copy isn't a message, so it
 isn't counted.
@@ -65,9 +71,9 @@ from app.shared.engine.content_model import (
     OfferArrival,
 )
 from app.shared.engine.context import ViewContext
-from app.shared.engine.format import MONTH_LABELS, format_month, render
+from app.shared.engine.format import MONTH_LABELS, format_age, format_month, render
 from app.shared.engine.selection import ArrivedMessage, MessagesSection, open_event
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.state import GameCore, age_in_months, section
 from app.shared.engine.view import FactRow
 
 PHONE_TEXTS = "phone"
@@ -109,6 +115,10 @@ class MessageRowView(BaseModel):
     month_label: str
     # That month's name, «mars», in the thread.
     month_name: str
+    # The player's age in whole years that month (15-19, #348).
+    age: int
+    # That age as text, «16 år»: under an earlier row's month and in the thread's line.
+    age_label: str
     # It arrived in the open month (FR-54); an earlier month's message is never new.
     new: bool
     # An offer's open option now, with any status (Story 5.4), the same as the bank's
@@ -161,6 +171,7 @@ def _row(
     month: int,
     current: int,
 ) -> MessageRowView:
+    age = age_in_months(month) // 12
     return MessageRowView(
         key=key,
         kind=kind,
@@ -171,6 +182,8 @@ def _row(
         month=month,
         month_label=MONTH_LABELS[(month - 1) % 12],
         month_name=month_name(month),
+        age=age,
+        age_label=format_age(age),
         new=month == current,
     )
 

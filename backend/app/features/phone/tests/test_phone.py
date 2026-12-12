@@ -149,6 +149,30 @@ def test_two_new_this_month_and_one_earlier() -> None:
     assert (bank.month, bank.month_label, bank.month_name) == (3, "mar", "mars")
 
 
+def test_a_rows_age_tells_march_of_year_1_from_march_of_year_3() -> None:
+    """#348: a row carries the player's age the month it arrived, never a year. March of
+    year 1 (month 3) and March of year 3 (month 27) share «mar» but not the age."""
+    phone = _phone(_state(28, _arrived("M-001", 3), _arrived("M-001", 27)))
+    year_3, year_1 = phone.rows
+    assert (year_1.month_label, year_1.age, year_1.age_label) == ("mar", 15, "15 år")
+    assert (year_3.month_label, year_3.age, year_3.age_label) == ("mar", 17, "17 år")
+
+
+@pytest.mark.parametrize(("month", "age"), [(1, 15), (12, 15), (13, 16), (60, 19)])
+def test_a_rows_age_turns_at_january(month: int, age: int) -> None:
+    """#348: the age goes up with the calendar year, from 15 in month 1 to 19 in month 60."""
+    row = _phone(_state(month, _arrived("M-001", month))).rows[0]
+    assert (row.age, row.age_label) == (age, f"{age} år")
+
+
+def test_an_event_copys_age_is_the_month_it_came_in() -> None:
+    """The copy of an event chosen in month 13 is «16 år», as a stored message would be."""
+    state = _chosen(with_event(_state(13), "E-004"), 13, "E-004")
+    later = with_section(state, section(state, GameCore).model_copy(update={"current_month": 14}))
+    copy = _phone(later).rows[0]
+    assert (copy.kind, copy.month, copy.age, copy.age_label) == ("event", 13, 16, "16 år")
+
+
 def test_the_open_events_copy_comes_after_the_stored_messages_and_is_never_stored() -> None:
     """Open event E-004 (sender Ida): after the month's stored messages (Story 5.2's toast
     order), Ida «I» in the friend colour, with the sender text; nothing is stored."""
