@@ -283,6 +283,23 @@ def _valid_pay_loan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(gifted["playthrough_id"], {"type": "pay_loan", "amount": 100}, 1)
 
 
+def _valid_pay_payment_plan(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 7.8: 100 kr of a payment plan of 1 000 kr (stored by hand) paid back from the
+    gift on the current account."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    owed = {"amount": 1000, "parts": {"system:payment_plan": 1000}}
+    plan = {"taken_month": 1, "amount": 1000, "term": 12, "payment": 94}
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(jsonb_set(state, '{ledger,payment_plan}', "
+        "CAST(:owed AS jsonb)), '{credit,plan}', CAST(:plan AS jsonb)) "
+        "WHERE id = :id",
+        owed=json.dumps(owed),
+        plan=json.dumps(plan),
+        id=uuid.UUID(gifted["playthrough_id"]),
+    )
+    return plan_body(gifted["playthrough_id"], {"type": "pay_payment_plan", "amount": 100}, 1)
+
+
 def _valid_place_activity(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     """Story 6.1: «Kafé med en venn» on the first free evening, paid from the gift."""
     gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
@@ -404,6 +421,7 @@ VALID_ACTIONS = {
     "take_loan": _valid_take_loan,
     "pay_loan": _valid_pay_loan,
     "crisis_choice": _valid_crisis_choice,
+    "pay_payment_plan": _valid_pay_payment_plan,
 }
 
 

@@ -262,3 +262,83 @@ def test_the_card_never_pays_a_consumer_loan() -> None:
             row="consumer_loan_instalment",
             card=CARD,
         )
+
+
+# --- Story 7.8: the payment plan's move and rows -----------------------------------------
+
+
+PLAN = system_cause("payment_plan")
+
+
+def _with_card_parts(state: Any) -> Any:
+    """The card owes 4 000 kr: 3 000 kr of a concert bought on it and 1 000 kr of interest."""
+    book = section(state, LedgerSection)
+    owed = Balance(amount=4000, parts={"system:card_interest": 1000, CONCERT: 3000})
+    return with_section(state, book.model_copy(update={"card": owed}))
+
+
+def test_move_debt_moves_the_card_balance_with_its_parts() -> None:
+    state = _with_card_parts(_state(current=500))
+    before = section(state, LedgerSection)
+    moved = ledger.move_debt(state, 4000, source="card", target="payment_plan", cause=PLAN)
+    after = section(moved, LedgerSection)
+    assert (after.card.amount, after.payment_plan.amount, after.current.amount) == (0, 4000, 500)
+    # The parts move with it, so FR-39's interest per choice still traces.
+    assert after.payment_plan.parts == {"system:card_interest": 1000, CONCERT: 3000}
+    assert after.card.parts == {}
+    entry = after.entries[-1]
+    assert (entry.flow_class, entry.part, entry.source, entry.target, entry.cause) == (
+        "internal",
+        "transfer",
+        "card",
+        "payment_plan",
+        PLAN,
+    )
+    # No account moved, and no choice's money total changes.
+    assert after.choice_money == before.choice_money
+    assert after.totals == {"internal": {"transfer": 4000}}
+
+
+def test_move_debt_refuses_more_than_the_source_owes_and_one_debt_to_itself() -> None:
+    state = _with_card_parts(_state())
+    with pytest.raises(LedgerError):
+        ledger.move_debt(state, 4001, source="card", target="payment_plan", cause=PLAN)
+    with pytest.raises(LedgerError):
+        ledger.move_debt(state, 100, source="card", target="card", cause=PLAN)
+    with pytest.raises(LedgerError):
+        ledger.move_debt(state, 0, source="card", target="payment_plan", cause=PLAN)
+
+
+def _plan(state: Any, owed: int) -> Any:
+    book = section(state, LedgerSection)
+    held = Balance(amount=owed, parts={"system:card_interest": owed})
+    return with_section(state, book.model_copy(update={"payment_plan": held}))
+
+
+def _pay_plan(state: Any, amount: int, row: Any) -> Any:
+    return ledger.pay(state, amount, cause=PLAN, flow_class="internal", part="transfer", row=row)
+
+
+def test_a_plan_instalment_is_covered_from_savings_then_charged_below_0() -> None:
+    state = _plan(_state(current=300, savings=500), 4000)
+    after = section(_pay_plan(state, 939, "payment_plan_instalment"), LedgerSection)
+    assert (after.current.amount, after.savings.amount, after.payment_plan.amount) == (
+        300 + 500 - 939,
+        0,
+        4000 - 939,
+    )
+    entry = after.entries[-1]
+    assert (entry.source, entry.target, entry.cause) == ("current", "payment_plan", PLAN)
+
+
+def test_a_plan_payoff_is_never_more_than_the_money_or_the_plan() -> None:
+    state = _plan(_state(current=300, savings=500), 4000)
+    with pytest.raises(LedgerError):
+        _pay_plan(state, 801, "payment_plan")
+    rich = _plan(_state(current=9000), 4000)
+    with pytest.raises(LedgerError):
+        _pay_plan(rich, 4001, "payment_plan")
+    with pytest.raises(LedgerError):
+        _pay_plan(rich, 4001, "payment_plan_instalment")
+    after = section(_pay_plan(rich, 4000, "payment_plan"), LedgerSection)
+    assert (after.current.amount, after.payment_plan.amount) == (5000, 0)

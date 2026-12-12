@@ -140,6 +140,8 @@ def test_the_providers_run_in_their_order_with_their_owners() -> None:
         # #422: credit's, in the debt step's order, the card's balance row last.
         (50, "credit", "upcoming_family"),
         (51, "credit", "upcoming_loan"),
+        # Story 7.8: the payment plan's instalment (debt order 40).
+        (52, "credit", "upcoming_plan"),
         (59, "credit", "upcoming_card"),
     ]
 

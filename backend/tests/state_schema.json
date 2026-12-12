@@ -531,7 +531,7 @@
         "type": "object"
       },
       "CreditSection": {
-        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4); the consumer loan running and its\nmonths (Story 7.3); the crisis months, oldest first (Story 7.7). Every field has a\ndefault, so a document from before Story 7.1, 7.4, 7.3 or 7.7 loads with no upgrade step\n(AD-21).",
+        "description": "The card (None until it is taken) and its bills, oldest first; family's answers, the\nfamily loan running and its instalments (Story 7.4); the consumer loan running and its\nmonths (Story 7.3); the crisis months, oldest first (Story 7.7); the payment plan running\nand its months (Story 7.8). Every field has a default, so a document from before Story\n7.1, 7.4, 7.3, 7.7 or 7.8 loads with no upgrade step (AD-21).",
         "properties": {
           "bills": {
             "default": [],
@@ -604,6 +604,25 @@
               "$ref": "#/$defs/LoanMonth"
             },
             "title": "Loan Months",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "plan_months": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/PlanMonth"
+            },
+            "title": "Plan Months",
             "type": "array"
           }
         },
@@ -1449,7 +1468,8 @@
                 "enum": [
                   "card",
                   "family_loan",
-                  "consumer_loan"
+                  "consumer_loan",
+                  "payment_plan"
                 ],
                 "type": "string"
               },
@@ -1473,7 +1493,8 @@
                 "enum": [
                   "card",
                   "family_loan",
-                  "consumer_loan"
+                  "consumer_loan",
+                  "payment_plan"
                 ],
                 "type": "string"
               },
@@ -1569,6 +1590,13 @@
             "default": 0,
             "title": "Month",
             "type": "integer"
+          },
+          "payment_plan": {
+            "$ref": "#/$defs/Balance",
+            "default": {
+              "amount": 0,
+              "parts": {}
+            }
           },
           "savings": {
             "$ref": "#/$defs/Balance",
@@ -2050,6 +2078,59 @@
           }
         },
         "title": "PartTotals",
+        "type": "object"
+      },
+      "PaymentPlan": {
+        "description": "The payment plan running (rule 15, FR-32b, Story 7.8): the crisis month it was taken\nin (its first interest and instalment are the next month's), the card balance it took\nover, the term in months, and the annuity's monthly payment at the card's rate. What is\nleft is the ledger's `payment_plan`. An early payoff keeps the payment, so the plan\nends sooner; the term's last instalment is whatever is left. The card is blocked while\nit runs.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "payment": {
+            "title": "Payment",
+            "type": "integer"
+          },
+          "taken_month": {
+            "title": "Taken Month",
+            "type": "integer"
+          },
+          "term": {
+            "title": "Term",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken_month",
+          "amount",
+          "term",
+          "payment"
+        ],
+        "title": "PaymentPlan",
+        "type": "object"
+      },
+      "PlanMonth": {
+        "description": "What the debt step did with the payment plan when `month` opened: the interest it\ncharged first, then the instalment it charged (even below 0).",
+        "properties": {
+          "instalment": {
+            "title": "Instalment",
+            "type": "integer"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "interest",
+          "instalment"
+        ],
+        "title": "PlanMonth",
         "type": "object"
       },
       "PlannedActivity": {

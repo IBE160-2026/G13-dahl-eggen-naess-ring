@@ -293,6 +293,7 @@
   },
   "nickname": "Mak",
   "no_effect_actions": [],
+  "payment_plan": null,
   "pending": "setup_avatar",
   "phone": {
     "earlier_heading": "Tidligere",

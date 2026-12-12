@@ -31,6 +31,7 @@ from app.features.credit.engine.section import (
     CrisisRun,
     FamilyAnswer,
     FamilyLoan,
+    PaymentPlan,
 )
 from app.features.money.engine.section import MoneySection
 from app.features.phone.engine.options import option_state
@@ -255,6 +256,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "pay_loan": ([LOOK, PC], {"type": "pay_loan", "amount": 100}),
     # Story 7.7: ignoring an open crisis (`PREPARED_STATE`).
     "crisis_choice": ([LOOK, PC], {"type": "crisis_choice", "option": "ignore"}),
+    # Story 7.8: paying 100 kr of a running payment plan back (`PREPARED_STATE`).
+    "pay_payment_plan": ([LOOK, PC], {"type": "pay_payment_plan", "amount": 100}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -413,6 +416,18 @@ def _consumer_loan(state: BaseModel) -> BaseModel:
     return with_section(state, CreditSection(loan=loan))
 
 
+def _payment_plan(state: BaseModel) -> BaseModel:
+    """Month 37 (`_card_month` with the card) with a payment plan of 1 000 kr taken in month
+    36 (Story 7.8)."""
+    state = _card_month(state, card=True)
+    book = section(state, LedgerSection)
+    owed = Balance(amount=1000, parts={"system:card_interest": 1000})
+    state = with_section(state, book.model_copy(update={"card": Balance(), "payment_plan": owed}))
+    plan = PaymentPlan(taken_month=36, amount=1000, term=12, payment=94)
+    credit = section(state, CreditSection)
+    return with_section(state, credit.model_copy(update={"plan": plan}))
+
+
 def _crisis_open(state: BaseModel) -> BaseModel:
     """The open month a crisis month (below zero) with its crisis event E-130 stored and its
     run open (Story 7.7)."""
@@ -439,6 +454,7 @@ PREPARED_STATE = {
     "pay_family_loan": _family_loan,
     "take_loan": lambda state: _card_month(state, card=False),
     "pay_loan": _consumer_loan,
+    "pay_payment_plan": _payment_plan,
     "take_gift_moped": _gift_arrived,
     "borrow_car": lambda state: with_section(
         state, BelongingsSection(car_licence_month=37, car_licence_gift=True)

@@ -23,9 +23,10 @@ before 18:
 Story 7.2 adds card use to `card`: `use` is the switch «Bruk kortet» with its sub line
 (where purchases go now), `full_note` when the card has no room left (interest can take
 the balance above the limit, so it takes nothing until the balance is below it again), and
-the turn lock; `results` names, for each of the open month's results whose choice paid on
-the card or whose card-payable purchase the card declined, the line the result screen adds
-to its outcome list (as the room adds its line). Both live in `card`, so nothing changes
+the turn lock (Story 7.8: or «use.blocked» while a payment plan runs); `results` names,
+for each of the open month's results whose choice paid on the card or whose card-payable
+purchase the card declined, the line the result screen adds to its outcome list (as the
+room adds its line). Both live in `card`, so nothing changes
 before a card is held. `build_declined_row` is the month summary's row «Kortet ble avvist»
 when a card-payable everyday cost the card couldn't take was paid from the accounts this
 month (FR-26, FR-45); an event purchase says it on its result screen instead.
@@ -255,7 +256,8 @@ class CardUseView(BaseModel):
     sub: str
     # The card has no room left under its limit, so it takes nothing now; else None.
     full_note: str | None
-    # Why the switch can't be sent: the turn lock; None while it can.
+    # Why the switch can't be sent: the turn lock, or the card blocked while a payment plan
+    # runs (Story 7.8); None while it can.
     locked_reason: str | None
 
 
@@ -539,12 +541,16 @@ def _this_month_interest(state: BaseModel, month: int) -> int:
 
 def _use(state: BaseModel, library: LibraryVersion, card: Card, turn: str | None) -> CardUseView:
     room = max(card.limit - card_balance(state), 0)
+    locked = turn
+    if locked is None and credit_section(state).plan is not None:
+        # Story 7.8 (rule 15): the card is blocked until the payment plan is paid.
+        locked = _text(library, "use.blocked")
     return CardUseView(
         label=_text(library, "use.label"),
         on=card.use_on,
         sub=_text(library, "use.on" if card.use_on else "use.off"),
         full_note=_text(library, "use.full") if room == 0 else None,
-        locked_reason=turn,
+        locked_reason=locked,
     )
 
 

@@ -1,0 +1,7 @@
+# Surface 17: the payment plan's name on its bank row (rule 15, FR-32b). (Story 7.8.) A draft the group may polish.
+id: T-780
+version: 1
+kind: credit
+key: plan.name
+placeholders: []
+text: "Nedbetalingsplan"

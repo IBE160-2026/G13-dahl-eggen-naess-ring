@@ -1,0 +1,7 @@
+# Surface 17: why «Bruk kortet» is locked while a payment plan runs (rule 15, UX-DR24). (Story 7.8.) A draft the group may polish.
+id: T-783
+version: 1
+kind: credit
+key: use.blocked
+placeholders: []
+text: "Kortet er sperret til nedbetalingsplanen er betalt."

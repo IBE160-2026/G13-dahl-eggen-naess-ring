@@ -1,5 +1,6 @@
 # A starter crisis event for rule 8's general trigger (FR-32b, PRD addendum «Crisis event
-# schema»). (Story 7.7.) A draft the group may polish.
+# schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) A draft the group
+# may polish.
 id: E-133
 version: 1
 type: crisis
@@ -21,6 +22,7 @@ engine_options:
   take_job: Ta en deltidsjobb
   lower_spending: Bruk mindre penger fra neste måned
   withdraw_bsu: Ta ut pengene fra BSU-en
+  payment_plan: Del opp hele kortgjelden
   card_off: Skru av kortet
   ask_family: Spør mamma om hjelp
   ignore: Ikke gjør noe nå

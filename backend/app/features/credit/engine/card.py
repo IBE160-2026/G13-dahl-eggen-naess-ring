@@ -20,10 +20,12 @@ Every handler refuses before anything changes, in this order (NFR-7, AD-13):
   of the balance and what the current account and savings hold. It pays at once by FR-45's
   row `card` under `system:card_payment`, covering the overdue amount first; once nothing
   is overdue the missed months start again from 0. This month's interest stays.
-- `set_card_use{on}` («Bruk kortet», Story 7.2): `wrong_step`, then `no_card`. It turns
-  card use on or off at once (FR-26: «at any time»), so the next purchase is paid the new
-  way; no choice record and no money (AD-9: the card switch is never a choice). `on` is a
-  strict boolean: null or omitted is `422 invalid_input` at the request.
+- `set_card_use{on}` («Bruk kortet», Story 7.2): `wrong_step`, then `no_card`, then
+  `card_blocked` (Story 7.8) for turning it on while a payment plan runs (turning it off is
+  allowed). It turns card use on or off at once (FR-26: «at any time»), so the next
+  purchase is paid the new way; no choice record and no money (AD-9: the card switch is
+  never a choice). `on` is a strict boolean: null or omitted is `422 invalid_input` at the
+  request.
 
 A payment choice is `{mode: "full"}`, `{mode: "minimum"}` or `{mode: "fixed", amount}`; a
 fixed choice without an amount is refused by request validation (`422 invalid_input`). A
@@ -218,5 +220,8 @@ def apply_set_card_use[S: BaseModel](state: S, action: SetCardUseAction, ctx: Ke
     credit = credit_section(state)
     if credit.card is None:
         raise ActionRefused("no_card")
+    if action.on and credit.plan is not None:
+        # Rule 15: the card is blocked until the payment plan is paid (Story 7.8).
+        raise ActionRefused("card_blocked")
     card = credit.card.model_copy(update={"use_on": action.on})
     return with_section(state, credit.model_copy(update={"card": card}))

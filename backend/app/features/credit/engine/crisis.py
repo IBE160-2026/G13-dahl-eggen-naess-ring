@@ -1,12 +1,10 @@
 """Rule 8's crisis check in `credit` (FR-32a, FR-49, UX-DR26, worked examples 9-11, Story
 7.5). Pure.
 
-- **The fact `net_debt_excl_family`** (AD-16): the card's balance, plus the consumer loans
-  and payment plans (none yet), less a positive current account and savings, never below 0.
-  The BSU and the family loan don't count (rule 8). `triggers.py` reads only this fact for
-  the debt trigger, never the `credit` section. *Story 7.3:* when the consumer loan is
-  merged, add its outstanding balance to `debt` below (one term); Story 7.8 adds the
-  payment plan the same way.
+- **The fact `net_debt_excl_family`** (AD-16): the card's balance, plus the consumer loan
+  (Story 7.3) and the payment plan (Story 7.8, #432), less a positive current account and
+  savings, never below 0. The BSU and the family loan don't count (rule 8). `triggers.py`
+  reads only this fact for the debt trigger, never the `credit` section.
 - **The opening recheck** (`crisis_recheck` slot, after rule 1 up to savings interest):
   `triggers.recheck_crisis` with the step's facts. A due month whose triggers are all false
   now is skipped (no stress, no cooldown, the event chosen as usual); otherwise it is a
@@ -83,8 +81,8 @@ def net_debt_excl_family(state: BaseModel) -> int:
     """The fact `net_debt_excl_family` (rule 8): card + consumer loans + payment plans −
     max(current, 0) − savings, never below 0; the BSU and the family loan excluded."""
     book = section(state, LedgerSection)
-    # The consumer loan's balance (Story 7.3); Story 7.8 adds the payment plan's.
-    debt = book.card.amount + book.consumer_loan.amount
+    # The consumer loan's balance (Story 7.3) and the payment plan's (Story 7.8, #432).
+    debt = book.card.amount + book.consumer_loan.amount + book.payment_plan.amount
     return max(debt - max(book.current.amount, 0) - book.savings.amount, 0)
 
 

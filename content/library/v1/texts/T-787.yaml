@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind payment-plan interest (system cause `payment_plan_interest`, rule 15). No amount: the entry shows it. (Story 7.8.) A draft the group may polish.
+id: T-787
+version: 1
+kind: explain
+key: system.payment_plan_interest
+placeholders: []
+text: "Hver måned legger banken renter til det du skylder på nedbetalingsplanen. Renta er den samme som på kortet, en tolvdel av årsrenta, og den kommer før avdraget."

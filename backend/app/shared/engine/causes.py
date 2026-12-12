@@ -31,6 +31,7 @@ def _causes(state: BaseModel) -> Iterator[tuple[str, str]]:
         ("card", book.card),
         ("family_loan", book.family_loan),
         ("consumer_loan", book.consumer_loan),
+        ("payment_plan", book.payment_plan),
     )
     for account, balance in accounts:
         for cause in balance.parts:

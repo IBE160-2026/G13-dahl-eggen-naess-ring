@@ -1,0 +1,7 @@
+# The crisis step and its end screen: the line under the payment plan when its term runs past month 60; what is left then becomes debt at 20 (rule 13, FR-32b). (Story 7.8.) A draft the group may polish.
+id: T-795
+version: 1
+kind: crisis
+key: plan.rest
+placeholders: []
+text: "Det som er igjen når du fyller 20, blir gjeld."

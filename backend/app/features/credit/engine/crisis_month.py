@@ -19,8 +19,10 @@ selection step draws one of them under its own key and stores the draw (AD-6).
 open or no crisis is open, and `invalid_option` for an option not offered now. The options
 (`step_options`) come from the kernel's crisis-option providers (`ctx.crisis_options`:
 `belongings`' sale, `work`'s extra shifts and job, `money`'s lower spending level and BSU
-withdrawal) and `credit`'s own: `card_off` (card use is on), `ask_family` and `ignore`
-(always, FR-32b; unlike the card warning, asking family is offered in month 60 too). A
+withdrawal) and `credit`'s own: `payment_plan` (Story 7.8: the card owes something and no
+plan runs; it lands the month after, so it is hidden in month 60), `card_off` (card use is
+on), `ask_family` and `ignore` (always, FR-32b; unlike the card warning, asking family is
+offered in month 60 too). A
 duplicate id from two providers is a `KernelError`. An option is offered when the event has
 its text, it is possible now, and it lands by month 60 (FR-32b), in the fixed list's order.
 Taking one:
@@ -30,6 +32,8 @@ Taking one:
   (`family.ask`, source the crisis event's id) and moves the answer's money under
   `system:family` (`take_money`). Asked again in the same crisis, it shows the stored
   answer, moves nothing and uses no step (FR-27);
+- `payment_plan` moves the whole card balance into a payment plan and blocks the card
+  (`plan.start_plan`, Story 7.8);
 - `card_off` turns card use off;
 - any other applies its provider's effect through `effects.apply_effects`. The handlers book
   under their own causes (the sale and the job make their own choice records), so the
@@ -68,6 +72,8 @@ from app.features.credit.engine.card import CARD_PAYMENT_CAUSE, credit_section
 from app.features.credit.engine.crisis import net_debt_excl_family
 from app.features.credit.engine.facts import card_minimum_missed_months
 from app.features.credit.engine.family import FAMILY_CAUSE, ask, stored_answer, take_money
+from app.features.credit.engine.plan import crisis_option as plan_option
+from app.features.credit.engine.plan import start_plan
 from app.features.credit.engine.section import CrisisRun, CrisisStep
 from app.shared.engine import ledger, triggers
 from app.shared.engine.actions import ActionModel
@@ -202,6 +208,8 @@ def propose_crisis(state: BaseModel, ctx: KernelContext, month: int) -> list[Can
 def _own_options(state: BaseModel, month: int) -> list[CrisisOption]:
     card = credit_section(state).card
     return [
+        # Story 7.8: the whole card balance into a payment plan, from the month after.
+        plan_option(state, month),
         CrisisOption(id="card_off", possible=card is not None and card.use_on, lands_month=month),
         # FR-32b: asking family is always offered, also in month 60 (its money lands now).
         CrisisOption(id="ask_family", possible=True, lands_month=month),
@@ -274,6 +282,8 @@ def apply_crisis_choice[S: BaseModel](
             months=ctx.config.figures.family_loan_months.value,
         )
         state = take_money(state, answer, FAMILY_CAUSE)
+    elif chosen.id == "payment_plan":
+        state = start_plan(state, ctx, month)
     elif chosen.id == "card_off":
         credit = credit_section(state)
         if credit.card is not None:

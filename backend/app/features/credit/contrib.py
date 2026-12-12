@@ -43,6 +43,13 @@ isn't `none`, so an open crisis gives `409 cannot_continue` with the reason `cri
 The crisis options other slices own (the sale, extra shifts, a job, the spending level, the
 BSU withdrawal) are registered by those slices; `credit` collects them through the context.
 It adds the seed user «i-gjeld».
+Story 7.8 adds the payment plan (rule 15, FR-32b): `credit`'s own crisis option
+`payment_plan` (in `crisis_month`, no registration), `pay_payment_plan` (now), the plan's
+interest in the `debt` slot at order 6 (after the consumer loan's interest at 5, before the
+card bill at 10) and its instalment at order 40 (after the consumer loan's at 30), the fact
+`has_payment_plan` (107, the derived flag), the plan's next instalment as an upcoming cost
+(52), the view part `payment_plan` (the bank's plan row, `plan_view.py`) and the month
+summary's row «Avdrag på nedbetalingsplanen» (104).
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -93,8 +100,25 @@ from app.features.credit.engine.loan import (
     apply_take_loan,
     has_consumer_loan,
 )
+from app.features.credit.engine.plan import (
+    PayPaymentPlanAction,
+    apply_pay_payment_plan,
+    apply_plan_instalment,
+    apply_plan_interest,
+    has_payment_plan,
+)
+from app.features.credit.engine.plan_view import (
+    PaymentPlanView,
+    build_payment_plan,
+    build_plan_instalment_row,
+)
 from app.features.credit.engine.section import CreditSection
-from app.features.credit.engine.upcoming import upcoming_card, upcoming_family, upcoming_loan
+from app.features.credit.engine.upcoming import (
+    upcoming_card,
+    upcoming_family,
+    upcoming_loan,
+    upcoming_plan,
+)
 from app.features.credit.engine.view import (
     CreditPart,
     build_credit,
@@ -138,6 +162,7 @@ LOAN_INSTALMENT_ROW_ORDER = 103
 # balance row, which comes after the charges.
 UPCOMING_FAMILY_ORDER = 50
 UPCOMING_LOAN_ORDER = 51
+UPCOMING_PLAN_ORDER = 52
 UPCOMING_CARD_ORDER = 59
 
 # Story 7.7's crisis month: its proposer (the slice's range from 100, as the card warning's),
@@ -145,6 +170,14 @@ UPCOMING_CARD_ORDER = 59
 CRISIS_PROPOSER_ORDER = 100
 CRISIS_HOOK_ORDER = 10
 CRISIS_OPEN_FACT_ORDER = 121
+
+# Story 7.8's payment plan: its interest after the consumer loan's (5) and before the card
+# bill (10), its instalment after the consumer loan's (30), its fact after
+# `has_consumer_loan` (106) and its month summary row after the consumer loan's (103).
+PLAN_INTEREST_ORDER = 6
+PLAN_INSTALMENT_ORDER = 40
+HAS_PAYMENT_PLAN_FACT_ORDER = 107
+PLAN_INSTALMENT_ROW_ORDER = 104
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -175,6 +208,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_row(HUB_SUMMARY, LOAN_INSTALMENT_ROW_ORDER, build_loan_instalment_row)
     builder.add_upcoming_costs(UPCOMING_FAMILY_ORDER, upcoming_family)
     builder.add_upcoming_costs(UPCOMING_LOAN_ORDER, upcoming_loan)
+    builder.add_upcoming_costs(UPCOMING_PLAN_ORDER, upcoming_plan)
     builder.add_upcoming_costs(UPCOMING_CARD_ORDER, upcoming_card)
     builder.add_fact("has_card", HAS_CARD_FACT_ORDER, has_card)
     builder.add_fact(
@@ -192,5 +226,11 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(CrisisChoiceAction, apply_crisis_choice, starts_next_month=False)
     builder.add_after_action(CRISIS_HOOK_ORDER, after_crisis_action)
     builder.add_fact("crisis_open", CRISIS_OPEN_FACT_ORDER, crisis_open)
+    builder.add_action(PayPaymentPlanAction, apply_pay_payment_plan, starts_next_month=False)
+    builder.add_month_step("debt", PLAN_INTEREST_ORDER, apply_plan_interest)
+    builder.add_month_step("debt", PLAN_INSTALMENT_ORDER, apply_plan_instalment)
+    builder.add_fact("has_payment_plan", HAS_PAYMENT_PLAN_FACT_ORDER, has_payment_plan)
+    builder.add_view_part("payment_plan", PaymentPlanView, build_payment_plan)
+    builder.add_row(HUB_SUMMARY, PLAN_INSTALMENT_ROW_ORDER, build_plan_instalment_row)
     for scenario in SCENARIOS:
         builder.add_seed_scenario(scenario)

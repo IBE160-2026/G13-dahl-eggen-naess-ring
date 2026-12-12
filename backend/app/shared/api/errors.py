@@ -9,8 +9,9 @@ the pipeline refuses a game request (`409`, among them `already_chosen`, `wrong_
 everyday cost stop's `409 cost_not_running` and `cost_bound`, the job's `409 job_held`
 and `no_job`, the hours and extra shifts' `409 request_pending`, `offer_not_open` and
 `no_extra_shifts`, the card's `409 card_held`, `no_steady_wage` and `no_card` and
-`422 amount_not_in_steps`, the family loan's `409 no_family_loan`, and the consumer loan's
-`409 loan_held`, `loan_cap_too_low` and `no_loan`) and is null otherwise;
+`422 amount_not_in_steps`, the family loan's `409 no_family_loan`, the consumer loan's
+`409 loan_held`, `loan_cap_too_low` and `no_loan`, and the payment plan's `409 card_blocked`
+and `no_payment_plan`) and is null otherwise;
 the game routes declare it with their own `GameErrorEnvelope`.
 `fields` comes with request-validation refusals (`422 invalid_input`) and with
 account-form refusals of any status. `reset_by` comes only with
@@ -71,6 +72,8 @@ class ErrorCode(StrEnum):
     loan_held = "loan_held"
     loan_cap_too_low = "loan_cap_too_low"
     no_loan = "no_loan"
+    card_blocked = "card_blocked"
+    no_payment_plan = "no_payment_plan"
     reset_link_invalid = "reset_link_invalid"
     wrong_password = "wrong_password"
     sign_up_closed = "sign_up_closed"
@@ -147,6 +150,9 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.loan_held: "Du har allerede et forbrukslån. Betal det ned før du tar et nytt.",
     ErrorCode.loan_cap_too_low: "Banken låner deg ikke penger nå.",
     ErrorCode.no_loan: "Du har ikke noe forbrukslån.",
+    # Story 7.8 (rule 15): the payment plan, shown as a chrome line.
+    ErrorCode.card_blocked: "Kortet er sperret til nedbetalingsplanen er betalt.",
+    ErrorCode.no_payment_plan: "Du har ingen nedbetalingsplan.",
     ErrorCode.reset_link_invalid: "Lenken virker ikke lenger.",
     ErrorCode.wrong_password: "Feil passord.",
     # EXPERIENCE State Patterns, «Sign-up closed» (FR-50): neutral, says nothing of a user.

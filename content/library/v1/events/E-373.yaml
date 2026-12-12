@@ -23,6 +23,7 @@ engine_options:
   take_job: Ta en deltidsjobb
   lower_spending: Bruk mindre penger fra neste måned
   withdraw_bsu: Ta ut pengene fra BSU-en
+  payment_plan: Del opp hele kortgjelden
   card_off: Skru av kortet
   ask_family: Spør mamma om hjelp
   ignore: Ikke gjør noe nå

@@ -1,0 +1,7 @@
+# The crisis step: the line under the payment plan's option when what is left each month is below the instalment (FR-45). (Story 7.8.) A draft the group may polish.
+id: T-793
+version: 1
+kind: crisis
+key: plan.short
+placeholders: []
+text: "Avdraget trekkes hver måned, også når pengene ikke strekker til."

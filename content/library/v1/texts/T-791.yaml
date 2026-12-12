@@ -1,0 +1,7 @@
+# The crisis step: «Del opp hele kortgjelden»'s note, the monthly instalment and the months; the engine fills both (rule 15, FR-32b, UX-DR27). (Story 7.8.) A draft the group may polish.
+id: T-791
+version: 1
+kind: crisis
+key: plan.note
+placeholders: [amount, months]
+text: "{amount} i måneden i {months}. Kortet blir sperret til planen er betalt."

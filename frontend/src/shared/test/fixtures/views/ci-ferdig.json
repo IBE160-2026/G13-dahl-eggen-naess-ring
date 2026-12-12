@@ -601,6 +601,7 @@
   },
   "nickname": "Mak",
   "no_effect_actions": [],
+  "payment_plan": null,
   "pending": "none",
   "phone": {
     "earlier_heading": "Tidligere",

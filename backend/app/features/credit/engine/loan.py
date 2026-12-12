@@ -15,7 +15,7 @@ rule 4 rounds down.
   time); `no_steady_wage` without a wage in each of the last three months (rule 8); and
   `loan_cap_too_low` when the cap is below `consumer_loan_min`. Else it gives the cap:
   `debt_and_loan_multiplier` × the 3-month average wage (rule 8's debt line reads the
-  same figure, #433), less the card (and, with Story 7.8, the payment plan; family loans
+  same figure, #433), less the card and the payment plan (Story 7.8, #432; family loans
   never count), rounded down to `consumer_loan_step` (worked example 13: 3 × 8 452 −
   4 000 = 21 356, so 21 000).
 - `annuity_payment(amount, term, rate)`: rule 4's `P × r / (1 − (1 + r)^−n)` with `r` the
@@ -204,9 +204,10 @@ def quote(config: ConfigVersion, amount: int, term: int) -> LoanQuote:
 
 
 def other_debt(state: BaseModel) -> int:
-    """The debt the cap takes off (rule 4, FR-25): the card; the payment plan joins with
-    Story 7.8. Family loans never count (worked example 13)."""
-    return section(state, LedgerSection).card.amount
+    """The debt the cap takes off (rule 4, FR-25): the card and the payment plan (Story 7.8,
+    #432). Family loans never count (worked example 13)."""
+    book = section(state, LedgerSection)
+    return book.card.amount + book.payment_plan.amount
 
 
 def loan_cap(state: BaseModel, config: ConfigVersion, facts: Mapping[str, object]) -> int:

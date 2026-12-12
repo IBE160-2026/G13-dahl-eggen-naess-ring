@@ -1,0 +1,7 @@
+# «Hvorfor?»: the short label of a share held by the payment plan. (Story 7.8.) A draft the group may polish.
+id: T-790
+version: 1
+kind: explain
+key: share.payment_plan
+placeholders: []
+text: "Nedbetalingsplan"
