@@ -1,15 +1,17 @@
 # Story 8.6 (draft, NFR-8): the console pair's follow-up. Both options clear
-# `console_for_sale`. E-204 can make it due in months 6-16; its age runs to 16y11m
-# (month 24), which leaves room for a push-out.
+# `console_for_sale`. E-204 can make it due in months 6-16. Fiks #488: its age ran to
+# 16y11m (month 24), so a run whose crises pushed it past month 24 dropped it (`no_fit`,
+# 2 runs on v1); it now runs to 19y11m, since the ad stays up until someone bids.
+# Version 2: the age range is mechanics.
 id: E-205
-version: 1
+version: 2
 type: regular
 title: Bud på konsollen
 text: >-
   Noen har gitt bud på konsollen. Budet er litt lavere enn du hadde håpet, men
   kjøperen kan hente den i morgen.
 mechanisms: [everyday_spending]
-age: {from: 15y3m, to: 16y11m}
+age: {from: 15y3m, to: 19y11m}
 requires_flags: [console_for_sale]
 boomerang:
   pair: old_console

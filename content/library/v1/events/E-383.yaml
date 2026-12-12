@@ -1,0 +1,52 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `lent_bike` (after E-382,
+# `price_bike_tube_repair`). Two of its options are free (FR-17), and its age runs to
+# 19y11m, so a pushed-out follow-up is never dropped for its age.
+id: E-383
+version: 1
+type: regular
+title: Sykkelen kom tilbake punktert
+text: >-
+  Jonas leverer tilbake sykkelen. Bakdekket er punktert, og han sier at det skjedde på
+  vei hjem.
+mechanisms: [unexpected_expenses]
+age: {from: 15y2m, to: 19y11m}
+requires_flags: [bike_lent]
+sender:
+  id: jonas
+  text: Takk for lånet! Sorry, dekket punkterte på vei hjem.
+boomerang:
+  pair: lent_bike
+  role: follow_up
+teaching_point: En liten skade kan bli en regning. Det er lettere å dele den når dere har avtalt det før.
+lk20: [SAK01-01]
+source:
+  - param: price_bike_tube_repair
+options:
+  - text: Spørre Jonas om han kan betale reparasjonen
+    effects:
+      - kind: flag_clear
+        flag: bike_lent
+        text: Du har fått sykkelen tilbake.
+    stress: 1
+    social: -2
+    result: Jonas betalte for reparasjonen.
+    marker: Jonas betalte
+  - text: Levere sykkelen på verkstedet og betale selv
+    effects:
+      - {kind: money, amount: -299, card_payable: true}
+      - kind: flag_clear
+        flag: bike_lent
+        text: Du har fått sykkelen tilbake.
+    stress: -1
+    social: 1
+    result: Du betalte for å få sykkelen reparert.
+    marker: Verksted
+  - text: Lappe dekket sammen med Jonas
+    effects:
+      - kind: flag_clear
+        flag: bike_lent
+        text: Du har fått sykkelen tilbake.
+    stress: 1
+    social: 3
+    result: Du og Jonas lappet dekket sammen.
+    marker: Lappet

@@ -1,0 +1,31 @@
+# Fiks #457 (draft, NFR-8): a car event, only while the player borrows the parents' car
+# (`borrows_car`, Story 8.5). No money: the car's fuel is already charged each borrowed
+# month (rule 14, `cost_car_fuel`).
+id: E-390
+version: 1
+type: regular
+title: Sjåfør for gjengen
+text: >-
+  Gjengen skal på fest i nabobygda på lørdag. Alle vet at du låner bilen, og de spør om
+  du kan kjøre dem dit og hjem igjen sent på natta.
+mechanisms: [moped_and_licences]
+age: {from: 18y0m, to: 19y11m}
+requires_flags: [borrows_car]
+teaching_point: Den som har bil, blir fort sjåfør for alle. Du bestemmer selv hva du sier ja til.
+lk20: [SAK01-01]
+options:
+  - text: Kjøre gjengen både dit og hjem
+    stress: 3
+    social: 4
+    result: Du kjørte gjengen til festen og hjem igjen.
+    marker: Sjåfør
+  - text: Kjøre dem dit, men la dem ta nattbussen hjem
+    stress: 1
+    social: 2
+    result: Du kjørte dem dit, og de tok nattbussen hjem.
+    marker: Bare dit
+  - text: Si at bilen står hjemme denne helga
+    stress: -1
+    social: -2
+    result: Bilen sto hjemme, og gjengen fant en annen løsning.
+    marker: Bilen står

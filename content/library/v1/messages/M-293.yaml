@@ -1,0 +1,10 @@
+# The invitation to A-033 «Quizkveld på biblioteket» (FR-55, Fiks #488), from Ida. Drawn
+# 0-2 a month, at most once a game year; its activity can be placed in the month it
+# arrived. A draft the group may polish (NFR-8).
+id: M-293
+version: 1
+kind: invitation
+sender: ida
+text: "Biblioteket har quizkveld. Vi trenger en til på laget, er du med?"
+activity: A-033
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

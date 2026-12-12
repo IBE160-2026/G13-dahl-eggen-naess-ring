@@ -265,11 +265,21 @@ pay_babysitting_evening:
   seen: 2026-12-11
   status: partly_sourced
 
+# Fiks #488: a week's cat-sitting for a neighbour (E-381), paid once; no job, so not a
+# wage the tax or the job view reads.
+pay_cat_sitting_week:
+  value: 400
+  rule_set_row: "None: amount cited for event E-381, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead: a week of daily visits to feed a cat, about 30 minutes a day, at the NOK 120 an hour under 18 that pay_babysitting_evening's sources give: 7 × 0.5 h × NOK 120 = NOK 420, rounded down to NOK 400. No source of its own was read"
+  seen: 2026-12-12
+  status: assumption
+
 # Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, with or
-# without a contract; no job, so not a wage the tax or the job view reads.
+# without a contract; no job, so not a wage the tax or the job view reads. Fiks #488: also
+# the paid day at the culture house (E-394).
 pay_extra_help_day:
   value: 1045
-  rule_set_row: "None: amount cited for event E-247, not yet a row in the Rule Set table"
+  rule_set_row: "None: amount cited for events E-247 and E-394, not yet a row in the Rule Set table"
   source: "hourly_wage_rates above (Virke/HK minimum NOK 139.40 an hour at 16) × a working day of 7.5 hours = NOK 1,045.50, rounded down to NOK 1,045. The 7.5 hours are an assumption. Under the frikort limit (NOK 100,000 a year, skatteetaten.no «Jobb og skatt for deg som er ung», read 2026-12-11) no tax is withheld"
   seen: 2026-12-11
   status: partly_sourced
@@ -723,9 +733,24 @@ price_used_clothes_sold:
 
 price_skin_care_set:
   value: 399
-  rule_set_row: "None: price cited for event E-246, not yet a row in the Rule Set table"
+  rule_set_row: "None: price cited for events E-246 and E-393, not yet a row in the Rule Set table"
   source: "Assumption for the content lead (#249 left the price policy open): a skincare set for teenagers with a discount code; used sets of this kind are listed on finn.no at NOK 375-400 (read 2026-12-11), so a new one at a discount is set at NOK 399"
   seen: 2026-12-11
+  status: assumption
+
+# Fiks #488: the new pairs' prices (E-383, E-387).
+price_bike_tube_repair:
+  value: 299
+  rule_set_row: "None: price cited for event E-383, not yet a row in the Rule Set table"
+  source: "Assumption for the content lead: a punctured back tyre fixed at a bike shop, a new inner tube and the work; no price list was read (2026-12-12)"
+  seen: 2026-12-12
+  status: assumption
+
+price_gift_share:
+  value: 150
+  rule_set_row: "None: price cited for event E-387, not yet a row in the Rule Set table"
+  source: "Activity catalogue v1 (research prices-oq3-oq17-2026-11-12, «Birthday party (gift contribution)»): NOK 150 [ASSUMPTION], a share of a joint gift; no Norwegian guideline for teenagers was found"
+  seen: 2026-11-12
   status: assumption
 
 # The basic activities' prices (Story 6.1, activity catalogue v1, #57). The gym's
@@ -795,10 +820,18 @@ price_cabin_trip:
   seen: 2026-11-29
   status: sourced
 
+# Fiks #488: the alpine day pass, invitation activity A-031.
+price_ski_day_pass:
+  value: 450
+  rule_set_row: Activity prices
+  source: "Activity catalogue v1 (research prices-oq3-oq17-2026-11-12, «Ski day pass (alpine)»): Skimore Oslo Tryvann, youth NOK 450, adult NOK 540 (skiresort.info; Visit Oslo «from NOK 450»), rental not included"
+  seen: 2026-11-12
+  status: sourced
+
 # Story 8.8: a day ticket to an amusement park (E-281), bought online ahead or at the gate.
 price_amusement_park_online:
   value: 409
-  rule_set_row: "None: price cited for event E-281, not yet a row in the Rule Set table"
+  rule_set_row: "None: price cited for event E-281 and invitation activity A-030, not yet a row in the Rule Set table"
   source: "tusenfryd.no, day ticket 2026 bought online from NOK 409 (dynamic prices, the lowest shown)"
   seen: 2026-12-11
   status: partly_sourced

@@ -1,6 +1,9 @@
-# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8).
+# Year 4 (age 18), Story 8.9. A draft the group may polish (NFR-8). Fiks #488: the opener
+# of the pair `loan_ads` (E-395 follows 2-3 months later): clicking the ad sets
+# `loan_ads_clicked`, and the lender's marketing comes back. Version 2: the pair and the
+# flag are mechanics.
 id: E-324
-version: 1
+version: 2
 type: regular
 title: Lånereklame på mobilen
 text: >-
@@ -8,10 +11,18 @@ text: >-
   konto i dag!» står det med store bokstaver.
 mechanisms: [consumer_loans]
 age: {from: 18y0m, to: 18y11m}
+boomerang:
+  pair: loan_ads
+  role: opener
+  delay: {min: 2, max: 3}
 teaching_point: Et lån uten sikkerhet har høy rente, og reklamen viser sjelden hva det koster til sammen.
 lk20: [MAT05-04]
 options:
   - text: Trykke på annonsen og lese hva lånet koster
+    effects:
+      - kind: flag_set
+        flag: loan_ads_clicked
+        text: Du trykket på en låneannonse.
     stress: 1
     social: 0
     result: Du så at renta var høy.

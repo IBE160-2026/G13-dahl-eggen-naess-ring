@@ -1,8 +1,10 @@
 # Year 3 (age 17), Story 8.8: volunteering for free tickets (`price_cinema`). Moved from a
 # festival to the culture house after /code-review on PR #456, so it doesn't read as E-005
-# «Festival med Emma». A draft the group may polish (NFR-8).
+# «Festival med Emma». A draft the group may polish (NFR-8). Fiks #488: the opener of the
+# pair `volunteer_shift` (E-394 follows 3-5 months later): volunteering sets
+# `culture_house_volunteer`. Version 2: the pair and the flag are mechanics.
 id: E-286
-version: 1
+version: 2
 type: regular
 title: Frivillig på kulturhuset
 text: >-
@@ -10,6 +12,10 @@ text: >-
   De frivillige tar en vakt i garderoben og ser filmen gratis etterpå.
 mechanisms: [everyday_spending]
 age: {from: 17y0m, to: 17y11m}
+boomerang:
+  pair: volunteer_shift
+  role: opener
+  delay: {min: 3, max: 5}
 sender:
   id: ida
   text: Jeg har meldt meg som frivillig på kulturhuset og ser filmene gratis. Bli med?
@@ -26,6 +32,10 @@ options:
     result: Du kjøpte kinobillett på kulturhuset.
     marker: Kino
   - text: Melde deg som frivillig sammen med Ida
+    effects:
+      - kind: flag_set
+        flag: culture_house_volunteer
+        text: Du er frivillig på kulturhuset.
     stress: 2
     social: 5
     result: Du tok en vakt som frivillig og så filmen gratis.

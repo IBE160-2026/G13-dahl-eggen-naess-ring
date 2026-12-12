@@ -44,6 +44,23 @@ flags:
   - {name: chores_deal_running, derived: false}
   # Story 8.10: the year-5 pair's content flag, a complaint sent (E-361, until E-362).
   - {name: headphones_complained, derived: false}
+  # Fiks #488: the new boomerang pairs' flags. A cat-sitting promise (E-380, until E-381),
+  # the bike lent to Jonas (E-382, until E-383), a concert planned with Ida (E-384, until
+  # E-385), a gift pool joined (E-386, until E-387).
+  - {name: cat_sitting_promised, derived: false}
+  - {name: bike_lent, derived: false}
+  - {name: concert_planned, derived: false}
+  - {name: gift_pool_joined, derived: false}
+  # A sports club's free trial month started (E-391, until E-392).
+  - {name: club_trial, derived: false}
+  # Waiting with the skincare set (E-246, until E-393), volunteering at the culture house
+  # (E-286, until E-394).
+  - {name: waiting_to_buy, derived: false}
+  - {name: culture_house_volunteer, derived: false}
+  # A loan ad clicked (E-324, until E-395).
+  - {name: loan_ads_clicked, derived: false}
+  # Fiks #457: the car pair's flag, a lift promised to Emma (E-388, until E-389).
+  - {name: lift_promised, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:

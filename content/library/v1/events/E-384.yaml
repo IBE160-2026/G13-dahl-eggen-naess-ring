@@ -1,0 +1,36 @@
+# Fiks #488 (draft, NFR-8): the opener of the pair `concert_planned` (E-385 follows 2-4
+# months later). Ages 17-19, and both options are free. Saying yes sets `concert_planned`;
+# a no opens nothing.
+id: E-384
+version: 1
+type: regular
+title: Ida vil på konsert
+text: >-
+  Favorittartisten til Ida kommer til byen om noen måneder. Billettene legges ut senere,
+  og hun vil at dere skal gå sammen.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 17y0m, to: 19y11m}
+sender:
+  id: ida
+  text: Hun kommer hit! Skal vi gå sammen når billettene kommer?
+boomerang:
+  pair: concert_planned
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: Når du vet om et kjøp i god tid, kan du spare litt hver måned i stedet for alt på en gang.
+lk20: [SAK01-01]
+options:
+  - text: Si ja til å bli med
+    effects:
+      - kind: flag_set
+        flag: concert_planned
+        text: Du og Ida skal på konsert når billettene kommer.
+    stress: 0
+    social: 3
+    result: Du sa ja til konserten med Ida.
+    marker: Konsertplan
+  - text: Si at det blir for dyrt for deg
+    stress: -1
+    social: -1
+    result: Du sa nei til konserten.
+    marker: Sa nei

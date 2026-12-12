@@ -1,7 +1,9 @@
 # Story 8.7 (draft, NFR-8): a discount code that runs out tonight (commercial pressure,
-# SAK01-01); waiting and scrolling on cost nothing.
+# SAK01-01); waiting and scrolling on cost nothing. Fiks #488: the opener of the pair
+# `skin_care_wait` (E-393 follows 2-3 months later): waiting sets `waiting_to_buy`, so the
+# choice to wait comes back. Version 2: the pair and the flag are mechanics.
 id: E-246
-version: 1
+version: 2
 type: regular
 title: Rabattkode som haster
 text: >-
@@ -9,6 +11,10 @@ text: >-
   bare til midnatt.
 mechanisms: [everyday_spending]
 age: {from: 16y0m, to: 16y11m}
+boomerang:
+  pair: skin_care_wait
+  role: opener
+  delay: {min: 2, max: 3}
 teaching_point: Tilbud som haster, er laget for at du skal kjøpe før du rekker å tenke deg om.
 lk20: [SAK01-01]
 source:
@@ -21,10 +27,14 @@ options:
     social: 2
     result: Du kjøpte hudpleiesettet.
     marker: Kjøpt
-  - text: Vente en uke og se om du fortsatt vil ha det
+  - text: Vente en stund og se om du fortsatt vil ha det
+    effects:
+      - kind: flag_set
+        flag: waiting_to_buy
+        text: Du venter med å kjøpe hudpleiesettet.
     stress: 1
     social: 0
-    result: Du ventet en uke med å bestemme deg.
+    result: Du ventet med å bestemme deg.
     marker: Ventet
   - text: Bla videre
     stress: 0

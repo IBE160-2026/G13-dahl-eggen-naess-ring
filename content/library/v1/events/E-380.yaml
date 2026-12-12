@@ -1,0 +1,35 @@
+# Fiks #488 (draft, NFR-8): the opener of the pair `cat_sitting` (E-381 follows 2-4 months
+# later). Ages 15-17, so it adds a pair to three years (follow_ups_per_run, FR-17) without
+# being met in nearly every run (random_pair_overlap, FR-43); both options are free (FR-17's
+# NOK 0 share). Saying yes sets `cat_sitting_promised`; a no opens
+# nothing.
+id: E-380
+version: 1
+type: regular
+title: Kattepass for naboen
+text: >-
+  Naboen skal reise bort en uke om noen måneder og spør om du kan passe katten mens hun
+  er borte. Hun sier at hun skal betale deg.
+mechanisms: [wages_and_hours]
+age: {from: 15y0m, to: 17y11m}
+boomerang:
+  pair: cat_sitting
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: Når du sier ja til en jobb fram i tid, har du lovet bort tiden din.
+lk20: [SAF01-05]
+options:
+  - text: Si ja til kattepasset
+    effects:
+      - kind: flag_set
+        flag: cat_sitting_promised
+        text: Du har lovet å passe katten til naboen.
+    stress: 1
+    social: 2
+    result: Du lovet å passe katten til naboen.
+    marker: Lovet kattepass
+  - text: Si nei, du har nok annet å gjøre
+    stress: -1
+    social: -1
+    result: Du sa nei til kattepasset.
+    marker: Sa nei

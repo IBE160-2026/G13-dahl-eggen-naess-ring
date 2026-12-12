@@ -1,0 +1,53 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `club_trial` (after E-391,
+# `price_football_training`). Continuing starts a monthly cost, as E-203 does; two
+# options are free (FR-17), and its age runs to 19y11m, so a pushed-out follow-up is
+# never dropped for its age.
+id: E-392
+version: 1
+type: regular
+title: Prøvemåneden i laget er over
+text: >-
+  Treneren spør om du vil fortsette i laget. Da betaler du treningsavgift hver måned fra
+  nå av.
+mechanisms: [fixed_costs]
+age: {from: 15y2m, to: 19y11m}
+requires_flags: [club_trial]
+sender:
+  id: amir
+  text: Treneren lurer på om du fortsetter. Håper det!
+boomerang:
+  pair: club_trial
+  role: follow_up
+teaching_point: En fast utgift er lett å si ja til. Tenk på hva den koster i løpet av et helt år.
+lk20: [MAT01-06]
+source:
+  - param: price_football_training
+options:
+  - text: Fortsette og betale hver måned
+    effects:
+      - {kind: monthly_cost, amount: 142, card_payable: true}
+      - kind: flag_clear
+        flag: club_trial
+        text: Du er med i laget og betaler treningsavgift hver måned.
+    stress: -2
+    social: 4
+    result: Du fortsatte i laget.
+    marker: Med i laget
+  - text: Slutte og trene ute gratis
+    effects:
+      - kind: flag_clear
+        flag: club_trial
+        text: Du sluttet etter prøvemåneden.
+    stress: 0
+    social: -1
+    result: Du sluttet etter prøvemåneden.
+    marker: Sluttet
+  - text: Hjelpe til som trener for de minste i stedet
+    effects:
+      - kind: flag_clear
+        flag: club_trial
+        text: Du hjelper til som trener for de minste.
+    stress: 1
+    social: 3
+    result: Du hjelper til som trener for de minste.
+    marker: Hjelpetrener

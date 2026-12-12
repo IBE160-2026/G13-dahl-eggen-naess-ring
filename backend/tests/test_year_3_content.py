@@ -90,8 +90,12 @@ def test_year_3_pairs_are_met_by_the_reference_runs_and_have_a_free_way_out() ->
     openers = [e for e in events.values() if e.boomerang and e.boomerang.role == "opener"]
     pairs = {e.boomerang.pair: e for e in openers if e.boomerang}
     assert len(pairs) == len(openers)
-    assert set(pairs) == {"amusement_park", "chores_deal"}
+    # Fiks #488 made E-286 the opener of `volunteer_shift`, whose follow-up (E-394) is the
+    # fix's, outside this story's range: it is pinned in test_content_for_freeze.py.
+    assert set(pairs) == {"amusement_park", "chores_deal", "volunteer_shift"}
     for pair, opener in pairs.items():
+        if pair == "volunteer_shift":
+            continue
         follow_up = next(
             (
                 e

@@ -502,7 +502,9 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
 
 def test_repo_invitations_are_catalogue_v1s_fifteen_with_their_friends() -> None:
     """Spec 6.2 (#57, OQ-18): A-008-A-022 with the catalogue's prices and effects, each
-    with one invitation from its friend (M-030-M-039, M-050-M-054)."""
+    with one invitation from its friend (M-030-M-039, M-050-M-054). Fiks #488 adds
+    A-030-A-034 (M-290-M-294), so no game year runs out of invitations (FR-55): 20, the
+    top of FR-17's 12-20."""
     content = load_content(CONTENT_ROOT, EFFECTS)
     library = content.libraries["v1"]
     figures = content.configs["v1"].figures
@@ -535,6 +537,11 @@ def test_repo_invitations_are_catalogue_v1s_fifteen_with_their_friends() -> None
         "A-020": ("friends", "15y0m", 0, 0, 6, [], "Bursdag hos en venn"),
         "A-021": ("friends", "15y0m", 0, -2, 4, [], "Gamingkveld hos en venn"),
         "A-022": ("trips", "18y0m", 0, -2, 6, ["borrows_car"], "Biltur med venner"),
+        "A-030": ("trips", "15y0m", 409, -2, 7, [], "Dag i fornøyelsesparken"),
+        "A-031": ("sport", "15y0m", 450, -3, 5, [], "Skidag i bakken"),
+        "A-032": ("friends", "15y0m", 0, -2, 5, [], "Brettspillkveld"),
+        "A-033": ("culture", "15y0m", 0, -1, 4, [], "Quizkveld på biblioteket"),
+        "A-034": ("sport", "15y0m", 0, -3, 4, [], "Åpen hall"),
     }
     senders = {
         m.activity: (m.id, m.sender) for m in library.messages.values() if m.kind == "invitation"
@@ -555,6 +562,11 @@ def test_repo_invitations_are_catalogue_v1s_fifteen_with_their_friends() -> None
         "A-020": ("M-052", "ida"),
         "A-021": ("M-053", "jonas"),
         "A-022": ("M-054", "emma"),
+        "A-030": ("M-290", "amir"),
+        "A-031": ("M-291", "emma"),
+        "A-032": ("M-292", "jonas"),
+        "A-033": ("M-293", "ida"),
+        "A-034": ("M-294", "amir"),
     }
     assert figures.invitations_per_month.value == 2
     assert content.configs["test-v1"].figures.invitations_per_month.value == 2

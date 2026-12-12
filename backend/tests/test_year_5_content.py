@@ -1,6 +1,7 @@
 """Story 8.10: library v1's events for in-game year 5 (age 19, months 49-60).
 
-The story's own items are E-360-E-399 (#294's register). The content check's gates count
+The story's own items are E-360-E-374: #294 reserved E-360-E-399 for it, and the
+unused E-375-E-399 went to later work (Fiks #488 uses E-380-E-395). The content check's gates count
 every event that covers the year; these tests pin what the story itself adds, so a later
 edit that breaks its acceptance criteria is caught here.
 """
@@ -13,7 +14,7 @@ from app.shared.engine.content_model import CrisisEvent, Event, LibraryVersion, 
 from tests.content_fixtures import EFFECTS
 
 YEAR_5_AGE = 19
-EVENTS = range(360, 400)
+EVENTS = range(360, 375)
 
 
 def _library() -> LibraryVersion:
