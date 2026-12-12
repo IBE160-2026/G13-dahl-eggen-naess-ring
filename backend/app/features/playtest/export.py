@@ -12,7 +12,8 @@ caller writes anything:
     {"testers_left": n, "testers": [{"code": ..., <Record fields>}, ...]}
 
 - An entry is the code plus `Record.model_dump(mode="json")` without the two working
-  fields, so fields later stories add to `Record` come along by themselves.
+  fields, and each playthrough without its working field `planned_month` (#299), so
+  fields later stories add to `Record` come along by themselves.
 - A test account (`users.is_test`) is skipped as a test account, whether it has a code or
   not; a record with no user or no code is skipped as "no code". exported + skipped =
   rows read.
@@ -38,6 +39,8 @@ from app.shared.persistence.models import User
 # The hook's working state, not a metric: SM-6 uses `play_days`, and SM-11 and CM-5 use
 # each playthrough's `year_seconds`.
 WORKING_FIELDS = frozenset({"last_action_at", "last_month"})
+# A playthrough's working field (#299): the month the plan time counts for, not a metric.
+ENTRY_WORKING_FIELDS = frozenset({"planned_month"})
 
 
 class InvalidRow(Exception):
@@ -95,7 +98,9 @@ def _record(row: Row[Any]) -> Record:
 
 def entry(code: str, record: Record) -> dict[str, Any]:
     """One tester in the export: the code and the record's metric fields."""
-    return {"code": code, **record.model_dump(mode="json", exclude=set(WORKING_FIELDS))}
+    exclude: dict[str, Any] = dict.fromkeys(WORKING_FIELDS, True)
+    exclude["playthroughs"] = {"__all__": set(ENTRY_WORKING_FIELDS)}
+    return {"code": code, **record.model_dump(mode="json", exclude=exclude)}
 
 
 def render(testers_left: int, entries: list[dict[str, Any]]) -> str:

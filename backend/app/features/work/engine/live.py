@@ -22,6 +22,11 @@ records nothing. The month's `MonthPlan` keeps what was applied and what was dro
 the next month's «Kveldene i <måned>» and «Ble ikke noe av» read them. The kernel's
 wellbeing step then counts the `activity` records for the month only (rule 12).
 
+#299: the step also stores the month's invitation counts (`MonthInvitations`) when at least
+one invitation arrived in it, a month with no plan included: how many invitation messages
+arrived, and how many of them had their activity applied. The playtest record reads them
+through the facts `invitations_received` and `invitations_applied` (FR-50's CM-4 count).
+
 A month step never refuses: every check above is a drop, not a refusal (NFR-7).
 `pipeline.apply_plan` runs this step on the view's copy too, so the plan's warnings, the
 goal card and the wellbeing tile read what continue will do.
@@ -30,8 +35,14 @@ goal card and the wellbeing tile read what continue will do.
 from pydantic import BaseModel
 
 from app.features.work.engine.jobs import work_section
-from app.features.work.engine.plan import available, invitations_in, placed_in, plan_for
-from app.features.work.engine.section import AppliedActivity, DroppedActivity
+from app.features.work.engine.plan import (
+    available,
+    invitation_messages_in,
+    invitations_in,
+    placed_in,
+    plan_for,
+)
+from app.features.work.engine.section import AppliedActivity, DroppedActivity, MonthInvitations
 from app.shared.engine.choices import ACTIVITY_CHOICE, record_choice
 from app.shared.engine.context import KernelContext
 from app.shared.engine.ledger import card_use, choice_cause, missing_for_choice, pay
@@ -40,8 +51,31 @@ from app.shared.engine.state import with_section
 
 def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
     """The `planned_activities` step for `month`: each placed activity applied or dropped,
-    in evening order, and both lists stored on the month's plan. A month with nothing
-    placed is left as it is."""
+    in evening order, and both lists stored on the month's plan; then the month's
+    invitation counts (#299)."""
+    return _with_invitations(_lived_plan(state, ctx, month), ctx, month)
+
+
+def _with_invitations[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
+    """`month`'s invitation counts stored, when an invitation arrived in it (#299)."""
+    messages = invitation_messages_in(state, ctx.content, month)
+    if not messages:
+        return state
+    work = work_section(state)
+    plan = plan_for(work, month)
+    lived = {a.activity for a in plan.applied} if plan is not None else set()
+    counts = MonthInvitations(
+        month=month,
+        received=len(messages),
+        applied=sum(1 for message in messages if message.activity in lived),
+    )
+    kept = tuple(item for item in work.invitations if item.month != month)
+    return with_section(state, work.model_copy(update={"invitations": (*kept, counts)}))
+
+
+def _lived_plan[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
+    """Each placed activity of `month` applied or dropped, in evening order, and both lists
+    stored on the month's plan. A month with nothing placed is left as it is."""
     plan = plan_for(work_section(state), month)
     placed = placed_in(work_section(state), month)
     if plan is None or not placed:

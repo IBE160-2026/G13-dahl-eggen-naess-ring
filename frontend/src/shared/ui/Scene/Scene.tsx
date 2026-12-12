@@ -95,12 +95,17 @@ const PICTURES: Record<string, Record<string, string>> = {
   },
 };
 
+/** A sentence's end, also inside a closing quote or bracket (`«Hei!»`, `(sprukket.)`). */
+const SENTENCE_END = /[.!?…]["'»”’›)\]]*$/;
+
 /** The scene's own text alternative, then the room's. A scene alt with no closing
  * punctuation (the result's «Speilbildet smiler: {marker}») gets a full stop first, so a
- * screen reader doesn't read the two as one sentence (NFR-2). */
+ * screen reader doesn't read the two as one sentence (NFR-2). A closing quote or bracket
+ * with no sentence end inside it (`«Kino»`) still gets one after it; one with a sentence
+ * end inside it (`«Hei!»`) gets none (#289). */
 export function sceneAlt(alt: string, room: SceneRoom | null | undefined): string {
   if (!room?.alt) return alt;
-  const head = /[.!?…]$/.test(alt) ? alt : `${alt}.`;
+  const head = SENTENCE_END.test(alt) ? alt : `${alt}.`;
   return alt ? `${head} ${room.alt}` : room.alt;
 }
 

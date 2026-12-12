@@ -42,8 +42,9 @@ type WarningOption = CardWarningPart["options"][number]["option"];
 type CardWarningProps = {
   view: PlayerView;
   warning: CardWarningPart;
-  /** The view's room (`view.room`), passed down by the route (FR-34). */
-  room?: SceneRoom | null;
+  /** The view's room (`view.room`), passed down by the route (FR-34); required, so a
+   * surface that forgets it fails the type check rather than showing an empty room (#289). */
+  room: SceneRoom | null;
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;

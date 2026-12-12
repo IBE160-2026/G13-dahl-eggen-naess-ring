@@ -116,7 +116,8 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # (not BSU), never below 0; family loans don't count. Rule 8's debt trigger reads it.
         "net_debt_excl_family": FactDeclaration("net_debt_excl_family", "int", 0),
         # A family loan is running (rule 4, FR-27), provided by `credit` (Story 7.4): family
-        # lends nothing more while it runs. Not a derived flag: no content reads it.
+        # lends nothing more while it runs; `explain`'s D7 shows while it does (#419). Not a
+        # derived flag: no content reads it.
         "has_family_loan": FactDeclaration("has_family_loan", "bool", False),
         # The open month's family-loan instalment couldn't be covered in full and moved to
         # the end of the loan (rule 4), provided by `credit` (Story 7.4): rule 12's row
@@ -144,6 +145,11 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # (FR-57, Story 9.5), provided by `work`: only in January of years 2-5 (months 13,
         # 25, 37, 49), and None then too when nothing was spent last year.
         "activity_spend_last_year": FactDeclaration("activity_spend_last_year", "int | None", None),
+        # The invitations that arrived in the playthrough's lived months, and how many of
+        # them had their activity applied in their month (#299), provided by `work`: the
+        # playtest record's CM-4 count (FR-50). Not a derived flag: no content reads them.
+        "invitations_received": FactDeclaration("invitations_received", "int", 0),
+        "invitations_applied": FactDeclaration("invitations_applied", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

@@ -24,7 +24,9 @@ must be a derived flag in `lists.yaml`.
 A room state (Story 8.1) names a layer from `room_layers` and flags from `lists.yaml`, and
 its texts are shown as written, so they hold no placeholder. `room_errors` is the
 library-level rule (PRD addendum «Room state schema»): for every combination of the flags
-a layer's states name, exactly one of its states matches.
+a layer's states name, exactly one of its states matches. The kinds whose texts are shown
+as written (room, expense, activity, open option) name each placeholder once, in their own
+rule (#289).
 
 A message (Story 5.1) names a sender from `lists.yaml`. Its text uses `{nickname}`,
 `{month}` and only what its arrival stores (Story 5.2: `{amount}` for the two bank
@@ -39,8 +41,10 @@ An open option (Story 5.4) is keyed by its FR-18 option name, has FR-48's rule (
 model's), reads only derived flags (its held flag and its conditions), types its effects
 through the kernel's handlers as an event's option does (an effect kind not in
 `lists.yaml` is named as such before its handler is looked up, #378), has a row in the
-config's FR-18 table, and shows its texts as written. `option_errors` is the library-level
-rule: every offer message's option has an item.
+config's FR-18 table, and shows its texts as written. An effect answered by its own action
+(`EffectParams.own_action()`, Story 7.4: `family_help`'s `ask_family`) belongs on a regular
+event's option only, since `take_option` can't answer it (#419). `option_errors` is the
+library-level rule: every offer message's option has an item.
 
 An unexpected expense (Story 3.5) names a kind from `lists.yaml`'s `expense_kinds`, flags
 from `lists.yaml`, an `int` figure of the library's config as its amount, and a system
@@ -115,6 +119,7 @@ from app.shared.engine.content_model import (
     DrawnOfferArrival,
     EffectParams,
     EffectRef,
+    EmployerArrival,
     Event,
     Expense,
     FamilyGiftArrival,
@@ -419,14 +424,17 @@ def placeholder_name(token: str) -> str:
     return token.split(":", 1)[0].strip()
 
 
-def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
+def _text_errors(model: BaseModel, lists: Lists | None, *, as_written: bool = False) -> list[str]:
+    """The rules every game text falls under. `as_written`: the kind's texts are shown as
+    written and its own rule names every placeholder in them, so an unlisted one isn't
+    named a second time here (#289)."""
     listed = set(lists.placeholders) if lists is not None else set()
     # A disclosure names real dates (Story 9.3, AD-13): only the year and month rules skip it.
     dated = isinstance(model, TextItem) and model.kind == "disclosure"
     errors = []
     for where, text in game_texts(model):
         for token in PLACEHOLDER.findall(text):
-            if lists is not None and placeholder_name(token) not in listed:
+            if lists is not None and not as_written and placeholder_name(token) not in listed:
                 errors.append(f"{where}: the placeholder {{{token}}} isn't in lists.yaml")
         stripped = PLACEHOLDER.sub(
             lambda m: " " if placeholder_name(m.group(1)) in listed else m.group(0), text
@@ -863,8 +871,9 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
             for name in names:
                 if name not in lists.flag_names:
                     errors.append(f"{where}: {name!r} isn't a flag in lists.yaml")
-    for where in ("text", "changed"):
-        for token in PLACEHOLDER.findall(getattr(item, where)):
+    # Every game text, so a text field added later can't slip past `as_written` (#289).
+    for where, text in game_texts(item):
+        for token in PLACEHOLDER.findall(text):
             errors.append(
                 f"{where}: the room's texts are shown as written, "
                 f"so it can't use {{{placeholder_name(token)}}}"
@@ -873,10 +882,10 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
 
 
 def _arrival_flags(item: Message) -> list[tuple[str, list[str]]]:
-    """The flags a message's arrival reads, by field: a drawn one's, an offer's and a drawn
-    offer's (Story 8.4)."""
+    """The flags a message's arrival reads, by field: a drawn one's, an offer's, a drawn
+    offer's (Story 8.4) and the employer's extra shifts' (#416)."""
     arrival = item.arrival
-    if isinstance(arrival, DrawnArrival | DrawnOfferArrival):
+    if isinstance(arrival, DrawnArrival | DrawnOfferArrival | EmployerArrival):
         return [
             ("arrival.requires_flags", arrival.requires_flags),
             ("arrival.blocks_flags", arrival.blocks_flags),
@@ -1010,6 +1019,18 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
                 f"family_gift {gift}: needs at most one message, found {len(ids)} "
                 f"({', '.join(sorted(ids))})"
             )
+    # #416: `work` reads the extra shifts' FR-55 flags from the lowest id only, so a second
+    # message's flags would be loaded and never read.
+    extra = sorted(
+        message.id
+        for message in messages.values()
+        if isinstance(message.arrival, EmployerArrival) and message.arrival.answer == "extra_shifts"
+    )
+    if len(extra) > 1:
+        errors.append(
+            f"employer extra_shifts: needs at most one message, found {len(extra)} "
+            f"({', '.join(extra)})"
+        )
     return errors
 
 
@@ -1036,7 +1057,8 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
     """An open option (Story 5.4): its held flag and its conditions' flags are derived
     flags in `lists.yaml` (facts only, AD-16), its effects' kinds are listed and the flags
     they change are listed content flags, no effect pays or costs money (the price is the
-    row's), one effect per exclusive key, it has a row in the
+    row's) or is answered by its own action (#419: Story 7.4's `family_help`, which only a
+    regular event's option can ask), one effect per exclusive key, it has a row in the
     config's FR-18 table, and its texts are shown as written, so they hold no placeholder.
     FR-48's rule and the held flag of a one-at-a-time option are the model's."""
     errors = []
@@ -1074,6 +1096,14 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
             errors.append(
                 f"effects[{j}]: an open option's effect can't pay or cost money; "
                 "its price is the FR-18 row's"
+            )
+        action = ref.typed.own_action() if ref.typed is not None else None
+        if action is not None:
+            # `take_option` refuses such an item (Story 7.4); the check says so first (#419).
+            errors.append(
+                f"effects[{j}]: {ref.kind!r} is answered by its own action ({action!r}), "
+                "which only a regular event's option has; an open option is taken with "
+                "take_option"
             )
         key = ref.typed.exclusive_key() if ref.typed is not None else None
         if key is None:
@@ -1161,11 +1191,12 @@ def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
     if item.cause not in EXPENSE_CAUSES:
         allowed = ", ".join(sorted(EXPENSE_CAUSES))
         errors.append(f"cause: {item.cause!r} isn't an expense cause ({allowed})")
-    for token in PLACEHOLDER.findall(item.text):
-        errors.append(
-            f"text: an expense's name is shown as written, "
+    for where, text in game_texts(item):
+        errors += [
+            f"{where}: an expense's name is shown as written, "
             f"so it can't use {{{placeholder_name(token)}}}"
-        )
+            for token in PLACEHOLDER.findall(text)
+        ]
     return errors
 
 
@@ -1213,7 +1244,7 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
             errors.append(f"price: {item.price!r} isn't a price figure (price_…)")
         elif value is not None and value.value <= 0:
             errors.append(f"price: {item.price!r} must be above 0 kr; a free activity has no price")
-    for where, text in (("name", item.name), ("description", item.description)):
+    for where, text in game_texts(item):
         for token in PLACEHOLDER.findall(text):
             errors.append(
                 f"{where}: an activity's texts are shown as written, "
@@ -1391,16 +1422,16 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, RoomState):
         errors += _room_state_errors(item, ctx.lists)
-        errors += _text_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists, as_written=True)
     elif isinstance(item, Message):
         errors += _message_errors(item, ctx.lists, ctx.figures)
         errors += _text_errors(item, ctx.lists)
     elif isinstance(item, Expense):
         errors += _expense_errors(item, ctx)
-        errors += _text_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists, as_written=True)
     elif isinstance(item, Activity):
         errors += _activity_errors(item, ctx)
-        errors += _text_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists, as_written=True)
     elif isinstance(item, OpenOption):
         # The kind is in `lists.yaml` before its handler is looked up, as for an event's
         # options, so an unknown kind names the list it's missing from (#378).
@@ -1412,5 +1443,5 @@ def check_item(kind: Kind, raw: Any, ctx: CheckContext) -> tuple[BaseModel | Non
         if errors:
             return None, errors
         errors += _open_option_errors(item, ctx)
-        errors += _text_errors(item, ctx.lists)
+        errors += _text_errors(item, ctx.lists, as_written=True)
     return (None, errors) if errors else (item, [])

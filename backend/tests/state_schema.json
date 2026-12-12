@@ -1971,6 +1971,30 @@
         "title": "MonthEndTriggers",
         "type": "object"
       },
+      "MonthInvitations": {
+        "description": "The invitations of a lived month (#299, FR-50's CM-4 count): how many invitation\nmessages arrived in `month`, and how many of them had their activity applied when the\nmonth ended. Stored by the `planned_activities` step for a month with at least one\ninvitation; only the facts `invitations_received` and `invitations_applied` read it.",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "received": {
+            "title": "Received",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "received",
+          "applied"
+        ],
+        "title": "MonthInvitations",
+        "type": "object"
+      },
       "MonthPlan": {
         "description": "The plan of `month` (Story 6.1): its placed activities in evening order, and what the\nlast «Samme kvelder som i <måned>» couldn't place, cleared by the next place or remove.\nA month with nothing planned has no plan. When the month ends (Story 6.2) the\n`planned_activities` step stores what it applied and what it dropped, in evening order;\nboth are empty until then.",
         "properties": {
@@ -3045,7 +3069,7 @@
         "type": "object"
       },
       "WorkSection": {
-        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Story 6.6 adds the hours requests, the employer's offers and the extra shifts\ntaken, each oldest first; Story 6.7 the one-off shifts offered each month, oldest\nfirst. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,\n6.1, 6.6, 6.7) loads with no upgrade step (AD-21).",
+        "description": "The jobs taken, oldest first, every wage paid and every tax charged, oldest first,\nthe summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest\nfirst. Story 6.6 adds the hours requests, the employer's offers and the extra shifts\ntaken, each oldest first; Story 6.7 the one-off shifts offered each month, oldest\nfirst. #299 adds the invitation counts of each lived month with invitations, oldest\nfirst. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,\n6.1, 6.6, 6.7, #299) loads with no upgrade step (AD-21).",
         "properties": {
           "extra_shifts": {
             "default": [],
@@ -3053,6 +3077,14 @@
               "$ref": "#/$defs/ExtraShifts"
             },
             "title": "Extra Shifts",
+            "type": "array"
+          },
+          "invitations": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/MonthInvitations"
+            },
+            "title": "Invitations",
             "type": "array"
           },
           "jobs": {

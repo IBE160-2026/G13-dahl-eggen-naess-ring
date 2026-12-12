@@ -211,18 +211,22 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
   summary: The room exists in three hand-kept copies: `library/v1/room/`, `library/test-v1/room/` and `ROOM_STATES` in `backend/app/shared/tests/engine_fixtures.py`. No test checks that they match, so a change to v1's room leaves Vitest and the engine tests on a stale room.
   evidence: Low today (the copies match). A test that compares the non-text fields of the three would close it.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): `test_the_rooms_three_copies_agree_outside_their_texts` in `backend/tests/test_content_check.py`.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: `frontend/e2e/room.spec.ts` swaps only `room.layers` and leaves `room.alt` on the default room, so no browser test checks that the alt matches the drawing. It also hard-codes the RGB values of `--sc-phone`, `--sc-phone-used` and `--sc-phone-used-shade`, so a token change turns it red.
   evidence: Low. Scene.test.tsx checks the alt in Vitest.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): the e2e swaps `room.alt` with the layers and checks the image's name ends with it (and the server's alt before the swap); the colours are read from the tokens on the page.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: `room` is an optional prop on `AvatarScreen`, `GiftScreen`, `EventScreen` and `ResultView`, though they already get `view.room`. A new surface that forgets it shows an empty room with no room alt and no type error.
   evidence: Low. Make it required (`SceneRoom | null`) or read it from `view` when the next surface (crisis, month summary) is built.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): required (`X | null`) on those four and on `CardWarning`, `CrisisStep` and `CrisisEnd`, which came later with the same optional prop; `YearEndScreen`, which drew no room at all, now gets it too. `Scene` keeps it optional for the start page, which has no life.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: Smaller content-check slips: a room state that parses but fails `check_item` (a typo'd flag) still feeds `room_errors`, so one typo gives many coverage errors (`backend/app/shared/content/loader.py:288-292`); a file named `room` instead of a folder is skipped silently (`loader.py:268`); an unlisted placeholder in a room text gives two errors; and `sceneAlt` in `Scene.tsx:94-98` adds a full stop after an alt that ends in `»` or `)`.
   evidence: Low. Each shows a confusing message or odd punctuation, never a wrong room.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): `room_errors` takes only the states that passed `check_item`; a file in place of any item folder is named as a file, and its folder's library rule doesn't also report every item missing; the written-as-is kinds (room, expense, activity, open option) name an unlisted placeholder once; `sceneAlt` adds no full stop after a closing quote or bracket with a sentence end inside it (a full stop after «Kino» or (sprukket) with none inside is right and stays).
 
 ## Deferred from: spec-4-1-close-the-year-in-december.md (2026-12-08)
 
@@ -245,11 +249,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   evidence: `backend/app/features/playtest/records.py` `on_action` returns early for `is_test` and never deletes the row. Story 10.2's export must filter on `users.is_test`, or `playtest mark-test` must delete the record.
 
 - source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
-  summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
+  summary: (Resolved 2026-12-12 in `fiks/playtest-record`, #299.) Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
   note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
   note: 2026-12-10, Story 3.6 does its part (#299): `PlaythroughEntry.net_savings_at_20` (already defaulted to null) is set to `goals.net_savings` by the action that completes the playthrough and kept after; epics.md's 3.6 has the AC. Rows written before stay valid with null. Left: 4.4 (ending), 6.1 and 6.2.
   note: 2026-12-10, Story 4.4 does its part (#299): `PlaythroughEntry.ending` (already defaulted to null) is set from the fact `ending` by the action that completes the playthrough and kept after; epics.md's 4.4 has the AC. Left: 6.1 and 6.2.
+  note: 2026-12-12, resolved by `fiks/playtest-record` (#299, #385 point 4): the six CM-4 and plan-time fields on `PlaythroughEntry`, null by default; epics.md's 6.1 and 6.2 have the ACs, and 5.2's «As built» a note that it adds nothing.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 
@@ -514,10 +519,10 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: `frontend/e2e/work-offers.spec.ts` and `uv run mypy app` were not run locally (Playwright needs the compose stack; mypy isn't a dev dependency of the backend); CI runs the e2e test.
   evidence: Implementation of Story 6.6, 2026-12-11.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. Tune it at the playtest (or redraw the month among the months that qualify).
+  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify).
   evidence: Review of Story 6.6, 2026-12-11. `offers.py` module docstring; `_drawn_month` draws the month once per year at its first month.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them.
+  summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them. (Resolved 2026-12-12 by #416 point 1: the `employer` arrival takes `requires_flags`/`blocks_flags` for `extra_shifts`, checked in `work`'s `employer_offers` before the draws. No v1 content names a flag.)
   evidence: Review of Story 6.6, 2026-12-11. `EmployerArrival` in `content_model.py`; `offers.py` module docstring.
 
 ## Deferred from: spec-8-3-buy-own-and-sell-a-moped.md (2026-12-11)

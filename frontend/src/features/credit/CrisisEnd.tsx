@@ -20,8 +20,9 @@ const TONE_ICONS = { better: "check", worse: "down", same: "dash" } as const;
 type CrisisEndProps = {
   view: PlayerView;
   ended: CrisisEndPart;
-  /** The view's room (`view.room`), passed down by the route (FR-34). */
-  room?: SceneRoom | null;
+  /** The view's room (`view.room`), passed down by the route (FR-34); required, so a
+   * surface that forgets it fails the type check rather than showing an empty room (#289). */
+  room: SceneRoom | null;
   onContinue: () => void;
 };
 

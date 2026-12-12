@@ -45,8 +45,9 @@ type EventPart = NonNullable<PlayerView["event"]>;
 type EventScreenProps = {
   view: PlayerView;
   event: EventPart;
-  /** The view's room (`view.room`), passed down by the route (FR-34). */
-  room?: SceneRoom | null;
+  /** The view's room (`view.room`), passed down by the route (FR-34); required, so a
+   * surface that forgets it fails the type check rather than showing an empty room (#289). */
+  room: SceneRoom | null;
   /** The «Tidligere valg» note naming the choice that brought a follow-up, or none. */
   earlier?: PastChoice | null;
   /** Story 7.4: family's answer under the option it was asked about, by option index. */

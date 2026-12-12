@@ -26,13 +26,30 @@ What a record holds, and the metric each serves (PRD §7.1):
   (SM-3), and the seconds played per in-game year (SM-11, CM-5): the gap since the
   previous action counts when it is at most `SESSION_GAP` and both actions are in the
   same playthrough and game year.
+- Per playthrough, for the month plan and the phone (CM-4, FR-50; #299):
+  `months_with_activities` (lived months with at least one applied activity) and
+  `months_activities_changed` (lived months whose set of applied activities differs from
+  the month before's, month 0 being empty), both counted from the kernel's `choices`
+  section; `invitations_received` and `invitations_applied` (the invitations of the lived
+  months, and how many had their activity applied), from `work`'s facts of the same names;
+  and the plan time, `plan_seconds` over `months_planned` (§7.1 «Planning time»): from the
+  first change to a month's plan (the kernel's `plan_version` above 0) to the continue that
+  ends the month, the gaps of at most `SESSION_GAP` between the actions in between, and the
+  months whose plan was changed. Every plan action changes the plan: placing, removing or
+  repeating activities, and placing a one-off shift (Story 6.7), which takes an evening of
+  the plan too. A month not continued (ended early, or still open at the export) counts its
+  plan time so far. The lived months, the activity counts'
+  denominator, are `highest_month - 1`, or 60 once completed.
 
 Net savings at 20 (rule 13's `goals.net_savings`, Story 3.6) and the ending (the fact
 `ending`, the kind `year` stores after month 60, Story 4.4) are set by the action that
-completes the playthrough and kept after; earlier entries without them stay null. The month
-plan, activity and invitation counts (CM-4) come with Stories 5.2, 6.1 and 6.2. Nothing
-here stores a choice, game content, an email address, the nickname or a tester code
-(NFR-3).
+completes the playthrough and kept after; earlier entries without them stay null. The CM-4
+fields are null on an entry stored before #299 until its playthrough's next action: then
+the two activity counts cover the whole playthrough (the kernel's `choices` keep every
+lived month), the invitation counts only the months lived since #299 (`work` stores them
+from then on), and the plan time is timed from that action on. Nothing here stores a
+choice, game content (no activity or message id), an email address, the nickname or a
+tester code (NFR-3).
 """
 
 import uuid
@@ -45,6 +62,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.playtest.models import PlaytestCounter, PlaytestRecord, TesterCode
+from app.shared.engine.choices import ACTIVITY_CHOICE, ChoicesSection
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import net_savings
 from app.shared.engine.kernel import DeletedUser, GameUser, Kernel
@@ -82,6 +100,16 @@ class PlaythroughEntry(BaseModel):
     net_savings_at_20: int | None = None
     # Seconds played in each in-game year, year 1 first.
     year_seconds: tuple[int, ...] = (0,) * GAME_YEARS
+    # CM-4 and the plan time (#299). None on an entry stored before them.
+    months_with_activities: int | None = None
+    months_activities_changed: int | None = None
+    invitations_received: int | None = None
+    invitations_applied: int | None = None
+    plan_seconds: int | None = None
+    months_planned: int | None = None
+    # The hook's working state, not a metric: the month last counted in `months_planned`,
+    # so its plan time counts only once the month is counted. Left out of the export.
+    planned_month: int | None = None
 
 
 class Record(BaseModel):
@@ -99,6 +127,29 @@ class Record(BaseModel):
 def game_year(month: int) -> int:
     """The in-game year of `month`, 1 to 5."""
     return (month - 1) // MONTHS_PER_YEAR + 1
+
+
+def lived_months(state: BaseModel) -> int:
+    """The months of the playthrough that have ended: the open month isn't, except month 60
+    once the life is completed."""
+    core = section(state, GameCore)
+    return core.current_month if core.status == "completed" else core.current_month - 1
+
+
+def activity_months(state: BaseModel) -> tuple[int, int]:
+    """The lived months with at least one applied activity, and those whose set of applied
+    activities differs from the month before's (month 0 has none), from the kernel's
+    `choices` section: an applied activity is a record of kind `activity` (Story 6.2)."""
+    by_month: dict[int, set[str]] = {}
+    for record in section(state, ChoicesSection).records:
+        if record.kind == ACTIVITY_CHOICE:
+            by_month.setdefault(record.month, set()).add(record.event_id)
+    lived = range(1, lived_months(state) + 1)
+    with_activities = sum(1 for month in lived if by_month.get(month))
+    changed = sum(
+        1 for month in lived if by_month.get(month, set()) != by_month.get(month - 1, set())
+    )
+    return with_activities, changed
 
 
 def _start_kind(before: BaseModel | None) -> StartKind:
@@ -123,10 +174,12 @@ def updated(
     now: datetime,
     day: date,
     ending: str | None = None,
+    invitations_received: int = 0,
+    invitations_applied: int = 0,
 ) -> Record:
     """The record after one confirmed action. Pure: `now` and its Oslo `day` come in.
     `ending` is the fact `ending` after the action, kept when the action completes the
-    playthrough."""
+    playthrough; the invitation counts are `work`'s facts after the action."""
     record = record or Record()
     after_core = section(after, GameCore)
     new_playthrough = (
@@ -146,16 +199,35 @@ def updated(
         entries.append(PlaythroughEntry(started=None, highest_month=month))
     entry = entries[-1]
 
-    year_seconds = list(entry.year_seconds)
-    if (
-        not new_playthrough
-        and record.last_action_at is not None
-        and record.last_month is not None
-        and game_year(record.last_month) == game_year(month)
-    ):
+    # The gap since the previous recorded action, when it is play: the same playthrough,
+    # at most `SESSION_GAP`.
+    gap_s = 0
+    if not new_playthrough and record.last_action_at is not None:
         gap = now - record.last_action_at
         if timedelta(0) <= gap <= SESSION_GAP:
-            year_seconds[game_year(month) - 1] += round(gap.total_seconds())
+            gap_s = round(gap.total_seconds())
+
+    year_seconds = list(entry.year_seconds)
+    if record.last_month is not None and game_year(record.last_month) == game_year(month):
+        year_seconds[game_year(month) - 1] += gap_s
+
+    # The plan time: the gaps after the month's first plan change (its `plan_version` above
+    # 0 before this action), up to and including the continue that ends the month. A month
+    # is counted as planned the first time the hook sees it changed: at its first change,
+    # or, when that came before the hook saw it (the switch off and on, an entry from before
+    # #299), at the first action after; `planned_month` keeps the month counted, and only
+    # its gaps after that count, so a month's plan seconds never come without the month.
+    plan_seconds = entry.plan_seconds or 0
+    months_planned = entry.months_planned or 0
+    planned_month = entry.planned_month
+    if before is not None and not new_playthrough:
+        if planned_month == month:
+            if record.last_month == month:
+                plan_seconds += gap_s
+        elif after_core.plan_version > 0:
+            months_planned += 1
+            planned_month = month
+    with_activities, activities_changed = activity_months(after)
 
     completes = not entry.completed and after_core.status == "completed"
     entries[-1] = entry.model_copy(
@@ -166,6 +238,13 @@ def updated(
             "ending": ending if completes else entry.ending,
             "goal": goal if goal is not None else entry.goal,
             "year_seconds": tuple(year_seconds),
+            "months_with_activities": with_activities,
+            "months_activities_changed": activities_changed,
+            "invitations_received": invitations_received,
+            "invitations_applied": invitations_applied,
+            "plan_seconds": plan_seconds,
+            "months_planned": months_planned,
+            "planned_month": planned_month,
         }
     )
 
@@ -202,6 +281,13 @@ async def _oslo_day(session: AsyncSession, now: datetime) -> date:
     at = literal(now, DateTime(timezone=True))
     day: date = await session.scalar(select(cast(func.timezone(OSLO, at), Date)))
     return day
+
+
+def _count(fact: object) -> int:
+    """An int fact's value (merged facts are typed `object`)."""
+    if not isinstance(fact, int):
+        raise TypeError(f"expected an int fact, not {type(fact).__name__}")
+    return fact
 
 
 async def on_action(
@@ -241,6 +327,8 @@ async def on_action(
         now=now,
         day=await _oslo_day(session, now),
         ending=None if ending is None else str(ending),
+        invitations_received=_count(facts["invitations_received"]),
+        invitations_applied=_count(facts["invitations_applied"]),
     )
     values = new.model_dump(mode="json")
     values["last_action_at"] = new.last_action_at

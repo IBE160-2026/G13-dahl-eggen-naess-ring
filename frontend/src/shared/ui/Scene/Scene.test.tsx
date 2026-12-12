@@ -260,6 +260,19 @@ describe("Scene", () => {
       );
     });
 
+    it.each([
+      ["Hun sa: «Hei!»", "Hun sa: «Hei!»"],
+      ["Mobilen (sprukket.)", "Mobilen (sprukket.)"],
+      ["Speilbildet smiler: «Kino»", "Speilbildet smiler: «Kino»."],
+      ["Mobilen (sprukket)", "Mobilen (sprukket)."],
+      ["Hun nølte…", "Hun nølte…"],
+      ["(Hun sa: «Hei.»)", "(Hun sa: «Hei.»)"],
+      ["Hun sa 'Hei!'", "Hun sa 'Hei!'"],
+    ])("ends %j as a sentence once, also after a closing quote or bracket", (alt, head) => {
+      render(<Scene art="glad" alt={alt} marker="Spart" room={ROOM} />);
+      expect(screen.getByRole("img")).toHaveAccessibleName(`${head} ${ROOM_ALT}`);
+    });
+
     it("without a room keeps the scene's own alt", () => {
       render(<Scene art="selfie" alt="Speilet: Mak." marker="Mak" room={null} />);
       expect(screen.getByRole("img")).toHaveAccessibleName("Speilet: Mak.");

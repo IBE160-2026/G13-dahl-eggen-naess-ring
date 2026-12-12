@@ -364,6 +364,7 @@ export function HjemStatus() {
           <YearEndScreen
             view={view}
             end={yearEnd}
+            room={view.room}
             onContinue={() => closeYearEnd(yearMonth, false)}
             onDone={() => closeYearEnd(yearMonth, true)}
           />

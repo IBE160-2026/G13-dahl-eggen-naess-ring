@@ -51,8 +51,9 @@ type ResultViewProps = {
   calendar: Calendar | null;
   /** The view's look (`view.life.look`); the scene falls back to `look-1`. */
   look?: string;
-  /** The view's room (`view.room`), passed down by the route. */
-  room?: Room | null;
+  /** The view's room (`view.room`), passed down by the route; required, so a surface that
+   * forgets it fails the type check rather than showing an empty room (#289). */
+  room: Room | null;
   /** «Hvorfor?»'s lines for this result (the view's `explain` part), passed down by the route. */
   why?: readonly WhyLine[];
   /** The «Tidligere valg» note for this result (the view's `explain` part), or none. */

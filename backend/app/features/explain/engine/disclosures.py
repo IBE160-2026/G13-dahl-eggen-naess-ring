@@ -32,8 +32,11 @@ screen, `crisis`: the crisis step is the only place the plan is offered (Story 7
 gate that hides the hub, so D20 is active while the step offers «Del opp hele kortgjelden».
 The trigger (`_Now.plan_offered`) reads `credit`'s fact `payment_plan_offered` (#498: the
 step's own rule, so it cannot drift) and checks the stored event's text for the option,
-content's part; it never imports `credit` (AD-21). D7 (family loans) has no trigger yet
-(#419); it is on «Om tallene» meanwhile.
+content's part; it never imports `credit` (AD-21). D7 (family loans, #419) sits on the bank
+after them, while `credit`'s fact `has_family_loan` is true: family lends only when the
+player asks and its drawn answer lends (FR-27), so the first loan running is the first time
+family has offered one, and the bank's family-loan row shows its 0 % and fixed instalment,
+which D7 simplifies. Like D8, it reads a fact, never `credit`'s section (AD-13, AD-16).
 D2, D6 and D1 have no «shown first when» in the brief, so each sits on the screen that
 shows its figure; D19 sits on the bank, where the negative balance shows, and D17 sits on
 the hub, where the first session lands.
@@ -190,6 +193,8 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     ("D4", "bank", lambda now: now.opened("credit_card") or now.opened("consumer_loan")),
     ("D21", "bank", lambda now: now.opened("consumer_loan")),
     ("D5", "bank", lambda now: now.opened("consumer_loan")),
+    # A family loan runs (Story 7.4, #419): family has lent, and the bank shows the loan.
+    ("D7", "bank", lambda now: now.fact("has_family_loan")),
     # The first job offer.
     ("D12", "job", lambda now: now.opened("part_time_job")),
     ("D2", "job", lambda now: now.opened("part_time_job")),

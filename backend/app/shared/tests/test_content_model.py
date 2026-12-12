@@ -16,6 +16,7 @@ from app.shared.engine.content_model import (
     ContentIdMissing,
     EffectParams,
     EffectRef,
+    EmployerArrival,
     Event,
     Figure,
     LibraryManifest,
@@ -622,6 +623,32 @@ def test_an_offer_message_names_its_option_and_blocking_flags() -> None:
         ("offer", offer("hoverboard"), "option"),
         ("offer", offer("credit_card", "has_card", "has_card"), "listed twice"),
         ("offer", offer("credit_card") | {"requires_flags": ["x"]}, "requires_flags"),
+        # #416: only the employer's extra shifts read FR-55's flags, each name once.
+        (
+            "offer",
+            {"type": "employer", "answer": "hours_more", "requires_flags": ["a"]},
+            "only extra shifts read flags",
+        ),
+        (
+            "offer",
+            {"type": "employer", "answer": "hours_at_limit", "blocks_flags": ["a"]},
+            "only extra shifts read flags",
+        ),
+        (
+            "offer",
+            {"type": "employer", "answer": "extra_shifts", "blocks_flags": ["a", "a"]},
+            "listed twice",
+        ),
+        (
+            "offer",
+            {
+                "type": "employer",
+                "answer": "extra_shifts",
+                "requires_flags": ["a"],
+                "blocks_flags": ["a"],
+            },
+            "both required",
+        ),
     ],
 )
 def test_an_offer_message_is_refused(kind: str, arrival: dict[str, Any], error: str) -> None:
@@ -903,3 +930,24 @@ def test_room_layers_are_at_most_six_and_unique() -> None:
         Lists.model_validate(base | {"room_layers": [*six, "layer_6"]})
     with pytest.raises(ValidationError, match="room layer 'moped' is listed twice"):
         Lists.model_validate(base | {"room_layers": ["moped", "moped"]})
+
+
+def test_the_employers_extra_shifts_read_fr55_flags() -> None:
+    """#416: the extra shifts' arrival names required and blocking flags; they hold while
+    every required flag is set and no blocking flag is. With none, they always hold."""
+    arrival = {
+        "type": "employer",
+        "answer": "extra_shifts",
+        "requires_flags": ["has_job"],
+        "blocks_flags": ["has_summer_job"],
+    }
+    flagged = Message.model_validate(_message("offer", arrival)).arrival
+    assert isinstance(flagged, EmployerArrival)
+    assert flagged.flags_hold(frozenset({"has_job"}))
+    assert not flagged.flags_hold(frozenset())
+    assert not flagged.flags_hold(frozenset({"has_job", "has_summer_job"}))
+    plain = Message.model_validate(
+        _message("offer", {"type": "employer", "answer": "extra_shifts"})
+    )
+    assert isinstance(plain.arrival, EmployerArrival)
+    assert plain.arrival.flags_hold(frozenset())

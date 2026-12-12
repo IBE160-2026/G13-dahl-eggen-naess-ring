@@ -46,6 +46,7 @@ function screenWith(props: Props = {}) {
       <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
       <AvatarScreen
         view={view}
+        room={null}
         avatar={view.avatar!}
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}

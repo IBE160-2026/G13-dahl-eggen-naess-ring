@@ -40,6 +40,10 @@ Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
   year's whole spend: the same sum over the previous game year's plans, December
   included. Only in January of years 2-5 (months 13, 25, 37, 49); None in any other
   month, and None in January when nothing was spent last year, so no line shows.
+- `invitations_received` and `invitations_applied` (#299, FR-50's CM-4 count): the
+  invitation messages of the playthrough's lived months, and how many of them had their
+  activity applied, summed over what the `planned_activities` step stored. The open month's
+  invitations count once it has ended. Only the playtest record reads them.
 """
 
 from fractions import Fraction
@@ -159,3 +163,13 @@ def activity_spend_last_year(state: BaseModel) -> int | None:
         return None
     total = sum(_activity_spend_in(state, year_of(month) - 1).values())
     return total or None
+
+
+def invitations_received(state: BaseModel) -> int:
+    """`invitations_received`: the invitations that arrived in the lived months."""
+    return sum(item.received for item in work_section(state).invitations)
+
+
+def invitations_applied(state: BaseModel) -> int:
+    """`invitations_applied`: those of them whose activity was applied in their month."""
+    return sum(item.applied for item in work_section(state).invitations)

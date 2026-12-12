@@ -65,6 +65,7 @@ function show(
       <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
       <EventScreen
         view={view}
+        room={null}
         event={view.event!}
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}
@@ -231,6 +232,7 @@ describe("asking family in an event", () => {
     return render(
       <EventScreen
         view={FAMILY_VIEW}
+        room={null}
         event={FAMILY_VIEW.event!}
         notes={notes}
         notesAfter={(now) => (now.event ? { [ASK]: NO } : {})}

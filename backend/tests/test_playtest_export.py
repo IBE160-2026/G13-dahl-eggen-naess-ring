@@ -26,7 +26,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import cli
 from app.features.playtest import cli as playtest_cli
-from app.features.playtest.export import WORKING_FIELDS, Snapshot, build, read_snapshot
+from app.features.playtest.export import (
+    ENTRY_WORKING_FIELDS,
+    WORKING_FIELDS,
+    Snapshot,
+    build,
+    read_snapshot,
+)
 from app.features.playtest.records import PlaythroughEntry, Record
 from app.shared.api.logging import JsonFormatter
 from app.shared.persistence.db import create_null_pool_engine
@@ -44,7 +50,10 @@ def playthrough(**overrides: Any) -> dict[str, Any]:
     entry = PlaythroughEntry(
         started="first", highest_month=14, goal="save_big", year_seconds=(300, 120, 0, 0, 0)
     )
-    return entry.model_copy(update=overrides).model_dump(mode="json")
+    # As the export writes it: without the hook's working field (#299).
+    return entry.model_copy(update=overrides).model_dump(
+        mode="json", exclude=set(ENTRY_WORKING_FIELDS)
+    )
 
 
 def add_record(
@@ -157,7 +166,46 @@ def test_exported_keys_are_the_record_fields_without_the_working_fields(
     (entry,) = read(target)["testers"]
     assert set(read(target)) == {"testers_left", "testers"}
     assert set(entry) == {"code"} | (set(Record.model_fields) - WORKING_FIELDS)
-    assert set(entry["playthroughs"][0]) == set(PlaythroughEntry.model_fields)
+    assert (
+        set(entry["playthroughs"][0]) == set(PlaythroughEntry.model_fields) - ENTRY_WORKING_FIELDS
+    )
+
+
+# The fields #299 added to a playthrough (CM-4 and the plan time).
+CM_4 = (
+    "months_with_activities",
+    "months_activities_changed",
+    "invitations_received",
+    "invitations_applied",
+    "plan_seconds",
+    "months_planned",
+)
+
+
+def test_a_record_stored_before_299_exports_with_the_new_fields_null(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
+) -> None:
+    old = {key: value for key, value in playthrough().items() if key not in CM_4}
+    add_tester(sql, "O01", playthroughs=[old])
+    target = tmp_path / "export.json"
+    assert export(target) == 0
+    (entry,) = read(target)["testers"]
+    (run,) = entry["playthroughs"]
+    assert {key: run[key] for key in CM_4} == dict.fromkeys(CM_4)
+    assert {key: value for key, value in run.items() if key not in CM_4} == old
+    assert "planned_month" not in run
+
+
+def test_the_working_field_planned_month_is_never_exported(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
+) -> None:
+    stored = PlaythroughEntry(started="first", highest_month=3, months_planned=1, planned_month=3)
+    add_tester(sql, "W01", playthroughs=[stored.model_dump(mode="json")])
+    target = tmp_path / "export.json"
+    assert export(target) == 0
+    (run,) = read(target)["testers"][0]["playthroughs"]
+    assert "planned_month" not in run
+    assert run["months_planned"] == 1
 
 
 def test_no_records_gives_an_empty_list() -> None:

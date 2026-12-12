@@ -199,6 +199,19 @@ class MonthPlan(BaseModel):
     shifts: tuple[PlannedShift, ...] = ()
 
 
+class MonthInvitations(BaseModel):
+    """The invitations of a lived month (#299, FR-50's CM-4 count): how many invitation
+    messages arrived in `month`, and how many of them had their activity applied when the
+    month ended. Stored by the `planned_activities` step for a month with at least one
+    invitation; only the facts `invitations_received` and `invitations_applied` read it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    received: int
+    applied: int
+
+
 HoursDirection = Literal["more", "fewer"]
 WorkOfferKind = Literal["hours", "extra_shifts"]
 # An hours offer's outcome: an offer, or a no because the hours are at the limit or floor.
@@ -289,8 +302,9 @@ class WorkSection(BaseModel):
     the summer jobs taken (Story 6.4), oldest first, and the month plans (Story 6.1), oldest
     first. Story 6.6 adds the hours requests, the employer's offers and the extra shifts
     taken, each oldest first; Story 6.7 the one-off shifts offered each month, oldest
+    first. #299 adds the invitation counts of each lived month with invitations, oldest
     first. Every field has a default, so a document from before Story 6.3 (or 6.5, 6.4,
-    6.1, 6.6, 6.7) loads with no upgrade step (AD-21)."""
+    6.1, 6.6, 6.7, #299) loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -304,3 +318,4 @@ class WorkSection(BaseModel):
     extra_shifts: tuple[ExtraShifts, ...] = ()
     shift_offers: tuple[ShiftOffer, ...] = ()
     wound_down: WoundDown | None = None
+    invitations: tuple[MonthInvitations, ...] = ()

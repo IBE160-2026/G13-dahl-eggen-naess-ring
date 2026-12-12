@@ -22,11 +22,16 @@ from pydantic import BaseModel, ConfigDict
 
 from app.features.work import contrib
 from app.features.work.engine.live import apply_planned_activities
-from app.features.work.engine.plan import PlaceActivityAction, RepeatPlanAction
+from app.features.work.engine.plan import (
+    PlaceActivityAction,
+    RepeatPlanAction,
+    invitation_messages_in,
+)
 from app.features.work.engine.plan_view import PlanPart
 from app.features.work.engine.section import (
     AppliedActivity,
     DroppedActivity,
+    MonthInvitations,
     MonthPlan,
     PlannedActivity,
     WageRecord,
@@ -612,3 +617,49 @@ def test_month_1_has_no_notes_and_an_ended_life_keeps_last_months() -> None:
     state = _continue(_planned(_started(current=0), (CAFE, 129)))
     ended = with_section(state, section(state, GameCore).model_copy(update={"status": "ended"}))
     assert [n.activity for n in _plan(ended).dropped] == [CAFE]
+
+
+# --- the invitation counts for the playtest record (#299, FR-50's CM-4) -------------------------
+
+
+def test_a_lived_months_invitations_and_those_applied_are_stored_and_summed_as_facts() -> None:
+    """The spec's row: Kino and the arena concert invited in November, Kino placed and
+    lived (2 received, 1 applied); the pizza evening invited in December, with no plan
+    (1 received, 0 applied): 3 and 1 once both months have ended."""
+    state = _invited(_started(current=1000), KINO, ARENA)
+    after = _continue(_planned(state, (KINO, 143)))
+    assert _work(after).invitations == (MonthInvitations(month=NOVEMBER, received=2, applied=1),)
+    facts = merged_facts(after, KERNEL)
+    assert (facts["invitations_received"], facts["invitations_applied"]) == (2, 1)
+
+    december = NOVEMBER + 1
+    invited = _invited(after, PIZZA)
+    # The seed draws no invitation of its own in December: the pizza evening is the one.
+    assert [m.id for m in invitation_messages_in(invited, CONTENT.libraries["v1"], december)] == [
+        INVITES[PIZZA]
+    ]
+    # Until December has ended, it isn't counted.
+    assert merged_facts(invited, KERNEL)["invitations_received"] == 2
+    lived = _continue(invited)
+    assert _work(lived).invitations == (
+        MonthInvitations(month=NOVEMBER, received=2, applied=1),
+        MonthInvitations(month=december, received=1, applied=0),
+    )
+    facts = merged_facts(lived, KERNEL)
+    assert (facts["invitations_received"], facts["invitations_applied"]) == (3, 1)
+
+
+def test_a_dropped_invitation_activity_was_received_but_not_applied() -> None:
+    """Worked example 25 b: the concert is dropped for want of money, the pizza evening lived."""
+    state = _invited(_started(current=364), ARENA, PIZZA)
+    after = _continue(_planned(state, (ARENA, 750), (PIZZA, 169)))
+    assert _work(after).invitations == (MonthInvitations(month=NOVEMBER, received=2, applied=1),)
+
+
+def test_a_month_with_invitations_and_no_plan_counts_and_one_with_none_stores_nothing() -> None:
+    invited = _continue(_invited(_started(current=1000), PIZZA))
+    assert _work(invited).invitations == (MonthInvitations(month=NOVEMBER, received=1, applied=0),)
+    assert _work(_continue(_started(current=1000))).invitations == ()
+    # A state from before #299 has none: both facts are 0.
+    facts = merged_facts(_started(), KERNEL)
+    assert (facts["invitations_received"], facts["invitations_applied"]) == (0, 0)
