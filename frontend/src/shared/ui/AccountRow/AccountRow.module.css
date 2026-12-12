@@ -33,10 +33,15 @@
   background: var(--color-paper);
 }
 
+/* The title and sub line may break anywhere (#466): `min-width: 0` lets the item shrink,
+   but an unbreakable word («Nedbetalingsplan») still counts in the row's min-content and
+   widens the card at 320 px. `anywhere`, unlike `break-word`, lowers the min-content, so
+   only the icon, the gaps and the amount are left. The amount never wraps. */
 .text {
   display: grid;
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .title {
