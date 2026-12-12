@@ -366,6 +366,29 @@ def test_borrowing_without_the_licence_is_refused() -> None:
     assert _refused(lambda s: _borrow(s, False), _state()) == "invalid_option"
 
 
+def test_borrowing_in_month_60_is_refused_either_way() -> None:
+    """The matrix rows «Borrow in month 60» and «Stop in month 60» (#458): a pick would
+    only apply from month 61, so both directions are refused with nothing changed."""
+    assert _refused(_borrow, _licensed(60)) == "invalid_option"
+    borrowing = _licensed(60, car=CarBorrowing(borrowing=True))
+    assert _refused(lambda s: _borrow(s, False), borrowing) == "invalid_option"
+
+
+def test_in_month_60_the_setup_comes_first_and_no_licence_is_still_refused() -> None:
+    """`wrong_step` still comes first; without the licence it is `invalid_option` as before."""
+    assert _refused(_borrow, _licensed(60, gift_done=False)) == "wrong_step"
+    assert _refused(_borrow, _state(60)) == "invalid_option"
+
+
+def test_month_59_still_picks_month_60() -> None:
+    """The matrix row «Month 59»: the pick is stored and the view names December."""
+    after = _borrow(_licensed(59))
+    assert section(after, BelongingsSection).car == CarBorrowing(borrowing=False, chosen=True)
+    car = _part(after).car
+    assert car is not None
+    assert (car.change_text, car.locked) == ("Du låner bilen fra desember.", False)
+
+
 def test_starting_picks_next_month_and_changes_nothing_now() -> None:
     """The matrix row «Start borrowing»: `borrows_car` stays false in the month it starts."""
     after = _borrow(_licensed())

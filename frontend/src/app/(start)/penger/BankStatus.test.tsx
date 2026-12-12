@@ -1701,11 +1701,44 @@ describe("/penger, the moped (Story 8.3)", () => {
         await vi.advanceTimersByTimeAsync(5000);
       });
       expect(sheet.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+      // One «Prøv igjen» only, the sheet's: the transfer section behind it shows none (#458).
+      // `hidden` counts what the open sheet hides from the accessibility tree too.
+      expect(screen.getAllByRole("button", { name: "Prøv igjen", hidden: true })).toHaveLength(1);
+      const move = within(screen.getByRole("region", { name: "Flytt penger", hidden: true }));
+      expect(move.queryByRole("button", { name: "Prøv igjen", hidden: true })).toBeNull();
       const close = sheet.getByRole("button", { name: "Lukk" });
       expect(close).toHaveAttribute("aria-disabled", "true");
       await user.keyboard("{Escape}");
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({ type: "sell_moped" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a slow sale with its sheet closed (back in the bank) keeps the transfer's «Prøv igjen»", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      const { unmount } = await showBankRendered(envelope(BOUGHT));
+      await user.click(sellButton());
+      const sheet = within(await screen.findByRole("dialog"));
+      await user.click(sheet.getByRole("button", { name: "Selg mopeden" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      // Leaving the bank and coming back: the sheet is closed, the sale still trying.
+      unmount();
+      render(<BankStatus />);
+      await screen.findByRole("heading", { level: 1, name: "Banken" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      // One «Prøv igjen» on screen, the transfer section's (#458); the closed sheet's is not.
+      expect(screen.getAllByRole("button", { name: "Prøv igjen" })).toHaveLength(1);
+      const move = within(screen.getByRole("region", { name: "Flytt penger" }));
+      await user.click(move.getByRole("button", { name: "Prøv igjen" }));
       await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
       expect(postAction.mock.calls[1][0].action).toEqual({ type: "sell_moped" });
     } finally {
