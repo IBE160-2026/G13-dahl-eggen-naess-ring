@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, FR-48, rule 13, UX-DR23): the label of the money counted for an option bought after debt (the experience: the current account plus savings, less debt); the kroner are a view field beside it.
+# A draft the group may polish.
+id: T-818
+version: 1
+kind: explain
+key: target.have_after_debt
+placeholders: []
+text: "Brukskonto og sparekonto minus gjeld"

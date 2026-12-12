@@ -508,6 +508,7 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "target.none_left", "Det er ikke noe mer å spare til nå."),
     ("explain", "target.price", "Pris"),
     ("explain", "target.have", "Brukskonto og sparekonto"),
+    ("explain", "target.have_after_debt", "Brukskonto og sparekonto minus gjeld"),
     ("explain", "target.missing", "Mangler"),
     ("explain", "target.opens", "Kan kjøpes fra {month}."),
     ("explain", "target.open", "Kan kjøpes nå."),

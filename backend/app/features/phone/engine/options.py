@@ -21,8 +21,9 @@ this order:
 - `blocked`: a condition's derived flag isn't set, with the condition's own line;
 - `missing_money`: the price is more than the money a choice can use (FR-45: the current
   account plus savings, `ledger.money_for_choices`), or, for an option bought after debt
-  (rule 13, `AFTER_DEBT_OPTIONS`: the experience), than `goals.available_money`, so debt
-  counts and a loan can't pay it. Never the card. It stays open and listed;
+  (rule 13, `open_options.AFTER_DEBT_OPTIONS`: the experience), than
+  `goals.available_money`, so debt counts and a loan can't pay it. Never the card. It
+  stays open and listed;
 - `available`.
 
 `take_option{option}` refuses before anything changes (NFR-7): `wrong_step` while the
@@ -61,7 +62,7 @@ from typing import Literal, cast
 
 from pydantic import BaseModel
 
-from app.shared.engine import goals, ledger
+from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import (
@@ -78,7 +79,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.effects import apply_effects, option_possible, own_action
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.format import format_kroner, format_month, render
-from app.shared.engine.open_options import option_taken, taken_before
+from app.shared.engine.open_options import money_for, option_taken, taken_before
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import (
@@ -96,9 +97,6 @@ EXPERIENCE: UnlockOption = "experience"
 # The options another slice's own action takes (Stories 6.3, 6.4, 7.1 and 8.3): never
 # `take_option`, and never in the bank's list.
 OWN_ACTION_OPTIONS: frozenset[str] = frozenset({*WORK_OPTIONS, "credit_card", MOPED_OPTION})
-# The options bought after debt (rule 13): goal 3's experience is refused while
-# `goals.available_money` (current account plus savings, less debt) is below its price.
-AFTER_DEBT_OPTIONS: frozenset[str] = frozenset({EXPERIENCE})
 
 OptionStatus = Literal["locked", "available", "missing_money", "blocked", "taken", "expired"]
 
@@ -149,14 +147,6 @@ class OptionView(BaseModel):
 
 def _goal(facts: Mapping[str, object]) -> LifeGoal | None:
     return cast("LifeGoal | None", facts.get("life_goal"))
-
-
-def money_for(state: BaseModel, option: str) -> int:
-    """What can pay `option` (FR-45, rule 13): available money after debt for the
-    experience, else the current account plus savings. Never the card."""
-    if option in AFTER_DEBT_OPTIONS:
-        return goals.available_money(state)
-    return ledger.money_for_choices(state)
 
 
 def option_state(

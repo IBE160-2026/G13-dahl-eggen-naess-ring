@@ -17,13 +17,15 @@ from app.features.belongings.engine.section import BelongingsSection
 from app.features.explain.engine.savings_target import ExplainSection, PinSavingsTargetAction
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
-from app.features.phone.engine.options import TakeOptionAction
+from app.features.phone.engine.options import TakeOptionAction, option_state
 from app.registry import build_kernel
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.content_model import ContentSet
 from app.shared.engine.draws import DrawStore, pengegave_key
+from app.shared.engine.facts import merged_facts
+from app.shared.engine.goals import available_money
 from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
@@ -53,18 +55,18 @@ def _view(state: Any) -> Any:
     return view(state, _content(), KERNEL, nickname="Ola", start_versions=("v1", "v1"))
 
 
-def _started() -> Any:
+def _started(goal: str = "save_big") -> Any:
     state = new_state(
         KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
     state = with_section(state, DrawStore(values={f"1:{pengegave_key()}": 20000}))
-    start = StartAction(type="start", life_goal="save_big", library_version="v1")
+    start = StartAction(type="start", life_goal=goal, library_version="v1")  # type: ignore[arg-type]
     return _apply(state, start)
 
 
-def _past_gift() -> Any:
+def _past_gift(goal: str = "save_big") -> Any:
     """A look picked and a gift of 20 000 put in savings."""
-    state = _started()
+    state = _started(goal)
     for action in (
         AvatarChoiceAction(type="avatar_choice", look="look-1"),
         GiftChoiceAction(type="gift_choice", option=0),
@@ -126,3 +128,27 @@ def test_buying_the_pinned_moped_clears_it() -> None:
     panel = _view(bought).explain.savings_target
     # Pinned as new, bought used: the note names the item, not the model.
     assert panel.cleared == "Du har Egen moped nå, så sparemålet er fjernet."
+
+
+def test_the_experiences_missing_amount_is_the_bank_rows() -> None:
+    """Rule 13 (FR-48): the accounts cover the experience's price, the card's debt doesn't
+    leave enough. The target is below 100 %, its «Mangler» is the bank row's missing
+    amount, and the month opening after it brings no «Sparemålet er nådd!»."""
+    content = _content()
+    price = content.configs["v1"].figures.experience_price.value
+    state = _at(_past_gift("experience"), 50, price)
+    book = section(state, LedgerSection)
+    debt = {"savings": Balance(amount=0), "card": Balance(amount=2000)}
+    state = with_section(state, book.model_copy(update=debt))
+    state = _apply(state, _pin("experience"))
+    item = content.libraries["v1"].options["experience"]
+    facts = merged_facts(state, KERNEL)
+    shown = option_state(state, content.configs["v1"], facts, item, 50)
+    assert shown is not None and shown.status == "missing_money"
+    panel = _view(state).explain.savings_target
+    assert panel.tenths is not None and panel.tenths < 1000
+    missing = next(row for row in panel.rows if row.label == "Mangler")
+    assert missing.amount == shown.missing == price - available_money(state)
+    version = section(state, GameCore).plan_version
+    state = _apply(state, ContinueAction(type="continue", plan_version=version))
+    assert not [m for m in section(state, MessagesSection).arrived if m.id == "M-173"]

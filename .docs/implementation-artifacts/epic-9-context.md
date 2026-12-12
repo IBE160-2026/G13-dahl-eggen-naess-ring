@@ -12,16 +12,16 @@ The player can find out why a number changed and what is coming next. «Hvorfor?
 - Story 9.2: See when an earlier choice comes back (done)
 - Story 9.3: Read what the game simplifies (done)
 - Story 9.4: See what's coming next month (done)
-- Story 9.5: Pin a savings target and see this year's activity spend (in progress)
+- Story 9.5: Pin a savings target and see this year's activity spend (done)
 
 ## Requirements & Constraints
 
 - **Cause links:** every effect points to a choice that exists in the playthrough or to a system cause. Every explanation and note names one that exists.
 - **Savings target (can be cut):** the player pins one option with a price, even one that hasn't opened yet, and the bank shows when it opens. Only options that can open in this playthrough can be pinned, so a goal-1 or goal-2 player can't pin the experience. An option with two prices (the moped, used or new) is pinned as one of them. Pinning moves no money, is not a choice, and can be changed in any month.
-- **Progress:** (current account + savings) / price, clamped to 0-100 %, without BSU or the card. This is the same money as the missing amount shown when card use is off. A negative sum shows 0 %, and a test covers it. Before the player continues, progress is shown after the planned activities' payments and is marked as such.
+- **Progress:** the money that pays for the option / price, clamped to 0-100 %, without BSU or the card. This is the same money as the missing amount shown when card use is off: current account + savings, and for the experience the money after debt (rule 13). A negative sum shows 0 %, and a test covers it. Before the player continues, progress is shown after the planned activities' payments and is marked as such.
 - **Cleared:** the target is cleared with a short note when the pinned option is taken, given as a gift, or closes. The user journey's case is the car licence: it is pinned before it opens, and the family's gift in month 37 clears it.
 - **Bank messages:** a message is sent at 25, 50, 75 and 100 %. Thresholds are compared on exact amounts, not a rounded percentage, and on the clamped progress. Progress is measured when the month opens, after savings interest. Each threshold is sent once per target. When several are passed in one month, only the highest is sent, and pinning the same option again doesn't resend. Climbing back from below 0 to 25 % sends the 25 % message once.
-- **Activity spend (can be cut):** this in-game year's applied activity cost, by kind (worked example 25). One-off shifts are not activities.
+- **Activity spend (can be cut):** this in-game year's applied activity cost, by kind (worked example 25). One-off shifts are not activities. A month's activities count in that month's year once applied, so December's belong to the year that just ended.
 - **Engine figures only:** every amount and percentage comes from the engine. The game never scolds, and free time is never framed as wasted money.
 
 ## Technical Decisions

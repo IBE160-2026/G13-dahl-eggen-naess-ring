@@ -2452,6 +2452,7 @@ EXPLAIN_TARGET_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "target.none_left": frozenset(),
     "target.price": frozenset(),
     "target.have": frozenset(),
+    "target.have_after_debt": frozenset(),
     "target.missing": frozenset(),
     "target.opens": frozenset({"month"}),
     "target.open": frozenset(),

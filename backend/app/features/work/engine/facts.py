@@ -30,7 +30,10 @@ Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
   that year, each `AppliedActivity` with a cost above 0, under its choice record's
   `activity_kind` (an applied activity is a choice of kind `activity`). It reads only what
   the `planned_activities` step stored, so a planned activity counts once its month has
-  ended, never before. `(kind, kroner)` pairs, sorted by kind. One-off shifts aren't
+  ended, never before. A plan counts in its own month's year: December's plan is booked as
+  January opens but stays in December's year, so the new year starts empty. In month 60,
+  continuing books its plan and completes the life on month 60, so the figure then
+  includes December. `(kind, kroner)` pairs, sorted by kind. One-off shifts aren't
   activities.
 """
 
@@ -117,7 +120,9 @@ def steady_monthly_wage(state: BaseModel) -> int | None:
 
 def activity_spend_this_year(state: BaseModel) -> tuple[tuple[str, int], ...]:
     """`activity_spend_this_year`: the applied activities' cost in the open month's game
-    year, by activity kind, for each kind above 0, sorted by kind."""
+    year, by activity kind, for each kind above 0, sorted by kind. Each plan counts in its
+    own month's year (`year_of(plan.month)`), not the year it was booked in: December's is
+    out of January's figure, and month 60's is in once the life completes on month 60."""
     year = year_of(_open_month(state))
     kinds = {
         record.seq: record.activity_kind

@@ -350,6 +350,51 @@ def test_the_percentage_never_reads_100_before_the_price_is_reached() -> None:
     assert percent_text(1000) == f"100{PCT}"
 
 
+def _debt(state: Any, card: int, family_loan: int) -> Any:
+    book = section(state, LedgerSection)
+    update = {"card": Balance(amount=card), "family_loan": Balance(amount=family_loan)}
+    return with_section(state, book.model_copy(update=update))
+
+
+def test_the_experience_counts_money_after_debt() -> None:
+    """Rule 13 (FR-48): 65 000 kr on the accounts covers the experience's 60 000 kr, but
+    7 000 kr of debt leaves 58 000 kr: below 100 %, «Mangler» as the bank's row has it, and
+    no 100 % message."""
+    pinned = _pin(_at(_started("experience"), 50), "experience")
+    state = _debt(_money(pinned, 50000, 15000), card=3000, family_loan=4000)
+    available = 65000 - 7000
+    panel = _panel(state)
+    assert (panel.tenths, panel.percent_text) == (967, f"96,7{PCT}")
+    rows = [(row.label, row.amount_text) for row in panel.rows]
+    assert rows == [
+        ("Pris", kr(60000)),
+        ("Brukskonto og sparekonto minus gjeld", kr(available)),
+        ("Mangler", kr(60000 - available)),
+    ]
+    (proposed,) = _proposed(state)
+    assert proposed.rank == 75
+    # With more debt than money the row shows the minus, and the progress is 0 %.
+    deep = _debt(_money(pinned, 1000, 0), card=3000, family_loan=0)
+    panel = _panel(deep)
+    assert (panel.tenths, panel.percent_text) == (0, f"0{PCT}")
+    assert ("Brukskonto og sparekonto minus gjeld", kr(-2000)) in [
+        (row.label, row.amount_text) for row in panel.rows
+    ]
+    assert _proposed(deep) == []
+
+
+def test_the_other_targets_count_the_accounts_and_ignore_debt() -> None:
+    """The licences and the moped count the current account plus savings (FR-45)."""
+    pinned = _pin(_at(_started(), 20), "moped_licence")
+    state = _debt(_money(pinned, 9000, 3000), card=3000, family_loan=4000)
+    panel = _panel(state)
+    assert (panel.tenths, panel.percent_text) == (1000, f"100{PCT}")
+    rows = [(row.label, row.amount_text) for row in panel.rows]
+    assert rows == [("Pris", kr(12000)), ("Brukskonto og sparekonto", kr(12000))]
+    (proposed,) = _proposed(state)
+    assert proposed.rank == 100
+
+
 def test_before_continuing_progress_is_after_the_planned_activities() -> None:
     """AC 1: worked example 25's 919 kr of activities: 79,8 % before, 76,9 % after."""
     before = _money(_pin(_at(_started(), 35), "car_licence"), 2364, 23556)

@@ -29,10 +29,14 @@ stays until the player pins again. A purchase and a gift share one note
 (`target.cleared`, naming the item, so a moped pinned as new and bought used reads «Egen
 moped»); a closed target has its own (`target.closed`).
 
-**Progress.** The money counted is the current account plus savings (FR-45's
-`ledger.money_for_choices`, never the BSU or the card), clamped to 0 and to the price. The
-percentage has one decimal, rounded half up (worked example 25: 25 920 of 32 500 is 79.75…%,
-«79,8 %»), and is capped at 99,9 % until the price is reached.
+**Progress.** The money counted is what can pay the option (`open_options.money_for`, the
+rule `phone`'s bank row uses): the current account plus savings (FR-45, never the BSU or the
+card), or for an option bought after debt (rule 13, the experience) that less debt
+(`goals.available_money`), so the target never reads as reached while the bank's row says
+«Mangler … kr». It is clamped to 0 and to the price, and the «have» row of an after-debt
+target says so (`target.have_after_debt`). The percentage has one decimal, rounded half
+up (worked example 25: 25 920 of 32 500 is 79.75…%, «79,8 %»), and is capped at 99,9 %
+until the price is reached.
 
 **Bank messages (FR-55).** The proposer (message order 21, after `phone`'s bank messages at
 20) proposes the highest threshold of 25/50/75/100 % passed on the clamped sum, compared on
@@ -50,7 +54,7 @@ from typing import Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 
-from app.shared.engine import ledger
+from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.content_model import (
     GOAL_THRESHOLDS,
@@ -73,7 +77,7 @@ from app.shared.engine.format import (
     format_signed_kroner,
     render,
 )
-from app.shared.engine.open_options import option_taken
+from app.shared.engine.open_options import AFTER_DEBT_OPTIONS, money_for, option_taken
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import MessageCandidate, MessagesSection
@@ -208,13 +212,22 @@ def pinned(
 # --- progress ------------------------------------------------------------------------------
 
 
-def money_counted(state: BaseModel, price: int) -> int:
-    """The current account plus savings, never below 0 and never above the price."""
-    return min(ledger.money_for_choices(state), price)
+def money_counted(state: BaseModel, target: Target) -> int:
+    """What can pay the target's option (`money_for`: after debt for the experience), never
+    below 0 and never above the price."""
+    return min(max(money_for(state, target.item.id), 0), target.price)
 
 
-def raw_money(state: BaseModel) -> int:
-    """The current account plus savings as they stand, below 0 too."""
+def after_debt(target: Target) -> bool:
+    """Whether the target's option is bought after debt (rule 13: the experience)."""
+    return target.item.id in AFTER_DEBT_OPTIONS
+
+
+def raw_money(state: BaseModel, target: Target) -> int:
+    """The money the target counts as it stands, below 0 too: the current account plus
+    savings, less debt for an after-debt option."""
+    if after_debt(target):
+        return goals.available_money(state)
     book = section(state, ledger.LedgerSection)
     return book.current.amount + book.savings.amount
 
@@ -296,7 +309,7 @@ def propose_savings_target_messages(
     target = pinned(state, ctx.content, ctx.config, ctx.facts).target
     if target is None:
         return []
-    passed = passed_threshold(money_counted(state, target.price), target.price)
+    passed = passed_threshold(money_counted(state, target), target.price)
     if passed is None or passed <= max(_sent(state, ctx.content, target.key), default=0):
         return []
     message = _threshold_message(ctx.content, passed)
@@ -447,15 +460,16 @@ def _progress_rows(
 ) -> tuple[list[TargetRow], str | None, str | None]:
     """The rows after the plan, and the after-the-plan mark and the figure before the plan
     when the plan changes the sum (FR-49)."""
-    counted = money_counted(after, target.price)
+    counted = money_counted(after, target)
+    have = "target.have_after_debt" if after_debt(target) else "target.have"
     rows = [
         _row(library, "target.price", target.price),
-        _row(library, "target.have", raw_money(after)),
+        _row(library, have, raw_money(after, target)),
     ]
     after_plan = before_plan = None
-    planned = raw_money(after) - raw_money(state)
+    planned = raw_money(after, target) - raw_money(state, target)
     if planned:
-        before = progress_tenths(money_counted(state, target.price), target.price)
+        before = progress_tenths(money_counted(state, target), target.price)
         after_plan = _text(library, "target.after_plan")
         before_plan = _text(library, "target.before_plan", {"percent": percent_text(before)})
         rows.append(_row(library, "target.planned", planned, format_signed_kroner(planned)))
@@ -501,7 +515,7 @@ def build_savings_target(
             choices=choices,
             locked=locked,
         )
-    tenths = progress_tenths(money_counted(after, target.price), target.price)
+    tenths = progress_tenths(money_counted(after, target), target.price)
     rows, after_plan, before_plan = _progress_rows(state, after, library, target)
     status = target_status(state, facts, target, core.current_month)
     return SavingsTargetView(
