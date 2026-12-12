@@ -10,12 +10,6 @@ context: []
 warnings: ['multiple-goals', 'oversized']
 deferred:
   - summary: >-
-      `months_without_event` stays 15 in library/v1 and fails once v1 is frozen: the seeded runs record a crisis month as a month without an event.
-    evidence: |-
-      Every empty month is a careless-e crisis month (E-130/E-372, months 10-52) with 9-15 regular events eligible. `_record_month` reads only `selection.event`; a crisis is in `selection.crisis` (FR-46c). FR-46b counts a month without an eligible event. The three-line patch in Design Notes gives 0; tried and reverted.
-    location: >-
-      backend/app/seeded_runs.py _record_month (PR #489's file, out of bounds here)
-  - summary: >-
       Follow-ups E-241, E-243, E-281 and E-288 can still be dropped `no_fit` if crises push them out; the content check prints a NOTE for each.
     evidence: |-
       Edge Case Hunter and Verification gap layers. Today's seeds drop none («dropped follow-ups: none»), so no gate misses; widening them is the same change as E-201/E-203/E-205 and belongs to their stories' content.
@@ -43,7 +37,7 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 
 **Always:** content IDs from #294's range for this fix (E-380–E-419, M-290–M-309, A-030–A-049); an item whose mechanics change gets a higher `version`; every new text is a draft (NFR-8) listed in one issue for the group; new figures carry a source and date and sit beside related keys in both `config/v1` and `config/test-v1` (all `ConfigFigures` fields are required); new flags in their own `lists.yaml` block; tests that pin v1 content are recounted, not loosened.
 
-**Never:** change `shared/content` (gates, `waived_gates`, fingerprint), `backend/app/cli.py`, `kernel.py`, the credit/explain/year slices or the test players' seeds; change the files of PR #489 (`backend/app/seeded_runs.py`, `backend/tests/test_seeded_runs.py`, `backend/tests/test_upcoming.py`); change an existing figure (#48); set `frozen`; add crisis events before 18 or offer messages while their gates are green; game a gate with content that makes no sense in the game.
+**Never:** change `shared/content` (gates, `waived_gates`, fingerprint), `backend/app/cli.py`, `kernel.py`, the credit/explain/year slices or the test players' seeds; change the files of PR #489 while it is open (`backend/app/seeded_runs.py`, `backend/tests/test_seeded_runs.py`, `backend/tests/test_upcoming.py`; after its merge, only `_record_month`'s counting and its test, see Spec Change Log); change an existing figure (#48); set `frozen`; add crisis events before 18 or offer messages while their gates are green; game a gate with content that makes no sense in the game.
 
 ## I/O & Edge-Case Matrix
 
@@ -60,7 +54,7 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 
 ## Code Map
 
-- `backend/app/seeded_runs.py:642-664` `_record_month` -- read-only (PR #489's file): records `selection.event` only; a crisis month stores its event in `selection.crisis`, so it is recorded as `event=None`. `:1121` `_empty_active_months` counts those months. Root cause of `months_without_event` (Design Notes).
+- `backend/app/seeded_runs.py:642-667` `_record_month` -- recorded `selection.event` only; a crisis month stores its event in `selection.crisis`, so it was recorded as `event=None`, and `_empty_active_months` counted it. Root cause of `months_without_event` (Design Notes); now records the crisis as the month's event. Test in `backend/tests/test_seeded_runs.py`.
 - `backend/app/shared/engine/selection.py:600-625` `select_month` -- read-only: `EVENT_ORDER` puts the crisis first and breaks, so a crisis month gets no drawn event (FR-46c).
 - `backend/app/shared/engine/follow_ups.py` -- read-only: a due follow-up out of its age range is dropped `no_fit`; `opener_drawable` keeps an opener out of the pool when its longest delay passes the last active month, so an every-age opener needs no age cut.
 - `content/library/v1/events/` -- new E-380–E-395; E-201, E-203, E-205 widened (v2); E-246, E-286, E-324 made openers (v2).
@@ -87,14 +81,16 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 
 ## Design Notes
 
-**Why `months_without_event` is not content.** Every empty active month in every run is a crisis month: careless e (no job before 55, gift spent, crises ignored) is below zero from month 10 and gets a crisis (E-130/E-372) in every active month 10–52, while 9–15 regular events are eligible each time. FR-46c puts the crisis first, and the crisis is stored in `selection.crisis`, not `selection.event`, so `_record_month` records `event=None`. FR-46b and the spine count «an active month without an eligible event», which a crisis month is not. The fix is three lines in `seeded_runs._record_month` (PR #489's file, out of bounds here); tried locally and reverted, it gives `months_without_event: 0`:
+**Why `months_without_event` was not content.** Every empty active month in every run is a crisis month: careless e (no job before 55, gift spent, crises ignored) is below zero from month 10 and gets a crisis (E-130/E-372) in every active month 10–52, while 9–15 regular events are eligible each time. FR-46c puts the crisis first, and the crisis is stored in `selection.crisis`, not `selection.event`, so `_record_month` records `event=None`. FR-46b and the spine count «an active month without an eligible event», which a crisis month is not. The fix is three lines in `seeded_runs._record_month`, out of bounds while #489 was open and applied after its merge (Spec Change Log); it gives `months_without_event: 0`:
 
 ```python
-    # A crisis takes the month (FR-46c): it is stored in `crisis`, never as `event`, but the
-    # month had its event, so it isn't one without an eligible event (FR-46b, #488).
+    # A crisis takes the month first (FR-46c) and is stored in `crisis`, never as `event`;
+    # the month still had its event, so it is no quiet month (FR-46b, #488).
     taken = selection.event or selection.crisis
     event = taken.id if taken is not None and selection.month == month else None
 ```
+
+What the PRD says (`prd.md`, FR-46b, the line the gate counts): «**No eligible event:** the active month becomes a quiet month. The content check runs seeded test playthroughs, reports every month this happens, and fails if it happens in more than one active month per playthrough (configuration).» And FR-46c: «**When events collide:** a crisis month comes first (FR-32), then a card warning (FR-31). Follow-ups come next, in the order they're due, and a drawn event comes last.» FR-46b doesn't name the crisis; it counts the month that becomes quiet because no event is eligible. A crisis month is neither: it shows its crisis event, and 9–15 regular events were eligible. The feature list (§ content check) and the spine's playtest minimum say the same: «at most one active month without an eligible event».
 
 **Why year openers and not only every-age pairs.** A follow-up takes an active month, so every pair also steals a draw from the others, and every-age events are met in most runs, which raises the random pairs' overlap (FR-43): with five every-age pairs, follow-ups reached only 3.07 and random pair 4 shared 13 of 19 events. The new pairs now span three to four years each, and three existing year events became openers (more openers, same pool): 3.31 and at most 8 of 19 shared.
 
@@ -110,6 +106,12 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 
 ## Spec Change Log
 
+### 2026-12-12 — `_record_month` in scope after #489's merge
+- trigger: the coordinator, after #489 merged into main and this branch merged main: `seeded_runs.py` is Pakke F's file, and the ban held only while #489 was open.
+- change: Never no longer forbids #489's files after the merge; `_record_month` records a crisis as the month's event (Design Notes, with the FR-46b and FR-46c lines); a test in `test_seeded_runs.py` fails without it; `months_without_event` leaves `deferred`.
+- avoids: a playtest-minimum gate (`months_without_event`, not waivable) failing at the freeze for a counting fault, not a content one.
+- keep: no gate, `waived_gates`, fingerprint or `cli.py` change; the gate's limit (at most 1) is unchanged.
+
 ## Review Triage Log
 
 ### 2026-12-12 — Review pass
@@ -117,7 +119,7 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 - findings:
   - `[medium]` `[patch]` (Blind) E-395 says Reservasjonsregisteret stops e-mail and SMS from the lender, and a click gives the lender no contact details — the text now says the player typed in e-mail and phone number to see what they could borrow; the way out is to withdraw the consent and unsubscribe (markedsføringsloven § 15); option 2 now lets the messages keep coming. Draft, in #501.
   - `[medium]` `[patch]` (Verification gap) the run gates only warn while v1 is unfrozen, so an edit to the openers' ages can undo `follow_ups_per_run` with CI green — `test_the_openers_keep_their_ages_and_the_converted_ones_are_v2` pins the nine openers' ages and E-246/E-286/E-324's version 2. The gate values themselves stay the content check's (AD-7; `test_seeded_runs.py` pins no v1 outcome by design).
-  - `[medium]` `[defer]` (Intent, Edge, Verification gap) `months_without_event` is still 15 — not content; the patch is in Design Notes and frontmatter `deferred` (PR #489's file).
+  - `[medium]` `[defer]` (Intent, Edge, Verification gap) `months_without_event` is still 15 — not content; the patch is in Design Notes (PR #489's file). Resolved after #489's merge: patched with a test (Spec Change Log).
   - `[medium]` `[reject]` (Edge) the version bump of E-201/E-203/E-205 drops a follow-up waiting in an existing save (`follow_ups.py`, version mismatch) — v1 is not frozen (`frozen: false`), the saves are test and examiner users that the seed recreates; a bump is what the project's rule asks for a mechanics change.
   - `[low]` `[patch]` (Blind) E-388's option 2 «Si at du må spørre mamma om bilen først» reads as a postponement but opens nothing — now «Si at du ikke kan love noe med bilen», result «Du sa at du ikke kan love Emma skyss.», social −1.
   - `[low]` `[patch]` (Blind) E-384's «begynne å spare til billetten» promises saving nothing in the game does — now «Si ja til å bli med»; the teaching point stays advice.
@@ -142,9 +144,9 @@ IDs: FR-17, FR-46b, FR-46c, FR-55, FR-58, FR-43, FR-30; NFR-8; AD-7. Issues #488
 
 Status: done
 
-**Summary.** #488: seven boomerang pairs (five new: E-380/381, E-382/383, E-384/385, E-386/387, E-391/392; three existing year events made openers: E-246→E-393, E-286→E-394, E-324→E-395) and E-201/E-203/E-205 widened to 19y11m, so `follow_ups_per_run` is 3.31 and no follow-up is dropped. Five every-age invitations (A-030–A-034, M-290–M-294) take `months_without_invitation` to 0. #457: the car pair E-388/E-389 and E-390 for `borrows_car`, from 18, no money (rule 14 charges fuel). #369: `offer_messages` is 8 of 8 after #480; nothing added. `months_without_event` is not content (Design Notes, deferred).
+**Summary.** #488: seven boomerang pairs (five new: E-380/381, E-382/383, E-384/385, E-386/387, E-391/392; three existing year events made openers: E-246→E-393, E-286→E-394, E-324→E-395) and E-201/E-203/E-205 widened to 19y11m, so `follow_ups_per_run` is 3.31 and no follow-up is dropped. Five every-age invitations (A-030–A-034, M-290–M-294) take `months_without_invitation` to 0. #457: the car pair E-388/E-389 and E-390 for `borrows_car`, from 18, no money (rule 14 charges fuel). #369: `offer_messages` is 8 of 8 after #480; nothing added. `months_without_event` 15 → 0: not content but the seeded runs' counting; `_record_month` now records a crisis month's crisis as its event (FR-46b, FR-46c; Design Notes), with a test in `test_seeded_runs.py`.
 
-**Files.** `content/library/v1/events/E-380.yaml`–`E-395.yaml` (new), `E-201`, `E-203`, `E-205`, `E-246`, `E-286`, `E-324` (v2); `content/library/v1/activities/A-030`–`A-034`, `messages/M-290`–`M-294` (new); `content/library/v1/lists.yaml`; `content/config/{v1,test-v1}/figures.yaml` (four new figures, three rows' text); `backend/app/shared/engine/content_model.py` (`ConfigFigures`); `backend/tests/test_content_for_freeze.py` (new), `test_year_{3,4,5}_content.py`, `test_content_check.py`.
+**Files.** `content/library/v1/events/E-380.yaml`–`E-395.yaml` (new), `E-201`, `E-203`, `E-205`, `E-246`, `E-286`, `E-324` (v2); `content/library/v1/activities/A-030`–`A-034`, `messages/M-290`–`M-294` (new); `content/library/v1/lists.yaml`; `content/config/{v1,test-v1}/figures.yaml` (four new figures, three rows' text); `backend/app/shared/engine/content_model.py` (`ConfigFigures`); `backend/app/seeded_runs.py` (`_record_month`), `backend/tests/test_seeded_runs.py` (the crisis-month test); `backend/tests/test_content_for_freeze.py` (new), `test_year_{3,4,5}_content.py`, `test_content_check.py`.
 
 **Content check, library/v1, before** (baseline):
 
@@ -156,18 +158,20 @@ WARN  library/v1: follow_ups_per_run: 1.88 (minimum 3); over 42 runs
 
 Free-option share before 18: 6 of 11 (55 %). Dropped follow-ups: E-201 `no_fit` ×2.
 
-**Content check, library/v1, after** (with the review patches):
+**Content check, library/v1, after** (with the review patches and the `_record_month` patch): no WARN line for library/v1.
 
 ```
-WARN  library/v1: months_without_event: 15 (at most 1); most in careless e (goal 1): months 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 52
+ok    library/v1: months_without_event: 0 (at most 1)
+ok    library/v1: months_without_invitation: 0 (at most 2)
+ok    library/v1: follow_ups_per_run: 3.31 (minimum 3); over 42 runs
 ```
 
-`months_without_invitation` 0, `follow_ups_per_run` 3.31, `random_pair_overlap` 0, `same_seed_follow_up` 0, `offer_messages` 8 of 8. Free-option share before 18: 9 of 11 (82 %). Dropped follow-ups: none. Exit 0, 0 failed gates, 13 warnings (the other 12 are test-v1's).
+`months_without_event` 0, `months_without_invitation` 0, `follow_ups_per_run` 3.31, `random_pair_overlap` 0, `same_seed_follow_up` 0, `offer_messages` 8 of 8. Free-option share before 18: 9 of 11 (82 %). Dropped follow-ups: none. Exit 0, 0 failed gates, 12 warnings, all test-v1's.
 
 **Review.** 22 rows: 11 patched (2 medium, 9 low), 3 deferred (1 medium, 2 low), 8 rejected (1 medium, 7 low). Patches applied in the parent session.
 
 **Follow-up review:** false (no high; the medium patches are draft texts and one test).
 
-**Verification.** Fast tests on lifemode_f4 (content_for_freeze, content_check, content_loader, seeded_runs, year 3/4/5, `app/shared/tests`): 1198 passed. `ruff check`, `ruff format --check`, `lint-imports` clean. Seed on lifemode_f4: every examiner and CI user created and played, no WARNING or FAILED; `dump-view-fixtures` no diff; no changed ID or text in `frontend/e2e` or `frontend/src`. Implementation subagent: full backend suite 3882 passed.
+**Verification.** Fast tests on lifemode_f4 (content_for_freeze, content_check, content_loader, seeded_runs, year 3/4/5, `app/shared/tests`): 1198 passed. `ruff check`, `ruff format --check`, `lint-imports` clean. Seed on lifemode_f4: every examiner and CI user created and played, no WARNING or FAILED; `dump-view-fixtures` no diff; no changed ID or text in `frontend/e2e` or `frontend/src`. Implementation subagent: full backend suite 3882 passed. After the `_record_month` patch (main merged in): the fast tests above plus `test_content_defaults`, `test_car` and `test_crisis_check`, 1243 passed; the new test fails without the patch (checked by stashing it).
 
-**Residual risks.** `months_without_event` fails at the freeze until the `_record_month` patch lands in #489. All new texts and four figures are drafts for the group (#501).
+**Residual risks.** All new texts and four figures are drafts for the group (#501).

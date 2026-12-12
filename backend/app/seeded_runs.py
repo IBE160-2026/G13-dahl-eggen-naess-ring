@@ -647,7 +647,10 @@ def _record_month(game: Game, state: BaseModel, record: RunRecord, last: Mapping
     figures = game.content.configs[game.library.manifest.config].figures
     flags = event_flags_set(merged_facts(state, game.kernel))
     selection = section(state, SelectionSection)
-    event = selection.event.id if selection.event is not None and selection.month == month else None
+    # A crisis takes the month first (FR-46c) and is stored in `crisis`, never as `event`;
+    # the month still had its event, so it is no quiet month (FR-46b, #488).
+    taken = selection.event or selection.crisis
+    event = taken.id if taken is not None and selection.month == month else None
     messages = game.library.messages
     invitations = sum(
         1
