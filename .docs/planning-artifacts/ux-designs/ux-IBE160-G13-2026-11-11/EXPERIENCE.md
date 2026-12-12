@@ -261,7 +261,7 @@ Behavioral. Contrast is measured in `DESIGN.md` → Colors.
   | The card switch, the payment radios, the stepper, Året's arrows | Stay on the control |
 
   Nothing re-renders the control that has focus without restoring it.
-- **Focus not obscured (2.4.11):** below 768 px the page scrolls focused content clear of the fixed CTA and tab bar (scroll padding of at least 150 px at the bottom); in the desktop pane, clear of the sticky app bar. Check by tabbing through every surface at 320 × 640.
+- **Focus not obscured (2.4.11):** below 768 px the page scrolls focused content clear of the fixed CTA and tab bar (scroll padding of at least 150 px at the bottom, more when the bars need it: the tab bar's height with the safe area, and on the hub the CTA above it; 2026-12-12, #324, #286); in the desktop pane, clear of the sticky app bar. Check by tabbing through every surface at 320 × 640.
 - **Locked controls:** `aria-disabled="true"`, still focusable, with `aria-describedby` pointing at the reason. Never a bare `disabled` on something the player might try.
 - **Live region:** one polite region exists from page load; status text is sent there, never injected together with a new region.
 - **Document title:** «<screen> · LifeMode» on every route.

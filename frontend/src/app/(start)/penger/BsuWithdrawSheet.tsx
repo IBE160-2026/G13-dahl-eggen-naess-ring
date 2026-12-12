@@ -7,8 +7,10 @@
 // withdrawal saves the sheet can't be closed and the button reads «Lagrer …» (then «Prøver
 // fortsatt …» with «Prøv igjen»); offline it is locked, described by the offline bar. Offline
 // while it saves, ×, Esc and the scrim close the sheet again (review of #349, D1): the
-// withdrawal keeps trying behind it, and the offline bar has its own «Prøv igjen». «Avbryt»
-// stays locked, since it would not cancel the withdrawal. Every figure and the sentence come
+// withdrawal keeps trying behind it, and once it is still trying the transfer section shows
+// the «Prøv igjen» (#504). «Avbryt» stays locked, since it would not cancel the withdrawal.
+// The dialog is described by the figures and the sentence (#325), so a screen reader hears
+// what comes in, what goes back and that the BSU closes. Every figure and the sentence come
 // from the view (AD-13); the labels are UI chrome.
 import type { PlayerView } from "@/shared/api/client";
 import { SAVING_MESSAGE, STILL_TRYING_MESSAGE } from "@/shared/api/messages";
@@ -25,6 +27,8 @@ export const PAYOUT_LABEL = "Til brukskontoen";
 export const CLAWBACK_LABEL = "Skattefradrag du betaler tilbake";
 /** The confirm button's id: while it saves, it says why the bank's controls are locked. */
 export const WITHDRAW_BUTTON_ID = "bank-withdraw-confirm";
+const FIGURES_ID = "bank-withdraw-figures";
+const SENTENCE_ID = "bank-withdraw-sentence";
 
 type Withdraw = NonNullable<NonNullable<PlayerView["bank"]>["bsu_withdraw"]>;
 
@@ -55,9 +59,10 @@ export function BsuWithdrawSheet({
       open={open}
       onClose={onClose}
       title={WITHDRAW_TITLE}
+      describedBy={`${FIGURES_ID} ${SENTENCE_ID}`}
       lockedBy={saving && !offline ? WITHDRAW_BUTTON_ID : undefined}
     >
-      <dl className={styles.withdrawFigures}>
+      <dl id={FIGURES_ID} className={styles.withdrawFigures}>
         <div className={styles.withdrawLine}>
           <dt>{PAYOUT_LABEL}</dt>
           <dd>{withdraw.payout_text}</dd>
@@ -67,7 +72,9 @@ export function BsuWithdrawSheet({
           <dd>{withdraw.clawback_text}</dd>
         </div>
       </dl>
-      <p className={styles.withdrawSentence}>{withdraw.sentence}</p>
+      <p id={SENTENCE_ID} className={styles.withdrawSentence}>
+        {withdraw.sentence}
+      </p>
       <div className={styles.withdrawButtons}>
         <Button
           variant="secondary"
