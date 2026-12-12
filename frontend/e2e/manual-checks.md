@@ -91,3 +91,197 @@ retro: `siste-maned` now plays carefully and ends above 0, so it shows no crisis
 | Sheet: Esc and × close it with focus back on the CTA; «Til banken» opens `/penger`   |               |        |      |     |
 | «Fortsett likevel» goes on to the ending; offline it is locked, described by the bar |               |        |      |     |
 | NFR-2: screen reader reads the sheet's title and the sentence when it opens          |               |        |      |     |
+
+## Story 10.4: devices, accessibility and speed before the playtest
+
+Part 2 of Story 10.4. Run these by hand against the playtest environment after the content
+freeze (Story 10.3) and before the testers get their invitations. Fill in one row per run:
+
+- **Result:** «Pass», «Fail: …» with an issue number, or «Partly: …» with what failed.
+- **Device / tool:** the model, the OS version and the browser version, plus the screen
+  reader or network profile where the row asks for one.
+- **Date:** `YYYY-MM-DD`. **By:** your name, and «run by Claude» if an agent ran it.
+
+Which NFR-7 refusal has which automated test is in [`nfr-7-coverage.md`](nfr-7-coverage.md)
+(part 1 of the story), so this form is only what a person has to do. The IDs on each row are
+the requirements it checks: NFR-1, NFR-2 (with the WCAG criterion), NFR-9, NFR-10, FR-5 (the
+redirects), UX-DR41 (focus), UX-DR42 (the live region) and UX-DR43 (tap or select, targets,
+no dragging).
+
+**When a row fails.** Open an issue and write its number in «Result». The team decides at the
+core checkpoint, the day before the playtest, whether a failure holds back the invitations: a
+blocker on the main flow, a keyboard or screen-reader dead end, or an NFR-10 time above 3 s
+does, unless it is fixed and the row is run again first.
+
+**How the results land.** Fill the form in on a branch from `main` and merge it in a PR titled
+`Story 10.4: resultatene fra de manuelle sjekkene`. That PR sets Story 10.4 `done` in
+`sprint-status.yaml` once every row has a result; the aggregated playtest results (section G)
+come in their own PR after the analysis.
+
+**Before you start**
+
+1. Fetch first, then write the commit deployed on `playtest` in the table below:
+   `git fetch origin playtest && git rev-parse origin/playtest`. Check that Vercel's
+   production deployment shows the same commit. The team doesn't deploy while these checks
+   run (runbook, «Deploy i testperioden»), so every row measures the same build.
+2. Use the team's own addresses, which are on the code list (runbook step 7): one per device
+   in section A, and one more for sections E and F. **Never use or delete the daily check's
+   test account** (`DAILY_CHECK_EMAIL`): the daily GitHub Action logs in with it. Sign up
+   through the app, then mark each user as a test account straight away, so the playtest
+   records never count it (FR-50):
+   `railway run --service backend uv run python -m app.cli playtest mark-test <e-post>`.
+   Delete these users with «Slett bruker» when the checks are done.
+3. Never write a password, a reset link or a tester's address in this file. Write `********`
+   if a step shows one.
+
+| Build measured                                         | Commit | Date | By  |
+| ------------------------------------------------------ | ------ | ---- | --- |
+| `origin/playtest`, and the same on Vercel's deployment |        |      |     |
+
+### A. Devices (NFR-1)
+
+The main flow: create a user on `/ny-bruker` (with the email check and the player
+information), choose a life goal, pick an avatar, choose the pengegave, make an event choice,
+continue, get a quiet month, place and remove an activity on `/plan`, open `/penger`,
+`/jobb`, `/mobil` and `/aaret`, and then play on to month 60, «Se hvordan det gikk» and the
+ending screen, and start a new life from it.
+
+A whole life takes about an hour, and the playtest has no month-59 test players (seeding runs
+only locally and in CI). So on each device: create the user and play the first three months
+there, play on to month 58 from any device (the game lives on the server, Story 2.8), and play
+months 59 and 60 and the ending on the device again. On every device, check that nothing
+scrolls sideways (portrait and landscape), that the text is readable without zooming, that
+nothing needs hover, and that amount fields open the number keyboard.
+
+| Check                                                                                                                                       | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| NFR-1: Safari on an iPhone, the main flow from creating a user to the ending                                                                |               |        |      |     |
+| NFR-1: Chrome on an Android phone, the main flow from creating a user to the ending                                                         |               |        |      |     |
+| NFR-1: a tablet (iPad or Android), portrait and landscape, the main flow to the ending                                                      |               |        |      |     |
+| NFR-1: Chrome or Edge on a Windows laptop, the main flow from creating a user to the end                                                    |               |        |      |     |
+| NFR-1: at 320 CSS px wide (DevTools device toolbar, 320 × 640), every screen of the main flow has no sideways scroll and no text cut off    |               |        |      |     |
+| NFR-2 (WCAG 1.4.4, 1.4.10): browser zoom at 200 % on the laptop, every screen of the main flow reflows into one column with nothing cut off |               |        |      |     |
+
+### B. Keyboard only (NFR-2)
+
+On the Windows laptop or a Mac, with the mouse and touchpad left alone: Tab, Shift+Tab,
+Enter, Space, the arrow keys and Esc.
+
+| Check                                                                                                                                                                                                                                            | Device / tool | Result | Date | By  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------ | ---- | --- |
+| NFR-2: the main flow from `/ny-bruker` to the ending with the keyboard alone; focus is visible on every control and moves in a logical order                                                                                                     |               |        |      |     |
+| NFR-2, UX-DR41: focus moves as EXPERIENCE's table says: a new screen to its `h1`, a placed activity to the filled evening, a removed one to that evening's «Legg til», a closed sheet back to its opener                                         |               |        |      |     |
+| NFR-2 (WCAG 2.4.11), UX-DR41: at 320 × 640 (DevTools device toolbar), tabbing through every screen, the focused control is never hidden behind the fixed CTA or the tab bar                                                                      |               |        |      |     |
+| NFR-2 (WCAG 2.5.7 dragging), UX-DR43: on `/plan`, place, change and remove an activity with Enter or Space only; nothing needs dragging, and on a phone the same works by tapping alone                                                          |               |        |      |     |
+| NFR-2 (WCAG 2.5.8 target size), UX-DR43: at 320 px, inspect the tab bar, the round back button, the option cards, «Legg til», the stepper, Året's month arrows and a sheet's ×: at least 24 × 24 px, 44 × 44 for options, round buttons and tabs |               |        |      |     |
+| NFR-2 (WCAG 3.3.7 redundant entry): on `/ny-bruker` the email is typed once; «Sjekk at e-posten er riktig» shows it back, and «Endre e-post» goes back with what was typed kept                                                                  |               |        |      |     |
+| NFR-2 (WCAG 3.3.8 accessible login): a password manager fills the login form, and pasting works in every email and password field                                                                                                                |               |        |      |     |
+
+### C. Screen reader on a phone (NFR-2)
+
+VoiceOver on an iPhone (Safari) or TalkBack on an Android phone (Chrome): swipe to move,
+double-tap to act. Write which screen reader and version in «Device / tool».
+
+| Check                                                                                                                                                                   | Device / tool | Result | Date | By  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| NFR-2: the main flow from `/ny-bruker` to the ending with the screen reader alone; each screen's title («… · LifeMode») and `h1` are read                               |               |        |      |     |
+| NFR-2: the room's text, the stickers, the moped (once owned), the echo badges and the wellbeing parts with their status words are read; nothing is said by colour alone |               |        |      |     |
+| NFR-2, UX-DR42: «lagret», the offline bar, the card warning, a placed or removed activity and new messages are read out, without cutting off what is being read         |               |        |      |     |
+| NFR-2 (WCAG 2.5.7), UX-DR43: each evening on `/plan` is read as empty or with its activity, and the plan works with double-taps alone                                   |               |        |      |     |
+| NFR-2: a locked control is read with its reason, and a sheet reads its title and its body text when it opens (#323)                                                     |               |        |      |     |
+| NFR-2 (WCAG 3.3.7): the email check on `/ny-bruker` reads the address back, and a refused field reads its message                                                       |               |        |      |     |
+
+### D. Sessions and redirects (FR-5, Story 1.4, by hand)
+
+`login.spec.ts` checks these on the compose stack; here they are repeated in the playtest
+environment. To end a session and keep its cookie: log in with the same user in two browsers,
+and in one of them choose «Logg ut på alle enheter» in `/meny`. Use the other for the first
+row.
+
+| Check                                                                                                          | Device / tool | Result | Date | By  |
+| -------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ---- | --- |
+| FR-5: an ended session, with its cookie still in the browser, opening `/hjem` ends on `/logg-inn` with no loop |               |        |      |     |
+| FR-5: logged in, opening `/` ends on `/hjem`                                                                   |               |        |      |     |
+| FR-5: logged in, opening `/logg-inn` ends on `/hjem`                                                           |               |        |      |     |
+| FR-5: logged in, opening `/ny-bruker` ends on `/hjem`                                                          |               |        |      |     |
+
+For «no loop», watch the address bar for a few seconds, and in DevTools → Network (with
+«Preserve log» on) check that `/logg-inn` loads once.
+
+### E. Speed on a throttled phone (NFR-10)
+
+**The phone and the network.** Use a mid-range Android phone (write the model and year) with
+Chrome, connected by USB to a laptop. Open `chrome://inspect` on the laptop, choose «inspect»
+on the game's tab, and in DevTools → Network set the throttling to «Slow 4G» (write the
+profile you used). Leave CPU throttling off: the phone is the real device. If no Android phone
+is at hand, use Chrome on the laptop with the device toolbar, «Slow 4G» and CPU «4x slowdown»,
+and write «laptop, emulated» in «Device / tool». That is a fallback, not the NFR's setup, so
+its best result is «Partly: emulated», and the row is run again on a phone before the
+playtest if one can be found.
+
+**What a time is.** For a choice, a quiet month and an activity, the time is from the tap to
+the result on screen. Read it in DevTools → Network as the «Time» of the
+`POST /api/game/actions` the tap sent, which is most of it. For the first three samples of
+each kind, also record them in DevTools → Performance and check that the result is painted
+within 100 ms of the response; if it isn't, read every sample from Performance (from the
+click to the frame with the result).
+
+**First visit.** In a new incognito tab with «Disable cache» on, use Performance → «Record and
+reload» on the game's address (`/`, the first screen a new tester opens). Usable means the
+first screen is painted (LCP) and its links answer. Take three samples.
+
+**After the server was asleep.** Railway's Serverless is off, so the backend doesn't sleep in
+the playtest (AD-14). To see the wake-up anyway: a team member with Railway access restarts
+`backend` (Railway → backend → Deployments → Restart) before the invitations go out, never
+while testers play, and opens `/hjem` right away. Check that «Laster …» shows within 1 s and
+the screen is usable within 10 s.
+
+| Measurement (10 samples unless the row says otherwise)                | Times (ms) | 9 of 10 ≤ 1 s | All ≤ 3 s | Device / tool | Result | Date | By  |
+| --------------------------------------------------------------------- | ---------- | ------------- | --------- | ------------- | ------ | ---- | --- |
+| NFR-10: the result after an event choice                              |            |               |           |               |        |      |     |
+| NFR-10: the summary after a quiet month (continue with no event)      |            |               |           |               |        |      |     |
+| NFR-10: the plan after placing an activity                            |            |               |           |               |        |      |     |
+| NFR-10: the plan after removing an activity                           |            |               |           |               |        |      |     |
+| NFR-10: the first visit is usable within 3 s (3 samples)              |            | —             | —         |               |        |      |     |
+| NFR-10: after a restart, «Laster …» within 1 s and usable within 10 s |            | —             | —         |               |        |      |     |
+
+### F. Server time per month (NFR-9)
+
+The backend writes one access line per request, with `duration_ms`, the server time of the
+request (`backend/app/shared/api/middleware.py`). A month is a `continue`, the
+`POST /api/game/actions` that moves to the next month. The access line says neither which
+action a request was nor whose it was, so measure it apart from everyone else:
+
+1. Before the testers start, and nowhere near the daily check (06:15 UTC), agree with the
+   team that nobody else plays in the window (sections A-E are done before or after). Play a
+   test user alone for at least 20 months, tapping once per action, and write down the start
+   and end time (UTC). Keep DevTools → Network open with «Preserve log» on.
+2. Right after the window, read the lines from a checkout of the deployed commit, with
+   `--since` reaching back past the start (for example `2h` for a window that started under
+   two hours ago):
+   `railway logs --service backend --since 2h --json > ~/playtest-data/access.jsonl`
+   (outside the repo; the file has no email or password, but it stays out of git).
+3. Keep the lines whose `logger` is `app.access`, `method` is `POST`, `path` is
+   `/api/game/actions` and whose `ts` is in your window. They come in the order you sent
+   them, so the n-th line is the n-th action in the Network panel: keep the ones whose
+   request body has `"type":"continue"`. If the number of lines differs from the number of
+   action requests in the Network panel (a retry, an aborted request, or someone else
+   played), throw the run away and do it again.
+4. Sort the continue times and take the nearest-rank p90 (with 20 samples, the 18th).
+
+The CI gate (`backend/tests/test_month_p90.py`) is only the regression bound; this row is the
+measurement NFR-9 asks for.
+
+| Measurement                                                       | Window (UTC) | Samples | p90 (ms) | Max (ms) | Device / tool | Result | Date | By  |
+| ----------------------------------------------------------------- | ------------ | ------- | -------- | -------- | ------------- | ------ | ---- | --- |
+| NFR-9: server time per month process and save, p90 at most 300 ms |              |         |          |          |               |        |      |     |
+
+### G. After the playtest
+
+The aggregated playtest results (the success metrics from the export, by tester code only)
+are committed to `.docs/planning-artifacts/playtest/` once the analysis is done (NFR-9). No
+row here holds a tester's data.
+
+| Check                                                                              | File | Result | Date | By  |
+| ---------------------------------------------------------------------------------- | ---- | ------ | ---- | --- |
+| NFR-9: the aggregated playtest results are in `.docs/planning-artifacts/playtest/` |      |        |      |     |
