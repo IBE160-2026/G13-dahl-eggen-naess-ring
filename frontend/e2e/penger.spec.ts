@@ -9,7 +9,10 @@
 // row first. «Fortsett til februar» credits the savings interest: «Denne måneden»
 // shows «+n kr rente», and its (i) opens the interest sheet whose last line is the same
 // amount. The bank and the hub with the chip and the sheet are checked at every width with
-// axe, for horizontal scroll and for the one live region. Each bank row has its «Hvorfor?»
+// axe, for horizontal scroll and for the one live region. At 320 px a cloned account row
+// with a 40+ letter title and sub breaks both inside the word, keeps its long amount on one
+// line at the right and causes no horizontal scroll (#466); at 390 px the real rows' titles
+// stay on one line. Each bank row has its «Hvorfor?»
 // (Story 9.1): the move is explained by its rule, and February's interest by its rule and
 // the January choice that put the money in savings, with the same amount as the row; the
 // bank is checked again with the interest's explanation open.
@@ -131,7 +134,55 @@ test("the bank moves money, refuses at the field, and the hub shows the interest
   const range = `1${NBSP}kr til ${savings.toLocaleString("nb-NO").replace(/\s/g, NBSP)}${NBSP}kr`;
   await expect(field).toHaveAccessibleDescription(`Fra ${range}`);
   await checkEveryWidth(page);
+
+  // An account row never widens its card (#466), whatever the font: at 320 px a cloned row
+  // with a one-word title and sub of 40+ letters and a long amount breaks the text inside
+  // its column, keeps the amount on one line at the right, and causes no horizontal scroll.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const fit = await accounts.first().evaluate((first) => {
+    // A real row with a sub line, so the clone keeps the real `.title` and `.sub` spans.
+    const row = Array.from(first.parentElement!.children).find(
+      (item) => item.children[1]?.children.length === 2,
+    );
+    if (!row) throw new Error("No account row with a sub line to clone");
+    const clone = row.cloneNode(true) as HTMLElement;
+    clone.dataset.e2eClone = "";
+    const [, text, amount] = Array.from(clone.children) as HTMLElement[];
+    const [title, sub] = Array.from(text.children) as HTMLElement[];
+    title.textContent = "Nedbetalingsplanforlengelsesavtaledokumentasjon";
+    sub.textContent = "Kredittkortsperringsoppfølgingsbekreftelsesmelding";
+    amount.textContent = "−1 234 567 890 kr";
+    row.parentElement!.append(clone);
+    const list = row.parentElement!.getBoundingClientRect();
+    const height = (element: Element) => element.getBoundingClientRect().height;
+    const [, originalText, originalAmount] = Array.from(row.children);
+    const [originalTitle, originalSub] = Array.from(originalText.children);
+    return {
+      amountLines: Math.round(height(amount) / height(originalAmount)),
+      amountGap: Math.abs(amount.getBoundingClientRect().right - list.right),
+      titleLines: Math.round(height(title) / height(originalTitle)),
+      subLines: Math.round(height(sub) / height(originalSub)),
+    };
+  });
+  // One line for the amount, flush with the list's right edge; the title and sub broke.
+  expect(fit.amountLines).toBe(1);
+  expect(fit.amountGap).toBeLessThan(1);
+  expect(fit.titleLines).toBeGreaterThan(1);
+  expect(fit.subLines).toBeGreaterThan(1);
+  await expectNoHorizontalScroll(page);
+  await page.evaluate(() => document.querySelector("[data-e2e-clone]")?.remove());
+  await expect(accounts).toHaveCount(2);
+  // At 390 px the real rows break nothing: each title is one line high.
   await page.setViewportSize({ width: 390, height: 800 });
+  const titleOverhang = await accounts.evaluateAll((rows) =>
+    rows.map((row) => {
+      const title = row.children[1].children[0];
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+      return Math.abs(title.getBoundingClientRect().height - lineHeight);
+    }),
+  );
+  expect(titleOverhang).toHaveLength(2);
+  for (const overhang of titleOverhang) expect(overhang).toBeLessThanOrEqual(1);
 
   // The current account is empty: that direction opens no field.
   await page.getByRole("button", { name: "Til sparekontoen" }).click();
