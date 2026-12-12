@@ -1,9 +1,12 @@
 """The seed-state check (Story 2.9, AD-14, AD-20): `cli seed` and `cli dump-view-fixtures`.
 
 The seed users are made by scripted play from month 1 through the one pipeline, in a
-database made just for this module, so `--if-empty` sees it empty first and no other
-test's users. AD-7 lets the seed-state check load the real content: the CI users play
-`library/test-v1`, the examiner users the newest play library.
+database made just for this module, where a player signs up first, as one may while the
+local entrypoint's background seed loads (Story 10.5): `--if-empty` must still make every
+seed user. A seed user holds `SEED_UNFINISHED_HASH` until its life is played to its end,
+so a seed stopped midway is finished by the next run. AD-7 lets the seed-state check load
+the real content: the CI users play `library/test-v1`, the examiner users the newest play
+library.
 
 The committed view fixtures (`frontend/src/shared/test/fixtures/views/`) must equal a
 fresh dump: an engine or view change that moves a CI user's view fails here until the
@@ -27,6 +30,7 @@ from sqlalchemy.engine import make_url
 from app.cli import (
     FIXTURES_DIR,
     SEED_PASSWORD,
+    SEED_UNFINISHED_HASH,
     _clear_game_data,
     _seed_request,
     dump_view_fixtures,
@@ -42,6 +46,7 @@ from app.features.life.seeds import EXAMINER_SCENARIOS, first_free_option
 from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings, get_settings
+from app.shared.api.auth import verify_password
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import ContentSet
@@ -49,6 +54,7 @@ from app.shared.engine.kernel import Kernel, SeedScenario
 from app.shared.persistence.db import create_null_pool_engine, create_sessionmaker
 from migrations.config import make_alembic_config
 from tests.conftest import TEST_BASE_URL, _recreate_database
+from tests.helpers import sign_up
 
 # README «Testspillere»: the lives are played again with the new engine, then dumped.
 REGEN = (
@@ -93,8 +99,19 @@ def seed_settings() -> Settings:
 
 
 @pytest.fixture(scope="module")
-def first_seed(seed_settings: Settings, real_content: ContentSet, kernel: Kernel) -> list[str]:
-    """`seed --if-empty` on the empty database: the lines it printed."""
+def player(seed_settings: Settings, kernel: Kernel) -> tuple[str, Any]:
+    """A player who signed up through the API before the seed read `users`: the address
+    and the row."""
+    with TestClient(create_app(kernel, seed_settings)) as client:
+        email = sign_up(client)["email"]
+    return email, _user(seed_settings, email)
+
+
+@pytest.fixture(scope="module")
+def first_seed(
+    seed_settings: Settings, real_content: ContentSet, kernel: Kernel, player: tuple[str, Any]
+) -> list[str]:
+    """`seed --if-empty` on a database with one player and no seed user: its lines."""
     outcome = asyncio.run(seed_users(seed_settings, real_content, kernel, if_empty=True))
     assert not outcome.failed, "\n".join(outcome.lines)
     return outcome.lines
@@ -135,6 +152,29 @@ def _facts(
     return asyncio.run(run())
 
 
+def _user(settings: Settings, email: str) -> Any:
+    (row,) = _rows(settings, "SELECT * FROM users WHERE email = :e", e=email)
+    return row
+
+
+def _log(settings: Settings, name: str) -> list[Any]:
+    """The seed user's playthrough and action log, in order, without the timestamps."""
+    return _rows(
+        settings,
+        "SELECT p.id, p.seed, p.status, p.current_month, p.state_version, a.request_id, "
+        "a.month, a.action, a.result, a.state_version AS logged_version "
+        "FROM users u JOIN playthroughs p ON p.user_id = u.id "
+        "JOIN action_log a ON a.playthrough_id = p.id WHERE u.email = :e ORDER BY a.id",
+        e=seed_email(name),
+    )
+
+
+def _login(settings: Settings, kernel: Kernel, email: str) -> int:
+    with TestClient(create_app(kernel, settings)) as client:
+        body = {"email": email, "password": SEED_PASSWORD, "stay_logged_in": False}
+        return client.post("/api/session", json=body).status_code
+
+
 def _without_plan(action: Any) -> dict[str, Any]:
     return {key: value for key, value in dict(action).items() if key != "plan_version"}
 
@@ -147,9 +187,17 @@ def _count(settings: Settings, table: str) -> int:
 # --- the first seed ------------------------------------------------------------------------
 
 
-def test_if_empty_on_an_empty_database_makes_every_user_at_its_targets(
-    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+def test_if_empty_after_a_sign_up_makes_every_seed_user_at_its_targets(
+    first_seed: list[str],
+    seed_settings: Settings,
+    real_content: ContentSet,
+    kernel: Kernel,
+    player: tuple[str, Any],
 ) -> None:
+    # A player signed up first (Story 10.5's background seed): the seed users are still
+    # made, and the player's row is untouched.
+    email, row = player
+    assert _user(seed_settings, email) == row
     assert kernel.seed_scenarios
     for scenario in kernel.seed_scenarios:
         assert any(line.startswith(f"{seed_email(scenario.name)} created") for line in first_seed)
@@ -162,8 +210,11 @@ def test_if_empty_on_an_empty_database_makes_every_user_at_its_targets(
     examiners = tuple(f"WARNING {s.name}:" for s in kernel.seed_scenarios if not s.is_ci)
     warnings = [line for line in first_seed if line.startswith("WARNING")]
     assert all(line.startswith(examiners) for line in warnings), warnings
-    # Every run's session is deleted after its last action.
-    assert _count(seed_settings, "sessions") == 0
+    # Every run's session is deleted after its last action; the player's stays.
+    assert _count(seed_settings, "sessions") == 1
+    # Every seed user is finished: it has its password.
+    hashes = _rows(seed_settings, "SELECT password_hash FROM users")
+    assert SEED_UNFINISHED_HASH not in {h for (h,) in hashes}
 
 
 def test_the_ci_targets_are_exact(kernel: Kernel) -> None:
@@ -289,7 +340,7 @@ def test_the_dump_refuses_a_ci_user_not_named_ci(
 # --- runs on a seeded database ---------------------------------------------------------------
 
 
-def test_if_empty_on_a_database_with_users_does_nothing(
+def test_if_empty_does_nothing_when_every_seed_user_is_finished(
     first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
 ) -> None:
     before = (_count(seed_settings, "users"), _count(seed_settings, "action_log"))
@@ -316,12 +367,17 @@ def test_a_rerun_makes_only_the_missing_user(
 def test_seed_after_clear_game_data_plays_the_lives_again(
     first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
 ) -> None:
-    users = sorted(_rows(seed_settings, "SELECT id, email FROM users"))
+    users = sorted(_rows(seed_settings, "SELECT id, email, password_hash FROM users"))
     asyncio.run(_clear_game_data(seed_settings.database_url))
+    # `--if-empty` leaves a finished user without a life: only `seed` plays it again.
+    left = asyncio.run(seed_users(seed_settings, real_content, kernel, if_empty=True))
+    assert len(left.lines) == 1 and "--if-empty seeds nothing" in left.lines[0]
+    assert _count(seed_settings, "playthroughs") == 0
     outcome = asyncio.run(seed_users(seed_settings, real_content, kernel))
     assert not outcome.failed, "\n".join(outcome.lines)
-    # The accounts are kept; every life is played again, and ci-ny has none to play.
-    assert sorted(_rows(seed_settings, "SELECT id, email FROM users")) == users
+    # The accounts are kept with their own hashes; every life is played again, and ci-ny
+    # has none to play.
+    assert sorted(_rows(seed_settings, "SELECT id, email, password_hash FROM users")) == users
     for scenario in kernel.seed_scenarios:
         email = seed_email(scenario.name)
         expected = f"{email} played again" if scenario.starts_a_life else f"{email} exists"
@@ -334,6 +390,176 @@ def test_seed_after_clear_game_data_plays_the_lives_again(
     assert isinstance(files, dict)
     for name, rendered in files.items():
         assert (FIXTURES_DIR / name).read_text(encoding="utf-8") == rendered, name
+
+
+class _Stopped(BaseException):
+    """The seed process stopped midway: the stack taken down during the seed. Not an
+    `Exception`, so the run doesn't count it as a miss and go on to the next user."""
+
+
+def _stops_in_month(rule: Any, month: int) -> Any:
+    def stopping(view: Any) -> dict[str, Any] | None:
+        if view.status == "active" and view.calendar.month == month:
+            raise _Stopped
+        return rule(view)
+
+    return stopping
+
+
+def test_a_seed_stopped_midway_is_played_again_from_month_1(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # Frozen, so a miss of the test-only user fails instead of warning.
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="stoppet",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 6),
+        targets={"month": 6, "status": "active"},
+    )
+    email = seed_email(scenario.name)
+    clean = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario)))
+    assert not clean.failed, clean.lines
+    expected = _log(seed_settings, scenario.name)
+    assert len(expected) > 6
+    _rows(seed_settings, "DELETE FROM users WHERE email = :e", e=email)
+
+    stopped = dataclasses.replace(scenario, rule=_stops_in_month(scenario.rule, 3))
+    with pytest.raises(_Stopped):
+        asyncio.run(seed_users(seed_settings, frozen, _only(kernel, stopped)))
+    (month,) = _rows(
+        seed_settings,
+        "SELECT p.current_month FROM users u JOIN playthroughs p ON p.user_id = u.id "
+        "WHERE u.email = :e",
+        e=email,
+    )[0]
+    assert month == 3
+    assert _user(seed_settings, email).password_hash == SEED_UNFINISHED_HASH
+    # Nobody can log in to the stopped user, so nobody can have played on its life.
+    assert _login(seed_settings, kernel, email) == 401
+    # A hard stop (a kill) skips the run's `finally`, leaving its session behind.
+    _rows(
+        seed_settings,
+        "INSERT INTO sessions (id, user_id, created_at, last_seen_at, stay_logged_in, "
+        "expires_at) SELECT :id, id, now(), now(), true, now() + interval '30 days' "
+        "FROM users WHERE email = :e",
+        id=uuid.uuid4(),
+        e=email,
+    )
+
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert not outcome.failed, outcome.lines
+    assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
+    assert _log(seed_settings, scenario.name) == expected
+    sessions = _rows(
+        seed_settings,
+        "SELECT s.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = :e",
+        e=email,
+    )
+    assert sessions == []
+    assert _login(seed_settings, kernel, email) == 204
+    # Finished now: the next start seeds nothing.
+    again = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert len(again.lines) == 1 and "--if-empty seeds nothing" in again.lines[0]
+
+
+def test_a_missing_and_an_unfinished_user_are_seeded_under_if_empty(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # A user with no life to start, left unfinished, is finished without a run.
+    gone, unfinished = seed_email("ci-resultat"), seed_email("ci-ny")
+    _rows(seed_settings, "DELETE FROM users WHERE email = :e", e=gone)
+    _rows(
+        seed_settings,
+        "UPDATE users SET password_hash = :h WHERE email = :e",
+        h=SEED_UNFINISHED_HASH,
+        e=unfinished,
+    )
+    outcome = asyncio.run(seed_users(seed_settings, real_content, kernel, if_empty=True))
+    assert not outcome.failed, "\n".join(outcome.lines)
+    assert any(line.startswith(f"{gone} created: ") for line in outcome.lines)
+    assert any(line.startswith(f"{unfinished} seeded again: ") for line in outcome.lines)
+    existing = [line for line in outcome.lines if line.endswith(" exists")]
+    assert len(existing) == len(kernel.seed_scenarios) - 2
+    assert _login(seed_settings, kernel, unfinished) == 204
+
+
+def test_a_finished_seed_user_played_on_is_never_reset(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # An examiner who played a seeded life on keeps it over restarts.
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="spilt-videre",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 3),
+        targets={"month": 3, "status": "active"},
+    )
+    email = seed_email(scenario.name)
+    seeded = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario)))
+    assert not seeded.failed, seeded.lines
+    seeded_log = _log(seed_settings, scenario.name)
+    with TestClient(create_app(kernel, seed_settings)) as client:
+        body = {"email": email, "password": SEED_PASSWORD, "stay_logged_in": False}
+        assert client.post("/api/session", json=body).status_code == 204
+        state = client.get("/api/game").json()["state"]
+        shown: Any = kernel.player_view_type.model_validate(state)
+        action = first_free_option("save_big", 4)(shown)
+        assert action is not None
+        request = {
+            "request_id": str(uuid.uuid4()),
+            "playthrough_id": str(shown.playthrough_id),
+            "month": shown.calendar.month,
+            "action": action,
+        }
+        response = client.post("/api/game/actions", json=request)
+        assert response.status_code == 200, response.text
+    played_on = _log(seed_settings, scenario.name)
+    assert len(played_on) == len(seeded_log) + 1
+
+    plain = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario)))
+    assert plain.lines == [f"{email} exists"]
+    quiet = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert len(quiet.lines) == 1 and "--if-empty seeds nothing" in quiet.lines[0]
+    assert _log(seed_settings, scenario.name) == played_on
+
+
+def test_a_replay_after_clear_game_data_stopped_midway_is_finished_by_if_empty(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # `seed` after `clear-game-data` locks the user while its life is played again, so a
+    # stop then leaves it unfinished too, and the next start finishes it.
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="gjenspilt",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 4),
+        targets={"month": 4, "status": "active"},
+    )
+    email = seed_email(scenario.name)
+    clean = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario)))
+    assert not clean.failed, clean.lines
+    expected = _log(seed_settings, scenario.name)
+    # This user's part of `clear-game-data`, so no other test's life goes.
+    _rows(
+        seed_settings,
+        "DELETE FROM playthroughs WHERE user_id = (SELECT id FROM users WHERE email = :e)",
+        e=email,
+    )
+    stopped = dataclasses.replace(scenario, rule=_stops_in_month(scenario.rule, 2))
+    with pytest.raises(_Stopped):
+        asyncio.run(seed_users(seed_settings, frozen, _only(kernel, stopped)))
+    assert _user(seed_settings, email).password_hash == SEED_UNFINISHED_HASH
+    assert _login(seed_settings, kernel, email) == 401
+
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert not outcome.failed, outcome.lines
+    assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
+    assert _log(seed_settings, scenario.name) == expected
+    assert _login(seed_settings, kernel, email) == 204
 
 
 # --- targets ---------------------------------------------------------------------------------
@@ -437,6 +663,19 @@ def test_an_examiner_run_refused_warns_while_the_library_is_unfrozen(
         "WARNING examiner-refused: the run stopped: AppError invalid_option" in line
         for line in outcome.lines
     )
+    # A run ending in a refusal is over, not stopped: the user is finished all the same.
+    email = seed_email("examiner-refused")
+    assert _user(seed_settings, email).password_hash != SEED_UNFINISHED_HASH
+    assert _login(seed_settings, kernel, email) == 204
+    again = asyncio.run(seed_users(seed_settings, unfrozen, _only(kernel, wrong), if_empty=True))
+    assert len(again.lines) == 1 and "--if-empty seeds nothing" in again.lines[0]
+
+
+def test_the_unfinished_hash_is_bcrypt_shaped_and_matches_no_password() -> None:
+    # bcrypt-shaped, so a login on it answers 401, not 500.
+    assert len(SEED_UNFINISHED_HASH) == 60
+    assert verify_password(SEED_PASSWORD, SEED_UNFINISHED_HASH) is False
+    assert verify_password("", SEED_UNFINISHED_HASH) is False
 
 
 def test_the_examiner_rule_reaches_each_target_on_test_content(

@@ -25,12 +25,19 @@
   needs `--yes`.
 - `python -m app.cli seed [--if-empty]`: make the seed users, one per seed scenario in
   the kernel, by scripted play from month 1 through the one pipeline (Story 2.9, AD-4,
-  AD-20). Only in `local`/`ci`. It makes the users that are missing, and plays the life
-  again for a user whose scenario starts one but who has none (after `clear-game-data`).
-  With `--if-empty` it does nothing when `users` has any row; the local entrypoint runs
-  it so. After each user it checks the user's targets: a CI user's miss exits 1; an
-  examiner user's miss or error warns while the newest library is unfrozen and exits 1
-  once it is frozen (AD-7). Every password is `testspiller`.
+  AD-20). Only in `local`/`ci`. A seed user gets its password only once its life has
+  been played to its end; until then it holds `SEED_UNFINISHED_HASH`, which no password
+  matches. Every run makes the users that are missing, and deletes and plays again from
+  month 1 the life of a user still holding that hash (a seed stopped midway). Without
+  `--if-empty` it also plays the life again for a finished user whose scenario starts one
+  but who has none (after `clear-game-data`); it gets its old hash back, or `testspiller`
+  if that replay is stopped and the next run finishes it. With `--if-empty` it does
+  nothing when every seed user exists and is finished; the local entrypoint runs it so on
+  every start. A finished user is never reset, whatever has been played on it since. Only
+  seed users are read or written, and a run holds an advisory lock, so a second run waits.
+  After each user it checks the user's targets: a CI user's miss exits 1; an examiner
+  user's miss or error warns while the newest library is unfrozen and exits 1 once it is
+  frozen (AD-7). Every password is `testspiller`.
 - `python -m app.cli dump-view-fixtures [--output <dir>]`: write each CI seed user's
   player view as JSON for the Vitest fixtures (default
   `frontend/src/shared/test/fixtures/views/`), then remove the folder's other `ci-*.json`
@@ -57,7 +64,7 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from pydantic import BaseModel, TypeAdapter
-from sqlalchemy import delete, exists, func, insert, select, text
+from sqlalchemy import delete, exists, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.features.account.reset_links import create_reset_link
@@ -96,6 +103,16 @@ NO_BASE_URL = "PUBLIC_BASE_URL må være satt for å lage en lenke."
 # states and dumped views are the same on every run. Never change it: the fixtures hold it.
 SEED_NAMESPACE = uuid.UUID("5eed2009-0000-4000-8000-000000000209")
 SEED_PASSWORD = "testspiller"
+# A seed user's `password_hash` until its life has been played to its end: bcrypt-shaped,
+# so a login checks it and answers 401 (a malformed hash would raise), and no password
+# matches it. It marks the user unfinished and locks it in one: nobody can have played on
+# a life the next run deletes and plays again. Any other hash marks the user finished.
+# Both base64 parts end in `.`, so their unused low bits are zero (canonical bcrypt).
+SEED_UNFINISHED_HASH = "$2b$12$SeedUnfinishedNoLogin.SeedUnfinishedNoPasswordMatche."
+# The Postgres advisory lock a seed run holds from start to end, so a second run (`seed`
+# while the background `seed --if-empty` loads) waits instead of deleting a life the first
+# is playing; it then finds those users finished. Derived from SEED_NAMESPACE.
+SEED_LOCK_KEY = SEED_NAMESPACE.int >> 64  # 0x5eed200900004000, a positive bigint
 SEED_EMAIL_DOMAIN = "lifemode.test"
 SEED_ENVIRONMENTS = ("local", "ci")
 SEED_REFUSED = "Testspillere lages bare i local og ci, ikke i {env}. Ingenting ble endret."
@@ -432,7 +449,17 @@ async def read_seed_facts(
 async def seed_users(
     settings: Settings, content: ContentSet, kernel: Kernel, *, if_empty: bool = False
 ) -> SeedOutcome:
-    """`seed`'s core. Refuses outside `local`/`ci` before it opens the database."""
+    """`seed`'s core. Refuses outside `local`/`ci` before it opens the database.
+
+    Per seed user: a missing one is made holding `SEED_UNFINISHED_HASH`; one still holding
+    it has its playthrough (its action log goes with it) and its sessions deleted. Either is
+    played from month 1 with the fixed playthrough and request ids, so its life equals a
+    clean run's. A finished user is skipped when it has a life, has none to start, or under
+    `if_empty`; otherwise (after `clear-game-data`) its sessions are deleted and it holds
+    the hash while its life is played again. After the run and the target check the user
+    gets its password, unless one was set meanwhile: `testspiller`, or its old hash back
+    (a replay stopped midway is finished by the next run, with `testspiller`). The whole
+    run holds an advisory lock, so two runs never play the same user at once."""
     outcome = SeedOutcome()
     if settings.app_env not in SEED_ENVIRONMENTS:
         outcome.failed = True
@@ -446,37 +473,78 @@ async def seed_users(
     newest_frozen = content.candidate_libraries[-1].manifest.frozen
     engine = create_null_pool_engine(settings.database_url)
     sessionmaker = create_sessionmaker(engine)
+    lock = None
     try:
+        # Session-level: held until this connection closes (also when the process dies).
+        lock = await engine.connect()
+        await lock.execute(text("SELECT pg_advisory_lock(:key)"), {"key": SEED_LOCK_KEY})
         if if_empty:
+            # Only the seed users count: a player who signed up while the seed loaded
+            # (the entrypoint starts Uvicorn first) mustn't stop it.
+            emails = {seed_email(scenario.name) for scenario in kernel.seed_scenarios}
             async with sessionmaker() as db:
-                users = await db.scalar(select(func.count()).select_from(User))
-            if users:
-                say(f"the database has {users} users, so --if-empty seeds nothing")
+                rows = await db.execute(
+                    select(User.email, User.password_hash).where(User.email.in_(emails))
+                )
+                hashes = {email: password_hash for email, password_hash in rows}
+            if len(hashes) == len(emails) and SEED_UNFINISHED_HASH not in hashes.values():
+                say(
+                    f"all {len(hashes)} seed users exist and are finished, "
+                    "so --if-empty seeds nothing"
+                )
                 return outcome
         for scenario in kernel.seed_scenarios:
             email = seed_email(scenario.name)
+            # The hash the user gets once its life is played: the seed password, or the
+            # finished user's own hash back when its life is played again.
+            final_hash: str | None = None
             async with sessionmaker() as db, db.begin():
-                user_id = await db.scalar(select(User.id).where(User.email == email))
-                played = user_id is not None and bool(
-                    await db.scalar(select(exists().where(Playthrough.user_id == user_id)))
-                )
-                created = user_id is None
-                if user_id is None:
+                row = (
+                    await db.execute(select(User.id, User.password_hash).where(User.email == email))
+                ).first()
+                if row is None:
+                    label = "created"
                     now = datetime.now(UTC)
                     user_id = await db.scalar(
                         insert(User)
                         .values(
                             id=uuid.uuid4(),
                             email=email,
-                            password_hash=hash_password(SEED_PASSWORD),
+                            password_hash=SEED_UNFINISHED_HASH,
                             nickname=scenario.nickname,
                             created_at=now,
                             last_active_at=now,
                         )
                         .returning(User.id)
                     )
+                elif row.password_hash == SEED_UNFINISHED_HASH:
+                    # A seed stopped midway: nobody can have logged in, so its life, if
+                    # any, is the seed's own, and is played again from month 1. A session
+                    # a hard stop left behind (or one from before a replay) goes too.
+                    label = "seeded again"
+                    user_id = row.id
+                    await db.execute(delete(Playthrough).where(Playthrough.user_id == user_id))
+                    await db.execute(delete(UserSession).where(UserSession.user_id == user_id))
+                else:
+                    user_id = row.id
+                    played = bool(
+                        await db.scalar(select(exists().where(Playthrough.user_id == user_id)))
+                    )
+                    if played or if_empty or not scenario.starts_a_life:
+                        label = "exists"
+                    else:
+                        # After `clear-game-data`: locked, and logged out everywhere, while
+                        # its life is played again.
+                        label = "played again"
+                        final_hash = row.password_hash
+                        await db.execute(
+                            update(User)
+                            .where(User.id == user_id)
+                            .values(password_hash=SEED_UNFINISHED_HASH)
+                        )
+                        await db.execute(delete(UserSession).where(UserSession.user_id == user_id))
             assert user_id is not None
-            if not created and (played or not scenario.starts_a_life):
+            if label == "exists":
                 say(f"{email} exists")
                 continue
             error = None
@@ -492,14 +560,27 @@ async def seed_users(
             misses = [error] if error else []
             misses += target_misses(scenario, facts)
             shown = ", ".join(f"{name} {facts[name]}" for name in sorted(facts))
-            say(f"{email} {'created' if created else 'played again'}: {shown}")
+            say(f"{email} {label}: {shown}")
             for miss in misses:
                 if scenario.is_ci or newest_frozen:
                     outcome.failed = True
                     say(f"FAILED {scenario.name}: {miss}")
                 else:
                     say(f"WARNING {scenario.name}: {miss} (the newest library is unfrozen)")
+            # The run is over (a miss or a refusal is reported, not retried): the user is
+            # finished and can log in. A stop before this line leaves it unfinished. A
+            # password set meanwhile (a reset link) is kept.
+            if final_hash is None:
+                final_hash = hash_password(SEED_PASSWORD)
+            async with sessionmaker() as db, db.begin():
+                await db.execute(
+                    update(User)
+                    .where(User.id == user_id, User.password_hash == SEED_UNFINISHED_HASH)
+                    .values(password_hash=final_hash)
+                )
     finally:
+        if lock is not None:
+            await lock.close()
         await engine.dispose()
     return outcome
 
@@ -646,7 +727,10 @@ def main(argv: list[str] | None = None) -> int:
         "seed", help="make the seed users by scripted play (local and ci only)"
     )
     seed_parser.add_argument(
-        "--if-empty", action="store_true", help="do nothing when any user exists"
+        "--if-empty",
+        action="store_true",
+        help="do nothing when every seed user exists and is finished; else make the "
+        "missing ones and finish the unfinished ones",
     )
     dump = commands.add_parser(
         "dump-view-fixtures", help="write the CI seed users' views for the Vitest fixtures"
