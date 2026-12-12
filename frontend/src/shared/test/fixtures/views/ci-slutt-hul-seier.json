@@ -1,0 +1,3411 @@
+{
+  "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": 355102,
+        "amount_text": "355 102 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 21824,
+        "amount_text": "21 824 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "bsu_note": null,
+    "bsu_withdraw": null,
+    "directions": [
+      {
+        "cap_left": null,
+        "id": "to_savings",
+        "kind": "transfer",
+        "locked_reason": null,
+        "max": 355102,
+        "max_text": "355 102 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 355 102 kr.",
+        "range_hint": "Fra 1 kr til 355 102 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "cap_left": null,
+        "id": "to_current",
+        "kind": "transfer",
+        "locked_reason": null,
+        "max": 21824,
+        "max_text": "21 824 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 21 824 kr.",
+        "range_hint": "Fra 1 kr til 21 824 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      },
+      {
+        "cap_left": 27500,
+        "id": "to_bsu",
+        "kind": "bsu_deposit",
+        "locked_reason": null,
+        "max": 355102,
+        "max_text": "355 102 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 355 102 kr.",
+        "range_hint": "Fra 1 kr til 355 102 kr. Igjen av årets BSU-tak: 27 500 kr.",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "bsu"
+      }
+    ],
+    "entries": [
+      {
+        "amount": 52,
+        "amount_text": "+52 kr",
+        "id": "59-10",
+        "key": "rate",
+        "kind": "interest_earned",
+        "text": "Rente du har fått"
+      },
+      {
+        "amount": -13909,
+        "amount_text": "−13 909 kr",
+        "id": "59-9",
+        "key": "out",
+        "kind": "out_spending",
+        "text": "Hverdagsforbruk"
+      },
+      {
+        "amount": -139,
+        "amount_text": "−139 kr",
+        "id": "59-8",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -637,
+        "amount_text": "−637 kr",
+        "id": "59-7",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -119,
+        "amount_text": "−119 kr",
+        "id": "59-6",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -349,
+        "amount_text": "−349 kr",
+        "id": "59-5",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -238,
+        "amount_text": "−238 kr",
+        "id": "59-4",
+        "key": "out",
+        "kind": "cost_transport",
+        "text": "Månedskort"
+      },
+      {
+        "amount": -299,
+        "amount_text": "−299 kr",
+        "id": "59-3",
+        "key": "out",
+        "kind": "cost_mobile",
+        "text": "Mobilabonnement"
+      },
+      {
+        "amount": -10561,
+        "amount_text": "−10 561 kr",
+        "id": "59-2",
+        "key": "out",
+        "kind": "tax_tax",
+        "text": "Skatt"
+      },
+      {
+        "amount": 33742,
+        "amount_text": "+33 742 kr",
+        "id": "59-1",
+        "key": "in",
+        "kind": "in_wage",
+        "text": "Lønn"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
+    "everyday_costs": [
+      {
+        "amount": 349,
+        "amount_text": "349 kr",
+        "id": "choice:6",
+        "stop_locked_reason": null,
+        "title": "Treningssenter med binding"
+      },
+      {
+        "amount": 119,
+        "amount_text": "119 kr",
+        "id": "choice:8",
+        "stop_locked_reason": null,
+        "title": "Seriekveld"
+      },
+      {
+        "amount": 637,
+        "amount_text": "637 kr",
+        "id": "choice:9",
+        "stop_locked_reason": null,
+        "title": "Kantina eller matpakke"
+      },
+      {
+        "amount": 139,
+        "amount_text": "139 kr",
+        "id": "choice:10",
+        "stop_locked_reason": null,
+        "title": "Musikk uten reklame"
+      }
+    ],
+    "life_goal": {
+      "after_plan": null,
+      "before_plan": null,
+      "goal": "save_big",
+      "heading": "Livsmål: Spare til noe stort",
+      "note": null,
+      "percent": 100,
+      "percent_text": "100 %",
+      "rows": [
+        {
+          "amount": 376926,
+          "amount_text": "376 926 kr",
+          "label": "Spart"
+        },
+        {
+          "amount": 100000,
+          "amount_text": "100 000 kr",
+          "label": "Målet"
+        }
+      ]
+    },
+    "spending": {
+      "applies_from": null,
+      "levels": [
+        {
+          "amount": 13909,
+          "amount_text": "13 909 kr",
+          "chosen": false,
+          "current": true,
+          "examples": "Mat du lager selv, handleliste i butikken og klær på salg.",
+          "level": "low",
+          "name": "Lite"
+        },
+        {
+          "amount": 17386,
+          "amount_text": "17 386 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Dagligvarer, en kaffe ute av og til og litt nye klær.",
+          "level": "normal",
+          "name": "Vanlig"
+        },
+        {
+          "amount": 22022,
+          "amount_text": "22 022 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Takeaway flere ganger i uka, nye klær og ting til rommet.",
+          "level": "high",
+          "name": "Mye"
+        }
+      ],
+      "locked_reason": null,
+      "note": null
+    }
+  },
+  "belongings": {
+    "car": null,
+    "gift": null,
+    "moped": null,
+    "moped_offers": []
+  },
+  "calendar": {
+    "age": 19,
+    "calendar_month": 11,
+    "heading": "November · 19 år · 2030",
+    "meta": "19 år · 2030",
+    "month": 59,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "November",
+    "next_month_name": "Desember",
+    "year": 2030
+  },
+  "continue_warning": "none",
+  "continue_warning_text": null,
+  "credit": {
+    "card": null,
+    "family": null,
+    "loan": {
+      "current": null,
+      "name": "Forbrukslån",
+      "offer": {
+        "locked_reason": "Du kan ikke ta opp lån de to siste månedene.",
+        "max": null,
+        "max_label": "Du kan låne opptil",
+        "max_text": null,
+        "quotes": [],
+        "range": null,
+        "rate_text": "15 %",
+        "teaching": "Et forbrukslån betaler du tilbake med like store betalinger hver måned. I starten går mest til renter, så lånet krymper sakte. Renta gjør at du betaler tilbake mer enn du lånte.",
+        "terms": [
+          {
+            "term": 12,
+            "text": "12 måneder"
+          },
+          {
+            "term": 24,
+            "text": "24 måneder"
+          },
+          {
+            "term": 36,
+            "text": "36 måneder"
+          }
+        ],
+        "tip": "Lån bare til noe du trenger, og velg kortest tid du klarer å betale. Jo lengre tid, jo mer koster lånet."
+      }
+    },
+    "offer": {
+      "action_label": "Kredittkort",
+      "choices": [
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler alt du skylder hver måned. Har du nok penger til det, blir det ingen renter.",
+          "mode": "full",
+          "title": "Hele regningen"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler bare det minste banken krever. Da får du renter på alt du skylder.",
+          "mode": "minimum",
+          "title": "Det minste"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler det samme hver måned, men aldri mindre enn det minste.",
+          "mode": "fixed",
+          "title": "Fast beløp"
+        }
+      ],
+      "cost_label": "Bruker du hele grensen og bare betaler det minste hver måned",
+      "cost_text": "51 måneder, 15 508 kr i alt, 5 508 kr i renter",
+      "description": null,
+      "fixed": {
+        "max": 10000,
+        "max_text": "10 000 kr",
+        "min": 100,
+        "min_text": "100 kr",
+        "range_error": "Velg et beløp fra 100 kr til 10 000 kr, i hele hundrelapper.",
+        "range_hint": "Fra 100 kr til 10 000 kr, i hele hundrelapper",
+        "step": 100
+      },
+      "limit": 10000,
+      "limit_label": "Grense",
+      "limit_text": "10 000 kr",
+      "locked_reason": null,
+      "name": "Kredittkort",
+      "rate_label": "Rente per år",
+      "rate_text": "22,6 %",
+      "teaching": "Et kredittkort er et lån. Betaler du hele regningen hver måned, koster det ingenting. Betaler du mindre, får du renter på alt du skylder.",
+      "tip": null
+    }
+  },
+  "crisis": {
+    "check": {
+      "heading": "Ingen krise på vei",
+      "month": null,
+      "sentence": "Ingenting av det som starter en krise, gjelder nå.",
+      "status": "none",
+      "tone": "good",
+      "triggers": []
+    },
+    "ended": null,
+    "skipped": null,
+    "step": null
+  },
+  "event": null,
+  "explain": {
+    "activity_spend": {
+      "empty": "Du har ikke betalt for noen aktiviteter i år ennå.",
+      "last_year": null,
+      "last_year_total": null,
+      "note": "Aktivitetene i en måned kommer med når måneden er over.",
+      "rows": [],
+      "total": null,
+      "total_label": "Sum i år",
+      "total_text": null
+    },
+    "disclosures": [
+      {
+        "id": "D17",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "I spillet har alle bursdag i januar. Skoleåret går fra august til juni, og juli er sommerferie.",
+        "title": "Kalenderen"
+      },
+      {
+        "id": "D23",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "I spillet betaler foreldrene mobilen og bussen din til du fyller 18. Da overtar du regningene. Lommepenger er ikke med i denne versjonen.",
+        "title": "Regninger før 18"
+      },
+      {
+        "id": "D16",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "Trivsel er mye mer enn tre tall. Spillet måler bare stress, fritid og sosialt liv, for å vise at et godt liv handler om mer enn penger. Tallet sier ikke noe om hvordan du har det i virkeligheten.",
+        "title": "Trivsel"
+      },
+      {
+        "id": "D26",
+        "label": "Forenklet",
+        "screen": "plan",
+        "seen": false,
+        "text": "En måned har noen få frie kvelder. Jo mer du jobber, jo færre blir de. Spillet følger ikke dager eller klokkeslett, og en aktivitet gjør bare den måneden bedre. Det sosiale livet ditt over tid følger valgene dine, hvor mye du bruker og hvor mye du jobber.",
+        "title": "Kveldene"
+      },
+      {
+        "id": "D6",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Alle satser og beløp er 2026-tall. De holdes faste gjennom hele spillet, selv om spillet varer fra du er 15 til du er 20.",
+        "title": "Alle satser"
+      },
+      {
+        "id": "D25",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet velger du om du bruker lite, vanlig eller mye, og en fast del av lønna di går til hverdagen hver måned. I virkeligheten går pengene til mange små kjøp, og det er lett å miste oversikten.",
+        "title": "Hvor mye du bruker"
+      },
+      {
+        "id": "D1",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Skatten regnes ut fra hele årsinntekten din med satsene for 2026. I virkeligheten kan arbeidsgiveren trekke 50 % av lønna til du har skattekort, eller når frikortet er brukt opp. Det som er trukket for mye, får du tilbake i skatteoppgjøret.",
+        "title": "Skatt"
+      },
+      {
+        "id": "D10",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet betaler du for lappen, og så har du den. I virkeligheten må du gjennom kurs og bestå prøver, og det tar tid. Prisen er et anslag, og trafikkskolene tar ulike priser.",
+        "title": "Lappen"
+      },
+      {
+        "id": "D11",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Kortet ditt har én fast kredittgrense i spillet, og du betaler ingen gebyrer, verken for å gå over grensen eller for å betale for sent. I virkeligheten setter banken grensen ut fra inntekten og gjelden din, den kan endres senere, og det koster ofte gebyr.",
+        "title": "Kredittkortet"
+      },
+      {
+        "id": "D12",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Jobben har faste timer i uka. Du kan spørre sjefen om flere eller færre, eller ta enkeltvakter. Spillet gjør timene om til lønn for hele måneden, med 52 uker delt på 12 måneder. Skolen regnes som 30 timer i uka. Spillet følger arbeidstidsreglene for alderen din, men holder ikke oversikt over enkeltdager eller om du jobber kveld eller natt.",
+        "title": "Timer og lønn"
+      },
+      {
+        "id": "D2",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Timelønna i spillet er minstesatsen i tariffavtalen for varehandelen (Virke/HK) fra 1. april 2026. Norge har ingen lovbestemt minstelønn, så den ekte lønna di kan bli både høyere og lavere.",
+        "title": "Lønn"
+      },
+      {
+        "id": "D13",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "I spillet kan du ikke begynne å studere etter videregående, så det finnes ikke studielån. I virkeligheten er studielån fra Lånekassen rentefritt så lenge du studerer på heltid, og det er noe helt annet enn kredittkortgjeld.",
+        "title": "Fulltidsjobb"
+      },
+      {
+        "id": "D14",
+        "label": "Forenklet",
+        "screen": "recap",
+        "seen": false,
+        "text": "Tiden i spillet går bare når du spiller. Mens du er borte, kommer det ingen renter, regninger eller hendelser, uansett hvor lenge du er borte.",
+        "title": "Pauser"
+      }
+    ],
+    "entries": [
+      {
+        "earlier": null,
+        "entry_id": "59-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Lønna for jobben din: timene i uka ganger 52 uker delt på 12 måneder, ganger timelønna for alderen din."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-2",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Skatt regnes av lønna du får i løpet av året. Over en grense betaler du trygdeavgift, og blir lønna høy nok, også inntektsskatt. Hver måned trekkes det årets skatt har økt med."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-3",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du mobilabonnementet selv. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-4",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Binde deg for et år og betale mindre hver måned» i januar 2027."
+        },
+        "entry_id": "59-5",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar 2027 valgte du «Binde deg for et år og betale mindre hver måned»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Skaffe deg et eget abonnement» i juli 2027."
+        },
+        "entry_id": "59-6",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I juli 2027 valgte du «Skaffe deg et eget abonnement»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Kjøpe lunsj i kantina tre dager i uka» i oktober 2027."
+        },
+        "entry_id": "59-7",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I oktober 2027 valgte du «Kjøpe lunsj i kantina tre dager i uka»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Ta Premium» i januar 2028."
+        },
+        "entry_id": "59-8",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar 2028 valgte du «Ta Premium»."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-9",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Hver måned går en del av lønnen til hverdagsforbruk. Hvor stor del, velger du i banken. Forbruket tar aldri mer enn det som står på brukskontoen."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-10",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Banken betaler 2,87 % rente i året på pengene på sparekontoen. Hver måned får du en tolvdel."
+          },
+          {
+            "amount": 52,
+            "amount_text": "+52 kr",
+            "text": "I januar 2026 valgte du «Sett alt på sparekontoen»."
+          }
+        ]
+      }
+    ],
+    "event": null,
+    "results": [],
+    "savings_target": null,
+    "upcoming": {
+      "empty": null,
+      "note": "Hverdagsforbruket kommer i tillegg. Det er en del av lønna di.",
+      "rows": [
+        {
+          "amount": -10561,
+          "amount_text": "−10 561 kr",
+          "balance": false,
+          "key": "work.tax",
+          "text": "Skatt"
+        },
+        {
+          "amount": -299,
+          "amount_text": "−299 kr",
+          "balance": false,
+          "key": "money.cost_mobile",
+          "text": "Mobilabonnement"
+        },
+        {
+          "amount": -238,
+          "amount_text": "−238 kr",
+          "balance": false,
+          "key": "money.cost_transport",
+          "text": "Månedskort"
+        },
+        {
+          "amount": -349,
+          "amount_text": "−349 kr",
+          "balance": false,
+          "key": "money.cost.choice:6",
+          "text": "Treningssenter med binding"
+        },
+        {
+          "amount": -119,
+          "amount_text": "−119 kr",
+          "balance": false,
+          "key": "money.cost.choice:8",
+          "text": "Seriekveld"
+        },
+        {
+          "amount": -637,
+          "amount_text": "−637 kr",
+          "balance": false,
+          "key": "money.cost.choice:9",
+          "text": "Kantina eller matpakke"
+        },
+        {
+          "amount": -139,
+          "amount_text": "−139 kr",
+          "balance": false,
+          "key": "money.cost.choice:10",
+          "text": "Musikk uten reklame"
+        }
+      ],
+      "total": -12342,
+      "total_label": "Sum neste måned",
+      "total_text": "−12 342 kr"
+    }
+  },
+  "gift": null,
+  "hub": {
+    "chips": [
+      {
+        "amount": 33742,
+        "kind": "wage",
+        "sheet": null,
+        "text": "+33 742 kr lønn"
+      },
+      {
+        "amount": -13909,
+        "kind": "spending",
+        "sheet": null,
+        "text": "−13 909 kr brukt"
+      },
+      {
+        "amount": 52,
+        "kind": "interest",
+        "sheet": {
+          "bsu": "BSU er sparing til egen bolig og gir 5,61 % rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget.",
+          "intro": "Banken betaler deg for å ha penger på sparekontoen. Jo mer du har der, og jo lenger, jo mer får du.",
+          "lines": [
+            "21 772 kr",
+            "× 2,87 %",
+            "÷ 12 måneder",
+            "≈ 52 kr denne måneden"
+          ],
+          "pointer": "Vil du ha mer? Spar mer, eller tjen mer med flere timer eller sommerjobb.",
+          "title": "Rente"
+        },
+        "text": "+52 kr rente"
+      }
+    ],
+    "completed": null,
+    "continue_label": "Fortsett til desember",
+    "heading": "Hjem, november",
+    "month_summary": [
+      {
+        "amount": -10561,
+        "amount_text": "−10 561 kr",
+        "id": "work.tax",
+        "key": "out",
+        "meta": "Trygdeavgift og skatt av lønna i år. Denne måneden trekkes det årets skatt har økt med.",
+        "title": "Skatt"
+      },
+      {
+        "amount": -13909,
+        "amount_text": "−13 909 kr",
+        "id": "money.spending",
+        "key": "out",
+        "meta": "Mat du lager selv, handleliste i butikken og klær på salg.",
+        "title": "Hverdagsforbruk"
+      },
+      {
+        "amount": -1781,
+        "amount_text": "−1 781 kr",
+        "id": "money.costs",
+        "key": "out",
+        "meta": "Mobilabonnement, Månedskort, Treningssenter med binding, Seriekveld, Kantina eller matpakke, Musikk uten reklame",
+        "title": "Faste utgifter"
+      }
+    ],
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": null
+  },
+  "job": {
+    "current": {
+      "ends_text": null,
+      "limit_text": "40 t i uka",
+      "month_hours_text": "173 t denne måneden",
+      "option": "part_time_job",
+      "pay": 33742,
+      "pay_label": "Lønn i november",
+      "pay_text": "33 742 kr",
+      "quit_locked_reason": null,
+      "quit_preview": {
+        "evenings": 4,
+        "evenings_text": "4 frie kvelder i desember",
+        "left": 0,
+        "left_text": "0 kr igjen etter forbruk hver måned",
+        "warning": null
+      },
+      "rate_text": "195,04 kr i timen",
+      "role": "Butikkmedarbeider",
+      "starts_text": null,
+      "weekly_text": "40 t i uka",
+      "workplace": "Butikken"
+    },
+    "dot": false,
+    "employer_offers": [
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m59-69",
+        "month": 59,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m58-68",
+        "month": 58,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m57-67",
+        "month": 57,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m56-66",
+        "month": 56,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m55-65",
+        "month": 55,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m54-64",
+        "month": 54,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m53-63",
+        "month": 53,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m52-62",
+        "month": 52,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m51-61",
+        "month": 51,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m50-60",
+        "month": 50,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m49-59",
+        "month": 49,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m48-58",
+        "month": 48,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m47-57",
+        "month": 47,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m46-56",
+        "month": 46,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m45-55",
+        "month": 45,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m44-54",
+        "month": 44,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m43-53",
+        "month": 43,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m42-52",
+        "month": 42,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m41-51",
+        "month": 41,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m40-50",
+        "month": 40,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m39-49",
+        "month": 39,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m38-48",
+        "month": 38,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m37-46",
+        "month": 37,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m36-45",
+        "month": 36,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m35-44",
+        "month": 35,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m34-43",
+        "month": 34,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m33-42",
+        "month": 33,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m32-41",
+        "month": 32,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 40 t i uka.",
+        "summer_warning": null,
+        "terms": "40 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m31-40",
+        "month": 31,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "40 t i uka fra august 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m30-39",
+        "month": 30,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "38 t i uka fra juli 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m29-38",
+        "month": 29,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "36 t i uka fra juni 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m28-37",
+        "month": 28,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "34 t i uka fra mai 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "extra_shifts",
+        "locked_reason": null,
+        "message_key": "m27-35",
+        "month": 27,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "4 t ekstra i uka i 3 måneder fra april 2028 · 34 t i uka",
+        "title": "Ekstravakter"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m27-34",
+        "month": 27,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "32 t i uka fra april 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m26-33",
+        "month": 26,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "30 t i uka fra mars 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m25-32",
+        "month": 25,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "28 t i uka fra februar 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m24-31",
+        "month": 24,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "26 t i uka fra januar 2028 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m23-30",
+        "month": 23,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "24 t i uka fra desember 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m22-28",
+        "month": 22,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "22 t i uka fra november 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m21-27",
+        "month": 21,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "20 t i uka fra oktober 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "extra_shifts",
+        "locked_reason": null,
+        "message_key": "m20-26",
+        "month": 20,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "4 t ekstra i uka i 3 måneder fra september 2027 · 20 t i uka",
+        "title": "Ekstravakter"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m20-25",
+        "month": 20,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "18 t i uka fra september 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m19-24",
+        "month": 19,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "16 t i uka fra august 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m18-22",
+        "month": 18,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "14 t i uka fra juli 2027 · 2 t mer",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m17-21",
+        "month": 17,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m16-20",
+        "month": 16,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m15-19",
+        "month": 15,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m14-17",
+        "month": 14,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m13-16",
+        "month": 13,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m12-15",
+        "month": 12,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m11-14",
+        "month": 11,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m10-13",
+        "month": 10,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m9-12",
+        "month": 9,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m8-11",
+        "month": 8,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m7-10",
+        "month": 7,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m6-8",
+        "month": 6,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m5-6",
+        "month": 5,
+        "preview": null,
+        "status": "refused",
+        "status_text": "Sjefen sa nei: du jobber allerede så mye du kan, 12 t i uka.",
+        "summer_warning": null,
+        "terms": "12 t i uka",
+        "title": "Flere timer"
+      },
+      {
+        "kind": "extra_shifts",
+        "locked_reason": null,
+        "message_key": "m4-4",
+        "month": 4,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "2 t ekstra i uka i 3 måneder fra mai 2026 · 12 t i uka",
+        "title": "Ekstravakter"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m4-3",
+        "month": 4,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "12 t i uka fra mai 2026 · 2 t mer",
+        "title": "Flere timer"
+      }
+    ],
+    "extra_shifts": null,
+    "hours": {
+      "locked_reason": "Sjefen svarer i siste måned, og nye timer gjelder fra måneden etter, så de får ingen virkning.",
+      "pending_text": null
+    },
+    "next_text": null,
+    "offers": [
+      {
+        "cut_text": null,
+        "locked_reason": null,
+        "option": "full_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i desember",
+          "left": 8710,
+          "left_text": "8 710 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": "Deltidsjobben slutter når denne starter.",
+        "role": "Lagermedarbeider",
+        "starts_text": "Starter i desember",
+        "terms": "37,5 t i uka · 195,04 kr i timen · 31 694 kr i måneden",
+        "title": "Fulltidsjobb",
+        "workplace": "Lageret"
+      }
+    ],
+    "shifts": {
+      "heading": "Vakter du kan ta i november",
+      "items": [
+        {
+          "id": "campaign_shift",
+          "meta": "5 t · +975 kr lønn i desember",
+          "placed": false,
+          "title": "Kampanjevakt"
+        },
+        {
+          "id": "stocktaking",
+          "meta": "6,5 t · +1 268 kr lønn i desember",
+          "placed": false,
+          "title": "Varetelling"
+        }
+      ]
+    },
+    "sticker": "Jobb 40 t i uka",
+    "summer": null
+  },
+  "last_action_at": null,
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-1"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "payment_plan": null,
+  "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i november",
+    "options": [],
+    "rows": [
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m59-69",
+        "kind": "offer",
+        "month": 59,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": true,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m58-68",
+        "kind": "offer",
+        "month": 58,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m57-67",
+        "kind": "offer",
+        "month": 57,
+        "month_label": "sep",
+        "month_name": "september",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m56-66",
+        "kind": "offer",
+        "month": 56,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m55-65",
+        "kind": "offer",
+        "month": 55,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m54-64",
+        "kind": "offer",
+        "month": 54,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m53-63",
+        "kind": "offer",
+        "month": 53,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m52-62",
+        "kind": "offer",
+        "month": 52,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m51-61",
+        "kind": "offer",
+        "month": 51,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m50-60",
+        "kind": "offer",
+        "month": 50,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m49-59",
+        "kind": "offer",
+        "month": 49,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m48-58",
+        "kind": "offer",
+        "month": 48,
+        "month_label": "des",
+        "month_name": "desember",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m47-57",
+        "kind": "offer",
+        "month": 47,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m46-56",
+        "kind": "offer",
+        "month": 46,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m45-55",
+        "kind": "offer",
+        "month": 45,
+        "month_label": "sep",
+        "month_name": "september",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m44-54",
+        "kind": "offer",
+        "month": 44,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m43-53",
+        "kind": "offer",
+        "month": 43,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m42-52",
+        "kind": "offer",
+        "month": 42,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m41-51",
+        "kind": "offer",
+        "month": 41,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m40-50",
+        "kind": "offer",
+        "month": 40,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m39-49",
+        "kind": "offer",
+        "month": 39,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m38-48",
+        "kind": "offer",
+        "month": 38,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m37-46",
+        "kind": "offer",
+        "month": 37,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m37-47",
+        "kind": "info",
+        "month": 37,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Nå som du er 18, skriver du under på avtaler selv. Spør meg hvis du lurer på noe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m36-45",
+        "kind": "offer",
+        "month": 36,
+        "month_label": "des",
+        "month_name": "desember",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m35-44",
+        "kind": "offer",
+        "month": 35,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m34-43",
+        "kind": "offer",
+        "month": 34,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m33-42",
+        "kind": "offer",
+        "month": 33,
+        "month_label": "sep",
+        "month_name": "september",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m32-41",
+        "kind": "offer",
+        "month": 32,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 40 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m31-40",
+        "kind": "offer",
+        "month": 31,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra august, så du får 40 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e31-E-010",
+        "kind": "event",
+        "month": 31,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Bowling på lørdag? Eller kino, hvis du heller vil det."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m30-39",
+        "kind": "offer",
+        "month": 30,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra juli, så du får 38 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m29-38",
+        "kind": "offer",
+        "month": 29,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra juni, så du får 36 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m28-37",
+        "kind": "offer",
+        "month": 28,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra mai, så du får 34 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e28-E-009",
+        "kind": "event",
+        "month": 28,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Salg overalt i byen! Blir du med etter skolen?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m27-34",
+        "kind": "offer",
+        "month": 27,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra april, så du får 32 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m27-35",
+        "kind": "offer",
+        "month": 27,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra april?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m27-36",
+        "kind": "info",
+        "month": 27,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Du har nådd sparemålet ditt på 100 000 kr. Gratulerer!"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m26-33",
+        "kind": "offer",
+        "month": 26,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra mars, så du får 30 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m25-32",
+        "kind": "offer",
+        "month": 25,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra februar, så du får 28 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m24-31",
+        "kind": "offer",
+        "month": 24,
+        "month_label": "des",
+        "month_name": "desember",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra januar, så du får 26 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m23-30",
+        "kind": "offer",
+        "month": 23,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra desember, så du får 24 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m22-28",
+        "kind": "offer",
+        "month": 22,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra november, så du får 22 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m22-29",
+        "kind": "info",
+        "month": 22,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Tre firedeler er spart av målet ditt på 100 000 kr. Nå er du nesten der."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m21-27",
+        "kind": "offer",
+        "month": 21,
+        "month_label": "sep",
+        "month_name": "september",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra oktober, så du får 20 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m20-25",
+        "kind": "offer",
+        "month": 20,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra september, så du får 18 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m20-26",
+        "kind": "offer",
+        "month": 20,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra september?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m19-24",
+        "kind": "offer",
+        "month": 19,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra august, så du får 16 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e19-E-002",
+        "kind": "event",
+        "month": 19,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Har du sett siste episode? Vi må snakke om slutten!"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m18-22",
+        "kind": "offer",
+        "month": 18,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra juli, så du får 14 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m18-23",
+        "kind": "info",
+        "month": 18,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Jeg har fått sommerjobb på kafeen! Det er visst plass til flere."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m17-21",
+        "kind": "offer",
+        "month": 17,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m16-20",
+        "kind": "offer",
+        "month": 16,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e16-E-005",
+        "kind": "event",
+        "month": 16,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "emma",
+        "sender_initial": "E",
+        "sender_name": "Emma",
+        "text": "Festival? Alle skal! Dagspass eller alle dagene, du bestemmer."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m15-19",
+        "kind": "offer",
+        "month": 15,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m14-17",
+        "kind": "offer",
+        "month": 14,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m14-18",
+        "kind": "info",
+        "month": 14,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Halvveis! Du har spart halvparten av målet ditt på 100 000 kr."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m13-16",
+        "kind": "offer",
+        "month": 13,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m12-15",
+        "kind": "offer",
+        "month": 12,
+        "month_label": "des",
+        "month_name": "desember",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m11-14",
+        "kind": "offer",
+        "month": 11,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m10-13",
+        "kind": "offer",
+        "month": 10,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e10-E-007",
+        "kind": "event",
+        "month": 10,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Fikk lønn i dag! Jeg vippser deg det jeg skylder."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m9-12",
+        "kind": "offer",
+        "month": 9,
+        "month_label": "sep",
+        "month_name": "september",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m8-11",
+        "kind": "offer",
+        "month": 8,
+        "month_label": "aug",
+        "month_name": "august",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m7-10",
+        "kind": "offer",
+        "month": 7,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e7-E-006",
+        "kind": "event",
+        "month": 7,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m6-8",
+        "kind": "offer",
+        "month": 6,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m6-9",
+        "kind": "info",
+        "month": 6,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Bra jobba! Du har spart en firedel av målet ditt på 100 000 kr."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m5-6",
+        "kind": "offer",
+        "month": 5,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer, men du jobber allerede 12 t i uka. Mer enn det har du ikke lov til å jobbe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m5-7",
+        "kind": "info",
+        "month": 5,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m4-3",
+        "kind": "offer",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra mai, så du får 12 t i uka. Vil du det?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m4-4",
+        "kind": "offer",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 2 t ekstra i uka i 3 måneder fra mai?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m4-5",
+        "kind": "info",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Vi betaler mobilen din til du fyller 18."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m3-1",
+        "kind": "info",
+        "month": 3,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Sparingen din har gitt deg 91 kr i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m3-2",
+        "kind": "info",
+        "month": 3,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "emma",
+        "sender_initial": "E",
+        "sender_name": "Emma",
+        "text": "Hei Mak! Så du at kantina har pizza på fredag?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m2-0",
+        "kind": "info",
+        "month": 2,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Har du testet det nye spillet? Det er gratis denne helgen."
+      }
+    ]
+  },
+  "plan": {
+    "activities": [
+      {
+        "cost": 0,
+        "description": "Dere er hjemme hos en av dere og prater, ser en serie eller lager mat sammen.",
+        "id": "A-001",
+        "invitation": null,
+        "kind": "friends",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +4",
+        "placed": false,
+        "title": "Kveld med venner hjemme"
+      },
+      {
+        "cost": 0,
+        "description": "En tur i skogen eller en løpetur rundt i nabolaget.",
+        "id": "A-002",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +1 · Stress −3",
+        "placed": false,
+        "title": "Tur eller trening ute"
+      },
+      {
+        "cost": 0,
+        "description": "En rolig kveld hjemme uten planer.",
+        "id": "A-003",
+        "invitation": null,
+        "kind": "rest",
+        "locked_reason": null,
+        "meta": "Gratis · Stress −5",
+        "placed": false,
+        "title": "Slappe av hjemme"
+      },
+      {
+        "cost": 129,
+        "description": "En kaffe latte og en kanelbolle med en venn.",
+        "id": "A-005",
+        "invitation": null,
+        "kind": "friends",
+        "locked_reason": null,
+        "meta": "−129 kr · Sosialt +4 · Stress −1",
+        "placed": false,
+        "title": "Kafé med en venn"
+      },
+      {
+        "cost": 349,
+        "description": "Et månedskort på treningssenteret, med binding.",
+        "id": "A-006",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "−349 kr · Sosialt +1 · Stress −4",
+        "placed": false,
+        "title": "Treningssenter, én måned"
+      },
+      {
+        "cost": 142,
+        "description": "Trening med laget i idrettslaget, betalt som en del av årsavgiften.",
+        "id": "A-007",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "−142 kr · Sosialt +3 · Stress −3",
+        "placed": false,
+        "title": "Fotballtrening i idrettslaget"
+      }
+    ],
+    "dropped": [],
+    "evenings": [
+      {
+        "activity": null,
+        "label": "Kveld 1",
+        "meta": null,
+        "shift": null,
+        "slot": 1,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 2",
+        "meta": null,
+        "shift": null,
+        "slot": 2,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 3",
+        "meta": null,
+        "shift": null,
+        "slot": 3,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 4",
+        "meta": null,
+        "shift": null,
+        "slot": 4,
+        "title": "Tom",
+        "warning": null
+      }
+    ],
+    "free": 4,
+    "locked_line": "Jobb tar resten av uka",
+    "locked_reason": null,
+    "not_placed": [],
+    "repeat_text": null,
+    "shifts": [
+      {
+        "id": "campaign_shift",
+        "locked_reason": "For mange timer: du kan jobbe høyst 173 t i november.",
+        "meta": "5 t · +975 kr lønn i desember",
+        "pay": 975,
+        "placed": false,
+        "title": "Kampanjevakt"
+      },
+      {
+        "id": "stocktaking",
+        "locked_reason": "For mange timer: du kan jobbe høyst 173 t i november.",
+        "meta": "6,5 t · +1 268 kr lønn i desember",
+        "pay": 1268,
+        "placed": false,
+        "title": "Varetelling"
+      }
+    ],
+    "summary": "4 frie kvelder · 0 planlagt",
+    "title": "Kveldene i november",
+    "total": 0,
+    "total_label": "Aktivitetene koster",
+    "total_text": "0 kr"
+  },
+  "plan_version": 0,
+  "playthrough_id": "3b6a593f-6605-5411-9583-ab772e990a6f",
+  "results": [],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": []
+  },
+  "start": null,
+  "state_version": 170,
+  "status": "active",
+  "wellbeing": {
+    "average": {
+      "band": "bad",
+      "usual_text": null,
+      "value": 37,
+      "word": "Tungt nå"
+    },
+    "footer": "Snittet ditt er 37. Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "usual_text": null,
+      "value": 80,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "bad",
+      "usual_text": null,
+      "value": 44,
+      "word": "Tungt nå"
+    },
+    "social": {
+      "band": "bad",
+      "usual_text": null,
+      "value": 0,
+      "word": "lite"
+    },
+    "stress": {
+      "band": "warn",
+      "usual_text": null,
+      "value": 50,
+      "word": "middels"
+    }
+  },
+  "year": {
+    "end": null,
+    "ending": null,
+    "life": [
+      {
+        "age": 15,
+        "current": false,
+        "label": "15 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 16,
+        "current": false,
+        "label": "16 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 17,
+        "current": false,
+        "label": "17 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 18,
+        "current": false,
+        "label": "18 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 19,
+        "current": true,
+        "label": "19 år",
+        "months": 11,
+        "months_text": "11 av 12 måneder"
+      }
+    ],
+    "months": [
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -22026,
+            "text": "−22 026 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "jan",
+        "month": 49,
+        "name": "Januar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -22026,
+            "text": "−22 026 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "feb",
+        "month": 50,
+        "name": "Februar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -22184,
+            "text": "−22 184 kr"
+          },
+          "tax": {
+            "amount": -394,
+            "text": "−394 kr"
+          }
+        },
+        "label": "mar",
+        "month": 51,
+        "name": "Mars",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -25401,
+            "text": "−25 401 kr"
+          },
+          "tax": {
+            "amount": -8436,
+            "text": "−8 436 kr"
+          }
+        },
+        "label": "apr",
+        "month": 52,
+        "name": "April",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -23623,
+            "text": "−23 623 kr"
+          },
+          "tax": {
+            "amount": -3992,
+            "text": "−3 992 kr"
+          }
+        },
+        "label": "mai",
+        "month": 53,
+        "name": "Mai",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 51,
+            "text": "+51 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -23052,
+            "text": "−23 052 kr"
+          },
+          "tax": {
+            "amount": -2564,
+            "text": "−2 564 kr"
+          }
+        },
+        "label": "jun",
+        "month": 54,
+        "name": "Juni",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 52,
+            "text": "+52 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -25405,
+            "text": "−25 405 kr"
+          },
+          "tax": {
+            "amount": -8446,
+            "text": "−8 446 kr"
+          }
+        },
+        "label": "jul",
+        "month": 55,
+        "name": "Juli",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 52,
+            "text": "+52 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -26251,
+            "text": "−26 251 kr"
+          },
+          "tax": {
+            "amount": -10561,
+            "text": "−10 561 kr"
+          }
+        },
+        "label": "aug",
+        "month": 56,
+        "name": "August",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 52,
+            "text": "+52 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -26251,
+            "text": "−26 251 kr"
+          },
+          "tax": {
+            "amount": -10562,
+            "text": "−10 562 kr"
+          }
+        },
+        "label": "sep",
+        "month": 57,
+        "name": "September",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 52,
+            "text": "+52 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -26251,
+            "text": "−26 251 kr"
+          },
+          "tax": {
+            "amount": -10561,
+            "text": "−10 561 kr"
+          }
+        },
+        "label": "okt",
+        "month": 58,
+        "name": "Oktober",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 52,
+            "text": "+52 kr"
+          },
+          "money_in": {
+            "amount": 33742,
+            "text": "+33 742 kr"
+          },
+          "money_out": {
+            "amount": -26251,
+            "text": "−26 251 kr"
+          },
+          "tax": {
+            "amount": -10561,
+            "text": "−10 561 kr"
+          }
+        },
+        "label": "nov",
+        "month": 59,
+        "name": "November",
+        "open": true,
+        "unknown": false
+      },
+      null
+    ],
+    "recap": {
+      "continue_label": "Fortsett i november",
+      "facts": [
+        {
+          "id": "year.where",
+          "label": "Du er her",
+          "text": "November · 19 år · 2030"
+        },
+        {
+          "id": "year.current",
+          "label": "Brukskonto",
+          "text": "355 102 kr"
+        },
+        {
+          "id": "phone.messages",
+          "label": "Nye meldinger",
+          "text": "1"
+        },
+        {
+          "id": "work.plan",
+          "label": "Planlagt",
+          "text": "0 av 4 frie kvelder"
+        }
+      ],
+      "have": null,
+      "heading": "Hei igjen, Mak",
+      "lead": "Alt er som da du gikk.",
+      "scene": {
+        "alt": "Speilet slik du forlot det.",
+        "marker": "Mak"
+      },
+      "teaser": {
+        "age": null,
+        "age_text": null,
+        "kind": "ending",
+        "name": null,
+        "option": null,
+        "price": null,
+        "price_text": null,
+        "sentence": "Snart fyller du 20. Da ser du hvordan det gikk."
+      }
+    },
+    "so_far": {
+      "figures": {
+        "interest_charged": {
+          "amount": 0,
+          "text": "0 kr"
+        },
+        "interest_earned": {
+          "amount": 566,
+          "text": "+566 kr"
+        },
+        "money_in": {
+          "amount": 371162,
+          "text": "+371 162 kr"
+        },
+        "money_out": {
+          "amount": -268721,
+          "text": "−268 721 kr"
+        },
+        "tax": {
+          "amount": -66077,
+          "text": "−66 077 kr"
+        }
+      },
+      "from_month_name": null
+    },
+    "unlocks": [
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Sparekonto og BSU",
+        "open": true,
+        "option": "savings_bsu",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Deltidsjobb",
+        "open": true,
+        "option": "part_time_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mopedlappen",
+        "open": true,
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr"
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Egen moped",
+        "open": true,
+        "option": "moped",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Sommerjobb",
+        "open": true,
+        "option": "summer_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mer deltidsjobb",
+        "open": true,
+        "option": "part_time_job_after_school",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Billappen",
+        "open": true,
+        "option": "car_licence",
+        "price": 32500,
+        "price_text": "32 500 kr"
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Kredittkort",
+        "open": true,
+        "option": "credit_card",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Forbrukslån",
+        "open": true,
+        "option": "consumer_loan",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 19,
+        "age_text": "fra 19 år",
+        "name": "Fulltidsjobb",
+        "open": true,
+        "option": "full_time_job",
+        "price": null,
+        "price_text": null
+      }
+    ]
+  },
+  "year_end": false
+}

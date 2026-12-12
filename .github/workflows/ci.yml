@@ -199,6 +199,29 @@ jobs:
           SIGN_UP_LIMIT_PER_HOUR: "1000"
         run: docker compose up -d --build --wait --wait-timeout 300
 
+      # The entrypoint seeds the test users in the background, so the stack is healthy
+      # before every seeded life is played (Story 10.5). The e2e run copies those lives
+      # (`copySeededLife`), so it waits for «seed: finished in <n> s», which also logs how
+      # long the seed took on the runner; a failed seed fails here, with its lines.
+      - name: Wait for the seeded test users
+        run: |
+          set -eu
+          waited=0
+          until docker compose logs backend | grep -q "seed: finished in"; do
+            if [ "$waited" -ge 600 ]; then
+              echo "the seed didn't finish within 600 s"
+              docker compose logs backend | grep "seed:" | tail -40
+              exit 1
+            fi
+            sleep 2
+            waited=$((waited + 2))
+          done
+          docker compose logs backend | grep "seed: finished in"
+          if docker compose logs backend | grep -q "seed: failed"; then
+            docker compose logs backend | grep "seed:"
+            exit 1
+          fi
+
       - name: Check the stack through Caddy
         run: |
           set -eu
