@@ -90,7 +90,10 @@ def test_valid_tree_starts_the_app_with_every_version(
     texts += len(WORK_TEXTS) + len(ENDING_TEXTS) + len(CREDIT_TEXTS) + len(BELONGINGS_TEXTS)
     texts += len(DISCLOSURE_TEXTS) + len(CRISIS_TEXTS)
     assert list(library.texts) == [f"T-{n:03d}" for n in range(1, texts)]
-    assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)]
+    # The bank's messages, then the savings target's four (Story 9.5).
+    assert list(library.messages) == [f"M-00{n}" for n in range(1, 7)] + [
+        f"M-17{n}" for n in range(4)
+    ]
     assert list(library.activities) == [f"A-00{n}" for n in range(1, 8)]
     assert library.look_ids() == [f"look-{n}" for n in range(1, 7)]
     assert library.text("start", "heading").placeholders == ["nickname"]
@@ -1326,7 +1329,11 @@ def test_messages_load_in_id_order(tree: Tree) -> None:
     first = messages["M-001"]
     tree.library["messages"] = {"M-010": first | {"id": "M-010"}, **messages}
     library = load_content(tree.write(), EFFECTS).libraries["v1"]
-    assert list(library.messages) == [*(f"M-00{n}" for n in range(1, 7)), "M-010"]
+    assert list(library.messages) == [
+        *(f"M-00{n}" for n in range(1, 7)),
+        "M-010",
+        *(f"M-17{n}" for n in range(4)),
+    ]
     assert library.message("M-010").sender == "emma"
     with pytest.raises(ContentIdMissing):
         library.message("M-404")
@@ -1344,10 +1351,12 @@ def test_a_message_change_changes_the_fingerprint_and_a_text_change_doesnt(
 
 def test_a_library_with_no_messages_lacks_the_bank_messages(tree: Tree) -> None:
     """Story 5.2: every library needs one message per goal 1 threshold and the
-    savings-interest message, so even a library with no `messages/` fails."""
+    savings-interest message, so even a library with no `messages/` fails. Story 9.5 adds
+    one per savings target threshold."""
     tree.library["messages"] = {}
     assert errors_of(tree) == [
-        f"library/v1/messages: goal_threshold {t}: needs exactly one message, found 0 (none)"
+        f"library/v1/messages: {arrival} {t}: needs exactly one message, found 0 (none)"
+        for arrival in ("goal_threshold", "savings_target")
         for t in (25, 50, 75, 100)
     ] + ["library/v1/messages: savings_interest: needs exactly one message, found 0 (none)"]
 

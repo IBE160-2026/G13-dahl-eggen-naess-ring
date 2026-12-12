@@ -296,6 +296,20 @@ export interface components {
             amount_text: string;
         };
         /**
+         * ActivitySpendRow
+         * @description One activity kind's spend this year.
+         */
+        ActivitySpendRow: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
+        };
+        /**
          * AmountRangeView
          * @description An amount control's range (UX-DR44): integers for the stepper or the field and
          *     their formatted strings, with the hint and the out-of-range text.
@@ -1302,6 +1316,28 @@ export interface components {
             stop_locked_reason: string | null;
         };
         /**
+         * ExplainActivitySpend
+         * @description The bank's «Aktiviteter i år» (surface 17, UX-DR23).
+         */
+        ExplainActivitySpend: {
+            /** Rows */
+            rows: components["schemas"]["ActivitySpendRow"][];
+            /** Total */
+            total: number | null;
+            /** Total Text */
+            total_text: string | null;
+            /** Total Label */
+            total_label: string;
+            /** Empty */
+            empty: string | null;
+            /** Note */
+            note: string;
+            /** Last Year */
+            last_year?: string | null;
+            /** Last Year Total */
+            last_year_total?: number | null;
+        };
+        /**
          * ExplainDisclosure
          * @description One active «Forenklet» disclosure (Story 9.3, UX-DR28).
          */
@@ -1368,7 +1404,8 @@ export interface components {
         /**
          * ExplainPart
          * @description Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the
-         *     disclosures on screen now (Story 9.3) and next month's known costs (Story 9.4).
+         *     disclosures on screen now (Story 9.3), next month's known costs (Story 9.4), and the
+         *     savings target and this year's activity spend (Story 9.5).
          */
         ExplainPart: {
             /** Results */
@@ -1379,6 +1416,8 @@ export interface components {
             /** Disclosures */
             disclosures: components["schemas"]["ExplainDisclosure"][];
             upcoming: components["schemas"]["ExplainUpcoming"];
+            savings_target: components["schemas"]["SavingsTargetView"] | null;
+            activity_spend: components["schemas"]["ExplainActivitySpend"];
         };
         /**
          * ExplainResult
@@ -1564,7 +1603,7 @@ export interface components {
             /** Month */
             month: number;
             /** Action */
-            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BorrowCarAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["CrisisChoiceAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PayPaymentPlanAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
+            action: components["schemas"]["AnswerCardWarningAction"] | components["schemas"]["AnswerWorkOfferAction"] | components["schemas"]["AskFamilyAction"] | components["schemas"]["AskHoursAction"] | components["schemas"]["AvatarChoiceAction"] | components["schemas"]["BorrowCarAction"] | components["schemas"]["BsuDepositAction"] | components["schemas"]["BsuWithdrawAction"] | components["schemas"]["BuyMopedAction"] | components["schemas"]["ContinueAction"] | components["schemas"]["CrisisChoiceAction"] | components["schemas"]["EndEarlyAction"] | components["schemas"]["EndExtraShiftsAction"] | components["schemas"]["EventChoiceAction"] | components["schemas"]["GiftChoiceAction"] | components["schemas"]["PayCardAction"] | components["schemas"]["PayFamilyLoanAction"] | components["schemas"]["PayLoanAction"] | components["schemas"]["PayPaymentPlanAction"] | components["schemas"]["PinSavingsTargetAction"] | components["schemas"]["PlaceActivityAction"] | components["schemas"]["PlaceShiftAction"] | components["schemas"]["QuitJobAction"] | components["schemas"]["RemoveActivityAction"] | components["schemas"]["RepeatPlanAction"] | components["schemas"]["SellMopedAction"] | components["schemas"]["SetCardPaymentAction"] | components["schemas"]["SetCardUseAction"] | components["schemas"]["SetSpendingLevelAction"] | components["schemas"]["StartAction"] | components["schemas"]["StopCostAction"] | components["schemas"]["TakeCardAction"] | components["schemas"]["TakeGiftMopedAction"] | components["schemas"]["TakeJobAction"] | components["schemas"]["TakeLoanAction"] | components["schemas"]["TakeOptionAction"] | components["schemas"]["TransferAction"];
         };
         /**
          * GameResult
@@ -2305,6 +2344,19 @@ export interface components {
             options: components["schemas"]["OptionView"][];
         };
         /**
+         * PinSavingsTargetAction
+         * @description Pin `target` as the savings target now (FR-57). It moves no money and is no choice.
+         */
+        PinSavingsTargetAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pin_savings_target";
+            /** Target */
+            target: ("savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job") | ("moped_used" | "moped_new");
+        };
+        /**
          * PlaceActivityAction
          * @description Place `activity` on evening `slot` (1-based), or on the first free one without it.
          */
@@ -2661,6 +2713,38 @@ export interface components {
             alt: string;
         };
         /**
+         * SavingsTargetView
+         * @description The bank's savings target (surface 17, UX-DR23).
+         */
+        SavingsTargetView: {
+            /** Heading */
+            heading: string;
+            /** Target */
+            target: string | null;
+            /** Tenths */
+            tenths: number | null;
+            /** Percent Text */
+            percent_text: string | null;
+            /** Rows */
+            rows: components["schemas"]["TargetRow"][];
+            /** Status Text */
+            status_text: string | null;
+            /** After Plan */
+            after_plan: string | null;
+            /** Before Plan */
+            before_plan: string | null;
+            /** Empty */
+            empty: string | null;
+            /** Cleared */
+            cleared: string | null;
+            /** Sheet Intro */
+            sheet_intro: string;
+            /** Choices */
+            choices: components["schemas"]["TargetChoice"][];
+            /** Locked */
+            locked: boolean;
+        };
+        /**
          * SceneView
          * @description The mirror's text alternative and its Kalam marker (UX-DR7).
          */
@@ -2934,6 +3018,41 @@ export interface components {
              * @enum {string}
              */
             option: "savings_bsu" | "part_time_job" | "moped_licence" | "moped" | "summer_job" | "part_time_job_after_school" | "car_licence" | "credit_card" | "consumer_loan" | "experience" | "full_time_job";
+        };
+        /**
+         * TargetChoice
+         * @description A target the sheet lists: one that can be pinned now (neither taken nor closed).
+         */
+        TargetChoice: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /** Price Text */
+            price_text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "locked" | "open";
+            /** Status Text */
+            status_text: string;
+            /** Pinned */
+            pinned: boolean;
+        };
+        /**
+         * TargetRow
+         * @description A row of the panel: its label and the engine's amount beside it.
+         */
+        TargetRow: {
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            /** Amount Text */
+            amount_text: string;
         };
         /**
          * TeaserView

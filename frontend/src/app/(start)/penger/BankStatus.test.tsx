@@ -18,6 +18,7 @@ import {
   TRANSPORT_MESSAGE,
 } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
+import { ACTIVITIES_LABEL } from "@/features/explain/SavingsPanel";
 import { UPCOMING_LABEL } from "@/features/explain/UpcomingCosts";
 import { WHY_LABEL } from "@/shared/ui/Why/Why";
 import {
@@ -173,7 +174,7 @@ describe("/penger, the bank", () => {
     expect(screen.getByRole("link", { name: "Tilbake til Hjem" })).toHaveAttribute("href", "/hjem");
   });
 
-  it("shows the life goal after the accounts and «Hva kommer neste måned», and no card with no goal (Stories 3.6, 9.4)", async () => {
+  it("shows the life goal after the accounts, «Hva kommer neste måned» and «Aktiviteter i år», and no card with no goal (Stories 3.6, 9.4, 9.5)", async () => {
     const { unmount } = await showBankRendered();
     const goal = BANK.life_goal!;
     const card = screen.getByRole("region", { name: goal.heading });
@@ -181,7 +182,11 @@ describe("/penger, the bank", () => {
     // With no credit card, the closed row comes right after the accounts (Story 9.4).
     const upcoming = screen.getByRole("button", { name: UPCOMING_LABEL }).parentElement;
     expect(accounts.nextElementSibling).toBe(upcoming);
-    expect(upcoming?.nextElementSibling).toBe(card);
+    // The test content has no savings target to pin, so only the year's activities sit
+    // between (Story 9.5).
+    const activities = screen.getByRole("button", { name: ACTIVITIES_LABEL }).parentElement;
+    expect(upcoming?.nextElementSibling).toBe(activities);
+    expect(activities?.nextElementSibling).toBe(card);
     expect(within(card).getByRole("progressbar", { name: goal.heading })).toHaveAttribute(
       "aria-valuenow",
       String(goal.percent),

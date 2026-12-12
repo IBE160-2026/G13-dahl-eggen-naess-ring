@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the note when the target was bought or given.
+# A draft the group may polish.
+id: T-811
+version: 1
+kind: explain
+key: target.cleared
+placeholders: [target]
+text: "Du har {target} nå, så sparemålet er fjernet."

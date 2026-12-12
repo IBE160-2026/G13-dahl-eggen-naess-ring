@@ -43,10 +43,16 @@ proposer orders 33-39 stay free.
 Story 9.4 adds next month's tax as an upcoming cost (order 10, before `money`'s bills at 20):
 `work`'s own income and tax steps for M + 1 run on a copy, so the listed tax is the tax
 charged.
+
+Story 9.5 adds the fact `activity_spend_this_year` (140): this game year's applied activity
+cost by kind, which `explain`'s «Aktiviteter i år» in the bank reads, and
+`activity_spend_last_year` (141): last year's total, shown in January.
 """
 
 from app.features.work.engine.crisis import register_crisis_options
 from app.features.work.engine.facts import (
+    activity_spend_last_year,
+    activity_spend_this_year,
     average_wage_3m,
     has_full_time_job,
     has_job,
@@ -143,6 +149,10 @@ EXTRA_SHIFTS_PROPOSER_ORDER = 32
 ONE_OFF_SHIFTS_ORDER = 30
 # Story 9.4: next month's tax, first of the upcoming costs.
 UPCOMING_TAX_ORDER = 10
+# Story 9.5: this year's activity spend, read by `explain` (FR-57).
+ACTIVITY_SPEND_FACT_ORDER = 140
+# Story 9.5: last year's activity spend, shown in January (a fact has one name per order).
+ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER = 141
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -182,6 +192,12 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("steady_monthly_wage", STEADY_WAGE_FACT_ORDER, steady_monthly_wage)
     builder.add_fact("tax_this_year", TAX_THIS_YEAR_FACT_ORDER, tax_this_year)
     builder.add_fact("has_summer_job", HAS_SUMMER_JOB_FACT_ORDER, has_summer_job)
+    builder.add_fact(
+        "activity_spend_this_year", ACTIVITY_SPEND_FACT_ORDER, activity_spend_this_year
+    )
+    builder.add_fact(
+        "activity_spend_last_year", ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER, activity_spend_last_year
+    )
     builder.add_view_part("job", JobPart, build_job)
     builder.add_view_part("plan", PlanPart, build_plan)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)

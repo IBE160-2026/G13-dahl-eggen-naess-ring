@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): a target that has opened.
+# A draft the group may polish.
+id: T-807
+version: 1
+kind: explain
+key: target.open
+placeholders: []
+text: "Kan kjøpes nå."

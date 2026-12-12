@@ -1,0 +1,8 @@
+# The bank's «Aktiviteter i år» (Story 9.5, FR-57, worked example 25, UX-DR23): «Aktiviteter i år»'s note: a month's activities count once it is over.
+# A draft the group may polish.
+id: T-816
+version: 1
+kind: explain
+key: activities.note
+placeholders: []
+text: "Aktivitetene i en måned kommer med når måneden er over."

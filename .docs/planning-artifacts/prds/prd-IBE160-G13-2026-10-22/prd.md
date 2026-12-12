@@ -898,11 +898,11 @@ The money view shows progress towards one savings target the player picks, the c
 
 **Consequences (testable):**
 - **Savings target:** the player can pin one option with a price, such as the moped licence, even one that hasn't opened yet. The view then shows when it opens (FR-18). An option with two prices, such as a new or a used moped, is pinned as one of them. Pinning moves no money and isn't a choice, and the target can be changed in any month.
-- **Progress:** the current account plus savings against the price, between 0 and 100%, calculated by the engine. A negative sum shows as 0%, and so does negative net savings for goal 1 (FR-9c). BSU and the card don't count, so progress uses the same money as the missing amount shown when card use is off (FR-48). Bank messages can name the progress (FR-55). Before the player continues, progress is shown after the planned activities' payments, marked as such (FR-49).
+- **Progress:** the money that pays for the option against the price, between 0 and 100%, calculated by the engine. That is the same money as the missing amount shown when card use is off (FR-48): the current account plus savings, and for the experience the money after debt (rule 13). BSU and the card never count. A negative sum shows as 0%, and so does negative net savings for goal 1 (FR-9c). Bank messages can name the progress (FR-55). Before the player continues, progress is shown after the planned activities' payments, marked as such (FR-49).
 - **Cleared:** when the pinned option is taken, given as a gift, or closes, the target is cleared with a short note.
 - **Life goal:** progress towards the life goal is shown as in FR-9.
 - **Upcoming costs:** next month's known fixed and everyday costs, plus loan, payment-plan, and family-loan instalments. The card is shown as its current balance, not a forecast. In month 60 there's nothing to show (FR-49).
-- **Activity spend:** the total cost of applied activities this in-game year, by kind, so small purchases that add up become visible (worked example 25).
+- **Activity spend:** the total cost of applied activities this in-game year, by kind, so small purchases that add up become visible (worked example 25). A month's activities count in that month's year once the month is over, so December's belong to the year that just ended and a new year starts empty. In January the money view also shows last year's whole total, December included.
 
 ### 5.9 Money
 

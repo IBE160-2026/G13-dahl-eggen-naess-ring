@@ -1606,6 +1606,16 @@ class SavingsInterestArrival(ContentModel):
     type: Literal["savings_interest"]
 
 
+class SavingsTargetArrival(ContentModel):
+    """A bank message triggered when the pinned savings target's progress passes `threshold`
+    % (FR-55, FR-57, Story 9.5): `explain` proposes it with the target's name (`{target}`)
+    and price (`{amount}`), and its key in the stored params, so each threshold arrives
+    once per target."""
+
+    type: Literal["savings_target"]
+    threshold: GoalThreshold
+
+
 class OfferArrival(ContentModel):
     """An offer message (FR-18, FR-48, Story 5.3), triggered in each offer month of its
     `option`'s FR-18 row. A blocking flag (from facts) stands for «taken» or the option's
@@ -1693,6 +1703,7 @@ Arrival = Annotated[
     DrawnArrival
     | GoalThresholdArrival
     | SavingsInterestArrival
+    | SavingsTargetArrival
     | OfferArrival
     | EmployerArrival
     | DrawnOfferArrival
@@ -1708,7 +1719,8 @@ OFFER_ARRIVALS: tuple[type[ContentModel], ...] = (
     FamilyGiftArrival,
 )
 # The placeholders a message's text may use: the two the view fills in, and the ones its
-# arrival stores with it (AD-13). Both bank arrivals store `{amount}`; an offer stores none;
+# arrival stores with it (AD-13). Every bank arrival stores `{amount}` (the savings target's
+# also `{target}`, Story 9.5); an offer stores none;
 # an employer offer (Story 6.6) stores the hours it changes or adds (`hours`), the weekly
 # hours it gives (`weekly`), the month it starts (`start`) and the extra shifts' months.
 MESSAGE_VIEW_PLACEHOLDERS = frozenset({"nickname", "month"})
@@ -1716,6 +1728,8 @@ ARRIVAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "drawn": frozenset(),
     "goal_threshold": frozenset({"amount"}),
     "savings_interest": frozenset({"amount"}),
+    # Story 9.5: the savings target's name and price.
+    "savings_target": frozenset({"target", "amount"}),
     "offer": frozenset(),
     "employer": frozenset({"hours", "weekly", "start", "months"}),
     "drawn_offer": frozenset(),
@@ -2453,6 +2467,37 @@ EXPLAIN_UPCOMING_KEYS: tuple[str, ...] = (
     # A life ended early (review of #421).
     "upcoming.ended",
 )
+# The savings target in the bank (Story 9.5, FR-57, FR-18, FR-49): its heading with none
+# pinned and with one, the line with none, the rows' labels (the price, the money counted,
+# what is missing, the planned activities), when it can be bought, the after-the-plan mark
+# and the figure before the plan, the two notes when it is cleared (taken or given, and
+# closed) and the sheet's intro. «Aktiviteter i år» (Story 9.5, FR-57, worked example 25):
+# the year's total's label, the line with no paid activity, and the note under the rows.
+# Every amount is a view field beside the text (AD-13); each key's placeholders are in
+# `EXPLAIN_TARGET_PLACEHOLDERS`.
+EXPLAIN_TARGET_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "target.title": frozenset(),
+    "target.heading": frozenset({"target"}),
+    "target.none": frozenset(),
+    "target.none_left": frozenset(),
+    "target.price": frozenset(),
+    "target.have": frozenset(),
+    "target.have_after_debt": frozenset(),
+    "target.missing": frozenset(),
+    "target.opens": frozenset({"month"}),
+    "target.open": frozenset(),
+    "target.after_plan": frozenset(),
+    "target.before_plan": frozenset({"percent"}),
+    "target.planned": frozenset(),
+    "target.cleared": frozenset({"target"}),
+    "target.closed": frozenset({"target"}),
+    "target.sheet_intro": frozenset(),
+    "activities.total": frozenset(),
+    "activities.empty": frozenset(),
+    "activities.note": frozenset(),
+    "activities.last_year": frozenset({"amount"}),
+}
+EXPLAIN_TARGET_KEYS: tuple[str, ...] = tuple(EXPLAIN_TARGET_PLACEHOLDERS)
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "choice",
     "rest",
@@ -2461,6 +2506,7 @@ EXPLAIN_TEXT_KEYS: tuple[str, ...] = (
     "wellbeing",
     *EXPLAIN_EARLIER_KEYS,
     *EXPLAIN_UPCOMING_KEYS,
+    *EXPLAIN_TARGET_KEYS,
     *EXPLAIN_SYSTEM_KEYS,
     *EXPLAIN_SHARE_KEYS,
 )
@@ -2692,9 +2738,10 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # Only the open month's name, in the inbox's «Nye i <måned>» (Story 5.1), and an open
     # option's missing kroner and last month (Story 5.4).
     "phone": frozenset({"month"}).union(*PHONE_OPTION_PLACEHOLDERS.values()),
-    # A choice's month and option, and config's yearly rates; every amount and share is a
-    # view field beside the text, never a placeholder (AD-13).
-    "explain": frozenset({"month", "option", "rate"}),
+    # A choice's month and option, and config's yearly rates; Story 9.5's savings target
+    # names the target, the month it opens and the percentage before the plan. Every amount
+    # and share is a view field beside the text, never a placeholder (AD-13).
+    "explain": frozenset({"month", "option", "rate"}).union(*EXPLAIN_TARGET_PLACEHOLDERS.values()),
     # The job view's figures are view fields beside the texts, never placeholders (AD-13);
     # the year end's tax line fills its live figures (Story 6.5), and the summer job's cap
     # lines their hours (Story 6.4), each key's own set below.
@@ -2831,6 +2878,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
         for key in EXPLAIN_SYSTEM_KEYS
     },
     **{("explain", key): frozenset() for key in EXPLAIN_SHARE_KEYS},
+    **{("explain", key): allowed for key, allowed in EXPLAIN_TARGET_PLACEHOLDERS.items()},
     **{
         ("ending", key): ENDING_PLACEHOLDERS.get(key, frozenset())
         for key in (

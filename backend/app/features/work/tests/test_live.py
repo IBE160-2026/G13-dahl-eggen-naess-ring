@@ -256,6 +256,73 @@ def test_the_planned_activities_are_paid_and_recorded_in_evening_order() -> None
     assert section(after, GameCore).current_month == NOVEMBER + 1
 
 
+def test_the_years_activity_spend_counts_the_applied_ones_by_kind_until_the_year_ends() -> None:
+    """Story 9.5, worked example 25: the fact `activity_spend_this_year` is 750 kr of
+    concerts and 169 kr with friends once November is lived (the rest night is free and
+    not listed), nothing while it is only planned, and nothing in January of the next
+    year."""
+    state = _invited(_started(current=2364), ARENA, PIZZA)
+    state = _planned(state, (ARENA, 750), (PIZZA, 169), (REST, 0))
+    assert merged_facts(state, KERNEL)["activity_spend_this_year"] == ()
+    december = _continue(state)
+    spent = (("concerts", 750), ("friends", 169))
+    assert merged_facts(december, KERNEL)["activity_spend_this_year"] == spent
+    january = _continue(december)
+    assert section(january, GameCore).current_month == NOVEMBER + 2
+    assert merged_facts(january, KERNEL)["activity_spend_this_year"] == ()
+
+
+def test_decembers_activity_spend_stays_in_decembers_year() -> None:
+    """Story 9.5 (decided 2026-12-12): December's plan is booked as January opens, but it
+    belongs to December's year, so the new year's figure starts empty; January's own
+    activities count once January is lived."""
+    december = 36
+    state = _invited(_started(month=december, current=2000), ARENA)
+    state = _planned(state, (ARENA, 750))
+    january = _continue(state)
+    assert section(january, GameCore).current_month == december + 1
+    assert _plan_of(january, december).applied
+    assert merged_facts(january, KERNEL)["activity_spend_this_year"] == ()
+    january = _planned(_invited(january, PIZZA), (PIZZA, 169))
+    february = _continue(january)
+    assert merged_facts(february, KERNEL)["activity_spend_this_year"] == (("friends", 169),)
+
+
+def test_the_last_decembers_activity_spend_counts_once_the_life_is_complete() -> None:
+    """Story 9.5 (decided 2026-12-12): continuing from month 60 books its plan and completes
+    the life on month 60, so the year's figure then includes December's activities."""
+    state = _invited(_started(month=60, current=2000), ARENA)
+    state = _planned(state, (ARENA, 750))
+    assert merged_facts(state, KERNEL)["activity_spend_this_year"] == ()
+    done = _continue(state)
+    core = section(done, GameCore)
+    assert (core.status, core.current_month) == ("completed", 60)
+    assert merged_facts(done, KERNEL)["activity_spend_this_year"] == (("concerts", 750),)
+
+
+def test_january_has_last_years_whole_activity_spend_with_december() -> None:
+    """Story 9.5 (decided 2026-12-12): December never shows in its own year's figure, so
+    January carries last year's whole spend, December's 750 kr and November's 169 kr; the
+    next month has none."""
+    november = _planned(_invited(_started(current=5000), PIZZA), (PIZZA, 169))
+    assert merged_facts(november, KERNEL)["activity_spend_last_year"] is None
+    december = _planned(_invited(_continue(november), ARENA), (ARENA, 750))
+    assert merged_facts(december, KERNEL)["activity_spend_last_year"] is None
+    january = _continue(december)
+    assert section(january, GameCore).current_month == 37
+    assert merged_facts(january, KERNEL)["activity_spend_last_year"] == 750 + 169
+    february = _continue(january)
+    assert merged_facts(february, KERNEL)["activity_spend_last_year"] is None
+
+
+def test_january_with_no_spend_last_year_and_the_first_month_have_no_line() -> None:
+    assert merged_facts(_started(month=1), KERNEL)["activity_spend_last_year"] is None
+    december = _planned(_started(month=36, current=1000), (REST, 0))
+    january = _continue(december)
+    assert section(january, GameCore).current_month == 37
+    assert merged_facts(january, KERNEL)["activity_spend_last_year"] is None
+
+
 def test_each_payment_is_booked_under_its_records_cause_on_the_choice_row() -> None:
     state = _invited(_started(current=200, savings=1000), ARENA)
     state = _planned(state, (ARENA, 750), (REST, 0))

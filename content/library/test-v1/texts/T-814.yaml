@@ -1,0 +1,8 @@
+# The bank's «Aktiviteter i år» (Story 9.5, FR-57, worked example 25, UX-DR23): «Aktiviteter i år»'s total's label; the kroner are a view field beside it.
+# A draft the group may polish.
+id: T-814
+version: 1
+kind: explain
+key: activities.total
+placeholders: []
+text: "Sum i år"

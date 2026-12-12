@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): when a target that hasn't opened can be bought (FR-18), the month by the month placeholder.
+# A draft the group may polish.
+id: T-806
+version: 1
+kind: explain
+key: target.opens
+placeholders: [month]
+text: "Kan kjøpes fra {month}."

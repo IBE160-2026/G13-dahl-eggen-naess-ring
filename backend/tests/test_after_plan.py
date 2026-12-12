@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from app.features.explain.engine.savings_target import PinSavingsTargetAction
 from app.features.life.engine.avatar import AvatarChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.work.engine.plan import PlaceActivityAction
@@ -118,6 +119,32 @@ def test_the_tile_and_the_goal_card_read_one_after_plan_copy(real: ContentSet) -
     spart = next(row for row in card.rows if row.label == "Spart")
     assert spart.amount_text == f"9{NBSP}871{NBSP}kr"
     assert section(copy, LedgerSection).current.amount == CURRENT - 129
+
+
+def test_the_savings_target_reads_the_after_plan_copy(real: ContentSet) -> None:
+    """Story 9.5 (FR-49, FR-57) on the whole kernel: with «Billappen» pinned and the café
+    planned, the bank's savings target shows its progress after the plan, marked, with the
+    planned amount and the figure before the plan. A life that is over runs no plan."""
+    pin = PinSavingsTargetAction(type="pin_savings_target", target="car_licence")
+    state = _place(apply(_set_up(real), pin, real, SEED, KERNEL), real, CAFE)
+    target = _view(state, real).explain.savings_target
+    assert target is not None and target.target == "car_licence"
+    # 10 000 kr of 32 500 kr before the plan, 9 871 kr after the café's 129 kr.
+    assert (target.tenths, target.percent_text) == (304, f"30,4{NBSP}%")
+    assert target.after_plan == "Etter planlagte aktiviteter"
+    assert target.before_plan == f"Før planen: 30,8{NBSP}%."
+    rows = [(row.label, row.amount, row.amount_text) for row in target.rows]
+    assert ("Planlagte aktiviteter", -129, f"−129{NBSP}kr") in rows
+    assert ("Brukskonto og sparekonto", 9_871, f"9{NBSP}871{NBSP}kr") in rows
+
+    core = section(state, GameCore)
+    over = with_section(state, core.model_copy(update={"status": "ended"}))
+    ended = _view(over, real).explain.savings_target
+    assert ended is not None
+    assert (ended.after_plan, ended.before_plan) == (None, None)
+    assert (ended.tenths, ended.percent_text) == (308, f"30,8{NBSP}%")
+    assert "Planlagte aktiviteter" not in [row.label for row in ended.rows]
+    assert ended.locked
 
 
 def test_lived_activities_join_their_kinds_group_in_the_ending(real: ContentSet) -> None:

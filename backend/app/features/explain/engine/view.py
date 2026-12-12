@@ -55,6 +55,12 @@ from the kernel's `seen_disclosures` table). The trigger table is `engine/disclo
 «Hva kommer neste måned» (FR-57, UX-DR23, Story 9.4) is `upcoming`: next month's known
 costs from the kernel's upcoming-cost providers (`ViewContext.upcoming_costs`), built in
 `engine/upcoming.py`.
+
+The savings target (FR-57, FR-55, UX-DR23, Story 9.5) is `savings_target`, built in
+`engine/savings_target.py` from the stored state, with its progress on the view's
+after-the-plan copy (`ViewContext.after_plan`, AD-4); null when the player has no target
+to pin. «Aktiviteter i år» is `activity_spend`, built in `engine/activity_spend.py` from
+`work`'s fact `activity_spend_this_year`.
 `explain` imports only itself and `app.shared`.
 """
 
@@ -62,7 +68,12 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, model_validator
 
+from app.features.explain.engine.activity_spend import (
+    ExplainActivitySpend,
+    build_activity_spend,
+)
 from app.features.explain.engine.disclosures import ExplainDisclosure, build_disclosures
+from app.features.explain.engine.savings_target import SavingsTargetView, build_savings_target
 from app.features.explain.engine.upcoming import ExplainUpcoming, build_upcoming
 from app.shared.engine.choices import ACTIVITY_CHOICE, ChoiceRecord, ChoicesSection
 from app.shared.engine.content_model import (
@@ -84,7 +95,7 @@ from app.shared.engine.ledger import (
 )
 from app.shared.engine.results import ResultEntry, ResultsSection
 from app.shared.engine.selection import open_event
-from app.shared.engine.state import section
+from app.shared.engine.state import GameCore, section
 
 EXPLAIN_TEXTS = "explain"
 # A taken open option (Story 6.3) is named by its FR-18 name.
@@ -153,7 +164,8 @@ class ExplainEvent(BaseModel):
 
 class ExplainPart(BaseModel):
     """Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the
-    disclosures on screen now (Story 9.3) and next month's known costs (Story 9.4)."""
+    disclosures on screen now (Story 9.3), next month's known costs (Story 9.4), and the
+    savings target and this year's activity spend (Story 9.5)."""
 
     # One per entry in the view's `results`, in the same order.
     results: list[ExplainResult]
@@ -167,6 +179,10 @@ class ExplainPart(BaseModel):
     disclosures: list[ExplainDisclosure]
     # The bank's «Hva kommer neste måned» (Story 9.4).
     upcoming: ExplainUpcoming
+    # The bank's savings target (Story 9.5); null when the player has no target to pin.
+    savings_target: SavingsTargetView | None
+    # The bank's «Aktiviteter i år» (Story 9.5).
+    activity_spend: ExplainActivitySpend
 
 
 def top_shares(shares: Mapping[str, int], n: int = TOP_SHARES) -> tuple[list[tuple[str, int]], int]:
@@ -381,6 +397,9 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
     book = section(state, LedgerSection)
     follow_ups = section(state, FollowUpsSection).items
     texts = _Texts(library, config, records, vctx.nickname, book.month, follow_ups)
+    # The after-the-plan copy (AD-4): a life that is over, or in its setup, has none.
+    active = section(state, GameCore).status == "active"
+    after = vctx.after_plan if active and vctx.after_plan is not None else state
     return ExplainPart(
         results=[
             ExplainResult(
@@ -401,4 +420,6 @@ def build_explain(vctx: ViewContext) -> ExplainPart | None:
         event=explain_event(vctx, texts),
         disclosures=build_disclosures(vctx),
         upcoming=build_upcoming(vctx, library, state),
+        savings_target=build_savings_target(state, after, library, config, vctx.facts),
+        activity_spend=build_activity_spend(library, vctx.facts),
     )

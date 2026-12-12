@@ -1,51 +1,72 @@
 # Epic 9 Context: Forstå tallene
 
-<!-- Generated from planning artifacts. Regenerate with compile-epic-context if planning docs change. -->
+<!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
 
 ## Goal
 
-The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them (SM-1, SM-2, SM-9). 9.1 («Hvorfor?», FR-38) and 9.4 (upcoming costs, FR-57) are Core and are never cut. 9.2 (FR-37) and 9.3 (FR-40) are Extension, and the team aims to build 9.3 because the disclosures are a stated requirement (A-23). 9.5 is cut first.
+The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them. Stories 9.1-9.4 are done. Only 9.5 is left, and it is in progress: the savings target and the activity spend. Both are on the cut list and are the first to go if scope is cut.
 
 ## Stories
 
 - Story 9.1: Ask why something changed (done)
-- Story 9.2: See when an earlier choice comes back
-- Story 9.3: Read what the game simplifies
-- Story 9.4: See what's coming next month
-- Story 9.5: Pin a savings target and see this year's activity spend
+- Story 9.2: See when an earlier choice comes back (done)
+- Story 9.3: Read what the game simplifies (done)
+- Story 9.4: See what's coming next month (done)
+- Story 9.5: Pin a savings target and see this year's activity spend (done)
 
 ## Requirements & Constraints
 
-- **Cause links (FR-36, F10):** every effect points to a choice that exists in the playthrough or to a rule (a system cause). Every explanation and every past-choice note must name one that exists. Effects that continue (fuel, insurance, a subscription fee, interest on a card purchase) link to the original choice. A wellbeing change links to the option that set it or to a rule. An applied activity is a choice, and so is anything that follows from its cost.
-- **«Hvorfor?» (FR-38):** a system cause (wage, tax, mobile, unexpected expense, spending, levels, hours offers) is explained from the rules. With shared causes, the explanation lists the three largest whole-kroner shares and sums the rest, and the shares add up exactly to the effect. Interest is split in proportion to each part at the start of the month, and payments reduce every part in proportion. Rounding is largest remainder, with ties to the earliest cause: NOK 113 on 4,000 + 2,000 gives 75 + 38. A payment topped up from savings is not a cause link. «Hvorfor?» explains it from the payment order (FR-45). The social-life row is explained from the usual value. The BSU comparison line is on the cut list and is not built.
-- **«Tidligere valg» (FR-37, Extension):** shown only for an effect with a cause link to an earlier choice. It is one sentence naming the month and the choice («Tidligere valg: Du sa ja til ekstravakter i september.»), and a screen reader reads it out. The PRD says a boomerang follow-up comes with this badge. If 9.2 is cut, «Hvorfor?» still names the earlier choice and follow-ups come without a badge.
-- **Disclosures (FR-40, D1-D26, Extension):** each disclosure is shown the first time its mechanism appears. Once seen, it is stored per account and never shown again on any device or in a later life (FR-43 keeps only this record). After that it stays behind the (i) and on «Om tallene». D11 fires when the card opens in month 37, not when its message arrives. If «Skjønner» fails or the player is offline, the note stays, an error with «Prøv igjen» shows, and the disclosure is never marked as seen on the device only.
-- **Upcoming costs (FR-57, Core):** next month's known fixed and everyday costs, plus loan, payment-plan and family-loan instalments. The card shows its current balance, not a forecast. The list is empty in month 60. One open question: a planned unexpected expense (FR-24) is drawn ahead of time. 9.4 must decide whether to list it or to leave `out/unexpected` out of the "listed equals charged" test.
-- **Savings target (FR-57, can be cut):** the player pins one option with a price, even one that hasn't opened, and the bank shows when it opens (FR-18). An option with two prices is pinned as one of them. Pinning moves no money, is not a choice and can change any month. Only options that can open in this playthrough can be pinned. Progress = (current account + savings) / price, clamped to 0-100 %, without BSU or the card. Before continuing it is shown after the planned payments, marked as such (FR-49). The target is cleared with a note when the option is taken, given or closes. Bank messages at 25/50/75/100 % (FR-55) compare exact amounts at month open, after savings interest. Each is sent once per threshold and target, only the highest is sent when several are passed, and re-pinning doesn't resend.
-- **Activity spend (FR-57, can be cut):** this in-game year's applied activity cost, by kind (worked example 25).
-- **Engine figures only (NFR-4):** every amount, share and percentage comes from the engine. No scolding, and free time is never framed as wasted money (NFR-8).
+- **Cause links:** every effect points to a choice that exists in the playthrough or to a system cause. Every explanation and note names one that exists.
+- **Savings target (can be cut):** the player pins one option with a price, even one that hasn't opened yet, and the bank shows when it opens. Only options that can open in this playthrough can be pinned, so a goal-1 or goal-2 player can't pin the experience. An option with two prices (the moped, used or new) is pinned as one of them. Pinning moves no money, is not a choice, and can be changed in any month.
+- **Progress:** the money that pays for the option / price, clamped to 0-100 %, without BSU or the card. This is the same money as the missing amount shown when card use is off: current account + savings, and for the experience the money after debt (rule 13). A negative sum shows 0 %, and a test covers it. Before the player continues, progress is shown after the planned activities' payments and is marked as such.
+- **Cleared:** the target is cleared with a short note when the pinned option is taken, given as a gift, or closes. The user journey's case is the car licence: it is pinned before it opens, and the family's gift in month 37 clears it.
+- **Bank messages:** a message is sent at 25, 50, 75 and 100 %. Thresholds are compared on exact amounts, not a rounded percentage, and on the clamped progress. Progress is measured when the month opens, after savings interest. Each threshold is sent once per target. When several are passed in one month, only the highest is sent, and pinning the same option again doesn't resend. Climbing back from below 0 to 25 % sends the 25 % message once.
+- **Activity spend (can be cut):** this in-game year's applied activity cost, by kind (worked example 25). One-off shifts are not activities. A month's activities count in that month's year once applied, so December's belong to the year that just ended. In January of years 2-5 the bank also shows last year's whole total, December included.
+- **Engine figures only:** every amount and percentage comes from the engine. The game never scolds, and free time is never framed as wasted money.
 
 ## Technical Decisions
 
-- **Slices (AD-21):** `explain` (backend and `frontend/src/features/explain/`) owns «Hvorfor?», «Tidligere valg», the disclosure view, the savings target and the upcoming costs. It imports only itself and `shared`, and it reads other slices only through facts, view parts, row slots and the ledger. The kernel owns the `seen_disclosures` table, keyed by `user_id` so it survives a new life, written by an idempotent upsert outside the game pipeline (AD-5), and it also owns the disclosure endpoint. New registrations update `backend/tests/kernel_order.txt`. A new state field either gets a default or a state upgrade step.
-- **Ledger as the source (AD-9):** `shared/engine/ledger.py` is the only writer of balances. Every call carries a cause (`choice:<seq>` or `system:<id>`) and keeps per-cause parts. The open month's `entries` hold flow class, part, amount, source, target and cause. Interest entries also hold `shares` by cause, and `entry_id` (`"<month>-<n>"`) names each one. `open_month` empties the entries, so a bank row's «Hvorfor?» only covers the open month. A choice's money and wellbeing totals are stored. Choice records have kinds (event option, open option, activity, and later shifts, hours offers and the moped sale), and every kind must be nameable. Transfers, pins, levels and plan changes are not choices. Build explanations from this data and never re-derive it.
-- **Text (AD-13):** the backend renders all game text with the one formatting function (U+00A0 as the group separator, U+2212 as the minus sign, «kr» after the number). Months appear only through the month placeholder. Results and cause lines are stored as ids, integers, cause links and named parameters. Figures of open items (cause shares of a current balance, upcoming costs, savings progress) are view statuses next to the text, never placeholders in it. `texts/` kind `explain` holds `system.<cause>` and `share.<cause>` for every name in `SYSTEM_CAUSES`. Disclosures are `texts/` kind disclosure, keyed by D-number. They are exempt from the no-year check, and their ids keep their meaning across library versions.
-- **«Om tallene» (`/om-tallene`):** besides quotes, these are the only texts served outside the view. The page renders from the shown playthrough's pinned library, or from the start versions when there is no life or it is `ended`. The view gets `seen_disclosure_ids` from the kernel table.
-- **Extension points:** view parts and row slots carry explanations and notes on results, Hjem and the bank. Each charging slice (`money`, `work`, `credit`, `belongings`) registers its own `upcoming_costs(state, ctx) → [Cost]`. A test asserts that the costs listed in month M equal those charged when M+1 opens, with no new choices. The savings target uses after-action hooks (clearing it), selection proposers (its bank messages) and facts (open-option status from `phone`, activity spend by kind from `work`).
-- **Frontend (AD-18):** controls with several users live in `frontend/src/shared/ui/`: `Why/` (9.1) and `NoteCards/` (6.2's «Ble ikke noe av» card, which shares its shape with the past-choice note and the disclosure). Only `shared/api/` writes the store. The disclosure form is single-flight, never retried automatically, and on success adds the id to the page-session record with no refetch. A lost response triggers `GET /api/game`. Only `announce()`'s region carries `aria-live`, `role="status"` or `role="alert"`.
+- **Slice:** `explain` (backend and `frontend/src/features/explain/`) owns «Hvorfor?», «Tidligere valg», the disclosures, the upcoming costs and the savings target. It imports only itself and `shared`. It reads other slices only through facts, view parts, row slots and the ledger. Every new registration updates `backend/tests/kernel_order.txt`. A new state field gets a default or a state upgrade step. Code that a second slice needs moves to `shared` and is never copied.
+- **9.5 as decided so far:**
+  - **Section and action:** `explain` has its own section (order 80). It stores the pinned target and the note for the last target that was cleared. The action is `pin_savings_target{target}`. It refuses with `wrong_step` during setup, and with `invalid_option` for a target that is unknown, already taken or closed.
+  - **Pinnable targets:** the goal's FR-18 rows that have a price. The moped gives two targets, `moped_used` and `moped_new`.
+  - **Open-option status:** a fact can't read the library, so this lives in the shared function `shared/engine/open_options.py` (`option_taken`). Both `phone` and `explain` call it.
+  - **Activity spend:** `work` provides the fact `activity_spend_this_year` (order 140).
+  - **Clearing:** the after-action hook runs at order 20, after `credit`'s crisis hook at 10. The car-licence gift is drawn in `belongings`' month step, and a closing is not an action either, so no hook sees them. Every reader therefore also works out a cleared target from the stored one. The note stays until the player pins again.
+  - **Bank messages:** the proposer runs at message order 21, right after `phone`'s goal-1 bank messages at 20. It uses arrival `savings_target` and messages M-170-M-173.
+  - **View fields:** `explain.savings_target` and `explain.activity_spend`.
+- **How options are taken:** open options use `take_option` (the car licence is `car_licence`). The moped uses `belongings`' own actions `buy_moped{model}`, `sell_moped` and `take_gift_moped`.
+- **Ledger:** `shared/engine/ledger.py` is the only writer of balances and keeps per-cause parts. Build figures from its data and from facts, and never derive them again.
+- **Text:** the backend renders all game text with the one formatting function (U+00A0 as the group separator, U+2212 as the minus sign, «kr» after the number). A month appears only through the month placeholder. Figures of open items, such as savings progress and upcoming costs, are view statuses next to the text, never placeholders in it. Every `system.<cause>` in `SYSTEM_CAUSES` needs its `explain` texts.
+- **Upcoming costs (9.4):** these slices register providers with `add_upcoming_costs`:
+  - `work` 10: tax
+  - `money` 20 and 40: bills and everyday costs
+  - `belongings` 30 and 31: the moped, and fuel for the car
+  - `credit` 50, 51 and 59: the family-loan and consumer-loan instalments, and the card as its current balance with `balance=True`
+
+  The payment-plan instalment comes with 7.8.
+- **Frontend:** shared controls are in `frontend/src/shared/ui/`: `Why/`, `PastChoiceNote/`, `NoteCards/`, `ClosedRow/`, and `Progress/`, which the life goal also uses. Only `shared/api/` writes the store. Only `announce()`'s region carries `aria-live`, `role="status"` or `role="alert"`.
 
 ## UX & Interaction Patterns
 
-- **«Hvorfor?» (surface 14, UX-DR20):** expands in place with `aria-expanded`, and focus stays on the button. On the result it is a pill between the chips and the outcome list. On bank rows it is a compact text button described by its row's text. The panel shows lines of text with the signed amount on the right.
-- **Past-choice note (UX-DR15):** a paper card with a round cobalt history icon, the cobalt label «Tidligere valg» and one plain sentence. It shows on the result (13), Hjem and the bank (17), and it replaces «Ekko». As built in 9.2, it shows on the result, on the event gate on `/hjem` for an arrived follow-up, and on bank rows (compact form); the hub gets none.
-- **Disclosure (UX-DR28):** the same card shape with an (i), the label «Forenklet», text at most 62ch wide and a small secondary «Skjønner», placed under the screen's heading. After «Skjønner», focus moves to the 24px (i) beside the heading, where the text stays. As built in 9.3, a screen shows one note at a time (its first unseen disclosure, in the engine's order); the hub's note and (i) sit by «Denne måneden», since its h1 is hidden; the (i) opens a sheet with the seen texts and the pointer to «Om tallene».
-- **«Om tallene» (surface 27, UX-DR39):** opened from the menu and reachable over full-screen gates. It lists all 26 disclosures grouped by theme as expandable choice rows. As built in 9.3, the menu row comes before «Dette lagrer vi», the six groups are `lists.yaml`'s `disclosure_groups`, and the rows are native `<details>`.
-- **Bank (surface 17, UX-DR23):** «Hva kommer neste måned» and «Aktiviteter i år» are closed rows. The savings target shows a progress bar (10px ink fill, the percentage at the right of the heading), the price, when it opens, what is missing, and «Etter planlagte aktiviteter» with the planned amount and the figure before the plan. «Bytt sparemål» opens a sheet. The life goal sits below. The outcome list can show «Sparemålet Billappen: 79,8 % → 72,1 %».
+- **Bank:** «Hva kommer neste måned» is a closed row after the card panel and the family-loan panel. Next comes the savings target card, then «Aktiviteter i år» as a closed row under it (`aria-expanded`, focus stays on the button), then the life goal.
+- **Savings target card:** a progress bar (a 10px ink fill on a hairline-soft track, with the percentage at the right of the heading), the price, when the option opens, and what's missing. Before continuing, it shows «Etter planlagte aktiviteter» with the planned amount and the figure before the plan, and the hub tile and the life goal are marked the same way. «Bytt sparemål» opens a sheet. A target that is taken and a target that closes each get their own note.
+- **Wording:** the player sees «sparemålet», next to «livsmålet» and «trivselsmål». A result's outcome list can show «Sparemålet Billappen: 79,8 % → 72,1 %».
+- **Built in 9.1-9.3:**
+  - «Hvorfor?» expands in place on results and bank rows.
+  - «Tidligere valg» shows on results, on the event gate and on bank rows.
+  - Each screen shows its first unseen «Forenklet» note under its heading, and the seen ones sit behind a 24px (i).
+  - «Om tallene» is at `/om-tallene`.
 
 ## Cross-Story Dependencies
 
-- Done and usable: Epics 2-5, 6.1-6.5 and 8.1, which cover results with cause links, the bank and ledger entries, savings interest, life-goal clamping (3.6), bank messages (5.2), open options and unlock months (5.3, 5.4), boomerang follow-ups without a badge (5.5), and activities with their dropped-note card (6.1, 6.2). 9.1 is done.
-- Not built yet: 6.6, 6.7, Epic 7 (card, loans, payment plans, family loans) and most of Epic 8 (moped, licences). Each adds its system-cause texts and, where it charges, its upcoming-costs provider. Explanations, notes and the upcoming-costs list must work with only the causes and providers that exist.
-- 9.3 adds `seen_disclosures` and the test that it survives a new life. 4.6 already deletes lives without touching it. As built, D10 (8.2's licence offer) and D11 (7.1's card) have their triggers; D4, D5, D7, D8, D9, D20 and D21 have texts and «Om tallene» rows but no trigger yet: the story that builds the mechanism adds its row to `features/explain/engine/disclosures.py`'s `TRIGGERS` (8.3 adds D8 and D9).
-- 9.5 adds the savings target's thresholds to 5.2's bank messages, next to goal 1's.
-- 9.1-9.3 also have kernel parts (`shared`), named on their Slice lines. Code that a second slice needs moves to `shared` in that PR and is never copied (the rule of two).
+- **Done and usable:** Epics 2-6 and 8 (all of it), and 7.1-7.7. These cover:
+  - open options and unlock months, from Epic 5
+  - goal 1's bank messages, from Epic 5
+  - life-goal clamping, from Epic 3
+  - activities, from Epic 6
+  - the moped, its gift, and the car licence with its gift draw, from Epic 8
+  - the after-action hooks, from 7.7
+- **Not merged:** 7.8 (payment plan) is not merged. It brings its upcoming instalment and its disclosure triggers.
+- **Disclosures without a trigger:** D4, D5, D7, D20 and D21 have texts but no trigger yet. The story that builds each mechanism adds its row to `TRIGGERS` in `features/explain/engine/disclosures.py`.
+- **9.5 and Epic 5:** 9.5 adds the savings target's thresholds to Epic 5's bank messages, next to goal 1's.

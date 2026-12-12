@@ -1,0 +1,108 @@
+/* The savings target (Story 9.5, DESIGN «Progress», «Sheet»): a white card with the heading
+   and the percentage at its right, the shared bar, the rows as label and amount, the meta
+   lines and «Bytt sparemål»; then «Aktiviteter i år»'s note in its closed row. */
+.card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-resting);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-size: 17px;
+}
+
+.percent {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.text {
+  margin-top: var(--space-2);
+}
+
+.note {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+/* «Etter planlagte aktiviteter» reads in ink inside the muted meta line, as the life goal's. */
+.planMark {
+  color: var(--color-ink);
+}
+
+.rows {
+  margin: var(--space-3) 0 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-hairline-soft);
+  font-size: 15px;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  margin-top: var(--space-4);
+}
+
+.intro {
+  max-width: 62ch;
+  margin-bottom: var(--space-3);
+}
+
+.sheetActions {
+  margin-top: var(--space-4);
+}
+
+.chromeGap {
+  margin-top: var(--space-3);
+}
+
+/* «Aktiviteter i år»'s note under the lines, in meta type, at most 62ch wide. */
+.spendNote {
+  max-width: 62ch;
+  padding-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}
+
+/* January's line under «Aktiviteter i år» (last year's spend), in meta type, always shown. */
+.lastYear {
+  max-width: 62ch;
+  padding-inline: var(--space-4);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}

@@ -25,6 +25,7 @@ section work order=40 owner=work
 section credit order=50 owner=credit
 section year order=60 owner=year
 section belongings order=70 owner=belongings
+section explain order=80 owner=explain
 action answer_card_warning owner=credit app.features.credit.engine.warning.apply_answer_card_warning
 action answer_work_offer owner=work starts_next_month app.features.work.engine.offers.apply_answer_work_offer
 action ask_family owner=credit app.features.credit.engine.family.apply_ask_family
@@ -44,6 +45,7 @@ action pay_card owner=credit app.features.credit.engine.card.apply_pay_card
 action pay_family_loan owner=credit app.features.credit.engine.family.apply_pay_family_loan
 action pay_loan owner=credit app.features.credit.engine.loan.apply_pay_loan
 action pay_payment_plan owner=credit app.features.credit.engine.plan.apply_pay_payment_plan
+action pin_savings_target owner=explain app.features.explain.engine.savings_target.apply_pin_savings_target
 action place_activity owner=work plan_action app.features.work.engine.plan.apply_place_activity
 action place_shift owner=work plan_action app.features.work.engine.shifts.apply_place_shift
 action quit_job owner=work starts_next_month app.features.work.engine.jobs.apply_quit_job
@@ -100,6 +102,8 @@ fact has_consumer_loan order=106 owner=credit
 fact has_payment_plan order=107 owner=credit
 fact net_debt_excl_family order=120 owner=credit
 fact crisis_open order=121 owner=credit
+fact activity_spend_this_year order=140 owner=work
+fact activity_spend_last_year order=141 owner=work
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
@@ -182,12 +186,14 @@ crisis_options order=10 owner=belongings app.features.belongings.engine.crisis.p
 crisis_options order=20 owner=work app.features.work.engine.crisis.provide_crisis_options
 crisis_options order=30 owner=money app.features.money.engine.crisis.provide_crisis_options
 after_action order=10 owner=credit app.features.credit.engine.crisis_month.after_crisis_action
+after_action order=20 owner=explain app.features.explain.engine.savings_target.after_savings_action
 selection_proposer card_warning order=100 owner=credit app.features.credit.engine.warning.propose_card_warning
 selection_proposer crisis order=100 owner=credit app.features.credit.engine.crisis_month.propose_crisis
 selection_proposer event order=20 owner=life app.features.life.engine.month.propose_drawn_events
 selection_proposer follow_up order=10 owner=phone app.features.phone.engine.follow_ups.propose_follow_ups
 selection_proposer message order=10 owner=phone app.features.phone.engine.messages.propose_drawn_messages
 selection_proposer message order=20 owner=phone app.features.phone.engine.messages.propose_bank_messages
+selection_proposer message order=21 owner=explain app.features.explain.engine.savings_target.propose_savings_target_messages
 selection_proposer message order=30 owner=phone app.features.phone.engine.messages.propose_offer_messages
 selection_proposer message order=31 owner=work app.features.work.engine.offers.propose_hours_answer
 selection_proposer message order=32 owner=work app.features.work.engine.offers.propose_extra_shifts

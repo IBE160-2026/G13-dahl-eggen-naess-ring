@@ -1,0 +1,8 @@
+# The savings target's 100 % bank message (FR-55, FR-57, Story 9.5): `{target}` is the pinned
+# target's name and `{amount}` its price. Sent once per target. A draft the group may polish.
+id: M-173
+version: 1
+kind: info
+sender: bank
+text: "Du har nok til {target}, som koster {amount}. Sparemålet er nådd!"
+arrival: {type: savings_target, threshold: 100}

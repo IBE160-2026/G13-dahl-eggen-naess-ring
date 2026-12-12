@@ -1,11 +1,13 @@
 // The life goal's progress in the bank (FR-9c, rule 13, UX-DR23; DESIGN «Progress»;
 // Story 3.6), after the accounts card: the heading «Livsmål: <goal>» with the percentage
-// at its right, a 10px ink fill on a hairline-soft track, the rows («Spart», «Målet»,
-// «Gjeld», ...) and the engine's note. Every figure and text is the engine's (AD-13): the
-// bar's width and `aria-valuenow` are the view's `percent`, the shown figure its
-// `percent_text`. When planned payments change the figure (Story 6.1), the view marks it
-// «Etter planlagte aktiviteter» with the figure before the plan beside it.
+// at its right, the shared bar (`shared/ui/Progress`: a 10px ink fill on a hairline-soft
+// track), the rows («Spart», «Målet», «Gjeld», ...) and the engine's note. Every figure and
+// text is the engine's (AD-13): the bar's width and `aria-valuenow` are the view's
+// `percent`, the shown figure its `percent_text`. When planned payments change the figure
+// (Story 6.1), the view marks it «Etter planlagte aktiviteter» with the figure before the
+// plan beside it.
 import type { PlayerView } from "@/shared/api/client";
+import { Progress } from "@/shared/ui/Progress/Progress";
 import styles from "./Bank.module.css";
 
 export const GOAL_HEADING_ID = "bank-goal";
@@ -21,17 +23,7 @@ export function LifeGoal({ goal }: { goal: Goal }) {
         </h2>
         <b className={styles.goalPercent}>{goal.percent_text}</b>
       </div>
-      <div
-        className={styles.progress}
-        role="progressbar"
-        aria-labelledby={GOAL_HEADING_ID}
-        aria-valuenow={goal.percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuetext={goal.percent_text}
-      >
-        <span className={styles.progressFill} style={{ width: `${goal.percent}%` }} />
-      </div>
+      <Progress labelledBy={GOAL_HEADING_ID} value={goal.percent} valueText={goal.percent_text} />
       {goal.after_plan && (
         <p className={styles.note}>
           <b className={styles.planMark}>{goal.after_plan}</b>
