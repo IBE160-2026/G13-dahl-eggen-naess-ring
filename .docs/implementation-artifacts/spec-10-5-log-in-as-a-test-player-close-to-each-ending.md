@@ -125,6 +125,11 @@ Four layers (blind, edge case, verification gap, intent alignment) on the diff w
   - `[false]` `[reject]` (intent) The precondition «every other story that changes play is done» — as the blind finding (decision below).
   - `[false]` `[reject]` (intent) The crisis handling differs in order from `_answer_pending` — a crisis and an event are never pending together; the outcome is the same.
 
+### 2026-12-12 — PR review (/code-review high on #481)
+- `[high]` `[patch]` `backend/app/features/year/contrib.py:40`: the eight lives add about 1 000 pipeline transactions to `seed --if-empty`, which the entrypoint ran before Uvicorn; with compose's 120 s start period (Caddy waits for `service_healthy`) a slow machine marks the stack unhealthy before it serves, which breaks the README path (NFR-6). Fixed by seeding in the background (below).
+
+Decision (2026-12-12, made in the loop): `backend/entrypoint.sh` starts `seed --if-empty` in the background and Uvicorn at once, and the seed prints `seed: finished in <n> s`. Nothing needs the seed before the health check: `/api/health` and the app don't read the seed users; only the e2e run does, so CI's compose job got the step «Wait for the seeded test users», which waits for the line (up to 600 s), fails on `seed: failed`, and logs the seed time on the runner. `start_period` stays 120 s: the health check no longer waits for the seed. The four CI users stay seeded locally: the e2e run copies them from the compose stack (`copySeededLife`, AD-20), which runs with `APP_ENV=local`. Checked by running the backend image with the new entrypoint against a scratch database: healthy after about 8 s, while the seed finished after 18 s (the image's own users). `--if-empty` reads `users` when it starts, a second or two before Uvicorn answers, so a sign-up can't race it in practice. The spine's AD-14 «Migrations and seeding», `tests/test_entrypoint.py` and the README («seed: finished» before e2e) are updated in the same change.
+
 ## Auto Run Result
 
 **Status:** done. Summary: eight month-59 seed users in the `year` slice, one per ending in each of 2.9's sets; a pure replay test that asserts each user's month-59 targets/ranges and that `play_out` gives its ending; four dumped views; a Playwright spec that plays a copy of each CI user to its ending and checks the screen with axe; the README table.
@@ -144,7 +149,7 @@ Review: 5 patches (1 medium, 4 low), 0 deferred, 26 rejected (reasons in the tri
 
 Verification: `pytest tests/test_ending_players.py tests/test_savings_cover.py tests/test_kernel.py app/features/year` 162 passed; seed + dump on the scratch DB `lifemode_s105` wrote only the four new views; `pytest tests/test_seed.py` 23 passed, `test_seed_after_clear_game_data_plays_the_lives_again` passed when rerun alone (#477); ruff, format, lint-imports clean; `npm run lint`, `format:check`, `typecheck` clean. Playwright not run locally (CI).
 
-Residual risks: the local seed now plays about 1 000 more actions before Uvicorn starts (all users about 72 s locally), so the backend's 120 s start period in compose has less room on a slow machine; a content PR on `v1` that flips an examiner user's ending fails CI (by design, see triage).
+Residual risks: the local seed plays about 1 000 more actions (all users about 72 s locally); since the PR review it runs in the background, so the stack is healthy before it ends; a content PR on `v1` that flips an examiner user's ending fails CI (by design, see triage).
 
 Decisions made without a human:
 - The seed users live in `year/ending_players.py` with recorded JSON in `year/seed_actions/` (the story's slice; `seeded_runs.py` untouched).

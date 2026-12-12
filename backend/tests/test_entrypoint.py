@@ -8,6 +8,7 @@ FAIL_ON.
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,20 @@ def _run(
     assert SH is not None
     result = subprocess.run([SH, ENTRYPOINT.as_posix(), *args], env=env, timeout=30)
     assert result.returncode == expect_exit
+    return _calls(log)
+
+
+def _calls(log: Path) -> list[str]:
     return log.read_text("utf-8").splitlines() if log.exists() else []
+
+
+def _with_background_seed(tmp_path: Path, calls: list[str]) -> list[str]:
+    """The calls once the background seed has run: it may log after Uvicorn's stub exits."""
+    deadline = time.monotonic() + 10
+    while SEED not in calls and time.monotonic() < deadline:
+        time.sleep(0.05)
+        calls = _calls(tmp_path / "calls.log")
+    return calls
 
 
 def test_playtest_waits_and_checks_the_schema_but_doesnt_migrate(tmp_path: Path) -> None:
@@ -67,12 +81,26 @@ def test_playtest_refuses_to_start_when_the_schema_isnt_at_head(tmp_path: Path) 
 
 
 def test_local_waits_migrates_and_seeds_an_empty_database(tmp_path: Path) -> None:
-    assert _run(tmp_path, "local") == [WAIT, UPGRADE, SEED, UVICORN]
+    # Story 10.5: the seed runs in the background, so Uvicorn (and compose's health check)
+    # doesn't wait for every seeded life; the two may log in either order.
+    calls = _with_background_seed(tmp_path, _run(tmp_path, "local"))
+    assert calls[:2] == [WAIT, UPGRADE]
+    assert sorted(calls[2:]) == sorted([SEED, UVICORN])
 
 
 def test_a_failing_local_seed_still_starts_uvicorn(tmp_path: Path) -> None:
     # An examiner's stack must start; pytest catches a broken seed before the merge.
-    assert _run(tmp_path, "local", fail_on=SEED) == [WAIT, UPGRADE, SEED, UVICORN]
+    calls = _with_background_seed(tmp_path, _run(tmp_path, "local", fail_on=SEED))
+    assert calls[:2] == [WAIT, UPGRADE]
+    assert sorted(calls[2:]) == sorted([SEED, UVICORN])
+
+
+def test_the_local_seed_runs_in_the_background_and_says_when_it_is_done() -> None:
+    # Uvicorn must not wait for the seed (Story 10.5), and CI waits for the line instead.
+    script = ENTRYPOINT.read_text("utf-8")
+    assert "python -m app.cli seed --if-empty" in script
+    assert ") &" in script
+    assert 'echo "seed: finished in' in script
 
 
 def test_ci_migrates_but_doesnt_seed(tmp_path: Path) -> None:
