@@ -15,6 +15,7 @@ from app.shared.api.errors import ErrorCode
 from tests.conftest import SqlRunner
 from tests.game_api.support import (
     ACTIONS,
+    _answer_pending,
     _continue,
     _past_gift,
     _play_to,
@@ -212,6 +213,7 @@ def test_month_60_completes_the_life_and_later_actions_are_game_ended(
     state = _play_to(client, _past_gift(client, gifting, spend=False), 60)
     assert state["hub"]["continue_label"] == "Se hvordan det gikk"
     assert state["calendar"]["next_month_name"] is None
+    state = _answer_pending(client, state)
     last = continue_body(state["playthrough_id"], 60, state["plan_version"])
     response = client.post(ACTIONS, json=last)
     assert response.status_code == 200, response.text

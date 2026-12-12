@@ -39,6 +39,7 @@ from tests.helpers import (
     end_early_body,
     event_body,
     gift_body,
+    plan_body,
     prepare_event,
     sign_up_body,
     start_body,
@@ -148,16 +149,28 @@ def to_hub(client: TestClient) -> dict[str, Any]:
 
 
 def step(client: TestClient, state: dict[str, Any]) -> dict[str, Any]:
-    """One action: the drawn event's first open option, else continue."""
+    """One action: the drawn event's first open option, a crisis step ignored, else
+    continue."""
     month = state["calendar"]["month"]
     if state["pending"] == "event":
         option = next(o["option"] for o in state["event"]["options"] if not o["locked"])
         return post(client, event_body(state["playthrough_id"], option, month=month))
+    if state["pending"] == "crisis_step":
+        # Story 7.7: a crisis month waits for a step before continue; ignoring ends it.
+        action = {"type": "crisis_choice", "option": "ignore"}
+        return post(client, plan_body(state["playthrough_id"], action, month))
     return post(client, continue_body(state["playthrough_id"], month, state["plan_version"]))
 
 
 def play_to(client: TestClient, state: dict[str, Any], month: int) -> dict[str, Any]:
     while state["calendar"]["month"] < month:
+        state = step(client, state)
+    return state
+
+
+def settle(client: TestClient, state: dict[str, Any]) -> dict[str, Any]:
+    """The open month's event and crisis step answered, so continue can go on."""
+    while state["pending"] in ("event", "crisis_step"):
         state = step(client, state)
     return state
 
@@ -327,7 +340,7 @@ def test_a_completed_life_is_recorded_with_its_goal(
     on_client: TestClient, sql: SqlRunner, clock: Clock
 ) -> None:
     _, user_id = join(on_client, sql)
-    state = play_to(on_client, to_hub(on_client), 60)
+    state = settle(on_client, play_to(on_client, to_hub(on_client), 60))
     assert record(sql, user_id).playthroughs[0]["completed"] is False
     state = post(on_client, continue_body(state["playthrough_id"], 60, state["plan_version"]))
     assert state["status"] == "completed"

@@ -91,17 +91,27 @@ def _continue(client: TestClient, state: dict[str, Any]) -> Any:
     return client.post(ACTIONS, json=body)
 
 
+def _answer_pending(client: TestClient, state: dict[str, Any]) -> dict[str, Any]:
+    """The open month's waits answered, so continue can go on: a drawn event with its
+    first option the view doesn't lock, then a crisis step (Story 7.7) ignored."""
+    month = state["calendar"]["month"]
+    if state["pending"] == "event":
+        option = next(o["option"] for o in state["event"]["options"] if not o["locked"])
+        chosen = client.post(ACTIONS, json=event_body(state["playthrough_id"], option, month=month))
+        assert chosen.status_code == 200, chosen.text
+        state = chosen.json()["state"]
+    if state["pending"] == "crisis_step":
+        action = {"type": "crisis_choice", "option": "ignore"}
+        stepped = client.post(ACTIONS, json=plan_body(state["playthrough_id"], action, month))
+        assert stepped.status_code == 200, stepped.text
+        state = stepped.json()["state"]
+    return state
+
+
 def _play_to(client: TestClient, state: dict[str, Any], month: int) -> dict[str, Any]:
-    """Months played until `month` is open: each drawn event answered with its first
-    option the view doesn't lock, then continue."""
+    """Months played until `month` is open: each month's waits answered, then continue."""
     while state["calendar"]["month"] < month:
-        if state["pending"] == "event":
-            option = next(o["option"] for o in state["event"]["options"] if not o["locked"])
-            body = event_body(state["playthrough_id"], option, month=state["calendar"]["month"])
-            chosen = client.post(ACTIONS, json=body)
-            assert chosen.status_code == 200, chosen.text
-            state = chosen.json()["state"]
-        response = _continue(client, state)
+        response = _continue(client, _answer_pending(client, state))
         assert response.status_code == 200, response.text
         state = response.json()["state"]
     return state
